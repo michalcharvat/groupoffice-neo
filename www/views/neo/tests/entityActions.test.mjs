@@ -6,7 +6,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: Grid}          = await import('../src/grid/Grid.mjs'),
+const {default: Grid}          = await import('../src/grid/GridPanel.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs'),
       {destroyEntities}        = await import('../src/data/destroyEntities.mjs');
@@ -14,7 +14,7 @@ const {default: Grid}          = await import('../src/grid/Grid.mjs'),
 const proto = Grid.prototype;
 
 /**
- * A stand-in for a grid over a JmapStore: the entity action methods of GO.grid.Grid on it
+ * A stand-in for a grid over a JmapStore: the entity action methods of GO.grid.GridPanel on it
  */
 function fakeGrid(entityActions, selected = []) {
     const grid = {
@@ -33,7 +33,7 @@ function fakeGrid(entityActions, selected = []) {
     return grid
 }
 
-describe('GO.grid.Grid entity actions', () => {
+describe('GO.grid.GridPanel entity actions', () => {
     let asked, destroyed, answer, setError;
     const ask = ConfirmDialog.ask,
           set = client.set;

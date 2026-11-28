@@ -3,7 +3,7 @@ import {escapeHtml}  from '../Format.mjs';
 
 /**
  * @summary neo's tree column with the label escaped: neo writes the cell value into the vdom as HTML.
- * @description `type: 'tree'` in GO.grid.Grid and GO.scheduler.Scheduler. A column whose dataField holds trusted
+ * @description `type: 'tree'` in GO.grid.GridPanel and GO.scheduler.Scheduler. A column whose dataField holds trusted
  * HTML the caller built and escaped itself (an avatar, a badge) sets `htmlValue: true`.
  * @class GO.grid.TreeColumn
  * @extends Neo.grid.column.Tree

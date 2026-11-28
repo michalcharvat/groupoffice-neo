@@ -5,20 +5,20 @@ import ActionTable   from '../../../../../../views/neo/src/list/ActionTable.mjs'
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {t}           from '../../util.mjs';
 import * as accountApi from './accountApi.mjs';
 import ImapAclUserDialog from './ImapAclUserDialog.mjs';
 import {centered}    from './RecordDialog.mjs';
 
 /**
- * "Share" a folder on the IMAP server (ExtJS GO.email.ImapAclDialog): the folder's IMAP ACL
+ * @summary "Share" a folder on the IMAP server (ExtJS GO.email.ImapAclDialog): the folder's IMAP ACL
  * (email/folder/aclStore), add or edit a user's rights (ImapAclUserDialog, email/folder/setAcl),
  * delete. Only for servers with the ACL capability; needs manage permission on the account.
  *
  * Fires `changed` after a change.
  */
-class ImapAclDialog extends Dialog {
+class ImapAclDialog extends Window {
     static config = {
         className   : 'GO.email.account.ImapAclDialog',
         cls         : ['go-email-imapacl-dialog'],

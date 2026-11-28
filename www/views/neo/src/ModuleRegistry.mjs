@@ -21,7 +21,7 @@ import client from './jmap/Client.mjs';
  *     singleInstance: true,
  *     // optional card in My account (src/usersettings/UserSettingsDialog.mjs)
  *     userSettings: {title: 'Notes', iconCls: 'fa fa-sticky-note', panel: () => import('./view/SettingsPanel.mjs')},
- *     // optional card(s) in System settings (src/systemsettings/SystemSettingsDialog.mjs)
+ *     // optional card(s) in System settings (src/systemsettings/Dialog.mjs)
  *     systemSettings: {title: 'Notes', iconCls: 'fa fa-sticky-note', panel: () => import('./view/SystemSettingsPanel.mjs')},
  *     // optional login step per authenticator id (2FA, GO go.AuthenticationManager.register()),
  *     // see apps/go/view/LoginView.mjs; available before login (no capability check)
@@ -38,10 +38,10 @@ import client from './jmap/Client.mjs';
  *     badge: {entities: ['Note'], count: () => client.call('Note/countMine')},
  *     // optional: "new item" entries of the detail panels' "Add link" menu (link/AddLinkButton.mjs,
  *     // ExtJS linkWindow): open() shows the module's dialog for a new item and links it to the
- *     // entity on save (FormWindow.addLinkOnSave()). record is the entity's data (name, addressBookId…).
+ *     // entity on save (Dialog.addLinkOnSave()). record is the entity's data (name, addressBookId…).
  *     linkWindows: [{title: 'Note', icon: 'sticky_note_2', open: async ({appName, windowId, entity, entityId, record}) => {}}],
  *     // optional: cards of the detail panels for links to the module's entities (link/LinkCards.mjs,
- *     // ExtJS/GOUI linkDetailCards), e.g. GO.link.LinkListCard configs; the generic "Links" card
+ *     // ExtJS/GOUI linkDetailCards), e.g. GO.links.DetailPanel configs; the generic "Links" card
  *     // leaves out links to `entities`. cards() resolves to the card configs (module, title…).
  *     linkDetailCards: {entities: ['Task'], cards: () => import('./linkDetailCards.mjs').then(m => m.default())},
  *     // optional: extends every window's main view (apps/go/view/MainView.mjs): extra cards in its

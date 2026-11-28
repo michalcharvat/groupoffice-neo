@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
-import {editorJsSame, editorJsToHtml, isEditorJsEmpty, isHtmlEmpty, restoreImageUrls, rootImageUrls, safeUrl, toEditorJsDoc} from '../src/form/field/editorJsDoc.mjs';
+import {editorJsSame, editorJsToHtml, isEditorJsEmpty, isHtmlEmpty, restoreImageUrls, rootImageUrls, safeUrl, toEditorJsDoc} from '../src/form/editorJsDoc.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: EditorJsField} = await import('../src/form/field/EditorJsField.mjs');
+const {default: EditorJsField} = await import('../src/form/EditorJsField.mjs');
 const {default: client}        = await import('../src/jmap/Client.mjs');
 
 // the client passes Format.sanitizeHtml(); here a marker proves the inline HTML went through it
@@ -146,7 +146,7 @@ function fakeAddon() {
     return addon
 }
 
-describe('GO.form.field.EditorJsField', () => {
+describe('GO.form.EditorJsField', () => {
     let addon, importAddon, hasCapability, fields = [];
 
     beforeEach(() => {

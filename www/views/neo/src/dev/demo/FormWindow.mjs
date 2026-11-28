@@ -1,14 +1,14 @@
 import Button     from '../../button/Button.mjs';
 import Container  from '../../../node_modules/neo.mjs/src/container/Base.mjs';
-import FormWindow from '../../view/FormWindow.mjs';
+import Dialog from '../../form/Dialog.mjs';
 import TextArea   from '../../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField  from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import client     from '../../jmap/Client.mjs';
 
 /**
- * Note form with a second card, to try FormWindow outside the notes module
+ * @summary Note form with a second card, to try Dialog outside the notes module
  */
-class DemoNoteWindow extends FormWindow {
+class DemoNoteWindow extends Dialog {
     static config = {
         className : 'GO.dev.DemoNoteWindow',
         entityName: 'Note',
@@ -42,6 +42,9 @@ class FormWindowDemo extends Container {
         style    : {padding: '16px', gap: '12px'}
     }
 
+    /**
+     * @summary Builds the demo buttons that open a GO.form.Dialog.
+     */
     construct(config) {
         super.construct(config);
 
@@ -49,7 +52,7 @@ class FormWindowDemo extends Container {
 
         me.items = [{
             ntype: 'component',
-            text : 'Opens GO.view.FormWindow for a Note (id below, empty = new note in the first writable note book). A new note collects links with the link button and creates them after saving; an existing one shows its links.'
+            text : 'Opens GO.form.Dialog for a Note (id below, empty = new note in the first writable note book). A new note collects links with the link button and creates them after saving; an existing one shows its links.'
         }, {
             module   : TextField,
             reference: 'noteId',

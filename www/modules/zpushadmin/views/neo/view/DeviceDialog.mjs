@@ -1,19 +1,19 @@
 import TextArea         from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox     from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox     from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {translator}     from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'zpushadmin');
 
 /**
- * An ActiveSync device (GO.zpushadmin.DeviceDialog, zpushadmin/device/load|submit): whether
+ * @summary An ActiveSync device (GO.zpushadmin.DeviceDialog, zpushadmin/device/load|submit): whether
  * it may connect and a comment; id and type are shown only.
  *
  *     DeviceDialog.open({appName, windowId, id}) // → the dialog, after loading
  */
-class DeviceDialog extends LegacyFormWindow {
+class DeviceDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.zpushadmin.view.DeviceDialog',
         title       : t('Device'),

@@ -1,22 +1,22 @@
 import TextField         from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import {LEVEL_MANAGE}    from '../Acl.mjs';
-import EntityCheckList   from '../form/field/EntityCheckList.mjs';
+import EntityCheckList   from '../form/multiselect/Field.mjs';
 import client            from '../jmap/Client.mjs';
 import {notifyError}     from '../Notify.mjs';
 import SharePanel        from '../permissions/SharePanel.mjs';
 import {t}               from '../Translate.mjs';
-import FormWindow        from '../view/FormWindow.mjs';
-import GroupModulesPanel from './GroupModulesPanel.mjs';
+import Dialog        from '../form/Dialog.mjs';
+import GroupModulesPanel from './GroupModuleGrid.mjs';
 
 /** core group "Everyone": every user is a member, the list is hidden */
 const EVERYONE = '2';
 
 /**
- * Create or edit a group (go.groups.GroupDialog): name and members (users, checked ones
+ * @summary Create or edit a group (go.groups.GroupDialog): name and members (users, checked ones
  * first), who may see and manage the group (acl) and, for admins, the modules the group
  * may use. The modules are saved after the group (Module/set).
  */
-class GroupDialog extends FormWindow {
+class GroupDialog extends Dialog {
     /**
      * Module permissions are being saved
      * @member {Boolean} savingModules=false

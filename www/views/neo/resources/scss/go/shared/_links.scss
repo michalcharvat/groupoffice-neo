@@ -1,4 +1,4 @@
-// GO links: LinkDetail, LinkListCard and tasks' TaskLinkCard cards, LinkBrowser, SelectSearchDialog and the rows of src/link/links.mjs
+// GO links: LinkDetail, LinkListCard and tasks' TaskLinkCard cards, LinkBrowser, SelectSearchDialog and the rows of src/links/links.mjs
 .neo-theme-go {
     .go-link-group + .go-link-group {
         margin-top: .8rem;
@@ -106,7 +106,7 @@
     }
 }
 
-// GO.link.CreateLinkButton: like GOUI's OverlayToolbarButton the open field takes the
+// GO.links.CreateLinkButton: like GOUI's OverlayToolbarButton the open field takes the
 // whole button bar of the FormWindow (FormWindow.onCreateLinkOpen()). No absolute
 // overlay: neo's align then hides the field's menu as soon as it gets focus.
 .neo-theme-go {

@@ -1,11 +1,11 @@
 import RowModel from '../../node_modules/neo.mjs/src/selection/grid/RowModel.mjs';
 
 /**
- * GOUI RowSelect with multiSelect: a click selects only that row (and keeps it
+ * @summary GOUI RowSelect with multiSelect: a click selects only that row (and keeps it
  * selected, neo would toggle it), ctrl/⌘ + click toggles a row, shift + click selects
  * the range from the last clicked row.
  *
- * GO.grid.Grid uses it with `multiSelect: true`. selectionChange also carries `record`,
+ * GO.grid.GridPanel uses it with `multiSelect: true`. selectionChange also carries `record`,
  * the row clicked last (the one a detail panel shows).
  */
 class RowSelectionModel extends RowModel {

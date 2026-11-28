@@ -6,12 +6,12 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: Grid}     = await import('../src/grid/Grid.mjs'),
+const {default: Grid}     = await import('../src/grid/GridPanel.mjs'),
       {default: MenuList} = await import('../src/menu/List.mjs'),
       {default: Column}   = await import('../src/grid/Column.mjs');
 const proto = Grid.prototype;
 
-describe('GO.grid.Grid list wiring', () => {
+describe('GO.grid.GridPanel list wiring', () => {
     it('rowMenuColumn() is pinned to the row end', () => {
         assert.equal(Grid.rowMenuColumn().locked, 'end')
     });

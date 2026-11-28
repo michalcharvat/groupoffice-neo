@@ -1,19 +1,19 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import CalendarItem from '../CalendarItem.mjs';
-import RecurrenceField from '../../../../../../../views/neo/src/form/field/RecurrenceField.mjs';
+import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Open invitations (GOUI Main inbox button menu): each with Accept / Maybe / Decline.
+ * @summary Open invitations (GOUI Main inbox button menu): each with Accept / Maybe / Decline.
  *
  *     Neo.create(InvitationsDialog, {appName, windowId, events})
  *
  * Events: answered {}
  */
-class InvitationsDialog extends Dialog {
+class InvitationsDialog extends Window {
     static config = {
         className   : 'GO.calendar.InvitationsDialog',
         cls         : ['go-cal-invitations-dialog'],

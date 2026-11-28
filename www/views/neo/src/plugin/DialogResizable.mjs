@@ -1,7 +1,7 @@
 import Resizable from '../../node_modules/neo.mjs/src/plugin/Resizable.mjs';
 
 /**
- * neo's Resizable for GO.view.Dialog: no resize handles on a maximized dialog.
+ * @summary neo's Resizable for GO.Window: no resize handles on a maximized dialog.
  *
  * (Up to neo 13.4 it also copied the new size from `wrapperStyle` into `style`, which a move
  * by the header writes; neo 14's dialog resizes `style` itself (styleConfig: 'style').)

@@ -1,4 +1,4 @@
-import BoolCheckBox  from '../../form/field/BoolCheckBox.mjs';
+import BoolCheckBox  from '../../form/BoolCheckBox.mjs';
 import Button        from '../../button/Button.mjs';
 import Container     from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import FormContainer from '../../../node_modules/neo.mjs/src/form/Container.mjs';

@@ -3,7 +3,7 @@ import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'oidc');
@@ -11,10 +11,10 @@ const t = translator('community', 'oidc');
 const hint = text => ({ntype: 'component', cls: ['go-field-hint'], flex: 'none', text});
 
 /**
- * OpenID Connect client (GOUI OIDConnectClientDialog): provider configuration URL,
+ * @summary OpenID Connect client (GOUI OIDConnectClientDialog): provider configuration URL,
  * client id and secret, and the redirect URI to register at the provider
  */
-class ClientDialog extends FormWindow {
+class ClientDialog extends Dialog {
     static config = {
         className   : 'GO.oidc.view.ClientDialog',
         entityName  : 'OIDConnectClient',

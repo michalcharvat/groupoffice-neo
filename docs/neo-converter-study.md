@@ -296,7 +296,7 @@ no skeleton below, so the skeleton step covers 378 of the 497.
 | Step | Days | Gives |
 |---|---:|---|
 | Harden the six handled bases: grid `tbar` (`tbsearch` → `ListToolbar`, Add / ⋮ buttons), `sm` → `multiSelect`, Reset combos → `clearable`, a registry of other modules' factories (portcall's dialogs use `portCombo()` of ports), more template idioms (`nl2br` → `{html}`), relation columns as a TODO renderer stub | 3-4 | The 341 declarative "no rule" lines of this sample, most of them |
-| Skeletons for the next tier: `go.Window` → `GO.view.Dialog`, `ModulePanel` → `MainThreeColumnPanel` with west / center / east slots, `go.systemsettings.Panel` → `systemSettings` registration + panel, `go.NavGrid` → `NavCheckList`, standalone `FormGroup` | 3-4 | Main panels and settings get a structure instead of one TODO per member; their wiring stays manual |
+| Skeletons for the next tier: `go.Window` → `GO.Window`, `ModulePanel` → `MainThreeColumnPanel` with west / center / east slots, `go.systemsettings.Panel` → `systemSettings` registration + panel, `go.NavGrid` → `NavCheckList`, standalone `FormGroup` | 3-4 | Main panels and settings get a structure instead of one TODO per member; their wiring stays manual |
 | Integration: `delta.mjs` in the `go:port` `Port-to: neo` flow, skeleton generation step in `go:neo-port` | 1 | The workflow uses it |
 | **Total** | **7-9** | A guess, not a measurement: maybe 55-60 % of a hand port's recognisable config entries generated (45 % now), if the 339 "no rule" lines convert at the dialog rate; the imperative half stays manual |
 

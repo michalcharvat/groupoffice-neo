@@ -10,7 +10,7 @@ async function addon(windowId) {
 }
 
 /**
- * Make the route links of a window open (GO.main.addon.History, src/link/routeLink.mjs); once per window
+ * Make the route links of a window open (GO.main.addon.History, src/links/routeLink.mjs); once per window
  * @param {String} windowId
  * @returns {Promise<void>}
  */

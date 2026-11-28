@@ -4,7 +4,7 @@ import {escapeHtml} from '../Format.mjs';
  * Cells of the classic 12-column detail grid (go.detail.Panel templates): `<p class="s6 pad">
  * <label>Term</label><span>value</span></p>`. Styled in detail scrollers and detail cards
  * (resources/scss/go/shared/_detail-grid.scss), so a module detail writes the same classes and
- * order as its classic `views/extjs3/*Detail.js` and puts the HTML into a GO.detail.LinesCard
+ * order as its classic `views/extjs3/*Detail.js` and puts the HTML into a GO.detail.PropertyList
  * with setHtml().
  *
  *     card.setHtml(cellsHtml([

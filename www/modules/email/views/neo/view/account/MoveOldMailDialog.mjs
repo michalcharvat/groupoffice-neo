@@ -1,7 +1,7 @@
 import {parseYmd}   from '../../../../../../views/neo/src/DateUtil.mjs';
 import DescriptionList from '../../../../../../views/neo/src/component/DescriptionList.mjs';
-import DateField    from '../../../../../../views/neo/src/form/field/DateField.mjs';
-import LocalCombo   from '../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import DateField    from '../../../../../../views/neo/src/form/DateField.mjs';
+import LocalCombo   from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import {formatDate, userFormat} from '../../../../../../views/neo/src/Format.mjs';
 import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
 import {notify}     from '../../../../../../views/neo/src/Notify.mjs';

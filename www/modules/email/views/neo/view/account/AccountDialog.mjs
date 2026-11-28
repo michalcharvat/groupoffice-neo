@@ -6,9 +6,9 @@ import TextArea      from '../../../../../../views/neo/node_modules/neo.mjs/src/
 import TextField     from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {LEVEL_CREATE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
-import BoolCheckBox  from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox  from '../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import LocalCombo    from '../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox  from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox  from '../../../../../../views/neo/src/form/ComboBox.mjs';
+import LocalCombo    from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import {fieldset}    from '../../../../../../views/neo/src/form/fieldset.mjs';
 import client        from '../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList      from '../../../../../../views/neo/src/list/TextList.mjs';
@@ -217,6 +217,9 @@ class AccountDialog extends LegacyFormWindow {
             .map(p => ({...p}))
     }
 
+    /**
+     * @summary The form fields of an e-mail account.
+     */
     createFormItems() {
         let me       = this,
             settings = me.settings,
@@ -235,7 +238,7 @@ class AccountDialog extends LegacyFormWindow {
 
         return [
             fieldset(coreT('Properties'), [
-                ...client.isAdmin ? [field(JmapComboBox, 'user_id', coreT('User'), {
+                ...client.isAdmin ? [field(ComboBox, 'user_id', coreT('User'), {
                     entity      : 'User',
                     displayField: 'displayName',
                     properties  : ['id', 'displayName', 'email', 'username'],

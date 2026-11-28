@@ -2,16 +2,16 @@ import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import UploadButton  from '../../../../../../../views/neo/src/component/UploadButton.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import DateTimeField from '../../../../../../../views/neo/src/form/field/DateTimeField.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
-import RecurrenceField from '../../../../../../../views/neo/src/form/field/RecurrenceField.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
+import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader      from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
 import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
 import calendarData  from '../data.mjs';
 import {addDays, addDuration, diffDuration, fromUserTime, parseDate, startOfDay, toUserTime, ymd, ymdhis} from '../util/date.mjs';
@@ -20,7 +20,7 @@ import AttachmentsField from './field/AttachmentsField.mjs';
 import CategoryField from './field/CategoryField.mjs';
 import LocationField from './field/LocationField.mjs';
 import ParticipantField from './field/ParticipantField.mjs';
-import SelectField   from '../../../../../../../views/neo/src/form/field/SelectField.mjs';
+import SelectField   from '../../../../../../../views/neo/src/form/SelectField.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
 const t = translator('community', 'calendar');
@@ -28,14 +28,14 @@ const t = translator('community', 'calendar');
 const row = (items, cls = []) => ({ntype: 'container', cls: ['go-cal-form-row', ...cls], flex: 'none', layout: {ntype: 'hbox', align: 'start'}, items});
 
 /**
- * Create or edit an event (GOUI EventWindow). Saving goes through CalendarItem: it asks
+ * @summary Create or edit an event (GOUI EventWindow). Saving goes through CalendarItem: it asks
  * whether participants get an e-mail, and for recurring events which occurrences change.
  *
  *     Neo.create(EventDialog, {appName, windowId, item: calendarItem})
  *
  * Events: saved {}, cancel {}
  */
-class EventDialog extends FormWindow {
+class EventDialog extends Dialog {
     static config = {
         className : 'GO.calendar.EventDialog',
         cls       : ['go-form-window', 'go-cal-event-dialog'],
@@ -242,7 +242,7 @@ class EventDialog extends FormWindow {
 
         let me = this;
 
-        // the form loads after a tick (FormWindow.onConstructed())
+        // the form loads after a tick (Dialog.onConstructed())
         me.form.on('beforeload', ({data}) => {
             if (data.id) {
                 Object.assign(data, EventDialog.withEnd(data));

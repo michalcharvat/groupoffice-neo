@@ -3,17 +3,17 @@ import Model           from '../../node_modules/neo.mjs/src/data/Model.mjs';
 import TabContainer    from '../../node_modules/neo.mjs/src/tab/Container.mjs';
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
-import SearchButton    from '../button/SearchButton.mjs';
+import SearchButton    from '../toolbar/SearchButton.mjs';
 import JmapStore       from '../data/JmapStore.mjs';
-import EntityCheckList from '../form/field/EntityCheckList.mjs';
-import Grid            from '../grid/Grid.mjs';
+import EntityCheckList from '../form/multiselect/Field.mjs';
+import GridPanel            from '../grid/GridPanel.mjs';
 import client          from '../jmap/Client.mjs';
 import ModuleRegistry  from '../ModuleRegistry.mjs';
 import {avatarHtml, escapeHtml} from '../Format.mjs';
 import {notifyError}   from '../Notify.mjs';
 import {fmt, t, translator} from '../Translate.mjs';
 import ConfirmDialog   from './ConfirmDialog.mjs';
-import Dialog          from './Dialog.mjs';
+import Window          from '../Window.mjs';
 
 /** Titles of the newsletters list tabs come from that module's language file */
 const tNewsletters = translator('business', 'newsletters');
@@ -141,7 +141,7 @@ const SOURCES = {
  *
  * Recipient: {entity: 'User'|'Contact', id, name, email, avatarId}
  */
-class RecipientPicker extends Dialog {
+class RecipientPicker extends Window {
     static config = {
         className   : 'GO.view.RecipientPicker',
         cls         : ['go-recipient-picker'],
@@ -204,7 +204,7 @@ class RecipientPicker extends Dialog {
         let me     = this,
             source = SOURCES[key],
             grid   = {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid-' + key,
                 flex       : 1,
                 rowLines   : source.isList ? 1 : 2, // avatar column

@@ -1,5 +1,5 @@
 import TextField  from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import ColorField from '../../../../../../views/neo/src/form/field/ColorField.mjs';
+import ColorField from '../../../../../../views/neo/src/form/ColorField.mjs';
 import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import {t}          from '../../util.mjs';
 import RecordDialog, {centered, field} from './RecordDialog.mjs';

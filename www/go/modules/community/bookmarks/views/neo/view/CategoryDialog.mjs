@@ -1,13 +1,13 @@
 import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {t}          from '../util.mjs';
 
 /**
- * Create or edit a bookmark category (GOUI CategoryDialog): name and, on a second tab,
+ * @summary Create or edit a bookmark category (GOUI CategoryDialog): name and, on a second tab,
  * who it is shared with (acl).
  */
-class CategoryDialog extends FormWindow {
+class CategoryDialog extends Dialog {
     static config = {
         className : 'GO.bookmarks.CategoryDialog',
         cls       : ['go-form-window', 'go-bookmarks-category-dialog'],

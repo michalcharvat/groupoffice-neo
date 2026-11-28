@@ -1,20 +1,20 @@
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
-import ColorField    from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
+import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Create or edit a category (GOUI CategoryWindow): name, colour, the calendar it belongs
+ * @summary Create or edit a category (GOUI CategoryWindow): name, colour, the calendar it belongs
  * to (empty: all), global for admins (no owner).
  */
-class CategoryDialog extends FormWindow {
+class CategoryDialog extends Dialog {
     static config = {
         className : 'GO.calendar.CategoryDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

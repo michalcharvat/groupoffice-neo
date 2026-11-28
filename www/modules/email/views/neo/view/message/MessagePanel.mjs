@@ -4,7 +4,7 @@ import {LEVEL_CREATE} from '../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
 import {download}    from '../../../../../../views/neo/src/download.mjs';
 import {escapeHtml, formatUserDateTime, sanitizeHtml} from '../../../../../../views/neo/src/Format.mjs';
-import {resolveRoute} from '../../../../../../views/neo/src/link/linkTypes.mjs';
+import {resolveRoute} from '../../../../../../views/neo/src/links/linkTypes.mjs';
 import MenuList      from '../../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';

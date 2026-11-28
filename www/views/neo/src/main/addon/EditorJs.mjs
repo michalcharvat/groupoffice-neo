@@ -1,7 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {editorJsSame, isHtmlEmpty} from '../../form/field/editorJsDoc.mjs';
+import {editorJsSame, isHtmlEmpty} from '../../form/editorJsDoc.mjs';
 
 /**
  * Library files of sf/editorjs (views/extjs3/scripts.txt), relative to its views/extjs3/, in load order
@@ -203,7 +203,7 @@ function convertWordLists(doc) {
 }
 
 /**
- * @summary Main thread side of GO.form.field.EditorJsField: Editor.js needs the real DOM. The library is
+ * @summary Main thread side of GO.form.EditorJsField: Editor.js needs the real DOM. The library is
  * sf/editorjs' copy (the classic client's `editorjsfield`), with its tools and its paste fixes for
  * Word. Loaded per window by the field:
  *

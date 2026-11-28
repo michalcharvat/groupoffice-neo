@@ -4,7 +4,7 @@ import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt}        from '../../../../../../../views/neo/src/Translate.mjs';

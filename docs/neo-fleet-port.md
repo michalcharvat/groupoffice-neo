@@ -23,7 +23,7 @@ Sources read:
 - from GO.neo: `ModuleRegistry.mjs` (`onFormWindow`, `userSettings`, `systemSettings`, `routes`),
   `form/formExtensions.mjs`, `form/field/*` (`AutocompleteChips`, `ChipsField`, `ColorField`, `ImageField`,
   `BlobField`, `ArrayField`), `Format.mjs` (`isLightColor`), `usersettings/LookAndFeelPanel.mjs` (`timeZones()`),
-  `emailtemplate/EmailTemplateGrid.mjs`, `systemsettings/EntityListPanel.mjs`, `docs/neo-core-components.md`
+  `emailtemplate/GridPanel.mjs`, `systemsettings/EntityListPanel.mjs`, `docs/neo-core-components.md`
   (ListToolbar, entity actions, detail Panel, form extensions, FormWindow cards)
 - the neo ports that exist: amd/crew (`view/fields.mjs`, `CrewMain.mjs`, `MemberDetail.mjs`), amd/formbuilder
   (`CrewOnBoardCombo.mjs`, `fieldTypes.mjs`); the diary, portcall and dms analyses
@@ -163,7 +163,7 @@ non-admin user with fleet (read on one company, manage on another) and once as a
 **Core** (project groupoffice26-neo, base `neo-ui`): M1, M2 (after M1), K and J from section 3; a note on the
 existing card L. Apply in `FormWindow` exists already (`applyButton`, merged on neo-ui).
 
-**Routes:** a registered route wins over the classic fallback (`link/linkTypes.mjs` `resolveRoute()`), so crew's
+**Routes:** a registered route wins over the classic fallback (`links/linkTypes.mjs` `resolveRoute()`), so crew's
 and the search's links to vessels and companies switch to neo the moment fleet registers them. The skeleton
 therefore registers no entity route: card 6 adds `AmdFleetVessel` with the working detail, card 8 adds
 `AmdFleetCompany` with its destination. Until then the links open classic, as now.

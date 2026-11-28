@@ -1,6 +1,6 @@
-import GroupCombo    from '../../../../../../../views/neo/src/form/field/GroupCombo.mjs';
+import GroupCombo    from '../../../../../../../views/neo/src/groups/GroupCombo.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/SettingsPanel.mjs';
+import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/Panel.mjs';
 import {checkField, hint, numberField} from '../../../../../../../views/neo/src/systemsettings/fields.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 

@@ -1,6 +1,6 @@
-import DateField       from '../../form/field/DateField.mjs';
+import DateField       from '../../form/DateField.mjs';
 import FormDemo        from './FormDemo.mjs';
-import RecurrenceField from '../../form/field/RecurrenceField.mjs';
+import RecurrenceField from '../../form/RecurrenceField.mjs';
 
 /**
  * Dev demo: groupoffice-core RecurrenceField — presets for the start date, "Customize..."

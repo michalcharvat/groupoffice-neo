@@ -2,9 +2,9 @@ import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
@@ -38,10 +38,13 @@ class BookmarksMain extends Container {
 
     /**
      * Open dialogs: closing the module closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
+    /**
+     * @summary Builds the toolbar and the bookmark tiles.
+     */
     construct(config) {
         super.construct(config);
 
@@ -80,7 +83,7 @@ class BookmarksMain extends Container {
                     cls  : ['go-bookmarks-filter-label'],
                     text : t('Category')
                 }, {
-                    module      : JmapComboBox,
+                    module      : ComboBox,
                     reference   : 'categoryFilter',
                     cls         : ['go-bookmarks-filter'],
                     entity      : 'BookmarksCategory',
@@ -280,8 +283,9 @@ class BookmarksMain extends Container {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));

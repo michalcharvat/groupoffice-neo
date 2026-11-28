@@ -2,14 +2,14 @@ import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import HiddenField   from '../../node_modules/neo.mjs/src/form/field/Hidden.mjs';
 import Button        from '../button/Button.mjs';
 import UploadButton  from '../component/UploadButton.mjs';
-import ColorField    from '../form/field/ColorField.mjs';
+import ColorField    from '../form/ColorField.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
 import uploader      from '../jmap/Uploader.mjs';
 import {notifyError} from '../Notify.mjs';
 import {setBodyStyle} from '../Preferences.mjs';
 import {t}           from '../Translate.mjs';
-import SettingsPanel from './SettingsPanel.mjs';
+import SettingsPanel from './Panel.mjs';
 import {hint}        from './fields.mjs';
 
 /** [setting suffix, label, CSS variable, default, hint] (Settings::printCssVars()) */
@@ -161,9 +161,9 @@ class AppearancePanel extends SettingsPanel {
     }
 
     /**
-     * Shows a colour while it is edited, in the windows that show its colour scheme
+     * @summary Shows a colour while it is edited, in the windows that show its colour scheme
      * @param {String} cssVar
-     * @param {GO.form.field.ColorField} field
+     * @param {GO.form.ColorField} field
      * @param {String} scheme 'light' or 'dark'
      * @protected
      */

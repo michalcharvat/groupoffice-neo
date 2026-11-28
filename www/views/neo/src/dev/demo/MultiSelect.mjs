@@ -1,7 +1,7 @@
 import Button             from '../../button/Button.mjs';
 import Component          from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import Container          from '../../../node_modules/neo.mjs/src/container/Base.mjs';
-import Grid               from '../../grid/Grid.mjs';
+import GridPanel               from '../../grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../grid/MultiSelectToolbar.mjs';
 import Store              from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Toolbar            from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
@@ -52,7 +52,7 @@ class MultiSelectDemo extends Container {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 flex       : 1,
                 multiSelect: true,

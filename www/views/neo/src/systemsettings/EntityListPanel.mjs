@@ -8,7 +8,7 @@ import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
 
 /**
- * A System settings card that lists one JMAP entity in a GO.list.ActionTable with
+ * @summary A System settings card that lists one JMAP entity in a GO.list.ActionTable with
  * add / edit / delete, like the grids modules put in System settings (API keys,
  * OAuth2 clients, WOPI services, IMAP servers). Changes are saved right away, not with
  * the dialog's Save.
@@ -19,7 +19,7 @@ import {t}           from '../Translate.mjs';
  *             entity    : 'Key',
  *             properties: ['id', 'name', 'userId'],
  *             columns   : [{text: t('Name'), field: 'name', flex: true}],
- *             dialog    : () => import('./KeyDialog.mjs'),   // a FormWindow, opened with entityId
+ *             dialog    : () => import('./KeyDialog.mjs'),   // a Dialog, opened with entityId
  *             intro     : t('API keys can be used ...')
  *         }
  *     }
@@ -69,7 +69,7 @@ class EntityListPanel extends Container {
          */
         editable: true,
         /**
-         * () => import() of the FormWindow that creates and edits an entity
+         * () => import() of the Dialog that creates and edits an entity
          * @member {Function|null} dialog=null
          */
         dialog: null,
@@ -211,9 +211,10 @@ class EntityListPanel extends Container {
     }
 
     /**
+     * @summary Opens the dialog of an entity, a new one without id.
      * @param {String|null} id null: new
      * @param {Object} [values] initial values of a new entity
-     * @returns {Promise<GO.view.FormWindow|undefined>} the dialog
+     * @returns {Promise<GO.form.Dialog|undefined>} the dialog
      */
     async edit(id, values) {
         let me = this;

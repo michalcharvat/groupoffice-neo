@@ -1,22 +1,22 @@
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton  from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import * as api      from '../api.mjs';
 import {t}           from '../api.mjs';
 
 /**
- * The user's public certificates of other people (ExtJS GO.smime.PublicCertsWindow, opened from
+ * @summary The user's public certificates of other people (ExtJS GO.smime.PublicCertsWindow, opened from
  * the e-mail ⋮ menu): they encrypt mail to these addresses. Import a PEM file, delete, search;
  * the details button (or a double click) shows the certificate.
  *
  *     Neo.create(PublicCertsDialog, {appName, windowId})
  */
-class PublicCertsDialog extends Dialog {
+class PublicCertsDialog extends Window {
     static config = {
         className   : 'GO.smime.PublicCertsDialog',
         cls         : ['go-smime-public-certs'],

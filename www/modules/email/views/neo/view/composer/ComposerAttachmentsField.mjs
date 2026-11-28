@@ -1,10 +1,10 @@
-import AttachmentsField from '../../../../../../views/neo/src/form/field/AttachmentsField.mjs';
+import AttachmentsField from '../../../../../../views/neo/src/form/AttachmentsField.mjs';
 import client           from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT}     from '../../../../../../views/neo/src/Translate.mjs';
 import {unescapeHtml}   from '../../util.mjs';
 
 /**
- * Attachments of the composer: uploads become blobs like in GO.form.field.AttachmentsField,
+ * @summary Attachments of the composer: uploads become blobs like in GO.form.AttachmentsField,
  * attachments of a loaded message (reply, forward, draft, template) are temporary files of
  * the server ({tmp_file, url}) that email/message/send reads again.
  *

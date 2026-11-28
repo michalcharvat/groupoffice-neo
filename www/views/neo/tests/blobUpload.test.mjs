@@ -7,8 +7,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: BlobField}  = await import('../src/form/field/BlobField.mjs');
-const {default: ImageField} = await import('../src/form/field/ImageField.mjs');
+const {default: BlobField}  = await import('../src/form/BlobField.mjs');
+const {default: ImageField} = await import('../src/form/ImageField.mjs');
 const {default: uploader}   = await import('../src/jmap/Uploader.mjs');
 
 /**
@@ -40,8 +40,8 @@ describe('file fields and failed uploads', () => {
     afterEach(() => restore?.());
 
     for (const [name, create, currentId] of [
-        ['GO.form.field.BlobField',  () => Neo.create(BlobField,  {appName: 'test', name: 'logo', value: {id: 'old', name: 'old.png'}}), f => f.value?.id],
-        ['GO.form.field.ImageField', () => Neo.create(ImageField, {appName: 'test', name: 'photoBlobId', value: 'old'}), f => f.value]
+        ['GO.form.BlobField',  () => Neo.create(BlobField,  {appName: 'test', name: 'logo', value: {id: 'old', name: 'old.png'}}), f => f.value?.id],
+        ['GO.form.ImageField', () => Neo.create(ImageField, {appName: 'test', name: 'photoBlobId', value: 'old'}), f => f.value]
     ]) {
         describe(name, () => {
             it('keeps the old file but is invalid after a failed replacement, flush() waits for it', async () => {

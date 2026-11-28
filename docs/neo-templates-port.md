@@ -7,7 +7,7 @@ context, `docs/neo-crew-port.md` and `docs/neo-dms-port.md` for the model). Modu
 Sources read: `amd/templates/views/extjs3` (6 files, about 700 lines: `TemplateGrid.js` 332, `TemplateDialog.js`
 179, `TemplateBlocksField.js` 131), `templates/Module.php` (`getDependencies()`: sf/codemirror, sf/mpdf; right
 `mayManage`), every amd module that uses templates, the CodeField card branch
-(`task/20261128-014608-neo-ui-go-form-field-codefield-codemirro`, `form/field/CodeField.mjs`). Nothing was run in a
+(`task/20261128-014608-neo-ui-go-form-field-codefield-codemirro`, `form/CodeField.mjs`). Nothing was run in a
 browser.
 
 amd/templates has **no main panel**. It is a backend library (PDF rendering with mPDF, docx / xlsx processors) plus
@@ -31,7 +31,7 @@ editor although "Print footer" is off. The neo dialog shows each editor only whi
 ## 2. Dependencies and users
 
 `getDependencies()`: sf/codemirror (the editor) and sf/mpdf (rendering, backend). In neo the editor is core
-`GO.form.field.CodeField` (card `20261128-014608`, merged on neo-ui after this page's base): it loads CodeMirror from
+`GO.form.CodeField` (card `20261128-014608`, merged on neo-ui after this page's base): it loads CodeMirror from
 `views/neo/node_modules/codemirror` (`CodeField.mjs` 291, `package.json` 9), so templates' neo views need neither
 sf/codemirror nor sf/mpdf; the PHP dependencies stay for classic and the renderer. Sortable `ArrayField` rows are
 on neo-ui too.

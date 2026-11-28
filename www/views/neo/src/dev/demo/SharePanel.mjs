@@ -1,7 +1,7 @@
 import Container     from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import FormContainer from '../../../node_modules/neo.mjs/src/form/Container.mjs';
 import Button        from '../../button/Button.mjs';
-import JmapComboBox  from '../../form/field/JmapComboBox.mjs';
+import ComboBox  from '../../form/ComboBox.mjs';
 import client        from '../../jmap/Client.mjs';
 import SharePanel    from '../../permissions/SharePanel.mjs';
 import {escapeHtml}  from '../../Format.mjs';
@@ -24,7 +24,7 @@ class SharePanelDemo extends Container {
             layout: {ntype: 'hbox', align: 'end'},
             style : {gap: '8px', flexWrap: 'wrap'},
             items : [{
-                module       : JmapComboBox,
+                module       : ComboBox,
                 reference    : 'noteBook',
                 entity       : 'NoteBook',
                 name         : 'noteBookId',

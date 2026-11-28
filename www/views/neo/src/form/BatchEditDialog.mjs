@@ -7,9 +7,9 @@ import {escapeHtml}  from '../Format.mjs';
 import client        from '../jmap/Client.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
-import Dialog        from '../view/Dialog.mjs';
-import BoolCheckBox  from './field/BoolCheckBox.mjs';
-import DataSourceForm from './DataSourceForm.mjs';
+import Window        from '../Window.mjs';
+import BoolCheckBox  from './BoolCheckBox.mjs';
+import EntityPanel from './EntityPanel.mjs';
 
 /**
  * @param {Object} field GO Field entity
@@ -25,7 +25,7 @@ function isEditable(field) {
 }
 
 /**
- * Edits several entities at once (ExtJS go.form.BatchEditDialog): the custom fields of
+ * @summary Edits several entities at once (ExtJS go.form.BatchEditDialog): the custom fields of
  * the entity, grouped by field set. Every field starts disabled behind a checkbox; only the
  * checked fields are saved, with the same value for every entity (Entity/set update).
  * Entities the user may not change are reported, the others are saved.
@@ -37,7 +37,7 @@ function isEditable(field) {
  *
  * Fires `save` {updated: String[]} after saving, also when some entities failed.
  */
-class BatchEditDialog extends Dialog {
+class BatchEditDialog extends Window {
     static config = {
         className   : 'GO.form.BatchEditDialog',
         cls         : ['go-batch-edit-dialog'],
@@ -205,7 +205,7 @@ class BatchEditDialog extends Dialog {
     }
 
     /**
-     * The checked fields, nested like the entity ({customFields: {color: 'red'}})
+     * @summary The checked fields, nested like the entity ({customFields: {color: 'red'}})
      * @returns {Object|null} null when a checked field is invalid
      */
     getValues() {
@@ -218,7 +218,7 @@ class BatchEditDialog extends Dialog {
                 field.validate(false)
             }
 
-            DataSourceForm.setPath(values, field.name, DataSourceForm.fieldValue(field))
+            EntityPanel.setPath(values, field.name, EntityPanel.fieldValue(field))
         });
 
         return valid ? values : null

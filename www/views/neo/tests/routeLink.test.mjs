@@ -9,7 +9,7 @@ setup({appConfig: {name: 'test'}});
 // the addon listens on the document when it is created
 globalThis.document ??= new JSDOM('').window.document;
 
-const {routeLink, entityLink} = await import('../src/link/routeLink.mjs'),
+const {routeLink, entityLink} = await import('../src/links/routeLink.mjs'),
       {default: History}      = await import('../src/main/addon/History.mjs');
 
 describe('route links', () => {

@@ -1,11 +1,11 @@
-import Tree     from '../../../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel     from '../../../../../../../views/neo/src/tree/TreePanel.mjs';
 import MenuList from '../../../../../../../views/neo/src/menu/List.mjs';
 import client   from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import {t}      from '../util.mjs';
 
 /**
- * West panel tree (ExtJS AddressBookTree + TreeLoader): address books with a checkbox,
+ * @summary West panel tree (ExtJS AddressBookTree + TreeLoader): address books with a checkbox,
  * their groups below them, a row menu (more_vert) per node.
  *
  * Node ids: "AddressBook-<id>" and "AddressBookGroup-<id>"; node.entity is 'AddressBook'
@@ -13,7 +13,7 @@ import {t}      from '../util.mjs';
  *
  * Events: nodeSelect {node} (a row was clicked), checkChange {node, checked} (Tree)
  */
-class AddressBookTree extends Tree {
+class AddressBookTree extends TreePanel {
     static config = {
         className: 'GO.addressbook.view.AddressBookTree',
         baseCls  : ['go-tree', 'go-addressbook-tree', 'neo-list'],

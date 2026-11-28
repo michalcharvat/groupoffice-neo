@@ -1,5 +1,5 @@
 import Container  from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import AutocompleteChips from '../../../../../../../views/neo/src/form/field/AutocompleteChips.mjs';
+import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import {fieldset} from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {t}        from '../util.mjs';
 import {addressBookNames, addressList, dateList, phoneList, select, text, urlList} from './fields.mjs';
@@ -27,7 +27,7 @@ class ProfilePanel extends Container {
                 {
                     // ExtJS OrganizationCombo: ▾ lists the organizations with their address books;
                     // Enter adds the first match, existing organizations only
-                    module       : AutocompleteChips,
+                    module       : Chips,
                     name         : 'profile.organizationIds',
                     labelText    : t('Organizations'),
                     placeholder  : t('Type a name and press Enter'),

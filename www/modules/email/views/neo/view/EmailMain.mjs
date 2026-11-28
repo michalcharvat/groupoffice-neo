@@ -1,10 +1,10 @@
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_MANAGE} from '../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton  from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle    from '../../../../../views/neo/src/component/TableTitle.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
-import Grid          from '../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel          from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import {selectRow}   from '../../../../../views/neo/src/grid/selectRow.mjs';
 import MenuList      from '../../../../../views/neo/src/menu/List.mjs';
@@ -14,7 +14,7 @@ import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import MainThreeColumnPanel from '../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import * as api      from '../api.mjs';
 import checker       from '../checker.mjs';
 import MessageStore  from '../data/MessageStore.mjs';
@@ -79,11 +79,11 @@ function labelsRenderer({record}) {
 }
 
 /**
- * The e-mail module (ExtJS GO.email.EmailClient): accounts and folders | messages | message.
+ * @summary The e-mail module (ExtJS GO.email.EmailClient): accounts and folders | messages | message.
  *
  * Routes (below "#email/"): "<accountId>/<mailbox>[/<uid>]", the mailbox URI encoded.
  */
-class EmailMain extends MainThreeColumnPanel {
+class EmailMain extends ModulePanel {
     static config = {
         className: 'GO.email.EmailMain',
         cls      : ['go-email'],
@@ -175,6 +175,9 @@ class EmailMain extends MainThreeColumnPanel {
         }
     }
 
+    /**
+     * @summary The center of the module: toolbar and the message grid.
+     */
     createCenter() {
         return {
             ntype : 'container',
@@ -272,7 +275,7 @@ class EmailMain extends MainThreeColumnPanel {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 flex       : 1,
                 cls        : ['go-email-grid'],
@@ -350,6 +353,9 @@ class EmailMain extends MainThreeColumnPanel {
         }
     }
 
+    /**
+     * @summary The east panel of the module: the message panel.
+     */
     createEast() {
         return {
             module   : MessagePanel,
@@ -359,7 +365,7 @@ class EmailMain extends MainThreeColumnPanel {
 
     /**
      * Open dialogs: closing the module closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -372,8 +378,9 @@ class EmailMain extends MainThreeColumnPanel {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));

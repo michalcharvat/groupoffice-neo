@@ -3,7 +3,7 @@ import client        from '../jmap/Client.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
-import DefaultAclDialog from './DefaultAclDialog.mjs';
+import DefaultAclDialog from './ShareWindow.mjs';
 import {entityTitle, moduleTitle} from '../systemsettings/moduleTitles.mjs';
 
 /**

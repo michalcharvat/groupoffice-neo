@@ -24,8 +24,8 @@ export const VIEW_LEVELS = () => [
 ];
 
 /**
- * "Permissions" card of a FormWindow for an ACL entity (like the notes NoteBookDialog)
- * @param {GO.view.FormWindow} dialog
+ * "Permissions" card of a Dialog for an ACL entity (like the notes NoteBookDialog)
+ * @param {GO.form.Dialog} dialog
  * @param {String} entity
  * @param {Object[]} [levels]
  */

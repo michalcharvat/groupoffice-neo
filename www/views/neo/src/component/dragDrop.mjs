@@ -29,7 +29,7 @@
  *     })
  *
  * A drag `handle` selector: an item can only be dragged by a descendant matching it, so text in
- * the item's inputs stays selectable (ArrayField sortable rows). Drop roots nested in each
+ * the item's inputs stays selectable (FormGroup sortable rows). Drop roots nested in each
  * other: a drag is offered to the nearest root of its group.
  *
  * Rows of different kinds (field sets and their fields): `accept` maps a drag selector to the

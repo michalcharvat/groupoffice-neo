@@ -1,23 +1,23 @@
 import Store   from '../../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import Toolbar from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button  from '../../../../../../views/neo/src/button/Button.mjs';
-import Grid    from '../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel    from '../../../../../../views/neo/src/grid/GridPanel.mjs';
 import {escapeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {t} from '../../util.mjs';
 import PromptDialog from '../PromptDialog.mjs';
 import {deleteGroups, groupStore, submitGroup} from './api.mjs';
 
 /**
- * Template groups (ExtJS TemplateGroupGrid in a window, TemplateGroupDialog for the name):
+ * @summary Template groups (ExtJS TemplateGroupGrid in a window, TemplateGroupDialog for the name):
  * add, rename (double click or the edit button) and delete. Templates of a deleted group
  * stay, without group.
  *
  *     Neo.create(TemplateGroupsDialog, {appName, windowId}).on('change', () => …)
  */
-class TemplateGroupsDialog extends Dialog {
+class TemplateGroupsDialog extends Window {
     static config = {
         className   : 'GO.email.settings.TemplateGroupsDialog',
         cls         : ['go-email-template-groups'],
@@ -30,6 +30,9 @@ class TemplateGroupsDialog extends Dialog {
         }
     }
 
+    /**
+     * @summary Builds the toolbar and the grid of template groups.
+     */
     construct(config) {
         super.construct(config);
 
@@ -60,7 +63,7 @@ class TemplateGroupsDialog extends Dialog {
                 handler: () => me.edit(null)
             }]
         }, {
-            module     : Grid,
+            module     : GridPanel,
             reference  : 'grid',
             flex       : 1,
             multiSelect: true,

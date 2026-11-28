@@ -1,7 +1,7 @@
 import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {check, domains, encryption, encryptionToServer, field, groups, hint, number, password, text} from '../../../../../../../views/neo/src/systemsettings/authServerFields.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -9,14 +9,14 @@ const t     = translator('community', 'ldapauthenticator'),
       tImap = translator('community', 'imapauthenticator');
 
 /**
- * LDAP server profile (ldapauthenticator ServerForm): the LDAP server and how users and
+ * @summary LDAP server profile (ldapauthenticator ServerForm): the LDAP server and how users and
  * groups are found, optional mail accounts (IMAP / SMTP) for new users, the groups they
  * join and the synchronisation of users and groups.
  *
  * Two switches are not entity properties (ExtJS submit: false): "Use authentication"
  * (from a username) and "Create e-mail account for users" (from an IMAP host name).
  */
-class ServerDialog extends FormWindow {
+class ServerDialog extends Dialog {
     static config = {
         className   : 'GO.ldapauthenticator.view.ServerDialog',
         entityName  : 'LdapAuthServer',

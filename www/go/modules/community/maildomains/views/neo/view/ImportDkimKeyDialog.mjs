@@ -3,18 +3,18 @@ import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {dkimPatch, saveDkim} from './dkim.mjs';
 import {t}           from './util.mjs';
 
 /**
- * Imports an existing DKIM private key (PEM) under a selector (GOUI ImportDkimKeyDialog).
+ * @summary Imports an existing DKIM private key (PEM) under a selector (GOUI ImportDkimKeyDialog).
  * The server derives the public key and rejects an unreadable key.
  *
  *     Neo.create(ImportDkimKeyDialog, {appName, windowId, domain})  // domain: MailDomain
  */
-class ImportDkimKeyDialog extends Dialog {
+class ImportDkimKeyDialog extends Window {
     static config = {
         className   : 'GO.maildomains.view.ImportDkimKeyDialog',
         cls         : ['go-md-dkim-import'],

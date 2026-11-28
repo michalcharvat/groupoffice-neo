@@ -2,7 +2,7 @@
 
 // GOUI layout helpers (bg-mid, border-bottom, scroll, card, pad…) that any GO class may put
 // in its cls: main panels, details, dialogs, popups. Global, not scoped to a container: until
-// now they sat in MainThreeColumnPanel.scss under .go-main-3-col and did nothing in a dialog
+// now they sat in MainThreeColumnPanel.scss under .go-module-panel and did nothing in a dialog
 // or in a module without that panel.
 .neo-theme-go {
     .go-bg-mid {
@@ -62,7 +62,7 @@
         }
     }
 
-    // a plain content container (no form) placed directly in a GO.view.Dialog body gets the
+    // a plain content container (no form) placed directly in a GO.Window body gets the
     // padding Dialog.scss gives a form there; here, not in Dialog.scss, because go-pad is a
     // helper any class renders (audit-styles)
     .go-dialog-body > .go-pad {

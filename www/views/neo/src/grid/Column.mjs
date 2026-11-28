@@ -4,7 +4,7 @@ import {escapeHtml} from '../Format.mjs';
 /**
  * @summary neo's plain column with the value escaped: neo writes a renderer's string into the cell as HTML, and the
  * default renderer returns the raw value.
- * @description `type: 'column'` (the default) in GO.grid.Grid and GO.scheduler.Scheduler. Only the default renderer
+ * @description `type: 'column'` (the default) in GO.grid.GridPanel and GO.scheduler.Scheduler. Only the default renderer
  * escapes: a column with its own `renderer` returns markup and escapes the values itself. A column whose dataField
  * holds trusted HTML the caller built and escaped itself sets `htmlValue: true`.
  * @class GO.grid.Column

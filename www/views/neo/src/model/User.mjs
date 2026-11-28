@@ -1,7 +1,7 @@
 import Model from '../../node_modules/neo.mjs/src/data/Model.mjs';
 
 /**
- * Core User as the users card lists it (GO.users.UsersPanel)
+ * @summary Core User as the users card lists it (GO.users.SystemSettingsUserGrid)
  */
 class User extends Model {
     static config = {

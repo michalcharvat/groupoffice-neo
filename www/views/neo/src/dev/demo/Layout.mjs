@@ -1,6 +1,6 @@
 import Button        from '../../button/Button.mjs';
 import Component     from '../../../node_modules/neo.mjs/src/component/Base.mjs';
-import MainThreeColumnPanel from '../../view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../modules/ModulePanel.mjs';
 import Splitter      from '../../component/Splitter.mjs';
 import Page, {h3, p, pageOf} from './Page.mjs';
 import {print}       from '../../print.mjs';
@@ -21,7 +21,7 @@ function box(text, color, config = {}) {
 /**
  * @summary A module layout whose east starts hidden, like a planning board before a bar opens its detail
  */
-class DemoThreeColumns extends MainThreeColumnPanel {
+class DemoThreeColumns extends ModulePanel {
     static config = {
         className : 'GO.dev.demo.DemoThreeColumns',
         eastHidden: true
@@ -150,7 +150,7 @@ class Layout extends Page {
                 ]
             },
             h3(t('Module layout')),
-            p(t("GO.view.MainThreeColumnPanel with eastHidden: true: the center takes the free width until activatePanel('east') shows the detail; setEastHidden(true) hides it again and the center flexes once more.")),
+            p(t("GO.modules.ModulePanel with eastHidden: true: the center takes the free width until activatePanel('east') shows the detail; setEastHidden(true) hides it again and the center flexes once more.")),
             {module: DemoThreeColumns, height: 240},
             h3(t('Cards')),
             p(t("layout: {ntype: 'card'} shows one item at a time, see the Card container page.")),

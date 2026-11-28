@@ -3,7 +3,7 @@ import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import Card        from '../../../../../../../views/neo/src/detail/Card.mjs';
 import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
-import {confirmUnlink, openLink} from '../../../../../../../views/neo/src/link/links.mjs';
+import {confirmUnlink, openLink} from '../../../../../../../views/neo/src/links/links.mjs';
 import MenuList    from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';

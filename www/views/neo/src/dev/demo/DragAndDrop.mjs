@@ -3,7 +3,7 @@ import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import {dropIndex, enableDragDrop} from '../../component/dragDrop.mjs';
 import TextList  from '../../list/TextList.mjs';
-import Tree      from '../../tree/Tree.mjs';
+import TreePanel      from '../../tree/TreePanel.mjs';
 import {escapeHtml} from '../../Format.mjs';
 
 /**
@@ -32,8 +32,8 @@ const FOLDERS = {
 };
 
 /**
- * Dev demo: drag and drop (GOUI DragAndDrop.ts). Native HTML5 drag and drop through the
- * WS/DragDrop main thread addon: GO.tree.Tree with dragNodes / dropOn / dropBetween, rows
+ * @summary Dev demo: drag and drop (GOUI DragAndDrop.ts). Native HTML5 drag and drop through the
+ * WS/DragDrop main thread addon: GO.tree.TreePanel with dragNodes / dropOn / dropBetween, rows
  * dropped onto containers (notes onto note books), sortable lists (between items, across two
  * lists of the same group, horizontal).
  */
@@ -51,7 +51,7 @@ class DragAndDropDemo extends Container {
             cls   : ['go-dev-dnd-row'],
             layout: {ntype: 'hbox', align: 'start'},
             items : [{
-                module      : Tree,
+                module      : TreePanel,
                 reference   : 'tree',
                 cls         : ['go-dev-dnd-box'],
                 width       : 320,
@@ -232,8 +232,8 @@ class DragAndDropDemo extends Container {
     }
 
     /**
-     * Saves the move in FOLDERS (the "server") and moves the node in the tree
-     * @param {Object} data drop event of GO.tree.Tree
+     * @summary Saves the move in FOLDERS (the "server") and moves the node in the tree
+     * @param {Object} data drop event of GO.tree.TreePanel
      */
     onTreeDrop({dragNode, node, position}) {
         let me     = this,

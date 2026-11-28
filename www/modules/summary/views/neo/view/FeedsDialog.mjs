@@ -2,24 +2,24 @@ import FormContainer from '../../../../../views/neo/node_modules/neo.mjs/src/for
 import TextField     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
-import BoolCheckBox  from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox  from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import Dialog        from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../views/neo/src/Window.mjs';
 
 const t = translator('legacy', 'summary');
 
 /**
- * The user's RSS feeds (GO.summary.WebFeedsGrid): title, URL and "Summary" (show the item
+ * @summary The user's RSS feeds (GO.summary.WebFeedsGrid): title, URL and "Summary" (show the item
  * text) per feed, edited in the form below the list. Save sends the whole list to
  * summary/rssFeed/saveFeeds, which deletes the feeds left out. Module managers can add a
  * new feed for all users.
  *
  * Fires `saved`.
  */
-class FeedsDialog extends Dialog {
+class FeedsDialog extends Window {
     static config = {
         className: 'GO.summary.FeedsDialog',
         cls      : ['go-feeds-dialog'],

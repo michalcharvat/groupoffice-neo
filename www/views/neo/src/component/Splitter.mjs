@@ -52,7 +52,7 @@ class Splitter extends NeoSplitter {
             axis    = me.direction === 'vertical' ? 'width' : 'height',
             sibling = me.getResizeSibling();
 
-        // hidden while the state loaded (MainThreeColumnPanel.setEastHidden()): restore on the next mount
+        // hidden while the state loaded (ModulePanel.setEastHidden()): restore on the next mount
         if (me.hidden) {
             me.stateRestored = false;
             return

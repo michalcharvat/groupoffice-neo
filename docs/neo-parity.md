@@ -22,11 +22,11 @@ These show up in several modules; each has one board card.
 |---|---|---|---|
 | Print of the detail panel (no print helper in `www/views/neo/src`) | notes, tasks, contacts (detail more menu / context menu) | goui/script/NoteDetail.ts:69, TaskDetail.ts:213; addressbook extjs3/ContactContextMenu.js:66 | fixed (`src/print.mjs`) |
 | "New linked item" from another entity's detail (`linkWindow` registry) | notes, tasks, contacts, all detail panels | notes goui/script/Index.ts:96-108; tasks extjs3/Module.js:16; addressbook extjs3/ContactDetail.js:344 | fixed (ModuleRegistry `linkWindows`, `AddLinkButton` menu) |
-| Saved filter types other than string/date/number (select, principal, combo, link entity, custom fields, input variables) | contacts (type, gender, address book, groups, has e-mail…), tasks (responsible, list, progress), notes (has links to) | addressbook extjs3/Module.js:98-320; tasks extjs3/Module.js:90-140; notes goui/script/Index.ts:63 | fixed: `view/filterTypes.mjs` (select, user, group, entity, link editors; custom field filters added per entity); input variables ("Input field"): `VariableFilterDialog` and a chips field per variable filter in `FilterPanel` |
-| Grid group headers (`groupBy`) | tasks grid per list, task lists by grouping | tasks goui/script/TaskGrid.ts:289; extjs3/TasklistsGrid.js:15 | fixed: `GO.grid.Grid` `groupBy`, `GO.list.TextList` `groupField` (no collapsing) |
-| Empty text in grids and lists (`emptyText` / `emptyStateHtml`) | every grid: an empty search or list showed a blank area | goui List.ts:172 (`goui-empty-state`, "No items found", icon `article`); extjs3 per grid, e.g. addressbook ContactGrid.js:443, multi_instance MainPanel.js:213, bookmarks ManageCategoriesGrid.js:51 ("No items to display") | fixed: `GO.grid.Grid` `emptyText` / `emptyIcon` (default on, GOUI text), `GO.list.TextList` (opt-in; notes book list); addressbook, multi_instance and bookmarks categories use their ExtJS text. Files (files FilesGrid.js:15 "Drop files here", FilesDetailPanel.js:444 "No items found" for a search) and email (MessagesGrid.js:105 "No items to display") use `GO.grid.Grid` too: folder grid "Drop files here" in a folder the user may add to, else (search, Shared, read-only) "No items found"; trash "No items found" (ExtJS TrashGrid had none); message list "No items to display" for a folder, a search and an all-folders search. The thumbnails view of ExtJS has no neo counterpart |
-| Custom field columns in grids | contacts, tasks, notes | www/go/core/views/extjs3/grid/GridPanel.js:31, data/StoreTrait.js:98 | done: `GO.grid.Grid` `customFieldsEntity` |
-| `name:value` search syntax in the toolbar search | multi_instance (adminEmail, isTrial…), any ExtJS tbsearch with `filters` | multi_instance extjs3/Module.js:8-58 | fixed: `parseQuery()` / `searchFilter()` in `view/filterTypes.mjs` (incl. custom fields, `-name:` NOT); contacts, tasks, notes, multi_instance. No name suggestions list in the search field yet |
+| Saved filter types other than string/date/number (select, principal, combo, link entity, custom fields, input variables) | contacts (type, gender, address book, groups, has e-mail…), tasks (responsible, list, progress), notes (has links to) | addressbook extjs3/Module.js:98-320; tasks extjs3/Module.js:90-140; notes goui/script/Index.ts:63 | fixed: `filter/filterTypes.mjs` (select, user, group, entity, link editors; custom field filters added per entity); input variables ("Input field"): `VariableFilterDialog` and a chips field per variable filter in `FilterPanel` |
+| Grid group headers (`groupBy`) | tasks grid per list, task lists by grouping | tasks goui/script/TaskGrid.ts:289; extjs3/TasklistsGrid.js:15 | fixed: `GO.grid.GridPanel` `groupBy`, `GO.list.TextList` `groupField` (no collapsing) |
+| Empty text in grids and lists (`emptyText` / `emptyStateHtml`) | every grid: an empty search or list showed a blank area | goui List.ts:172 (`goui-empty-state`, "No items found", icon `article`); extjs3 per grid, e.g. addressbook ContactGrid.js:443, multi_instance MainPanel.js:213, bookmarks ManageCategoriesGrid.js:51 ("No items to display") | fixed: `GO.grid.GridPanel` `emptyText` / `emptyIcon` (default on, GOUI text), `GO.list.TextList` (opt-in; notes book list); addressbook, multi_instance and bookmarks categories use their ExtJS text. Files (files FilesGrid.js:15 "Drop files here", FilesDetailPanel.js:444 "No items found" for a search) and email (MessagesGrid.js:105 "No items to display") use `GO.grid.GridPanel` too: folder grid "Drop files here" in a folder the user may add to, else (search, Shared, read-only) "No items found"; trash "No items found" (ExtJS TrashGrid had none); message list "No items to display" for a folder, a search and an all-folders search. The thumbnails view of ExtJS has no neo counterpart |
+| Custom field columns in grids | contacts, tasks, notes | www/go/core/views/extjs3/grid/GridPanel.js:31, data/StoreTrait.js:98 | done: `GO.grid.GridPanel` `customFieldsEntity` |
+| `name:value` search syntax in the toolbar search | multi_instance (adminEmail, isTrial…), any ExtJS tbsearch with `filters` | multi_instance extjs3/Module.js:8-58 | fixed: `parseQuery()` / `searchFilter()` in `filter/filterTypes.mjs` (incl. custom fields, `-name:` NOT); contacts, tasks, notes, multi_instance. No name suggestions list in the search field yet |
 
 ## addressbook
 
@@ -78,7 +78,7 @@ calendar/category/resource/subscribe/webcal dialogs).
 | Event dialog | New linked event takes the item's name as title | goui/script/EventWindow.ts:402 | done (calendar `linkWindow.mjs`) | fixed |
 | Filter panel | "Calendars" filter | goui/script/Index.ts:302-329 | missing | fixed |
 | Links | New event from another item (contact becomes participant) | goui/script/Index.ts:331-357 | done | fixed |
-| Links | "Upcoming / Past appointments" cards in linked details | goui/script/Index.ts:358-384 | done: `GO.link.LinkListCard` via ModuleRegistry `linkDetailCards` | fixed |
+| Links | "Upcoming / Past appointments" cards in linked details | goui/script/Index.ts:358-384 | done: `GO.links.DetailPanel` via ModuleRegistry `linkDetailCards` | fixed |
 | Main menu | Badge with open invitations count | goui/script/Index.ts:403-413 | toolbar inbox only | fixed |
 | Views | Rich hover tooltip (`showTooltips`) | goui/script/CalendarView.ts:318 | done | fixed |
 | Views | Swipe to previous/next period | goui/script/Main.ts:327,378 | missing | fixed |
@@ -175,10 +175,10 @@ sounds, "Visible to", groups, custom field tabs, module cards, current-password 
 
 | Area | 26.x feature | 26.x ref | neo | Status |
 |---|---|---|---|---|
-| Account | Avatar upload (`avatarId`) | x/usersettings/AccountSettingsPanel.js:35 | `src/usersettings/AccountPanel.mjs` | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
-| Account | "Space used" (`disk_usage`) | x/usersettings/AccountSettingsPanel.js:112 | `src/usersettings/AccountPanel.mjs` (MB) | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
-| Password | Password generator, `passwordMinLength` | x/usersettings/AccountSettingsPanel.js:133-150 | `src/usersettings/AccountPanel.mjs` | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
-| Password | "Convert to local user" for external users | x/usersettings/AccountSettingsPanel.js:158-190 | `src/usersettings/AccountPanel.mjs` (user managers) | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
+| Account | Avatar upload (`avatarId`) | x/usersettings/AccountSettingsPanel.js:35 | `src/usersettings/AccountSettingsPanel.mjs` | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
+| Account | "Space used" (`disk_usage`) | x/usersettings/AccountSettingsPanel.js:112 | `src/usersettings/AccountSettingsPanel.mjs` (MB) | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
+| Password | Password generator, `passwordMinLength` | x/usersettings/AccountSettingsPanel.js:133-150 | `src/usersettings/AccountSettingsPanel.mjs` | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
+| Password | "Convert to local user" for external users | x/usersettings/AccountSettingsPanel.js:158-190 | `src/usersettings/AccountSettingsPanel.mjs` (user managers) | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
 | Security | Authorized clients, "Logout all" | x/usersettings/AccountSettingsPanel.js:197-275 | present | fixed (`src/usersettings/AuthorizedClientsField.mjs` in the Account card: status per client, "Logout all" empties `clients` on save; on the own account that ends the session too, so the windows reload to the login) |
 | Security | App passwords | x/usersettings/AppPasswordsFieldset.js, AppPasswordDialog.js | present | fixed (`src/usersettings/AppPasswordsPanel.mjs`, `AppPasswordDialog.mjs`; the secret is shown once in `src/view/SecretDialog.mjs`, which the API key token uses as well; only the own user creates one, admins see and delete others') |
 | Notifications | "Create desktop notification for new e-mails" | x/usersettings/NotificationPanel.js:23 | `src/usersettings/NotificationPanel.mjs` (with the e-mail module) | done (card "neo-ui: My account avatar, space used, password generator, local user, mail notification") |
@@ -190,11 +190,11 @@ Groups, Custom fields, Default permissions, Modules, module cards.
 
 | Area | 26.x feature | 26.x ref | neo | Status |
 |---|---|---|---|---|
-| Tools | System check, database check, rebuild search index, principals, duplicates, file system / search sync, holiday cache | x/systemsettings/Dialog.js:135; x/tools/SystemSettingsTools.js | systemsettings/ToolsPanel.mjs | done (holiday cache not ported: needs the legacy calendar module, which 26.x no longer registers, so 26.x never shows it either) |
-| OAuth | OAuth 2.0 clients | x/oauth/SystemSettingsPanel.js | `src/systemsettings/OauthClientsPanel.mjs`, `OauthClientDialog.mjs` | done (redirect URIs one per line: several are saved as an array like self-registered clients; an empty secret keeps the current one) |
-| Cron | Task scheduler (grid, dialog with parameters) | x/cron/SystemSettingsCronGrid.js, CronDialog.js | `src/systemsettings/CronPanel.mjs`, `CronJobDialog.mjs` (legacy jobs), `CronScheduleDialog.mjs` (CronJobSchedule rows "new:<id>", edit only) | done (Users/Groups tabs not ported: no 26.x job enables them and their cron/cronUser controllers are gone) |
+| Tools | System check, database check, rebuild search index, principals, duplicates, file system / search sync, holiday cache | x/systemsettings/Dialog.js:135; x/tools/SystemSettingsTools.js | tools/SystemSettingsTools.mjs | done (holiday cache not ported: needs the legacy calendar module, which 26.x no longer registers, so 26.x never shows it either) |
+| OAuth | OAuth 2.0 clients | x/oauth/SystemSettingsPanel.js | `src/oauth/SystemSettingsPanel.mjs`, `OauthClientDialog.mjs` | done (redirect URIs one per line: several are saved as an array like self-registered clients; an empty secret keeps the current one) |
+| Cron | Task scheduler (grid, dialog with parameters) | x/cron/SystemSettingsCronGrid.js, CronDialog.js | `src/cron/SystemSettingsCronGrid.mjs`, `CronJobDialog.mjs` (legacy jobs), `CronScheduleDialog.mjs` (CronJobSchedule rows "new:<id>", edit only) | done (Users/Groups tabs not ported: no 26.x job enables them and their cron/cronUser controllers are gone) |
 | Modules | Trial license dialog | x/modules/SystemSettingsModuleGrid.js:69, x/license/LicenseDialog.js | present | fixed (`src/license/LicenseDialog.mjs`: "Trial license" in Modules while `has_license` is false, "Register" in the user menu for admins) |
-| Modules | Module sort order | x/modules/ModuleSortWindow.js | present | fixed (`src/systemsettings/ModuleSortDialog.mjs`: drag rows or up/down, saves `sort_order` right away) |
+| Modules | Module sort order | x/modules/ModuleSortWindow.js | present | fixed (`src/modules/ModuleSortWindow.mjs`: drag rows or up/down, saves `sort_order` right away) |
 | Authentication | "Force app passwords" | x/systemsettings/AuthenticationPanel.js:49 | present | fixed (checkbox in `src/systemsettings/AuthenticationPanel.mjs`) |
 
 ### Users
@@ -212,7 +212,7 @@ hook), user defaults, import, export, edit, login as, archive, delete.
 | Area | 26.x feature | 26.x ref | neo | Status |
 |---|---|---|---|---|
 | Grid | Delete several groups | x/grid/GridTrait.js | one row only | fixed |
-| Members | Full member list window from a SharePanel group | x/permissions/SharePanel.js:192; x/groups/GroupMemberWindow.js | `src/groups/GroupMemberDialog.mjs` from the SharePanel row | done (card "neo-ui: group member list window") |
+| Members | Full member list window from a SharePanel group | x/permissions/SharePanel.js:192; x/groups/GroupMemberWindow.js | `src/groups/GroupMemberWindow.mjs` from the SharePanel row | done (card "neo-ui: group member list window") |
 
 ### Custom fields
 
@@ -221,11 +221,11 @@ All 18 field types and their admin options are present, plus JSON export/import.
 
 | Area | 26.x feature | 26.x ref | neo | Status |
 |---|---|---|---|---|
-| Conditions | `relatedFieldCondition`, conditionally required/hidden evaluated on the form | x/customfields/type/Text.js:78-103,218-250 | `src/customfields/conditions.mjs`, evaluated by `FormFieldset.mjs` | done (card "neo-ui: custom field conditions on forms") |
+| Conditions | `relatedFieldCondition`, conditionally required/hidden evaluated on the form | x/customfields/type/Text.js:78-103,218-250 | `src/customfields/conditions.mjs`, evaluated by `FormFieldSet.mjs` | done (card "neo-ui: custom field conditions on forms") |
 | Field sets | Field set nested in a tab (`parentFieldSetId`) | x/customfields/FormFieldSet.js:27 | below the tab's fields, own filter and conditions | done |
 | Attachments | Form editor, download links, `allowDescription` | x/customfields/type/Attachments.js | `AttachmentsField` with description, single/multiple, accept; links or thumbnails | done |
 | Data / Template | Readable JSON lines / textarea | x/customfields/type/Data.js:28, TemplateField.js | JSON as lines and lists; template text read-only | done |
-| Ordering | Drag and drop of field sets and fields | x/customfields/EntityPanel.js:300 | up/down buttons | fixed (`customfields/admin/EntityFieldsDialog.mjs`: drag field sets between field sets, fields between fields or below a field set row (moves the field into that field set, like 26.x); up/down buttons kept for the keyboard; saves `sortOrder` / `fieldSetId` right away) |
+| Ordering | Drag and drop of field sets and fields | x/customfields/EntityPanel.js:300 | up/down buttons | fixed (`customfields/EntityDialog.mjs`: drag field sets between field sets, fields between fields or below a field set row (moves the field into that field set, like 26.x); up/down buttons kept for the keyboard; saves `sortOrder` / `fieldSetId` right away) |
 
 ## Board cards
 
@@ -293,7 +293,7 @@ Fixed on branch `task/20261120-044313-neo-ui-regression-walkthrough-after-the`, 
 | The focus outline of a GO field ran through its label | label cover starts 1px higher |
 | Calendar: the hover tip of an event could stay on top of the event dialog after a double-click | `CalendarView.onViewDblClick()` hides it |
 | Typing in chips and autocomplete fields (e-mail recipients, user/contact pickers) lost characters and moved the caret, even at 200 ms per key ("neotest@neo.test" → "noetno.tst"): every keystroke ran `update()` and the late answer wrote older text back. Older than tonight's merges | `Field.syncInputValue()` syncs vdom and vnode like neo's Text field, no DOM write; ChipsField, AutocompleteField |
-| PasswordPrompt, TextPrompt, SecretDialog, e-mail CloseDialog and files OverwriteDialog had no message padding unless a ConfirmDialog had been opened before (neo loads `ConfirmDialog.scss` only with that class) | `.go-confirm-message` padding moved to `Dialog.scss` |
+| PasswordPrompt, TextPrompt, SecretDialog, e-mail CloseDialog and files OverwriteDialog had no message padding unless a ConfirmDialog had been opened before (neo loads `ConfirmDialog.scss` only with that class) | `.go-confirm-message` padding moved to `Window.scss` |
 
 Closed on branch `task/20261120-054922-neo-ui-small-gaps-from-the-regression-wa`:
 

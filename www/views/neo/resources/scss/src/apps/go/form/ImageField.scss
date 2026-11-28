@@ -1,0 +1,53 @@
+// GO.form.ImageField (go.form.ImageField): a round image, click to upload
+.neo-theme-go .go-imagefield {
+    // no input box around the image: the field box padding is asymmetric (room for the label)
+    .go-field-box {
+        background-color: transparent;
+        border          : 0;
+        justify-content : center;
+        padding         : 0;
+        position        : relative;
+    }
+
+    .go-imagefield-image {
+        align-items     : center;
+        background-color: var(--bg-mid);
+        border-radius   : 50%;
+        color           : var(--fg-secondary-text);
+        cursor          : pointer;
+        display         : flex;
+        height          : 12rem;
+        justify-content : center;
+        overflow        : hidden;
+        width           : 12rem;
+
+        img {
+            height    : 100%;
+            object-fit: cover;
+            width     : 100%;
+        }
+
+        // .go-icon is a fixed 24px box: the big glyph would overflow it to the bottom right
+        .go-icon {
+            font-size  : 6rem;
+            height     : 6rem;
+            line-height: 6rem;
+            width      : 6rem;
+        }
+    }
+
+    .go-imagefield-input {
+        display: none;
+    }
+
+    .go-imagefield-clear {
+        background-color: var(--bg-lowest);
+        border-radius   : 50%;
+        bottom          : 0;
+        box-shadow      : 0 1px 3px rgba(0, 0, 0, .3);
+        cursor          : pointer;
+        padding         : .4rem;
+        position        : absolute;
+        right           : 0;
+    }
+}

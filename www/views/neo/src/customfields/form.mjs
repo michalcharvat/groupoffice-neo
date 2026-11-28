@@ -1,9 +1,9 @@
 import {conditionValue} from './conditions.mjs';
 import customFields from './customFields.mjs';
-import FormFieldset from './FormFieldset.mjs';
+import FormFieldSet from './FormFieldSet.mjs';
 
 /**
- * Adds the custom field sets of formWindow.entityName to a GO.view.FormWindow
+ * Adds the custom field sets of formWindow.entityName to a GO.form.Dialog
  * (GOUI FormWindow.addCustomFields()): fieldsets with isTab get a card of their own,
  * the others go below the general fields. Loads `customFields` with the entity.
  *
@@ -12,13 +12,13 @@ import FormFieldset from './FormFieldset.mjs';
  * condition (relatedFieldCondition) become required or hidden while it matches,
  * checked on load and when a field the condition reads changes.
  *
- * @param {GO.view.FormWindow} win
+ * @param {GO.form.Dialog} win
  * @returns {Promise<void>} resolves once the fields exist (before the form loads)
  */
 /**
  * Field sets that are not added by a parent (parentFieldSetId): those without a
  * readable parent, and in a parent cycle the first set of the cycle, so no set is lost
- * (FormFieldset stops nesting at a set it already contains)
+ * (FormFieldSet stops nesting at a set it already contains)
  * @param {Object[]} fieldSets sorted
  * @returns {Object[]}
  */
@@ -95,13 +95,13 @@ export async function addCustomFieldsTo(win) {
         if (fieldSet.isTab) {
             const card = win.addCard({
                 header: {text: fieldSet.name},
-                items : [{module: FormFieldset, fieldSet, isCard: true, flex: 'none'}]
+                items : [{module: FormFieldSet, fieldSet, isCard: true, flex: 'none'}]
             });
 
             return {fieldset: card.items[0], card}
         }
 
-        return {fieldset: win.generalTab.add({module: FormFieldset, fieldSet, flex: 'none'}), card: null}
+        return {fieldset: win.generalTab.add({module: FormFieldSet, fieldSet, flex: 'none'}), card: null}
     });
 
     const refresh = async () => {

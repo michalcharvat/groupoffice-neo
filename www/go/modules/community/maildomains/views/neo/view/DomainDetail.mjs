@@ -220,7 +220,7 @@ class DomainDetail extends Container {
 
     /**
      * Open dialogs, closed with the detail
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -258,8 +258,9 @@ class DomainDetail extends Container {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));

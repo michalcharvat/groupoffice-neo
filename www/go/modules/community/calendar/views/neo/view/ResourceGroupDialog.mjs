@@ -1,16 +1,16 @@
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Create or edit a resource group (GOUI ResourceGroupWindow)
+ * @summary Create or edit a resource group (GOUI ResourceGroupWindow)
  */
-class ResourceGroupDialog extends FormWindow {
+class ResourceGroupDialog extends Dialog {
     static config = {
         className : 'GO.calendar.ResourceGroupDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

@@ -50,7 +50,7 @@ Kept here so parallel module cards don't collide in the shared README.
 - **Floating menus above dialogs**: neo menus get an inline `z-index: 100`, dialogs and their mask
   1000. `GO.menu.List.showAt()` sets `zIndex: 1100`.
 - **Option id 0**: neo's `ComboBox.getSubmitValue()` is `value[valueField] || emptyValue`; an option
-  `{id: 0}` (priority "Normal") was sent as null. `GO.form.field.LocalCombo` keeps 0.
+  `{id: 0}` (priority "Normal") was sent as null. `GO.form.LocalCombo` keeps 0.
 - **Saving resets the form**: `DataSourceForm` loads the saved entity and resets *every* field, also
   unnamed helper fields. Read them on `beforesave`, not `save`.
 - **`cls` of a panel's east/west item**: `MainThreeColumnPanel` replaces a child's `cls`; use

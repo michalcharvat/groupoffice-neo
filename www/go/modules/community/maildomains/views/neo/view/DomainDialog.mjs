@@ -1,20 +1,20 @@
 import NumberField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextField      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox   from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
+import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import SharePanel     from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import FormWindow     from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {MB, expungeToEntity, expungeToForm, t} from './util.mjs';
 
 /** quotas: bytes on the server, MB in the form */
 const QUOTA_FIELDS = ['defaultQuota', 'totalQuota'];
 
 /**
- * Create or edit a mail domain (GOUI DomainDialog): owner, domain, limits, quotas,
+ * @summary Create or edit a mail domain (GOUI DomainDialog): owner, domain, limits, quotas,
  * and who it is shared with (acl) on a second tab.
  */
-class DomainDialog extends FormWindow {
+class DomainDialog extends Dialog {
     static config = {
         className : 'GO.maildomains.view.DomainDialog',
         cls       : ['go-form-window', 'go-md-domain-dialog'],

@@ -2,7 +2,7 @@ import NeoHeaderButton from '../../node_modules/neo.mjs/src/grid/header/Button.m
 
 /**
  * @summary Grid header button with a "more" (⋮) trigger; CSS shows it on the last column only.
- * A click on it opens or closes the column chooser (GO.grid.Grid#toggleColumnMenu()).
+ * A click on it opens or closes the column chooser (GO.grid.GridPanel#toggleColumnMenu()).
  *
  * Also fixes neo 13 sorting on click with sortable: false.
  */

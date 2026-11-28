@@ -1,9 +1,9 @@
 import Container        from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import TextArea         from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import SelectField      from '../../../../../views/neo/src/form/field/SelectField.mjs';
+import SelectField      from '../../../../../views/neo/src/form/SelectField.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {translator}     from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'site');
@@ -12,13 +12,13 @@ const t = translator('legacy', 'site');
 const FIELDS = ['template', 'default_child_template', 'meta_title', 'meta_keywords', 'meta_description'];
 
 /**
- * "Advanced options" of a content item (GO.site.ContentDialog, site/content/update): Info
+ * @summary "Advanced options" of a content item (GO.site.ContentDialog, site/content/update): Info
  * (created, modified, user; template and default child template from the site's config,
  * site/content/templateStore) and Meta (title, keywords, description).
  *
  *     ContentDialog.open({appName, windowId, id}) // → the dialog, after loading
  */
-class ContentDialog extends LegacyFormWindow {
+class ContentDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.site.view.ContentDialog',
         // custom fields of the content item (the legacy model has CustomFieldsTrait)
@@ -72,9 +72,12 @@ class ContentDialog extends LegacyFormWindow {
         })
     }
 
+    /**
+     * @summary The form fields of a site content item.
+     */
     createFormItems() {
         let me   = this,
-            // named: a FormWindow resets fields without a value of `values` when it is ready
+            // named: a Dialog resets fields without a value of `values` when it is ready
             show = (label, name) => ({
                 module       : TextField,
                 name,

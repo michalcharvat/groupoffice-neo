@@ -3,9 +3,9 @@ import Button        from '../../../../../../views/neo/src/button/Button.mjs';
 import {escapeHtml}  from '../../../../../../views/neo/src/Format.mjs';
 import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
-import Tree          from '../../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel          from '../../../../../../views/neo/src/tree/TreePanel.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import * as api      from '../../api.mjs';
 import {t}           from '../../util.mjs';
 import PromptDialog  from '../PromptDialog.mjs';
@@ -13,14 +13,14 @@ import * as accountApi from './accountApi.mjs';
 import {centered}    from './RecordDialog.mjs';
 
 /**
- * "Folders" of an account (ExtJS GO.email.FoldersDialog): every folder on the server with a
+ * @summary "Folders" of an account (ExtJS GO.email.FoldersDialog): every folder on the server with a
  * check box for the subscription (email/account/subscribtionsTree, email/folder/subscribe |
  * unsubscribe), "Select all" / "Deselect all", and add, rename and delete for the selected
  * folder. The tree of the e-mail module shows subscribed folders only.
  *
  * Fires `changed` after any change: the e-mail tree reloads when the dialog closes.
  */
-class FoldersDialog extends Dialog {
+class FoldersDialog extends Window {
     static config = {
         className   : 'GO.email.account.FoldersDialog',
         cls         : ['go-email-folders-dialog'],
@@ -44,6 +44,9 @@ class FoldersDialog extends Dialog {
      */
     selected = null
 
+    /**
+     * @summary Builds the toolbar and the folder tree of the account.
+     */
     construct(config) {
         super.construct(config);
 
@@ -89,7 +92,7 @@ class FoldersDialog extends Dialog {
                 handler: () => me.setAll(false)
             }]
         }, {
-            module      : Tree,
+            module      : TreePanel,
             reference   : 'tree',
             flex        : 1,
             cls         : ['go-scroll', 'go-email-folders-tree'],
@@ -103,7 +106,8 @@ class FoldersDialog extends Dialog {
     }
 
     /**
-     * @returns {GO.tree.Tree}
+     * @summary The folder tree of the dialog.
+     * @returns {GO.tree.TreePanel}
      */
     get tree() {
         return this.getReference('tree')

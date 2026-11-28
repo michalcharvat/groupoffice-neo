@@ -1,19 +1,19 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {hasRight}   from '../util.mjs';
 
 const t = translator('community', 'tasks');
 
 /**
- * Create or edit a task category (GOUI TaskCategoryDialog): name and list. With the
+ * @summary Create or edit a task category (GOUI TaskCategoryDialog): name and list. With the
  * module right mayChangeCategories it can be global (no owner, no list); otherwise it
  * belongs to the user.
  */
-class CategoryDialog extends FormWindow {
+class CategoryDialog extends Dialog {
     static config = {
         className : 'GO.tasks.CategoryDialog',
         cls       : ['go-form-window', 'go-tasks-category-dialog'],
@@ -29,6 +29,9 @@ class CategoryDialog extends FormWindow {
         super.construct(config)
     }
 
+    /**
+     * @summary The form fields of a category.
+     */
     createFormItems() {
         const items = [{
             module       : TextField,
@@ -38,7 +41,7 @@ class CategoryDialog extends FormWindow {
             required     : true,
             flex         : 'none'
         }, {
-            module       : JmapComboBox,
+            module       : ComboBox,
             name         : 'tasklistId',
             reference    : 'tasklistId',
             entity       : 'TaskList',

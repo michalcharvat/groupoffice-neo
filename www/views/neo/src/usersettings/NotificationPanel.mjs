@@ -1,5 +1,5 @@
 import Container    from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import BoolCheckBox from '../form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../form/BoolCheckBox.mjs';
 import {fieldset}   from '../form/fieldset.mjs';
 import client       from '../jmap/Client.mjs';
 import {t}          from '../Translate.mjs';

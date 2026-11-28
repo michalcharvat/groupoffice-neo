@@ -1,7 +1,7 @@
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
-import DateField     from '../../../../../views/neo/src/form/field/DateField.mjs';
-import SelectField   from '../../../../../views/neo/src/form/field/SelectField.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
+import DateField     from '../../../../../views/neo/src/form/DateField.mjs';
+import SelectField   from '../../../../../views/neo/src/form/SelectField.mjs';
 import FormContainer from '../../../../../views/neo/node_modules/neo.mjs/src/form/Container.mjs';
 import TextField     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
@@ -10,13 +10,13 @@ import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 import {imapDate, imapText, t} from '../util.mjs';
 
 /**
- * Advanced search (ExtJS GO.email.SearchDialog): builds the IMAP SEARCH string that
+ * @summary Advanced search (ExtJS GO.email.SearchDialog): builds the IMAP SEARCH string that
  * email/message/store takes as `query`.
  *
  *     const search = await SearchDialog.ask({appName, windowId, labels, values})
  *     // {query, searchIn, values} or null; values fill the dialog again next time
  */
-class SearchDialog extends Dialog {
+class SearchDialog extends Window {
     static config = {
         className: 'GO.email.SearchDialog',
         cls      : ['go-email-search-dialog'],

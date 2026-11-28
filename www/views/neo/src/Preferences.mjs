@@ -20,7 +20,7 @@ const themeListeners = new Set();
 
 /**
  * Calls fn(windowIds) after applyTheme() changed the theme of windows, e.g. to measure
- * the density again (GO.grid.Grid row heights)
+ * the density again (GO.grid.GridPanel row heights)
  * @param {Function} fn
  * @returns {Function} removes the listener
  */

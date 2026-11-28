@@ -7,7 +7,7 @@ import ActionTable   from '../../../../../../views/neo/src/list/ActionTable.mjs'
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog        from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../../views/neo/src/Window.mjs';
 import {t}           from '../../util.mjs';
 import * as accountApi from './accountApi.mjs';
 import {centered}    from './RecordDialog.mjs';
@@ -16,13 +16,13 @@ import {centered}    from './RecordDialog.mjs';
 const SORT_FIELDS = ['email', 'username', 'host', 'smtp_host'];
 
 /**
- * "Accounts" (ExtJS GO.email.AccountsDialog / AccountsGrid): the accounts the user may change
+ * @summary "Accounts" (ExtJS GO.email.AccountsDialog / AccountsGrid): the accounts the user may change
  * (email/account/store with permissionLevel WRITE), search, sort by a column, add (write
  * permission on the e-mail module), edit (pencil or double click), delete.
  *
  * Fires `changed` after an add, edit or delete: the e-mail tree reloads.
  */
-class AccountsDialog extends Dialog {
+class AccountsDialog extends Window {
     static config = {
         className   : 'GO.email.account.AccountsDialog',
         cls         : ['go-email-accounts-dialog'],

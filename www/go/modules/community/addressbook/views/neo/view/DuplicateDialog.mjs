@@ -1,15 +1,15 @@
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_DELETE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import Grid         from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog       from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window       from '../../../../../../../views/neo/src/Window.mjs';
 import ContactModel from '../model/Contact.mjs';
 import {contactAvatarHtml, t} from '../util.mjs';
 
@@ -23,10 +23,10 @@ const DUPLICATE_PROPERTIES = [
 ];
 
 /**
- * "Look for duplicates" (ExtJS DuplicateDialog): contacts that are equal in the
+ * @summary "Look for duplicates" (ExtJS DuplicateDialog): contacts that are equal in the
  * checked properties (Contact filter "duplicate"); merge the selected ones.
  */
-class DuplicateDialog extends Dialog {
+class DuplicateDialog extends Window {
     static config = {
         className   : 'GO.addressbook.view.DuplicateDialog',
         cls         : ['go-addressbook-duplicate-dialog'],
@@ -37,6 +37,9 @@ class DuplicateDialog extends Dialog {
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}}
     }
 
+    /**
+     * @summary Builds the toolbar and the list of duplicate contacts.
+     */
     construct(config) {
         super.construct(config);
 
@@ -58,7 +61,7 @@ class DuplicateDialog extends Dialog {
                 listeners: {search: ({text}) => me.getReference('grid').store.setFilter({text: text || undefined}).catch(() => {})}
             }]
         }, {
-            module     : Grid,
+            module     : GridPanel,
             reference  : 'grid',
             flex       : 1,
             rowLines   : 2, // avatar column

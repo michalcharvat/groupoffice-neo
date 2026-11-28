@@ -1,11 +1,11 @@
 import Container       from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
-import SearchButton    from '../button/SearchButton.mjs';
+import SearchButton    from '../toolbar/SearchButton.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
 import MenuList        from '../menu/List.mjs';
 import {t}             from '../Translate.mjs';
-import {searchFilter}  from '../view/filterTypes.mjs';
+import {searchFilter}  from '../filter/filterTypes.mjs';
 import BatchEditButton from './BatchEditButton.mjs';
 import MultiSelectToolbar from './MultiSelectToolbar.mjs';
 
@@ -19,7 +19,7 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  * @summary The toolbar of an entity list: start items, search, end items, ⋮ (export, delete
  * selected, the host's items), and the multi select toolbar (batch edit, delete) over it.
  *
- * The list toolbar works on a GO.grid.Grid over a GO.data.JmapStore, bound with setGrid() once
+ * The list toolbar works on a GO.grid.GridPanel over a GO.data.JmapStore, bound with setGrid() once
  * both exist. Search runs the text through the tbsearch filters (`searchFilters`, GO's
  * "name: value" syntax, custom fields of the entity too) and sets the store filter; only the
  * latest search counts. Delete goes through the grid's entity actions (deleteRecords(): the
@@ -41,7 +41,7 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  * References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`.
  * @class GO.grid.ListToolbar
  * @extends Neo.container.Base
- * @see GO.grid.Grid#entityActions
+ * @see GO.grid.GridPanel#entityActions
  * @see GO.grid.MultiSelectToolbar
  */
 class ListToolbar extends Container {
@@ -103,7 +103,7 @@ class ListToolbar extends Container {
 
     /**
      * The list's grid (setGrid())
-     * @member {GO.grid.Grid|null} grid=null
+     * @member {GO.grid.GridPanel|null} grid=null
      */
     grid = null
 
@@ -149,7 +149,7 @@ class ListToolbar extends Container {
     /**
      * @summary Binds the list's grid: the multi select toolbar, batch edit of its entity and the
      * delete button follow its selection.
-     * @param {GO.grid.Grid} grid GO.grid.Grid with multiSelect and a JmapStore
+     * @param {GO.grid.GridPanel} grid GO.grid.GridPanel with multiSelect and a JmapStore
      */
     setGrid(grid) {
         const me         = this,

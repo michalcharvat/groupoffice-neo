@@ -8,7 +8,7 @@ setup({appConfig: {name: 'test'}});
 
 const {resolveTimeZone, setUserTimeZone, toIsoLocal, toUserTime} = await import('../src/DateUtil.mjs'),
       {formatUserDateTime, userFormat}          = await import('../src/Format.mjs'),
-      {default: DateTimeField}                  = await import('../src/form/field/DateTimeField.mjs'),
+      {default: DateTimeField}                  = await import('../src/form/DateTimeField.mjs'),
       {default: Scheduler}                      = await import('../src/scheduler/Scheduler.mjs');
 
 const field = config => Neo.create(DateTimeField, {appName: 'test', name: 'eta', ...config}),

@@ -1,7 +1,7 @@
-import FormWindow from '../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog from '../../../../../../views/neo/src/form/Dialog.mjs';
 
 /**
- * GO.view.FormWindow over a legacy controller instead of a JMAP entity: the caller loads the
+ * @summary GO.form.Dialog over a legacy controller instead of a JMAP entity: the caller loads the
  * record and passes it as `values` (the form takes them as its unmodified state); a subclass
  * implements save(modified, values) with the legacy calls. Discard question, validation, cards
  * and the button bar are FormWindow's.
@@ -9,7 +9,7 @@ import FormWindow from '../../../../../../views/neo/src/view/FormWindow.mjs';
  * Same as modules/files/views/neo/view/LegacyFormWindow.mjs (a module must not import another
  * module's code; a shared copy in views/neo/src is a task for the integration card).
  */
-class LegacyFormWindow extends FormWindow {
+class LegacyFormWindow extends Dialog {
     static config = {
         className : 'GO.email.account.LegacyFormWindow',
         entityName: null

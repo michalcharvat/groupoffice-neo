@@ -1,16 +1,16 @@
 import Toolbar      from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../Acl.mjs';
 import Button       from '../button/Button.mjs';
-import GroupCombo   from '../form/field/GroupCombo.mjs';
-import LocalCombo   from '../form/field/LocalCombo.mjs';
-import Grid         from '../grid/Grid.mjs';
+import GroupCombo   from '../groups/GroupCombo.mjs';
+import LocalCombo   from '../form/LocalCombo.mjs';
+import GridPanel         from '../grid/GridPanel.mjs';
 import client       from '../jmap/Client.mjs';
 import TextList     from '../list/TextList.mjs';
 import {escapeHtml} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
 import {moduleTitle} from '../systemsettings/moduleTitles.mjs';
 import {t}          from '../Translate.mjs';
-import Dialog, {headerTools} from '../view/Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 
 /** Acl/overview returns at most this many rows, without names when it hits it */
 const MAX_ROWS = 2000;
@@ -42,14 +42,14 @@ const ROW_MODEL = {
 };
 
 /**
- * "Permissions overview" of the Users card in System settings (ExtJS
+ * @summary "Permissions overview" of the Users card in System settings (ExtJS
  * go.permissions.AclOverviewGrid in a go.Window): which user or group has which level on
  * which item, from Acl/overview (admins only, at most 2000 rows). Filters: group, module
  * and users / groups.
  *
  *     AclOverviewDialog.show({appName, windowId})
  */
-class AclOverviewDialog extends Dialog {
+class AclOverviewDialog extends Window {
     static config = {
         className   : 'GO.permissions.AclOverviewDialog',
         cls         : ['go-acloverview-dialog'],
@@ -81,6 +81,9 @@ class AclOverviewDialog extends Dialog {
      */
     loadCounter = 0
 
+    /**
+     * @summary Builds the toolbar and the permission overview grid.
+     */
     construct(config) {
         super.construct(config);
 
@@ -131,7 +134,7 @@ class AclOverviewDialog extends Dialog {
                 text     : t('2000-row limit reached: use the filters to show the names')
             }]
         }, {
-            module   : Grid,
+            module   : GridPanel,
             reference: 'grid',
             flex     : 1,
             stateId  : 'acl-overview-grid',

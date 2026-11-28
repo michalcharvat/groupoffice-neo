@@ -2,7 +2,7 @@ import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client from '../jmap/Client.mjs';
 import {avatarColor, initials} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
-import GroupMemberDialog from '../groups/GroupMemberDialog.mjs';
+import GroupMemberDialog from '../groups/GroupMemberWindow.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../Acl.mjs';
 
 const PAGE_SIZE = 40;

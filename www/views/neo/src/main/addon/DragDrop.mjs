@@ -280,7 +280,7 @@ class DragDrop extends Base {
                 return null
             }
 
-            // nested drop roots (an ArrayField in a row of another): the nearest of the drag's group
+            // nested drop roots (an FormGroup in a row of another): the nearest of the drag's group
             while (root && (!('goDrop' in root.dataset) || group(source) !== group(root))) {
                 from = root.parentElement;
                 root = from?.closest(roots)

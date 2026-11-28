@@ -15,7 +15,7 @@
     }
 
     // a LinesCard of cells: the cells' own pad is the inset (classic), not body side padding too; tables keep it
-    .go-detail-card-body:has(> .go-detail-lines-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12)) {
+    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12)) {
         padding-left : 0;
         padding-right: 0;
     }

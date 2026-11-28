@@ -1,5 +1,5 @@
 import Button       from '../../../../../../views/neo/src/button/Button.mjs';
-import JmapComboBox from '../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import ComboBox from '../../../../../../views/neo/src/form/ComboBox.mjs';
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
@@ -121,7 +121,7 @@ export default {
     target: 'properties',
 
     items: dialog => [{
-        module      : JmapComboBox,
+        module      : ComboBox,
         reference   : 'oauth2ClientField',
         name        : 'oauth2_client_id',
         entity      : 'Oauth2Client',

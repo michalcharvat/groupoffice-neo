@@ -1,22 +1,22 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import calendarData from '../data.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Calendars the user can see but has not subscribed to (GOUI SubscribeWindow): search,
+ * @summary Calendars the user can see but has not subscribed to (GOUI SubscribeWindow): search,
  * "Subscribe", and a menu with permissions, delete and export.
  *
  * Events: edit {calendar}, delete {calendar}, export {calendar}
  */
-class SubscribeDialog extends Dialog {
+class SubscribeDialog extends Window {
     static config = {
         className   : 'GO.calendar.SubscribeDialog',
         cls         : ['go-cal-subscribe-dialog'],

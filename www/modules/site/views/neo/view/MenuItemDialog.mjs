@@ -1,8 +1,8 @@
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox     from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import SelectField      from '../../../../../views/neo/src/form/field/SelectField.mjs';
+import BoolCheckBox     from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import SelectField      from '../../../../../views/neo/src/form/SelectField.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {decodeEntities} from '../../../../../views/neo/src/Format.mjs';
 import {translator}     from '../../../../../views/neo/src/Translate.mjs';
 
@@ -21,13 +21,13 @@ const TARGETS = [
 const FIELDS = ['label', 'url', 'display_children', 'parent_id', 'content_id', 'target'];
 
 /**
- * A menu item (GO.site.MenuitemDialog, site/menuItem/load|create|update): label, URL,
+ * @summary A menu item (GO.site.MenuitemDialog, site/menuItem/load|create|update): label, URL,
  * display children, parent item (site/menuItem/parentStore), content (site/menu/contentStore)
  * and link target.
  *
  *     MenuItemDialog.open({appName, windowId, menuId, id, parentId}) // id null: a new item
  */
-class MenuItemDialog extends LegacyFormWindow {
+class MenuItemDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.site.view.MenuItemDialog',
         title        : t('Menu item'),

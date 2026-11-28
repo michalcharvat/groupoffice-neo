@@ -1,4 +1,4 @@
-// Rendered user content: Markdown (GO.form.field.MarkdownField preview, note detail) and
+// Rendered user content: Markdown (GO.form.MarkdownField preview, note detail) and
 // images that open large on click (GOUI Image.enableZoom()).
 .neo-theme-go {
     .go-markdown {
@@ -68,7 +68,7 @@
     color: var(--fg-main);
 }
 
-// src/link/routeLink.mjs: no href (see there), so no pointer of its own
+// src/links/routeLink.mjs: no href (see there), so no pointer of its own
 .go-route-link {
     cursor: pointer;
 }

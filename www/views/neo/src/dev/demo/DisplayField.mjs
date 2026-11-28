@@ -1,4 +1,4 @@
-import DateField    from '../../form/field/DateField.mjs';
+import DateField    from '../../form/DateField.mjs';
 import Display      from '../../../node_modules/neo.mjs/src/form/field/Display.mjs';
 import NeoTextField from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import FormDemo, {option, optionRow} from './FormDemo.mjs';

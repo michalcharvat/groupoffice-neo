@@ -5,7 +5,7 @@ import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Panel       from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import RecurrenceField  from '../../../../../../../views/neo/src/form/field/RecurrenceField.mjs';
+import RecurrenceField  from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {categories, formatDuration, formatTaskDate, PROGRESS, toDate, principalHtml, principals, progressBarHtml, taskLists} from '../util.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';

@@ -1,24 +1,24 @@
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import AlertField    from './field/AlertField.mjs';
-import ColorField    from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
+import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import {addShareCard, CALENDAR_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Create or edit a calendar (GOUI CalendarWindow): name, colour, description, owner,
+ * @summary Create or edit a calendar (GOUI CalendarWindow): name, colour, description, owner,
  * availability, sync, default reminders, publishing as ICS, permissions.
  *
  *     Neo.create(CalendarDialog, {appName, windowId, entityId})
  */
-class CalendarDialog extends FormWindow {
+class CalendarDialog extends Dialog {
     static config = {
         className : 'GO.calendar.CalendarDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

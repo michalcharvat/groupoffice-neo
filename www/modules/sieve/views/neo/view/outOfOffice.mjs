@@ -2,8 +2,8 @@ import NumberField  from '../../../../../views/neo/node_modules/neo.mjs/src/form
 import TextArea     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField    from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {userDateToYmd} from '../../../../../views/neo/src/DateUtil.mjs';
-import BoolCheckBox from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import DateField    from '../../../../../views/neo/src/form/field/DateField.mjs';
+import BoolCheckBox from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import DateField    from '../../../../../views/neo/src/form/DateField.mjs';
 import {fieldset}   from '../../../../../views/neo/src/form/fieldset.mjs';
 import {decodeEntities, userFormat} from '../../../../../views/neo/src/Format.mjs';
 import {field, OUT_OF_OFFICE, t} from '../util.mjs';

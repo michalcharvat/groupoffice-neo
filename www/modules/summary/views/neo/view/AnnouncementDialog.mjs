@@ -3,24 +3,24 @@ import TextField     from '../../../../../views/neo/node_modules/neo.mjs/src/for
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import {userDateToYmd, parseYmd} from '../../../../../views/neo/src/DateUtil.mjs';
-import DateField     from '../../../../../views/neo/src/form/field/DateField.mjs';
-import HtmlField     from '../../../../../views/neo/src/form/field/HtmlField.mjs';
+import DateField     from '../../../../../views/neo/src/form/DateField.mjs';
+import HtmlEditor     from '../../../../../views/neo/src/form/HtmlEditor.mjs';
 import {formatDate, userFormat} from '../../../../../views/neo/src/Format.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import Dialog        from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../views/neo/src/Window.mjs';
 
 const t = translator('legacy', 'summary');
 
 /**
- * One announcement (GO.summary.AnnouncementDialog): "Show until", title and content,
+ * @summary One announcement (GO.summary.AnnouncementDialog): "Show until", title and content,
  * saved with summary/announcement/submit. Who may read it follows the announcement's ACL,
  * which the classic UI edits.
  *
  * Fires `saved` after a save.
  */
-class AnnouncementDialog extends Dialog {
+class AnnouncementDialog extends Window {
     static config = {
         className: 'GO.summary.AnnouncementDialog',
         cls      : ['go-announcement-dialog'],
@@ -45,6 +45,9 @@ class AnnouncementDialog extends Dialog {
         announcementId: null
     }
 
+    /**
+     * @summary Builds the announcement form.
+     */
     construct(config) {
         super.construct(config);
 
@@ -70,7 +73,7 @@ class AnnouncementDialog extends Dialog {
                 required     : true,
                 flex         : 'none'
             }, {
-                module   : HtmlField,
+                module   : HtmlEditor,
                 name     : 'content',
                 labelText: coreT('Content'),
                 flex     : 1

@@ -1,29 +1,29 @@
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
-import BoolCheckBox   from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import AutocompleteChips from '../../../../../../../views/neo/src/form/field/AutocompleteChips.mjs';
-import DateField      from '../../../../../../../views/neo/src/form/field/DateField.mjs';
-import JmapComboBox   from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
+import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
+import ComboBox   from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import FormWindow     from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {t}            from '../util.mjs';
-import ColorField     from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
-import ImageField     from '../../../../../../../views/neo/src/form/field/ImageField.mjs';
+import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
 import {addressBookNames, addressList, dateList, emailList, phoneList, select, text, urlList} from './fields.mjs';
 
 const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
 
 /**
- * Create or edit a contact or organization (ExtJS ContactDialog): name (with its parts
+ * @summary Create or edit a contact or organization (ExtJS ContactDialog): name (with its parts
  * for persons), photo, colour, job, organizations, address book, e-mail addresses, phone
  * numbers, addresses, dates, URLs; "Business" (organizations) and "Notes" tabs, custom
  * fields.
  *
  * New contacts pass values: {addressBookId, isOrganization}.
  */
-class ContactDialog extends FormWindow {
+class ContactDialog extends Dialog {
     static config = {
         className : 'GO.addressbook.view.ContactDialog',
         cls       : ['go-form-window', 'go-addressbook-contact-dialog'],
@@ -177,7 +177,7 @@ class ContactDialog extends FormWindow {
                 }]
             }, {
                 // ExtJS OrganizationCombo: ▾ lists the organizations matching the typed text
-                module          : AutocompleteChips,
+                module          : Chips,
                 name            : 'organizationIds',
                 reference       : 'organizationsField',
                 labelText       : t('Organizations'),
@@ -193,7 +193,7 @@ class ContactDialog extends FormWindow {
                 // Enter: an existing organization or a new one (ExtJS Chips allowNew)
                 textInputToValue: text => this.findOrCreateOrganization(text)
             }, {
-                module       : JmapComboBox,
+                module       : ComboBox,
                 name         : 'addressBookId',
                 reference    : 'addressBookField',
                 entity       : 'AddressBook',

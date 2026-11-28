@@ -1,6 +1,6 @@
 import {download}   from '../../../../../../views/neo/src/download.mjs';
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
-import SelectSearchDialog from '../../../../../../views/neo/src/link/SelectSearchDialog.mjs';
+import SelectSearchDialog from '../../../../../../views/neo/src/links/CreateLinkWindow.mjs';
 import ModuleRegistry from '../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';

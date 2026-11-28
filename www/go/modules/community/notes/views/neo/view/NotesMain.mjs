@@ -1,8 +1,8 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../../../views/neo/src/button/SearchButton.mjs';
-import Grid          from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
+import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
@@ -16,9 +16,9 @@ import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragD
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError}    from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import FilterPanel      from '../../../../../../../views/neo/src/view/FilterPanel.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/view/filterTypes.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
+import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import NoteBookModel from '../model/NoteBook.mjs';
 import NoteModel     from '../model/Note.mjs';
@@ -56,10 +56,10 @@ const NOTE_FILTERS = [
 const mayChangeNoteBooks = () => !!client.session?.capabilities?.['go:community:notes']?.mayChangeNoteBooks;
 
 /**
- * Notes main panel: notebooks | notes grid | note detail, laid out like the GOUI notes
+ * @summary Notes main panel: notebooks | notes grid | note detail, laid out like the GOUI notes
  * module (go/modules/community/notes/views/goui/script/Main.ts)
  */
-class NotesMain extends MainThreeColumnPanel {
+class NotesMain extends ModulePanel {
     static config = {
         className: 'GO.notes.view.NotesMain',
         cls      : ['go-notes'],
@@ -199,12 +199,12 @@ class NotesMain extends MainThreeColumnPanel {
                     }]
                 }]
             }, {
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'grid',
                 flex     : 1,
                 // ctrl/shift + click: more notes, deleted at once (MultiSelectToolbar)
                 multiSelect: true,
-                // GO.grid.Grid: `navigate` on a row click, store load errors notified
+                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
                 navigateOnRowClick: true,
                 notifyLoadError   : true,
                 store    : {
@@ -269,6 +269,9 @@ class NotesMain extends MainThreeColumnPanel {
         }
     }
 
+    /**
+     * @summary The east panel of the module: the note detail.
+     */
     createEast() {
         return {
             module   : NoteDetail,
@@ -278,7 +281,7 @@ class NotesMain extends MainThreeColumnPanel {
 
     /**
      * Open dialogs: closing the module (MainView.closeModule) closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -289,8 +292,9 @@ class NotesMain extends MainThreeColumnPanel {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         // drop closed ones, the set lives as long as the module

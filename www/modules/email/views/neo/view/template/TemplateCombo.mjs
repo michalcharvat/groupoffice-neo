@@ -1,4 +1,4 @@
-import LocalCombo from '../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import LocalCombo from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList   from '../../../../../../views/neo/src/list/TextList.mjs';
 import {LEVEL_READ} from '../../../../../../views/neo/src/Acl.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';

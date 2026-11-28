@@ -1,10 +1,10 @@
 import Button          from '../../button/Button.mjs';
 import Component       from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import ConfirmDialog   from '../../view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../view/Dialog.mjs';
+import Dialog, {headerTools} from '../../Window.mjs';
 import FormContainer   from '../../../node_modules/neo.mjs/src/form/Container.mjs';
-import HtmlField       from '../../form/field/HtmlField.mjs';
-import RecipientsField from '../../form/field/RecipientsField.mjs';
+import HtmlEditor       from '../../form/HtmlEditor.mjs';
+import RecipientCombo from '../../form/RecipientCombo.mjs';
 import TextField       from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import TextPrompt      from '../../view/TextPrompt.mjs';
 import Toolbar         from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
@@ -23,7 +23,7 @@ function centred(width, height) {
 }
 
 /**
- * Dev demo: GOUI Window (goui-docs Window.ts) with GO.view.Dialog: plain, modal,
+ * @summary Dev demo: GOUI Window (goui-docs Window.ts) with GO.Window: plain, modal,
  * draggable / resizable / maximizable, a dialog with a form; and the question dialogs
  * GO.view.ConfirmDialog.ask() and GO.view.TextPrompt.ask().
  */
@@ -33,6 +33,9 @@ class Window extends Page {
         heading  : t('Window')
     }
 
+    /**
+     * @summary The items of the page.
+     */
     pageItems() {
         const me = this;
 
@@ -51,7 +54,7 @@ class Window extends Page {
         }});
 
         return [
-            p(t('GO.view.Dialog is the base of every GO window: GOUI window tools in the header (pop out, maximize, close), Escape closes, modal dialogs mask the page. Subclasses add their items; position and size go in wrapperStyle.')),
+            p(t('GO.Window is the base of every GO window: GOUI window tools in the header (pop out, maximize, close), Escape closes, modal dialogs mask the page. Subclasses add their items; position and size go in wrapperStyle.')),
             {
                 module: Toolbar,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
@@ -110,8 +113,9 @@ class Window extends Page {
     }
 
     /**
+     * @summary Opens a GO.Window with text as its body.
      * @param {Object} config Dialog config plus `text` for its body
-     * @returns {GO.view.Dialog}
+     * @returns {GO.Window}
      */
     openWindow({text, ...config}) {
         const me = this;
@@ -124,6 +128,9 @@ class Window extends Page {
         })
     }
 
+    /**
+     * @summary Opens a window with a form.
+     */
     openFormWindow() {
         const me = this;
 
@@ -148,12 +155,12 @@ class Window extends Page {
                     required     : true,
                     flex         : 'none'
                 }, {
-                    module   : RecipientsField,
+                    module   : RecipientCombo,
                     name     : 'to',
                     labelText: t('To'),
                     flex     : 'none'
                 }, {
-                    module   : HtmlField,
+                    module   : HtmlEditor,
                     name     : 'body',
                     labelText: t('Body'),
                     flex     : 1
@@ -178,8 +185,8 @@ class Window extends Page {
     }
 
     /**
-     * Validates the form and logs its values (nothing is sent)
-     * @param {GO.view.Dialog} dialog
+     * @summary Validates the form and logs its values (nothing is sent)
+     * @param {GO.Window} dialog
      */
     async onSubmitForm(dialog) {
         const form = dialog.getReference('form');

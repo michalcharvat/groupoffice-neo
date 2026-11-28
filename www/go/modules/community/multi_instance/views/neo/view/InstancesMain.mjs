@@ -1,15 +1,15 @@
 import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import Grid          from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {fmt, t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/view/filterTypes.mjs';
+import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import {postForm}     from '../../../../../../../views/neo/src/postForm.mjs';
 import InstanceDialog from './InstanceDialog.mjs';
 
@@ -72,6 +72,9 @@ class InstancesMain extends Container {
         moduleName: null
     }
 
+    /**
+     * @summary Builds the toolbar and the grid of instances.
+     */
     construct(config) {
         super.construct(config);
 
@@ -154,7 +157,7 @@ class InstancesMain extends Container {
                 }]}
             }]
         }, {
-            module     : Grid,
+            module     : GridPanel,
             reference  : 'grid',
             flex       : 1,
             multiSelect: true,

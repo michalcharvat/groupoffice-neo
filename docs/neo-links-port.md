@@ -13,7 +13,7 @@ Sources read: `amd/links/views/extjs3` (13 files, about 1,400 lines: `MainPanel.
 `GenerateDialog.js` 138, `LinkDetail.js` 127), `links/Module.php` (`getDependencies()`: sf/jobqueue, sf/rtm; right
 `mayChangeCategories`), the controllers (`GenerateJob::generate / renderExisting / renderFiltered`,
 `Link::destroyFiltered`), every amd module that uses links. From GO.neo: `ModuleRegistry.mjs`,
-`alerts/NotificationCenter.mjs`, `systemsettings/fields.mjs`, `form/field/ImageField.mjs`, `jmap/Client.mjs`
+`alerts/NotificationCenter.mjs`, `systemsettings/fields.mjs`, `form/ImageField.mjs`, `jmap/Client.mjs`
 (`baseUrl`), crew's `Extension.mjs` (top-level hash compat). Nothing was run in a browser.
 
 ## 1. Inventory by behaviour

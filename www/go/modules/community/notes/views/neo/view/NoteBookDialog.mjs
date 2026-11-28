@@ -1,15 +1,15 @@
 import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'notes');
 
 /**
- * Create or edit a note book (GOUI NoteBookDialog): name and, on a second tab,
+ * @summary Create or edit a note book (GOUI NoteBookDialog): name and, on a second tab,
  * who it is shared with (acl).
  */
-class NoteBookDialog extends FormWindow {
+class NoteBookDialog extends Dialog {
     static config = {
         className : 'GO.notes.view.NoteBookDialog',
         cls       : ['go-form-window', 'go-notebook-dialog'],

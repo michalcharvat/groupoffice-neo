@@ -1,13 +1,13 @@
 import TextField  from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
-import GroupCombo from '../form/field/GroupCombo.mjs';
-import FormWindow from '../view/FormWindow.mjs';
+import GroupCombo from '../groups/GroupCombo.mjs';
+import Dialog from '../form/Dialog.mjs';
 import {t}        from '../Translate.mjs';
 
 /**
- * Creates or edits an AuthAllowGroup: a group that may log in from an IP pattern
+ * @summary Creates or edits an AuthAllowGroup: a group that may log in from an IP pattern
  * (row editor of go.systemsettings.AuthAllowGroupGrid)
  */
-class AuthAllowGroupDialog extends FormWindow {
+class AuthAllowGroupDialog extends Dialog {
     static config = {
         className   : 'GO.systemsettings.AuthAllowGroupDialog',
         entityName  : 'AuthAllowGroup',

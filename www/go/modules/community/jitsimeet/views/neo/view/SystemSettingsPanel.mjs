@@ -1,6 +1,6 @@
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/SettingsPanel.mjs';
+import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/Panel.mjs';
 import {checkField, textField} from '../../../../../../../views/neo/src/systemsettings/fields.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 

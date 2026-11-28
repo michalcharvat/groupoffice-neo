@@ -2,7 +2,7 @@ import Button    from '../../button/Button.mjs';
 import JmapStore from '../../data/JmapStore.mjs';
 import GroupModel from '../../model/Group.mjs';
 import CheckList from '../../list/CheckList.mjs';
-import NavCheckList from '../../list/NavCheckList.mjs';
+import NavGrid from '../../NavGrid.mjs';
 import TextList  from '../../list/TextList.mjs';
 import Page, {h3, output, p, pageOf} from './Page.mjs';
 import {escapeHtml} from '../../Format.mjs';
@@ -31,7 +31,7 @@ function randomData() {
  *
  * GOUI List (goui-docs List.ts) with GO.list.TextList (escapes the display
  * field, group headers with groupField / groupRenderer, empty state) and
- * GO.list.CheckList (checkbox per row, row menu) and GO.list.NavCheckList
+ * GO.list.CheckList (checkbox per row, row menu) and GO.NavGrid
  * (west filter list: select all, search, checks kept across searches).
  * @class GO.dev.demo.List
  * @extends GO.dev.demo.Page
@@ -92,9 +92,9 @@ class List extends Page {
                 ]
             },
             h3(t('Navigation check list')),
-            p(t('GO.list.NavCheckList: the west filter list of a module (classic go.NavGrid) on JMAP groups, 5 per page. Select all, search, an Add button and a row menu; checks stay while a search hides them.')),
+            p(t('GO.NavGrid: the west filter list of a module (classic go.NavGrid) on JMAP groups, 5 per page. Select all, search, an Add button and a row menu; checks stay while a search hides them.')),
             {
-                module   : NavCheckList,
+                module   : NavGrid,
                 reference: 'nav',
                 ...card,
                 cls      : ['go-card', 'go-nav-check-list'],

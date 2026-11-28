@@ -3,7 +3,7 @@ import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 
 /**
- * Main thread side of GO.form.field.HtmlField: the contenteditable editor and
+ * Main thread side of GO.form.HtmlEditor: the contenteditable editor and
  * its toolbar commands (document.execCommand needs the live selection, so the
  * commands run here, not in the App worker).
  *
@@ -99,6 +99,7 @@ class HtmlEditor extends Base {
     }
 
     /**
+     * @summary Creates the editor in the field's DOM node.
      * @param {Object} data
      * @param {String} data.id      field id; editor = id + '__editor'
      * @param {String} data.value   HTML
@@ -159,13 +160,13 @@ class HtmlEditor extends Base {
             on(item.editor, 'paste', e => me.onImageFiles(id, e, e.clipboardData));
             on(item.editor, 'dragover', e => me.hasImages(e.dataTransfer) && e.preventDefault());
             on(item.editor, 'drop', e => me.onImageFiles(id, e, e.dataTransfer));
-            // the toolbar's image button: a label around a file input (GO.form.field.HtmlField)
-            on(root, 'change', e => e.target.matches?.('.go-htmlfield-file') && me.onFileInput(id, e.target))
+            // the toolbar's image button: a label around a file input (GO.form.HtmlEditor)
+            on(root, 'change', e => e.target.matches?.('.go-htmleditor-file') && me.onFileInput(id, e.target))
         } else if (pasteImages) {
             on(item.editor, 'paste', e => me.onPasteImages(id, e))
         }
         // on the root, which neo keeps while the field lives: toolbar nodes may get re-rendered
-        const inToolbar = e => e.target.closest?.('.go-htmlfield-toolbar');
+        const inToolbar = e => e.target.closest?.('.go-htmleditor-toolbar');
 
         on(root, 'mousedown', e => {
             // keep the editor's selection: a toolbar click must not focus the button
@@ -666,13 +667,13 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * Pressed state of the toolbar buttons (aria-pressed, not in the field's vdom)
+     * @summary Pressed state of the toolbar buttons (aria-pressed, not in the field's vdom)
      * @param {String} id
      */
     updateToolbar(id) {
         const item = this.map[id];
 
-        item?.root.querySelector('.go-htmlfield-toolbar')?.querySelectorAll('[data-cmd]').forEach(button => {
+        item?.root.querySelector('.go-htmleditor-toolbar')?.querySelectorAll('[data-cmd]').forEach(button => {
             const {cmd} = button.dataset;
 
             if (STATE_COMMANDS.includes(cmd)) {
@@ -688,7 +689,7 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * URL row below the toolbar for "Create link" (GOUI uses prompt(), which
+     * @summary URL row below the toolbar for "Create link" (GOUI uses prompt(), which
      * would block the page)
      * @param {Object} item
      */
@@ -706,14 +707,14 @@ class HtmlEditor extends Base {
 
         input.type        = 'url';
         input.placeholder = 'https://';
-        input.className   = 'go-htmlfield-linkinput';
+        input.className   = 'go-htmleditor-linkinput';
         input.setAttribute('aria-label', labels.url || 'URL');
 
         [[ok, labels.ok || 'OK', 'apply'], [unlink, labels.unlink || 'Remove link', 'unlink'], [cancel, labels.cancel || 'Cancel', 'cancel']]
             .forEach(([button, text, action]) => {
                 button.type           = 'button';
                 button.textContent    = text;
-                button.className      = 'go-htmlfield-linkbutton';
+                button.className      = 'go-htmleditor-linkbutton';
                 button.dataset.action = action
             });
 
@@ -877,7 +878,7 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * Suggestions from the worker for an "@name"; ignored when the user typed on meanwhile
+     * @summary Suggestions from the worker for an "@name"; ignored when the user typed on meanwhile
      * @param {Object} data
      * @param {String} data.id
      * @param {String} data.query the name they are for
@@ -898,7 +899,7 @@ class HtmlEditor extends Base {
 
         if (!menu) {
             menu = item.mentionMenu = document.createElement('div');
-            menu.className = 'go-htmlfield-mentions';
+            menu.className = 'go-htmleditor-mentions';
             menu.id        = id + '__mentions';
             menu.setAttribute('role', 'listbox');
             menu.setAttribute('aria-label', item.labels.mention || 'Mention user');
@@ -914,7 +915,7 @@ class HtmlEditor extends Base {
             const option = document.createElement('div'),
                   text   = document.createElement('span');
 
-            option.className = 'go-htmlfield-mention';
+            option.className = 'go-htmleditor-mention';
             option.id        = id + '__mention_' + index;
             option.dataset.index = String(index);
             option.setAttribute('role', 'option');
@@ -929,13 +930,13 @@ class HtmlEditor extends Base {
 
             return option
         }) : [Object.assign(document.createElement('div'), {
-            className  : 'go-htmlfield-mention go-htmlfield-mention-empty',
+            className  : 'go-htmleditor-mention go-htmleditor-mention-empty',
             textContent: item.labels.noResults || 'No results found'
         })]));
 
         // the theme classes (CSS variables) live on the app's root element, not on body
         const themed = item.root.closest('[class*="neo-theme-"]');
-        menu.className = ['go-htmlfield-mentions', ...[...(themed?.classList || [])].filter(c => c.startsWith('neo-theme-'))].join(' ');
+        menu.className = ['go-htmleditor-mentions', ...[...(themed?.classList || [])].filter(c => c.startsWith('neo-theme-'))].join(' ');
 
         menu.isConnected || document.body.append(menu);
         this.positionMentions(item);

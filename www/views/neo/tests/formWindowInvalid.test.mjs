@@ -6,11 +6,11 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: FormWindow} = await import('../src/view/FormWindow.mjs');
+const {default: FormWindow} = await import('../src/form/Dialog.mjs');
 
 const proto = FormWindow.prototype;
 
-describe('GO.view.FormWindow refused save', () => {
+describe('GO.form.Dialog refused save', () => {
     it('says why, shows the card of the first invalid field and focuses it', async () => {
         let rendered;
         const cardContainer = {id: 'cc', items: [], promiseUpdate: () => new Promise(r => rendered = r)},

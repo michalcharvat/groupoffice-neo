@@ -1,16 +1,16 @@
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {translator}     from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'site');
 
 /**
- * A menu of a site (GO.site.MenuDialog, site/menu/load|create|update): label and slug.
+ * @summary A menu of a site (GO.site.MenuDialog, site/menu/load|create|update): label and slug.
  *
  *     MenuDialog.open({appName, windowId, siteId, id}) // id null: a new menu
  */
-class MenuDialog extends LegacyFormWindow {
+class MenuDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.site.view.MenuDialog',
         title        : t('Menu'),

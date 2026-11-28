@@ -1,7 +1,7 @@
 import Model from '../../node_modules/neo.mjs/src/data/Model.mjs';
 
 /**
- * Core Group as the groups card lists it (GO.groups.GroupsPanel)
+ * @summary Core Group as the groups card lists it (GO.groups.SystemSettingsGroupGrid)
  */
 class Group extends Model {
     static config = {

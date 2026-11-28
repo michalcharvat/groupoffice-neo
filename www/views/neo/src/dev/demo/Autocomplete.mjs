@@ -1,4 +1,4 @@
-import AutocompleteField from '../../form/field/AutocompleteField.mjs';
+import AutocompleteField from '../../form/AutocompleteField.mjs';
 import FormDemo          from './FormDemo.mjs';
 
 const COUNTRIES = {CZ: 'Czechia', DE: 'Germany', NL: 'Netherlands', AT: 'Austria', BE: 'Belgium', DK: 'Denmark'};

@@ -1,18 +1,18 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'wopi');
 
 /**
- * WOPI service (wopi ServiceDialog): its URL, an alternative WOPI client URI for Microsoft
+ * @summary WOPI service (wopi ServiceDialog): its URL, an alternative WOPI client URI for Microsoft
  * Office Online, and who may use it (read / write)
  */
-class ServiceDialog extends FormWindow {
+class ServiceDialog extends Dialog {
     static config = {
         className   : 'GO.wopi.view.ServiceDialog',
         entityName  : 'WopiService',

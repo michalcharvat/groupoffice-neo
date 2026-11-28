@@ -6,13 +6,13 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: FormWindow} = await import('../src/view/FormWindow.mjs');
+const {default: FormWindow} = await import('../src/form/Dialog.mjs');
 
 const proto = FormWindow.prototype;
 
 /**
- * A stand-in for a FormWindow with an Apply button: its buttons and form as plain objects,
- * the FormWindow save methods on it. form.submit() creates once, then updates.
+ * A stand-in for a Dialog with an Apply button: its buttons and form as plain objects,
+ * the Dialog save methods on it. form.submit() creates once, then updates.
  */
 function fakeWindow() {
     const refs = {saveButton: {disabled: false}, applyButton: {disabled: false}},
@@ -53,7 +53,7 @@ function fakeWindow() {
     return win
 }
 
-describe('GO.view.FormWindow Apply', () => {
+describe('GO.form.Dialog Apply', () => {
     it('is off by default', () => {
         assert.equal(FormWindow.config.applyButton, false);
     });

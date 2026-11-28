@@ -3,17 +3,17 @@ import Button        from '../button/Button.mjs';
 import UploadButton  from '../component/UploadButton.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
-import Dialog        from '../view/Dialog.mjs';
+import Window        from '../Window.mjs';
 import {importFile}  from './importFile.mjs';
 
 /**
- * Asks for the file of an import (the file chooser of go.util.importFile(), which neo can't
+ * @summary Asks for the file of an import (the file chooser of go.util.importFile(), which neo can't
  * open from a menu item: the browser needs a click on the file input).
  *
  *     Neo.create(ImportFileDialog, {appName, windowId, entity: 'User', accept: '.csv,.xlsx,.json',
  *         values: {}, options: {labels: {username: t('Username')}}})
  */
-class ImportFileDialog extends Dialog {
+class ImportFileDialog extends Window {
     static config = {
         className   : 'GO.import.ImportFileDialog',
         cls         : ['go-import-file-dialog'],

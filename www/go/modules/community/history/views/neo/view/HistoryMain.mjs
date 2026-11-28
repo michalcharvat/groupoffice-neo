@@ -1,18 +1,18 @@
 import Toolbar        from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import SearchButton   from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton   from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import Splitter       from '../../../../../../../views/neo/src/component/Splitter.mjs';
 import TableTitle     from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import JmapStore      from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import HistoryDetailDialog from '../../../../../../../views/neo/src/detail/HistoryDetailDialog.mjs';
 import {changesHtml, creatorHtml} from '../../../../../../../views/neo/src/detail/historyCells.mjs';
-import DateRangeField from '../../../../../../../views/neo/src/form/field/DateRangeField.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
+import DateRangeField from '../../../../../../../views/neo/src/form/DateRangeField.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import Grid           from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel           from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import CheckList      from '../../../../../../../views/neo/src/list/CheckList.mjs';
 import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {addDays, toYmd, weekStart, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
@@ -29,11 +29,11 @@ const ACTIONS = [
 ];
 
 /**
- * History module (GOUI history Main): the log of all entities. West: date range, user,
+ * @summary History module (GOUI history Main): the log of all entities. West: date range, user,
  * actions and entity types; center: LogEntry grid, a click on "Changes" shows them.
  * Two columns, no detail panel.
  */
-class HistoryMain extends MainThreeColumnPanel {
+class HistoryMain extends ModulePanel {
     static config = {
         className : 'GO.history.view.HistoryMain',
         cls       : ['go-history'],
@@ -102,6 +102,9 @@ class HistoryMain extends MainThreeColumnPanel {
         }
     }
 
+    /**
+     * @summary The center of the module: toolbar and the grid of history entries.
+     */
     createCenter() {
         let me = this;
 
@@ -120,7 +123,7 @@ class HistoryMain extends MainThreeColumnPanel {
                     listeners: {search: ({text}) => me.setFilter({text: text || undefined})}
                 }]
             }, {
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'grid',
                 rowLines : 2, // avatar and name (GOUI LogEntryGrid: dp(46) avatar)
                 flex     : 1,
@@ -206,7 +209,7 @@ class HistoryMain extends MainThreeColumnPanel {
     }
 
     /**
-     * Two columns: west | center (no detail panel)
+     * @summary Two columns: west | center (no detail panel)
      */
     createItems() {
         let me = this;
@@ -229,7 +232,7 @@ class HistoryMain extends MainThreeColumnPanel {
             minWidth: '30rem'
         }];
 
-        Object.getPrototypeOf(MainThreeColumnPanel.prototype).createItems.call(me)
+        Object.getPrototypeOf(ModulePanel.prototype).createItems.call(me)
     }
 
     onConstructed() {

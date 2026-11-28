@@ -2,12 +2,12 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 
 /**
  * @summary Main thread side of the grid overflow tooltips (GOUI Table overflowTooltip): hovering a
- * GO.grid.Grid cell or header whose text is cut off shows the full text as its title.
+ * GO.grid.GridPanel cell or header whose text is cut off shows the full text as its title.
  *
  * Measured on the live DOM at each hover, so resized columns and rows that neo's buffered grid
  * reuses for another record are taken into account. A title set by a renderer is never changed.
  *
- * Loaded per window by GO.grid.Grid: await Neo.Main.importAddon({name: 'WS/OverflowTooltip', windowId})
+ * Loaded per window by GO.grid.GridPanel: await Neo.Main.importAddon({name: 'WS/OverflowTooltip', windowId})
  */
 class OverflowTooltip extends Base {
     static config = {

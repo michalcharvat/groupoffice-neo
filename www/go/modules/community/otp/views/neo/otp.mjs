@@ -1,5 +1,5 @@
 import client         from '../../../../../../views/neo/src/jmap/Client.mjs';
-import PasswordPrompt from '../../../../../../views/neo/src/view/PasswordPrompt.mjs';
+import PasswordPrompt from '../../../../../../views/neo/src/PasswordPrompt.mjs';
 import {translator}   from '../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'otp');

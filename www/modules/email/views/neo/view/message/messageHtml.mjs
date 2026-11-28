@@ -1,6 +1,6 @@
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../../../../../../views/neo/src/Format.mjs';
-import {linkType, resolveRoute} from '../../../../../../views/neo/src/link/linkTypes.mjs';
+import {linkType, resolveRoute} from '../../../../../../views/neo/src/links/linkTypes.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import {fileIcon}     from '../../../../../files/views/neo/util.mjs';
 import {unescapeHtml, t} from '../../util.mjs';

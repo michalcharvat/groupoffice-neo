@@ -1,12 +1,12 @@
 import Component     from '../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import {escapeHtml}  from '../../../../../views/neo/src/Format.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
-import {resolveRoute} from '../../../../../views/neo/src/link/linkTypes.mjs';
+import {resolveRoute} from '../../../../../views/neo/src/links/linkTypes.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'summary');
-import EntitySelectDialog from '../../../../../views/neo/src/view/EntitySelectDialog.mjs';
+import EntitySelectDialog from '../../../../../views/neo/src/form/multiselect/Window.mjs';
 
 /**
  * "Appointments" portlet (GO.summary.CalendarPortlet): the events of today and tomorrow in
@@ -84,6 +84,9 @@ class CalendarPortlet extends Component {
         route && Neo.Main.setRoute({value: route, windowId: me.windowId})
     }
 
+    /**
+     * @summary Opens the dialog that picks the calendars of the portlet.
+     */
     async openSettings() {
         let me = this;
 

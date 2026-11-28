@@ -2,15 +2,15 @@ import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
-import JmapComboBox  from '../form/field/JmapComboBox.mjs';
-import LocalCombo    from '../form/field/LocalCombo.mjs';
+import ComboBox  from '../form/ComboBox.mjs';
+import LocalCombo    from '../form/LocalCombo.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
 import TextList      from '../list/TextList.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
-import Dialog        from '../view/Dialog.mjs';
+import Window        from '../Window.mjs';
 import MappingEditor, {FIXED, NOT_MAPPED} from './MappingEditor.mjs';
 
 const normalize = text => String(text ?? '').toLowerCase().replace(/[_\-\s]/g, '');
@@ -44,7 +44,7 @@ function applyPath(target, path, value) {
 }
 
 /**
- * Column mapping of a CSV or Excel import (go.import.CsvMappingDialog): the file's columns
+ * @summary Column mapping of a CSV or Excel import (go.import.CsvMappingDialog): the file's columns
  * against the entity's properties, saved as a "column profile" (ImportMapping) that is
  * found again by the file's headers. CSV files get date / number formats. Import runs
  * Entity/import in the background; its progress comes as notifications.
@@ -52,7 +52,7 @@ function applyPath(target, path, value) {
  *     Neo.create(CsvMappingDialog, {appName, windowId, entity: 'Contact', blobId, fileName,
  *         values: {addressBookId: 3}, fields: {...}, aliases: {...}, lookupFields: {id: 'ID'}})
  */
-class CsvMappingDialog extends Dialog {
+class CsvMappingDialog extends Window {
     static config = {
         className   : 'GO.import.CsvMappingDialog',
         cls         : ['go-import-dialog'],
@@ -101,6 +101,9 @@ class CsvMappingDialog extends Dialog {
         lookupFields: {id: 'ID'}
     }
 
+    /**
+     * @summary Builds the column mapping of the import.
+     */
     construct(config) {
         super.construct(config);
 
@@ -125,7 +128,7 @@ class CsvMappingDialog extends Dialog {
                 flex  : 'none',
                 layout: {ntype: 'hbox', align: 'center'},
                 items : [{
-                    module       : JmapComboBox,
+                    module       : ComboBox,
                     reference    : 'profile',
                     entity       : 'ImportMapping',
                     jmapFilter   : {entity: me.entity},

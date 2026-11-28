@@ -1,9 +1,9 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import SelectField  from '../../../../../../../views/neo/src/form/field/SelectField.mjs';
+import SelectField  from '../../../../../../../views/neo/src/form/SelectField.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -24,6 +24,9 @@ class PreferencesPanel extends Container {
         layout   : {ntype: 'vbox', align: 'stretch'}
     }
 
+    /**
+     * @summary Builds the calendar preference fields of the user.
+     */
     construct(config) {
         let me = this;
 
@@ -36,7 +39,7 @@ class PreferencesPanel extends Container {
             hint(t('Only when one calendar is selected and the event has one category')),
             {module: BoolCheckBox, name: pref('printWeekInGrid'), valueLabel: t('Print week and workweek in a grid with hours')},
             {
-                module       : JmapComboBox,
+                module       : ComboBox,
                 name         : pref('defaultCalendarId'),
                 reference    : 'defaultCalendar',
                 entity       : 'Calendar',
@@ -47,7 +50,7 @@ class PreferencesPanel extends Container {
                 labelPosition: 'inline',
                 width        : null
             }, hint(t('Start with this calendar selected')), {
-                module       : JmapComboBox,
+                module       : ComboBox,
                 name         : pref('personalCalendarId'),
                 reference    : 'personalCalendar',
                 entity       : 'Calendar',

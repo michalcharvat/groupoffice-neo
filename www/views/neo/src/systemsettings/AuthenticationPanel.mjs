@@ -1,9 +1,9 @@
-import LinesField    from '../form/field/LinesField.mjs';
+import LinesField    from '../form/LinesField.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
 import AuthAllowGroupGrid from './AuthAllowGroupGrid.mjs';
-import SettingsPanel from './SettingsPanel.mjs';
+import SettingsPanel from './Panel.mjs';
 import {checkField, hint, numberField, selectField, textField} from './fields.mjs';
 
 /**

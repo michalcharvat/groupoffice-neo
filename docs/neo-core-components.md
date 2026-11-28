@@ -8,6 +8,92 @@ webclient. The live per-component status is the Dev module (`src/dev/menu.mjs`, 
 Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (maybe GO styling);
 **GO.neo** = we have a GO class in `views/neo/src`; **missing** = to build.
 
+## ExtJS names (2026-11-29)
+
+neo core classes take the ExtJS name of their counterpart, because the modules and 6.8 are ExtJS:
+the className is the ExtJS name with `GO.` for `go.`, and the file mirrors `go/core/views/extjs3`
+(`go.form.Dialog`, `form/Dialog.js` → `GO.form.Dialog`, `src/form/Dialog.mjs`). A class without an ExtJS
+counterpart (Board, Scheduler, FilePreview, TextList, CheckList ...) keeps its name. Where the neo class
+behaves differently, its docblock says so. All `GO.form.field.*` are now `GO.form.*` (`src/form/`; except `GO.PrincipalCombo` and `GO.groups.GroupCombo`, see the table) and
+`GO.link.*` are `GO.links.*` (`src/links/`); their other names stayed. Theme files follow the className
+(`resources/scss/src/apps/go/form/Dialog.scss`). The old paths are one-line `@deprecated` re-exports
+until the amd and sf neo code has switched. Older docs (the port journals) still use the earlier names.
+
+CSS classes and ntypes that carried an old name follow the new one (`go-main-3-col` → `go-module-panel`,
+`go-htmlfield*` → `go-htmleditor*`, `go-jmapcombo` → `go-combobox`, `go-autocompletechips` → `go-chips`,
+`go-entitychecklist*` → `go-multiselect-field*`, `go-global-search*` → `go-search-field*`, `go-detail-lines-*` →
+`go-detail-property-list*`, ...). Four stay for now because amd and sf neo set them in their own `cls`:
+`go-form-window`, `go-arrayfield`, `go-nav-check-list`, `go-containerfield`; rename them together with
+those repositories' switch to the new paths.
+
+| Now | Before |
+|---|---|
+| `GO.cron.CronDialog` | `GO.systemsettings.CronJobDialog` |
+| `GO.cron.NewCronDialog` | `GO.systemsettings.CronScheduleDialog` |
+| `GO.cron.SystemSettingsCronGrid` | `GO.systemsettings.CronPanel` |
+| `GO.customfields.DetailPanel` | `GO.customfields.DetailFieldset` (the container `GO.customfields.DetailFieldsets` kept its name) |
+| `GO.customfields.EntityDialog` | `GO.customfields.admin.EntityFieldsDialog` |
+| `GO.customfields.ExportDialog` | `GO.customfields.admin.ExportDialog` |
+| `GO.customfields.FieldDialog` | `GO.customfields.admin.FieldDialog` |
+| `GO.customfields.FieldSetDialog` | `GO.customfields.admin.FieldSetDialog` |
+| `GO.customfields.FormFieldSet` | `GO.customfields.FormFieldset` |
+| `GO.customfields.SelectOptionsField` | `GO.customfields.admin.SelectOptionsField` |
+| `GO.customfields.SystemSettingsPanel` | `GO.customfields.admin.CustomFieldsPanel` |
+| `GO.customfields.type.OptionDialog` | `GO.customfields.admin.OptionDialog` |
+| `GO.defaultpermissions.ShareWindow` | `GO.defaultpermissions.DefaultAclDialog` |
+| `GO.detail.PropertyList` | `GO.detail.LinesCard` |
+| `GO.dialog.TabbedFormDialog` | `GO.view.LegacyFormWindow` |
+| `GO.emailtemplate.GridPanel` | `GO.emailtemplate.EmailTemplateGrid` |
+| `GO.emailtemplate.TemplateDialog` | `GO.emailtemplate.EmailTemplateDialog` |
+| `GO.filter.FilterDialog` | `GO.view.FilterDialog` |
+| `GO.filter.FilterPanel` | `GO.view.FilterPanel` |
+| `GO.filter.VariableFilterDialog` | `GO.view.VariableFilterDialog` |
+| `GO.form.Chips` | `GO.form.field.AutocompleteChips` |
+| `GO.form.ComboBox` | `GO.form.field.JmapComboBox` |
+| `GO.form.Dialog` | `GO.view.FormWindow` |
+| `GO.form.EntityPanel` | `GO.form.DataSourceForm` |
+| `GO.form.FormContainer` | `GO.form.field.ContainerField` |
+| `GO.form.FormGroup` | `GO.form.field.ArrayField` |
+| `GO.form.HtmlEditor` | `GO.form.field.HtmlField` |
+| `GO.form.HtmlEditorMentionPlugin` | `GO.form.field.HtmlFieldMentionPlugin` |
+| `GO.form.multiselect.Field` | `GO.form.field.EntityCheckList` |
+| `GO.form.multiselect.Window` | `GO.view.EntitySelectDialog` |
+| `GO.form.RecipientCombo` | `GO.form.field.RecipientsField` |
+| `GO.grid.GridPanel` | `GO.grid.Grid` |
+| `GO.groups.GroupCombo` | `GO.form.field.GroupCombo` |
+| `GO.groups.GroupMemberWindow` | `GO.groups.GroupMemberDialog` |
+| `GO.groups.GroupModuleGrid` | `GO.groups.GroupModulesPanel` |
+| `GO.groups.SystemSettingsGroupGrid` | `GO.groups.GroupsPanel` |
+| `GO.links.CreateLinkWindow` | `GO.link.SelectSearchDialog` |
+| `GO.links.DetailPanel` | `GO.link.LinkListCard` |
+| `GO.links.LinkBrowserButton` | `GO.link.LinkBrowseButton` |
+| `GO.modules.GroupRights` | `GO.systemsettings.ModuleRightsDialog` |
+| `GO.modules.ModulePanel` | `GO.view.MainThreeColumnPanel` |
+| `GO.modules.ModuleSortWindow` | `GO.systemsettings.ModuleSortDialog` |
+| `GO.modules.SystemSettingsModuleGrid` | `GO.systemsettings.ModulesPanel` |
+| `GO.NavGrid` | `GO.list.NavCheckList` |
+| `GO.oauth.ClientDialog` | `GO.systemsettings.OauthClientDialog` |
+| `GO.oauth.SystemSettingsPanel` | `GO.systemsettings.OauthClientsPanel` |
+| `GO.PasswordPrompt` | `GO.view.PasswordPrompt` |
+| `GO.pdftemplate.GridPanel` | `GO.pdftemplate.PdfTemplateGrid` |
+| `GO.pdftemplate.TemplateDialog` | `GO.pdftemplate.PdfTemplateDialog` |
+| `GO.PrincipalCombo` | `GO.form.field.PrincipalCombo` |
+| `GO.search.SearchField` | `GO.view.GlobalSearch` |
+| `GO.smtp.AccountCombo` | `GO.smtp.SmtpAccountCombo` |
+| `GO.smtp.AccountDialog` | `GO.smtp.SmtpAccountDialog` |
+| `GO.smtp.GridPanel` | `GO.smtp.SmtpAccountGrid` |
+| `GO.systemsettings.Dialog` | `GO.systemsettings.SystemSettingsDialog` |
+| `GO.systemsettings.Panel` | `GO.systemsettings.SettingsPanel` |
+| `GO.toolbar.SearchButton` | `GO.button.SearchButton` |
+| `GO.tools.SystemSettingsTools` | `GO.systemsettings.ToolsPanel` |
+| `GO.tree.TreePanel` | `GO.tree.Tree` |
+| `GO.users.CreateUserWizard` | `GO.users.CreateUserDialog` |
+| `GO.users.SystemSettingsUserGrid` | `GO.users.UsersPanel` |
+| `GO.users.UserDefaultsWindow` | `GO.users.UserDefaultsDialog` |
+| `GO.users.UserGroupGrid` | `GO.groups.GroupCheckList` |
+| `GO.usersettings.AccountSettingsPanel` | `GO.usersettings.AccountPanel` |
+| `GO.Window` | `GO.view.Dialog` |
+
 ## Base library (GOUI `goui`)
 
 | GOUI | neo.mjs | Status |
@@ -15,16 +101,16 @@ Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (may
 | Button, SearchButton | button/Base, Split, Menu | GO.neo (`GO.button.Button`, `SearchButton`) |
 | Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open) |
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
-| Window | dialog/Base | GO.neo (`GO.view.Dialog`: mask fixes, popout) |
+| Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout) |
 | Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo |
 | Splitter | component/Splitter | GO.neo (`GO.component.Splitter`, state) |
 | Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
 | Paginator | toolbar/Paging | neo (Notes uses infinite scroll) |
 | List, ListPicker | list/Base | GO.neo (`TextList`, `CheckList`; empty state with `emptyText` / `emptyIcon`, off by default because a TextList is also the combo drop-down) |
-| NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.list.NavCheckList`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
-| Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.Grid`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`Grid.scss`) |
-| SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.Grid` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes) |
-| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.Tree`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
+| NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.NavGrid`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
+| Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.GridPanel`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`grid/GridPanel.scss`) |
+| SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.GridPanel` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes) |
+| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Avatar | – | partial (`Format.avatarHtml`, HTML only) |
 | ToolTip | tooltip/Base | neo |
@@ -43,24 +129,24 @@ Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (may
 |---|---|---|
 | Text, Textarea, Number, Password, Hidden, Display | form/field/* | neo |
 | Checkbox, Radio, Color, Range, Time, Date | form/field/* | neo (`GO.component.CheckBox`) |
-| ComboBox, Select | form/field/ComboBox | GO.neo (`JmapComboBox` remote, `LocalCombo`, `SelectField`) |
+| ComboBox, Select | form/field/ComboBox | GO.neo (`ComboBox` remote, `LocalCombo`, `SelectField`) |
 | Fieldset, Form | form/Fieldset, form/Container | neo |
-| DataSourceForm (load/save an entity) | – | GO.neo (`GO.form.DataSourceForm`); `save` event `{data, isNew, created}`, `created` = what Foo/set returned for a new entity (API key token) |
-| DateField, DateTimeField, DateRangeField, DurationField | form/field/Date (native input + picker) | GO.neo (`GO.form.field.*`; DateRangeField: custom range/from/until in a dialog instead of picker submenus) |
-| HtmlField (rich text) | – | GO.neo (`HtmlField`, main-thread addon; `HtmlFieldMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker) |
-| CodeField (sf/codemirror `sfcodemirroreditor`) | – | GO.neo (`form/field/CodeField.mjs` + core main-thread addon `main/addon/CodeMirror.mjs`: CodeMirror 5 (`codemirror@5` of `views/neo/package.json`, kept by `buildScripts/release.mjs`), modes on demand by name / extension / MIME; `mode` ('json' validates with the parse message), `editorHeight` (neo owns `height`), `readOnly`, `required`; text equal to the editor's text of the loaded value keeps the loaded value (no dirty form); dark theme `material-darker` while `body.dark`; a monospace textarea when the library does not load; demo `#dev/form/CodeField`) |
-| EditorJsField (sf/editorjs `editorjsfield`) | – | GO.neo (`form/field/EditorJsField.mjs` + core main-thread addon `main/addon/EditorJs.mjs`: Editor.js and its tools from sf/editorjs `views/extjs3/`; value the document `{time, blocks, version}`, null when empty; a document equal to the editor's first save of the loaded value keeps the loaded value (no dirty form), a per-mount token drops late events of an old mount (popout); image uploads as blobs through the field, URL images via `sf/editorjs/Editor/uploadFromUrl`; stored inline HTML cleaned before rendering; Word paste fixes; `setValueFromHtml(html)` converts HTML to blocks as a user change (dms .docx); without `go:sf:editorjs` or when the library does not load the document shows as read-only text and the value stays; pure helpers `form/field/editorJsDoc.mjs` (`editorJsToHtml()` for read-only cards, `editorJsSame()`, `toEditorJsDoc()`); demo `#dev/form/EditorJsField`) |
+| DataSourceForm (load/save an entity) | – | GO.neo (`GO.form.EntityPanel`); `save` event `{data, isNew, created}`, `created` = what Foo/set returned for a new entity (API key token) |
+| DateField, DateTimeField, DateRangeField, DurationField | form/field/Date (native input + picker) | GO.neo (`GO.form.*`; DateRangeField: custom range/from/until in a dialog instead of picker submenus) |
+| HtmlField (rich text) | – | GO.neo (`HtmlEditor`, main-thread addon; `HtmlEditorMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker) |
+| CodeField (sf/codemirror `sfcodemirroreditor`) | – | GO.neo (`form/CodeField.mjs` + core main-thread addon `main/addon/CodeMirror.mjs`: CodeMirror 5 (`codemirror@5` of `views/neo/package.json`, kept by `buildScripts/release.mjs`), modes on demand by name / extension / MIME; `mode` ('json' validates with the parse message), `editorHeight` (neo owns `height`), `readOnly`, `required`; text equal to the editor's text of the loaded value keeps the loaded value (no dirty form); dark theme `material-darker` while `body.dark`; a monospace textarea when the library does not load; demo `#dev/form/CodeField`) |
+| EditorJsField (sf/editorjs `editorjsfield`) | – | GO.neo (`form/EditorJsField.mjs` + core main-thread addon `main/addon/EditorJs.mjs`: Editor.js and its tools from sf/editorjs `views/extjs3/`; value the document `{time, blocks, version}`, null when empty; a document equal to the editor's first save of the loaded value keeps the loaded value (no dirty form), a per-mount token drops late events of an old mount (popout); image uploads as blobs through the field, URL images via `sf/editorjs/Editor/uploadFromUrl`; stored inline HTML cleaned before rendering; Word paste fixes; `setValueFromHtml(html)` converts HTML to blocks as a user change (dms .docx); without `go:sf:editorjs` or when the library does not load the document shows as read-only text and the value stays; pure helpers `form/editorJsDoc.mjs` (`editorJsToHtml()` for read-only cards, `editorJsSame()`, `toEditorJsDoc()`); demo `#dev/form/EditorJsField`) |
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
-| ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.field.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.field.AutocompleteChips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.field.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity` |
-| ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `ArrayField.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.field.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.field.ListField`, `renderValue` HTML, records of a `store`) |
-| CheckboxGroup | – | GO.neo (`GO.form.field.CheckboxGroup`: legend + toggle-button checkboxes, one field per option) |
+| ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity` |
+| ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
+| CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option) |
 | DatePicker / MonthPicker / WeekPicker | component/DateSelector | neo; MonthPicker, WeekPicker: GO.neo (`GO.component.MonthPicker` / `WeekPicker`, ISO weeks, `select` {date}) |
 
 ## GO core (GOUI `groupoffice-core`)
 
 | GOUI | Status |
 |---|---|
-| JMAP client, Entities, Modules | GO.neo (`jmap/Client`, `JmapStore` (`scopeKeys`: one of these filter keys must hold a value by PHP `empty()`, else `load()` empties the store, drops a running answer and stops push reloads until the next scoped load, `loadMore()` fetches nothing; for server filters that add no condition when empty, e.g. amd/pms `vessel` / `componentIn`; tests `tests/jmapStoreScope.test.mjs`; `queryArgs`: extra Entity/query arguments next to filter/sort on `load()` and `loadMore()`, classic `go.data.Store` `baseParams`, e.g. amd/dms `{viewType: 'combo'}` so Folder/query does not force `parentId = null`; `JmapComboBox` passes its own `queryArgs` to its store; `client.queryGet(entity, {queryArgs})`; tests `tests/jmapStoreQueryArgs.test.mjs`), `ModuleRegistry`; module hooks `onMainView`, `onCreateUserDialog`, `fileHandlers`, see `docs/neo-small-modules.md`; `Badges.mjs`: counts on the module tab and main menu item (GO.mainLayout.setNotification()), registry key `badge: {entities, count}` recounted on push, or `badges.set(name, count)`; a dot on the main menu button while a closed module has one; calendar invitations, tasks due, e-mail unseen; `NotificationCenter` message `muteSound`: the user property that mutes its sound, default `mute_reminder_sound`) |
+| JMAP client, Entities, Modules | GO.neo (`jmap/Client`, `JmapStore` (`scopeKeys`: one of these filter keys must hold a value by PHP `empty()`, else `load()` empties the store, drops a running answer and stops push reloads until the next scoped load, `loadMore()` fetches nothing; for server filters that add no condition when empty, e.g. amd/pms `vessel` / `componentIn`; tests `tests/jmapStoreScope.test.mjs`; `queryArgs`: extra Entity/query arguments next to filter/sort on `load()` and `loadMore()`, classic `go.data.Store` `baseParams`, e.g. amd/dms `{viewType: 'combo'}` so Folder/query does not force `parentId = null`; `ComboBox` passes its own `queryArgs` to its store; `client.queryGet(entity, {queryArgs})`; tests `tests/jmapStoreQueryArgs.test.mjs`), `ModuleRegistry`; module hooks `onMainView`, `onCreateUserDialog`, `fileHandlers`, see `docs/neo-small-modules.md`; `Badges.mjs`: counts on the module tab and main menu item (GO.mainLayout.setNotification()), registry key `badge: {entities, count}` recounted on push, or `badges.set(name, count)`; a dot on the main menu button while a closed module has one; calendar invitations, tasks due, e-mail unseen; `NotificationCenter` message `muteSound`: the user property that mutes its sound, default `mute_reminder_sound`) |
 | Upload (`client.upload()`, ExtJS `go.Uploader`) | GO.neo (`jmap/Uploader.mjs`: XHR with progress, queue of `maxConcurrentUpload`, `maxSizeUpload` check, abort; `component/UploadPanel.mjs` shows the uploads of a window bottom right; used by `UploadButton` `autoUpload`, `BlobField`, `AttachmentsField`, `ImageField`, `MarkdownField`, `FilesPanel`, imports; demo `#dev/core/Upload`) |
 | Kanban board (GOUI has none; ExtJS business/kanban) | GO.neo (`GO.board.Board`, see "GO.board.Board" below; first user: tasks board view) |
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
@@ -70,24 +156,24 @@ Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (may
 | auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`) |
 | Main area (GOUI/ExtJS card per module) | GO.neo `apps/go/view/MainView.mjs`: one card per module. Modules extend it through `mainViewExtension` (extra cards, top-bar items, routes, claimed module views; `docs/neo-small-modules.md`, "Main view extensions"). The module sf/workspaces (sf-mono, off by default) adds workspace tabs next to the module tabs, each a dock (`GO.workspaces.Workspace` over neo's dock; panels side by side, drag from the top bar, maximize, saved per user and screen profile; `docs/neo-workspace.md`) |
 | MainThreeColumnPanel, TableTitle | GO.neo |
-| DetailPanel | GO.neo (`GO.detail.Panel`: toolbar, standard cards, `load(id)`, see "Entity detail" below; `detail/Card` + panels, `GO.detail.LinesCard` for label / value lines); `Card` `capability` hides a card without module access (history, comments, files) |
+| DetailPanel | GO.neo (`GO.detail.Panel`: toolbar, standard cards, `load(id)`, see "Entity detail" below; `detail/Card` + panels, `GO.detail.PropertyList` for label / value lines); `Card` `capability` hides a card without module access (history, comments, files) |
 | Comments, Files (legacy files), History | GO.neo (`CommentsPanel`, `FilesPanel`, `HistoryPanel` + `HistoryDetailDialog`). `FilesPanel` takes files dropped from the desktop; with the files module's neo UI a click opens the file with the user's file handler (ModuleRegistry hook `openFile`) and "Browse files" opens the entity's folder in `#files/folder/<id>` |
-| FilterPanel (saved EntityFilters) | GO.neo (`FilterPanel`, `FilterDialog`; value editors per filter `type` in `view/filterTypes.mjs`: string/number/date, `select` {options}, `user`, `group`, `entity` {entity, jmapFilter}, `link`; the entity's custom fields are added as filters. `searchFilter(text, filters, entity)` gives a toolbar search GO's `name:value` syntax, ExtJS go.util.Filters.parseQueryString; "Input field" = EntityFilter type variable, `VariableFilterDialog` + a chips field per filter in the panel, values ORed, ExtJS go.filter.VariableFilterPanel; no permissions tab, like the neo FilterDialog) |
-| Global search | GO.neo (`GlobalSearch`) |
+| FilterPanel (saved EntityFilters) | GO.neo (`FilterPanel`, `FilterDialog`; value editors per filter `type` in `filter/filterTypes.mjs`: string/number/date, `select` {options}, `user`, `group`, `entity` {entity, jmapFilter}, `link`; the entity's custom fields are added as filters. `searchFilter(text, filters, entity)` gives a toolbar search GO's `name:value` syntax, ExtJS go.util.Filters.parseQueryString; "Input field" = EntityFilter type variable, `VariableFilterDialog` + a chips field per filter in the panel, values ORed, ExtJS go.filter.VariableFilterPanel; no permissions tab, like the neo FilterDialog) |
+| Global search | GO.neo (`SearchField`) |
 | App launcher (main menu; ExtJS 6.8 `MainLayout.js` startMenu, Paper `#startMenu`) | GO.neo (`view/AppLauncher.mjs` + `AppLauncher.scss`): full-screen overlay (blur + dark backdrop, solid without blur on phones, 3-4 columns), logo of System settings → Appearance (`Neo::brandingCss()` `.go-app-launcher-logo`), search over module name + title (focused on open, not on touch devices; Enter opens the first match), tiles with the `core/moduleIcon` blob (`moduleIconUrl()`, `mtime` = session `cacheClearedAt`), counts of `Badges.mjs` (`setBadge()`), classic-only apps (D3) marked, open in a new tab; arrow keys / Home / End over the grid, ArrowUp from the first row back to the search, Escape or a click outside closes and returns focus to the button. Events `open` {name, app}, and with Shift `openBeside` {name, app, preventDefault()} for the planned dock workspace (no listener yet: opens as usual). My account → Look & feel "Main menu": launcher (default) or the old list, per user in this browser's localStorage (`getMainMenuMode()` / `setMainMenuMode()`, State key `neo-main-menu-<userId>`, stored when My account is saved, not on cancel, and not with User/set). 6.8's sub-menu modules (`inSubmenu`) are tiles with the rest, as in 6.8; neo has no sub-menus. The default logo of launcher and header, `views/neo/resources/images/logo-white.svg`, is the classic Paper artwork (outlined paths, no text) and reads "Group Office"; writing "GroupOffice" needs new artwork from Intermesh, or a logo uploaded in System settings → Appearance. The header's tooltip is the `title` setting (default "GroupOffice"). Dev demo `#dev/core/AppLauncher` |
-| FormWindow (entity dialog: load, save, validation, links, custom fields) | GO.neo (`view/FormWindow.mjs`; `view/LegacyFormWindow.mjs` for a record of a legacy controller: caller passes `values`, subclass implements `save(modified, values)`) |
+| FormWindow (entity dialog: load, save, validation, links, custom fields) | GO.neo (`form/Dialog.mjs`; `dialog/TabbedFormDialog.mjs` for a record of a legacy controller: caller passes `values`, subclass implements `save(modified, values)`) |
 | PrincipalCombo, GroupCombo | GO.neo (`form/field/PrincipalCombo`, `GroupCombo`, `PrincipalList`) |
-| links/ (LinkBrowser, CreateLinkButton/Field, LinkDetail, SelectSearch) | GO.neo (`src/link/`: browse/add links on saved entities; `CreateLinkButton`/`CreateLinkField` collect links for a new entity, FormWindow `hasLinks` creates them after the first save, `addLinkOnSave()`; `AddLinkButton` menu lists "new item" entries modules register as ModuleRegistry `linkWindows` (ExtJS `linkWindow`), each a `linkWindow.mjs` that opens the dialog without the module's main view; `LinkCards` in the detail views holds the generic `LinkDetail` plus the cards modules register as `linkDetailCards` (ExtJS/GOUI `linkDetailCards`, e.g. `LinkListCard` with Link filters), whose entities `LinkDetail` leaves out) |
+| links/ (LinkBrowser, CreateLinkButton/Field, LinkDetail, SelectSearch) | GO.neo (`src/link/`: browse/add links on saved entities; `CreateLinkButton`/`CreateLinkField` collect links for a new entity, FormWindow `hasLinks` creates them after the first save, `addLinkOnSave()`; `AddLinkButton` menu lists "new item" entries modules register as ModuleRegistry `linkWindows` (ExtJS `linkWindow`), each a `linkWindow.mjs` that opens the dialog without the module's main view; `LinkCards` in the detail views holds the generic `LinkDetail` plus the cards modules register as `linkDetailCards` (ExtJS/GOUI `linkDetailCards`, e.g. `GO.links.DetailPanel` with Link filters), whose entities `LinkDetail` leaves out) |
 | customfields/ (FormFieldset, DetailFieldset, Types, admin) | GO.neo (`src/customfields/`) |
-| permissions/SharePanel (ACL) | GO.neo (`permissions/SharePanel.mjs`; `setAclId(aclId, value)` for a legacy ACL without a JMAP entity, e.g. a files folder; `readOnly` without manage permission; the people button of a row opens `groups/GroupMemberDialog.mjs` with all members, ExtJS `go.groups.GroupMemberWindow`) |
+| permissions/SharePanel (ACL) | GO.neo (`permissions/SharePanel.mjs`; `setAclId(aclId, value)` for a legacy ACL without a JMAP entity, e.g. a files folder; `readOnly` without manage permission; the people button of a row opens `groups/GroupMemberWindow.mjs` with all members, ExtJS `go.groups.GroupMemberWindow`) |
 | prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled) |
 | Drag and drop (native) | GO.neo (`component/dragDrop.mjs` `enableDragDrop(component, {drag, drop, handle, group, files, position, horizontal, onHover, onDrop})` + addon `WS/DragDrop`: rows and tree nodes onto, before or after drop targets of the same group (nested drop roots: the nearest of the drag's group), `handle`: an item drags only from a descendant matching it, desktop files; the worker gets a `goDrop` DOM event with `position`, `goDragHover` after a second on a target; a target with class `go-no-drop` refuses drops and isn't highlighted: `TextList`/`CheckList` `noDrop: record => …`, tree nodes `cls: ['go-no-drop']`, e.g. note books, task lists and address books the user can't write to) |
-| RecurrenceField, RecurrencePicker | GO.neo (`GO.form.field.RecurrenceField`: presets menu + "Customize" dialog) |
+| RecurrenceField, RecurrencePicker | GO.neo (`GO.form.RecurrenceField`: presets menu + "Customize" dialog) |
 | Image (blob images, zoom) | GO.neo (`view/ImageWindow.mjs`: `enableImageZoom()` + addon `WS/ImageZoom`, `ImageWindow.show()`; images load by URL with the session cookie, no `getBlobURL()` needed) |
-| HtmlFieldMentionPlugin | GO.neo (`form/field/HtmlFieldMentionPlugin.mjs`, a neo plugin on `HtmlField`; default provider: users, inserts `@username`; `CommentsPanel` uses it, the server alerts mentioned users who can read the item; demo `#dev/form/HtmlField`) |
-| RecipientPicker, RecipientsField (goui-docs) | GO.neo (`view/RecipientPicker.mjs`: users by group, contacts, add selected / all; `form/field/RecipientsField.mjs`: `{name, email}` chips, Principal suggestions, typed addresses, invalid ones red; demo `#dev/core/Recipients`) |
-| E-mail client, `go.showComposer` (ExtJS only: `www/modules/email`, `go/core/views/extjs3/Mail.js`) | GO.neo (legacy module `www/modules/email/views/neo` with sieve, smime, emailfavorites; see `docs/neo-email-module.md`. Core `src/Mail.mjs` `showComposer(cfg)`: the e-mail composer or a `mailto:` link (`use_desktop_composer`); the composer uses `RecipientsField` for to/cc/bcc and `HtmlField` with `pasteImages`) |
-| EntitySelectDialog | GO.neo (`view/EntitySelectDialog.mjs`: `EntitySelectDialog.ask({entity, jmapFilter, value})`, checked ids or `null`; start page portlet settings) |
+| HtmlFieldMentionPlugin | GO.neo (`form/HtmlEditorMentionPlugin.mjs`, a neo plugin on `HtmlEditor`; default provider: users, inserts `@username`; `CommentsPanel` uses it, the server alerts mentioned users who can read the item; demo `#dev/form/HtmlField`) |
+| RecipientPicker, RecipientsField (goui-docs) | GO.neo (`view/RecipientPicker.mjs`: users by group, contacts, add selected / all; `form/RecipientCombo.mjs`: `{name, email}` chips, Principal suggestions, typed addresses, invalid ones red; demo `#dev/core/Recipients`) |
+| E-mail client, `go.showComposer` (ExtJS only: `www/modules/email`, `go/core/views/extjs3/Mail.js`) | GO.neo (legacy module `www/modules/email/views/neo` with sieve, smime, emailfavorites; see `docs/neo-email-module.md`. Core `src/Mail.mjs` `showComposer(cfg)`: the e-mail composer or a `mailto:` link (`use_desktop_composer`); the composer uses `RecipientCombo` for to/cc/bcc and `HtmlEditor` with `pasteImages`) |
+| EntitySelectDialog | GO.neo (`form/multiselect/Window.mjs`: `GO.form.multiselect.Window.ask({entity, jmapFilter, value})`, checked ids or `null`; start page portlet settings) |
 | Start page (legacy summary module) | GO.neo (`modules/summary/views/neo`: two columns of portlets registered by modules with the `portlets` key; announcements, note, news (RSS), appointments, tasks, birthdays; move/add/remove, layout in state `summary-active-portlets`; manage announcements; no drag and drop, no announcement permissions panel) |
 | EntityTypeTable | missing |
 | chart | GO.neo (`chart/Chart.mjs` `GO.chart.Chart` over `component/wrapper/CanvasJS.mjs` + addon `WS/CanvasJS`, library from sf/canvasjs; see "GO.chart.Chart" below) |
@@ -99,7 +185,7 @@ between text and buttons with `createExtraItems()`, `getImportValues()` and `can
 `syncUpload()`, like the tasks `ImportTaskDialog` with its list combo), system and module settings, user/group
 administration, e-mail and PDF templates, blob upload with progress (`Uploader`, `UploadPanel`, `UploadButton`, `BlobField`),
 grid export (`src/export/exportEntities.mjs`: `exportMenuItem()` / `exportEntities()`,
-`MainThreeColumnPanel.exportMenuItem()`; Users, notes, tasks, address book) and batch edit
+`ModulePanel.exportMenuItem()`; Users, notes, tasks, address book) and batch edit
 (`GO.form.BatchEditDialog` + `GO.grid.BatchEditButton` in a MultiSelectToolbar: the entity's
 custom fields, like ExtJS; notes, tasks, address book). Downloads use `src/download.mjs`.
 Bookmarks has no grid and no `Bookmark/export`, so neither applies there.
@@ -111,9 +197,9 @@ dialog that happens to contain a component is missing wherever that component ap
 it (the history user cell, the domain dialog's user combo, `go-scroll` in dialogs). Rules and the
 check: `www/views/neo/README.md`, "Where a style goes". Run `npm run audit-styles` in
 `www/views/neo` after `build-themes` when adding or moving styles. Base components carry the
-defaults: `GO.view.Dialog` pads a form placed directly in its body (a plain content container
+defaults: `GO.Window` pads a form placed directly in its body (a plain content container
 there, e.g. a list of check boxes, gets the same padding with cls `go-pad`; elsewhere `go-pad` only
-pads a `go-card`), the west panel of `MainThreeColumnPanel` pads its fieldsets, the GOUI helpers
+pads a `go-card`), the west panel of `ModulePanel` pads its fieldsets, the GOUI helpers
 (`go-card`, `go-pad`, `go-scroll`, …)
 are global in `resources/scss/go/shared/_layout.scss`. Neo's own fields get the GOUI look in their
 theme overlay, for example `resources/scss/go/form/field/CheckBox.scss` draws the GOUI checkbox
@@ -121,10 +207,10 @@ theme overlay, for example `resources/scss/go/form/field/CheckBox.scss` draws th
 A component that restyles its checkboxes (CheckboxGroup shows them as buttons) overrides that in its
 own sheet. The select-all boxes of Notes and Calendar are `GO.component.CheckBox`, a separate component.
 
-## MainThreeColumnPanel widths (2026-11-25)
+## GO.modules.ModulePanel widths (2026-11-25)
 
-`GO.view.MainThreeColumnPanel` follows the module's own width (`container-type: inline-size`,
-`@container` rules in `MainThreeColumnPanel.scss`), with GOUI's breakpoints: above 1200px west,
+`GO.modules.ModulePanel` follows the module's own width (`container-type: inline-size`,
+`@container` rules in `modules/ModulePanel.scss`), with GOUI's breakpoints: above 1200px west,
 center and east; 577–1200px center and east with the west as a drawer over them (GOUI
 `.main-3-col .west` below `$breakpointMedium`), open while it is the `go-active` panel; up to 576px
 one card (`go-mobile-cards`). `showWestButton()` shows in medium and narrow; `hideWestButton()` only
@@ -185,7 +271,7 @@ was below 0.1 % of its pixels after the fixes.
 - Toggle buttons start with `pressed: false`: 14's default is `null` (a plain button, no
   `aria-pressed`).
 
-- `src/form/field/textAutoComplete.mjs`: replaces `Text.afterSetAutoComplete` (string values).
+- `src/form/textAutoComplete.mjs`: replaces `Text.afterSetAutoComplete` (string values).
 - `src/form/noNativeSubmit.mjs`: every `button.Base` root `<button>` gets `type="button"` (via
   `syncNativeDisabledState`; 14 sets it only on the plain button, not on tab headers, table headers
   or the split button, which then submit a FormWindow: native validation of hidden required fields,
@@ -204,7 +290,7 @@ was below 0.1 % of its pixels after the fixes.
   Enter through a DOM keydown listener, or commits its value only on `change`, must add
   `ownsEnterKey()`. A `submit()` override must refuse a second call before its first `await`
   (Enter repeats; see calendar `EventDialog.submit()`). Tests `tests/submitOnEnter.test.mjs`.
-- `src/view/Dialog.mjs`: overrides `close`, `closeOrHide`, `getFocusReturnTarget` (14 returns the
+- `src/Window.mjs`: overrides `close`, `closeOrHide`, `getFocusReturnTarget` (14 returns the
   focus through it on close and on destroy; 13.4 only via `revertFocus`), `onKeyDownEscape`,
   `afterSetHidden`, `getFirstField` (14 focuses the first field on open; skip inactive cards).
   Escape goes through `onEscape()` (`keys` config and the body-Escape patch): 14 cancels a
@@ -212,19 +298,19 @@ was below 0.1 % of its pixels after the fixes.
   in either order). `DialogResizable` no longer copies the size into `style`: 14 resizes `style`
   itself (`styleConfig: 'style'`). Popout `wrapperStyle` uses `'0px'`: 14's `initVnode()` turns a
   falsy `left`/`top` into `'initial'`.
-- Drag out of the page (`src/view/DialogDragZone.mjs`, `dragZoneConfig` of `GO.view.Dialog`, modelled on
+- Drag out of the page (`src/view/DialogDragZone.mjs`, `dragZoneConfig` of `GO.Window`, modelled on
   neo's `desktop/WindowDragZone.mjs`): a dialog with a visible popout tool (`canPopOut()`) may be dragged
   past the page edge (`allowOverdrag`). Once under half of it is inside and the drag keeps moving out,
   `popOut(rect)` opens its window at that point and the main `DragDrop.startWindowDrag()` moves the
   window with the pointer until release. Dragged back in the same drag until over 60% of it covers the
-  page, `returnDuringDrag()` closes the window (`Dialog.cancelPopOut()`: not adopted yet) and turns the
+  page, `returnDuringDrag()` closes the window (`GO.Window.cancelPopOut()`: not adopted yet) and turns the
   window drag back into the proxy drag (`setConfigs({isWindowDragging: false})`).
   The popup adopts the dialog only after release (`pendingAdopt`, `endPopOutDrag()`): adopting during
   the drag moves the drag zone to the popup's `windowId` (`afterSetWindowId`), and the proxy's
   `removeNode` then goes to the wrong window, leaving a transparent proxy in the opener. `window.open()`
   needs the user activation of the pointerdown: a drag held for longer (Chrome: ~5 s) gets the popup
   blocked, and the dialog stops at the edge again (`keepInPage()`).
-- Return to the page (`Dialog.returnToPage()`, the "popin" header tool that `headerTools('popout')` adds
+- Return to the page (`GO.Window.returnToPage()`, the "popin" header tool that `headerTools('popout')` adds
   hidden and a popped out dialog shows): reverse of `adoptWindow()`, which saves what it changes in
   `pageState`. The dialog lands where its window is, in its window's size, kept inside the page. Every
   `popOut()` makes a new `popup` object with its own id (`<dialog id>-<n>`: window name, `?neoPopup=`,
@@ -236,31 +322,31 @@ was below 0.1 % of its pixels after the fixes.
   the area that fits into the page (a dialog wider than the page can return). `style` and `wrapperStyle`
   merge shallowly: a key goes away only when set to `null`. Dragging the popup window itself back cannot
   return it (the browser owns its title bar).
-- `src/form/field/HtmlField.mjs` `focus()` forwards neo 14's `restoreFrom` to the editor addons
+- `src/form/HtmlEditor.mjs` `focus()` forwards neo 14's `restoreFrom` to the editor addons
   (`HtmlEditor`, `MarkdownEditor`), which focus only if the focus got lost meanwhile.
 - `resources/scss/go/dialog/Base.scss`: keeps a `.neo-floating` dialog `position: fixed` against neo's
   `position: relative` on `.neo-masked` and (13.4+) `.neo-store-loading`.
 - Configs redeclared with a trailing `_` in a subclass: neo refuses them ("Invalid config ... already
   defined as reactive by a parent class") once neo declares the same config higher up. 13.4 moved
-  `required_` to `form.field.Base`, so `GO.form.field.Field` and `HtmlField` only hook `afterSetRequired`.
-- `src/grid/Grid.mjs` group headers (`groupBy`): neo's grid has no group rows. The grid turns on
+  `required_` to `form.field.Base`, so `GO.form.Field` and `HtmlEditor` only hook `afterSetRequired`.
+- `src/grid/GridPanel.mjs` group headers (`groupBy`): neo's grid has no group rows. The grid turns on
   `contentSizedRows`, gives the first row of a group the height of row + header
   (`view.setRowHeights()`, keyed by record id) and wraps instance methods of neo's Body
   (`createRowPool`, `isEditorEvent`) and Row (`createVdom`, which appends the header band as the
   row's last child). Check these against Body.mjs / Row.mjs after a bump. 14's silent
   `createVdom(true)` marks the body dirty (`hasSilentVdomChanges`); the wrapper restores the flag
   when it updates the row itself.
-- `src/grid/Grid.mjs` empty state: neo's grid container builds its vdom children from its items
+- `src/grid/GridPanel.mjs` empty state: neo's grid container builds its vdom children from its items
   (ARIA wrapper, scrollbars), so the empty state is no child node but `::before` (icon) and
   `::after` (text) of the root, from its `data-empty-icon` / `data-empty-text` attributes
-  (class `go-grid-empty`, `grid/Grid.scss`). It is shown when `store.isLoaded && store.count === 0`
+  (class `go-grid-empty`, `grid/GridPanel.scss`). It is shown when `store.isLoaded && store.count === 0`
   after `load` / `filter` (neo re-fires add/remove as `load`), so not before the first load, not
   between the store's `beforeLoad` and its `load` / `loadError` (`emptyLoading`: a store that
   fires `beforeLoad` must end with one of those), and not after a `loadError` until the next load
   (the old empty records are no answer). Not `store.isLoading`: neo's `beforeSetData()` sets it
   and an equal empty array never clears it. `JmapStore`, email `MessageStore` and files
   `FolderStore` fire `beforeLoad`. The CSS puts
-  it 30px down (the header height of `Grid.CHROME_HEIGHT`). A grid sized by `fitToRows()` shows
+  it 30px down (the header height of `GO.grid.GridPanel.CHROME_HEIGHT`). A grid sized by `fitToRows()` shows
   none: its owner shows its own text (HistoryPanel, maildomains DomainGridCard). A plain neo Store
   whose `data` is set to `[]` again (equal to the last assignment) fires no `load`:
   set the data with `setDataAndFireLoad(store, records)` (`src/data/setData.mjs`; `JmapStore`,
@@ -362,13 +448,13 @@ per record also sets `--neo-timeline-bar-color` (crew `style.css`: fixed pastels
 
 Grid cell values are escaped. neo writes a cell renderer's string into the cell as HTML, and its default renderer
 (a column without `renderer`) returns the raw value; `Neo.grid.column.Tree` does the same with its label. So in
-`GO.grid.Grid` and `GO.scheduler.Scheduler` the plain column (`type: 'column'`, the default) maps to `GO.grid.Column`
+`GO.grid.GridPanel` and `GO.scheduler.Scheduler` the plain column (`type: 'column'`, the default) maps to `GO.grid.Column`
 (`src/grid/Column.mjs`) and `type: 'tree'` to `GO.grid.TreeColumn` (`src/grid/TreeColumn.mjs`); both escape the value.
 For trusted HTML the caller built and escaped itself (an avatar, a badge), set `htmlValue: true` on the column. A column
 with its own `renderer` returns markup and escapes the values itself (`escapeHtml()`); for an entity-encoded legacy
 value (files, e-mail stores) that is `escapeHtml(decodeEntities(value))`, not the raw value. A grid of your own on
 `Neo.grid.Container` gets neo's unescaped classes; use `module: Column` / `module: TreeColumn` there. GO's own
-`GO.tree.Tree` escapes its labels already.
+`GO.tree.TreePanel` escapes its labels already.
 
 neo's `String` field type (`RecordFactory`, also `GO.scheduler.ResourceModel.name`) deletes anything between `<` and
 `>` from the value: lossy (`x<y>z` shows `xz`, `<b>x</b>` shows `x`) and no sanitizer, so never count on it instead of
@@ -395,7 +481,7 @@ warning) is the user's zone:
   checks a name. A wall-time Date cannot tell the two occurrences of a repeated DST hour apart (it maps to the first;
   a skipped hour moves forward), so code that has the instant formats it with `toIsoAt()`: DateTimeField does, and an
   untouched value in the repeated hour stays as it is.
-- `GO.form.field.DateTimeField` `timeZone`: the inputs show and edit the wall time there, the value is ISO 8601 with
+- `GO.form.DateTimeField` `timeZone`: the inputs show and edit the wall time there, the value is ISO 8601 with
   that zone's offset (`2026-06-15T16:00:00+08:00`). An untouched value round-trips unchanged (no `userChange`).
   Setting another zone on a filled field keeps the instant and re-shows it (classic diary `setTimezone()`); a value
   without an offset (`withTimeZone: false`) keeps its wall time. `getValueAsDate()` and min/max compare in the
@@ -466,7 +552,7 @@ in its upstream tables, so the module still runs on GroupOffice 26.x without neo
 
 ExtJS modules extended another module's dialog with `Ext.override(go.form.Dialog)` (amd/formbuilder renders
 `entity.formBuilder.formStructure` into the crew voyage dialog). In neo a module registers `onFormWindow` in
-`ModuleRegistry.register()`; `src/view/FormWindow.mjs` calls it for every new window and keeps what it returns
+`ModuleRegistry.register()`; `src/form/Dialog.mjs` calls it for every new window and keeps what it returns
 on `form.extensions` (`src/form/formExtensions.mjs`, test `tests/formExtensions.test.mjs`):
 
 ```js
@@ -476,7 +562,7 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
 }
 ```
 
-- `load(data)` is awaited in `DataSourceForm.applyData()` before the values are set: on `create()` (data = the
+- `load(data)` is awaited in `EntityPanel.applyData()` before the values are set: on `create()` (data = the
   initial values), `load()` and after every save (data = the saved entity). Fields it adds get their values and
   are part of the unmodified state (`originalValues`), so they count for `isModified()`/`getModified()`. It runs
   again after a save: rebuild only when the structure changed. A failing `load()` is logged, the form still loads.
@@ -490,7 +576,7 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
   first fetch runs later.
 - Add cards with an imported class (`module: Container`), not a lazy `() => import()`: a card that is still
   loading has no fields for `reset()` and the baseline, and they would show defaults as user changes.
-- `save()` runs only in `DataSourceForm.submit()`. A window that saves itself (calendar `EventDialog.saveItem()`)
+- `save()` runs only in `EntityPanel.submit()`. A window that saves itself (calendar `EventDialog.saveItem()`)
   calls `load()` but never `save()`.
 - Return `null` for windows the module does not extend; per-window state lives in the closure. A throwing
   `onFormWindow` is logged and skipped. Only modules the user has access to are asked (`getConfigs()`).
@@ -500,11 +586,11 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
 - Tabs of cards: `win.setCardDisabled(card, true)` turns the tab of a card off (e.g. child grids until the
   entity is saved: `win.setCardDisabled(card, !win.form.currentId)`), `win.setCardHidden(card, true)` hides
   it. `card` is what `addCard()` returned or its reference. When the card was active, the first visible, enabled card takes over.
-- `DataSourceForm.isSameValue()` compares an array value row by row and a row only on the keys the field
+- `EntityPanel.isSameValue()` compares an array value row by row and a row only on the keys the field
   gives (`getSubmitValue()`), ids as strings: a stored row with keys without a field (`memberId`,
   `latitude`) or a row combo that turned `1` into `"1"` after resolving its record is not a change. Maps
   (`acl`) are still compared both ways. A module needs no `setOriginalValue()` workaround for row arrays.
-- `AutocompleteChips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
+- `Chips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
 
 ## JmapComboBox "+": create the entity and select it (2026-11-28)
 
@@ -534,7 +620,7 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 
 ## FormWindow Apply button (2026-11-28)
 
-- `applyButton: true` in a `FormWindow` subclass config puts Apply (reference `applyButton`) before Save,
+- `applyButton: true` in a `GO.form.Dialog` subclass config puts Apply (reference `applyButton`) before Save,
   like the Apply of classic `go.form.Dialog`. Default off.
 - Apply calls `win.apply()`: `submit()` with `closeOnSave` off for that save. `save` fires as usual; a new
   entity becomes `form.currentId`, so the next Apply or Save updates it (enable cards that need an id on `save`).
@@ -546,7 +632,7 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 
 ## FormWindow titleField (2026-11-28)
 
-- `titleField: 'name'` in a `FormWindow` subclass config shows "<title>: <value>" once a saved entity is loaded
+- `titleField: 'name'` in a `GO.form.Dialog` subclass config shows "<title>: <value>" once a saved entity is loaded
   and follows the field while the user types (classic `go.form.Dialog` `titleField`). A new entity keeps the plain
   title until it is saved (Apply), an empty value shows the plain title. Text, not HTML.
 - Default `null`, unlike classic (`'name'`): calendar Category/View/Calendar dialogs and the addressbook
@@ -559,13 +645,13 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 The classic amd `SettingsDialog` + `SettingsGridTrait` (one tab per Status / Type / Category / Unit grid,
 each with its own small dialog) is three core classes in `src/systemsettings/`, moved from amd/crew:
 
-- `LookupSettingsDialog`: a `GO.view.Dialog` with a left tab bar (`go-settings-cards`, as System
+- `LookupSettingsDialog`: a `GO.Window` with a left tab bar (`go-settings-cards`, as System
   settings) and only Close, because every lookup dialog saves right away. Config `lookups`: one
   definition per tab; a `change` of one list reloads the others (they may show names from it).
 - `LookupListPanel` (an `EntityListPanel`): search box (filter `text`, combined with `jmapFilter`),
   late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
   (write / delete, so `properties` must hold it), `change {entity}` after a save or delete.
-- `LookupDialog` (a `FormWindow`): the definition's `fields()`, no custom fields, `share: true`
+- `LookupDialog` (a `GO.form.Dialog`): the definition's `fields()`, no custom fields, `share: true`
   adds a Permissions tab (`SharePanel`, read-only below manage on an existing record).
 
 A definition is the `LookupListPanel` config plus `itemId` and `tab`:
@@ -585,7 +671,7 @@ order, more fields).
 - The helpers `lookupFilter()`, `mayEditLookup()`, `mayDeleteLookup()` are exported by `LookupListPanel.mjs`.
 - Example: amd/crew `views/neo/view/lookups.mjs` (11 tabs). Tests: `tests/lookupSettings.test.mjs`.
 
-## Entity actions in GO.grid.Grid (2026-11-27)
+## Entity actions in GO.grid.GridPanel (2026-11-27)
 
 Edit / delete / row menu of a JMAP entity list belong to the core grid, opt-in with
 `entityActions` (owner: generic logic in the neo grid, each module's grid keeps only its own
@@ -628,29 +714,29 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
   `grid.deleteSelectedMenuItem()` for the ⋮ menu of the owner's toolbar (the toolbar is not part of
   the grid), `exportMenuItem()` (`src/export/exportEntities.mjs`) for export, `BatchEditButton` /
   `MultiSelectToolbar` unchanged.
-- Lists that are not a GO.grid.Grid (`GO.list.ActionTable`: `EntityListPanel`, `SmtpAccountGrid`,
-  `AuthAllowGroupGrid`, `EmailTemplateGrid`) share the question and the destroy through
+- Lists that are not a GO.grid.GridPanel (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
+  `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) share the question and the destroy through
   `destroyEntities(owner, entity, records, {displayField})` (`src/data/destroyEntities.mjs`),
   which the grid uses too. It returns true when the records were destroyed; errors are notified.
 - Tests: `tests/entityActions.test.mjs` (gating, delete flow with a mocked client and ConfirmDialog).
-- Using it: `UsersPanel` (row menu adds Login as / Archive through `rowMenuItems`), `GroupsPanel`
+- Using it: `SystemSettingsUserGrid` (row menu adds Login as / Archive through `rowMenuItems`), `SystemSettingsGroupGrid`
   (system groups via `mayDelete`).
 
 Not migrated yet (own copies of the row menu / delete question, follow-up cards):
 
-- `CronPanel` (legacy `core/cron/store` delete_keys, not Entity/set: keeps its own `remove()`).
+- `SystemSettingsCronGrid` (legacy `core/cron/store` delete_keys, not Entity/set: keeps its own `remove()`).
 - community/maildomains `DomainGridCard` (edit goes to its owner through an `edit` event, title
   from `recordTitle()`): `entityActions` without `dialog` plus `rowMenuItems` firing `edit`.
 - community/multi_instance `InstancesMain`: delete now through `destroyEntities()`; no row menu.
 - files `FilesMain`, zpushadmin `DevicesMain` (legacy controllers, not Entity/set), calendar
   `ResourcesDialog`/`SubscribeDialog`/`CheckRows`, addressbook `AddressBookTree`, email
-  `AccountTree`, site `SiteTree`, `CheckList`, `EntityFieldsDialog`: menus of lists/trees, not
+  `AccountTree`, site `SiteTree`, `CheckList`, `EntityDialog`: menus of lists/trees, not
   entity grids; leave them.
 - amd/crew `CrewEntityGrid` (amd branch neo): drop it for `entityActions` on its grids; only the
   member Add and `loadNames()` stay in crew.
 - sf modules: grep `showRowMenu|deleteRecords|go-row-menu|'Confirm delete'` in their `views/neo`.
 
-## List wiring on GO.grid.Grid (2026-11-27)
+## List wiring on GO.grid.GridPanel (2026-11-27)
 
 Opt-in, from amd/crew `entityList.mjs` `wireList()` and the notes / tasks / addressbook mains:
 
@@ -668,10 +754,10 @@ Opt-in, from amd/crew `entityList.mjs` `wireList()` and the notes / tasks / addr
 - `notifyLoadError: true`: a `loadError` of the grid's store becomes `notifyError(grid, error)`
   (not after the grid is destroyed). Other stores of the view (trees, lists) keep their own listener.
 
-## Column sizing on GO.grid.Grid (2026-11-28)
+## Column sizing on GO.grid.GridPanel (2026-11-28)
 
 The cells (and header buttons) carry the background, so the columns must fill the grid's width,
-or rows, hover and selection stop after the last column. `Grid.visibleColumns()` sizes the copies
+or rows, hover and selection stop after the last column. `GO.grid.GridPanel.visibleColumns()` sizes the copies
 it hands to neo:
 
 | Classic config | neo |
@@ -695,7 +781,7 @@ over a text-less last column (the row ⋮) is centred on the row ⋮ (`HeaderBut
 
 ## List toolbar: GO.grid.ListToolbar (2026-11-27)
 
-The toolbar of an entity list is core too (`src/grid/ListToolbar.mjs`), next to a GO.grid.Grid
+The toolbar of an entity list is core too (`src/grid/ListToolbar.mjs`), next to a GO.grid.GridPanel
 with `entityActions`: start items, search, end items (Add), ⋮, and the MultiSelectToolbar over
 it (batch edit, delete). A component, not a grid config: the toolbar sits above the grid in the
 host's vbox and is bound with `setGrid(grid)` in the host's `onConstructed()`.
@@ -725,14 +811,14 @@ items: [{
 - References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`, `batchEditButton`
   (the host's `getReference()` finds them; neo searches down).
 - Tests: `tests/listToolbar.test.mjs`.
-- Using it: `UsersPanel` (Show disabled, Add, ⋮ with defaults / import / export / delete /
-  permissions), `GroupsPanel` (Add, Group defaults; gained ⋮ Delete and the multi select toolbar).
+- Using it: `SystemSettingsUserGrid` (Show disabled, Add, ⋮ with defaults / import / export / delete /
+  permissions), `SystemSettingsGroupGrid` (Add, Group defaults; gained ⋮ Delete and the multi select toolbar).
 
 Own copies of the same toolbar (not a straight replacement, follow-up cards): community/notes
 `NotesMain`, tasks `TasksMain`, addressbook `AddressBookMain` (own delete that clears the detail,
 table title, west button), maildomains `DomainGridCard`, multi_instance `InstancesMain`,
 bookmarks `BookmarksMain`, history `HistoryMain`, zpushadmin `DevicesMain`, files `FilesMain`,
-email `EmailMain`, `EmailTemplateGrid` (ActionTable), dev demos `MultiSelect`/`GridExport`.
+email `EmailMain`, `GO.emailtemplate.GridPanel` (ActionTable), dev demos `MultiSelect`/`GridExport`.
 amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd neo b346f57d9).
 `entityList.mjs` still holds the row click `navigate`, scroll loading and the load error notify,
 which are core Grid options now (section above): a crew follow-up drops them; `showAddFor()` and
@@ -778,7 +864,7 @@ class NoteDetail extends Panel {
 - Events: `edit {record}`, `delete {record}` (the host confirms and deletes, as notes and tasks do
   for their grid too). A detail without such a host overrides `onDelete()` to call
   `deleteRecord()` (destroyEntities, empties the detail, fires `deleted {record}`).
-- `GO.detail.LinesCard` (`src/detail/LinesCard.mjs`): a collapsible card of label / value lines
+- `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`): a collapsible card of label / value lines
   (`setLines([[label, value|{html}]])`, null hides it) or trusted HTML (`setHtml()`), filled by its
   detail; moved from amd/crew.
 - Tests: `tests/detailPanel.test.mjs`.
@@ -796,7 +882,7 @@ class NoteDetail extends Panel {
   record by id: RSVP toolbar, organizer/calendar/alert fields in the toolbar, no ⋮ Delete),
   maildomains `DomainDetail` (own load with principal names, DNS and mailbox / alias grid cards,
   no links), files `FileDetail` (legacy File/Folder through the files controller, not JMAP),
-  amd/crew `MemberVoyageDetail` (crew card: `LinesCard` → `GO.detail.LinesCard`, `load()`,
+  amd/crew `MemberVoyageDetail` (crew card: `PropertyList` → `GO.detail.PropertyList`, `load()`,
   `getDownloadUrl()`, `deleteRecord()`).
 
 ## Route links in component html (2026-11-28)
@@ -806,7 +892,7 @@ class NoteDetail extends Panel {
   stop it (preventDefault comes too late), so the main thread does: `GO.main.addon.History`
   listens on the document of every window (`listenRouteLinks()` in `src/history.mjs`, called by
   `Viewport` and `PopupView`).
-- Write links with `src/link/routeLink.mjs`: `routeLink(route, html)` (html already escaped) and
+- Write links with `src/links/routeLink.mjs`: `routeLink(route, html)` (html already escaped) and
   `entityLink(entity, id, text)` (route by `resolveRoute()`, plain escaped text without one) give
   `<a class="go-route-link" role="link" tabindex="0" data-route="…">`: a click or Enter sets the
   window's hash. No component listener needed; `.go-route-link` has `cursor: pointer` in the theme.
@@ -825,8 +911,8 @@ class NoteDetail extends Panel {
 2. ~~**Grid export + batch edit**~~ — done: `src/export/exportEntities.mjs`, `GO.form.BatchEditDialog`.
    ~~**Create link while creating**~~ — done: `CreateLinkButton` in FormWindow (notes, tasks, contacts, calendar events).
 3. ~~**Upload with progress**~~ — done: `jmap/Uploader.mjs` + `UploadPanel` (progress, abort, size limit).
-4. ~~**HtmlField mentions** and **RecipientPicker**~~ — done: `HtmlFieldMentionPlugin` (comments), `RecipientsField` + `RecipientPicker` (used by the e-mail composer).
-5. ~~**Drag and drop**~~ — done: `enableDragDrop()` (files, e-mail, address book, tasks, notes onto note books), sortable lists (`position: 'between'`, `dropIndex()`, module sorting), `GO.tree.Tree` node drag and drop.
+4. ~~**HtmlField mentions** and **RecipientPicker**~~ — done: `HtmlEditorMentionPlugin` (comments), `RecipientCombo` + `RecipientPicker` (used by the e-mail composer).
+5. ~~**Drag and drop**~~ — done: `enableDragDrop()` (files, e-mail, address book, tasks, notes onto note books), sortable lists (`position: 'between'`, `dropIndex()`, module sorting), `GO.tree.TreePanel` node drag and drop.
 6. ~~Small fields~~ — done: AutocompleteField, MapField, ListField, CheckboxGroup, ColorMenu, Month/WeekPicker (Dev demos).
 7. ~~Chart~~ (done: `GO.chart.Chart`), EntityTypeTable. ~~Alerts/notifications, reminders, session activity watcher, start page~~ — done: `src/alerts/`, module `alerts` renderers (calendar invitations, tasks), `modules/summary/views/neo` (the files portlet waits for that module; e-mail has `portlet-email`).
 8. ~~**E-mail client**~~ — done: `www/modules/email/views/neo` + sieve, smime, emailfavorites, core `src/Mail.mjs`. Files ↔ e-mail (Email files, Email download link, Save to personal folder) done too; see `docs/neo-email-module.md` → Status.
@@ -869,7 +955,7 @@ class NoteDetail extends Panel {
 - `EntityListPanel` takes a `jmapFilter` for its query (davclient: own accounts only),
   `mayEdit(record)` / `mayDelete(record)` to hide a row's buttons, `createToolbarItems()` and `createHeaderItems()` for
   items in and above its toolbar; a subclass may override `load()` / `edit()` / `remove()` for a legacy
-  store (`CronPanel.mjs`).
+  store (`SystemSettingsCronGrid.mjs`).
 - Legacy `update` / `create` actions of an `AbstractModelController` save on every POST: load
   their form with `client.legacy(route, params, {method: 'GET'})`, a POST with only the id
   would save the record (core/cron/update would empty the job's `params`).
@@ -890,7 +976,7 @@ class NoteDetail extends Panel {
 ## Gotchas from drag and drop and the small fields (2026-11-19)
 
 - neo's `List` has a `draggable_` config that turns on its own pointer DragZone: a subclass
-  config of the same name (GOUI Tree `draggable`) breaks native drag and drop. `GO.tree.Tree`
+  config of the same name (GOUI Tree `draggable`) breaks native drag and drop. `GO.tree.TreePanel`
   calls it `dragNodes`.
 - neo lists (menus too) fire `select` for their selection: a list subclass needs another name
   for its own event (`GO.menu.ColorMenu` fires `colorSelect`).
@@ -901,7 +987,7 @@ class NoteDetail extends Panel {
   typing need `focusOnMount: false` and their own close on the field's focus leave
   (`AutocompleteField.onFocusLeave()`).
 - neo's `getItemRecordId()` takes the part after the first `__` of a row id: ids that contain
-  `__` resolve wrongly. Strip the exact `<list id>__` prefix (`GO.tree.Tree.nodeIdOf()`).
+  `__` resolve wrongly. Strip the exact `<list id>__` prefix (`GO.tree.TreePanel.nodeIdOf()`).
 
 ## Default webclient (2026-11-20)
 
@@ -926,7 +1012,7 @@ A library several modules use belongs in neo core as a `views/neo` npm dependenc
 `buildScripts/release.mjs`), loaded by a core addon that fails soft when it does not load: core runs without
 the optional modules (`GO.main.addon.CodeMirror` loads `codemirror@5` from `views/neo/node_modules`; sf/codemirror's
 copy stays for the classic client). A field whose holder is box content rendered by `renderControl()`
-(`GO.form.field.Field`) must `await me.promiseUpdate()` before the addon looks up the holder: on
+(`GO.form.Field`) must `await me.promiseUpdate()` before the addon looks up the holder: on
 `mounted` the box content can still be on its way to the DOM.
 
 ## GO.pdf.PdfViewer (2026-11-28)

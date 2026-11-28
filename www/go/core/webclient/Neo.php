@@ -381,7 +381,7 @@ class Neo {
 			'goCheckerInterval' => intval(GO::config()->checker_interval),
 			// login screen "Sign in with ..." buttons of modules (views/neo/login.php)
 			'goLoginButtons' => $this->loginButtons(),
-			// set in a popup window opened by GO.view.Dialog: id of the dialog to adopt
+			// set in a popup window opened by GO.Window: id of the dialog to adopt
 			'goPopup' => $this->popupId(),
 			// what the Viewport continues with after login: OAuth authorize / consent, the composer of a mailto: link
 			'goEntry' => Webclient::neoEntry($_GET) ?: null,

@@ -1,8 +1,8 @@
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox  from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox  from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'oauth2client');
@@ -11,10 +11,10 @@ const t = translator('community', 'oauth2client');
 const AZURE = '2';
 
 /**
- * OAuth2 connection (oauth2client ClientDialog): provider, client id and secret, project
+ * @summary OAuth2 connection (oauth2client ClientDialog): provider, client id and secret, project
  * (Azure: tenant) id, and whether it signs users in with OpenID Connect
  */
-class ClientDialog extends FormWindow {
+class ClientDialog extends Dialog {
     static config = {
         className   : 'GO.oauth2client.view.ClientDialog',
         entityName  : 'Oauth2Client',
@@ -22,12 +22,15 @@ class ClientDialog extends FormWindow {
         wrapperStyle: {height: 'auto', left: 'calc(50vw - 400px)', top: '10vh', width: 'min(800px, 100vw)'}
     }
 
+    /**
+     * @summary The form fields of an OAuth 2 client.
+     */
     createFormItems() {
         const field = (module, name, labelText, config = {}) => ({module, name, labelText, labelPosition: 'inline', ...config});
 
         return [
             field(TextField, 'name', t('Name'), {required: true}),
-            field(JmapComboBox, 'defaultClientId', t('Provider'), {
+            field(ComboBox, 'defaultClientId', t('Provider'), {
                 entity    : 'DefaultClient',
                 properties: ['id', 'name'],
                 required  : true,

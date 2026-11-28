@@ -1,18 +1,18 @@
 import TextField from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
-import Dialog, {headerTools} from './Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
- * Shows a secret the server returns only once (a new API key's access token, a new app
+ * @summary Shows a secret the server returns only once (a new API key's access token, a new app
  * password), selected, with a copy button.
  *
  *     Neo.create(SecretDialog, {appName, windowId, title: t('App password created'),
  *         message: t("Copy this password now. You won't be able to see it again."), secret})
  */
-class SecretDialog extends Dialog {
+class SecretDialog extends Window {
     static config = {
         className   : 'GO.view.SecretDialog',
         cls         : ['go-confirm-dialog', 'go-secret-dialog'],

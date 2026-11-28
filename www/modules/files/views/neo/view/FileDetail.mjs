@@ -5,9 +5,9 @@ import DescriptionList from '../../../../../views/neo/src/component/DescriptionL
 import CommentsPanel   from '../../../../../views/neo/src/detail/CommentsPanel.mjs';
 import HistoryPanel    from '../../../../../views/neo/src/detail/HistoryPanel.mjs';
 import DetailFieldsets from '../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
-import AddLinkButton    from '../../../../../views/neo/src/link/AddLinkButton.mjs';
-import LinkBrowseButton from '../../../../../views/neo/src/link/LinkBrowseButton.mjs';
-import LinkCards        from '../../../../../views/neo/src/link/LinkCards.mjs';
+import AddLinkButton    from '../../../../../views/neo/src/links/AddLinkButton.mjs';
+import LinkBrowseButton from '../../../../../views/neo/src/links/LinkBrowserButton.mjs';
+import LinkCards        from '../../../../../views/neo/src/links/LinkCards.mjs';
 import client    from '../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';

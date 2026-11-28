@@ -6,11 +6,11 @@ import FormContainer    from '../../node_modules/neo.mjs/src/form/Container.mjs'
  * A field inside a field belongs to that field.
  *
  * neo's form.Container collects every field below it. GO's composite fields
- * (ContainerField, ArrayField, their rows) hold child fields of their own and give
+ * (FormContainer, FormGroup, their rows) hold child fields of their own and give
  * the form one value for all of them, so a form must not see those children.
  * This module patches Neo.form.Container#getFields() / getField() once: the walk
  * stops at a field (a Neo.form.field.Base or a component with isContainerField).
- * Imported by GO.form.DataSourceForm and the composite fields.
+ * Imported by GO.form.EntityPanel and the composite fields.
  */
 
 /**
@@ -22,7 +22,7 @@ export function isFormField(component) {
 }
 
 /**
- * Direct children in their order in `items` (rows of an ArrayField), others after them
+ * Direct children in their order in `items` (rows of an FormGroup), others after them
  * @param {Neo.component.Base} component
  * @returns {Neo.component.Base[]}
  */

@@ -1,7 +1,7 @@
-import DateField      from '../../form/field/DateField.mjs';
-import DateRangeField from '../../form/field/DateRangeField.mjs';
-import DateTimeField  from '../../form/field/DateTimeField.mjs';
-import DurationField  from '../../form/field/DurationField.mjs';
+import DateField      from '../../form/DateField.mjs';
+import DateRangeField from '../../form/DateRangeField.mjs';
+import DateTimeField  from '../../form/DateTimeField.mjs';
+import DurationField  from '../../form/DurationField.mjs';
 import FormDemo       from './FormDemo.mjs';
 
 /**

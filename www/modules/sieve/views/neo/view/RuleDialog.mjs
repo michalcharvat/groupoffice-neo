@@ -1,9 +1,9 @@
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox     from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import LocalCombo       from '../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox     from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import LocalCombo       from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList         from '../../../../../views/neo/src/list/TextList.mjs';
 import {t as coreT}     from '../../../../../views/neo/src/Translate.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import * as sieveApi    from '../sieveApi.mjs';
 import {actionText, centered, criteriumText, field, fullAction, fullCriterium, isSpamRule, t} from '../util.mjs';
 import ActionDialog     from './ActionDialog.mjs';
@@ -27,13 +27,13 @@ function editIn(Cls, config) {
 }
 
 /**
- * A sieve rule (ExtJS GO.sieve.SieveDialog): name, active, which mail (all conditions, one of
+ * @summary A sieve rule (ExtJS GO.sieve.SieveDialog): name, active, which mail (all conditions, one of
  * them, every mail), the conditions and the actions. Saves with sieve/sieve/submitRules.
  *
  *     const dialog = await RuleDialog.open({appName, windowId, accountId, scriptName, index, folders});
  *     dialog.on('save', …)    // index -1: a new rule
  */
-class RuleDialog extends LegacyFormWindow {
+class RuleDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.sieve.RuleDialog',
         cls         : ['go-form-window', 'go-sieve-rule-dialog'],

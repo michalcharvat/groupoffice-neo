@@ -1,14 +1,14 @@
 import Button    from '../../button/Button.mjs';
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
-import HtmlField from '../../form/field/HtmlField.mjs';
-import HtmlFieldMentionPlugin from '../../form/field/HtmlFieldMentionPlugin.mjs';
+import HtmlEditor from '../../form/HtmlEditor.mjs';
+import HtmlFieldMentionPlugin from '../../form/HtmlEditorMentionPlugin.mjs';
 import Toolbar   from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 
 const escape = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 
 /**
- * Dev tab: GO.form.field.HtmlField with get / set value and "@name" mentions
- * (GO.form.field.HtmlFieldMentionPlugin)
+ * @summary Dev tab: GO.form.HtmlEditor with get / set value and "@name" mentions
+ * (GO.form.HtmlEditorMentionPlugin)
  */
 class HtmlFieldDemo extends Container {
     static config = {
@@ -17,13 +17,16 @@ class HtmlFieldDemo extends Container {
         style    : {padding: '16px', gap: '12px'}
     }
 
+    /**
+     * @summary Builds the demo HTML editor and its value output.
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
         me.items = [{
-            module     : HtmlField,
+            module     : HtmlEditor,
             reference  : 'field',
             name       : 'content',
             labelText  : 'Content',

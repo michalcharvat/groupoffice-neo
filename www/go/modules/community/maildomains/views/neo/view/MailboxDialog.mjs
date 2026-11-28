@@ -1,20 +1,20 @@
 import NumberField   from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Number.mjs';
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
 import {MB, expungeToEntity, expungeToForm, moduleSettings, t} from './util.mjs';
 
 /**
- * Create or edit a mailbox (GOUI MailboxDialog). The user name is entered without
+ * @summary Create or edit a mailbox (GOUI MailboxDialog). The user name is entered without
  * the domain; the quota is in MB; "autoExpunge" ("0" or "<days>d") is a switch and a
  * number of days.
  *
  *     Neo.create(MailboxDialog, {appName, windowId, domain: 'example.com', values: {domainId, quota}})
  */
-class MailboxDialog extends FormWindow {
+class MailboxDialog extends Dialog {
     static config = {
         className : 'GO.maildomains.view.MailboxDialog',
         cls       : ['go-form-window', 'go-md-mailbox-dialog'],
@@ -36,8 +36,11 @@ class MailboxDialog extends FormWindow {
      */
     minPasswordLength = 6
 
+    /**
+     * @summary Hooks the form's load and save of a mailbox.
+     */
     onConstructed() {
-        // references exist from here on; the form loads later (FormWindow.readyPromise)
+        // references exist from here on; the form loads later (Dialog.readyPromise)
         const result = super.onConstructed();
 
         let me = this;

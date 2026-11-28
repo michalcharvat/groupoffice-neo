@@ -1,4 +1,4 @@
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import MessagePanel from './MessagePanel.mjs';
 import {t, unescapeHtml} from '../../util.mjs';
 
@@ -6,13 +6,13 @@ import {t, unescapeHtml} from '../../util.mjs';
 const GONE = new Set(['delete', 'move', 'spam', 'notSpam']);
 
 /**
- * A message in its own window (ExtJS GO.email.MessageDialog, and LinkedMessagePanel's window
+ * @summary A message in its own window (ExtJS GO.email.MessageDialog, and LinkedMessagePanel's window
  * for an attached e-mail). The header's "popout" tool moves it into a browser window.
  *
  *     const win = openMessageWindow({appName, windowId, accountId, mailbox, uid});
  *     win.getReference('messagePanel').on('load', ({message}) => …)
  */
-class MessageDialog extends Dialog {
+class MessageDialog extends Window {
     static config = {
         className   : 'GO.email.message.MessageDialog',
         cls         : ['go-email-message-dialog'],

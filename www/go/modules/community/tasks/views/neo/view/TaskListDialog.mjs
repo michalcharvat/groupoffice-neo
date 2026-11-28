@@ -1,11 +1,11 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import ColorField   from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'tasks');
@@ -13,11 +13,11 @@ const t = translator('community', 'tasks');
 const hint = text => ({ntype: 'component', cls: ['go-field-hint'], flex: 'none', text});
 
 /**
- * Create or edit a task list (ExtJS TasklistDialog): name, colour, sync to device,
+ * @summary Create or edit a task list (ExtJS TasklistDialog): name, colour, sync to device,
  * show in calendar, owner (administrators), group and, on a second tab, who it is
  * shared with (acl)
  */
-class TaskListDialog extends FormWindow {
+class TaskListDialog extends Dialog {
     static config = {
         className : 'GO.tasks.TaskListDialog',
         cls       : ['go-form-window', 'go-tasks-tasklist-dialog'],
@@ -61,6 +61,9 @@ class TaskListDialog extends FormWindow {
         })
     }
 
+    /**
+     * @summary The form fields of a task list.
+     */
     createFormItems() {
         return [{
             module       : TextField,
@@ -95,7 +98,7 @@ class TaskListDialog extends FormWindow {
             labelPosition  : 'inline',
             flex           : 'none'
         }] : [], {
-            module       : JmapComboBox,
+            module       : ComboBox,
             name         : 'groupingId',
             entity       : 'TaskListGrouping',
             jmapSort     : [{property: 'name', isAscending: true}],

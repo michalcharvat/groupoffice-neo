@@ -3,7 +3,7 @@ import TextField     from '../../../../../views/neo/node_modules/neo.mjs/src/for
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
-import MarkdownField from '../../../../../views/neo/src/form/field/MarkdownField.mjs';
+import MarkdownField from '../../../../../views/neo/src/form/MarkdownField.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';

@@ -4,20 +4,20 @@ import Button        from '../button/Button.mjs';
 import client        from '../jmap/Client.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
-import Dialog        from '../view/Dialog.mjs';
+import Window        from '../Window.mjs';
 
 /** where an administrator registers for a trial license of this host (go.license.LicenseDialog) */
 const TRIAL_URL = 'https://www.group-office.com/account#trial/';
 
 /**
- * Enter the license key, or decline the license (go.license.LicenseDialog). Saves the core
+ * @summary Enter the license key, or decline the license (go.license.LicenseDialog). Saves the core
  * module settings `license` and `licenseDenied`; all windows reload after a save, because
  * a license changes which modules are available. Administrators open it from the user
  * menu ("Register") and from System settings → Modules ("Trial license").
  *
  *     Neo.create(LicenseDialog, {appName, windowId})
  */
-class LicenseDialog extends Dialog {
+class LicenseDialog extends Window {
     static config = {
         className   : 'GO.license.LicenseDialog',
         cls         : ['go-license-dialog'],

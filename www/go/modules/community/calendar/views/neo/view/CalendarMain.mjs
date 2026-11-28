@@ -10,8 +10,8 @@ import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import FilterPanel   from '../../../../../../../views/neo/src/view/FilterPanel.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
@@ -71,13 +71,13 @@ const VIEW_BUTTONS = () => [
 ];
 
 /**
- * Calendar main panel (GOUI calendar Main.ts): the sidebar with the calendars, other
+ * @summary Calendar main panel (GOUI calendar Main.ts): the sidebar with the calendars, other
  * sources and categories, a toolbar with the period and the views, and the views as cards.
  *
  * Routes (below "#calendar/"): month|list|week|day|year/<Y-m-d>, days|weeks|split-<n>/<Y-m-d>,
  * event/<id>.
  */
-class CalendarMain extends MainThreeColumnPanel {
+class CalendarMain extends ModulePanel {
     static config = {
         className: 'GO.calendar.CalendarMain',
         cls      : ['go-calendar'],
@@ -104,7 +104,7 @@ class CalendarMain extends MainThreeColumnPanel {
     visibleChanges = {}
     /** @member {Object} categoryFilter category id → true */
     categoryFilter = {}
-    /** @member {Set<GO.view.Dialog>} dialogs closed with the module */
+    /** @member {Set<GO.Window>} dialogs closed with the module */
     dialogs = new Set()
     /** @member {Boolean} initialized */
     initialized = false
@@ -116,7 +116,7 @@ class CalendarMain extends MainThreeColumnPanel {
     }
 
     /**
-     * west | splitter | center (MainThreeColumnPanel without the east panel)
+     * @summary west | splitter | center (ModulePanel without the east panel)
      */
     createItems() {
         let me = this;

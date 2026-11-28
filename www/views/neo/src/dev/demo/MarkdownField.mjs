@@ -1,6 +1,6 @@
 import Button        from '../../button/Button.mjs';
 import Container     from '../../../node_modules/neo.mjs/src/container/Base.mjs';
-import MarkdownField from '../../form/field/MarkdownField.mjs';
+import MarkdownField from '../../form/MarkdownField.mjs';
 import Toolbar       from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {markdownToHtml}                from '../../Markdown.mjs';
 import {enableImageZoom}  from '../../view/ImageWindow.mjs';
@@ -8,7 +8,7 @@ import {enableImageZoom}  from '../../view/ImageWindow.mjs';
 const escape = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 
 /**
- * Dev tab: GO.form.field.MarkdownField (toolbar, preview, paste / drop / button image
+ * @summary Dev tab: GO.form.MarkdownField (toolbar, preview, paste / drop / button image
  * upload), the rendered Markdown and image zoom (GO.view.ImageWindow)
  */
 class MarkdownFieldDemo extends Container {

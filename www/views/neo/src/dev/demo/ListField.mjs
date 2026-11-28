@@ -1,6 +1,6 @@
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import JmapStore from '../../data/JmapStore.mjs';
-import ListField from '../../form/field/ListField.mjs';
+import ListField from '../../form/ListField.mjs';
 import {escapeHtml} from '../../Format.mjs';
 import FormDemo  from './FormDemo.mjs';
 

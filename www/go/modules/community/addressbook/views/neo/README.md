@@ -8,7 +8,7 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 |---|---|---|
 | `Index.mjs` | `Module.js` | registry: main view, routes `#addressbook/contact/<id>`, quick add, My account and System settings cards |
 | `view/AddressBookMain.mjs` | `MainPanel.js`, `ContactGrid.js`, `ContactContextMenu.js` | views (all / starred / organizations / contacts), address books with groups, saved filters, contacts grid (index letter, avatar, all ExtJS columns), detail; right click / more button menus; import, export, labels, duplicates |
-| `view/AddressBookTree.mjs`, `NavList.mjs` | `AddressBookTree.js`, `TreeLoader.js`, `go.NavMenu` | `GO.tree.Tree` with a row menu; address books checkable, groups below |
+| `view/AddressBookTree.mjs`, `NavList.mjs` | `AddressBookTree.js`, `TreeLoader.js`, `go.NavMenu` | `GO.tree.TreePanel` with a row menu; address books checkable, groups below |
 | `view/ContactDetail.mjs` | `ContactDetail.js` | name, e-mail, phone, addresses, dates, company, notes, action date (saved at once), custom fields, comments, files, links, history |
 | `view/ContactDialog.mjs`, `fields.mjs` | `ContactDialog.js`, `NameField.js`, `*Field.js` | contact / organization form (core `ColorField`, `ImageField`); typed lists shared with the profile card |
 | `view/AddressBookDialog.mjs`, `GroupDialog.mjs` | same | name, permissions, salutation template / group name |
@@ -17,7 +17,7 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 
 ## Differences to ExtJS
 
-- **Drag and drop** of contacts onto address books/groups: `GO.tree.Tree` has none; the
+- **Drag and drop** of contacts onto address books/groups: `GO.tree.TreePanel` has none; the
   contact menu has "Move to" (address book), "Add to group" and "Remove from group" instead.
 - **Name field**: the name parts (first, middle, last, initials, prefix, suffix,
   salutation) are always visible for persons instead of the popup menu; they build the name.

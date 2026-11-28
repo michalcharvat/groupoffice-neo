@@ -1,20 +1,20 @@
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {t}          from './util.mjs';
 
 /**
- * CSV export of a domain's mailboxes (GOUI MailboxExportDialog), optionally with new
+ * @summary CSV export of a domain's mailboxes (GOUI MailboxExportDialog), optionally with new
  * passwords. GO exports in the background and reports the file as an Alert; the dialog
  * waits for it and offers the file as a link (a download started after the request
  * would not count as a user action).
  *
  *     Neo.create(MailboxExportDialog, {appName, windowId, domain})  // domain: MailDomain
  */
-class MailboxExportDialog extends Dialog {
+class MailboxExportDialog extends Window {
     static config = {
         className   : 'GO.maildomains.view.MailboxExportDialog',
         cls         : ['go-md-export'],

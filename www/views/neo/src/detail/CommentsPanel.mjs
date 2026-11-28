@@ -1,5 +1,5 @@
-import HtmlField  from '../form/field/HtmlField.mjs';
-import HtmlFieldMentionPlugin from '../form/field/HtmlFieldMentionPlugin.mjs';
+import HtmlEditor  from '../form/HtmlEditor.mjs';
+import HtmlFieldMentionPlugin from '../form/HtmlEditorMentionPlugin.mjs';
 import Button     from '../button/Button.mjs';
 import client     from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
@@ -12,13 +12,13 @@ import {t} from '../Translate.mjs';
 const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
 
 /**
- * "Comments" of an entity (community/comments, GO.comments.CommentsPanel): the comments
+ * @summary "Comments" of an entity (community/comments, GO.comments.CommentsPanel): the comments
  * oldest first, each with the author's avatar, name and date, and a field to add one.
  *
  * Comment text is HTML from other users: the server's XSS check (Comment::$validateXSS,
  * a heuristic that can be switched off) is not trusted, the text goes through
- * Format.sanitizeHtml(). New comments are typed in a GO.form.field.HtmlField; "@name"
- * mentions a user (HtmlFieldMentionPlugin), who gets an alert from the server.
+ * Format.sanitizeHtml(). New comments are typed in a GO.form.HtmlEditor; "@name"
+ * mentions a user (HtmlEditorMentionPlugin), who gets an alert from the server.
  *
  * Labels (CommentLabel, GOUI CommentEditor / CommentList): a new comment gets the labels
  * picked with the label button, comments show theirs as coloured icons. Administrators
@@ -67,6 +67,9 @@ class CommentsPanel extends Card {
         }] : []
     }
 
+    /**
+     * @summary The comments list of the card.
+     */
     createBody() {
         return [{
             ntype    : 'component',
@@ -74,7 +77,7 @@ class CommentsPanel extends Card {
             cls      : ['go-comments', 'go-image-zoom'],
             html     : ''
         }, {
-            module     : HtmlField,
+            module     : HtmlEditor,
             reference  : 'input',
             // controls are left out of print (src/print.mjs)
             cls        : ['go-comment-editor', 'go-print-hide'],

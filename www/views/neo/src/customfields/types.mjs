@@ -2,19 +2,19 @@ import DateField     from '../../node_modules/neo.mjs/src/form/field/Date.mjs';
 import NumberField   from '../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextArea      from '../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
-import GroupCombo    from '../form/field/GroupCombo.mjs';
-import HtmlField     from '../form/field/HtmlField.mjs';
-import JmapComboBox  from '../form/field/JmapComboBox.mjs';
-import PrincipalCombo from '../form/field/PrincipalCombo.mjs';
+import GroupCombo    from '../groups/GroupCombo.mjs';
+import HtmlEditor     from '../form/HtmlEditor.mjs';
+import ComboBox  from '../form/ComboBox.mjs';
+import PrincipalCombo from '../PrincipalCombo.mjs';
 import TextList      from '../list/TextList.mjs';
-import AutocompleteChips from '../form/field/AutocompleteChips.mjs';
-import AttachmentsField from '../form/field/AttachmentsField.mjs';
+import Chips from '../form/Chips.mjs';
+import AttachmentsField from '../form/AttachmentsField.mjs';
 import client        from '../jmap/Client.mjs';
 import {decodeEntities, escapeHtml, formatDate, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
-import BoolCheckBox     from '../form/field/BoolCheckBox.mjs';
+import BoolCheckBox     from '../form/BoolCheckBox.mjs';
 import DateTimeField    from './fields/DateTimeField.mjs';
-import LocalCombo       from '../form/field/LocalCombo.mjs';
+import LocalCombo       from '../form/LocalCombo.mjs';
 import MultiSelectField from './fields/MultiSelectField.mjs';
 
 /**
@@ -28,7 +28,7 @@ import MultiSelectField from './fields/MultiSelectField.mjs';
  *
  * Form fields are named 'customFields.<databaseName>', so a form loads and saves them
  * as the entity's `customFields` object. Types without an editor here show their value
- * read-only (GO.customfields.ReadOnly, see FormFieldset).
+ * read-only (GO.customfields.ReadOnly, see FormFieldSet).
  */
 
 /**
@@ -347,7 +347,7 @@ const TYPES = {
 
             return {
                 ...baseConfig(f),
-                module      : JmapComboBox,
+                module      : ComboBox,
                 entity      : 'Contact',
                 displayField: 'name',
                 properties  : ['id', 'name'],
@@ -363,7 +363,7 @@ const TYPES = {
         // ExtJS customfield/MultiContact.js: chips of contacts, saved as a list of ids
         formField: f => client.hasCapability('go:community:addressbook') ? {
             ...baseConfig(f),
-            module     : AutocompleteChips,
+            module     : Chips,
             entity     : 'Contact',
             // an AclItemEntity: Contact/get needs addressBookId among the properties
             properties : ['id', 'name', 'addressBookId'],
@@ -377,7 +377,7 @@ const TYPES = {
         column    : {sortable: false}
     },
     Html: {
-        formField : f => ({...baseConfig(f), module: HtmlField, height: 200}),
+        formField : f => ({...baseConfig(f), module: HtmlEditor, height: 200}),
         detailHtml: (f, v) => v ? sanitizeHtml(String(v)) : null,
         // GOUI HtmlCustomField column: the text without tags
         cellHtml  : (f, v) => text(decodeEntities(String(v ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim())

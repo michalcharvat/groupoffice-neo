@@ -1,18 +1,18 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import ChipsField   from '../../../../../../../views/neo/src/form/field/ChipsField.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ChipsField   from '../../../../../../../views/neo/src/form/ChipsField.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {t}          from './util.mjs';
 
 /**
- * Create or edit an alias (GOUI AliasDialog): the address without the domain ("*" is a
+ * @summary Create or edit an alias (GOUI AliasDialog): the address without the domain ("*" is a
  * catch all) and the recipients ("Goto") as chips. GOUI suggests the domain's mailboxes
  * while typing; here a mailbox combo below the chips adds one.
  *
  *     Neo.create(AliasDialog, {appName, windowId, domain: 'example.com', values: {domainId}})
  */
-class AliasDialog extends FormWindow {
+class AliasDialog extends Dialog {
     static config = {
         className : 'GO.maildomains.view.AliasDialog',
         cls       : ['go-form-window', 'go-md-alias-dialog'],
@@ -27,8 +27,11 @@ class AliasDialog extends FormWindow {
         domain: ''
     }
 
+    /**
+     * @summary Hooks the form's load and save of an alias.
+     */
     onConstructed() {
-        // references exist from here on; the form loads later (FormWindow.readyPromise)
+        // references exist from here on; the form loads later (Dialog.readyPromise)
         const result = super.onConstructed();
 
         let me = this;
@@ -78,6 +81,9 @@ class AliasDialog extends FormWindow {
         me.isDestroyed || combo.clear()
     }
 
+    /**
+     * @summary The form fields of an alias.
+     */
     createFormItems() {
         let me = this;
 
@@ -115,7 +121,7 @@ class AliasDialog extends FormWindow {
             textInputToValue: text => text.trim() || null
         }), field({
             // no name: only adds to the recipients
-            module      : JmapComboBox,
+            module      : ComboBox,
             reference   : 'mailboxCombo',
             entity      : 'MailBox',
             displayField: 'username',

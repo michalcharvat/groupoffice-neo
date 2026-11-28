@@ -3,7 +3,7 @@ import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {addDays, format, minuteOfDay, parseDate, startOfDay, ymd} from '../util/date.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
@@ -12,7 +12,7 @@ const t = translator('community', 'calendar');
 const SNAP = 5;
 
 /**
- * Free / busy of the participants on a day (GOUI AvailabilityWindow): a row per
+ * @summary Free / busy of the participants on a day (GOUI AvailabilityWindow): a row per
  * participant with their busy periods, the free periods that fit the event, and the event.
  * Dragging the event (or pressing anywhere on its row) moves it in steps of 5 minutes;
  * "Apply" takes the new time.
@@ -21,7 +21,7 @@ const SNAP = 5;
  *
  * Events: changeTime {start, end}
  */
-class AvailabilityDialog extends Dialog {
+class AvailabilityDialog extends Window {
     static config = {
         className   : 'GO.calendar.AvailabilityDialog',
         cls         : ['go-cal-availability-dialog'],

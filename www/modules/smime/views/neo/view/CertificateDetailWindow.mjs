@@ -1,17 +1,17 @@
 import DescriptionList       from '../../../../../views/neo/src/component/DescriptionList.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import {formatUserDateTime}  from '../../../../../views/neo/src/Format.mjs';
 import {t as coreT}          from '../../../../../views/neo/src/Translate.mjs';
 import {t}                   from '../api.mjs';
 import SmimeBar              from './SmimeBar.mjs';
 
 /**
- * The details of a certificate (ExtJS GO.smime.CertificateDetailWindow): the verify verdict,
+ * @summary The details of a certificate (ExtJS GO.smime.CertificateDetailWindow): the verify verdict,
  * name, e-mail addresses, hash, serial number, version, issuer, validity and the OCSP status.
  *
  *     Neo.create(CertificateDetailWindow, {appName, windowId, certificate, result})
  */
-class CertificateDetailWindow extends Dialog {
+class CertificateDetailWindow extends Window {
     static config = {
         className   : 'GO.smime.CertificateDetailWindow',
         cls         : ['go-smime-certificate-window'],

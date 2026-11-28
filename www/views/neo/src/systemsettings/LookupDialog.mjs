@@ -1,6 +1,6 @@
 import {LEVEL_MANAGE} from '../Acl.mjs';
 import SharePanel     from '../permissions/SharePanel.mjs';
-import FormWindow     from '../view/FormWindow.mjs';
+import Dialog     from '../form/Dialog.mjs';
 import {t}            from '../Translate.mjs';
 
 /**
@@ -11,7 +11,7 @@ import {t}            from '../Translate.mjs';
  *     Neo.create(LookupDialog, {appName, windowId, entityName: 'AmdCrewCurrency', title: t('Currency'),
  *         fields: () => [{module: TextField, name: 'name', labelText: t('Name'), required: true}], entityId: 5});
  */
-class LookupDialog extends FormWindow {
+class LookupDialog extends Dialog {
     static config = {
         className   : 'GO.systemsettings.LookupDialog',
         cls         : ['go-form-window', 'go-lookup-dialog'],

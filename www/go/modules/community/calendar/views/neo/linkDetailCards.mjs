@@ -1,4 +1,4 @@
-import LinkListCard from '../../../../../../views/neo/src/link/LinkListCard.mjs';
+import LinkListCard from '../../../../../../views/neo/src/links/DetailPanel.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'calendar');

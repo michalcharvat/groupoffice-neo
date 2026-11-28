@@ -57,11 +57,11 @@ export function treeIcon(iconCls) {
 }
 
 /**
- * A node of the legacy tree controller (files/folder/tree) as GO.tree.Tree node. With
+ * A node of the legacy tree controller (files/folder/tree) as GO.tree.TreePanel node. With
  * showFiles the controller adds file nodes (leaf, checked): their ids would collide with
  * folder ids, so they become "f:<id>".
  * @param {Object} n ExtJS tree node
- * @returns {Object} GO.tree.Tree node
+ * @returns {Object} GO.tree.TreePanel node
  */
 export function toTreeNode(n) {
     const children = Array.isArray(n.children) ? n.children.map(c => toTreeNode(c)) : undefined;

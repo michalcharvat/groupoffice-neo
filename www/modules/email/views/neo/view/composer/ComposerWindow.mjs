@@ -1,11 +1,11 @@
 import Button           from '../../../../../../views/neo/src/button/Button.mjs';
-import Dialog           from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window           from '../../../../../../views/neo/src/Window.mjs';
 import ConfirmDialog    from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import HtmlField        from '../../../../../../views/neo/src/form/field/HtmlField.mjs';
-import RecipientsField  from '../../../../../../views/neo/src/form/field/RecipientsField.mjs';
-import SelectField      from '../../../../../../views/neo/src/form/field/SelectField.mjs';
+import HtmlEditor        from '../../../../../../views/neo/src/form/HtmlEditor.mjs';
+import RecipientCombo  from '../../../../../../views/neo/src/form/RecipientCombo.mjs';
+import SelectField      from '../../../../../../views/neo/src/form/SelectField.mjs';
 import client           from '../../../../../../views/neo/src/jmap/Client.mjs';
-import CreateLinkButton from '../../../../../../views/neo/src/link/CreateLinkButton.mjs';
+import CreateLinkButton from '../../../../../../views/neo/src/links/CreateLinkButton.mjs';
 import MenuList         from '../../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry   from '../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
@@ -39,7 +39,7 @@ const check = on => on ? 'check_box' : 'check_box_outline_blank',
       radio = on => on ? 'radio_button_checked' : 'radio_button_unchecked';
 
 /**
- * The e-mail composer (ExtJS GO.email.EmailComposer): a non-modal window with From (alias),
+ * @summary The e-mail composer (ExtJS GO.email.EmailComposer): a non-modal window with From (alias),
  * To / CC / BCC, subject, HTML or text body and attachments. Sends and saves drafts with the
  * legacy routes email/message/send and email/message/save. Open it with compose() of
  * compose.mjs, which loads the aliases and templates first.
@@ -49,7 +49,7 @@ const check = on => on ? 'check_box' : 'check_box_outline_blank',
  *
  * Events: load {response}, save {response}, send {response}
  */
-class ComposerWindow extends Dialog {
+class ComposerWindow extends Window {
     static config = {
         className   : 'GO.email.composer.ComposerWindow',
         cls         : ['go-email-composer'],
@@ -112,6 +112,9 @@ class ComposerWindow extends Dialog {
     /** emailComposerPlugins configs */
     composerPlugins = []
 
+    /**
+     * @summary Builds the composer: plugins, recipients, subject, body and attachments.
+     */
     construct(config) {
         super.construct(config);
 
@@ -122,7 +125,7 @@ class ComposerWindow extends Dialog {
         me.sendParams.notification = me.settings.always_request_notification ? 1 : 0;
 
         const recipients = (name, label, hidden = false) => ({
-            module       : RecipientsField,
+            module       : RecipientCombo,
             name,
             reference    : name + 'Field',
             labelText    : label,
@@ -208,7 +211,7 @@ class ComposerWindow extends Dialog {
                 labelPosition: 'inline',
                 flex         : 'none'
             }, {
-                module   : HtmlField,
+                module   : HtmlEditor,
                 name     : 'htmlbody',
                 reference: 'htmlField',
                 cls      : ['go-email-composer-body'],

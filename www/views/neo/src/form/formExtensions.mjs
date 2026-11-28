@@ -1,5 +1,5 @@
 /**
- * Form extensions: modules add fields to another module's FormWindow and contribute save data
+ * Form extensions: modules add fields to another module's Dialog and contribute save data
  * (ModuleRegistry `onFormWindow`, ExtJS: Ext.override of go.form.Dialog, e.g. amd/formbuilder).
  *
  *     onFormWindow: win => win.entityName !== 'Voyage' ? null : {
@@ -13,7 +13,7 @@
 /**
  * The extensions the modules give a window
  * @param {Function[]} factories the modules' onFormWindow
- * @param {Object} win GO.view.FormWindow
+ * @param {Object} win GO.form.Dialog
  * @returns {Object[]} {load, save}
  */
 export function createFormExtensions(factories, win) {
@@ -44,7 +44,7 @@ export async function loadFormExtensions(extensions, data) {
 }
 
 /**
- * Runs save() of every extension in order. An error stops the save (DataSourceForm fires saveerror).
+ * Runs save() of every extension in order. An error stops the save (EntityPanel fires saveerror).
  * @param {Object[]} extensions
  * @param {Object} event {data, isNew, cancel}, data is mutable
  * @returns {Promise<void>}

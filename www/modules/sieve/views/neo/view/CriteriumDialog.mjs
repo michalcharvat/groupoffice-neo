@@ -1,9 +1,9 @@
 import NumberField      from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import DateField        from '../../../../../views/neo/src/form/field/DateField.mjs';
-import LocalCombo       from '../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import DateField        from '../../../../../views/neo/src/form/DateField.mjs';
+import LocalCombo       from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList         from '../../../../../views/neo/src/list/TextList.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {
     bodyOperators, centered, criteriumFields, dateOperators, field, headerOperators, sizeOperators, sizeUnits, t
 } from '../util.mjs';
@@ -34,14 +34,14 @@ function visibleInputs(kind, operator) {
 }
 
 /**
- * One condition of a sieve rule (ExtJS GO.sieve.CriteriumCreatorDialog). Nothing is saved
+ * @summary One condition of a sieve rule (ExtJS GO.sieve.CriteriumCreatorDialog). Nothing is saved
  * on the server: `save` fires with the condition as the controller stores it
  * ({test, not, type, arg, arg1, arg2, part}).
  *
  *     const dialog = Neo.create(CriteriumDialog, {appName, windowId, criterium: {...} | null});
  *     dialog.on('save', ({data}) => …)
  */
-class CriteriumDialog extends LegacyFormWindow {
+class CriteriumDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.sieve.CriteriumDialog',
         cls         : ['go-form-window', 'go-sieve-criterium-dialog'],

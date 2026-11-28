@@ -4,7 +4,7 @@ import Toolbar            from '../../../node_modules/neo.mjs/src/toolbar/Base.m
 import JmapStore          from '../../data/JmapStore.mjs';
 import {exportEntities, exportMenuItem} from '../../export/exportEntities.mjs';
 import BatchEditButton    from '../../grid/BatchEditButton.mjs';
-import Grid               from '../../grid/Grid.mjs';
+import GridPanel               from '../../grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../grid/MultiSelectToolbar.mjs';
 import MenuList           from '../../menu/List.mjs';
 import {escapeHtml, formatUserDateTime} from '../../Format.mjs';
@@ -22,6 +22,9 @@ class GridExportDemo extends Container {
         style    : {padding: '16px', gap: '12px'}
     }
 
+    /**
+     * @summary Builds the demo grid and its export button.
+     */
     construct(config) {
         super.construct(config);
 
@@ -66,7 +69,7 @@ class GridExportDemo extends Container {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 flex       : 1,
                 multiSelect: true,
