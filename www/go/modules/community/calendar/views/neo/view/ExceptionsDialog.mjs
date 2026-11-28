@@ -1,18 +1,18 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import {formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {parseDate}  from '../util/date.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * The exceptions of a recurring event (GOUI EventWindow.openExceptionsWindow()): changed
+ * @summary The exceptions of a recurring event (GOUI EventWindow.openExceptionsWindow()): changed
  * and removed occurrences, each with a button that undoes it.
  *
  *     Neo.create(ExceptionsDialog, {appName, windowId, item, overrides})
  */
-class ExceptionsDialog extends Dialog {
+class ExceptionsDialog extends Window {
     static config = {
         className   : 'GO.calendar.ExceptionsDialog',
         cls         : ['go-cal-exceptions-dialog'],

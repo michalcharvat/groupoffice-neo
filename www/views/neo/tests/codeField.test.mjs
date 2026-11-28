@@ -6,7 +6,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: CodeField} = await import('../src/form/field/CodeField.mjs');
+const {default: CodeField} = await import('../src/form/CodeField.mjs');
 
 /**
  * A fake main thread addon: the editor's text, normalised like CodeMirror (line breaks → \n)
@@ -23,7 +23,7 @@ function fakeAddon() {
     return addon
 }
 
-describe('GO.form.field.CodeField', () => {
+describe('GO.form.CodeField', () => {
     let addon, importAddon, fields = [];
 
     beforeEach(() => {

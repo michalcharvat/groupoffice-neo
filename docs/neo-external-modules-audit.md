@@ -274,7 +274,7 @@ custom editor) and lowered for code that becomes a shared component.
 
 | Pattern in the external modules | Where | GO.neo today |
 |---|---|---|
-| Main panel: west filters / tree, center grid, east detail | nearly every module with "main" | `MainThreeColumnPanel`, `GO.grid.Grid`, `detail/Card`, `FilterPanel`, `GO.tree.Tree` |
+| Main panel: west filters / tree, center grid, east detail | nearly every module with "main" | `MainThreeColumnPanel`, `GO.grid.GridPanel`, `detail/Card`, `FilterPanel`, `GO.tree.TreePanel` |
 | Entity dialog (`go.form.Dialog`), custom fields, links, files in the detail | all | `FormWindow` (`hasLinks`, custom fields), `LinkCards`, `FilesPanel`, `CommentsPanel`, `HistoryPanel` |
 | Lookup lists (Status / Type / Category / Unit / Rank grid + dialog pairs; amd "SettingsDialog" with `SettingsGridTrait`) | ~40 lookup grids in amd and sf | `src/systemsettings/EntityListPanel.mjs` for one entity per card; several lists in one module dialog: `LookupSettingsDialog` (docs/neo-core-components.md) |
 | System settings and My account panels | 82 modules | `systemSettings` / `userSettings` registry keys, `systemsettings/fields.mjs` |
@@ -286,7 +286,7 @@ custom editor) and lowered for code that becomes a shared component.
 | Legacy files and e-mail calls (`GO.files.openFolder`, `GO.email.showComposer`) | ~25 modules | files module neo UI (`#files/folder/<id>`), `src/Mail.mjs` `showComposer()` |
 | Export, import, batch edit, multi-select | many grids | `exportEntities`, `src/import/`, `BatchEditDialog`, `MultiSelectToolbar` |
 | Upload with progress, drag and drop of files | dms (`DnDFileUpload`), invoices, crew | `Uploader`, `UploadPanel`, `enableDragDrop()` |
-| Inline cell editing (`EditorGridPanel`: certificate expiry dates, invoice items, tanks, rest hours) | ~10 modules | neo ships `grid/plugin/CellEditing.mjs`; not wired into `GO.grid.Grid` yet (see missing) |
+| Inline cell editing (`EditorGridPanel`: certificate expiry dates, invoice items, tanks, rest hours) | ~10 modules | neo ships `grid/plugin/CellEditing.mjs`; not wired into `GO.grid.GridPanel` yet (see missing) |
 | Grouped column headers (resthours, tanks `ColumnHeaderGroup`) | 2 | neo grid `headerGroup` columns (neo 14); untried in GO.neo |
 | Third-party DOM library in a main-thread addon | — | pattern exists (community/syncfusion, `docs/neo-core-components.md`) |
 
@@ -305,8 +305,8 @@ custom editor) and lowered for code that becomes a shared component.
 | Signature pad | amd formbuilder, pms | small addon (canvas) | S |
 | Real-time channel (sf/rtm, Pusher protocol) | sf chat, webrtc, aiassistant; amd links, sync | client in the App worker or an addon; neo already has SSE push for JMAP state | S–M |
 | Module settings dialog with several lookup lists | amd `SettingsDialog` + `SettingsGridTrait` in ~15 modules | done 2026-11-28: `systemsettings/LookupSettingsDialog` + `LookupListPanel` + `LookupDialog` (docs/neo-core-components.md) | S |
-| Editable grid | see cell editing above | wire neo `CellEditing` into `GO.grid.Grid` with GO fields and JMAP save | M |
-| Tree state (expanded nodes kept across reloads) | amd/libs `TreeStateTrait` (component tree, folder trees) | option on `GO.tree.Tree` | S |
+| Editable grid | see cell editing above | wire neo `CellEditing` into `GO.grid.GridPanel` with GO fields and JMAP save | M |
+| Tree state (expanded nodes kept across reloads) | amd/libs `TreeStateTrait` (component tree, folder trees) | option on `GO.tree.TreePanel` | S |
 | Wizard (card steps with back / next) | sf czechdatabox, generator; business studio | small `GO.view.WizardDialog` | S |
 | EntityTypeTable | no external module uses it | not needed for this port | — |
 
@@ -434,7 +434,7 @@ shared components first.
 
 | Phase | Content | Why now | Size |
 |---|---|---|---|
-| 0. Core components | extension-point mechanism (and the first hooks: address book contact dialog / detail, e-mail message actions), custom field type registry, module addon support in the production build (D7 card), `GO.chart.Chart`, Leaflet map addon, module settings dialog with lookup lists, `CellEditing` in `GO.grid.Grid`, tree state | everything after depends on them; each is tested in the Dev module (`#dev`) | ~15 cards |
+| 0. Core components | extension-point mechanism (and the first hooks: address book contact dialog / detail, e-mail message actions), custom field type registry, module addon support in the production build (D7 card), `GO.chart.Chart`, Leaflet map addon, module settings dialog with lookup lists, `CellEditing` in `GO.grid.GridPanel`, tree state | everything after depends on them; each is tested in the Dev module (`#dev`) | ~15 cards |
 | 1. Quick wins | most of the 56 S modules (those that need nothing from phase 0 beyond the hooks): settings-only (sf airouter, meilisearch, n8n, qdrant, ntfy, …; business fileconverter, msteams, mcp; nuw eventnotificator, externalcalendarimport, restrictemailsearch, force2fa), login steps (sf/yubicoauthenticator), small hooks (sf coretemplates, maildownloader, openweather; business vies; nuw assigneecf). Not here: payment providers (need finance, phase 5), nuw modules on projects2 (phase 6) | shrinks the gate list fast; proves each new hook with a small consumer | ~8 batch cards |
 | 2. Shared library modules | sf canvasjs (the CanvasJS loader, only if D-A keeps CanvasJS), codemirror, editorjs, rtm, fontawesome (icon mapping), jobqueue; amd libs (PDF viewer, timeline), leaflet (the module's own main view and settings; the Map addon itself is phase 0) | dependencies of 4–11 modules each (table below) | ~6 cards |
 | 3. AMD chain | in dependency order: flags → fleet → vessels → ports → templates → suppliers → buoys → amdmaps → formbuilder → crew → portcall → diary → dms → links → pms; then the rest, each after what its `getDependencies()` lists (e.g. equipment after links and libs): certificates, chartering, emspilot, equipment, esbjobs, ihm, iot, maps, news, printers, resthours, stabilityvalidator, submarinecable, sync, tanks, tasks (registration decision, section 2), voip, windfarms, winmail, yards; invoices and catalog last (largest, most self-contained) | AMD's modules depend only on amd, sf and community modules (plus legacy files, done), so an AMD installation can become neo-only without anyone else's work | ~95 cards |

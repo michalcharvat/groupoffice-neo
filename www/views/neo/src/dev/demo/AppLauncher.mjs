@@ -1,7 +1,7 @@
 import Component    from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Button       from '../../button/Button.mjs';
-import BoolCheckBox from '../../form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../form/BoolCheckBox.mjs';
 import AppLauncher, {moduleIconUrl} from '../../view/AppLauncher.mjs';
 import {escapeHtml} from '../../Format.mjs';
 

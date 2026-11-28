@@ -1,7 +1,7 @@
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
-import Dialog, {headerTools} from './Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import client    from '../jmap/Client.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import {escapeHtml} from '../Format.mjs';
@@ -10,7 +10,7 @@ import {postForm}  from '../postForm.mjs';
 import {t}         from '../Translate.mjs';
 
 /**
- * Asks the user to approve an application that registered itself, like an AI assistant
+ * @summary Asks the user to approve an application that registered itself, like an AI assistant
  * (port of the GOUI OAuthConsent in groupoffice-core/script/auth/OAuthConsent.ts).
  *
  * The Viewport opens it when api/oauth.php sent the user back with "?oauthConsent=1"
@@ -32,7 +32,7 @@ import {t}         from '../Translate.mjs';
  *
  *     await OAuthConsentDialog.open({appName, windowId})
  */
-class OAuthConsentDialog extends Dialog {
+class OAuthConsentDialog extends Window {
     static config = {
         className   : 'GO.view.OAuthConsentDialog',
         cls         : ['go-oauth-consent-dialog'],

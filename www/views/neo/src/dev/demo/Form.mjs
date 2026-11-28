@@ -1,9 +1,9 @@
 import Button         from '../../button/Button.mjs';
-import DataSourceForm from '../../form/DataSourceForm.mjs';
-import DateField      from '../../form/field/DateField.mjs';
+import EntityPanel from '../../form/EntityPanel.mjs';
+import DateField      from '../../form/DateField.mjs';
 import FormContainer  from '../../../node_modules/neo.mjs/src/form/Container.mjs';
-import HtmlField      from '../../form/field/HtmlField.mjs';
-import JmapComboBox   from '../../form/field/JmapComboBox.mjs';
+import HtmlEditor      from '../../form/HtmlEditor.mjs';
+import ComboBox   from '../../form/ComboBox.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar        from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import client         from '../../jmap/Client.mjs';
@@ -23,9 +23,9 @@ function row(items) {
 }
 
 /**
- * Dev demo: GOUI Form (goui-docs Form.ts). A neo form container with validation
+ * @summary Dev demo: GOUI Form (goui-docs Form.ts). A neo form container with validation
  * (required, e-mail, a field validator, passwords that must match, an error set after
- * submit), entity combos and dates; then GO.form.DataSourceForm, which loads and saves
+ * submit), entity combos and dates; then GO.form.EntityPanel, which loads and saves
  * one JMAP entity and sends only the modified properties.
  */
 class Form extends Page {
@@ -34,6 +34,9 @@ class Form extends Page {
         heading  : t('Form')
     }
 
+    /**
+     * @summary The items of the page.
+     */
     pageItems() {
         const me = this;
 
@@ -53,7 +56,7 @@ class Form extends Page {
                     {module: TextField, name: 'email', labelText: t('E-mail'), ...inline, inputType: 'email',
                         validator: field => !field.value || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(field.value) ? true : t('Please enter a valid e-mail address')},
                     client.hasCapability('go:community:addressbook') && {
-                        module    : JmapComboBox,
+                        module    : ComboBox,
                         entity    : 'Contact',
                         name      : 'contactId',
                         labelText : t('Contact'),
@@ -70,7 +73,7 @@ class Form extends Page {
                         {module: DateField, name: 'startsAt', labelText: t('Starts at'), ...inline},
                         {module: DateField, name: 'dueAt', labelText: t('Due at'), ...inline}
                     ]),
-                    {module: HtmlField, name: 'remark', labelText: t('Remark'), height: 160}
+                    {module: HtmlEditor, name: 'remark', labelText: t('Remark'), height: 160}
                 ].filter(Boolean)
             },
             {
@@ -85,9 +88,9 @@ class Form extends Page {
             },
             p(t('Forms handle object structures with container and array fields (see ContainerField and ArrayField): getValues() returns a JavaScript object, sent with JMAP, not a classic form post.')),
             h3('DataSourceForm'),
-            p(t('GO.form.DataSourceForm loads one JMAP entity (load(id)), creates one (create(values)) and saves with Entity/set (submit()): an update sends only the modified properties, server validation errors show on the fields. Here: the newest note; nothing is saved until you press Save.')),
+            p(t('GO.form.EntityPanel loads one JMAP entity (load(id)), creates one (create(values)) and saves with Entity/set (submit()): an update sends only the modified properties, server validation errors show on the fields. Here: the newest note; nothing is saved until you press Save.')),
             client.hasCapability('go:community:notes') ? {
-                module    : DataSourceForm,
+                module    : EntityPanel,
                 reference : 'dsForm',
                 entity    : 'Note',
                 // the name only: content may be encrypted (the notes dialog decrypts it)

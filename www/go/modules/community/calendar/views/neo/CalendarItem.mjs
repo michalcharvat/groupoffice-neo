@@ -8,7 +8,7 @@
  */
 import client     from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, smartDateTime, userFormat} from '../../../../../../views/neo/src/Format.mjs';
-import RecurrenceField from '../../../../../../views/neo/src/form/field/RecurrenceField.mjs';
+import RecurrenceField from '../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 import calendarData from './data.mjs';
 import Recurrence   from './util/Recurrence.mjs';

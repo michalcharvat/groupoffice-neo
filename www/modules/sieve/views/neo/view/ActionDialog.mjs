@@ -2,10 +2,10 @@ import EmailField       from '../../../../../views/neo/node_modules/neo.mjs/src/
 import NumberField      from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextArea         from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import LocalCombo       from '../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import LocalCombo       from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList         from '../../../../../views/neo/src/list/TextList.mjs';
 import {t as coreT}     from '../../../../../views/neo/src/Translate.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {actionText, actionTypes, centered, field, t} from '../util.mjs';
 
 /**
@@ -25,14 +25,14 @@ function visibleInputs(type) {
 }
 
 /**
- * One action of a sieve rule (ExtJS GO.sieve.ActionCreatorDialog). Nothing is saved on the
+ * @summary One action of a sieve rule (ExtJS GO.sieve.ActionCreatorDialog). Nothing is saved on the
  * server: `save` fires with the action as sieve/sieve/submitRules expects it
  * ({type, target, days, reason, subject, addresses, text}).
  *
  *     const dialog = Neo.create(ActionDialog, {appName, windowId, action: {...} | null, folders, aliases});
  *     dialog.on('save', ({data}) => …)
  */
-class ActionDialog extends LegacyFormWindow {
+class ActionDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.sieve.ActionDialog',
         cls         : ['go-form-window', 'go-sieve-action-dialog'],

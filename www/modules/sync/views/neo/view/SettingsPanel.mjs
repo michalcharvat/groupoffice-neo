@@ -1,6 +1,6 @@
 import Container      from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import BoolCheckBox   from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import LocalCombo     from '../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox   from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import LocalCombo     from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import client         from '../../../../../views/neo/src/jmap/Client.mjs';
 import TextList       from '../../../../../views/neo/src/list/TextList.mjs';
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../views/neo/src/Acl.mjs';
@@ -83,7 +83,7 @@ class SettingsPanel extends Container {
     }
 
     /**
-     * E-mail accounts the user may write to: only those can be synchronized
+     * @summary E-mail accounts the user may write to: only those can be synchronized
      * @param {Object} user
      * @protected
      */
@@ -108,7 +108,7 @@ class SettingsPanel extends Container {
             // the value arrived before its option: shown as loaded, not as a change
             if (value != null) {
                 combo.value = value;
-                me.up({className: 'GO.form.DataSourceForm'})?.setOriginalValue(combo.name, combo.getSubmitValue())
+                me.up({className: 'GO.form.EntityPanel'})?.setOriginalValue(combo.name, combo.getSubmitValue())
             }
         } catch (e) {
             console.warn('sync: e-mail accounts', e)

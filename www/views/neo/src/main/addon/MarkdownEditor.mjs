@@ -3,7 +3,7 @@ import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 
 /**
- * Main thread side of GO.form.field.MarkdownField: a plain textarea with the
+ * Main thread side of GO.form.MarkdownField: a plain textarea with the
  * Markdown toolbar commands of GOUI MarkdownField (EasyMDE). The commands need the
  * live selection of the textarea, so they run here, not in the App worker.
  *
@@ -52,6 +52,7 @@ class MarkdownEditor extends Base {
     map = {}
 
     /**
+     * @summary Creates the Markdown editor in the field's DOM node.
      * @param {Object} data
      * @param {String} data.id      field id; textarea = id + '__editor'
      * @param {String} data.value   Markdown
@@ -90,7 +91,7 @@ class MarkdownEditor extends Base {
         on(editor, 'drop', e => me.onFiles(id, e, e.dataTransfer));
 
         // on the root, which neo keeps while the field lives: toolbar nodes may get re-rendered
-        const command = e => e.target.closest?.('.go-htmlfield-toolbar') && e.target.closest('[data-cmd]');
+        const command = e => e.target.closest?.('.go-htmleditor-toolbar') && e.target.closest('[data-cmd]');
 
         // keep the textarea's selection: a toolbar click must not focus the button
         on(root, 'mousedown', e => command(e) && e.preventDefault());

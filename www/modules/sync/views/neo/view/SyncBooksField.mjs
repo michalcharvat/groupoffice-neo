@@ -1,4 +1,4 @@
-import EntityCheckList from '../../../../../views/neo/src/form/field/EntityCheckList.mjs';
+import EntityCheckList from '../../../../../views/neo/src/form/multiselect/Field.mjs';
 import {t}             from '../../../../../views/neo/src/Translate.mjs';
 
 /**

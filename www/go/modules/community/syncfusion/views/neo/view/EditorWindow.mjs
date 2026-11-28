@@ -1,4 +1,4 @@
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import ConfirmDialog         from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import client                from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError}         from '../../../../../../../views/neo/src/Notify.mjs';
@@ -47,7 +47,7 @@ function libraryUrls(settings) {
 }
 
 /**
- * Window with the Syncfusion document or spreadsheet editor (GOUI EditorWindow.ts).
+ * @summary Window with the Syncfusion document or spreadsheet editor (GOUI EditorWindow.ts).
  *
  * Opens a Files module file (fileId) or a JMAP blob (blobId), lets the backend convert it
  * (community/syncfusion/Editor/openDocument, openSpreadsheet) and saves it back (Editor/save):
@@ -58,7 +58,7 @@ function libraryUrls(settings) {
  *
  * Events: save {blobId, fileId}
  */
-class EditorWindow extends Dialog {
+class EditorWindow extends Window {
     static config = {
         className: 'GO.syncfusion.view.EditorWindow',
         cls      : ['go-syncfusion-window'],

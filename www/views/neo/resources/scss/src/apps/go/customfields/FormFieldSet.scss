@@ -1,0 +1,27 @@
+@use "legend";
+
+// GO.customfields.FormFieldSet: GOUI FormFieldset, its fields from src/customfields/types.mjs
+.neo-theme-go {
+    .go-cf-fieldset {
+        gap       : 1.6rem;
+        margin-top: .8rem;
+    }
+
+    .go-cf-fields,
+    .go-cf-column {
+        gap: 1.6rem;
+    }
+
+    .go-cf-columns {
+        gap: 1.6rem;
+    }
+
+    .go-cf-column {
+        min-width: 0;
+    }
+
+    // a field set nested in a tab (parentFieldSetId)
+    .go-cf-nested {
+        margin-top: 1.6rem;
+    }
+}

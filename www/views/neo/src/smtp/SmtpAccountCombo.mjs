@@ -1,25 +1,4 @@
-import JmapComboBox from '../form/field/JmapComboBox.mjs';
-import {t}          from '../Translate.mjs';
-
 /**
- * Pick an SMTP account (go.smtp.AccountCombo), shown by its sender address
- *
- *     {module: SmtpAccountCombo, name: 'smtpAccountId'}
+ * @deprecated Moved to src/smtp/AccountCombo.mjs (GO.smtp.AccountCombo). Import the new path; this re-export stays until the amd and sf neo code has switched.
  */
-class SmtpAccountCombo extends JmapComboBox {
-    static config = {
-        className    : 'GO.smtp.SmtpAccountCombo',
-        entity       : 'SmtpAccount',
-        name         : 'smtpAccountId',
-        labelPosition: 'inline',
-        displayField : 'fromEmail',
-        properties   : ['id', 'fromName', 'fromEmail']
-    }
-
-    construct(config) {
-        super.construct(config);
-        config.labelText || (this.labelText = t('Account (SMTP)'))
-    }
-}
-
-export default Neo.setupClass(SmtpAccountCombo);
+export {default} from './AccountCombo.mjs';

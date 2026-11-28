@@ -8,7 +8,7 @@ import {setDataAndFireLoad} from '../src/data/setData.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: NavCheckList} = await import('../src/list/NavCheckList.mjs');
+const {default: NavCheckList} = await import('../src/NavGrid.mjs');
 const {default: client} = await import('../src/jmap/Client.mjs');
 
 /**
@@ -51,7 +51,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 80));
 
 const ROWS = [['1', 'One'], ['2', 'Two'], ['3', 'Three']];
 
-describe('GO.list.NavCheckList', () => {
+describe('GO.NavGrid', () => {
     let nav, store, events, getComponent, clientGet;
 
     const box     = () => nav.getReference('selectAll'),

@@ -1,4 +1,4 @@
-import Grid      from '../../grid/Grid.mjs';
+import GridPanel      from '../../grid/GridPanel.mjs';
 import MenuList  from '../../menu/List.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Page, {h3, output, p} from './Page.mjs';
@@ -29,7 +29,7 @@ const MODEL = {keyProperty: 'id', fields: [
 ]};
 
 /**
- * Dev demo: GOUI Table (goui-docs Table.ts) with GO.grid.Grid: sorting, keyboard
+ * @summary Dev demo: GOUI Table (goui-docs Table.ts) with GO.grid.GridPanel: sorting, keyboard
  * navigation, (multi) row selection, the column chooser (⋮ in the last header, right
  * click on a header), remembered columns (stateId), a row menu column and group headers.
  */
@@ -39,6 +39,9 @@ class Table extends Page {
         heading  : t('Table')
     }
 
+    /**
+     * @summary The items of the page.
+     */
     pageItems() {
         const me   = this,
               card = {cls: ['go-card'], style: {margin: 0}};
@@ -46,7 +49,7 @@ class Table extends Page {
         return [
             p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort or to show / hide columns, or use ⋮ in the last header. Hidden columns and widths are remembered (stateId).')),
             {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'playground',
                 ...card,
                 height     : 320,
@@ -64,7 +67,7 @@ class Table extends Page {
             h3(t('Row menu')),
             p(t('A column renders a ⋮ icon; a click on it opens a GO.menu.List with MenuList.showAt().')),
             {
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'menuGrid',
                 ...card,
                 height   : 240,
@@ -79,7 +82,7 @@ class Table extends Page {
             h3(t('Grouped')),
             p(t('groupBy shows a header above the first row of each group, while the store\'s first sorter is the group field.')),
             {
-                module       : Grid,
+                module       : GridPanel,
                 reference    : 'grouped',
                 ...card,
                 height       : 300,
@@ -95,7 +98,7 @@ class Table extends Page {
             },
             h3(t('Empty state')),
             {
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'empty',
                 ...card,
                 height   : 160,

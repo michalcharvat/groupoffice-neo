@@ -1,8 +1,8 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../../../views/neo/src/button/SearchButton.mjs';
-import Grid          from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
+import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
@@ -18,9 +18,9 @@ import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mj
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import FilterPanel      from '../../../../../../../views/neo/src/view/FilterPanel.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/view/filterTypes.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
+import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
 import ContactModel  from '../model/Contact.mjs';
 import {contactAvatarHtml, downloadUrl, indexChar, renderName, settings, t, typeName, userRights} from '../util.mjs';
@@ -115,10 +115,10 @@ const CONTACT_FILTERS = [
 ];
 
 /**
- * Address book main panel: views, address books with groups and saved filters | contacts
+ * @summary Address book main panel: views, address books with groups and saved filters | contacts
  * grid | contact detail. ExtJS MainPanel in the GOUI module layout.
  */
-class AddressBookMain extends MainThreeColumnPanel {
+class AddressBookMain extends ModulePanel {
     static config = {
         className: 'GO.addressbook.view.AddressBookMain',
         cls      : ['go-addressbook'],
@@ -147,7 +147,7 @@ class AddressBookMain extends MainThreeColumnPanel {
     groupFilter = null
     /**
      * Open dialogs: closing the module (MainView.closeModule) closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -282,7 +282,7 @@ class AddressBookMain extends MainThreeColumnPanel {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 cls        : ['go-addressbook-grid'],
                 rowLines   : 2, // avatar column
@@ -290,7 +290,7 @@ class AddressBookMain extends MainThreeColumnPanel {
                 emptyIcon  : 'description',
                 flex       : 1,
                 multiSelect: true,
-                // GO.grid.Grid: `navigate` on a row click, store load errors notified
+                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
                 navigateOnRowClick: true,
                 notifyLoadError   : true,
                 store      : {
@@ -493,8 +493,9 @@ class AddressBookMain extends MainThreeColumnPanel {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));

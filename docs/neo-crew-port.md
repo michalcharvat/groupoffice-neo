@@ -13,7 +13,7 @@ Sources read:
 - `amd/formbuilder/views/extjs3/DialogOverride.js` and `amd/libs/views/extjs3/PdfViewPanel.js`
 - from neo 14.0.0: `src/scheduler/*`, `src/timeline/*`, `src/data/TreeStore.mjs`, `src/grid/*`, the
   `examples/scheduler/*` and `examples/grid/tree` examples
-- from GO.neo: `ModuleRegistry.mjs`, `classicApps.mjs`, `view/FormWindow.mjs`
+- from GO.neo: `ModuleRegistry.mjs`, `classicApps.mjs`, `form/Dialog.mjs`
 
 A Codex review (gpt-6.2-astra) checked this page against those sources. Its findings are worked in. Nothing was run
 in a browser. Each point marked "unverified" is something a card has to prove first.
@@ -23,7 +23,7 @@ in a browser. Each point marked "unverified" is something a card has to prove fi
 | # | Area | Behaviour (ExtJS source) | GO.neo | Class |
 |---|---|---|---|---|
 | 1 | Registration | `go.Modules.register('amd','crew')`, 18 entities with relations and filters, `systemSettingsPanels` (`Module.js`) | `ModuleRegistry.register({package:'amd', name:'crew', capability, mainView, routes, systemSettings, portlets})` | port |
-| 2 | Routes | `#crew` and the entity hashes from `go.Entities.get(<entity>).getRouterPath(id)`. `#crewplanning/<date>` is a separate **top-level** hash: `Module.js` 10-37 registers it with `go.Router.add` and waits for the timeline to render. Bookmarks to these hashes exist | `mainView.route(path)` plus registry `routes` for the 4 entities with a detail. `#crewplanning/…` needs its own handler, because neo sends an unknown first segment to extensions or to the classic fallback (`apps/go/view/MainView.mjs`, `link/linkTypes.mjs`) | port; build the compat route |
+| 2 | Routes | `#crew` and the entity hashes from `go.Entities.get(<entity>).getRouterPath(id)`. `#crewplanning/<date>` is a separate **top-level** hash: `Module.js` 10-37 registers it with `go.Router.add` and waits for the timeline to render. Bookmarks to these hashes exist | `mainView.route(path)` plus registry `routes` for the 4 entities with a detail. `#crewplanning/…` needs its own handler, because neo sends an unknown first segment to extensions or to the classic fallback (`apps/go/view/MainView.mjs`, `links/linkTypes.mjs`) | port; build the compat route |
 | 3 | Layout | 5 center tabs: Crew Planning, Members, Certificates, Contracts, Voyages. West shows the nav list and filters of the active tab. East is one detail tab panel with 4 details. Narrow mode (`MainPanel.js`) | `MainThreeColumnPanel` subclass; the center is a tab container; west and east switch per tab | port |
 | 4 | Company context | A west company combo (`CompanyComboReset`), saved per user. It filters members, voyages, contracts, both member nav lists and the planning vessels. `applyCompanyPermissionGate` enables Add only with create permission on the company and hides Contracts without read permission (`MainPanel.js` 280-372) | `JmapComboBox` over `AmdFleetCompany` plus module code; the saved choice goes to `State` | port |
 | 5 | Module rights | The Contracts tab exists only with module `write` or the right `mayManageContracts` (`helpers.js` `canManageContracts`). The Add, Delete and Settings buttons follow `write`, `writeAndDelete` and `manage`. Double click or Enter on a member needs write permission on that record (`MainPanel.js` 761, 774) | `Acl` and the module rights of the registry | port |
@@ -152,7 +152,7 @@ today. Vessel rows show the vessel's background bands, and company rows show non
 ### GO.scheduler.Scheduler (core, `www/views/neo/src/scheduler/Scheduler.mjs`)
 
 A thin wrapper over `Neo.scheduler.Container`. Like `GO.board.Board` from the tasks kanban card, it is generic and
-knows nothing about crew; later users are diary and business modules. It adds what `GO.grid.Grid` adds to a grid:
+knows nothing about crew; later users are diary and business modules. It adds what `GO.grid.GridPanel` adds to a grid:
 
 - JMAP store binding, with the normalisation into an Events store
 - theme, density and dark mode
@@ -227,7 +227,7 @@ so the order has no cycles:
 Board card ids (created 2026-11-27; the amd cards are `--no-auto` until the open point in section 5 is settled): A `20261127-112026-neo-ui-go-scheduler-scheduler-tree-resou`, B `20261127-112117-neo-ui-go-scheduler-scheduler-background`, C `20261127-112117-neo-ui-formwindow-hook-for-module-form-r`, 1 `20261127-112118-amd-crew-neo-skeleton`, 2 `20261127-112118-amd-crew-neo-lookups`, 3 `20261127-112118-amd-crew-neo-rank-lookup-and-system-sett`, 4 `20261127-112119-amd-crew-neo-members-list`, 5 `20261127-112119-amd-crew-neo-certificates`, 6 `20261127-112119-amd-crew-neo-contracts`, 7 `20261127-112119-amd-crew-neo-voyage-dialog-and-list`, 8 `20261127-112120-amd-crew-neo-voyage-records`, 9 `20261127-112120-amd-crew-neo-voyage-detail`, 10 `20261127-112120-amd-crew-neo-member-dialog`, 11 `20261127-112121-amd-crew-neo-member-detail`, 12 `20261127-112121-amd-crew-neo-member-document-generation`, 13 `20261127-112121-amd-libs-neo-pdf-viewer`, 14 `20261127-112121-amd-crew-neo-certificate-verification`, 15 `20261127-112122-amd-crew-neo-crew-planning`, 16 `20261127-112122-amd-formbuilder-neo-form-runtime`, 17 `20261127-112122-amd-formbuilder-neo-signature-and-editor`, 18 `20261127-112122-amd-formbuilder-neo-remaining-field-type`, 19 `20261127-112122-amd-crew-neo-voyage-form-and-checks`, 20 `20261127-112123-amd-crew-neo-portlets`.
 
 Until card 19 is done, a voyage opened in neo has no form section. `FormWindow` sends only modified properties
-(`getModified()`, `form/DataSourceForm.mjs` about lines 256-277), so saving a voyage in neo leaves its
+(`getModified()`, `form/EntityPanel.mjs` about lines 256-277), so saving a voyage in neo leaves its
 `formBuilder` data alone. Cards 7 and 9 confirm this in the browser.
 
 ## 5. Open points for the owner and the coordinator

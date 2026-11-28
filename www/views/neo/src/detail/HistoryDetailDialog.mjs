@@ -1,4 +1,4 @@
-import Dialog from '../view/Dialog.mjs';
+import Window from '../Window.mjs';
 import {escapeHtml, formatUserDateTime} from '../Format.mjs';
 import {t, translator} from '../Translate.mjs';
 
@@ -8,11 +8,11 @@ const historyT = translator('community', 'history');
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 
 /**
- * Changes of one LogEntry, like GOUI's HistoryDetailWindow
+ * @summary Changes of one LogEntry, like GOUI's HistoryDetailWindow
  * (go/modules/community/history/views/goui/script/HistoryDetailWindow.ts).
  * `changes` is JSON: create → {property: value}, update → {property: [new, old]}.
  */
-class HistoryDetailDialog extends Dialog {
+class HistoryDetailDialog extends Window {
     static config = {
         className: 'GO.detail.HistoryDetailDialog',
         cls      : ['go-history-detail'],

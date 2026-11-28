@@ -1,9 +1,9 @@
 import Toolbar from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button  from '../../../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 
 /**
- * A question with own buttons (GOUI win() with an icon, a text and a tbar), e.g.
+ * @summary A question with own buttons (GOUI win() with an icon, a text and a tbar), e.g.
  * "This event / This and future events / All events".
  *
  *     const value = await ChoiceDialog.ask({appName, windowId, title, icon: 'event_repeat', text,
@@ -11,7 +11,7 @@ import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialo
  *
  * Resolves with the value of the pressed button, null when closed.
  */
-class ChoiceDialog extends Dialog {
+class ChoiceDialog extends Window {
     static config = {
         className   : 'GO.calendar.ChoiceDialog',
         cls         : ['go-cal-choice-dialog'],

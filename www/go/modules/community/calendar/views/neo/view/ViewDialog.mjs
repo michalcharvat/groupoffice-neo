@@ -1,17 +1,17 @@
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import CalendarIdsField from './field/CalendarIdsField.mjs';
-import SelectField   from '../../../../../../../views/neo/src/form/field/SelectField.mjs';
+import SelectField   from '../../../../../../../views/neo/src/form/SelectField.mjs';
 import {addShareCard, VIEW_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Create or edit a view (GOUI ViewWindow): a named set of calendars shown in a view type
+ * @summary Create or edit a view (GOUI ViewWindow): a named set of calendars shown in a view type
  */
-class ViewDialog extends FormWindow {
+class ViewDialog extends Dialog {
     static config = {
         className : 'GO.calendar.ViewDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

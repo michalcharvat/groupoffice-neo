@@ -1,0 +1,26 @@
+// GO.Window moved into its own window (popout)
+.neo-theme-go {
+    .go-dialog-popup.neo-dialog {
+        border       : none;
+        border-radius: 0;
+        box-shadow   : none;
+    }
+}
+
+// Maximized (tool or header double-click): neo sizes it 98% with !important, but a dialog's
+// own max size (FormWindow maxHeight: 90vh, inline) still capped it and left a strip empty
+.neo-theme-go {
+    .neo-dialog.neo-maximized {
+        max-height: none !important;
+        max-width : none !important;
+    }
+}
+
+// A form placed directly in the dialog body (GO.Window adds go-dialog-body) gets GOUI's
+// window form padding, so a new dialog is not glued to its edges (the fields keep neo's
+// spacing). Three classes: it has to beat theme-go's `.neo-theme-go .neo-form-container
+// {padding: 0}`. A dialog that wants other padding sets it in its own sheet with as many
+// classes (that sheet loads after this one, so it wins).
+.neo-theme-go .go-dialog-body > .neo-form-container {
+    padding: 1.6rem;
+}

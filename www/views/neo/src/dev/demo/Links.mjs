@@ -2,9 +2,9 @@ import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar   from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../../button/Button.mjs';
-import AddLinkButton    from '../../link/AddLinkButton.mjs';
-import LinkBrowseButton from '../../link/LinkBrowseButton.mjs';
-import LinkDetail       from '../../link/LinkDetail.mjs';
+import AddLinkButton    from '../../links/AddLinkButton.mjs';
+import LinkBrowseButton from '../../links/LinkBrowserButton.mjs';
+import LinkDetail       from '../../links/LinkDetail.mjs';
 
 /**
  * Links of any entity: type the entity and its id, "Show" loads the links card;

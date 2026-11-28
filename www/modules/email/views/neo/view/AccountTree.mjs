@@ -1,4 +1,4 @@
-import Tree          from '../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel          from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {LEVEL_CREATE} from '../../../../../views/neo/src/Acl.mjs';
@@ -11,7 +11,7 @@ import {isImapAuthError, promptImapPassword} from './account/accountActions.mjs'
 const SPECIAL_ICONS = {inbox: 'inbox', sent: 'send', drafts: 'drafts', trash: 'delete', spam: 'report'};
 
 /**
- * West panel of the e-mail module (ExtJS GO.email.AccountsTree): the accounts with their
+ * @summary West panel of the e-mail module (ExtJS GO.email.AccountsTree): the accounts with their
  * folders from email/account/tree, loaded lazily, unread counts, a row menu, expanded
  * state saved on the server (email/account/saveTreeState) and sections other modules add.
  *
@@ -26,7 +26,7 @@ const SPECIAL_ICONS = {inbox: 'inbox', sent: 'send', drafts: 'drafts', trash: 'd
  * Events: nodeSelect {node} (a row was clicked), menu {node, target} (Tree `nodeMenu`: the row
  * menu icon or a right click), load (Tree). The unread count is the Tree badge.
  */
-class AccountTree extends Tree {
+class AccountTree extends TreePanel {
     static config = {
         className  : 'GO.email.AccountTree',
         baseCls    : ['go-tree', 'go-email-tree', 'neo-list'],

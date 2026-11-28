@@ -1,4 +1,4 @@
-import Field        from '../../../../../../../../views/neo/src/form/field/Field.mjs';
+import Field        from '../../../../../../../../views/neo/src/form/Field.mjs';
 import client       from '../../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, isLightColor} from '../../../../../../../../views/neo/src/Format.mjs';
 

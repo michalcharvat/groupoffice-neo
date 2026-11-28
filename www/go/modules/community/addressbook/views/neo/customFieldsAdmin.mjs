@@ -1,7 +1,7 @@
-import BoolCheckBox      from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import AutocompleteChips from '../../../../../../views/neo/src/form/field/AutocompleteChips.mjs';
-import {registerFieldSetExtension} from '../../../../../../views/neo/src/customfields/admin/FieldSetDialog.mjs';
-import {registerFieldType, select, text} from '../../../../../../views/neo/src/customfields/admin/fieldTypes.mjs';
+import BoolCheckBox      from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import Chips from '../../../../../../views/neo/src/form/Chips.mjs';
+import {registerFieldSetExtension} from '../../../../../../views/neo/src/customfields/FieldSetDialog.mjs';
+import {registerFieldType, select, text} from '../../../../../../views/neo/src/customfields/fieldTypes.mjs';
 import {t} from './util.mjs';
 
 /**
@@ -29,7 +29,7 @@ function loadContactOptions(data) {
 }
 
 const addressBooks = (name, config = {}) => ({
-    module       : AutocompleteChips,
+    module       : Chips,
     name,
     entity       : 'AddressBook',
     jmapSort     : [{property: 'name', isAscending: true}],

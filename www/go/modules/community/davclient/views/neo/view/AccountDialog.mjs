@@ -1,25 +1,25 @@
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../../../views/neo/src/list/ActionTable.mjs';
 import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import SharePanel    from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'davclient');
 
 /**
- * CalDAV account (GOUI davclient AccountWindow): server and login on the first card
+ * @summary CalDAV account (GOUI davclient AccountWindow): server and login on the first card
  * ("Connect" logs in and finds the calendars), the synchronised collections on the second,
  * permissions on the third. Stays open after saving: a failed connection shows its error,
  * a working one shows the collections.
  */
-class AccountDialog extends FormWindow {
+class AccountDialog extends Dialog {
     static config = {
         className    : 'GO.davclient.view.AccountDialog',
         cls          : ['go-form-window', 'go-davclient-account'],

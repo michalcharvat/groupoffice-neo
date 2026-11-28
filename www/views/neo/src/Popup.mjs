@@ -25,7 +25,7 @@ const ADOPT_TIMEOUT = 30000;
 
 /**
  * @param {Object}   options
- * @param {String}   options.id             unique id per popup window (GO.view.Dialog: its id and an attempt number)
+ * @param {String}   options.id             unique id per popup window (GO.Window: its id and an attempt number)
  * @param {String}   options.windowId       opener window
  * @param {Object}   options.rect           screen area in the opener: {x, y, width, height} (page CSS px)
  * @param {Function} options.onAdopt        (popupView) => void, move the component into popupView's window

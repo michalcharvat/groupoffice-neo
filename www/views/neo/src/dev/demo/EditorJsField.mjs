@@ -1,11 +1,11 @@
 import Button        from '../../button/Button.mjs';
-import EditorJsField from '../../form/field/EditorJsField.mjs';
+import EditorJsField from '../../form/EditorJsField.mjs';
 import Container     from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {escapeHtml}  from '../../Format.mjs';
 
 /**
- * @summary Dev tab: GO.form.field.EditorJsField (Editor.js of sf/editorjs, read-only text without it):
+ * @summary Dev tab: GO.form.EditorJsField (Editor.js of sf/editorjs, read-only text without it):
  * value, dirty state, required, read only, HTML import.
  * @class GO.dev.demo.EditorJsField
  * @extends Neo.container.Base

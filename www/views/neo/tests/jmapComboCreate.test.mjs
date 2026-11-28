@@ -7,10 +7,10 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: Observable}   = await import('../node_modules/neo.mjs/src/core/Observable.mjs'),
-      {default: JmapComboBox} = await import('../src/form/field/JmapComboBox.mjs'),
+      {default: JmapComboBox} = await import('../src/form/ComboBox.mjs'),
       {default: client}       = await import('../src/jmap/Client.mjs');
 
-// stands in for a FormWindow: records its config, the test fires save / close
+// stands in for a Dialog: records its config, the test fires save / close
 class FakeDialog extends Observable {
     static config = {className: 'Test.JmapComboCreateDialog', appName: null, windowId: null, values: null}
     form = {currentId: null}

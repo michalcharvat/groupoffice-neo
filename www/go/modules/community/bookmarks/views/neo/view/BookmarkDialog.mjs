@@ -1,19 +1,19 @@
 import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {safeUrl, t} from '../util.mjs';
 import LogoField    from './LogoField.mjs';
 
 /**
- * Create or edit a bookmark (GOUI BookmarksDialog, ExtJS BookmarksDialog).
+ * @summary Create or edit a bookmark (GOUI BookmarksDialog, ExtJS BookmarksDialog).
  * A typed URL fills in the page's title, description and favicon
  * (community/bookmarks/Bookmark/description).
  */
-class BookmarkDialog extends FormWindow {
+class BookmarkDialog extends Dialog {
     static config = {
         className : 'GO.bookmarks.BookmarkDialog',
         cls       : ['go-form-window', 'go-bookmark-dialog'],
@@ -48,6 +48,9 @@ class BookmarkDialog extends FormWindow {
         super.destroy(...args)
     }
 
+    /**
+     * @summary The form fields of a bookmark.
+     */
     createFormItems() {
         let me = this;
 
@@ -80,7 +83,7 @@ class BookmarkDialog extends FormWindow {
             flex         : 'none',
             height       : 100
         }, {
-            module       : JmapComboBox,
+            module       : ComboBox,
             name         : 'categoryId',
             labelText    : t('Category'),
             labelPosition: 'inline',

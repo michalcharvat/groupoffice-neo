@@ -1,5 +1,5 @@
-import BoolCheckBox  from '../../form/field/BoolCheckBox.mjs';
-import CheckboxGroup from '../../form/field/CheckboxGroup.mjs';
+import BoolCheckBox  from '../../form/BoolCheckBox.mjs';
+import CheckboxGroup from '../../form/CheckboxGroup.mjs';
 import Radio         from '../../../node_modules/neo.mjs/src/form/field/Radio.mjs';
 import Switch        from '../../../node_modules/neo.mjs/src/form/field/Switch.mjs';
 import FormDemo      from './FormDemo.mjs';
@@ -35,8 +35,8 @@ function radios(name, label, options, vertical = false) {
 }
 
 /**
- * Dev demo: GOUI Checks and Radios (goui-docs form/ChecksAndRadios.ts):
- * GO.form.field.BoolCheckBox (value true / false), neo's Switch, GO.form.field.CheckboxGroup
+ * @summary Dev demo: GOUI Checks and Radios (goui-docs form/ChecksAndRadios.ts):
+ * GO.form.BoolCheckBox (value true / false), neo's Switch, GO.form.CheckboxGroup
  * (toggle buttons, a field per option) and radio groups of neo Radio fields.
  */
 class ChecksAndRadios extends FormDemo {

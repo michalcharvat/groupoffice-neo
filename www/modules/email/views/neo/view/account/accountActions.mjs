@@ -181,7 +181,7 @@ export async function openCopyMailToDialog(owner, messages, {move=false}={}) {
  */
 export async function promptImapPassword(owner, accountId, username='') {
     const [{default: PasswordPrompt}, accountApi, {t}, {fmt}] = await Promise.all([
-        import('../../../../../../views/neo/src/view/PasswordPrompt.mjs'),
+        import('../../../../../../views/neo/src/PasswordPrompt.mjs'),
         import('./accountApi.mjs'),
         import('../../util.mjs'),
         import('../../../../../../views/neo/src/Translate.mjs')

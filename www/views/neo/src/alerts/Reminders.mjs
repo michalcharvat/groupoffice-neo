@@ -1,6 +1,6 @@
 import client from '../jmap/Client.mjs';
 import {escapeHtml} from '../Format.mjs';
-import {resolveRoute, linkType} from '../link/linkTypes.mjs';
+import {resolveRoute, linkType} from '../links/linkTypes.mjs';
 import notificationCenter from './NotificationCenter.mjs';
 
 const PREFIX = 'go-reminder-';

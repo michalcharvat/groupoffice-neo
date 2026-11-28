@@ -1,11 +1,11 @@
-import AutocompleteChips from '../../form/field/AutocompleteChips.mjs';
-import ChipsField from '../../form/field/ChipsField.mjs';
+import Chips from '../../form/Chips.mjs';
+import ChipsField from '../../form/ChipsField.mjs';
 import FormDemo   from './FormDemo.mjs';
 import client     from '../../jmap/Client.mjs';
 
 /**
- * Dev demo: GOUI form/ChipsFieldPage — plain text chips, and user ids shown by name
- * (textInputToValue / chipRenderer over JMAP), and AutocompleteChips over an entity.
+ * @summary Dev demo: GOUI form/ChipsFieldPage — plain text chips, and user ids shown by name
+ * (textInputToValue / chipRenderer over JMAP), and Chips over an entity.
  */
 class ChipsDemo extends FormDemo {
     static config = {
@@ -31,14 +31,14 @@ class ChipsDemo extends FormDemo {
                 return user?.displayName || '#' + id
             }
         }, {
-            module   : AutocompleteChips,
+            module   : Chips,
             name     : 'noteBookIds',
             entity   : 'NoteBook',
             jmapSort : [{property: 'name', isAscending: true}],
             labelText: 'Note books (AutocompleteChips)',
             hint     : '▾ lists the entities (filtered by the typed text), Enter adds the first match'
         }, {
-            module   : AutocompleteChips,
+            module   : Chips,
             name     : 'noteIds',
             entity   : 'Note',
             clickable: true,

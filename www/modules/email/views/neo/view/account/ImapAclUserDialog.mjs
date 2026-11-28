@@ -1,6 +1,6 @@
 import ComboBox     from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import TextField    from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {fieldset}   from '../../../../../../views/neo/src/form/fieldset.mjs';
 import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
 import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';

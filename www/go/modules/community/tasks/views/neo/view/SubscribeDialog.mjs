@@ -1,11 +1,11 @@
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskListModel from '../model/TaskList.mjs';
 
@@ -45,11 +45,11 @@ class SubscribeList extends TextList {
 Neo.setupClass(SubscribeList);
 
 /**
- * GOUI SubscribeWindow: subscribe to task lists the user may read
+ * @summary GOUI SubscribeWindow: subscribe to task lists the user may read
  *
  * Events: subscribed {id}
  */
-class SubscribeDialog extends Dialog {
+class SubscribeDialog extends Window {
     static config = {
         className   : 'GO.tasks.SubscribeDialog',
         cls         : ['go-tasks-subscribe-dialog'],

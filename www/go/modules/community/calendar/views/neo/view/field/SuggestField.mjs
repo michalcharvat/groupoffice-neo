@@ -1,4 +1,4 @@
-import Field from '../../../../../../../../views/neo/src/form/field/Field.mjs';
+import Field from '../../../../../../../../views/neo/src/form/Field.mjs';
 
 /**
  * A field with a text input and suggestions below it while typing (GOUI AutocompleteField).

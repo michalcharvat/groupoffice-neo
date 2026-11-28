@@ -61,7 +61,7 @@ user: OTP enable (wrong / right code), login with the OTP step (wrong / right co
 | googleauthenticator, carddav, autoconfig, test, activesync, z-push | — | no user-facing UI (activesync/z-push settings are the sync and zpushadmin screens) |
 | syncfusion | — | not in this repository (separate groupoffice26 repo, has a GOUI UI) |
 
-New shared pieces: `GO.view.LegacyFormWindow` (FormWindow over a legacy controller, moved from
+New shared pieces: `GO.dialog.TabbedFormDialog` (FormWindow over a legacy controller, moved from
 the files module), `Format.decodeEntities()`, `ActionTable` column `vdom`, CreateUserDialog hook
 `onCreateUserDialog: dialog => {}` (references `username`, `email`, `recoveryEmail`, `password`).
 
@@ -202,7 +202,7 @@ save on POST (`site/content/update`, `site/site/load`) are sent as GET.
   already uses it for the panel, and the panel's own `getReference()` then finds itself.
 - The editor fields are read-only when the user can't write the site (Save is disabled too).
   neo 14 itself does not toggle an input's `readonly` after the first render (the main thread sets
-  the property `readonly`, the DOM's is `readOnly`); `src/form/field/textReadOnly.mjs`, imported
+  the property `readonly`, the DOM's is `readOnly`); `src/form/textReadOnly.mjs`, imported
   by `apps/go/app.mjs`, fixes that for every text field.
 - `site/site/load` (renderForm) requires write permission: a refused load means the user can only
   read the site, and the tree, the row menus and the editor then offer only "View".

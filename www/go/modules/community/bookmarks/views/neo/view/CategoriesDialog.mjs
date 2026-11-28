@@ -3,20 +3,20 @@ import {LEVEL_MANAGE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml}  from '../../../../../../../views/neo/src/Format.mjs';
-import Grid          from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog        from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../../../views/neo/src/Window.mjs';
 import {moduleRights, t} from '../util.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
 
 /**
- * "Administrate categories" (GOUI ManageCategoriesWindow, ExtJS ManageCategoriesGrid):
+ * @summary "Administrate categories" (GOUI ManageCategoriesWindow, ExtJS ManageCategoriesGrid):
  * the categories with their owner; add, delete, double click edits.
  */
-class CategoriesDialog extends Dialog {
+class CategoriesDialog extends Window {
     static config = {
         className: 'GO.bookmarks.CategoriesDialog',
         cls      : ['go-bookmarks-categories'],
@@ -43,7 +43,7 @@ class CategoriesDialog extends Dialog {
 
     /**
      * Open category dialogs: closed with this one
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -75,7 +75,7 @@ class CategoriesDialog extends Dialog {
                 handler  : () => me.deleteSelected()
             }]
         }, {
-            module   : Grid,
+            module   : GridPanel,
             reference: 'grid',
             flex     : 1,
             emptyText: t('No items to display'), // ExtJS ManageCategoriesGrid

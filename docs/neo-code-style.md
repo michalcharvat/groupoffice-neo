@@ -13,11 +13,11 @@ The neo client (`www/views/neo`) follows the JSDoc convention of neo.mjs itself
 /**
  * @summary One sentence: what the class is.
  *
- * Intent, usage example, extension points, events (free prose, as in src/view/FormWindow.mjs).
- * @class GO.view.FormWindow
- * @extends GO.view.Dialog
+ * Intent, usage example, extension points, events (free prose, as in src/form/Dialog.mjs).
+ * @class GO.form.Dialog
+ * @extends GO.Window
  */
-class FormWindow extends Dialog {
+class Dialog extends Window {
 ```
 
 `@class` is the `className` from `static config`; `@extends` is the parent's `className`.
@@ -65,7 +65,7 @@ label_: '',
 
 - Explain intent, an invariant or a boundary: *why*, not *what*.
 - No ticket or card numbers, line numbers (`Foo.mjs:120`) or history ("was X before the fix") in source comments: those belong in the commit message or in `docs/`.
-- Point to a symbol (`Dialog#onEscape()`), not a file position.
+- Point to a symbol (`GO.Window#onEscape()`), not a file position.
 
 ## Check
 

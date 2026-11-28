@@ -1,6 +1,6 @@
 import TextField    from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../form/field/BoolCheckBox.mjs';
-import FormWindow   from '../view/FormWindow.mjs';
+import BoolCheckBox from '../form/BoolCheckBox.mjs';
+import Dialog   from '../form/Dialog.mjs';
 import {t}          from '../Translate.mjs';
 
 /** AppPasswordScope protocols */
@@ -10,12 +10,12 @@ const PROTOCOLS = [
 ];
 
 /**
- * New app password (go.usersettings.AppPasswordDialog): a label and the protocols it may
+ * @summary New app password (go.usersettings.AppPasswordDialog): a label and the protocols it may
  * log in to. The server generates the secret and returns it only in the create response
  * (`created.secret` of the save event): AppPasswordsPanel shows it once. Open it with
  * `values: {userId}`.
  */
-class AppPasswordDialog extends FormWindow {
+class AppPasswordDialog extends Dialog {
     static config = {
         className   : 'GO.usersettings.AppPasswordDialog',
         entityName  : 'AppPassword',

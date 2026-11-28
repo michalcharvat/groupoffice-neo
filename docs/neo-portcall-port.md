@@ -12,8 +12,8 @@ Sources read:
 - `getDependencies()` in `portcall/Module.php`
 - the views of other amd modules that use portcall (catalog, crew, diary, fleet, tanks)
 - amd/crew `views/neo` as it is on amd `neo` today (cards 1-10, 13, 15 done)
-- GO.neo: `ModuleRegistry.mjs`, `view/FormWindow.mjs`, `form/field/JmapComboBox.mjs`, `form/field/DateTimeField.mjs`,
-  `DateUtil.mjs`, `Format.mjs`, `grid/ListToolbar.mjs`, `detail/LinesCard.mjs`, `export/exportEntities.mjs`
+- GO.neo: `ModuleRegistry.mjs`, `form/Dialog.mjs`, `form/ComboBox.mjs`, `form/DateTimeField.mjs`,
+  `DateUtil.mjs`, `Format.mjs`, `grid/ListToolbar.mjs`, `detail/PropertyList.mjs`, `export/exportEntities.mjs`
 
 A Codex review (gpt-6.2-astra) checked this page against the sources; its 10 findings are worked in. Nothing was run in a browser. Points marked "unverified" are for a card to prove first.
 
@@ -37,7 +37,7 @@ A Codex review (gpt-6.2-astra) checked this page against the sources; its 10 fin
 | 14 | Lookups (Settings dialog) | `SettingsDialog` with 5 tabs: Arrival Status, Departure Status, Status, ISPS Security Level (name only) and Overview (`SettingsDialog.js`) | crew's lookup settings dialog, moved to core (card L) | port |
 | 15 | Overview settings | `OverviewSettingsDialog`: name, active, fleet `VesselChips`, ports `PortChips`, output flags (pdf, zip, excel, e-mail) and onsigners / offsigners, PDF and archive certificate types (crew `MemberCertificateTypeChips`), Excel: fleet `OverviewTemplateCombo`, split signers, personal detail chips (a fixed option list), E-mail: to, cc, bcc, body (`OverviewSettingsDialog.js`, `OverviewSettingsPersonalDetailChips.js`) | `FormWindow`, `AutocompleteChips` over `AmdFleetVessel` / `Port` / `AmdCrewMemberCertificateType`, `JmapComboBox` over `AmdFleetOverviewTemplate`, `OptionsChips` | port |
 | 16 | Portlets | Next port calls, Next crew changes (only with legacy summary), both portCall-visible vessels, ascending date, 20 rows; port calls `upcoming` + `hideExecuted`, crew changes `showLatest` + `isExecuted: false`; each with a gear that picks vessels (saving reapplies the selection and reloads; the gear's vessel picker lists `AmdFleetVessel` with `modulesVisibility: portCall`, an empty selection means all of those) into a User scalar (`amdPortCallPortletVesselIds`, `amdPortCallCrewChangePortletVesselIds`); row click opens the entity (`Portlets.js`, `*Portlet.js`, `PortletSettingsDialog.js`, `portcall/docs/frontend.md`) | `portlets` registry key (start page in `modules/summary/views/neo`), `EntitySelectDialog.ask()` for the vessels | port |
-| 17 | Link windows | `linkWindow` of both entities opens the dialog; `linkDetail` opens the detail | `linkWindows` registry key; `linkDetail` has no key (check `link/LinkDetail.mjs`) | port |
+| 17 | Link windows | `linkWindow` of both entities opens the dialog; `linkDetail` opens the detail | `linkWindows` registry key; `linkDetail` has no key (check `links/LinkDetail.mjs`) | port |
 | 18 | Custom combos | `VesselCombo` (vessels with portCall visibility), `PortCallCombo(Reset)` (label "Port: Arrival … - Departure …" in vessel zone), `CrewChangeCombo(Reset)` (with "+" that opens `CrewChangeDialog`), status / arrival / departure / security / overview combos, `ContactComboReset` | `JmapComboBox` configs; the "+" needs core card P | port + core |
 | 19 | Vessel time zone | `helpers.js` `formatDateTime(value, vesselTimeZone)` and `DateTimeField.js` (`setTimezone()`): every date of a port call or crew change is shown and edited in the vessel's zone | core card 20261128-014554 (diary's analysis; shared) | core |
 | 20 | Tours | 8 scenarios in `portcall/docs/scenarios` (sf/tours) | neo has no tours | gap (owner, as crew row 22) |

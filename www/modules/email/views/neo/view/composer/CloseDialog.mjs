@@ -1,17 +1,17 @@
 import Button                from '../../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import Toolbar               from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t as coreT}          from '../../../../../../views/neo/src/Translate.mjs';
 import {t}                   from '../../util.mjs';
 
 /**
- * Asked when a composer with changes closes: save the message as a draft, discard it, or
+ * @summary Asked when a composer with changes closes: save the message as a draft, discard it, or
  * go back to it.
  *
  *     const answer = await CloseDialog.ask({appName, windowId, canSave: true})
  *     // 'save', 'discard' or null (cancel)
  */
-class CloseDialog extends Dialog {
+class CloseDialog extends Window {
     static config = {
         className   : 'GO.email.composer.CloseDialog',
         cls         : ['go-confirm-dialog', 'go-email-composer-close-dialog'],

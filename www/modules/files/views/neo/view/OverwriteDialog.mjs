@@ -1,17 +1,17 @@
 import Toolbar from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button  from '../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * "Do you wish to overwrite the file '{file}'?" with Yes / Yes to all / No / No to all
+ * @summary "Do you wish to overwrite the file '{file}'?" with Yes / Yes to all / No / No to all
  * (ExtJS FileBrowser.sendOverwrite()). The answer is the legacy `overwrite` parameter.
  *
  *     const overwrite = await OverwriteDialog.ask({appName, windowId, file: 'a.txt'}) // null: cancelled
  */
-class OverwriteDialog extends Dialog {
+class OverwriteDialog extends Window {
     static config = {
         className: 'GO.files.view.OverwriteDialog',
         cls      : ['go-confirm-dialog'],

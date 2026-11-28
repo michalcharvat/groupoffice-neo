@@ -1,12 +1,12 @@
-import ArrayField     from '../../form/field/ArrayField.mjs';
+import FormGroup     from '../../form/FormGroup.mjs';
 import Button         from '../../button/Button.mjs';
-import ContainerField from '../../form/field/ContainerField.mjs';
+import FormContainer from '../../form/FormContainer.mjs';
 import FormDemo       from './FormDemo.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 
 /**
- * Dev demo: GOUI form/ArrayFieldPage + ContainerFieldPage — e-mail addresses as an
- * ArrayField of ContainerField rows, an address as one ContainerField.
+ * @summary Dev demo: GOUI form/ArrayFieldPage + ContainerFieldPage — e-mail addresses as an
+ * FormGroup of FormContainer rows, an address as one FormContainer.
  */
 class ArrayFieldDemo extends FormDemo {
     static config = {
@@ -20,7 +20,7 @@ class ArrayFieldDemo extends FormDemo {
             labelText: 'Name',
             labelPosition: 'inline'
         }, {
-            module: ContainerField,
+            module: FormContainer,
             name  : 'address',
             style : {gap: '8px'},
             items : [
@@ -28,19 +28,19 @@ class ArrayFieldDemo extends FormDemo {
                 {module: TextField, name: 'city', labelText: 'City', labelPosition: 'inline', flex: 1, required: true}
             ]
         }, {
-            module    : ArrayField,
+            module    : FormGroup,
             name      : 'emailAddresses',
             reference : 'emails',
             style     : {gap: '8px'},
             sortable  : true,
             buildField: () => ({
-                module: ContainerField,
+                module: FormContainer,
                 style : {gap: '8px'},
                 items : [
-                    ArrayField.dragHandle(),
+                    FormGroup.dragHandle(),
                     {module: TextField, name: 'type', labelText: 'Type', labelPosition: 'inline', width: 120},
                     {module: TextField, name: 'email', labelText: 'E-mail', labelPosition: 'inline', flex: 1, inputType: 'email'},
-                    ArrayField.removeButton()
+                    FormGroup.removeButton()
                 ]
             })
         }, {
@@ -50,32 +50,32 @@ class ArrayFieldDemo extends FormDemo {
             text   : 'Add e-mail address',
             flex   : 'none',
             style  : {alignSelf: 'start'},
-            // the form (the button's parent) holds the ArrayField
+            // the form (the button's parent) holds the FormGroup
             handler: data => data.component.parent.getReference('emails').addValue({type: 'work', email: ''})
         }, {
-            module    : ArrayField,
+            module    : FormGroup,
             name      : 'chapters',
             sortable  : true,
             style     : {gap: '8px'},
-            // a sortable ArrayField in each row of another
+            // a sortable FormGroup in each row of another
             buildField: () => ({
-                module: ContainerField,
+                module: FormContainer,
                 layout: {ntype: 'vbox', align: 'stretch'},
                 style : {gap: '4px'},
                 items : [{
                     ntype : 'container',
                     layout: {ntype: 'hbox', align: 'start'},
                     style : {gap: '8px'},
-                    items : [ArrayField.dragHandle(), {module: TextField, name: 'title', labelText: 'Chapter', labelPosition: 'inline', flex: 1}]
+                    items : [FormGroup.dragHandle(), {module: TextField, name: 'title', labelText: 'Chapter', labelPosition: 'inline', flex: 1}]
                 }, {
-                    module    : ArrayField,
+                    module    : FormGroup,
                     name      : 'documents',
                     sortable  : true,
                     style     : {gap: '4px', paddingLeft: '32px'},
                     buildField: () => ({
-                        module: ContainerField,
+                        module: FormContainer,
                         style : {gap: '8px'},
-                        items : [ArrayField.dragHandle(), {module: TextField, name: 'name', labelText: 'Document', labelPosition: 'inline', flex: 1}]
+                        items : [FormGroup.dragHandle(), {module: TextField, name: 'name', labelText: 'Document', labelPosition: 'inline', flex: 1}]
                     })
                 }]
             })

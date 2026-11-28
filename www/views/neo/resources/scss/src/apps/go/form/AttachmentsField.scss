@@ -1,0 +1,107 @@
+// GO.form.AttachmentsField: file chips, then the attach button
+.neo-theme-go .go-attachmentsfield {
+    align-items: center;
+    display    : flex;
+    flex-wrap  : wrap;
+    gap        : .8rem;
+
+    .go-attachmentsfield-list {
+        display  : flex;
+        flex-wrap: wrap;
+        gap      : .8rem;
+    }
+
+    .go-attachmentsfield-chip {
+        align-items     : center;
+        background-color: var(--bg-low);
+        border-radius   : 1.6rem;
+        display         : flex;
+        gap             : .4rem;
+        padding         : .4rem .4rem .4rem 1rem;
+    }
+
+    .go-attachmentsfield-name {
+        color          : var(--fg-text);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .go-attachmentsfield-remove {
+        background   : none;
+        border       : 0;
+        border-radius: 50%;
+        color        : var(--fg-secondary-text);
+        cursor       : pointer;
+        font-size    : 1.6rem;
+        height       : 2.4rem;
+        width        : 2.4rem;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    .go-attachmentsfield-add {
+        align-items  : center;
+        border-radius: 1.6rem;
+        color        : var(--fg-text);
+        cursor       : pointer;
+        display      : flex;
+        gap          : .4rem;
+        padding      : .4rem 1.2rem .4rem .8rem;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    .go-attachmentsfield-input {
+        display: none;
+    }
+
+    .go-icon {
+        font-family: 'Material Symbols Rounded';
+        font-size  : 2rem;
+    }
+
+    .go-attachmentsfield-label {
+        color    : var(--fg-secondary-text);
+        flex     : 0 0 100%;
+        font-size: 1.2rem;
+    }
+
+    .go-attachmentsfield-description {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-attachmentsfield-edit {
+        align-items  : center;
+        background   : none;
+        border       : 0;
+        border-radius: 50%;
+        color        : var(--fg-secondary-text);
+        cursor       : pointer;
+        display      : inline-flex;
+        height       : 2.4rem;
+        justify-content: center;
+        padding      : 0;
+        width        : 2.4rem;
+
+        .go-icon {
+            font-size: 1.6rem;
+        }
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    .go-attachmentsfield-error {
+        color    : var(--fg-error);
+        flex     : 0 0 100%;
+        font-size: 1.2rem;
+    }
+}

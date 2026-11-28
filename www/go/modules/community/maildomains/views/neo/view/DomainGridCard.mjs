@@ -1,9 +1,9 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import Grid         from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
@@ -69,6 +69,9 @@ class DomainGridCard extends Container {
      */
     domainId = null
 
+    /**
+     * @summary Builds the toolbar and the grid of the card.
+     */
     construct(config) {
         super.construct(config);
 
@@ -109,11 +112,11 @@ class DomainGridCard extends Container {
                 }]
             }]
         }, {
-            module     : Grid,
+            module     : GridPanel,
             reference  : 'grid',
             cls        : ['go-md-grid'],
             flex       : 'none',
-            height     : Grid.CHROME_HEIGHT, // sized to the rows on load
+            height     : GridPanel.CHROME_HEIGHT, // sized to the rows on load
             multiSelect: true,
             stateId    : me.gridStateId,
             store      : {

@@ -1,11 +1,11 @@
 import Button    from '../../button/Button.mjs';
-import CodeField from '../../form/field/CodeField.mjs';
+import CodeField from '../../form/CodeField.mjs';
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {escapeHtml} from '../../Format.mjs';
 
 /**
- * @summary Dev tab: GO.form.field.CodeField (CodeMirror 5, a textarea when it does not load):
+ * @summary Dev tab: GO.form.CodeField (CodeMirror 5, a textarea when it does not load):
  * value, dirty state, JSON validation, read only, mode.
  * @class GO.dev.demo.CodeField
  * @extends Neo.container.Base

@@ -2,7 +2,7 @@ import Container       from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TabContainer    from '../../node_modules/neo.mjs/src/tab/Container.mjs';
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
-import Dialog          from '../view/Dialog.mjs';
+import Window          from '../Window.mjs';
 import {t}             from '../Translate.mjs';
 import LookupListPanel from './LookupListPanel.mjs';
 
@@ -21,7 +21,7 @@ import LookupListPanel from './LookupListPanel.mjs';
  *         properties: ['id', 'name', 'permissionLevel'], columns: [...], fields: () => [...]
  *     }]});
  */
-class LookupSettingsDialog extends Dialog {
+class LookupSettingsDialog extends Window {
     static config = {
         className   : 'GO.systemsettings.LookupSettingsDialog',
         cls         : ['go-lookup-settings-dialog'],

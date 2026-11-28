@@ -1,8 +1,8 @@
 import NumberField  from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import ActionTable  from '../../../../../../../views/neo/src/list/ActionTable.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'multi_instance');
@@ -10,11 +10,11 @@ const t = translator('community', 'multi_instance');
 const GB = 1024 * 1024 * 1024;
 
 /**
- * GO instance (multi_instance InstanceDialog + AllowedModulesPanel): host name (fixed once
+ * @summary GO instance (multi_instance InstanceDialog + AllowedModulesPanel): host name (fixed once
  * created), trial, storage quota in GB, maximum users and, once it exists, the modules the
  * instance may install. A new instance stays open on its modules after the first save.
  */
-class InstanceDialog extends FormWindow {
+class InstanceDialog extends Dialog {
     static config = {
         className   : 'GO.multi_instance.view.InstanceDialog',
         entityName  : 'Instance',

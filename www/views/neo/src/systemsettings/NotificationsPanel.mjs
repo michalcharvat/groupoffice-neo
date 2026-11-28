@@ -5,7 +5,7 @@ import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
-import SettingsPanel from './SettingsPanel.mjs';
+import SettingsPanel from './Panel.mjs';
 import {checkField, numberField, selectField, textField} from './fields.mjs';
 
 /**

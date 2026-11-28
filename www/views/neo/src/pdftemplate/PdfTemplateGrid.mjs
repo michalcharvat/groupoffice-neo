@@ -1,19 +1,4 @@
-import EmailTemplateGrid from '../emailtemplate/EmailTemplateGrid.mjs';
-
 /**
- * The PDF templates of a module (go.pdftemplate.GridPanel): like the e-mail template list.
- *
- *     {module: PdfTemplateGrid, templateModule: {package: 'business', name: 'finance'}, key: '3'}
+ * @deprecated Moved to src/pdftemplate/GridPanel.mjs (GO.pdftemplate.GridPanel). Import the new path; this re-export stays until the amd and sf neo code has switched.
  */
-class PdfTemplateGrid extends EmailTemplateGrid {
-    static config = {
-        className: 'GO.pdftemplate.PdfTemplateGrid',
-        entity   : 'PdfTemplate'
-    }
-
-    loadDialog() {
-        return import('./PdfTemplateDialog.mjs')
-    }
-}
-
-export default Neo.setupClass(PdfTemplateGrid);
+export {default} from './GridPanel.mjs';

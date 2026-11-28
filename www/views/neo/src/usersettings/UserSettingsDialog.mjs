@@ -1,13 +1,13 @@
-import FormWindow        from '../view/FormWindow.mjs';
+import Dialog        from '../form/Dialog.mjs';
 import HeaderButton      from '../tab/HeaderButton.mjs';
-import PasswordPrompt    from '../view/PasswordPrompt.mjs';
+import PasswordPrompt    from '../PasswordPrompt.mjs';
 import client, {USER_PROPERTIES} from '../jmap/Client.mjs';
 import ModuleRegistry    from '../ModuleRegistry.mjs';
 import {applyTheme}      from '../Preferences.mjs';
 import {notifyError}     from '../Notify.mjs';
 import {t}               from '../Translate.mjs';
-import GroupCheckList    from '../groups/GroupCheckList.mjs';
-import AccountPanel      from './AccountPanel.mjs';
+import GroupCheckList    from '../users/UserGroupGrid.mjs';
+import AccountPanel      from './AccountSettingsPanel.mjs';
 import LookAndFeelPanel  from './LookAndFeelPanel.mjs';
 import NotificationPanel from './NotificationPanel.mjs';
 import VisibleToPanel    from './VisibleToPanel.mjs';
@@ -20,7 +20,7 @@ const RELOAD = ['timezone', 'dateFormat', 'timeFormat', 'shortDateInList', 'firs
     'decimalSeparator', 'currency', 'listSeparator', 'textSeparator', 'sort_name', 'max_rows_list'];
 
 /**
- * My account (go.usersettings.UserSettingsDialog): the logged-in user's settings as
+ * @summary My account (go.usersettings.UserSettingsDialog): the logged-in user's settings as
  * one User form with a card per section, the cards listed on the left.
  *
  * Cards: Account, Look & feel, Notifications, Visible to (user managers), custom
@@ -40,7 +40,7 @@ const RELOAD = ['timezone', 'dateFormat', 'timeFormat', 'shortDateInList', 'firs
  * After saving: a new language reloads the windows in that language
  * (?SET_LANGUAGE=), formats (RELOAD) reload them, the theme applies to all windows.
  */
-class UserSettingsDialog extends FormWindow {
+class UserSettingsDialog extends Dialog {
     static config = {
         className    : 'GO.usersettings.UserSettingsDialog',
         cls          : ['go-form-window', 'go-usersettings-dialog'],
@@ -96,6 +96,9 @@ class UserSettingsDialog extends FormWindow {
         return String(this.entityId) === String(client.user?.id)
     }
 
+    /**
+     * @summary Titles the dialog with the user's name when a user manager edits someone else.
+     */
     onConstructed() {
         let me      = this,
             promise = super.onConstructed();
@@ -105,7 +108,7 @@ class UserSettingsDialog extends FormWindow {
             me.title = t('User') + ': ' + (data.username || data.displayName || '')
         });
 
-        // before the form loads: FormWindow.onConstructed() loads after a timeout
+        // before the form loads: Dialog.onConstructed() loads after a timeout
         me.form.on({
             beforesave: event => {
                 me.currentPassword && (event.data.currentPassword = me.currentPassword);
@@ -243,7 +246,7 @@ class UserSettingsDialog extends FormWindow {
     }
 
     /**
-     * FormWindow.onFormSave() keeps this promise for submit() to wait on: no second save
+     * @summary Dialog.onFormSave() keeps this promise for submit() to wait on: no second save
      * while the settings are applied
      * @param {Object} data {data, isNew}
      * @protected

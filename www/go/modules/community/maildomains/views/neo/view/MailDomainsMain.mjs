@@ -1,14 +1,14 @@
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import BoolCheckBox from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import Grid         from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import {selectRow}  from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import MailDomainModel from '../model/MailDomain.mjs';
 import DomainDetail from './DomainDetail.mjs';
 import DomainDialog from './DomainDialog.mjs';
@@ -18,12 +18,12 @@ import {dateRenderer, domainStatusHtml, loadPrincipalNames, principalRenderer, q
 const PAGE_SIZE = 40;
 
 /**
- * Mail domains main panel (GOUI MainPanel): the domains (with "show inactive", the
+ * @summary Mail domains main panel (GOUI MainPanel): the domains (with "show inactive", the
  * server's PTR status, search, add) | the selected domain's detail. GOUI uses
  * west + center; here the list is the center and the detail the east panel, the
  * west panel stays hidden. A phone shows the list, then the detail.
  */
-class MailDomainsMain extends MainThreeColumnPanel {
+class MailDomainsMain extends ModulePanel {
     static config = {
         className: 'GO.maildomains.view.MailDomainsMain',
         cls      : ['go-maildomains'],
@@ -44,7 +44,7 @@ class MailDomainsMain extends MainThreeColumnPanel {
 
     /**
      * Open dialogs: closing the module closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -87,7 +87,7 @@ class MailDomainsMain extends MainThreeColumnPanel {
                     handler  : 'up.onAdd'
                 }]
             }, {
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'grid',
                 flex     : 1,
                 store    : {

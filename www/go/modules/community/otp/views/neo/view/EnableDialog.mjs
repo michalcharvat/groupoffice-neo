@@ -3,7 +3,7 @@ import FormContainer from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {saveWithPassword, sentences} from '../otp.mjs';
@@ -11,11 +11,11 @@ import {saveWithPassword, sentences} from '../otp.mjs';
 const t = translator('community', 'otp');
 
 /**
- * Enable OTP (go.modules.community.otp.EnableAuthenticatorDialog): the QR code and
+ * @summary Enable OTP (go.modules.community.otp.EnableAuthenticatorDialog): the QR code and
  * secret of the new, not yet verified secret; saving checks a code of the app.
  * Use EnableDialog.start(), which requests the secret first.
  */
-class EnableDialog extends Dialog {
+class EnableDialog extends Window {
     static config = {
         className: 'GO.otp.view.EnableDialog',
         cls      : ['go-otp-enable'],

@@ -6,7 +6,7 @@ import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import calendarData from '../data.mjs';
 import ResourceDialog from './ResourceDialog.mjs';
 import ResourceGroupDialog from './ResourceGroupDialog.mjs';
@@ -14,10 +14,10 @@ import ResourceGroupDialog from './ResourceGroupDialog.mjs';
 const t = translator('community', 'calendar');
 
 /**
- * Manage resources (GOUI ResourcesWindow): resource groups on the left, the resources of
+ * @summary Manage resources (GOUI ResourcesWindow): resource groups on the left, the resources of
  * the selected group on the right, each with edit and delete.
  */
-class ResourcesDialog extends Dialog {
+class ResourcesDialog extends Window {
     static config = {
         className   : 'GO.calendar.ResourcesDialog',
         cls         : ['go-cal-resources-dialog'],

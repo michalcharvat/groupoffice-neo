@@ -2,12 +2,12 @@ import Button          from '../../button/Button.mjs';
 import Container       from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField       from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import DetailFieldsets from '../../customfields/DetailFieldsets.mjs';
-import FormWindow      from '../../view/FormWindow.mjs';
+import Dialog      from '../../form/Dialog.mjs';
 
 /**
- * A FormWindow with only the name field: everything else are the entity's custom fields
+ * @summary A Dialog with only the name field: everything else are the entity's custom fields
  */
-class DemoCustomFieldsWindow extends FormWindow {
+class DemoCustomFieldsWindow extends Dialog {
     static config = {
         className : 'GO.dev.DemoCustomFieldsWindow',
         properties: ['id', 'name'],
@@ -24,7 +24,7 @@ class DemoCustomFieldsWindow extends FormWindow {
 Neo.setupClass(DemoCustomFieldsWindow);
 
 /**
- * Custom fields of an entity: the form (FormWindow) and the detail cards
+ * @summary Custom fields of an entity: the form (Dialog) and the detail cards
  */
 class CustomFieldsDemo extends Container {
     static config = {

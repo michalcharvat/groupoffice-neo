@@ -4,11 +4,11 @@ import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import {addDays, toYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml}   from '../../../../../../../views/neo/src/Format.mjs';
-import DateTimeField from '../../../../../../../views/neo/src/form/field/DateTimeField.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import LocalCombo   from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {progressOptions} from '../util.mjs';
 import {row}        from './TaskDialog.mjs';
@@ -16,10 +16,10 @@ import {row}        from './TaskDialog.mjs';
 const t = translator('community', 'tasks');
 
 /**
- * GOUI ContinueTaskDialog: postpone a task to a later date with an alert at that time,
+ * @summary GOUI ContinueTaskDialog: postpone a task to a later date with an alert at that time,
  * update its progress and list and leave a comment
  */
-class ContinueTaskDialog extends FormWindow {
+class ContinueTaskDialog extends Dialog {
     static config = {
         className : 'GO.tasks.ContinueTaskDialog',
         cls       : ['go-form-window', 'go-tasks-continue-dialog'],
@@ -35,6 +35,9 @@ class ContinueTaskDialog extends FormWindow {
      */
     commentText = ''
 
+    /**
+     * @summary The form fields of "Continue task": when to continue and a comment.
+     */
     createFormItems() {
         return [{
             // not a task property: becomes the due date and the alert (beforesave)
@@ -63,7 +66,7 @@ class ContinueTaskDialog extends FormWindow {
             stepSize     : 10,
             flex         : 2
         }), {
-            module       : JmapComboBox,
+            module       : ComboBox,
             name         : 'tasklistId',
             entity       : 'TaskList',
             jmapFilter   : {role: 'list', permissionLevel: LEVEL_CREATE},

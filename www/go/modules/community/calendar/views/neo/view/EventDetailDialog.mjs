@@ -1,16 +1,16 @@
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog       from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window       from '../../../../../../../views/neo/src/Window.mjs';
 import EventDetail  from './EventDetail.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * An event in a window (GOUI EventDetailWindow): events the user may not change,
+ * @summary An event in a window (GOUI EventDetailWindow): events the user may not change,
  * invitations, items from links.
  *
  *     Neo.create(EventDetailDialog, {appName, windowId, item})
  */
-class EventDetailDialog extends Dialog {
+class EventDetailDialog extends Window {
     static config = {
         className   : 'GO.calendar.EventDetailDialog',
         cls         : ['go-cal-detail-dialog'],

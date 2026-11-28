@@ -6,9 +6,9 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: FormWindow} = await import('../src/view/FormWindow.mjs');
+const {default: FormWindow} = await import('../src/form/Dialog.mjs');
 
-/** A stand-in FormWindow: title, titleField and a form with one "name" field */
+/** A stand-in Dialog: title, titleField and a form with one "name" field */
 function fakeWindow(currentId, name, titleField = 'name', title = 'Activity') {
     const field = {value: name};
 
@@ -22,7 +22,7 @@ function fakeWindow(currentId, name, titleField = 'name', title = 'Activity') {
     }
 }
 
-describe('GO.view.FormWindow titleField', () => {
+describe('GO.form.Dialog titleField', () => {
     it('is off by default', () => {
         assert.equal(FormWindow.config.titleField, null);
     });

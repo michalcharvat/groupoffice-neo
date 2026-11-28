@@ -1,7 +1,7 @@
 import ListModel from '../../node_modules/neo.mjs/src/selection/ListModel.mjs';
 
 /**
- * @summary Selection model of GO.tree.Tree: one node, or with the tree's `multiSelect` several
+ * @summary Selection model of GO.tree.TreePanel: one node, or with the tree's `multiSelect` several
  * (ExtJS MultiSelectionModel as amd/pms ComponentTreeSelectionModel).
  *
  * A plain click selects only the clicked node. With `multiSelect`, Ctrl / Cmd + click toggles a
@@ -27,7 +27,7 @@ class SelectionModel extends ListModel {
 
     /**
      * @summary Takes `singleSelect` from the tree's `multiSelect`.
-     * @param {GO.tree.Tree} component
+     * @param {GO.tree.TreePanel} component
      */
     register(component) {
         super.register(component);

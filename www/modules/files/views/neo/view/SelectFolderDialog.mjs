@@ -4,15 +4,15 @@ import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/too
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {fmt, t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import Tree          from '../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel          from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import {isValidName, toTreeNode} from '../util.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * Picks a files folder (ExtJS GO.files.SelectFolderDialog), optionally with a file name
+ * @summary Picks a files folder (ExtJS GO.files.SelectFolderDialog), optionally with a file name
  * (ExtJS GO.files.SaveAsDialog). Only real folders can be chosen, not "Shared" or the trash;
  * the server checks the permission when the caller writes into the folder.
  *
@@ -23,7 +23,7 @@ const t = translator('legacy', 'files');
  *
  * Other modules open it through the registry: ModuleRegistry.getConfigs('selectFolder')[0](config).
  */
-class SelectFolderDialog extends Dialog {
+class SelectFolderDialog extends Window {
     static config = {
         className   : 'GO.files.view.SelectFolderDialog',
         cls         : ['go-files-select-dialog'],
@@ -62,6 +62,9 @@ class SelectFolderDialog extends Dialog {
      */
     checking = false
 
+    /**
+     * @summary Builds the folder tree, the file name field and the buttons of the picker.
+     */
     construct(config) {
         super.construct(config);
 
@@ -73,7 +76,7 @@ class SelectFolderDialog extends Dialog {
             cls   : ['go-scroll'],
             flex  : 1,
             items : [{
-                module      : Tree,
+                module      : TreePanel,
                 reference   : 'tree',
                 cls         : ['go-files-tree'],
                 defaultIcon : 'folder',

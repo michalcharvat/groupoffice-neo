@@ -2,10 +2,10 @@ import Hidden         from '../../../../../../../views/neo/node_modules/neo.mjs/
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button         from '../../../../../../../views/neo/src/button/Button.mjs';
-import ArrayField     from '../../../../../../../views/neo/src/form/field/ArrayField.mjs';
-import ContainerField from '../../../../../../../views/neo/src/form/field/ContainerField.mjs';
-import DateField      from '../../../../../../../views/neo/src/form/field/DateField.mjs';
-import LocalCombo     from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import FormGroup     from '../../../../../../../views/neo/src/form/FormGroup.mjs';
+import FormContainer from '../../../../../../../views/neo/src/form/FormContainer.mjs';
+import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
+import LocalCombo     from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList       from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {lookup}       from '../../../../../../../views/neo/src/Translate.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -50,7 +50,7 @@ export function select(name, labelText, options, config = {}) {
 export const text = (name, labelText, config = {}) => ({module: TextField, name, labelText, labelPosition: 'inline', ...config});
 
 /**
- * ArrayField of typed values (FormGroup in ExtJS): type combo, the value field(s), remove
+ * FormGroup of typed values (FormGroup in ExtJS): type combo, the value field(s), remove
  * button; an "add" button below
  * @param {String} name e.g. 'emailAddresses'
  * @param {String} langKey e.g. 'emailTypes'
@@ -58,26 +58,26 @@ export const text = (name, labelText, config = {}) => ({module: TextField, name,
  * @param {Function} valueFields () => field configs
  * @param {String} addText
  * @param {String} addIcon
- * @returns {Object[]} the ArrayField and its add button
+ * @returns {Object[]} the FormGroup and its add button
  */
 export function typedList(name, langKey, defaultType, valueFields, addText, addIcon) {
     const reference = name.replace(/\./g, '-') + 'Field';
 
     return [{
-        module    : ArrayField,
+        module    : FormGroup,
         name,
         reference,
         flex      : 'none',
         style     : {gap: '8px'},
         buildField: () => ({
-            module: ContainerField,
+            module: FormContainer,
             cls   : ['go-ab-row'],
             style : {gap: '8px'},
             items : [
                 {module: Hidden, name: 'id'},
                 select('type', t('Type'), typeOptions(langKey), {width: 140, flex: 'none', clearable: false}),
                 ...valueFields(),
-                ArrayField.removeButton({flex: 'none'})
+                FormGroup.removeButton({flex: 'none'})
             ]
         })
     }, {
@@ -87,7 +87,7 @@ export function typedList(name, langKey, defaultType, valueFields, addText, addI
         text   : addText,
         flex   : 'none',
         style  : {alignSelf: 'start'},
-        // the ArrayField is the button's sibling
+        // the FormGroup is the button's sibling
         handler: data => data.component.parent.getReference(reference).addValue({type: defaultType})
     }]
 }
@@ -145,7 +145,7 @@ export const addressList = (prefix = '') => typedList(prefix + 'addresses', 'add
 }], t('Add street address'), 'add_location');
 
 /**
- * @summary The address book name of each contact, for AutocompleteChips recordDetails.
+ * @summary The address book name of each contact, for Chips recordDetails.
  * Organizations of the same name in different (personal) address books can then be told apart.
  * @param {Object[]} records contacts with addressBookId
  * @returns {Promise<String[]>}

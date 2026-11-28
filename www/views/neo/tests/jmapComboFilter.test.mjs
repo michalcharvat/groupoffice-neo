@@ -6,7 +6,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: JmapComboBox} = await import('../src/form/field/JmapComboBox.mjs'),
+const {default: JmapComboBox} = await import('../src/form/ComboBox.mjs'),
       {default: client}       = await import('../src/jmap/Client.mjs');
 
 describe('JmapComboBox setJmapFilter during a pending load', () => {

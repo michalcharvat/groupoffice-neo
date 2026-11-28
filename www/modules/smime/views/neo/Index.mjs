@@ -1,5 +1,5 @@
 import ModuleRegistry   from '../../../../views/neo/src/ModuleRegistry.mjs';
-import BoolCheckBox     from '../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox     from '../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {t, LEVEL_WRITE} from './api.mjs';
 import CertificatesPanel from './view/CertificatesPanel.mjs';
 import composerPlugin   from './view/composerPlugin.mjs';

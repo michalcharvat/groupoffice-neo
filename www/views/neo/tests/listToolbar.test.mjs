@@ -7,7 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: ListToolbar, QUERY_FILTERS} = await import('../src/grid/ListToolbar.mjs'),
-      {default: Grid}                       = await import('../src/grid/Grid.mjs');
+      {default: Grid}                       = await import('../src/grid/GridPanel.mjs');
 
 const proto = ListToolbar.prototype;
 

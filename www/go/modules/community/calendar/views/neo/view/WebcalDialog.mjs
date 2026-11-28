@@ -1,14 +1,14 @@
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
-import ColorField    from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
+import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * A calendar from a webcal / ICS link (GOUI SubscribeWebCalWindow)
+ * @summary A calendar from a webcal / ICS link (GOUI SubscribeWebCalWindow)
  */
-class WebcalDialog extends FormWindow {
+class WebcalDialog extends Dialog {
     static config = {
         className : 'GO.calendar.WebcalDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

@@ -3,7 +3,7 @@ import {escapeHtml, sanitizeHtml} from '../../../../../../../views/neo/src/Forma
 import {notify} from '../../../../../../../views/neo/src/Notify.mjs';
 import {blobImages, contentToHtml} from '../../../../../../../views/neo/src/Markdown.mjs';
 import {enableImageZoom} from '../../../../../../../views/neo/src/view/ImageWindow.mjs';
-import PasswordPrompt   from '../../../../../../../views/neo/src/view/PasswordPrompt.mjs';
+import PasswordPrompt   from '../../../../../../../views/neo/src/PasswordPrompt.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {decryptNote, getLastPassword, isLegacyEncrypted, isLocked} from './Encrypt.mjs';
 

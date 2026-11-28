@@ -4,7 +4,7 @@ import {cellHtml, getType} from './types.mjs';
 
 /**
  * Grid columns of an entity's custom fields (ExtJS GridTrait.initCustomFields(),
- * GOUI CustomFields.getTableColumns()). GO.grid.Grid adds them with `customFieldsEntity`.
+ * GOUI CustomFields.getTableColumns()). GO.grid.GridPanel adds them with `customFieldsEntity`.
  *
  * - dataField 'customFields.<databaseName>': the record value and the sort the server knows
  *   (Entity::sort() joins the custom fields table for "customFields.*")
@@ -24,7 +24,7 @@ client.on('userChanged', () => names.clear());
 
 /**
  * @param {Object} field GO Field entity
- * @returns {Object|null} GO.grid.Grid column config
+ * @returns {Object|null} GO.grid.GridPanel column config
  */
 export function createColumn(field) {
     const type = getType(field);

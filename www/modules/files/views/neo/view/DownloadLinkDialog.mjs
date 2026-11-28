@@ -2,16 +2,16 @@ import FormContainer from '../../../../../views/neo/node_modules/neo.mjs/src/for
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import {addDays, parseYmd, toYmd, userNow, fromUserTime} from '../../../../../views/neo/src/DateUtil.mjs';
-import BoolCheckBox  from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import DateField     from '../../../../../views/neo/src/form/field/DateField.mjs';
+import BoolCheckBox  from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import DateField     from '../../../../../views/neo/src/form/DateField.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * Expiry of a download link (ExtJS GO.files.ExpireDateDialog): a date and, when the cron
+ * @summary Expiry of a download link (ExtJS GO.files.ExpireDateDialog): a date and, when the cron
  * job that deletes expired files is active, "delete the file when the link expires".
  *
  *     const link = await DownloadLinkDialog.ask({appName, windowId})
@@ -20,7 +20,7 @@ const t = translator('legacy', 'files');
  * The server adds a day to expire_time (FileController::actionEmailDownloadLink), so the
  * link works until the end of the chosen day like in ExtJS.
  */
-class DownloadLinkDialog extends Dialog {
+class DownloadLinkDialog extends Window {
     static config = {
         className   : 'GO.files.view.DownloadLinkDialog',
         cls         : ['go-confirm-dialog', 'go-files-link-dialog'],

@@ -1,4 +1,4 @@
-import Tree     from '../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel     from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import MenuList from '../../../../../views/neo/src/menu/List.mjs';
 import client   from '../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT} from '../../../../../views/neo/src/Translate.mjs';
@@ -32,7 +32,7 @@ const ICONS = {
 const SAVE_STATE_DELAY = 500;
 
 /**
- * West tree of the Website Manager (GO.site.SiteTreePanel): every site the user can read, with
+ * @summary West tree of the Website Manager (GO.site.SiteTreePanel): every site the user can read, with
  * its "Content" (content items, nested) and "Menu's" (menus with their items, nested).
  * site/site/tree sends the whole tree at once; only menu items with children load them on
  * expand. Expanded nodes are saved per user (site/site/saveTreeState).
@@ -46,7 +46,7 @@ const SAVE_STATE_DELAY = 500;
  *
  * Events: nodeSelect {node}, contentToMenu {content, target}
  */
-class SiteTree extends Tree {
+class SiteTree extends TreePanel {
     static config = {
         className  : 'GO.site.view.SiteTree',
         baseCls    : ['go-tree', 'go-site-tree', 'neo-list'],

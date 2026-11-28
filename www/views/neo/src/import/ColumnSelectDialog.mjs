@@ -2,24 +2,24 @@ import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
-import LocalCombo    from '../form/field/LocalCombo.mjs';
+import LocalCombo    from '../form/LocalCombo.mjs';
 import client        from '../jmap/Client.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
 import TextList      from '../list/TextList.mjs';
 import {notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
-import Dialog        from '../view/Dialog.mjs';
+import Window        from '../Window.mjs';
 
 /**
- * Columns of a CSV / Excel / HTML export (go.import.ColumnSelectDialog with
+ * @summary Columns of a CSV / Excel / HTML export (go.import.ColumnSelectDialog with
  * SpreadSheetExportGrid): Entity/exportColumns as a check list, saved per user as presets
  * (SpreadSheetExport). Resolves with the checked column names, null when cancelled.
  *
  *     const columns = await ColumnSelectDialog.ask({appName, windowId, entity: 'Contact', extension: 'csv'});
  *     columns && client.call('Contact/export', {extension: 'csv', ids, columns})
  */
-class ColumnSelectDialog extends Dialog {
+class ColumnSelectDialog extends Window {
     static config = {
         className   : 'GO.import.ColumnSelectDialog',
         cls         : ['go-column-select-dialog'],

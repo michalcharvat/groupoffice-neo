@@ -1,12 +1,12 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import SearchButton  from '../../../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import Grid          from '../../../../../../../views/neo/src/grid/Grid.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import Board         from '../../../../../../../views/neo/src/board/Board.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
@@ -19,9 +19,9 @@ import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../.
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import FilterPanel   from '../../../../../../../views/neo/src/view/FilterPanel.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/view/filterTypes.mjs';
-import MainThreeColumnPanel from '../../../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
+import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskModel     from '../model/Task.mjs';
 import TaskListModel from '../model/TaskList.mjs';
@@ -67,10 +67,10 @@ const TASK_FILTERS = [
 ];
 
 /**
- * Tasks main panel: schedule, assignment, lists and categories | task grid | task
+ * @summary Tasks main panel: schedule, assignment, lists and categories | task grid | task
  * detail, like the GOUI tasks module (go/modules/community/tasks/views/goui/script/Main.ts)
  */
-class TasksMain extends MainThreeColumnPanel {
+class TasksMain extends ModulePanel {
     static config = {
         className: 'GO.tasks.TasksMain',
         cls      : ['go-tasks'],
@@ -300,11 +300,11 @@ class TasksMain extends MainThreeColumnPanel {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 flex       : 1,
                 multiSelect: true,
-                // GO.grid.Grid: `navigate` on a row click, store load errors notified
+                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
                 navigateOnRowClick: true,
                 notifyLoadError   : true,
                 store      : {
@@ -499,7 +499,7 @@ class TasksMain extends MainThreeColumnPanel {
     }
 
     /**
-     * GOUI TaskGrid "icons" column: priority, repeating, files, alerts, time booked
+     * @summary GOUI TaskGrid "icons" column: priority, repeating, files, alerts, time booked
      * @param {Object} task
      * @returns {String} HTML
      */
@@ -522,7 +522,7 @@ class TasksMain extends MainThreeColumnPanel {
 
     /**
      * Open dialogs: closing the module (MainView.closeModule) closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
@@ -533,8 +533,9 @@ class TasksMain extends MainThreeColumnPanel {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
@@ -543,10 +544,10 @@ class TasksMain extends MainThreeColumnPanel {
     }
 
     /**
-     * Creates a dialog with this view's app and window, tracked for closing
+     * @summary Creates a dialog with this view's app and window, tracked for closing
      * @param {Object} module dialog class
      * @param {Object} config
-     * @returns {GO.view.Dialog|null}
+     * @returns {GO.Window|null}
      */
     createDialog(module, config = {}) {
         let me = this;

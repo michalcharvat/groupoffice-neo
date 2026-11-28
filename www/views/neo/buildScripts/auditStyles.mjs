@@ -83,7 +83,7 @@ function cssClasses(css) {
 
 // containers of the base components: a selector scoped to them still styles the class after them
 // (".go-dialog-body > .go-otp-enable-form" styles go-otp-enable-form)
-const context = new Set(['go-dialog-body', 'go-main-3-col', 'go-west', 'go-center', 'go-east']);
+const context = new Set(['go-dialog-body', 'go-module-panel', 'go-west', 'go-center', 'go-east']);
 
 function themeNs(className) {
     const parts = className.split('.');
@@ -132,6 +132,18 @@ function renderedTokens(src) {
 
 const exported = new Map(); // file → {default: className, named: Map local name → className}
 
+/**
+ * @summary The module an old-path re-export points to (a moved class keeps a one-line `@deprecated` re-export), else the file itself.
+ * @param {String} file absolute path
+ * @returns {String}
+ */
+function followReExport(file) {
+    const src    = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '',
+          target = src.match(/^\s*(?:\/\*\*[\s\S]*?\*\/\s*)?export\s*\{[^}]*\}\s*from\s*'(\.[^']+)';?\s*$/)?.[1];
+
+    return target ? followReExport(path.resolve(path.dirname(file), target)) : file
+}
+
 for (const file of walk(jsRoots[0], '.mjs').concat(...jsRoots.slice(1).map(d => walk(d, '.mjs')))) {
     const src = fs.readFileSync(file, 'utf8'),
           // declarations at a line start, not an example in a doc comment
@@ -142,7 +154,7 @@ for (const file of walk(jsRoots[0], '.mjs').concat(...jsRoots.slice(1).map(d => 
         continue
     }
 
-    const imports = [...src.matchAll(/import\s+[^;]*?from\s+'(\.[^']+)'/g)].map(m => path.resolve(path.dirname(file), m[1])),
+    const imports = [...src.matchAll(/import\s+[^;]*?from\s+'(\.[^']+)'/g)].map(m => followReExport(path.resolve(path.dirname(file), m[1]))),
           // a class body ends at the first "}" at a line start
           blocks  = decls.map(decl => {
               const end = src.slice(decl.index).search(/^}/m);
@@ -175,7 +187,7 @@ for (const file of walk(jsRoots[0], '.mjs').concat(...jsRoots.slice(1).map(d => 
             local     : decl[2],
             block,
             // a class of the same file, or the default or a named export of an imported file
-            parentRef : {local: extend, named: !!named, file: imp?.startsWith('.') ? path.resolve(path.dirname(file), imp) : null},
+            parentRef : {local: extend, named: !!named, file: imp?.startsWith('.') ? followReExport(path.resolve(path.dirname(file), imp)) : null},
             tokens    : new Set([...renderedTokens(shared), ...renderedTokens(block)]),
             additional: [...block.matchAll(/additionalThemeFiles\s*:\s*\[([^\]]*)\]/g)]
                 .flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1])),
@@ -227,10 +239,10 @@ function parentOf(className) {
 
 /**
  * @param {String} className
- * @returns {Boolean} a GO.view.Dialog: it can pop out into its own window without its opener
+ * @returns {Boolean} a GO.Window: it can pop out into its own window without its opener
  */
 function isDialog(className, seen = new Set()) {
-    if (className === 'GO.view.Dialog') {
+    if (className === 'GO.Window') {
         return true
     }
 
@@ -310,7 +322,7 @@ const skip       = /^GO\.(main\.addon|dev)\./,
       // checked by hand: className → classes it may use from another sheet, and why
       allowed    = {
           // MenuList.showAt({cls: ['go-menu', ...]}): an instance of GO.menu.List
-          'GO.form.field.AutocompleteField'   : ['go-menu'],
+          'GO.form.AutocompleteField'   : ['go-menu'],
           // {module: SmimeBar, cls: [...]}: an instance of GO.smime.SmimeBar
           'GO.smime.CertificateDetailWindow'  : ['go-smime-bar'],
           // the container a MultiSelectToolbar covers (documented in MultiSelectToolbar.mjs):

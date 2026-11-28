@@ -3,12 +3,12 @@ import CheckBox      from '../../../../../../views/neo/node_modules/neo.mjs/src/
 import Toolbar       from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
 import {LEVEL_WRITE} from '../../../../../../views/neo/src/Acl.mjs';
-import BoolCheckBox  from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox  from '../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import BoolCheckBox  from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox  from '../../../../../../views/neo/src/form/ComboBox.mjs';
 import client        from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {settings as addressBookSettings} from '../../../../../../go/modules/community/addressbook/views/neo/util.mjs';
 import {t}           from '../../util.mjs';
 
@@ -34,10 +34,10 @@ export function contactValues(recipient, addressBookId) {
 }
 
 /**
- * Picks an existing contact the user may change (ExtJS go.util.SelectDialog of the
+ * @summary Picks an existing contact the user may change (ExtJS go.util.SelectDialog of the
  * "edit" row action)
  */
-class ContactPickerDialog extends Dialog {
+class ContactPickerDialog extends Window {
     static config = {
         className: 'GO.email.message.ContactPickerDialog',
         cls      : ['go-email-contact-picker'],
@@ -56,6 +56,9 @@ class ContactPickerDialog extends Dialog {
      */
     answer = null
 
+    /**
+     * @summary Builds the contact search of "Add to existing contact".
+     */
     construct(config) {
         super.construct(config);
 
@@ -64,7 +67,7 @@ class ContactPickerDialog extends Dialog {
         me.title ||= t('Add to existing contact');
 
         me.items = [{
-            module       : JmapComboBox,
+            module       : ComboBox,
             reference    : 'contact',
             entity       : 'Contact',
             jmapFilter   : {permissionLevel: LEVEL_WRITE},
@@ -117,7 +120,7 @@ class ContactPickerDialog extends Dialog {
 Neo.setupClass(ContactPickerDialog);
 
 /**
- * Recipients of a sent message that are no contact yet (ExtJS GO.email.UnknownRecipientsDialog),
+ * @summary Recipients of a sent message that are no contact yet (ExtJS GO.email.UnknownRecipientsDialog),
  * shown by the composer after sending.
  *
  * - The checked recipients become contacts in the chosen address book (Contact/set) with
@@ -129,7 +132,7 @@ Neo.setupClass(ContactPickerDialog);
  *
  *     UnknownRecipientsDialog.show({appName, windowId, recipients}) // [{email, name, first_name, middle_name, last_name}]
  */
-class UnknownRecipientsDialog extends Dialog {
+class UnknownRecipientsDialog extends Window {
     static config = {
         className: 'GO.email.message.UnknownRecipientsDialog',
         cls      : ['go-email-unknown-recipients'],
@@ -166,6 +169,9 @@ class UnknownRecipientsDialog extends Dialog {
      */
     busy = false
 
+    /**
+     * @summary Builds a row per unknown recipient with its actions.
+     */
     construct(config) {
         super.construct(config);
 
@@ -185,7 +191,7 @@ class UnknownRecipientsDialog extends Dialog {
             layout   : {ntype: 'vbox', align: 'stretch'},
             items    : me.recipients.map((recipient, index) => me.createRow(recipient, index))
         }, {
-            module   : JmapComboBox,
+            module   : ComboBox,
             reference: 'addressBook',
             cls      : ['go-email-unknown-recipients-addressbook'],
             entity   : 'AddressBook',

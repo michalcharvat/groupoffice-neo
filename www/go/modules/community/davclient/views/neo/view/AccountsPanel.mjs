@@ -5,7 +5,7 @@ import {notifyError}   from '../../../../../../../views/neo/src/Notify.mjs';
 import EntityListPanel from '../../../../../../../views/neo/src/systemsettings/EntityListPanel.mjs';
 import {smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 
 const t = translator('community', 'davclient');
 
@@ -93,9 +93,9 @@ class AccountsPanel extends EntityListPanel {
 }
 
 /**
- * "Keep calendar data?" with Cancel / Keep calendar data / Delete all
+ * @summary "Keep calendar data?" with Cancel / Keep calendar data / Delete all
  */
-class KeepDataDialog extends Dialog {
+class KeepDataDialog extends Window {
     static config = {
         className   : 'GO.davclient.view.KeepDataDialog',
         cls         : ['go-confirm-dialog'],

@@ -1,16 +1,16 @@
 import TextField      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import DataSourceForm from '../../../../../../../views/neo/src/form/DataSourceForm.mjs';
+import EntityPanel from '../../../../../../../views/neo/src/form/EntityPanel.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {t}            from './util.mjs';
 
 /**
- * Mail domains card of System settings (GOUI SystemSettings): the module setting
- * mailHost, used for the PTR, SPF and MX checks. A DataSourceForm over the module's
+ * @summary Mail domains card of System settings (GOUI SystemSettings): the module setting
+ * mailHost, used for the PTR, SPF and MX checks. A EntityPanel over the module's
  * `Module` entity with the System settings card interface (load, isModified,
  * validate, save).
  */
-class SystemSettingsPanel extends DataSourceForm {
+class SystemSettingsPanel extends EntityPanel {
     static config = {
         className: 'GO.maildomains.view.SystemSettingsPanel',
         baseCls  : ['go-md-settings', 'neo-container'],

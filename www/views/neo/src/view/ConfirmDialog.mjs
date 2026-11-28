@@ -1,14 +1,14 @@
 import Button  from '../button/Button.mjs';
-import Dialog, {headerTools} from './Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * Yes/no question.
+ * @summary Yes/no question.
  *
  * const ok = await ConfirmDialog.ask({appName, windowId, message: 'Delete?'})
  */
-class ConfirmDialog extends Dialog {
+class ConfirmDialog extends Window {
     static config = {
         className: 'GO.view.ConfirmDialog',
         cls      : ['go-confirm-dialog'],

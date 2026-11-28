@@ -1,7 +1,7 @@
-import HtmlField     from '../form/field/HtmlField.mjs';
+import HtmlEditor     from '../form/HtmlEditor.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import {t}           from '../Translate.mjs';
-import SettingsPanel from './SettingsPanel.mjs';
+import SettingsPanel from './Panel.mjs';
 import {checkField, hint, selectField, textField} from './fields.mjs';
 
 /**
@@ -14,6 +14,9 @@ class GeneralPanel extends SettingsPanel {
         reloadOnSave: true
     }
 
+    /**
+     * @summary The fields of the general system settings.
+     */
     createFields() {
         let me = this;
 
@@ -33,7 +36,7 @@ class GeneralPanel extends SettingsPanel {
                     listeners: {change: () => me.syncLoginMessage()}
                 }),
                 {
-                    module   : HtmlField,
+                    module   : HtmlEditor,
                     name     : 'settings.loginMessage',
                     reference: 'loginMessage',
                     labelText: t('Login message'),

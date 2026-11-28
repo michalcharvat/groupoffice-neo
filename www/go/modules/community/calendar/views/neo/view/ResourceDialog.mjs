@@ -1,19 +1,19 @@
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import FormWindow    from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
-import ColorField    from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
+import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import {addShareCard, CALENDAR_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Create or edit a resource: a Calendar in a resource group (GOUI ResourceWindow)
+ * @summary Create or edit a resource: a Calendar in a resource group (GOUI ResourceWindow)
  */
-class ResourceDialog extends FormWindow {
+class ResourceDialog extends Dialog {
     static config = {
         className : 'GO.calendar.ResourceDialog',
         cls       : ['go-form-window', 'go-cal-form-dialog'],

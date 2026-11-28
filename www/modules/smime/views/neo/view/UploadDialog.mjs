@@ -1,17 +1,17 @@
 import PasswordField    from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
-import BlobField        from '../../../../../views/neo/src/form/field/BlobField.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import BlobField        from '../../../../../views/neo/src/form/BlobField.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import * as api         from '../api.mjs';
 import {t}              from '../api.mjs';
 
 /**
- * Upload of a PKCS#12 certificate with its private key to an e-mail account (ExtJS smime
+ * @summary Upload of a PKCS#12 certificate with its private key to an e-mail account (ExtJS smime
  * PluginAccountDialog mimeUploadWindow, smime/certificate/upload). The file goes up as a JMAP
  * blob; the server refuses a certificate without a password.
  *
  *     Neo.create(UploadDialog, {appName, windowId, accountId})   // fires save
  */
-class UploadDialog extends LegacyFormWindow {
+class UploadDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.smime.UploadDialog',
         cls          : ['go-form-window', 'go-smime-upload-dialog'],

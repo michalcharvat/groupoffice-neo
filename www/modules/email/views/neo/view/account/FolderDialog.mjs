@@ -1,5 +1,5 @@
 import DescriptionList from '../../../../../../views/neo/src/component/DescriptionList.mjs';
-import BoolCheckBox from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import {t}          from '../../util.mjs';
 import * as accountApi from './accountApi.mjs';
 import LegacyFormWindow from './LegacyFormWindow.mjs';

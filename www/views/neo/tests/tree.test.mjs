@@ -7,14 +7,14 @@ import SelectionModel from '../node_modules/neo.mjs/src/selection/Model.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: Tree} = await import('../src/tree/Tree.mjs');
+const {default: Tree} = await import('../src/tree/TreePanel.mjs');
 const {default: TreeSelectionModel} = await import('../src/tree/SelectionModel.mjs');
 
 const create = (nodeProvider, config = {}) => Neo.create(Tree, {appName: 'test', autoLoad: false, nodeProvider, selectionModel: {module: SelectionModel}, ...config}),
       ids    = tree => tree.store.items.map(record => record.id),
       find   = (content, cls) => content.find(item => item.cls?.includes(cls));
 
-describe('GO.tree.Tree', () => {
+describe('GO.tree.TreePanel', () => {
     let tree, getComponent;
 
     // the selection model finds its view through the component manager; another test file stubs it

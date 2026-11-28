@@ -3,16 +3,16 @@ import TextArea     from '../../../../../views/neo/node_modules/neo.mjs/src/form
 import TextField    from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import TextList     from '../../../../../views/neo/src/list/TextList.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
-import DateField    from '../../../../../views/neo/src/form/field/DateField.mjs';
-import LocalCombo   from '../../../../../views/neo/src/form/field/LocalCombo.mjs';
-import Grid         from '../../../../../views/neo/src/grid/Grid.mjs';
+import DateField    from '../../../../../views/neo/src/form/DateField.mjs';
+import LocalCombo   from '../../../../../views/neo/src/form/LocalCombo.mjs';
+import GridPanel         from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, fileSize, formatDate, userFormat} from '../../../../../views/neo/src/Format.mjs';
 import {parseYmd}   from '../../../../../views/neo/src/DateUtil.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isValidName, splitFileName, userDateToYmd} from '../util.mjs';
 import {submitFile} from '../fileHandlers.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -20,13 +20,13 @@ const t = translator('legacy', 'files');
 const DEFAULT_HANDLER = 'default';
 
 /**
- * File properties (ExtJS GO.files.FilePropertiesDialog, files/file/load|submit): name,
+ * @summary File properties (ExtJS GO.files.FilePropertiesDialog, files/file/load|submit): name,
  * comment, content expiry date, the "Open with" default for the file type, and the older
  * versions (files/version/store, double click downloads).
  *
  *     FilePropertiesDialog.open({appName, windowId, fileId})
  */
-class FilePropertiesDialog extends LegacyFormWindow {
+class FilePropertiesDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.files.view.FilePropertiesDialog',
         cls          : ['go-form-window', 'go-files-properties'],
@@ -128,7 +128,7 @@ class FilePropertiesDialog extends LegacyFormWindow {
     }
 
     /**
-     * "Older versions" (ExtJS GO.files.VersionsGrid)
+     * @summary "Older versions" (ExtJS GO.files.VersionsGrid)
      */
     addVersionsCard() {
         let me = this;
@@ -136,7 +136,7 @@ class FilePropertiesDialog extends LegacyFormWindow {
         me.addCard({
             header: {text: t('Older versions')},
             items : [{
-                module   : Grid,
+                module   : GridPanel,
                 reference: 'versionsGrid',
                 flex     : 1,
                 store    : {

@@ -1,23 +1,23 @@
 import ComboBox     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import HtmlField    from '../../../../../../../views/neo/src/form/field/HtmlField.mjs';
-import MarkdownField from '../../../../../../../views/neo/src/form/field/MarkdownField.mjs';
+import HtmlEditor    from '../../../../../../../views/neo/src/form/HtmlEditor.mjs';
+import MarkdownField from '../../../../../../../views/neo/src/form/MarkdownField.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
-import DataSourceForm from '../../../../../../../views/neo/src/form/DataSourceForm.mjs';
+import EntityPanel from '../../../../../../../views/neo/src/form/EntityPanel.mjs';
 import {notify}     from '../../../../../../../views/neo/src/Notify.mjs';
-import PasswordPrompt from '../../../../../../../views/neo/src/view/PasswordPrompt.mjs';
+import PasswordPrompt from '../../../../../../../views/neo/src/PasswordPrompt.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {canEncrypt, decrypt, encrypt, getLastPassword, isEncrypted} from './Encrypt.mjs';
 
 const t = translator('community', 'notes');
 
 /**
- * Create or edit a note (GOUI NoteDialog).
+ * @summary Create or edit a note (GOUI NoteDialog).
  *
  * The content is HTML or Markdown (Note.type). A new note gets the user's default
  * editor (notesSettings.defaultType) and can switch it, which clears the content;
@@ -28,7 +28,7 @@ const t = translator('community', 'notes');
  * load with the last password that worked, else the user is asked; cancelling closes
  * the dialog. Turning the lock off saves the content unencrypted.
  */
-class NoteDialog extends FormWindow {
+class NoteDialog extends Dialog {
     static config = {
         className : 'GO.notes.view.NoteDialog',
         cls       : ['go-form-window', 'go-notes-dialog'],
@@ -186,12 +186,13 @@ class NoteDialog extends FormWindow {
     }
 
     /**
+     * @summary The content field of a note: an HTML or a Markdown editor.
      * @param {String} type 'html' or 'markdown'
      * @returns {Object} item config
      */
     createContentField(type) {
         return {
-            module   : type === 'markdown' ? MarkdownField : HtmlField,
+            module   : type === 'markdown' ? MarkdownField : HtmlEditor,
             name     : 'content',
             reference: 'content',
             labelText: t('Content'),
@@ -255,7 +256,7 @@ class NoteDialog extends FormWindow {
     }
 
     /**
-     * Note loaded or prepared: decrypts encrypted content
+     * @summary Note loaded or prepared: decrypts encrypted content
      * @param {Object} data
      * @protected
      */
@@ -315,7 +316,7 @@ class NoteDialog extends FormWindow {
         const field = me.getReference('content');
 
         field.value = plaintext;
-        me.form.setOriginalValue(me.form.getFieldPath(field), DataSourceForm.fieldValue(field));
+        me.form.setOriginalValue(me.form.getFieldPath(field), EntityPanel.fieldValue(field));
 
         me.loadedPassword = password;
         me.setPasswordFields(password);
@@ -323,7 +324,7 @@ class NoteDialog extends FormWindow {
     }
 
     /**
-     * Saved: the form took the note from the server, with the encrypted content and
+     * @summary Saved: the form took the note from the server, with the encrypted content and
      * empty password fields. Shows the text and the password again (the window stays
      * open when links fail).
      * @param {Object} data the saved note
@@ -340,14 +341,14 @@ class NoteDialog extends FormWindow {
         const field = me.getReference('content');
 
         field.value = me.savedPlaintext;
-        me.form.setOriginalValue(me.form.getFieldPath(field), DataSourceForm.fieldValue(field));
+        me.form.setOriginalValue(me.form.getFieldPath(field), EntityPanel.fieldValue(field));
 
         me.loadedPassword = me.savedPassword;
         me.setPasswordFields(me.savedPassword)
     }
 
     /**
-     * Encrypts the content (or stores it decrypted when the lock was turned off), then saves
+     * @summary Encrypts the content (or stores it decrypted when the lock was turned off), then saves
      * @returns {Promise<Object|false>}
      */
     async submit() {
@@ -365,7 +366,7 @@ class NoteDialog extends FormWindow {
             const field     = me.getReference('content'),
                   plaintext = (await field.flush()) || '',
                   path      = me.form.getFieldPath(field),
-                  modified  = !DataSourceForm.isSameValue(DataSourceForm.fieldValue(field), me.form.originalValues[path]);
+                  modified  = !EntityPanel.isSameValue(EntityPanel.fieldValue(field), me.form.originalValues[path]);
 
             if (me.encrypted) {
                 const passwordField = me.getReference('password'),

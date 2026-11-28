@@ -4,7 +4,7 @@ import {escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Form
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
-import EntitySelectDialog from '../../../../../../../views/neo/src/view/EntitySelectDialog.mjs';
+import EntitySelectDialog from '../../../../../../../views/neo/src/form/multiselect/Window.mjs';
 
 const t = translator('community', 'tasks');
 
@@ -93,7 +93,7 @@ class TasksPortlet extends Component {
     }
 
     /**
-     * "Visible lists": User.taskPortletTaskLists
+     * @summary "Visible lists": User.taskPortletTaskLists
      */
     async openSettings() {
         let me = this;

@@ -1,0 +1,99 @@
+// GO.groups.GroupModuleGrid (go.groups.GroupModuleGrid): a module per row, its rights as checks
+.neo-theme-go {
+    .go-group-module-grid {
+        display       : flex;
+        flex-direction: column;
+        min-height    : 20rem;
+        overflow      : hidden;
+    }
+
+    .go-group-module-grid-tbar {
+        align-items: center;
+        display    : flex;
+        flex       : none;
+        padding    : .8rem 0;
+    }
+
+    .go-group-module-grid-search {
+        background   : var(--bg-lowest);
+        border       : 1px solid var(--fg-line);
+        border-radius: .8rem;
+        color        : var(--fg-main);
+        font         : inherit;
+        padding      : .6rem 1rem;
+        width        : 18rem;
+    }
+
+    .go-group-module-grid-list {
+        background   : var(--bg-lowest);
+        border       : 1px solid var(--fg-line);
+        border-radius: .8rem;
+        flex         : 1;
+        overflow-y   : auto;
+    }
+
+    .go-group-module-grid-row {
+        align-items  : center;
+        border-bottom: 1px solid var(--fg-line);
+        display      : flex;
+        flex-wrap    : wrap;
+        gap          : .8rem 1.2rem;
+        padding      : .8rem 1.2rem;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    .go-group-module-grid-icon {
+        background-position: center;
+        background-repeat  : no-repeat;
+        background-size    : contain;
+        flex               : none;
+        height             : 3.2rem;
+        width              : 3.2rem;
+    }
+
+    .go-group-module-grid-text {
+        display       : flex;
+        flex          : 1;
+        flex-direction: column;
+        min-width     : 16rem;
+
+        > small {
+            color    : var(--fg-secondary-text);
+            font-size: 1.2rem;
+        }
+    }
+
+    .go-group-module-grid-enabled .go-group-module-grid-name {
+        font-weight: 500;
+    }
+
+    .go-group-module-grid-rights {
+        display  : flex;
+        flex-wrap: wrap;
+        gap      : .4rem 1.6rem;
+    }
+
+    .go-group-module-grid-right {
+        align-items: center;
+        cursor     : pointer;
+        display    : inline-flex;
+        gap        : .6rem;
+    }
+
+    .go-group-module-grid .go-check.go-disabled {
+        cursor : default;
+        opacity: .5;
+    }
+
+    .go-group-module-grid.go-readonly .go-group-module-grid-right {
+        cursor: default;
+    }
+
+    .go-group-module-grid .go-empty {
+        color  : var(--fg-secondary-text);
+        padding: 1.6rem;
+    }
+}

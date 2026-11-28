@@ -1,6 +1,6 @@
 import TextField    from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import LocalCombo   from '../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import BoolCheckBox from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import LocalCombo   from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
 import {t}          from '../../util.mjs';
 import RecordDialog, {centered, field} from './RecordDialog.mjs';

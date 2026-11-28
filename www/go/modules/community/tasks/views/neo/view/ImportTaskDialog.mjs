@@ -1,6 +1,6 @@
 import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import JmapComboBox  from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ComboBox  from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import ImportFileDialog from '../../../../../../../views/neo/src/import/ImportFileDialog.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -37,11 +37,14 @@ class ImportTaskDialog extends ImportFileDialog {
         }}
     }
 
+    /**
+     * @summary The task list the tasks are imported into, below the file field.
+     */
     createExtraItems() {
         let me = this;
 
         return [{
-            module      : JmapComboBox,
+            module      : ComboBox,
             reference   : 'tasklistId',
             cls         : ['go-import-file-field'],
             flex        : 'none',

@@ -1,15 +1,15 @@
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {check, domains, encryption, encryptionToServer, groups, hint, number, password, text} from '../../../../../../../views/neo/src/systemsettings/authServerFields.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'imapauthenticator');
 
 /**
- * IMAP server profile (imapauthenticator ServerForm): the domains it authenticates, the
+ * @summary IMAP server profile (imapauthenticator ServerForm): the domains it authenticates, the
  * IMAP and SMTP servers of the users' mail accounts and the groups new users join
  */
-class ServerDialog extends FormWindow {
+class ServerDialog extends Dialog {
     static config = {
         className   : 'GO.imapauthenticator.view.ServerDialog',
         entityName  : 'ImapAuthServer',

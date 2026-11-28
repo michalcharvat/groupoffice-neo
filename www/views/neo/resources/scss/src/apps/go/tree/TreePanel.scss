@@ -1,0 +1,110 @@
+// GO.tree.TreePanel: GOUI .goui-table.tree rows (goui/style/_tree.scss): indent dp(24) per
+// level, caret, icon, checkbox, label, badge, row menu; no row lines
+.neo-theme-go .go-tree {
+    .neo-list-item {
+        align-items: center;
+        border     : 0;
+        display    : flex;
+        gap        : .4rem;
+        line-height: 2.4rem;
+        padding    : .4rem .8rem;
+    }
+
+    .go-tree-indent {
+        flex : none;
+        width: 2rem;
+    }
+
+    .go-tree-caret {
+        border-radius: 50%;
+        color        : var(--fg-secondary-text);
+        cursor       : pointer;
+        flex         : none;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+
+        &.go-tree-leaf {
+            cursor: default;
+
+            &:hover {
+                background-color: transparent;
+            }
+        }
+
+        &.go-tree-loading {
+            animation: go-tree-spin 1s linear infinite;
+        }
+    }
+
+    .go-tree-icon {
+        color: var(--fg-secondary-text);
+        flex : none;
+    }
+
+    .go-tree-label {
+        flex         : 1 1 auto;
+        min-width    : 0;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
+    }
+
+    .go-check {
+        flex: none;
+    }
+
+    // node.badge (ExtJS "badge red-fill")
+    .go-tree-badge {
+        background-color: var(--c-danger, #c62828);
+        border-radius   : 1.05rem;
+        color           : rgba(255, 255, 255, .87);
+        flex            : none;
+        font-size       : 1.3rem;
+        font-weight     : 600;
+        line-height     : 2.1rem;
+        min-width       : 2.1rem;
+        padding         : 0 .4rem;
+        text-align      : center;
+    }
+
+    // a hit of search() (amd/pms .pms-tree-search-hit)
+    .go-tree-hit .go-tree-label {
+        font-weight: 600;
+    }
+
+    .go-tree-more .go-tree-label {
+        color : var(--c-primary);
+        cursor: pointer;
+    }
+
+    // nodeMenu (GOUI menucolumn button)
+    .go-row-menu {
+        border-radius: 50%;
+        color        : var(--fg-text);
+        cursor       : pointer;
+        flex         : none;
+        font-size    : 2rem;
+        height       : 3.2rem;
+        line-height  : 3.2rem;
+        text-align   : center;
+        visibility   : hidden;
+        width        : 3.2rem;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    .neo-list-item:hover .go-row-menu,
+    .neo-list-item.neo-selected .go-row-menu {
+        visibility: visible;
+    }
+}
+
+@keyframes go-tree-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

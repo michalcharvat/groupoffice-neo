@@ -8,25 +8,25 @@ import {escapeHtml, decodeEntities} from '../../../../../views/neo/src/Format.mj
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../../../../../views/neo/src/Acl.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import MainThreeColumnPanel from '../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import ContentPanel from './ContentPanel.mjs';
 import SiteTree     from './SiteTree.mjs';
 
 const t = translator('legacy', 'site');
 
 /**
- * Website Manager (GO.site.MainPanel): the tree of sites, their content and menus in the
+ * @summary Website Manager (GO.site.MainPanel): the tree of sites, their content and menus in the
  * west, the content editor in the center and the Markdown cheat sheet in the east
  * (site/site/cheatSheet). The menus of the tree's nodes open the site, content, menu and
  * menu item dialogs (GO.site.treeNodes.*).
  *
- * Unlike the default MainThreeColumnPanel the center (the editor) flexes and the east has a
+ * Unlike the default ModulePanel the center (the editor) flexes and the east has a
  * fixed width; the east splitter resizes the panel after it.
  */
-class SiteMain extends MainThreeColumnPanel {
+class SiteMain extends ModulePanel {
     static config = {
         className: 'GO.site.view.SiteMain',
-        baseCls  : ['go-main-3-col', 'go-mobile-cards', 'go-site', 'neo-container'],
+        baseCls  : ['go-module-panel', 'go-mobile-cards', 'go-site', 'neo-container'],
         stateName: 'site',
         /**
          * Route prefix, set by the shell

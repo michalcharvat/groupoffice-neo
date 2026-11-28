@@ -2,7 +2,7 @@ import Container from '../../../../../../views/neo/node_modules/neo.mjs/src/cont
 import Store     from '../../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import Toolbar   from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../../../../../../views/neo/src/button/Button.mjs';
-import Grid      from '../../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel      from '../../../../../../views/neo/src/grid/GridPanel.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../../../../../../views/neo/src/Acl.mjs';
 import {escapeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
@@ -30,6 +30,9 @@ class TemplatesGrid extends Container {
 
     loadCounter = 0
 
+    /**
+     * @summary Builds the toolbar and the grid of templates.
+     */
     construct(config) {
         super.construct(config);
 
@@ -64,7 +67,7 @@ class TemplatesGrid extends Container {
                 handler: () => me.edit(null)
             }]
         }, {
-            module     : Grid,
+            module     : GridPanel,
             reference  : 'grid',
             cls        : ['go-email-templates-grid'],
             flex       : 1,

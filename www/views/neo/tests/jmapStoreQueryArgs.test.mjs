@@ -7,7 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: JmapStore}    = await import('../src/data/JmapStore.mjs'),
-      {default: JmapComboBox} = await import('../src/form/field/JmapComboBox.mjs'),
+      {default: JmapComboBox} = await import('../src/form/ComboBox.mjs'),
       {default: client}       = await import('../src/jmap/Client.mjs');
 
 describe('JmapStore queryArgs', () => {

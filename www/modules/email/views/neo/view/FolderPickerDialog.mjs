@@ -1,6 +1,6 @@
 import Button   from '../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
-import Tree     from '../../../../../views/neo/src/tree/Tree.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
+import TreePanel     from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import Toolbar  from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE} from '../../../../../views/neo/src/Acl.mjs';
 import {t as coreT} from '../../../../../views/neo/src/Translate.mjs';
@@ -8,7 +8,7 @@ import * as api from '../api.mjs';
 import {t}      from '../util.mjs';
 
 /**
- * Picks a folder (the ExtJS drag target of messages and folders, and CopyMailToDialog):
+ * @summary Picks a folder (the ExtJS drag target of messages and folders, and CopyMailToDialog):
  * the accounts the user may change mail of, with their folders.
  *
  *     const target = await FolderPickerDialog.ask({appName, windowId, title,
@@ -17,7 +17,7 @@ import {t}      from '../util.mjs';
  *         exclude        // a mailbox that can't be picked (with its subfolders), e.g. the folder to move
  *     }) // {accountId, mailbox} or null
  */
-class FolderPickerDialog extends Dialog {
+class FolderPickerDialog extends Window {
     static config = {
         className: 'GO.email.FolderPickerDialog',
         cls      : ['go-email-folder-picker'],
@@ -53,6 +53,9 @@ class FolderPickerDialog extends Dialog {
      */
     picked = null
 
+    /**
+     * @summary Builds the folder tree and the buttons of the picker.
+     */
     construct(config) {
         super.construct(config);
 
@@ -61,7 +64,7 @@ class FolderPickerDialog extends Dialog {
         me.title ||= t('Select folder');
 
         me.items = [{
-            module      : Tree,
+            module      : TreePanel,
             reference   : 'tree',
             flex        : 1,
             cls         : ['go-scroll'],

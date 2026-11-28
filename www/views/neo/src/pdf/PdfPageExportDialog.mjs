@@ -1,5 +1,5 @@
 import Button        from '../button/Button.mjs';
-import Dialog, {headerTools} from '../view/Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import FormContainer from '../../node_modules/neo.mjs/src/form/Container.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
@@ -21,9 +21,9 @@ import {t}           from '../Translate.mjs';
  *         emailHandler : range => …})           // optional, e.g. attach the pages and Mail.showComposer()
  * @summary Page range of a PDF with thumbnails; print, download, save or e-mail the pages.
  * @class GO.pdf.PdfPageExportDialog
- * @extends GO.view.Dialog
+ * @extends GO.Window
  */
-class PdfPageExportDialog extends Dialog {
+class PdfPageExportDialog extends Window {
     static config = {
         className   : 'GO.pdf.PdfPageExportDialog',
         modal       : true,

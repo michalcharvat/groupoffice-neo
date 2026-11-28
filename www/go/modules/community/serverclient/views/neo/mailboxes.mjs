@@ -1,4 +1,4 @@
-import BoolCheckBox  from '../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox  from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client        from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../../views/neo/src/Translate.mjs';
@@ -10,7 +10,7 @@ const t = translator('community', 'serverclient');
  * per domain, the first checked. The e-mail and recovery e-mail follow the username in the
  * first checked domain; after the user is saved, Serverclient/setMailbox creates the
  * mailboxes with the new password. Nothing is added without configured domains.
- * @param {GO.users.CreateUserDialog} dialog
+ * @param {GO.users.CreateUserWizard} dialog
  * @returns {Promise<void>}
  */
 export async function addMailboxesCard(dialog) {

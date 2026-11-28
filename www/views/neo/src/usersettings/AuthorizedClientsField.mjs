@@ -1,12 +1,12 @@
 import HiddenField    from '../../node_modules/neo.mjs/src/form/field/Hidden.mjs';
-import ArrayField     from '../form/field/ArrayField.mjs';
-import ContainerField from '../form/field/ContainerField.mjs';
-import SelectField    from '../form/field/SelectField.mjs';
+import FormGroup     from '../form/FormGroup.mjs';
+import FormContainer from '../form/FormContainer.mjs';
+import SelectField    from '../form/SelectField.mjs';
 import {formatUserDateTime} from '../Format.mjs';
 import {t}            from '../Translate.mjs';
 
 /**
- * The User's `clients` (go.usersettings.AccountSettingsPanel "Authorized clients"): one row
+ * @summary The User's `clients` (go.usersettings.AccountSettingsPanel "Authorized clients"): one row
  * per device or browser that logged in, with its IP, platform, name and last seen time,
  * and a status to allow or deny it. logoutAll() empties the map, which logs out every
  * client on save.
@@ -14,14 +14,14 @@ import {t}            from '../Translate.mjs';
  * Value: the map {clientId: {status}}. A client left out of the map is deleted
  * (Property::patchMap()): the dialog saves toPatch() instead of the value.
  */
-class AuthorizedClientsField extends ArrayField {
+class AuthorizedClientsField extends FormGroup {
     static config = {
         className: 'GO.usersettings.AuthorizedClientsField',
         ntype    : 'go-authorizedclientsfield',
         baseCls  : ['go-authorizedclients', 'go-arrayfield', 'neo-container'],
         buildField(client) {
             return {
-                module: ContainerField,
+                module: FormContainer,
                 cls   : ['go-authorizedclients-row'],
                 layout: {ntype: 'hbox', align: 'center'},
                 items : [{

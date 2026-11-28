@@ -1,0 +1,104 @@
+// GO.form.multiselect.Field (+ GO.users.UserGroupGrid): checkbox list of entities, the
+// rows of GOUI's SharePanel with a check instead of a level
+.neo-theme-go {
+    .go-multiselect-field {
+        display       : flex;
+        flex-direction: column;
+        min-height    : 20rem;
+        overflow      : hidden;
+    }
+
+    .go-multiselect-field-tbar {
+        align-items: center;
+        display    : flex;
+        flex       : none;
+        gap        : .8rem;
+        padding    : .8rem 0;
+    }
+
+    .go-multiselect-field-title {
+        font-size  : 1.6rem;
+        font-weight: 500;
+    }
+
+    .go-multiselect-field-search {
+        background   : var(--bg-lowest);
+        border       : 1px solid var(--fg-line);
+        border-radius: .8rem;
+        color        : var(--fg-main);
+        font         : inherit;
+        padding      : .6rem 1rem;
+        width        : 18rem;
+    }
+
+    .go-multiselect-field-list {
+        background   : var(--bg-lowest);
+        border       : 1px solid var(--fg-line);
+        border-radius: .8rem;
+        flex         : 1;
+        overflow-y   : auto;
+    }
+
+    .go-multiselect-field-row {
+        align-items  : center;
+        border-bottom: 1px solid var(--fg-line);
+        cursor       : pointer;
+        display      : flex;
+        gap          : 1.2rem;
+        padding      : .8rem 1.2rem;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &:hover {
+            background: var(--bg-mid);
+        }
+    }
+
+    .go-multiselect-field.go-readonly .go-multiselect-field-row {
+        cursor: default;
+
+        .go-check {
+            cursor : default;
+            opacity: .6;
+        }
+    }
+
+    // checkable: false, a list to look at (GO.groups.GroupMemberWindow)
+    .go-multiselect-field-plain .go-multiselect-field-row {
+        cursor: default;
+
+        &:hover {
+            background: none;
+        }
+    }
+
+    .go-multiselect-field-text {
+        display       : flex;
+        flex          : 1;
+        flex-direction: column;
+        min-width     : 0;
+
+        > div,
+        > small {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+
+        > small {
+            color    : var(--fg-secondary-text);
+            font-size: 1.2rem;
+        }
+    }
+
+    .go-multiselect-field-checked .go-multiselect-field-name {
+        font-weight: 500;
+    }
+
+    .go-multiselect-field .go-empty {
+        color  : var(--fg-secondary-text);
+        padding: 1.6rem;
+    }
+}

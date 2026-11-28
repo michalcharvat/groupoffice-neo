@@ -1,7 +1,7 @@
 import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 
 /**
- * Main thread side of src/history.mjs
+ * @summary Main thread side of src/history.mjs
  *
  * - replaceRoute(): a new hash without a history entry. neo's Neo.Main.setRoute() assigns
  *   location.hash, which adds one: a hash that is only rewritten (an entity alias, the
@@ -13,7 +13,7 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * - replaceLocation(): leave the page without a history entry (OAuth authorize after login)
  * - removeQuery(): drop parameters of the page's query, e.g. a mailto: link's ?r=&f= once its
  *   composer is open, so a reload doesn't run it again
- * - route links: a click (or Enter) on `a.go-route-link[data-route]` (src/link/routeLink.mjs) or on
+ * - route links: a click (or Enter) on `a.go-route-link[data-route]` (src/links/routeLink.mjs) or on
  *   an `a[href^="#"]` sets the hash of this window. A bare "#..." href resolves against
  *   <base href> (go/core/webclient/Neo.php) and would load views/neo/apps/go/ (403); only the main
  *   thread can stop that, an App worker DOM listener comes too late for preventDefault().

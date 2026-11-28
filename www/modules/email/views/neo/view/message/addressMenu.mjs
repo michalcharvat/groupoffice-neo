@@ -1,6 +1,6 @@
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
-import SelectSearchDialog from '../../../../../../views/neo/src/link/SelectSearchDialog.mjs';
-import {resolveRoute} from '../../../../../../views/neo/src/link/linkTypes.mjs';
+import SelectSearchDialog from '../../../../../../views/neo/src/links/CreateLinkWindow.mjs';
+import {resolveRoute} from '../../../../../../views/neo/src/links/linkTypes.mjs';
 import MenuList     from '../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
@@ -87,7 +87,7 @@ function composeTo(panel, email, name, query) {
  * @param {String} email
  */
 function globalSearch(panel, email) {
-    const search = Neo.manager.Component.find('className', 'GO.view.GlobalSearch')
+    const search = Neo.manager.Component.find('className', 'GO.search.SearchField')
         .find(c => c.windowId === panel.windowId && !c.isDestroyed);
 
     if (search) {

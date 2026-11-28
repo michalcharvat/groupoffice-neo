@@ -3,7 +3,7 @@ import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t}     from '../Translate.mjs';
 
 /**
- * GOUI MultiSelectToolbar: overlays a grid's toolbar while two or more rows are
+ * @summary GOUI MultiSelectToolbar: overlays a grid's toolbar while two or more rows are
  * selected: back (clears the selection), "N selected", then the given actions.
  *
  * Put it next to the toolbar it covers, in a container with the class "go-mstb-host"
@@ -13,7 +13,7 @@ import {t}     from '../Translate.mjs';
  *         module: MultiSelectToolbar, reference: 'mstb',
  *         items : [{module: Button, icon: 'delete', handler: 'up.onDeleteSelected'}]
  *     }]}
- *     mstb.setGrid(grid) // grid: GO.grid.Grid with multiSelect: true (`bind` is a neo config)
+ *     mstb.setGrid(grid) // grid: GO.grid.GridPanel with multiSelect: true (`bind` is a neo config)
  *
  * Fires `show` / `hide` ({count}).
  */
@@ -30,7 +30,7 @@ class MultiSelectToolbar extends Toolbar {
         minSelected: 2
     }
 
-    /** @member {GO.grid.Grid|null} grid=null */
+    /** @member {GO.grid.GridPanel|null} grid=null */
     grid = null
 
     construct(config) {
@@ -56,7 +56,7 @@ class MultiSelectToolbar extends Toolbar {
 
     /**
      * @summary Follows the selection of the grid (unbinds the previous one).
-     * @param {GO.grid.Grid} grid
+     * @param {GO.grid.GridPanel} grid
      */
     setGrid(grid) {
         let me = this;

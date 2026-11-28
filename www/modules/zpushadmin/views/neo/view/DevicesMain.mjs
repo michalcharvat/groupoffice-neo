@@ -2,10 +2,10 @@ import Container       from '../../../../../views/neo/node_modules/neo.mjs/src/c
 import Store           from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import Toolbar         from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../../../../../views/neo/src/button/Button.mjs';
-import SearchButton    from '../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton    from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import Splitter        from '../../../../../views/neo/src/component/Splitter.mjs';
-import Grid            from '../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel            from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import client          from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog   from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -81,6 +81,9 @@ class DevicesMain extends Container {
      */
     loadCounter = 0
 
+    /**
+     * @summary Builds the toolbar and the device grid.
+     */
     construct(config) {
         super.construct(config);
 
@@ -115,7 +118,7 @@ class DevicesMain extends Container {
                     handler: () => me.load()
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 flex       : 1,
                 multiSelect: true,

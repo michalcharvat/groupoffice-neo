@@ -2,7 +2,7 @@ import Component from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button    from '../../button/Button.mjs';
-import Tree      from '../../tree/Tree.mjs';
+import TreePanel      from '../../tree/TreePanel.mjs';
 import {escapeHtml} from '../../Format.mjs';
 
 const DATA = {
@@ -11,7 +11,7 @@ const DATA = {
     asia   : ['Japan', 'Vietnam']
 };
 
-/** every node of the demo as {id, parentId, text} for the search (GO.tree.Tree#search()) */
+/** every node of the demo as {id, parentId, text} for the search (GO.tree.TreePanel#search()) */
 const ALL = [
     {id: 'world', parentId: null, text: 'World'},
     ...Object.entries(DATA).flatMap(([id, countries]) => [
@@ -23,7 +23,7 @@ const ALL = [
 ];
 
 /**
- * @summary Dev demo of GO.tree.Tree: children loaded on expand (a fake provider with a delay),
+ * @summary Dev demo of GO.tree.TreePanel: children loaded on expand (a fake provider with a delay),
  * checkboxes, an expanded node, leaves, badges, a row menu, "Show more..." paging (Big
  * folder, 5 per page), openPath(), multi-selection (Ctrl / Cmd, Shift), a drag of several
  * nodes, the search with hits in place and the saved shape (stateId: expand, select, reload the
@@ -46,7 +46,7 @@ class TreeDemo extends Container {
                 labelText: 'Search (e.g. "an", "item 1")',
                 listeners: {change: ({component, value}) => component.up({className: 'GO.dev.demo.Tree'}).onSearch(value)}
             }, {
-                module      : Tree,
+                module      : TreePanel,
                 reference   : 'tree',
                 height      : 420,
                 defaultIcon : 'folder',

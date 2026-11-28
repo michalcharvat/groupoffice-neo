@@ -1,4 +1,4 @@
-import AttachmentsField from '../../../../../../views/neo/src/form/field/AttachmentsField.mjs';
+import AttachmentsField from '../../../../../../views/neo/src/form/AttachmentsField.mjs';
 import {decodeEntities} from '../../../../../../views/neo/src/Format.mjs';
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
 
@@ -11,7 +11,7 @@ import client from '../../../../../../views/neo/src/jmap/Client.mjs';
 const key = a => a.blobId || a.tmp_file || '';
 
 /**
- * Attachments of a legacy e-mail template: GO.form.field.AttachmentsField for the new
+ * @summary Attachments of a legacy e-mail template: GO.form.AttachmentsField for the new
  * uploads (blobs) plus the stored attachments of email/template/load, which are no blobs.
  * submitValue() gives the list email/template/submit expects (Message::handleEmailFormInput()).
  */

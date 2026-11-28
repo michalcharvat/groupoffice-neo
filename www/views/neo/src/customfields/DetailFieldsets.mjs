@@ -6,12 +6,14 @@ import customFields, {matchesFilter} from './customFields.mjs';
 import {getType} from './types.mjs';
 
 /**
- * One custom field set in a detail view (GOUI customfields/DetailFieldset.ts): a
+ * @summary One custom field set in a detail view (GOUI customfields/DetailFieldset.ts): a
  * collapsible card listing label and value of the fields that have a value.
+ *
+ * Named after ExtJS go.customfields.DetailPanel; GO.customfields.DetailFieldsets below adds one per set.
  */
-class DetailFieldset extends Card {
+class DetailPanel extends Card {
     static config = {
-        className: 'GO.customfields.DetailFieldset',
+        className: 'GO.customfields.DetailPanel',
         cls      : ['go-cf-detail'],
         hidden   : true,
         /**
@@ -71,7 +73,7 @@ class DetailFieldset extends Card {
     }
 }
 
-const DetailFieldsetClass = Neo.setupClass(DetailFieldset);
+const DetailPanelClass = Neo.setupClass(DetailPanel);
 
 /**
  * The custom field sets of an entity in a detail view, one card per set, hidden
@@ -125,6 +127,9 @@ class DetailFieldsets extends Container {
         this.reload()
     }
 
+    /**
+     * @summary Shows the field sets of the current entity, one card per set that has values.
+     */
     async reload() {
         let me         = this,
             generation = ++me.generation,
@@ -147,7 +152,7 @@ class DetailFieldsets extends Container {
             if (me.builtFor !== current.entity) {
                 me.removeAll(true);
                 me.builtFor = current.entity;
-                fieldSets.length && me.add(fieldSets.map(fieldSet => ({module: DetailFieldsetClass, fieldSet, flex: 'none'})))
+                fieldSets.length && me.add(fieldSets.map(fieldSet => ({module: DetailPanelClass, fieldSet, flex: 'none'})))
             }
 
             if (!fieldSets.length) {

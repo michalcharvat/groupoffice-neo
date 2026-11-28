@@ -1,0 +1,18 @@
+// GO.modules.ModuleSortWindow: installed modules in their order, rows can be dragged
+.neo-theme-go .go-modulesort-dialog {
+    .go-modulesort-list {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .go-actiontable-row {
+        cursor: grab;
+    }
+
+    .go-modulesort-icon {
+        height        : 2.4rem;
+        margin-right  : .8rem;
+        vertical-align: middle;
+        width         : 2.4rem;
+    }
+}

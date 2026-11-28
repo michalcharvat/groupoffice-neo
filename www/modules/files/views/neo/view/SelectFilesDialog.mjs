@@ -2,20 +2,20 @@ import Toolbar      from '../../../../../views/neo/node_modules/neo.mjs/src/tool
 import Button       from '../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import Tree         from '../../../../../views/neo/src/tree/Tree.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import TreePanel         from '../../../../../views/neo/src/tree/TreePanel.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import {toTreeNode} from '../util.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * Picks files below a folder with checkboxes (ExtJS GO.email.openFolderTree with
+ * @summary Picks files below a folder with checkboxes (ExtJS GO.email.openFolderTree with
  * GO.files.TreeFilePanel): "E-mail files" of a folder lets the user choose its files first.
  *
  *     const files = await SelectFilesDialog.ask({appName, windowId, folderId: 12})
  *     // [{id, name, path, size, extension}], null when cancelled
  */
-class SelectFilesDialog extends Dialog {
+class SelectFilesDialog extends Window {
     static config = {
         className   : 'GO.files.view.SelectFilesDialog',
         cls         : ['go-files-select-dialog'],
@@ -49,6 +49,9 @@ class SelectFilesDialog extends Dialog {
      */
     allChecked = false
 
+    /**
+     * @summary Builds the toolbar and the file list of the picker.
+     */
     construct(config) {
         super.construct(config);
 
@@ -74,7 +77,7 @@ class SelectFilesDialog extends Dialog {
             cls  : ['go-scroll'],
             flex : 1,
             items: [{
-                module      : Tree,
+                module      : TreePanel,
                 reference   : 'tree',
                 cls         : ['go-files-tree'],
                 defaultIcon : 'folder',

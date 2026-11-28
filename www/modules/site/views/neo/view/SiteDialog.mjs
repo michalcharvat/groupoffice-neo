@@ -1,8 +1,8 @@
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import BoolCheckBox     from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox     from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
 import SharePanel       from '../../../../../views/neo/src/permissions/SharePanel.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 import {saveAcl}        from '../../../../files/views/neo/view/acl.mjs';
 
@@ -12,12 +12,12 @@ const t = translator('legacy', 'site');
 const FIELDS = ['name', 'domain', 'base_path', 'language', 'ssl', 'mod_rewrite', 'mod_rewrite_base_path'];
 
 /**
- * Properties of a site (GO.site.SiteDialog, site/site/load|submit) with a Permissions tab for
+ * @summary Properties of a site (GO.site.SiteDialog, site/site/load|submit) with a Permissions tab for
  * the site's ACL (GO.grid.PermissionsPanel over core/aclGroup).
  *
  *     SiteDialog.open({appName, windowId, id}) // → the dialog, after loading
  */
-class SiteDialog extends LegacyFormWindow {
+class SiteDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.site.view.SiteDialog',
         // custom fields of the site (the legacy model has CustomFieldsTrait)

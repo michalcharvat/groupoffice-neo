@@ -1,0 +1,212 @@
+// GO.form.HtmlEditor: GOUI .goui-form-field.html-field look
+.neo-theme-go {
+    .go-htmleditor {
+        display       : flex;
+        flex-direction: column;
+        min-height    : 16rem;
+        border        : 1px solid var(--fg-line);
+        border-radius : .8rem;
+        background    : var(--bg-lowest);
+        overflow      : hidden;
+    }
+
+    .go-htmleditor:focus-within {
+        border-color: var(--fg-main);
+    }
+
+    .go-htmleditor.go-invalid {
+        border-color: var(--fg-error);
+    }
+
+    .go-htmleditor-label {
+        padding  : .6rem 1.2rem 0;
+        color    : var(--fg-secondary-text);
+        font-size: 1.2rem;
+    }
+
+    .go-htmleditor-toolbar {
+        display      : flex;
+        flex-wrap    : wrap;
+        align-items  : center;
+        gap          : .2rem;
+        padding      : .4rem .8rem;
+        border-bottom: 1px solid var(--fg-line);
+    }
+
+    .go-htmleditor-btn {
+        position       : relative;
+        display        : inline-flex;
+        align-items    : center;
+        justify-content: center;
+        width          : 3.2rem;
+        height         : 3.2rem;
+        padding        : 0;
+        border         : 0;
+        border-radius  : .4rem;
+        background     : none;
+        color          : var(--fg-text);
+        cursor         : pointer;
+    }
+
+    .go-htmleditor-btn .go-icon {
+        font-size: 2rem;
+    }
+
+    .go-htmleditor-btn:hover {
+        background: var(--bg-hover);
+    }
+
+    .go-htmleditor-btn[aria-pressed="true"] {
+        background: var(--bg-mid);
+        color     : var(--fg-main);
+    }
+
+    .go-htmleditor-color input[type="color"] {
+        position: absolute;
+        left    : .4rem;
+        right   : .4rem;
+        bottom  : .2rem;
+        width   : auto;
+        height  : .4rem;
+        padding : 0;
+        border  : 0;
+        cursor  : pointer;
+        /* swatch shows the colour; clicking the label opens the picker */
+        appearance: none;
+    }
+
+    .go-htmleditor-color input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    .go-htmleditor-color input[type="color"]::-webkit-color-swatch {
+        border: 0;
+    }
+
+    /* image button (imageUpload): the label opens the file chooser */
+    .go-htmleditor-file {
+        display: none;
+    }
+
+    /* uploading: shown from its object URL until the blob is stored */
+    .go-htmleditor-editor img[data-upload] {
+        opacity: .5;
+    }
+
+    .go-htmleditor-separator {
+        width     : 1px;
+        height    : 2rem;
+        margin    : 0 .4rem;
+        background: var(--fg-line);
+    }
+
+    .go-htmleditor-linkbar {
+        display      : flex;
+        gap          : .8rem;
+        align-items  : center;
+        padding      : .4rem .8rem;
+        border-bottom: 1px solid var(--fg-line);
+    }
+
+    .go-htmleditor-linkbar[hidden] {
+        display: none;
+    }
+
+    .go-htmleditor-linkinput {
+        flex         : 1;
+        min-width    : 0;
+        height       : 3.2rem;
+        padding      : 0 .8rem;
+        border       : 1px solid var(--fg-line);
+        border-radius: .4rem;
+        background   : var(--bg-lowest);
+        color        : var(--fg-text);
+        font         : inherit;
+    }
+
+    .go-htmleditor-linkbutton {
+        height       : 3.2rem;
+        padding      : 0 1.2rem;
+        border       : 0;
+        border-radius: .4rem;
+        background   : none;
+        color        : var(--fg-main);
+        font         : inherit;
+        cursor       : pointer;
+    }
+
+    .go-htmleditor-linkbutton:hover {
+        background: var(--bg-hover);
+    }
+
+    .go-htmleditor-editor {
+        flex      : 1;
+        min-height: 8rem;
+        padding   : .8rem 1.2rem;
+        overflow  : auto;
+        outline   : none;
+        color     : var(--fg-text);
+        line-height: 1.5;
+        cursor    : text;
+    }
+
+    .go-htmleditor-editor > :first-child {
+        margin-top: 0;
+    }
+
+    .go-htmleditor-editor:empty::before {
+        content: attr(data-placeholder);
+        color  : var(--fg-secondary-text);
+    }
+
+    .go-htmleditor.go-readonly {
+        border-color: transparent;
+    }
+
+    .go-htmleditor.go-readonly .go-htmleditor-toolbar,
+    .go-htmleditor.go-readonly .go-htmleditor-linkbar {
+        display: none;
+    }
+}
+
+// "@name" suggestions of HtmlFieldMentionPlugin, like .go-menu (menu/List.scss). Appended to
+// body by the main thread addon: the GO tokens are on body, not inside .neo-theme-go
+.go-htmleditor-mentions {
+    position        : fixed;
+    z-index         : 1200; // above dialogs (1000) and floating menus (1100)
+    min-width       : 20rem;
+    max-width       : 40rem;
+    max-height      : 32rem;
+    overflow-y      : auto;
+    padding         : .4rem 0;
+    border          : 1px solid var(--fg-line);
+    border-radius   : .8rem;
+    background-color: var(--bg-low);
+    box-shadow      : 0 4px 12px rgba(0, 0, 0, .16);
+    color           : var(--fg-text);
+    font-size       : 1.4rem;
+}
+
+.go-htmleditor-mention {
+    display    : flex;
+    align-items: baseline;
+    gap        : .8rem;
+    min-height : 4rem;
+    padding    : 1rem 1.6rem;
+    cursor     : pointer;
+    white-space: nowrap;
+
+    small {
+        color: var(--fg-secondary-text);
+    }
+
+    &.active,
+    &:hover {
+        background-color: var(--bg-hover);
+    }
+}
+
+.go-htmleditor-mention-empty {
+    cursor: default;
+    color : var(--fg-secondary-text);
+}

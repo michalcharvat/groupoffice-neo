@@ -1,16 +1,16 @@
 import TextField      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
-import FormWindow     from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
+import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import SecretDialog   from '../../../../../../../views/neo/src/view/SecretDialog.mjs';
 import {translator}   from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'apikeys');
 
 /**
- * New API key (GOUI KeyDialog): a name and the user the key acts as. The server
+ * @summary New API key (GOUI KeyDialog): a name and the user the key acts as. The server
  * returns the access token only in the create response, so it is shown once after saving.
  */
-class KeyDialog extends FormWindow {
+class KeyDialog extends Dialog {
     static config = {
         className   : 'GO.apikeys.view.KeyDialog',
         entityName  : 'Key',

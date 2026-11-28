@@ -1,6 +1,6 @@
 import Button         from '../../button/Button.mjs';
-import DataSourceForm from '../../form/DataSourceForm.mjs';
-import Grid           from '../../grid/Grid.mjs';
+import EntityPanel from '../../form/EntityPanel.mjs';
+import GridPanel           from '../../grid/GridPanel.mjs';
 import JmapStore      from '../../data/JmapStore.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import client         from '../../jmap/Client.mjs';
@@ -10,9 +10,9 @@ import {notifyError}  from '../../Notify.mjs';
 import {t}            from '../../Translate.mjs';
 
 /**
- * Dev demo: GOUI Data (goui-docs Data.ts). The JMAP entity is the single source of
+ * @summary Dev demo: GOUI Data (goui-docs Data.ts). The JMAP entity is the single source of
  * truth: a GO.data.JmapStore reloads its page when the server pushes a change of its
- * entity, so a grid and a GO.form.DataSourceForm over the same entity stay in sync
+ * entity, so a grid and a GO.form.EntityPanel over the same entity stay in sync
  * without code. Uses the notes of the user (community/notes).
  */
 class Data extends Page {
@@ -21,6 +21,9 @@ class Data extends Page {
         heading  : t('Data')
     }
 
+    /**
+     * @summary The items of the page.
+     */
     pageItems() {
         const me = this;
 
@@ -36,7 +39,7 @@ class Data extends Page {
                 layout: {ntype: 'hbox', align: 'start'},
                 style : {gap: '16px'},
                 items : [{
-                    module   : Grid,
+                    module   : GridPanel,
                     reference: 'grid',
                     flex     : 2,
                     height   : 360,
@@ -58,7 +61,7 @@ class Data extends Page {
                         {dataField: 'modifiedAt', text: t('Modified at'), width: 160, renderer: ({value}) => escapeHtml(smartDateTime(value))}
                     ]
                 }, {
-                    module    : DataSourceForm,
+                    module    : EntityPanel,
                     reference : 'form',
                     flex      : 1,
                     entity    : 'Note',

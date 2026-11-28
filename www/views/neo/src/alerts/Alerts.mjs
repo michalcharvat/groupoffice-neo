@@ -1,6 +1,6 @@
 import client from '../jmap/Client.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
-import {resolveRoute, linkType} from '../link/linkTypes.mjs';
+import {resolveRoute, linkType} from '../links/linkTypes.mjs';
 import {escapeHtml, formatUserDateTime, sanitizeHtml} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 import notificationCenter from './NotificationCenter.mjs';

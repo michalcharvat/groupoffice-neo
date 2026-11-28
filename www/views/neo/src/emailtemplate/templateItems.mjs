@@ -1,7 +1,7 @@
 import TextField        from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
-import AttachmentsField from '../form/field/AttachmentsField.mjs';
-import HtmlField        from '../form/field/HtmlField.mjs';
-import LocalCombo       from '../form/field/LocalCombo.mjs';
+import AttachmentsField from '../form/AttachmentsField.mjs';
+import HtmlEditor        from '../form/HtmlEditor.mjs';
+import LocalCombo       from '../form/LocalCombo.mjs';
 import TextList         from '../list/TextList.mjs';
 import client           from '../jmap/Client.mjs';
 import {t}              from '../Translate.mjs';
@@ -57,7 +57,7 @@ export function emailTemplateItems({noName = false, hideLanguage = false, prefix
             labelPosition: 'inline',
             flex         : 'none'
         }, {
-            module   : HtmlField,
+            module   : HtmlEditor,
             name     : prefix + 'body',
             cls      : ['go-emailtemplate-body'],
             flex     : 1

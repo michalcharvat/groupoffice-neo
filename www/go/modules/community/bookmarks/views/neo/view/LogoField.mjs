@@ -1,4 +1,4 @@
-import Field  from '../../../../../../../views/neo/src/form/field/Field.mjs';
+import Field  from '../../../../../../../views/neo/src/form/Field.mjs';
 import uploader from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {logoUrl, t} from '../util.mjs';

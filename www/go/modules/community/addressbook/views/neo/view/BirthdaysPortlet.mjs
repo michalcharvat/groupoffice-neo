@@ -4,7 +4,7 @@ import {avatarHtml, escapeHtml, formatDate, userFormat} from '../../../../../../
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import EntitySelectDialog from '../../../../../../../views/neo/src/view/EntitySelectDialog.mjs';
+import EntitySelectDialog from '../../../../../../../views/neo/src/form/multiselect/Window.mjs';
 
 const t = translator('community', 'addressbook');
 
@@ -93,7 +93,7 @@ class BirthdaysPortlet extends Component {
     }
 
     /**
-     * The address books of the portlet: User.birthdayPortletAddressBooks
+     * @summary The address books of the portlet: User.birthdayPortletAddressBooks
      */
     async openSettings() {
         let me = this;

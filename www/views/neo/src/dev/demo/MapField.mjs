@@ -1,7 +1,7 @@
-import ArrayField     from '../../form/field/ArrayField.mjs';
+import FormGroup     from '../../form/FormGroup.mjs';
 import Button         from '../../button/Button.mjs';
-import ContainerField from '../../form/field/ContainerField.mjs';
-import MapField       from '../../form/field/MapField.mjs';
+import FormContainer from '../../form/FormContainer.mjs';
+import MapField       from '../../form/MapField.mjs';
 import FormDemo       from './FormDemo.mjs';
 import NumberField    from '../../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
@@ -21,12 +21,12 @@ class MapFieldDemo extends FormDemo {
             reference : 'alerts',
             style     : {gap: '8px'},
             buildField: () => ({
-                module: ContainerField,
+                module: FormContainer,
                 style : {gap: '8px'},
                 items : [
                     {module: TextField, name: 'offset', labelText: 'Offset', labelPosition: 'inline', flex: 1},
                     {module: TextField, name: 'action', labelText: 'Action', labelPosition: 'inline', width: 160},
-                    ArrayField.removeButton()
+                    FormGroup.removeButton()
                 ]
             })
         }, {
@@ -45,12 +45,12 @@ class MapFieldDemo extends FormDemo {
             valueFieldName: 'value',
             style         : {gap: '8px'},
             buildField    : () => ({
-                module: ContainerField,
+                module: FormContainer,
                 style : {gap: '8px'},
                 items : [
                     {module: TextField, name: 'key', labelText: 'Key', labelPosition: 'inline', flex: 1},
                     {module: NumberField, name: 'value', labelText: 'Value', labelPosition: 'inline', width: 160, maxValue: 100000},
-                    ArrayField.removeButton()
+                    FormGroup.removeButton()
                 ]
             })
         }, {

@@ -5,20 +5,20 @@ import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import ArrayField   from '../../../../../../../views/neo/src/form/field/ArrayField.mjs';
-import AutocompleteChips from '../../../../../../../views/neo/src/form/field/AutocompleteChips.mjs';
-import ColorField   from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
-import ContainerField from '../../../../../../../views/neo/src/form/field/ContainerField.mjs';
-import DateField    from '../../../../../../../views/neo/src/form/field/DateField.mjs';
-import DateTimeField from '../../../../../../../views/neo/src/form/field/DateTimeField.mjs';
-import DurationField from '../../../../../../../views/neo/src/form/field/DurationField.mjs';
-import JmapComboBox from '../../../../../../../views/neo/src/form/field/JmapComboBox.mjs';
-import LocalCombo   from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
-import PrincipalCombo from '../../../../../../../views/neo/src/form/field/PrincipalCombo.mjs';
-import RecurrenceField from '../../../../../../../views/neo/src/form/field/RecurrenceField.mjs';
+import FormGroup   from '../../../../../../../views/neo/src/form/FormGroup.mjs';
+import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
+import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import FormContainer from '../../../../../../../views/neo/src/form/FormContainer.mjs';
+import DateField    from '../../../../../../../views/neo/src/form/DateField.mjs';
+import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
+import DurationField from '../../../../../../../views/neo/src/form/DurationField.mjs';
+import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
+import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {priorityOptions, progressOptions} from '../util.mjs';
 
@@ -34,11 +34,11 @@ export const row = (...items) => ({
 });
 
 /**
- * Create or edit a task (GOUI TaskDialog): subject and colour, responsible and list,
+ * @summary Create or edit a task (GOUI TaskDialog): subject and colour, responsible and list,
  * categories, dates with estimated duration, progress, % complete, priority and
  * recurrence, description and location, alerts.
  */
-class TaskDialog extends FormWindow {
+class TaskDialog extends Dialog {
     /**
      * Alert ids of the loaded task (removed ones are sent as null)
      * @member {String[]} alertIds=[]
@@ -71,6 +71,9 @@ class TaskDialog extends FormWindow {
         }
     }
 
+    /**
+     * @summary The form fields of a task.
+     */
     createFormItems() {
         return [{
             ntype : 'container',
@@ -100,7 +103,7 @@ class TaskDialog extends FormWindow {
                 labelPosition  : 'inline',
                 flex           : 1
             }, {
-                module       : JmapComboBox,
+                module       : ComboBox,
                 name         : 'tasklistId',
                 reference    : 'tasklistId',
                 entity       : 'TaskList',
@@ -114,7 +117,7 @@ class TaskDialog extends FormWindow {
                 required     : true,
                 flex         : 1
             }), {
-                module   : AutocompleteChips,
+                module   : Chips,
                 name     : 'categories',
                 reference: 'categories',
                 entity   : 'TaskCategory',
@@ -196,20 +199,20 @@ class TaskDialog extends FormWindow {
                 height       : 60,
                 flex         : 'none'
             }]), fieldset(t('Alerts'), [{
-                module    : ArrayField,
+                module    : FormGroup,
                 name      : 'alerts',
                 reference : 'alerts',
                 flex      : 'none',
                 // Alert properties without an input ride along in hidden fields: a relative
                 // alert (trigger offset/relativeTo, from other clients) keeps its trigger
                 buildField: () => ({
-                    module: ContainerField,
+                    module: FormContainer,
                     cls   : ['go-tasks-row'],
                     items : [
                         {module: HiddenField, name: 'id'},
                         {module: HiddenField, name: 'action'},
                         {module: HiddenField, name: 'acknowledged'}, {
-                        module: ContainerField,
+                        module: FormContainer,
                         name  : 'trigger',
                         flex  : 1,
                         items : [{
@@ -224,7 +227,7 @@ class TaskDialog extends FormWindow {
                             module: HiddenField,
                             name  : 'relativeTo'
                         }]
-                    }, ArrayField.removeButton()]
+                    }, FormGroup.removeButton()]
                 })
             }, {
                 module : Button,
@@ -238,6 +241,9 @@ class TaskDialog extends FormWindow {
         }]
     }
 
+    /**
+     * @summary Updates the dependent fields when a form field changes.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -255,7 +261,7 @@ class TaskDialog extends FormWindow {
             me.onTasklistChange(me.getReference('tasklistId').getSubmitValue())
         });
 
-        // Task.alerts is a JMAP map {id: alert} (addMap): rows for the ArrayField
+        // Task.alerts is a JMAP map {id: alert} (addMap): rows for the FormGroup
         me.form.on('beforeload', ({data}) => {
             const alerts = data.alerts && typeof data.alerts === 'object' ? data.alerts : {};
 

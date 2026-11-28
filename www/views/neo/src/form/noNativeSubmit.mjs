@@ -4,7 +4,7 @@ import Container from '../../node_modules/neo.mjs/src/form/Container.mjs';
 /**
  * A `<button>` without a type is a submit button. neo's plain button sets `type="button"`, but
  * its subclasses with their own vdom don't (tab headers, table headers, the split button). In a
- * form (FormWindow) a click on such a button runs the browser's form validation ("An invalid form
+ * form (Dialog) a click on such a button runs the browser's form validation ("An invalid form
  * control … is not focusable" for a required field on a hidden tab), and Enter in an input
  * "clicks" the first of them (the first tab header).
  *

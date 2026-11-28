@@ -6,19 +6,19 @@ import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader, {Uploader} from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import Dialog, {headerTools} from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * Import an ICS file into a calendar (GOUI CalendarList.importIcs()): pick the file,
+ * @summary Import an ICS file into a calendar (GOUI CalendarList.importIcs()): pick the file,
  * optionally import the events as new (ignore UID), then a report.
  *
  *     Neo.create(ImportDialog, {appName, windowId, calendar})
  *
  * Events: imported {}
  */
-class ImportDialog extends Dialog {
+class ImportDialog extends Window {
     static config = {
         className   : 'GO.calendar.ImportDialog',
         cls         : ['go-cal-import-dialog'],

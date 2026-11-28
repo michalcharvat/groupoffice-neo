@@ -1,13 +1,13 @@
 import DragZone from '../../node_modules/neo.mjs/src/draggable/DragZone.mjs';
 
 /**
- * Header drag of a GO dialog that can leave the browser window: when less than half of the dialog
+ * @summary Header drag of a GO dialog that can leave the browser window: when less than half of the dialog
  * is still inside the page and the drag keeps moving it out, the dialog moves into its own browser
- * window (GO.view.Dialog.popOut()) at the point where it left, and that window follows the pointer
+ * window (GO.Window.popOut()) at the point where it left, and that window follows the pointer
  * until the button is released (neo's main DragDrop addon, startWindowDrag()). Dragged back during
  * the same drag until more than 60% of it covers the page, the window closes and the dialog follows the
  * pointer in the page again (returnDuringDrag()). After release, the popup's "Return to page" tool brings
- * it back (GO.view.Dialog.returnToPage()).
+ * it back (GO.Window.returnToPage()).
  *
  * Only for a dialog with the "Open in new window" tool (one shared App worker, src/Popup.mjs);
  * any other dialog stops at the edge of the page as before.

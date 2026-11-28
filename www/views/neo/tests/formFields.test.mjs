@@ -6,11 +6,11 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: AutocompleteChips} = await import('../src/form/field/AutocompleteChips.mjs'),
-      {default: ChipsField}        = await import('../src/form/field/ChipsField.mjs'),
+const {default: AutocompleteChips} = await import('../src/form/Chips.mjs'),
+      {default: ChipsField}        = await import('../src/form/ChipsField.mjs'),
       {default: MenuList}          = await import('../src/menu/List.mjs'),
-      {default: DataSourceForm}    = await import('../src/form/DataSourceForm.mjs'),
-      {default: FormWindow}        = await import('../src/view/FormWindow.mjs');
+      {default: DataSourceForm}    = await import('../src/form/EntityPanel.mjs'),
+      {default: FormWindow}        = await import('../src/form/Dialog.mjs');
 
 describe('AutocompleteChips.showMenu()', () => {
     const showAt = MenuList.showAt;

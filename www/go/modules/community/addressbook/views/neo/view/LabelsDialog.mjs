@@ -3,14 +3,14 @@ import NumberField   from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {download}    from '../../../../../../../views/neo/src/download.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
-import Dialog        from '../../../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../../../views/neo/src/Window.mjs';
 import {downloadUrl, t} from '../util.mjs';
 
 const STATE_ID = 'addressbook-labels';
@@ -46,10 +46,10 @@ const combo = (name, labelText, options) => ({
 });
 
 /**
- * Address labels as PDF (ExtJS LabelsDialog, Contact/labels) for the contacts of a
+ * @summary Address labels as PDF (ExtJS LabelsDialog, Contact/labels) for the contacts of a
  * filter. The settings are remembered (state "addressbook-labels").
  */
-class LabelsDialog extends Dialog {
+class LabelsDialog extends Window {
     static config = {
         className   : 'GO.addressbook.view.LabelsDialog',
         cls         : ['go-addressbook-labels-dialog'],

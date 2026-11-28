@@ -1,12 +1,12 @@
 import TextField  from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar    from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button     from '../../../../../../views/neo/src/button/Button.mjs';
-import HtmlField  from '../../../../../../views/neo/src/form/field/HtmlField.mjs';
-import LocalCombo from '../../../../../../views/neo/src/form/field/LocalCombo.mjs';
+import HtmlEditor  from '../../../../../../views/neo/src/form/HtmlEditor.mjs';
+import LocalCombo from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client     from '../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList   from '../../../../../../views/neo/src/list/TextList.mjs';
 import SharePanel from '../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import LegacyFormWindow from '../../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {LEVEL_MANAGE} from '../../../../../../views/neo/src/Acl.mjs';
 // the legacy ACL helpers of the files module (core/aclGroup), see docs/neo-email-module.md
 import {saveAcl} from '../../../../../files/views/neo/view/acl.mjs';
@@ -16,7 +16,7 @@ import {autodataMenu} from './autodata.mjs';
 import TemplateAttachmentsField from './TemplateAttachmentsField.mjs';
 
 /**
- * Creates or edits a legacy e-mail template (ExtJS GO.email.EmailTemplateDialog,
+ * @summary Creates or edits a legacy e-mail template (ExtJS GO.email.EmailTemplateDialog,
  * email/template/load|submit): name, subject, group, the HTML body with the "Autodata"
  * menu that inserts tags at the cursor, attachments, and the template's permissions on
  * their own card (existing templates; a new one gets its ACL when it is saved).
@@ -24,7 +24,7 @@ import TemplateAttachmentsField from './TemplateAttachmentsField.mjs';
  *     const dialog = await EmailTemplateDialog.open({appName, windowId, templateId}) // no templateId: new
  *     dialog.on('save', ({data}) => …) // data: {id}
  */
-class EmailTemplateDialog extends LegacyFormWindow {
+class EmailTemplateDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.email.settings.EmailTemplateDialog',
         cls          : ['go-form-window', 'go-email-template-dialog'],
@@ -86,6 +86,9 @@ class EmailTemplateDialog extends LegacyFormWindow {
         // legacy templates have no custom fields
     }
 
+    /**
+     * @summary The form fields of an e-mail template.
+     */
     createFormItems() {
         let me = this;
 
@@ -127,7 +130,7 @@ class EmailTemplateDialog extends LegacyFormWindow {
                 menu   : {items: autodataMenu(tag => me.getReference('body').insertText(tag)), zIndex: 1100}
             }]
         }, {
-            module   : HtmlField,
+            module   : HtmlEditor,
             reference: 'body',
             name     : 'htmlbody',
             cls      : ['go-email-template-body'],
@@ -178,9 +181,12 @@ class EmailTemplateDialog extends LegacyFormWindow {
         })
     }
 
+    /**
+     * @summary Flushes the editor and its uploads before the values are saved.
+     */
     async submit() {
         // the editor syncs its HTML debounced and uploads may still run: take them along
-        // before LegacyFormWindow reads the values
+        // before TabbedFormDialog reads the values
         const fields = await this.form.getFields();
         await Promise.all(fields.filter(field => typeof field.flush === 'function').map(field => field.flush()));
 

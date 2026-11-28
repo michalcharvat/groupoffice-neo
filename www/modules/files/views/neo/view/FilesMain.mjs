@@ -1,20 +1,20 @@
 import Toolbar      from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../views/neo/src/button/Button.mjs';
-import SearchButton from '../../../../../views/neo/src/button/SearchButton.mjs';
+import SearchButton from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle   from '../../../../../views/neo/src/component/TableTitle.mjs';
-import Grid         from '../../../../../views/neo/src/grid/Grid.mjs';
+import GridPanel         from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import {selectRow}  from '../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, fileSize, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
-import Tree         from '../../../../../views/neo/src/tree/Tree.mjs';
+import TreePanel         from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import UploadButton from '../../../../../views/neo/src/component/UploadButton.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
 import uploader     from '../../../../../views/neo/src/jmap/Uploader.mjs';
 import MenuList     from '../../../../../views/neo/src/menu/List.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import TextPrompt   from '../../../../../views/neo/src/view/TextPrompt.mjs';
-import MainThreeColumnPanel from '../../../../../views/neo/src/view/MainThreeColumnPanel.mjs';
+import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
 import FolderStore  from '../data/FolderStore.mjs';
 import {decodeEntities, fileIcon, isFolder, isValidName, splitFileName, toTreeNode} from '../util.mjs';
@@ -55,14 +55,14 @@ const dateRenderer = ({value}) => escapeHtml(value || '');
 const clipboard = {mode: null, typeIds: []};
 
 /**
- * Files main panel (ExtJS GO.files.FileBrowser): folder tree | folder contents | detail.
+ * @summary Files main panel (ExtJS GO.files.FileBrowser): folder tree | folder contents | detail.
  *
  * Talks to the legacy files controllers (files/folder/tree, files/folder/list, …); records
  * of the grid are keyed by type_id ("d:<id>" folder, "f:<id>" file).
  *
  * Routes: "#files/folder/<id>", "#files/file/<id>" (the file's folder, file selected).
  */
-class FilesMain extends MainThreeColumnPanel {
+class FilesMain extends ModulePanel {
     static config = {
         className: 'GO.files.view.FilesMain',
         cls      : ['go-files'],
@@ -96,10 +96,13 @@ class FilesMain extends MainThreeColumnPanel {
     navigation = 0
     /**
      * Open dialogs: closing the module closes them too
-     * @member {Set<GO.view.Dialog>} dialogs
+     * @member {Set<GO.Window>} dialogs
      */
     dialogs = new Set()
 
+    /**
+     * @summary The west panel of the module: toolbar and folder tree.
+     */
     createWest() {
         return {
             ntype : 'container',
@@ -119,7 +122,7 @@ class FilesMain extends MainThreeColumnPanel {
                 flex  : 1,
                 layout: {ntype: 'vbox', align: 'stretch'},
                 items : [{
-                    module      : Tree,
+                    module      : TreePanel,
                     reference   : 'tree',
                     cls         : ['go-files-tree'],
                     flex        : 'none',
@@ -227,7 +230,7 @@ class FilesMain extends MainThreeColumnPanel {
                     }]
                 }]
             }, {
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'grid',
                 cls        : ['go-files-grid'],
                 flex       : 1,
@@ -291,7 +294,7 @@ class FilesMain extends MainThreeColumnPanel {
                 }]
             }, {
                 // ExtJS GO.files.TrashGrid (folder "trash")
-                module     : Grid,
+                module     : GridPanel,
                 reference  : 'trashGrid',
                 cls        : ['go-files-grid'],
                 flex       : 1,
@@ -344,8 +347,9 @@ class FilesMain extends MainThreeColumnPanel {
     }
 
     /**
-     * @param {GO.view.Dialog} dialog
-     * @returns {GO.view.Dialog}
+     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @param {GO.Window} dialog
+     * @returns {GO.Window}
      */
     trackDialog(dialog) {
         this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));

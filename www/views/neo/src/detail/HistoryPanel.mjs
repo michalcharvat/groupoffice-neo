@@ -1,6 +1,6 @@
 import client    from '../jmap/Client.mjs';
 import JmapStore from '../data/JmapStore.mjs';
-import Grid      from '../grid/Grid.mjs';
+import GridPanel      from '../grid/GridPanel.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import Card   from './Card.mjs';
 import HistoryDetailDialog from './HistoryDetailDialog.mjs';
@@ -32,16 +32,19 @@ class HistoryPanel extends Card {
      */
     principals = {}
 
+    /**
+     * @summary The grid of history entries of the card.
+     */
     createBody() {
         let me = this;
 
         return [{
-            module   : Grid,
+            module   : GridPanel,
             reference: 'grid',
             cls      : ['go-history-grid'],
             rowLines : 2, // avatar and name (GOUI LogEntryGrid: dp(46) avatar)
             hidden   : true,
-            height   : Grid.CHROME_HEIGHT, // sized to the rows on load
+            height   : GridPanel.CHROME_HEIGHT, // sized to the rows on load
             style    : {maxHeight: MAX_HEIGHT},
             store    : {
                 module    : JmapStore,

@@ -25,7 +25,7 @@ const DARK_THEME = 'material-darker';
 const SYNC_DELAY = 200;
 
 /**
- * @summary Main thread side of GO.form.field.CodeField: CodeMirror needs the real DOM. The library
+ * @summary Main thread side of GO.form.CodeField: CodeMirror needs the real DOM. The library
  * is CodeMirror 5 of views/neo's node_modules (the classic client has its own copy in sf/codemirror);
  * modes load on demand from its mode/ folder. Loaded per window by the field:
  *

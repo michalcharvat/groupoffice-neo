@@ -2,7 +2,7 @@ import Button       from '../../button/Button.mjs';
 import ColorMenu    from '../../menu/ColorMenu.mjs';
 import Component    from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import MenuList     from '../../menu/List.mjs';
-import SearchButton from '../../button/SearchButton.mjs';
+import SearchButton from '../../toolbar/SearchButton.mjs';
 import Toolbar      from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Page, {h3, output, p, pageOf} from './Page.mjs';
 import {notify}     from '../../Notify.mjs';
@@ -31,9 +31,9 @@ function row(items) {
 }
 
 /**
- * Dev demo: GOUI Buttons (goui-docs Button.ts) with GO.button.Button: ui ghost (GOUI
+ * @summary Dev demo: GOUI Buttons (goui-docs Button.ts) with GO.button.Button: ui ghost (GOUI
  * default, flat), primary ("filled primary"), secondary ("outlined"); Material icons by
- * name; menus are GO.menu.List (icons, separators, submenus); GO.button.SearchButton;
+ * name; menus are GO.menu.List (icons, separators, submenus); GO.toolbar.SearchButton;
  * a context menu with MenuList.showAt().
  */
 class Buttons extends Page {

@@ -6,18 +6,18 @@ import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import Dialog        from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window        from '../../../../../views/neo/src/Window.mjs';
 import AnnouncementDialog from './AnnouncementDialog.mjs';
 
 const t = translator('legacy', 'summary');
 
 /**
- * "Manage announcements" (GO.summary.AnnouncementsGrid in a window): all announcements the
+ * @summary "Manage announcements" (GO.summary.AnnouncementsGrid in a window): all announcements the
  * user may see; add, edit (pencil or double click) and delete. For module managers.
  *
  * Fires `changed` after an add, edit or delete: the start page reloads its portlet.
  */
-class AnnouncementsDialog extends Dialog {
+class AnnouncementsDialog extends Window {
     static config = {
         className: 'GO.summary.AnnouncementsDialog',
         cls      : ['go-announcements-dialog'],

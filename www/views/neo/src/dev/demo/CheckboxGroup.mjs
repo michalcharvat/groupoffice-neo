@@ -1,4 +1,4 @@
-import CheckboxGroup from '../../form/field/CheckboxGroup.mjs';
+import CheckboxGroup from '../../form/CheckboxGroup.mjs';
 import FormDemo      from './FormDemo.mjs';
 
 /**

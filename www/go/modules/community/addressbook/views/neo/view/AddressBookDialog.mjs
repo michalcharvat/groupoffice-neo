@@ -1,14 +1,14 @@
 import SharePanel from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
-import FormWindow from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import Dialog from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import TextArea   from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField  from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import {t}        from '../util.mjs';
 
 /**
- * Create or edit an address book (ExtJS AddressBookDialog): name, permissions and the
+ * @summary Create or edit an address book (ExtJS AddressBookDialog): name, permissions and the
  * salutation template ("Advanced").
  */
-class AddressBookDialog extends FormWindow {
+class AddressBookDialog extends Dialog {
     static config = {
         className : 'GO.addressbook.view.AddressBookDialog',
         cls       : ['go-form-window', 'go-addressbook-book-dialog'],

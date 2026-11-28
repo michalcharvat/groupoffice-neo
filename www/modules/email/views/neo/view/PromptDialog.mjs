@@ -1,5 +1,5 @@
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
-import Dialog, {headerTools} from '../../../../../views/neo/src/view/Dialog.mjs';
+import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
 import FormContainer from '../../../../../views/neo/node_modules/neo.mjs/src/form/Container.mjs';
 import TextField     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
@@ -7,11 +7,11 @@ import {submitOnEnter} from '../../../../../views/neo/src/form/submitOnEnter.mjs
 import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 
 /**
- * Asks for one line of text (ExtJS Ext.MessageBox.prompt), e.g. a folder name.
+ * @summary Asks for one line of text (ExtJS Ext.MessageBox.prompt), e.g. a folder name.
  *
  *     const name = await PromptDialog.ask({appName, windowId, title, labelText, value}) // null: cancelled
  */
-class PromptDialog extends Dialog {
+class PromptDialog extends Window {
     static config = {
         className: 'GO.email.PromptDialog',
         cls      : ['go-confirm-dialog', 'go-email-prompt'],

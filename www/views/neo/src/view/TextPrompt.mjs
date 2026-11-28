@@ -1,17 +1,17 @@
 import Button        from '../button/Button.mjs';
-import Dialog, {headerTools} from './Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import FormContainer from '../../node_modules/neo.mjs/src/form/Container.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * Asks for one line of text (GOUI prompt(), ExtJS Ext.Msg.prompt), e.g. a new name.
+ * @summary Asks for one line of text (GOUI prompt(), ExtJS Ext.Msg.prompt), e.g. a new name.
  *
  *     const name = await TextPrompt.ask({appName, windowId, title, label: t('Name'), value: 'New folder',
  *         validator: value => value.includes('/') ? t('Invalid name') : null})   // null: cancelled
  */
-class TextPrompt extends Dialog {
+class TextPrompt extends Window {
     static config = {
         className: 'GO.view.TextPrompt',
         cls      : ['go-confirm-dialog', 'go-text-prompt'],

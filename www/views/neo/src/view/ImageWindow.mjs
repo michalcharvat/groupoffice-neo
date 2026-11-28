@@ -1,14 +1,14 @@
-import Dialog, {headerTools} from './Dialog.mjs';
+import Window, {headerTools} from '../Window.mjs';
 import {escapeHtml}          from '../Format.mjs';
 import {t}                   from '../Translate.mjs';
 
 /**
- * Large image in a modal window (GOUI Image.showWindow()), opened by clicking an image
+ * @summary Large image in a modal window (GOUI Image.showWindow()), opened by clicking an image
  * of zoomable content, see enableImageZoom().
  *
  *     ImageWindow.show({appName, windowId, src, alt})
  */
-class ImageWindow extends Dialog {
+class ImageWindow extends Window {
     static config = {
         className   : 'GO.view.ImageWindow',
         cls         : ['go-image-window'],

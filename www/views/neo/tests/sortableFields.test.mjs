@@ -6,10 +6,10 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: ArrayField}        = await import('../src/form/field/ArrayField.mjs'),
-      {default: AutocompleteChips} = await import('../src/form/field/AutocompleteChips.mjs'),
-      {default: ChipsField}        = await import('../src/form/field/ChipsField.mjs'),
-      {default: ContainerField}    = await import('../src/form/field/ContainerField.mjs'),
+const {default: ArrayField}        = await import('../src/form/FormGroup.mjs'),
+      {default: AutocompleteChips} = await import('../src/form/Chips.mjs'),
+      {default: ChipsField}        = await import('../src/form/ChipsField.mjs'),
+      {default: ContainerField}    = await import('../src/form/FormContainer.mjs'),
       {default: TextField}         = await import('../node_modules/neo.mjs/src/form/field/Text.mjs'),
       {default: ModuleRegistry}    = await import('../src/ModuleRegistry.mjs');
 

@@ -1,7 +1,7 @@
-import BoolCheckBox  from '../../../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
-import ChipsField    from '../../../../../../../views/neo/src/form/field/ChipsField.mjs';
+import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import ChipsField    from '../../../../../../../views/neo/src/form/ChipsField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/SettingsPanel.mjs';
+import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/Panel.mjs';
 import {t}           from '../util.mjs';
 import {select}      from './fields.mjs';
 

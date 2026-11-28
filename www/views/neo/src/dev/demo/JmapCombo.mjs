@@ -1,14 +1,14 @@
 import Button         from '../../button/Button.mjs';
 import Container      from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import FormContainer  from '../../../node_modules/neo.mjs/src/form/Container.mjs';
-import GroupCombo     from '../../form/field/GroupCombo.mjs';
-import JmapComboBox   from '../../form/field/JmapComboBox.mjs';
-import PrincipalCombo from '../../form/field/PrincipalCombo.mjs';
+import GroupCombo     from '../../groups/GroupCombo.mjs';
+import ComboBox   from '../../form/ComboBox.mjs';
+import PrincipalCombo from '../../PrincipalCombo.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import {escapeHtml}   from '../../Format.mjs';
 
 /**
- * Dev demo: JmapComboBox, PrincipalCombo, GroupCombo in a form; setValues() /
+ * @summary Dev demo: ComboBox, PrincipalCombo, GroupCombo in a form; setValues() /
  * getValues() round trip with entity ids.
  */
 class JmapComboDemo extends Container {
@@ -33,7 +33,7 @@ class JmapComboDemo extends Container {
                 labelPosition: 'inline',
                 width        : 320
             }, {
-                module       : JmapComboBox,
+                module       : ComboBox,
                 entity       : 'NoteBook',
                 name         : 'noteBookId',
                 labelText    : 'NoteBook (JmapComboBox)',

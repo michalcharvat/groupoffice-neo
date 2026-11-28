@@ -7,10 +7,10 @@ import MenuList       from '../../../src/menu/List.mjs';
 import {avatarColor, decodeEntities, escapeHtml, initials} from '../../../src/Format.mjs';
 
 import {classicAppByRoute, classicUrl, getClassicApps} from '../../../src/classicApps.mjs';
-import {resolveRoute} from '../../../src/link/linkTypes.mjs';
+import {resolveRoute} from '../../../src/links/linkTypes.mjs';
 import client         from '../../../src/jmap/Client.mjs';
 import AppLauncher, {getMainMenuMode, moduleIconUrl} from '../../../src/view/AppLauncher.mjs';
-import GlobalSearch   from '../../../src/view/GlobalSearch.mjs';
+import SearchField   from '../../../src/search/SearchField.mjs';
 import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
 import {maySeeSystemSettings} from '../../../src/systemsettings/cards.mjs';
 import badges         from '../../../src/Badges.mjs';
@@ -174,7 +174,7 @@ class MainView extends Container {
             flex     : 'none'
         }, {
             // GO's header search, over the top bar
-            module   : GlobalSearch,
+            module   : SearchField,
             reference: 'search',
             flex     : 'none'
         }, {
@@ -290,7 +290,7 @@ class MainView extends Container {
 
     /**
      * Open System settings dialog
-     * @member {GO.systemsettings.SystemSettingsDialog|null} systemSettings=null
+     * @member {GO.systemsettings.Dialog|null} systemSettings=null
      */
     systemSettings = null
 
@@ -651,7 +651,7 @@ class MainView extends Container {
         }
 
         try {
-            const {default: SystemSettingsDialog} = await import('../../../src/systemsettings/SystemSettingsDialog.mjs');
+            const {default: SystemSettingsDialog} = await import('../../../src/systemsettings/Dialog.mjs');
 
             if (me.isDestroyed) {
                 return

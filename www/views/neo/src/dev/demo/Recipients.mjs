@@ -1,8 +1,8 @@
-import RecipientsField from '../../form/field/RecipientsField.mjs';
+import RecipientCombo from '../../form/RecipientCombo.mjs';
 import FormDemo        from './FormDemo.mjs';
 
 /**
- * Dev demo: goui-docs RecipientsField — e-mail recipients as chips with suggestions
+ * @summary Dev demo: goui-docs RecipientsField — e-mail recipients as chips with suggestions
  * (users and contacts) and GO.view.RecipientPicker behind the person_add button.
  */
 class RecipientsDemo extends FormDemo {
@@ -12,13 +12,13 @@ class RecipientsDemo extends FormDemo {
                    'Typed addresses ("john@example.com", "John Doe &lt;john@example.com&gt;") become chips on Enter, "," or ";". ' +
                    'The person icon opens the picker (users by group, contacts). Invalid addresses are red and fail validation.</p>',
         fields   : [{
-            module     : RecipientsField,
+            module     : RecipientCombo,
             name       : 'to',
             labelText  : 'To',
             placeholder: 'Add recipients…',
             required   : true
         }, {
-            module   : RecipientsField,
+            module   : RecipientCombo,
             name     : 'cc',
             labelText: 'Cc (no picker button, initial value)',
             picker   : false,

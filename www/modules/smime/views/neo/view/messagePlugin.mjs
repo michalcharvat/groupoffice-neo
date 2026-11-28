@@ -1,5 +1,5 @@
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
-import PasswordPrompt from '../../../../../views/neo/src/view/PasswordPrompt.mjs';
+import PasswordPrompt from '../../../../../views/neo/src/PasswordPrompt.mjs';
 import * as api       from '../api.mjs';
 import {t}            from '../api.mjs';
 import SmimeBar       from './SmimeBar.mjs';

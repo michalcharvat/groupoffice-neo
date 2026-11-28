@@ -93,7 +93,7 @@ item, so those are not repeated elsewhere.
 
 ### Screen profiles
 
-- **Narrow** (`max-width: 576px`, the phone rule of `MainThreeColumnPanel.scss` / `MainView.scss`; 577px is
+- **Narrow** (`max-width: 576px`, the phone rule of `modules/ModulePanel.scss` / `MainView.scss`; 577px is
   already desktop): no workspace. Modules behave as today, one at a time. The dock is suspended, nothing is
   saved while narrow (the single-module state must not overwrite a layout). `#ws/<id>` on a narrow cold
   start shows the workspace's focused panel module (or its first panel) the narrow way. When the window
@@ -149,7 +149,7 @@ item, so those are not repeated elsewhere.
 
 ## Work besides the dock
 
-- `MainThreeColumnPanel` switches its layout on the viewport width (`@media` in
+- `ModulePanel` switches its layout on the viewport width (`@media` in
   `resources/scss/src/apps/go/MainThreeColumnPanel.scss`). In a panel it must follow the panel width:
   container queries (`container-type: inline-size` on the panel, `@container` rules). This touches every
   module that uses it and is the biggest part outside the dock itself. Done: wide (three columns), medium
@@ -167,7 +167,7 @@ item, so those are not repeated elsewhere.
 1. **Base:** entity `Workspace` (table, JMAP, ACL, validation, tests); `GO.view.Workspace` over the dock as
    the main area of `MainView`; drag from the top bar, maximize, close; write queue with conditional saves
    per workspace and profile; window ↔ workspace binding, `#ws/<id>`, a switcher; container queries for
-   `MainThreeColumnPanel`; no workspace below the narrow limit.
+   `ModulePanel`; no workspace below the narrow limit.
 2. **Management and windows:** open in a new window, Save/Revert checkpoints, launcher row of workspaces
    and Shift+click "open beside" (the launcher card leaves an event for it), keyboard shortcuts, the
    after-login preference, the empty-centre option, undo/redo.
@@ -199,7 +199,7 @@ neo core (groupoffice26-neo), generic:
 | Extension point (phase 1, replaced in model v2) | `src/ModuleRegistry.mjs`: a module's `mainArea: () => import(...)` resolves to a subclass of `GO.view.MainView`; `loadMainView()` picks the first one the user has access to, `apps/go/view/Viewport.mjs` builds it. `MainView` hooks: `initModulesArea()` (set up the area below the top bar), `start(current)` (boot), plus the module methods a subclass overrides (`onHashChange`, `openModule`, `quickAdd`, `popOutModule`, `moveModuleToWindow`, `dockModule`, `closeModules`, `removeModules`). The top bar, launcher (`getReference('launcher')`, its `openBeside` event), badges and popout stay in `MainView`. |
 | Window binding | `views/neo/src/windowStorage.mjs` + main-thread addon `src/main/addon/WindowStorage.mjs` (`sessionStorage`) |
 | Drag from the top bar | main-thread addon `src/main/addon/DockDrag.mjs` (native drag and drop of the module tabs, custom DOM events `goDockDragStart` / `goDockDragEnd` / `goDockDrop` to the App worker); loaded by the main area that wants it |
-| Container queries | `MainThreeColumnPanel.scss`, calendar and bookmarks follow their panel width |
+| Container queries | `modules/ModulePanel.scss`, calendar and bookmarks follow their panel width |
 
 How it works:
 

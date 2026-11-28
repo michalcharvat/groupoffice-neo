@@ -1,4 +1,4 @@
-import RecipientsField from '../../../../../../views/neo/src/form/field/RecipientsField.mjs';
+import RecipientCombo from '../../../../../../views/neo/src/form/RecipientCombo.mjs';
 
 /**
  * Helpers of the e-mail composer: address lists as the legacy routes take them, and the
@@ -41,7 +41,7 @@ export function splitAddresses(text) {
 }
 
 /**
- * Recipients of a RecipientsField from what callers and the legacy routes give: an address
+ * Recipients of a RecipientCombo from what callers and the legacy routes give: an address
  * list string, an array of strings or of {name, email}. Unparsable parts are kept as
  * invalid chips ({name: '', email: text}) so the user sees them.
  * @param {String|String[]|Object[]|null} value
@@ -59,7 +59,7 @@ export function toRecipients(value) {
             return item.email ? [{name: item.name || item.personal || '', email: item.email}] : []
         }
 
-        return splitAddresses(item).map(text => RecipientsField.parse(text) || {name: '', email: text})
+        return splitAddresses(item).map(text => RecipientCombo.parse(text) || {name: '', email: text})
     })
 }
 

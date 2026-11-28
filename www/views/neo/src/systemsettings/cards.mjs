@@ -14,14 +14,14 @@ export const CORE_CARDS = () => [
     ['appearance',     t('Appearance'),      'palette',           () => import('./AppearancePanel.mjs'),     () => client.isAdmin],
     ['notifications',  t('Notifications'),   'notifications',     () => import('./NotificationsPanel.mjs'),  () => client.isAdmin],
     ['authentication', t('Authentication'),  'lock',              () => import('./AuthenticationPanel.mjs'), () => client.isAdmin],
-    ['users',          t('Users'),           'account_box',       () => import('../users/UsersPanel.mjs'),   () => client.mayChangeUsers],
-    ['groups',         t('Groups'),          'group',             () => import('../groups/GroupsPanel.mjs'), () => client.mayChangeGroups],
-    ['customfields',   t('Custom fields'),   'storage',           () => import('../customfields/admin/CustomFieldsPanel.mjs'), () => client.isAdmin || client.mayChangeCustomFields],
+    ['users',          t('Users'),           'account_box',       () => import('../users/SystemSettingsUserGrid.mjs'),   () => client.mayChangeUsers],
+    ['groups',         t('Groups'),          'group',             () => import('../groups/SystemSettingsGroupGrid.mjs'), () => client.mayChangeGroups],
+    ['customfields',   t('Custom fields'),   'storage',           () => import('../customfields/SystemSettingsPanel.mjs'), () => client.isAdmin || client.mayChangeCustomFields],
     ['defaultpermissions', t('Default permissions'), 'share', () => import('../defaultpermissions/DefaultPermissionsPanel.mjs'), () => client.isAdmin],
-    ['modules',        t('Modules'),         'extension', () => import('./ModulesPanel.mjs'),        () => client.isAdmin],
-    ['tools',          t('Tools'),           'build', () => import('./ToolsPanel.mjs'),    () => client.isAdmin],
-    ['oauth2',         t('Oauth 2.0'),       'vpn_key',           () => import('./OauthClientsPanel.mjs'),   () => client.isAdmin],
-    ['cron',           t('Manage system tasks'), 'schedule',    () => import('./CronPanel.mjs'),           () => client.isAdmin]
+    ['modules',        t('Modules'),         'extension', () => import('../modules/SystemSettingsModuleGrid.mjs'),        () => client.isAdmin],
+    ['tools',          t('Tools'),           'build', () => import('../tools/SystemSettingsTools.mjs'),    () => client.isAdmin],
+    ['oauth2',         t('Oauth 2.0'),       'vpn_key',           () => import('../oauth/SystemSettingsPanel.mjs'),   () => client.isAdmin],
+    ['cron',           t('Manage system tasks'), 'schedule',    () => import('../cron/SystemSettingsCronGrid.mjs'),           () => client.isAdmin]
 ];
 
 /**

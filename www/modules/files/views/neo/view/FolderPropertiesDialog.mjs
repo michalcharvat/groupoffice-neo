@@ -1,25 +1,25 @@
 import TextArea     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField    from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
-import BoolCheckBox from '../../../../../views/neo/src/form/field/BoolCheckBox.mjs';
+import BoolCheckBox from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import SharePanel   from '../../../../../views/neo/src/permissions/SharePanel.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isValidName} from '../util.mjs';
-import LegacyFormWindow from '../../../../../views/neo/src/view/LegacyFormWindow.mjs';
+import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {saveAcl} from './acl.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * Folder properties (ExtJS GO.files.FolderPropertiesDialog, files/folder/load|submit):
+ * @summary Folder properties (ExtJS GO.files.FolderPropertiesDialog, files/folder/load|submit):
  * name, comment, "Activate sharing" (own ACL), "Notify me about changes", "Apply the
  * folder's display settings for everyone"; permissions of a shared folder on their own tab.
  *
  *     FolderPropertiesDialog.open({appName, windowId, folderId}) // → the dialog, after loading
  */
-class FolderPropertiesDialog extends LegacyFormWindow {
+class FolderPropertiesDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.files.view.FolderPropertiesDialog',
         cls          : ['go-form-window', 'go-files-properties'],

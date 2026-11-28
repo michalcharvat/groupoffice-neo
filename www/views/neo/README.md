@@ -33,43 +33,43 @@ Small modules, 2FA login, module hooks: `docs/neo-small-modules.md`.
 | `src/data/JmapStore.mjs` | `Neo.data.Store` over `Entity/query`+`get`; reloads the page on push |
 | `src/data/backgroundJob.mjs` | `Entity/export`/`import` run in the background and end in a core Alert: `lastAlertId()`, `waitForFinishedAlert()`, `alertBlobId()` (address book export/import) |
 | `src/alerts/` | Notification area (bell in the header): `NotificationCenter` (messages from every source, desktop notification + sound once per message via addon `WS/Notifications`), `NotificationPanel`, `Alerts` (core `Alert` entities over SSE; modules render their own with the registry key `alerts: ({alert, entity, message}) => message\|false`), `Reminders` (legacy go_reminders, polled), `ActivityWatcher` (logout after `logoutWhenInactive`). Modules add start page portlets with the registry key `portlets: [{id, title, icon, view, available}]` (legacy summary module). `src/Badges.mjs`: counts on the module tabs and main menu items, registry key `badge: {entities, count}` or `badges.set(name, count)` |
-| `src/classicApps.mjs` | modules only the classic client has (`core/Webclient/classicApps`: the user's modules with a classic main panel, minus neo main views): apps menu entries with `open_in_new` that open `index.php?webclient=classic#<route>` in a new tab; `resolveRoute()` (`src/link/linkTypes.mjs`) answers `classic/<entity>/<id>` for their entities, which `MainView` opens there. `MainView.routeUnknownHash()` also maps `#<entity>/<id>` (`Entity::url()`) to the neo route, case-insensitively |
+| `src/classicApps.mjs` | modules only the classic client has (`core/Webclient/classicApps`: the user's modules with a classic main panel, minus neo main views): apps menu entries with `open_in_new` that open `index.php?webclient=classic#<route>` in a new tab; `resolveRoute()` (`src/links/linkTypes.mjs`) answers `classic/<entity>/<id>` for their entities, which `MainView` opens there. `MainView.routeUnknownHash()` also maps `#<entity>/<id>` (`Entity::url()`) to the neo route, case-insensitively |
 | `src/ModuleRegistry.mjs` | modules register `{name, title, iconCls, capability, mainView}`, optional `userSettings` / `systemSettings: {title, iconCls, panel}` (cards in My account / System settings, one or an array; `loadSettingsPanels(key)`) and `onLogin()` (awaited after login before the main view is built, may register more modules); a registration without `mainView` only adds settings cards |
-| `src/systemsettings/` | System settings (admins; user menu or `#systemsettings/<card>`): `SystemSettingsDialog` (cards on the left; card interface `load`, `isModified`, `validate`, `save`, `needsReload` → all windows reload on close), `SettingsPanel` (card over `Module.settings`, fields `settings.<key>`, config.php keys disabled; `fields.mjs` helpers), General, Appearance (logo, colours previewed; `Neo.php` renders the saved ones), Notifications (SMTP + test message), Authentication (+ `AuthAllowGroupGrid`), Modules (`ModuleTiles`, install / enable / uninstall, `ModuleRightsDialog`) |
-| `src/smtp/` | `SmtpAccountGrid` (a module's SMTP accounts: `{smtpModule: {package, name}}`, call `load()`), `SmtpAccountDialog` (test message, permissions), `SmtpAccountCombo` |
-| `src/list/ActionTable.mjs`, `src/form/field/ColorField.mjs`, `ImageField.mjs`, `SelectField.mjs`, `LinesField.mjs` | small table over plain records with check columns and row icon actions (events `action`, `check`, `rowDoubleClick`); colour field (value hex without `#`: swatch + native picker, `palette` GOUI palette, `showHexValue` hex box); image as blob id (go.form.ImageField); fixed options opening a GO menu (GOUI select); array of strings, one per line. Generic fields live here, not in a module, with SCSS in `resources/scss/src/apps/go/form/field/` |
-| `src/usersettings/` | My account (header avatar menu): `UserSettingsDialog` (FormWindow over the logged-in `User`, cards on the left: Account, Look & feel, Notifications, Visible to, custom field tabs, module cards; one `User/set`, asks for the current password like ExtJS, a new language reloads with `?SET_LANGUAGE=`, formats reload the windows), `AccountPanel` (+ `AppPasswordsPanel` / `AppPasswordDialog`, `AuthorizedClientsField`), `LookAndFeelPanel`, `NotificationPanel`, `VisibleToPanel`. A module card binds with dotted names (`notesSettings.defaultNoteBookId`) and may implement `onLoad(user)` |
+| `src/systemsettings/` | System settings (admins; user menu or `#systemsettings/<card>`): `GO.systemsettings.Dialog` (cards on the left; card interface `load`, `isModified`, `validate`, `save`, `needsReload` → all windows reload on close), `GO.systemsettings.Panel` (card over `Module.settings`, fields `settings.<key>`, config.php keys disabled; `fields.mjs` helpers), General, Appearance (logo, colours previewed; `Neo.php` renders the saved ones), Notifications (SMTP + test message), Authentication (+ `AuthAllowGroupGrid`), Modules (`ModuleTiles`, install / enable / uninstall, `GO.modules.GroupRights`) |
+| `src/smtp/` | `GO.smtp.GridPanel` (a module's SMTP accounts: `{smtpModule: {package, name}}`, call `load()`), `GO.smtp.AccountDialog` (test message, permissions), `GO.smtp.AccountCombo` |
+| `src/list/ActionTable.mjs`, `src/form/ColorField.mjs`, `ImageField.mjs`, `SelectField.mjs`, `LinesField.mjs` | small table over plain records with check columns and row icon actions (events `action`, `check`, `rowDoubleClick`); colour field (value hex without `#`: swatch + native picker, `palette` GOUI palette, `showHexValue` hex box); image as blob id (go.form.ImageField); fixed options opening a GO menu (GOUI select); array of strings, one per line. Generic fields live here, not in a module, with SCSS in `resources/scss/src/apps/go/form/field/` |
+| `src/usersettings/` | My account (header avatar menu): `UserSettingsDialog` (FormWindow over the logged-in `User`, cards on the left: Account, Look & feel, Notifications, Visible to, custom field tabs, module cards; one `User/set`, asks for the current password like ExtJS, a new language reloads with `?SET_LANGUAGE=`, formats reload the windows), `AccountSettingsPanel` (+ `AppPasswordsPanel` / `AppPasswordDialog`, `AuthorizedClientsField`), `LookAndFeelPanel`, `NotificationPanel`, `VisibleToPanel`. A module card binds with dotted names (`notesSettings.defaultNoteBookId`) and may implement `onLoad(user)` |
 | `src/Preferences.mjs` + `src/main/addon/Preferences.mjs` | theme (`html.compact`) and colour scheme (`body.light/dark/system`) without a reload, "Reset windows and grids" (removes `state-*`); `Neo.php` renders the saved ones into the page |
-| `src/form/fieldset.mjs`, `src/form/field/BoolCheckBox.mjs`, `LocalCombo.mjs`, `src/view/PasswordPrompt.mjs` | GOUI fieldset with a legend (config helper), boolean checkbox, combo over fixed `[{id, name}]` matching ids loosely, password question |
-| `src/view/Dialog.mjs` | base for GO dialogs (close/mask fixes, see below) |
-| `src/view/MainThreeColumnPanel.mjs` | GO module layout west \| center \| east with resizable, remembered splitters (groupoffice-core's GOUI class) |
-| `src/button/`, `src/component/`, `src/grid/` | GO components derived from neo: `Button` (flat, Material icons), `SearchButton`, `Splitter`, `TableTitle`, `CheckBox` (select all), `UploadButton`, `Grid`, `selectRow()` |
+| `src/form/fieldset.mjs`, `src/form/BoolCheckBox.mjs`, `LocalCombo.mjs`, `src/PasswordPrompt.mjs` | GOUI fieldset with a legend (config helper), boolean checkbox, combo over fixed `[{id, name}]` matching ids loosely, password question |
+| `src/Window.mjs` | base for GO dialogs (close/mask fixes, see below) |
+| `src/modules/ModulePanel.mjs` | GO module layout west \| center \| east with resizable, remembered splitters (groupoffice-core's GOUI class) |
+| `src/button/`, `src/component/`, `src/grid/` | GO components derived from neo: `Button` (flat, Material icons), `SearchButton`, `Splitter`, `TableTitle`, `CheckBox` (select all), `UploadButton`, `GO.grid.GridPanel`, `selectRow()` |
 | `src/list/CheckList.mjs`, `src/menu/List.mjs` | GOUI checkbox table with row menu (notebooks, filters), group headers with `groupField` / `groupRenderer` (from `TextList`); GO menu with Material `icon` per item, `List.showAt()` for row menus |
-| `src/view/FilterPanel.mjs`, `FilterDialog.mjs`, `VariableFilterDialog.mjs` | west "Filters": saved `EntityFilter`s (type fixed), checked ones ANDed into the grid filter; "Input fields" (type variable) below them, a chips field per filter whose values match with OR (`variableField()` / `variableCondition()` in `filterTypes.mjs`, `form/field/OptionsChips.mjs` for select and link filters) |
-| `src/view/GlobalSearch.mjs` | header search over core `Search`; modules map entities to routes (`routes` in the registry) |
+| `src/filter/FilterPanel.mjs`, `FilterDialog.mjs`, `VariableFilterDialog.mjs` | west "Filters": saved `EntityFilter`s (type fixed), checked ones ANDed into the grid filter; "Input fields" (type variable) below them, a chips field per filter whose values match with OR (`variableField()` / `variableCondition()` in `filterTypes.mjs`, `form/OptionsChips.mjs` for select and link filters) |
+| `src/search/SearchField.mjs` | header search over core `Search`; modules map entities to routes (`routes` in the registry) |
 | `src/view/AppLauncher.mjs` | header main menu: GO 6.8 full-screen start menu (search, tiles with module icons and counts, keyboard navigation); My account can switch back to a list (`docs/neo-core-components.md`) |
 | `src/detail/` | detail cards below an entity: `CommentsPanel`, `FilesPanel` (legacy files controllers), `HistoryPanel` (LogEntry grid like GOUI LogEntryGrid, loads on scroll, reloads on a push for the shown entity type) |
-| `src/grid/Grid.mjs`, `HeaderButton.mjs` | `GO.grid.Grid`: column chooser on ⋮ in the last column header, right click on a header: sort asc/desc + columns (GO 6.8) (`hidden`, `hideable: false`, `stateKey`), hidden columns and widths saved in `state-<stateId>` in the GOUI format; neo only gets the visible columns; group headers with `groupBy` / `groupRenderer` (GOUI Table groupBy) |
+| `src/grid/GridPanel.mjs`, `HeaderButton.mjs` | `GO.grid.GridPanel`: column chooser on ⋮ in the last column header, right click on a header: sort asc/desc + columns (GO 6.8) (`hidden`, `hideable: false`, `stateKey`), hidden columns and widths saved in `state-<stateId>` in the GOUI format; neo only gets the visible columns; group headers with `groupBy` / `groupRenderer` (GOUI Table groupBy) |
 | `src/State.mjs` | GOUI-compatible component state in localStorage (`state-<id>`) |
 | `src/Translate.mjs` | `t()`, `translator(pkg, module)`, `fmt()` over GO's language files (see [Translations](#translations)) |
-| `src/form/field/JmapComboBox.mjs`, `PrincipalCombo.mjs`, `GroupCombo.mjs` | remote combo over `Entity/query` (filter as you type, `loadMore` on scroll); value = id, display text fetched for a preset id |
-| `src/form/field/HtmlField.mjs` + `src/main/addon/HtmlEditor.mjs` | rich text field; the editor and its commands live in the main-thread addon (`WS/HtmlEditor`, loaded with `Neo.Main.importAddon` on mount) |
-| `src/form/field/MarkdownField.mjs` + `src/main/addon/MarkdownEditor.mjs`, `src/Markdown.mjs` | Markdown field (HtmlField subclass: textarea in the `WS/MarkdownEditor` addon, toolbar, preview, image paste / drop / upload); `markdownToHtml()` = `marked` (npm dependency of views/neo: run `npm install`) + `Format.sanitizeHtml()` |
+| `src/form/ComboBox.mjs`, `PrincipalCombo.mjs`, `GroupCombo.mjs` | remote combo over `Entity/query` (filter as you type, `loadMore` on scroll); value = id, display text fetched for a preset id |
+| `src/form/HtmlEditor.mjs` + `src/main/addon/HtmlEditor.mjs` | rich text field; the editor and its commands live in the main-thread addon (`WS/HtmlEditor`, loaded with `Neo.Main.importAddon` on mount) |
+| `src/form/MarkdownField.mjs` + `src/main/addon/MarkdownEditor.mjs`, `src/Markdown.mjs` | Markdown field (HtmlField subclass: textarea in the `WS/MarkdownEditor` addon, toolbar, preview, image paste / drop / upload); `markdownToHtml()` = `marked` (npm dependency of views/neo: run `npm install`) + `Format.sanitizeHtml()` |
 | `src/view/ImageWindow.mjs` + `src/main/addon/ImageZoom.mjs` | image zoom: `enableImageZoom(component)` (images inside `.go-image-zoom` open on click; the `WS/ImageZoom` addon finds the clicked image on the live DOM, the HTML is not changed), `ImageWindow.show({src, alt})` |
-| `src/link/` | links: `LinkDetail` card, `LinkBrowser`, `AddLinkButton`, `LinkBrowseButton`, `SelectSearchDialog` (core `Search`), `linkTypes` (entity icons, `resolveRoute`) |
+| `src/link/` | links: `LinkDetail` card, `LinkBrowser`, `AddLinkButton`, `LinkBrowserButton`, `CreateLinkWindow` (core `Search`), `linkTypes` (entity icons, `resolveRoute`) |
 | `src/permissions/SharePanel.mjs` | ACL editor as one form field (`name: 'acl'`, value `{groupId: level}`), GOUI layout: all groups/users with a level each, ACL members first |
-| `src/form/field/Field.mjs` + `DateField`, `DateTimeField`, `DateRangeField`, `DurationField`, `ChipsField`, `RecurrenceField` | GOUI fields: `GO.form.field.Field` is the outlined box with the label in its border (`go/shared/_field.scss`), hint/error below, `required`, `validator`; subclasses render their inputs in `createControl()` |
-| `src/form/field/ContainerField.mjs`, `ArrayField.mjs`, `src/form/nestedFields.mjs` | fields made of fields: ContainerField = object of its children, ArrayField = one row field per array item (`buildField`, `addValue()`, `ArrayField.removeButton()`); `nestedFields.mjs` patches neo's form.Container so a form never sees fields inside a field |
-| `src/tree/Tree.mjs`, `src/component/DescriptionList.mjs` | GOUI Tree (lazy `nodeProvider`, caret, icon, checkbox per node, expanded nodes kept on reload) and DescriptionList (`records: [[term, value…]]`) |
-| `src/main/addon/OverflowTooltip.mjs` | `GO.grid.Grid` overflow tooltips: hovering a cell or header whose text is cut off sets its title to the full text (addon `WS/OverflowTooltip`, loaded by the grid per window); a renderer's own title is kept |
-| `src/grid/RowSelectionModel.mjs`, `MultiSelectToolbar.mjs` | `GO.grid.Grid` `multiSelect: true`: ctrl/⌘ toggles, shift selects a range, a plain click selects only that row; MultiSelectToolbar overlays the toolbar from 2 selected rows (`setGrid(grid)`, host container `go-mstb-host`) |
+| `src/form/Field.mjs` + `DateField`, `DateTimeField`, `DateRangeField`, `DurationField`, `ChipsField`, `RecurrenceField` | GOUI fields: `GO.form.Field` is the outlined box with the label in its border (`go/shared/_field.scss`), hint/error below, `required`, `validator`; subclasses render their inputs in `createControl()` |
+| `src/form/FormContainer.mjs`, `FormGroup.mjs`, `src/form/nestedFields.mjs` | fields made of fields: ContainerField = object of its children, ArrayField = one row field per array item (`buildField`, `addValue()`, `FormGroup.removeButton()`); `nestedFields.mjs` patches neo's form.Container so a form never sees fields inside a field |
+| `src/tree/TreePanel.mjs`, `src/component/DescriptionList.mjs` | GOUI Tree (lazy `nodeProvider`, caret, icon, checkbox per node, expanded nodes kept on reload) and DescriptionList (`records: [[term, value…]]`) |
+| `src/main/addon/OverflowTooltip.mjs` | `GO.grid.GridPanel` overflow tooltips: hovering a cell or header whose text is cut off sets its title to the full text (addon `WS/OverflowTooltip`, loaded by the grid per window); a renderer's own title is kept |
+| `src/grid/RowSelectionModel.mjs`, `MultiSelectToolbar.mjs` | `GO.grid.GridPanel` `multiSelect: true`: ctrl/⌘ toggles, shift selects a range, a plain click selects only that row; MultiSelectToolbar overlays the toolbar from 2 selected rows (`setGrid(grid)`, host container `go-mstb-host`) |
 | `src/DateUtil.mjs` | local "Y-m-d" parsing/formatting (`new Date('Y-m-d')` is UTC), ISO with offset, week start; the user's GO time zone (`User.timezone`, set by the JMAP client) like GOUI: UI dates are "wall time" Dates, `toUserTime()` (server instant → wall time), `fromUserTime()`, `userNow()` for "today" / "now" (never `new Date()`); `Format` converts instants (ms, strings with an offset or Z) itself |
-| `src/form/DataSourceForm.mjs`, `src/view/FormWindow.mjs` | entity form (load/`set`, only modified properties on update, server validation errors on fields) and GOUI FormWindow (tabs via `addCard`, `addCustomFields`, `addSharePanel`, discard prompt). A class field must not share a name with a neo reactive config (`data`, `isLoading`) |
-| `src/customfields/` | custom fields: definitions (`customFields.mjs`), GO types → neo fields (`types.mjs`), `FormFieldset` + `addCustomFieldsTo()` (FormWindow), `DetailFieldsets` cards; fields are named `customFields.<databaseName>` |
+| `src/form/EntityPanel.mjs`, `src/form/Dialog.mjs` | entity form (load/`set`, only modified properties on update, server validation errors on fields) and GOUI FormWindow (tabs via `addCard`, `addCustomFields`, `addSharePanel`, discard prompt). A class field must not share a name with a neo reactive config (`data`, `isLoading`) |
+| `src/customfields/` | custom fields: definitions (`customFields.mjs`), GO types → neo fields (`types.mjs`), `FormFieldSet` + `addCustomFieldsTo()` (FormWindow), `DetailFieldsets` cards; fields are named `customFields.<databaseName>` |
 | `src/dev/` | prototype only: "Dev" module (`#dev/<id>`), menu like the GOUI docs (`goui-docs/script/MainMenu.ts`) in `menu.mjs` with a status per component (demo / available / to convert); converting a component = add `src/dev/demo/<Name>.mjs`, set `demo` and `status: 'done'` |
 | `resources/scss/go/` | GO values and GOUI look of neo classes in the `theme-go` neo theme, per neo class (e.g. `form/field/trigger/Base.scss`: round Material triggers, `Picker.scss`: picker like `menu.goui-dropdown`, `dialog/Base.scss`: GOUI window chrome); `shared/` partials (in `Global.scss`): classes several GO components render (`go-avatar`, `go-check`, `go-empty`, links) |
-| `resources/scss/src/apps/go/` | styles of the `GO.*` components and the shell (`Viewport`, `LoginView`, `MainView` topbar, `GlobalSearch`, …) |
-| `src/form/field/AutocompleteChips.mjs` | chips of entity ids with a ▾ menu of the entity (`entity`, `setJmapFilter()`) |
+| `resources/scss/src/apps/go/` | styles of the `GO.*` components and the shell (`Viewport`, `LoginView`, `MainView` topbar, `SearchField`, …) |
+| `src/form/Chips.mjs` | chips of entity ids with a ▾ menu of the entity (`entity`, `setJmapFilter()`) |
 | `go/modules/<pkg>/<name>/views/neo/Index.mjs` | module entry, found by `Neo::moduleFiles()`; optional `style.css`. **Module contract**: a module shows in neo only through its `views/neo` (`Index.mjs`, `style.css`, `login.php`); neo never reads `scripts.txt`, `Module.js`, `views/extjs3` or `views/goui` |
 | `modules/<name>/views/neo/Index.mjs` | entry of a legacy module (package `legacy`), e.g. the files module (`modules/files/views/neo`, see `docs/neo-files-module.md`) |
 | `modules/email/views/neo`, `modules/sieve/views/neo`, `modules/smime/views/neo`, `go/modules/community/emailfavorites/views/neo` | the e-mail client (legacy controllers via `client.legacy()`) and the modules that plug into it through the `email*` registry keys; see `docs/neo-email-module.md` |
@@ -77,14 +77,14 @@ Small modules, 2FA login, module hooks: `docs/neo-small-modules.md`.
 | `src/view/TextPrompt.mjs`, `src/view/SecretDialog.mjs`, `src/component/dragDrop.mjs` | one line of text (`TextPrompt.ask()`); a secret shown once with a copy button (API key token, app password); native drag and drop (`enableDragDrop()`, main-thread addon `WS/DragDrop`) |
 | `src/postForm.mjs` + `src/main/addon/PostForm.mjs` | `postForm(windowId, url, fields, target)`: POSTs hidden fields to a URL in a named browser window (addon `WS/PostForm`), e.g. an access token that must stay out of the URL (multi_instance "Login as administrator") |
 | `src/login/AuthenticatorPanel.mjs`, `src/systemsettings/EntityListPanel.mjs` | 2FA login step of a module (`loginPanels`), entity list card for System settings / My account (see `docs/neo-small-modules.md`) |
-| `src/users/`, `src/groups/`, `src/defaultpermissions/` | System settings cards Users (`UsersPanel`: show disabled, search, ⋮/right-click row menu: edit = `UserSettingsDialog` with `entityId`, login as (admins, `User/loginAs` reloads all windows), archive, delete; ⋮: `UserDefaultsDialog`, import, export, permissions overview = `permissions/AclOverviewDialog` for admins, `Acl/overview`), `CreateUserDialog` (account / password / groups, default groups), Groups (`GroupsPanel`, `GroupDialog`: name + members, permissions, `GroupModulesPanel` modules and their rights, saved after the group), Default permissions (`DefaultPermissionsPanel`, `DefaultAclDialog` with Reset all / Add to all). Cards show for `mayChangeUsers` / `mayChangeGroups` / admins |
-| `src/customfields/admin/` | System settings card Custom fields (`CustomFieldsPanel`: entities with `supportsCustomFields`, core right `mayChangeCustomFields`), `EntityFieldsDialog` (field sets + fields, add / move / edit / delete, JSON import / export), `FieldSetDialog` (+ `registerFieldSetExtension(entity)`), `FieldDialog` (+ types in `fieldTypes.mjs`, `registerFieldType()`), `SelectOptionsField` (select option tree). Modules add types / extensions in a file their registry entry loads with `customFieldsAdmin` (addressbook: Contact) |
+| `src/users/`, `src/groups/`, `src/defaultpermissions/` | System settings cards Users (`SystemSettingsUserGrid`: show disabled, search, ⋮/right-click row menu: edit = `UserSettingsDialog` with `entityId`, login as (admins, `User/loginAs` reloads all windows), archive, delete; ⋮: `UserDefaultsWindow`, import, export, permissions overview = `permissions/AclOverviewDialog` for admins, `Acl/overview`), `CreateUserWizard` (account / password / groups, default groups), Groups (`SystemSettingsGroupGrid`, `GroupDialog`: name + members, permissions, `GroupModuleGrid` modules and their rights, saved after the group), Default permissions (`DefaultPermissionsPanel`, `GO.defaultpermissions.ShareWindow` with Reset all / Add to all). Cards show for `mayChangeUsers` / `mayChangeGroups` / admins |
+| `src/customfields/admin/` | System settings card Custom fields (`GO.customfields.SystemSettingsPanel`: entities with `supportsCustomFields`, core right `mayChangeCustomFields`), `EntityDialog` (field sets + fields, add / move / edit / delete, JSON import / export), `FieldSetDialog` (+ `registerFieldSetExtension(entity)`), `FieldDialog` (+ types in `fieldTypes.mjs`, `registerFieldType()`), `SelectOptionsField` (select option tree). Modules add types / extensions in a file their registry entry loads with `customFieldsAdmin` (addressbook: Contact) |
 | `src/chart/Chart.mjs`, `src/component/wrapper/CanvasJS.mjs` + `src/main/addon/CanvasJS.mjs`, `src/main/canvasJsOptions.mjs` | `GO.chart.Chart`: CanvasJS chart (library of sf/canvasjs) in a main thread addon; JSON options with named formatters, clicks as `chartEvent`; docs/neo-core-components.md "GO.chart.Chart", demo `#dev/core/Chart` |
-| `src/emailtemplate/`, `src/pdftemplate/` | a module's e-mail / PDF templates: `EmailTemplateGrid` / `PdfTemplateGrid` (`templateModule: {package, name}`, `key`; search, copy / paste, add, edit, delete), `EmailTemplateDialog`, `emailTemplateItems()` (fields for a template inside another form), `PdfTemplateDialog` (page, margins, header / footer, content blocks); demo `#dev/core/Templates` |
+| `src/emailtemplate/`, `src/pdftemplate/` | a module's e-mail / PDF templates: `GO.emailtemplate.GridPanel` / `GO.pdftemplate.GridPanel` (`templateModule: {package, name}`, `key`; search, copy / paste, add, edit, delete), `GO.emailtemplate.TemplateDialog`, `emailTemplateItems()` (fields for a template inside another form), `GO.pdftemplate.TemplateDialog` (page, margins, header / footer, content blocks); demo `#dev/core/Templates` |
 | `src/import/` | `importFile()` (upload; CSV / Excel → `CsvMappingDialog` with `MappingEditor` and saved column profiles, other formats → `Entity/import`), `ImportFileDialog` (file chooser for menus), `ColumnSelectDialog.ask()` (export columns + presets); used by the address book and Users |
 | `src/export/`, `src/form/BatchEditDialog.mjs`, `src/grid/BatchEditButton.mjs` | grid export: `exportMenuItem()` (⋮ → Export submenu of the entity's formats) and `exportEntities()` (`Entity/export` with `background: true`, ColumnSelectDialog for csv/xlsx/html, waits for the alert, then `download()`); batch edit of the custom fields of selected rows (BatchEditButton in a MultiSelectToolbar, hidden when the entity has none) |
-| `src/form/field/AttachmentsField.mjs`, `BlobField.mjs` | uploaded files as form values: `[{blobId, name, attachment}]` chips with "Attach files"; one blob `{id, name}` with upload / remove (PDF template logo) |
-| `src/form/field/EntityCheckList.mjs`, `src/groups/GroupCheckList.mjs`, `src/model/User.mjs`, `Group.mjs` | form field: checkbox list over a JMAP entity, value = checked ids (search, loads on scroll, `jmapFilter`, `readOnly`); the group version shows members (User `groups`, My account "Groups" card) |
+| `src/form/AttachmentsField.mjs`, `BlobField.mjs` | uploaded files as form values: `[{blobId, name, attachment}]` chips with "Attach files"; one blob `{id, name}` with upload / remove (PDF template logo) |
+| `src/form/multiselect/Field.mjs`, `src/users/UserGroupGrid.mjs`, `src/model/User.mjs`, `Group.mjs` | form field: checkbox list over a JMAP entity, value = checked ids (search, loads on scroll, `jmapFilter`, `readOnly`); the group version shows members (User `groups`, My account "Groups" card) |
 
 Module code imports neo and the shell with relative paths
 (`../../../../../../views/neo/...`): import maps don't apply inside workers.
@@ -107,7 +107,7 @@ The reference is GO 26's GOUI module UI (e.g. Notes), not the ExtJS Paper theme.
   (`--purple-*`, `--sem-*`, `--button-*`, `--grid-*`, …) point at them. `<html>` font-size
   is `--density` (8.64px) like GOUI: 1dp = .1rem, so GOUI sizes carry over 1:1.
 - **Components**: GO structure comes from derived classes (`GO.button.Button`,
-  `GO.view.MainThreeColumnPanel`, `GO.grid.Grid`, …) with their own SCSS in
+  `GO.modules.ModulePanel`, `GO.grid.GridPanel`, …) with their own SCSS in
   `resources/scss/src/apps/go/` (`GO.x.Y` → `apps/go/x/Y.scss`, a leading `view` is dropped).
   Set structural classes with `baseCls`: a subclass's `cls` replaces `cls`.
 - **Where a style goes**: neo loads a class's sheet only when that class is created (plus its
@@ -123,14 +123,14 @@ The reference is GO 26's GOUI module UI (e.g. Notes), not the ExtJS Paper theme.
     settings card bodies, history cells of `src/detail/historyCells.mjs`, the classic detail
     grid `s1`–`s12` / `pad` in `_detail-grid.scss`):
     `resources/scss/go/shared/` (`Global.scss`), never scoped to a container such as
-    `.go-main-3-col`;
+    `.go-module-panel`;
   - a class that reuses another class's markup and styles: `additionalThemeFiles:
     ['GO.x.Other']` (e.g. the addressbook `ProfilePanel`).
-  - Base components give the defaults so modules don't repeat them: `GO.view.Dialog` pads a
-    form placed directly in its body (`go-dialog-body`, `Dialog.scss`), and a plain content
+  - Base components give the defaults so modules don't repeat them: `GO.Window` pads a
+    form placed directly in its body (`go-dialog-body`, `Window.scss`), and a plain content
     container placed there with cls `go-pad` (`shared/_layout.scss`; outside a dialog body
     `go-pad` pads only a `go-card`), the west panel of
-    `MainThreeColumnPanel` pads its `go-fieldset`s. A dialog or module that wants other
+    `ModulePanel` pads its `go-fieldset`s. A dialog or module that wants other
     spacing overrides it in its own sheet.
   - `npm run audit-styles` (`buildScripts/auditStyles.mjs`, after `build-themes`) lists `go-*`
     classes a class renders whose styles only another class's sheet has; markup of a helper
@@ -160,7 +160,7 @@ The reference is GO 26's GOUI module UI (e.g. Notes), not the ExtJS Paper theme.
   `resources/fonts` (a copy of GOUI's iconfont). Font Awesome Free 7 (`resources/fontawesome`) stays for `iconCls`.
 - **Splitter state**: same keys as GOUI (`state-<module>-west-splitter`, width in dp), so
   on one origin GOUI and neo share the panel widths.
-- **Phone** (below 577px, GOUI `$breakpointSmall`, CSS only): `MainThreeColumnPanel` shows one
+- **Phone** (below 577px, GOUI `$breakpointSmall`, CSS only): `ModulePanel` shows one
   panel (`go-active`, set by `activatePanel('west'|'center'|'east')`; GOUI `mobile-cards`), the
   sidebar buttons become "menu" / "arrow_forward" (classic ExtJS), `showCenterButton()` (arrow_back) goes back from the east panel;
   the topbar shows only the open module's tab (switch with the apps menu); dialogs fill the screen.
@@ -239,13 +239,13 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   core and modules; a module needs no `.htaccess` of its own. Navigating to the same URL with only a
   different hash does not reload the page.
 - **Dialogs**: without an `animateTargetId` a dialog stays at `.neo-floating`'s
-  -10000px; set `left`/`top` in `wrapperStyle`. `GO.view.Dialog` closes (destroys) on
+  -10000px; set `left`/`top` in `wrapperStyle`. `GO.Window` closes (destroys) on
   the close button, Escape and hiding, and removes the modal mask at once; Escape that
   cancels a header move or a resize does not close (neo 14 cancels the gesture on Escape).
   A dialog has no wrapper node, so its element gets `{...wrapperStyle, ...style}`; neo 14
   resizes `style` (up to 13.4 GO's `DialogResizable` copied the size there). Its resizer
   shows no handles on a maximized dialog.
-  neo has no header double-click; `GO.view.Dialog` toggles maximize on it (only with a
+  neo has no header double-click; `GO.Window` toggles maximize on it (only with a
   visible `maximize` tool, not on the tools themselves). It needs no drag guard: neo's
   pointer sensor starts a drag only after 5px of movement.
 - **HTML rendering**: grid renderer strings and List `displayField` go to innerHTML.
@@ -258,7 +258,7 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   `selectionChange`. String handlers: `'up.onX'` walks the parents.
 - **Boolean attributes in vdom**: neo knows only lowercase void attributes (`readonly`,
   `disabled`, …); `readOnly: false` renders `readonly="false"`, which is read-only. Leave
-  them out when false (`GO.form.field.Field#inputFlags()`).
+  them out when false (`GO.form.Field#inputFlags()`).
 - **Reserved names (more)**: `bind` is a neo config (state binding), `value_` is already
   reactive in `Neo.form.field.Base` (use `value: null` in a subclass config).
 - **Fields inside fields**: neo's form.Container collects every field below it and
@@ -290,8 +290,8 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   set `color: var(--fg-text)` (else black icons in dark mode).
 - **Reserved names**: a Component already has `text` (replaces its content) and `render()`;
   don't redefine them as configs/methods.
-- **Rich text lives on the main thread**: `HtmlField` is the worker side of the
-  `HtmlEditor` addon; its value syncs debounced, so `FormWindow.submit()` calls `flush()`
+- **Rich text lives on the main thread**: `HtmlEditor` is the worker side of the
+  `HtmlEditor` addon; its value syncs debounced, so `GO.form.Dialog.submit()` calls `flush()`
   on every field that has it. Comments are still plain text.
 - **SSE across two containers**: APCu state counters are per container, so writes on
   :8026 never wake SSE on :8027. `$config['sseUseApcu'] = false` makes
@@ -300,7 +300,7 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
 - **Shared workers** (`useSharedWorkers: true`): one App worker serves all GO windows
   of the browser profile (shared session, one SSE connection).
   - `src/Popup.mjs` moves a component into a new window: `?neoPopup=<id>` starts
-    `PopupView`, which adopts it. Used by `GO.view.Dialog` (header action "popout") and
+    `PopupView`, which adopts it. Used by `GO.Window` (header action "popout") and
     `MainView` (topbar button, whole module; closing the window docks it back).
   - A SharedWorker lives while any GO tab is open and new tabs join it. `Neo.php` adds a
     build id (GO version + newest mtime of the neo sources) to the worker name, so changed
@@ -320,8 +320,8 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   (or `required`). A check between two fields (password + confirmation) must sit on the field
   that has the value too, and a save that must never go out unchecked checks again in code
   (`UserSettingsDialog.submit()`).
-- **Ids as number or string**: JMAP returns `defaultNoteBookId: 65`, a `JmapComboBox` that
-  resolved its record returns `"65"`. `DataSourceForm.isSameValue()` compares scalars as
+- **Ids as number or string**: JMAP returns `defaultNoteBookId: 65`, a `ComboBox` that
+  resolved its record returns `"65"`. `EntityPanel.isSameValue()` compares scalars as
   strings, otherwise the form is "modified" right after loading.
 - **Left tab bar**: neo turns `tabBarPosition: 'left'` tabs sideways and sizes their buttons
   (also the pressed one) for it; `go/shared/_settings-cards.scss` sets them upright.
@@ -335,9 +335,9 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   open limits as `±Number.MAX_SAFE_INTEGER`.
 - **`change` fires on load**: a form `reset()` fires every field's `change`. Side effects that
   must follow the user only (Appearance colour preview) listen to `userChange`.
-- **System settings has no single entity**: `SystemSettingsDialog` saves each card itself
-  (the cards' calls of the same tick share a request); a `SettingsPanel` that did not load refuses to save, otherwise
-  `DataSourceForm.submit()` would create a new Module.
+- **System settings has no single entity**: `GO.systemsettings.Dialog` saves each card itself
+  (the cards' calls of the same tick share a request); a `GO.systemsettings.Panel` that did not load refuses to save, otherwise
+  `EntityPanel.submit()` would create a new Module.
 - **Overlays over buttons**: neo gives a button's glyph and text `z-index: 2`; anything laid
   over a toolbar (e.g. the SearchButton overlay) needs a higher z-index.
 - **Testing on another port**: cookies are per host, not port. A container on :8028/:8029 uses
@@ -366,7 +366,7 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   hidden card): show server-side messages in an own component (maildomains DNS records).
 - **Bottom toasts** (`notify()`, position `br`): neo sets no `top`, `.neo-floating`'s -10000px
   stretched them over the page; `go/component/Toast.scss` sets `top: auto`.
-- **Grid stores need a Model**: a `JmapStore` in a `GO.grid.Grid` without `model` gives the
+- **Grid stores need a Model**: a `JmapStore` in a `GO.grid.GridPanel` without `model` gives the
   renderers empty records (rows show, cells are blank). Give it a `Neo.data.Model` with the
   fields (`src/model/User.mjs`).
 - **`Module/get` needs `package` and `name`** in `properties`, or PHP fails ("Typed property

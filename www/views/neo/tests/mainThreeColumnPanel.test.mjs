@@ -6,12 +6,12 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: MainThreeColumnPanel} = await import('../src/view/MainThreeColumnPanel.mjs');
+const {default: MainThreeColumnPanel} = await import('../src/modules/ModulePanel.mjs');
 
 const proto = MainThreeColumnPanel.prototype;
 
 /**
- * A stand-in for a MainThreeColumnPanel: its panels and the center splitter, with the panel
+ * A stand-in for a ModulePanel: its panels and the center splitter, with the panel
  * methods on it
  */
 function fakePanel(config = {}) {
@@ -39,7 +39,7 @@ function fakePanel(config = {}) {
     return panel
 }
 
-describe('GO.view.MainThreeColumnPanel', () => {
+describe('GO.modules.ModulePanel', () => {
     it('hides the east and its splitter and lets the center flex', () => {
         const panel = fakePanel();
 

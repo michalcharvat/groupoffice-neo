@@ -2,12 +2,12 @@ import Toolbar from '../../../../../../views/neo/node_modules/neo.mjs/src/toolba
 import Button  from '../../../../../../views/neo/src/button/Button.mjs';
 import client  from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
-import Tree    from '../../../../../../views/neo/src/tree/Tree.mjs';
-import Dialog, {headerTools} from '../../../../../../views/neo/src/view/Dialog.mjs';
+import TreePanel    from '../../../../../../views/neo/src/tree/TreePanel.mjs';
+import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {t, unescapeHtml} from '../../util.mjs';
 
 /**
- * A node of email/portlet/portletTree as a GO.tree.Tree node: accounts, then their folders
+ * A node of email/portlet/portletTree as a GO.tree.TreePanel node: accounts, then their folders
  * with a checkbox (shown in the portlet or not); folders that can't be selected have none
  * @param {Object} n server node
  * @returns {Object}
@@ -29,12 +29,12 @@ function treeNode(n) {
 }
 
 /**
- * Folders of the e-mail start page portlet (ExtJS GO.email.PortletSettingsDialog): the
+ * @summary Folders of the e-mail start page portlet (ExtJS GO.email.PortletSettingsDialog): the
  * accounts' folder tree, a checked folder is shown in the portlet
  * (email/portlet/enablePortletFolder | disablePortletFolder). Changes are saved at once;
  * the portlet reloads when the dialog closes.
  */
-class PortletFoldersDialog extends Dialog {
+class PortletFoldersDialog extends Window {
     static config = {
         className   : 'GO.email.portlet.PortletFoldersDialog',
         title       : t('Folders'),
@@ -46,13 +46,16 @@ class PortletFoldersDialog extends Dialog {
         }
     }
 
+    /**
+     * @summary Builds the folder tree of the portlet settings.
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
         me.items = [{
-            module      : Tree,
+            module      : TreePanel,
             reference   : 'tree',
             flex        : 1,
             defaultIcon : 'folder',

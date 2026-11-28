@@ -556,7 +556,7 @@ function isPlumbing(ctx, stmt) {
 }
 
 /**
- * @summary go.form.Dialog → GO.view.FormWindow.
+ * @summary go.form.Dialog → GO.form.Dialog.
  */
 function convertDialog(ctx, name, members) {
     const handled = new Set(),
@@ -718,7 +718,7 @@ function classTodos(ctx, todos) {
 }
 
 /**
- * @summary go.grid.GridPanel → GO.grid.Grid with a JmapStore. With a classic `tbar` the class becomes a
+ * @summary go.grid.GridPanel → GO.grid.GridPanel with a JmapStore. With a classic `tbar` the class becomes a
  * container: a core ListToolbar (tbsearch → searchFilters, Add → endItems, ⋮ → moreItems) over the grid.
  * initComponent's locals (`var tbar = [...]`, `var selModel = …`, `var actions = this.initRowActions()`)
  * are read where the config uses them; the standard row menu (initRowActions + showMoreMenu with Edit /

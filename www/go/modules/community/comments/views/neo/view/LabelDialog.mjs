@@ -1,14 +1,14 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import ColorField   from '../../../../../../../views/neo/src/form/field/ColorField.mjs';
-import FormWindow   from '../../../../../../../views/neo/src/view/FormWindow.mjs';
+import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'comments');
 
 /**
- * A comment label (GOUI LabelDialog edits them in its table): name and colour
+ * @summary A comment label (GOUI LabelDialog edits them in its table): name and colour
  */
-class LabelDialog extends FormWindow {
+class LabelDialog extends Dialog {
     static config = {
         className   : 'GO.comments.view.LabelDialog',
         entityName  : 'CommentLabel',
