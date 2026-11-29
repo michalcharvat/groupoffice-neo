@@ -1771,7 +1771,8 @@ class GridPanel extends GridContainer {
             return []
         }
 
-        return store.getJmapSort ? store.getJmapSort() : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
+        // slice: drop JmapStore's sortTieBreaker, the user did not pick it
+        return store.getJmapSort ? store.getJmapSort().slice(0, sorters.length) : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
     }
 
     /**
@@ -2067,7 +2068,8 @@ class GridPanel extends GridContainer {
               record = row && this.store.get(row.data.recordId);
 
         // a right click on the header has its own menu
-        record && this.showRowMenu(record, data.path[0]?.id)
+        // align to the nearest node with an id: renderer markup (<b>, an icon) has none and would park the menu off-screen
+        record && this.showRowMenu(record, data.path.find(node => node.id)?.id)
     }
 
     /**
@@ -2185,6 +2187,7 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
+     * After a partial delete (destroyEntities() lists the refused rows) the grid clears and reloads too.
      * @param {Object[]} records
      * @returns {Promise<Boolean>} true when rows were deleted
      */
@@ -2192,12 +2195,14 @@ class GridPanel extends GridContainer {
         const me       = this,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
               selected = me.getSelectedRecords(),
-              // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one
-              next     = allowed.some(record => selected.includes(record)) ? me.nextRecordAfter(allowed) : null,
-              deleted  = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField});
+              result   = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField}),
+              deleted  = !!result;
 
         if (deleted && !me.isDestroyed) {
-            const sm = me.view.selectionModel;
+            const sm   = me.view.selectionModel,
+                  gone = allowed.filter(record => result.destroyed.includes(String(record.id))),
+                  // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
+                  next = gone.some(record => selected.includes(record)) ? me.nextRecordAfter(gone) : null;
 
             // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
             sm.clear ? sm.clear() : sm.deselectAllRows?.();

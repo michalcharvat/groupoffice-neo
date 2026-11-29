@@ -19,6 +19,7 @@ import alerts             from '../../../src/alerts/Alerts.mjs';
 import notificationCenter from '../../../src/alerts/NotificationCenter.mjs';
 import NotificationPanel  from '../../../src/alerts/NotificationPanel.mjs';
 import reminders          from '../../../src/alerts/Reminders.mjs';
+import rtm                from '../../../src/Rtm.mjs';
 import {notify, notifyError}   from '../../../src/Notify.mjs';
 import {openTab, replaceRoute}  from '../../../src/history.mjs';
 import {showComposer}           from '../../../src/Mail.mjs';
@@ -572,6 +573,8 @@ class MainView extends Container {
         me.updateNotificationButton(notificationCenter.messages, false);
         alerts.start();
         reminders.start();
+        // sf/rtm messages to the modules' `rtm` handlers
+        rtm.start();
 
         // counts on the module tabs and main menu items
         me.removeBadgeListener = badges.onChange(({name}) => me.updateBadge(name));

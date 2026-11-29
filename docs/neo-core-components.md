@@ -101,7 +101,7 @@ across core, amd and sf (the import paths already switched).
 | GOUI | neo.mjs | Status |
 |---|---|---|
 | Button, SearchButton | button/Base, Split, Menu | GO.neo (`GO.button.Button`, `SearchButton`) |
-| Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open) |
+| Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open; upload items (classic `go.util.openFileDialog` from a menu, e.g. New → Upload files): `{text, icon, upload: {accept, multiple, directory, autoUpload}, handler}`, the handler gets `{files}` or with `autoUpload` `{blobs}` once chosen / uploaded, never the record on the click; the item is a `<label for>` of a hidden `UploadButton` the menu mounts in the body (`.go-menu-upload`, destroyed with the menu or its items with `destroy(true)`, which takes a body-mounted root out of the DOM; one whose chooser is open stays until its `change` or `cancel`, since a `showAt()` menu is destroyed right after the click): an input inside the menu would be removed when the menu closes and its `change` lost; the menu itself uploads (`Uploader.uploadMany()`) for `autoUpload`; Enter reaches `onItemClick()` as a Navigator click on the `<li>`, which opens the input through the main-thread addon `WS/FileChooser` (`src/main/addon/FileChooser.mjs`); choosing the same selection again fires no `change`, as with every GO file input; demo `#dev/core/Upload`, tests `tests/menuList.test.mjs`) |
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
 | Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y) |
@@ -114,7 +114,7 @@ across core, amd and sf (the import paths already switched).
 | NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.NavGrid`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." (the CheckList's `showMore` item, GO.grid.GridTrait) while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
 | Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.GridPanel`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; GridTrait (see the section): `totalDisplay`, `showMore`, `enableGrouping`, sort / column order / group in the state, `navigate` on the arrow keys, the next row after a delete, custom field row colors; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`grid/GridPanel.scss`) |
 | SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.GridPanel` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes; `GO.grid.SelectAllCheckbox` (ExtJS go.grid.SelectAllCheckbox) for a multiSelect grid or a CheckList, see "GridTrait") |
-| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); checked state (classic TreeStateTrait): `stateId` also saves `checkedIds`, of nodes not loaded too, and a node with a checkbox is born with its saved check when it loads (the saved ids decide over the provider's `check` once a check was saved), `getCheckedIds()`; `checkCascade`: a checkbox click checks the loaded subtree, each ancestor is checked exactly when all its children with a checkbox are, a node loaded under a checked one is born checked, an uncheck drops saved ids of nodes not loaded under it (`parentProvider`), one `checkChange` {node, checked} per gesture (`checkNode(id, checked)`); `soloNode(id)` unchecks everything (saved ids too) and checks one subtree; `reloadBranches(ids)` reloads branches once each (the outer one), e.g. the old and new parent after a move, null = the whole tree; Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
+| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position, dragSource}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); checked state (classic TreeStateTrait): `stateId` also saves `checkedIds`, of nodes not loaded too, and a node with a checkbox is born with its saved check when it loads (the saved ids decide over the provider's `check` once a check was saved), `getCheckedIds()`; `checkCascade`: a checkbox click checks the loaded subtree, each ancestor is checked exactly when all its children with a checkbox are, a node loaded under a checked one is born checked, an uncheck drops saved ids of nodes not loaded under it (`parentProvider`), one `checkChange` {node, checked} per gesture (`checkNode(id, checked)`); `soloNode(id)` unchecks everything (saved ids too) and checks one subtree; `reloadBranches(ids)` reloads branches once each (the outer one), e.g. the old and new parent after a move, null = the whole tree; Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
 | EntityLoader (classic) | – | GO.neo (`entityLoader({entity, filter, sort, properties, limit, text, node})` in `src/tree/EntityLoader.mjs`: a `nodeProvider` over Entity/query + get, node ids `<entity>-<id>`, `filter(parent)` for nested levels, `limit` pages with "Show more...") |
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Avatar | – | partial (`Format.avatarHtml`, HTML only) |
@@ -165,7 +165,7 @@ still inside the field: the first Tab lands there).
 | EditorJsField (sf/editorjs `editorjsfield`) | – | GO.neo (`form/EditorJsField.mjs` + core main-thread addon `main/addon/EditorJs.mjs`: Editor.js and its tools from sf/editorjs `views/extjs3/`; value the document `{time, blocks, version}`, null when empty; a document equal to the editor's first save of the loaded value keeps the loaded value (no dirty form), a per-mount token drops late events of an old mount (popout); image uploads as blobs through the field, URL images via `sf/editorjs/Editor/uploadFromUrl`; stored inline HTML cleaned before rendering; Word paste fixes; `setValueFromHtml(html)` converts HTML to blocks as a user change (dms .docx); without `go:sf:editorjs` or when the library does not load the document shows as read-only text and the value stays; pure helpers `form/editorJsDoc.mjs` (`editorJsToHtml()` for read-only cards, `editorJsSame()`, `toEditorJsDoc()`); demo `#dev/form/EditorJsField`; `placeholder` = classic `editorConfig.placeholder`) |
 | SignatureField (amd formbuilder / pms `SignatureField.js`), pms `SignatureDialog.js` | – | GO.neo (`form/SignatureField.mjs` + core main-thread addon `main/addon/SignaturePad.mjs`, library vendored in `views/neo/lib/signature_pad/` (v5.1.3, MIT); moved from amd formbuilder neo; value the classic pair `{image: PNG data URL, data: [strokes]}`, null without a signature (pms keeps them as `signature` + the JSON of `signatureData`); "Tap to sign" mask until tapped (`masked: false` without), Mask / Clear, `required`, `readOnly`; a stored image without strokes is a picture, drawing on it starts a new signature (cleared in the capture `pointerdown`, never in `beginStroke`, which would end the stroke after its first dot); a per-mount token keeps a late `destroyInstance()` of an old mount (popout) from removing the new pad; helpers `isSigned()`, `signatureImage()` (PNG data URLs only); `form/SignatureDialog.mjs` `SignatureDialog.sign({appName, windowId, name, value})`: "Provide Signature for <name>" with Confirm, resolves `{image, data}` (`{image: null, data: []}` when confirmed empty), null when closed; demo `#dev/form/SignatureField`) |
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
-| ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity` |
+| ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity`; coloured chips: `chipRenderer` may return `{text, color}` (hex with or without `#`, anything else is ignored), the text is black or white by `Format.isLightColor()`, AutocompleteChips `colorField` colours by an entity property (menu picks need no Entity/get); create from text (classic ComboBox `allowNew`): AutocompleteChips `createNew: async (text, field) => id` puts "Create '…'" first in the menu for any typed text, also when entries match, Enter creates unless an entry has exactly that name (case-insensitive), a failure is notified and adds nothing; it runs at pick time, so a closure reads the host's current extra values (e.g. `companyId`); ArrowDown in the input opens the menu with the focus in it |
 | ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
 | CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option; with a `name` one field with the array of the checked options' values, ExtJS go.form.CheckboxGroup) |
 | DatePicker / MonthPicker / WeekPicker | component/DateSelector | neo; MonthPicker, WeekPicker: GO.neo (`GO.component.MonthPicker` / `WeekPicker`, ISO weeks, `select` {date}) |
@@ -175,6 +175,7 @@ still inside the field: the first Tab lands there).
 | GOUI | Status |
 |---|---|
 | JMAP client, Entities, Modules | GO.neo (`jmap/Client`, `JmapStore` (`scopeKeys`: one of these filter keys must hold a value by PHP `empty()`, else `load()` empties the store, drops a running answer and stops push reloads until the next scoped load, `loadMore()` fetches nothing; for server filters that add no condition when empty, e.g. amd/pms `vessel` / `componentIn`; tests `tests/jmapStoreScope.test.mjs`; `queryArgs`: extra Entity/query arguments next to filter/sort on `load()` and `loadMore()`, classic `go.data.Store` `baseParams`, e.g. amd/dms `{viewType: 'combo'}` so Folder/query does not force `parentId = null`; `ComboBox` passes its own `queryArgs` to its store; `client.queryGet(entity, {queryArgs})`; tests `tests/jmapStoreQueryArgs.test.mjs`), `ModuleRegistry` (`userRights(pkg, name)` / `isAvailable(pkg, name, right)` from the session, `getSettings(pkg, name)`, go.Modules.get().userRights/settings; `getModules(key)`); module hooks `onMainView`, `onCreateUserDialog`, `fileHandlers`, see `docs/neo-small-modules.md`; `Badges.mjs`: counts on the module tab and main menu item (GO.mainLayout.setNotification()), registry key `badge: {entities, count}` recounted on push, or `badges.set(name, count)`; a dot on the main menu button while a closed module has one; calendar invitations, tasks due, e-mail unseen; `NotificationCenter` message `muteSound`: the user property that mutes its sound, default `mute_reminder_sound`) |
+| Real-time channel (sf/rtm `views/extjs3/Module.js`, Pusher protocol over Sockudo) | GO.neo (`src/Rtm.mjs`, one per App worker, `rtm.start()` from every main view): own minimal Pusher client (no pusher-js; its browser build needs `window`), only while `go:sf:rtm` is available and its settings have `appKey` + `host`; URL as pusher-js (`wss` when `forceTls` or the page is https), signs `private-user.<id>` through `go/modules/sf/rtm/auth.php` with the session CSRF token, answers `pusher:ping`, pings after the activity timeout and drops the socket without pong; reconnects with `retryDelays` (none on close codes 4001-4099; 4000 retries over wss; also when auth.php fails), messages only while the session is still that user's, stops on logout, starts again on `userChanged`. Messages `[package, module, method, args]` go to the registry key `rtm: {method: args => …}` of a module the user has access to (`rtm.dispatch()`). Not ported: the `presence-online` channel (`go.rtmPresence`), sf/rtm's own `sendEntityChange` / `download` handlers (JMAP push already updates stores; sf/rtm can register them under its own `rtm` key) and the pong → `go.ActivityWatcher.activity()` keepalive. Tests `tests/rtm.test.mjs`, Dev demo `#dev/core/Rtm` |
 | Upload (`client.upload()`, ExtJS `go.Uploader`) | GO.neo (`jmap/Uploader.mjs`: XHR with progress, queue of `maxConcurrentUpload`, `maxSizeUpload` check, abort; `component/UploadPanel.mjs` shows the uploads of a window bottom right; used by `UploadButton` `autoUpload`, `BlobField`, `AttachmentsField`, `ImageField`, `MarkdownField`, `FilesPanel`, imports; folder upload (ExtJS `go.util.openFileDialog({directory: true})`, `DnDFileUpload.js`): `UploadButton` `directory: true` (folder chooser, `webkitRelativePath`) and folders dropped through `enableDragDrop(…, {files: true})` (main thread `src/main/droppedFiles.mjs` reads them recursively, each dropped File gets `subfolder`); the blob then carries `subfolder` (array of folder names, `subfolderOf(file)`), what `processUploadQueue` reads from `[{id, name, subfolder}]`; an icon-only `UploadButton` (`buttonText: ''`, `tooltip`) is named by its tooltip; demo `#dev/core/Upload`, tests `tests/folderUpload.test.mjs`) |
 | Kanban board (GOUI has none; ExtJS business/kanban) | GO.neo (`GO.board.Board`, see "GO.board.Board" below; first user: tasks board view) |
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
@@ -670,6 +671,26 @@ Classic `go.form.ComboBoxReset` `createDialog` (e.g. portcall `CrewChangeComboRe
 - `mayCreate = false` hides the "+" (read-only hides it too). The combo does not know the create
   permission: the module sets `mayCreate` from the container (vessel, company) when that changes.
 
+## JmapComboBox displayRenderer: text from several properties (2026-11-29)
+
+Classic combos with a `tpl` / `renderer` (amd/flags `countryName (register), MID: mid`, dms folder
+`parent / name`, portcall, crew crew change):
+
+    {module: JmapComboBox, name: 'flagId', entity: 'AmdFlag', properties: ['id', 'countryName', 'register', 'mid'],
+     displayRenderer: flag => `${flag.countryName} (${flag.register}), MID: ${flag.mid}`}
+
+- `displayRenderer(entity)` returns plain text; the list (`GO.list.TextList`, which takes the same config)
+  escapes it, the input shows it. It replaces `displayField` for the shown text only; typing still
+  queries `filterName` (default the entity's "text" filter). Leave `typeAhead` off (default): neo's hint and blur
+  selection complete from `displayField`, not from the rendered text. `GO.form.PrincipalList` uses it for
+  the name next to the avatar.
+- List every property it reads in `properties`: the query fetches them for the list, the list records keep
+  them (model fields), and a preset id's Entity/get asks for them. Without `properties` the records hold
+  `valueField` and `displayField` only.
+- A preset id shows '' until Entity/get answers, the id when the entity is not found, and `remoteText`
+  (with `url`) as it is: those values skip the renderer (`textValues`).
+- Tests `tests/jmapComboDisplayRenderer.test.mjs`; Dev demo `#dev/form/Select` (NoteBook "name (#id)").
+
 ## JmapComboBox.setJmapFilter() during a load (2026-11-28)
 
 Dependent combos (amd/diary: vessel → activity / code) call `setJmapFilter()` when the parent changes.
@@ -707,20 +728,25 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 ## Module settings dialog with lookup lists (2026-11-28)
 
 The classic amd `SettingsDialog` + `SettingsGridTrait` (one tab per Status / Type / Category / Unit grid,
-each with its own small dialog) is three core classes in `src/systemsettings/`, moved from amd/crew:
+each with its own small dialog) is four core classes in `src/systemsettings/`, moved from amd/crew:
 
-- `LookupSettingsDialog`: a `GO.Window` with a left tab bar (`go-settings-cards`, as System
-  settings) and only Close, because every lookup dialog saves right away. Config `lookups`: one
-  definition per tab; a `change` of one list reloads the others (they may show names from it).
-- `LookupListPanel` (an `EntityListPanel`): search box (filter `text`, combined with `jmapFilter`),
-  late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
+- `LookupSettingsPanel` (2026-11-29): the tabs, one per definition in `lookups`; a `change` of one list
+  reloads the others (they may show names from it), `load()` loads all. `tabBarPosition` `'top'`
+  (default, a System settings card) or `'left'` (styled as the System settings card list, `go-settings-cards`).
+- `LookupSettingsDialog`: a `GO.Window` with a `LookupSettingsPanel` (left tabs) and only Close,
+  because every lookup dialog saves right away. Config `lookups`.
+- `LookupListPanel` (an `EntityListPanel`): search box through the tbsearch filters (`searchFilters`,
+  default `QUERY_FILTERS` of `ListToolbar`: plain text only; add e.g. `{name: 'name', type: 'string',
+  multiple: true, title}` for `name: Work, Home` / `-name: Work`, parsed by `parseQuery()`; the entity
+  must have those JMAP filters), combined with `jmapFilter`, late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
   (write / delete, so `properties` must hold it), `change {entity}` after a save or delete.
 - `LookupDialog` (a `GO.form.Dialog`): the definition's `fields()`, no custom fields, `share: true`
   adds a Permissions tab (`SharePanel`, read-only below manage on an existing record).
 
 A definition is the `LookupListPanel` config plus `itemId` and `tab`:
 `entity`, `properties`, `columns`, `dialogTitle`, `fields: () => [...]`, `prepare: async list => rows`
-(looked up names), `defaults` (values of a new record), `share`, `jmapSort` (default by name). A tab
+(looked up names), `defaults` (values of a new record), `share`, `jmapSort` (default by name),
+`searchFilters`. A tab
 that needs more gives `panel: <LookupListPanel subclass>` with its own config, and the subclass can
 return its own dialog from `createDialog(config)` (crew `RankListPanel` / `RankDialog`: drag and drop
 order, more fields).
@@ -731,9 +757,19 @@ order, more fields).
     ]);
     Neo.create(LookupSettingsDialog, {appName, windowId, title: t('Settings'), lookups: lookups()});
 
+The module's System settings card shows the same tabs without a panel class of its own: register
+`lookups` (async, returns the definitions) instead of `panel`; `ModuleRegistry.loadSettingsPanels()`
+then gives a `LookupSettingsPanel` with them (also for `userSettings`: its `onLoad()` loads the lists).
+
+    systemSettings: {
+        title  : t('Ports'),
+        iconCls: 'fa fa-city',
+        lookups: () => import('./view/settingsLookups.mjs').then(m => m.lookups())
+    }
+
 - A long text column gets `cls: ['go-lookup-ellipsis']` so the row buttons stay in view.
-- The helpers `lookupFilter()`, `mayEditLookup()`, `mayDeleteLookup()` are exported by `LookupListPanel.mjs`.
-- Example: amd/crew `views/neo/view/lookups.mjs` (11 tabs). Tests: `tests/lookupSettings.test.mjs`.
+- The helpers `lookupFilter(query, filters)`, `mayEditLookup()`, `mayDeleteLookup()` are exported by `LookupListPanel.mjs`.
+- Example: amd/crew `views/neo/view/lookups.mjs` (11 tabs). Tests: `tests/lookupSettings.test.mjs`, dev demo `#dev/core/LookupSettings`.
 
 ## Entity actions in GO.grid.GridPanel (2026-11-27)
 
@@ -781,7 +817,12 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
 - Lists that are not a GO.grid.GridPanel (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
   `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) share the question and the destroy through
   `destroyEntities(owner, entity, records, {displayField})` (`src/data/destroyEntities.mjs`),
-  which the grid uses too. It returns true when the records were destroyed; errors are notified.
+  which the grid uses too. It sends Entity/set through `client.call()` (a partly failed delete is no
+  exception) and returns `{destroyed: [id strings], failed: {id: SetError}}`, false when nothing was destroyed ("No", all refused, a failed
+  request: notified). Every refused item is listed in one `ConfirmDialog.alert({messageHtml})` with its
+  name (escaped) and the error description through `sanitizeHtml()` (set errors may carry HTML, e.g.
+  amd/ports lists what uses a port). The grid clears and reloads when anything was destroyed; the
+  detail (`deleteRecord()`) empties only when its record is in `destroyed`.
 - Tests: `tests/entityActions.test.mjs` (gating, delete flow with a mocked client and ConfirmDialog).
 - Using it: `SystemSettingsUserGrid` (row menu adds Login as / Archive through `rowMenuItems`), `SystemSettingsGroupGrid`
   (system groups via `mayDelete`).
@@ -857,6 +898,7 @@ items: [{
     flex         : 'none',
     toolbarCls   : ['go-users-tbar'],             // default go-bg-mid go-border-bottom
     searchFilters: QUERY_FILTERS,                  // default; tbsearch filters, null: no search
+    applySearch  : filter => me.setDocumentFilter(filter), // default null: store.setFilter(filter)
     exportFormats: ['xlsx', 'csv', 'json'],        // ⋮ Export of what the grid shows; null: none
     startItems   : [...], endItems: [addButton],
     moreItems    : ({export: exp, delete: del}) => [importItem, exp, del], // default [export, sep, delete]
@@ -866,7 +908,9 @@ items: [{
 
 - Search: `searchFilter(text, searchFilters, entity)` (GO "name: value" syntax, custom fields of the
   entity) → `store.setFilter()`; only the latest search counts. The filter keys are `text` and
-  `search`, so other keys the host sets (`showDisabled`, …) stay.
+  `search`, so other keys the host sets (`showDisabled`, …) stay. A list with its own filter rules (dms:
+  no query without a folder) passes `applySearch`, which gets the filter instead of the store (only
+  the latest search calls it; ordering its own async work is up to it).
 - Delete (⋮ "Delete" = `grid.deleteSelectedMenuItem()`, the bulk button = `grid.deleteRecords()`)
   goes through the grid's entity actions; the bulk button is disabled while no selected row may be
   deleted. A list whose delete does more (clears its detail, legacy controller) keeps its own toolbar.
@@ -1318,6 +1362,54 @@ chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
 - Module addons only work in the dev build (D7); the first real user is amd/buoys.
 
+## GO.map.Map (2026-11-29)
+
+`src/map/Map.mjs` (`GO.map.Map`, App worker) with the main thread addon `src/main/addon/Leaflet.mjs`
+(`GO.main.addon.Leaflet`, `WS/Leaflet`) and the DOM-free `src/map/mapOptions.mjs` (layers, markers, colours, bounds;
+`tests/mapOptions.test.mjs`). Replaces amd/leaflet's classic `MapPanel` (audit "Map", decision D-B); classic keeps its
+own copy. Demo `#dev/core/Map`.
+
+```js
+import LeafletMap from '<relative>/views/neo/src/map/Map.mjs';
+
+{module: LeafletMap, reference: 'map', flex: 1, center: [54, 4.5], zoom: 5,
+ layers : [{name: 'OpenStreetMap', url: client.apiUrl + 'download.php?blob=amd/leaflet/tile/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap', maxZoom: 24, maxNativeZoom: 19},
+           {name: 'Sea marks', url: '…/{z}/{x}/{y}.png', overlay: true, visible: true}],
+ markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ cluster: true, mousePosition: true, measure: true,          // the defaults
+ listeners: {markerClick: ({id, marker}) => …, mapReady: …, loadError: ({error}) => …}}
+
+map.markers   = list;              // draws them again
+map.fitBounds();                   // all markers (maxZoom 15); fitBounds([[s, w], [n, e]]) a box
+map.setView([52.37, 4.9], 11);     // zoom null keeps the zoom
+map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
+```
+
+- **No default tile layer.** A map without `layers` shows no tiles: a default such as openstreetmap.org would send the
+  user's IP to a third party, which needs the owner's decision (`docs/neo-fleet-port.md` section 5). Modules pass
+  their own layers (fleet: amd/leaflet's tile proxy). A layer needs a `name` and an http(s), `//` or relative URL
+  (one without scheme or leading slash: below `client.baseUrl`); others are left out. One base layer shows (the first with `visible`, else the
+  first), overlays with `visible`; an overlay or a second base layer adds Leaflet's layer control. Layer names are
+  text (escaped for the control). The map's zoom limit is the highest `maxZoom` of the layers, at least 18
+  (markercluster needs one, also on a map without layers). `attribution` and `tooltipHtml`
+  are HTML: the caller escapes what it did not write. Options passed on: `attribution`, `maxZoom`, `maxNativeZoom`,
+  `minZoom`, `opacity`, `subdomains`.
+- Markers: a marker without a valid position (null, '', out of range) is left out; ids are compared as strings;
+  `color` is a hex colour (`#rgb`, `#rrggbb` or classic's six digits without `#`), anything else the default blue.
+  The pin is an inline SVG (`go-map-pin`), so no marker images are needed. `title` is the marker's `aria-label`, and its
+  native tooltip when there is no `tooltipHtml`. A click or Enter on a marker fires `markerClick`.
+- Changing `layers`, `cluster`, `measure` or `mousePosition` creates the map again; `markers`, `center` and `zoom`
+  only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
+  DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
+- Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
+  `buildScripts/release.mjs`: `dist`), the measure plugin (ptma/Leaflet.Measure, MIT, the copy amd/leaflet uses) is
+  vendored in `views/neo/lib/leaflet-measure/` (its CSS is force-added: `*.css` is in .gitignore); its texts come translated from the worker (`L.Measure`). The mouse
+  position control is a few lines in the addon. Bump the `?v=` in the addon's `SCRIPTS` / `STYLES` with a library.
+- Light / dark: `resources/scss/src/apps/go/map/Map.scss` paints the controls, tooltips and attribution with the
+  theme variables; in the dark scheme the layer and measure icons are inverted. Tiles keep their colours.
+- Not in the base (amd/leaflet plugins, card M2 and later): weather overlays with time playback, draw / PNG export,
+  AIS track symbols, GRIB, GPS jamming, FreieTonne, popups with HTML templates.
+
 ## GridTrait: shared grid and list behaviour (2026-11-29)
 
 `GO.grid.GridTrait` (`src/grid/GridTrait.mjs`, ExtJS go.grid.GridTrait) is a neo mixin
@@ -1379,6 +1471,7 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
   removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
   the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `sortTieBreaker` (`'id'`): `getJmapSort()` appends it to a non-empty sort of a paged store (`pageSize`; direction of the last sorter) unless the sort holds it, so rows with equal sort values don't repeat or vanish between pages. An empty sort stays empty (server `defaultSort()`); the grid state saves only the user's sorters. Set `null` for entities without an `id` column (`Token`, `OauthAccessToken`, `VesselAisLastPosition`, `VesselAisNavStatus`, `AsteriskChannel`) or give their own unique column; also `null` for a paged `CalendarEvent` store sorted by `start` (its controller allows only a `start` sort for free/busy events and `expandRecurrences`). Classic `go.data.Store` sends no tie-breaker.
 - `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
   `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
   the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,

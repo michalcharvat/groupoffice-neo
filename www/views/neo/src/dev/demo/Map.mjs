@@ -1,0 +1,146 @@
+import Button       from '../../button/Button.mjs';
+import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
+import LeafletMap   from '../../map/Map.mjs';
+import {escapeHtml} from '../../Format.mjs';
+import Page, {code, output, p} from './Page.mjs';
+
+const COLORS = ['#2a81cb', '#cb2b3e', '#2aad27', '#cb8427', '#9c2bcb'];
+
+/**
+ * @summary Markers spread over the North Sea from a seed, so "New markers" shows others.
+ * @param {Number} seed
+ * @returns {Object[]}
+ */
+function sampleMarkers(seed) {
+    return Array.from({length: 40}, (v, i) => {
+        const r = n => Math.abs(Math.sin(seed * 97 + i * 13 + n));
+        return {
+            id         : seed * 100 + i,
+            lat        : 51 + r(1) * 6,
+            lng        : 1 + r(2) * 7,
+            title      : `Vessel ${i + 1}`,
+            tooltipHtml: `<b>${escapeHtml(`Vessel ${i + 1} <test>`)}</b>`,
+            color      : COLORS[i % COLORS.length]
+        }
+    })
+}
+
+/**
+ * @summary Dev demo of GO.map.Map: tile layers with a layer control, clustered coloured markers with tooltips,
+ * markerClick, fitBounds(), setView() and the mask.
+ * @class GO.dev.demo.Map
+ * @extends GO.dev.demo.Page
+ */
+class MapDemo extends Page {
+    static config = {
+        className: 'GO.dev.demo.Map',
+        heading  : 'Map'
+    }
+
+    /**
+     * @summary The map with buttons for its methods.
+     * @returns {Object[]}
+     */
+    pageItems() {
+        return [
+            p('GO.map.Map draws a Leaflet map (views/neo node_modules, no amd/leaflet) in a main thread addon. Core has no default tile layer; this demo loads tiles from openstreetmap.org and sea marks from openseamap.org directly. Click a marker: markerClick comes back to the worker. Pan, switch to another demo and back: the map opens where you left it.'),
+            {
+                module: Container,
+                layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
+                style : {gap: '8px'},
+                items : [
+                    {module: Button, ui: 'secondary', text: 'Fit markers',    handler: 'up.onFit'},
+                    {module: Button, ui: 'secondary', text: 'Amsterdam',      handler: 'up.onAmsterdam'},
+                    {module: Button, ui: 'secondary', text: 'New markers',    handler: 'up.onNewMarkers'},
+                    {module: Button, ui: 'secondary', text: 'Toggle cluster', handler: 'up.onCluster'},
+                    {module: Button, ui: 'secondary', text: 'Mask 2 s',       handler: 'up.onMask'}
+                ]
+            },
+            {
+                module   : LeafletMap,
+                reference: 'map',
+                style    : {height: '420px'},
+                center   : [54, 4.5],
+                zoom     : 5,
+                layers   : [
+                    {name: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 19,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+                    {name: 'Sea marks', url: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', overlay: true, visible: true, maxZoom: 18}
+                ],
+                markers  : sampleMarkers(1),
+                listeners: {markerClick: 'up.onMarkerClick', loadError: 'up.onLoadError'}
+            },
+            output(),
+            code(`{module: Map, flex: 1, center: [54, 4.5], zoom: 5,
+ layers : [{name: 'OpenStreetMap', url: '…/{z}/{x}/{y}.png', attribution: '&copy; …', maxZoom: 19},
+           {name: 'Sea marks', url: '…', overlay: true, visible: true}],
+ markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ listeners: {markerClick: ({id, marker}) => …}}
+
+map.markers   = list;           // draws them again
+map.fitBounds();                // all markers
+map.setView([52.37, 4.9], 11);
+map.isLoading = 'Loading...';   // mask`)
+        ]
+    }
+
+    /**
+     * @summary Shows all markers.
+     */
+    async onFit() {
+        this.log('fitBounds: ' + await this.getReference('map').fitBounds())
+    }
+
+    /**
+     * @summary Moves the map to Amsterdam.
+     */
+    async onAmsterdam() {
+        this.log('setView: ' + await this.getReference('map').setView([52.37, 4.9], 11))
+    }
+
+    /**
+     * @summary Replaces the markers.
+     */
+    onNewMarkers() {
+        this.getReference('map').markers = sampleMarkers(Math.round(Math.random() * 50) + 2);
+        this.log('markers: new set')
+    }
+
+    /**
+     * @summary Turns clustering off or on (creates the map again).
+     */
+    onCluster() {
+        const map = this.getReference('map');
+
+        map.cluster = !map.cluster;
+        this.log('cluster: ' + map.cluster)
+    }
+
+    /**
+     * @summary Masks the map for two seconds.
+     */
+    onMask() {
+        const map = this.getReference('map');
+
+        map.isLoading = 'Loading...';
+        setTimeout(() => map.isLoading = false, 2000)
+    }
+
+    /**
+     * @summary Logs a marker click.
+     * @param {Object} data
+     */
+    onMarkerClick({id, marker}) {
+        this.log(`markerClick ${id}: ${marker.title} (${marker.lat.toFixed(3)}, ${marker.lng.toFixed(3)})`)
+    }
+
+    /**
+     * @summary Logs a failed load.
+     * @param {Object} data
+     */
+    onLoadError({error}) {
+        this.log('loadError: ' + error)
+    }
+}
+
+export default Neo.setupClass(MapDemo);
