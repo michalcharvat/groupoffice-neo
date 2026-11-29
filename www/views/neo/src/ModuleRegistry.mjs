@@ -189,6 +189,16 @@ class ModuleRegistry {
     }
 
     /**
+     * @summary Whether the module is installed, also without a right in it (go.Modules.isInstalled())
+     * @param {String} pkg
+     * @param {String} name
+     * @returns {Boolean}
+     */
+    isInstalled(pkg, name) {
+        return !!client.session?.installedModules?.includes(`go:${pkg}:${name}`)
+    }
+
+    /**
      * @summary The settings of a module (go.Modules.get(package, name).settings), loaded from the server
      * @param {String} pkg
      * @param {String} name

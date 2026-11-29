@@ -5,11 +5,12 @@ import ModuleRegistry from '../ModuleRegistry.mjs';
 import client       from '../jmap/Client.mjs';
 import uploader     from '../jmap/Uploader.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
+import OverwriteDialog from '../view/OverwriteDialog.mjs';
 import Card         from './Card.mjs';
 import {fmt, t} from '../Translate.mjs';
 
 /**
- * "Files" of an entity (legacy files module, go.modules.files.FilesDetailPanel): the
+ * @summary "Files" of an entity (legacy files module, go.modules.files.FilesDetailPanel): the
  * files in the entity's folder and an upload button. Goes through the legacy controllers
  * (files/folder/list, checkModelFolder, processUploadQueue) like the classic UI; uploads
  * are JMAP blobs first.
@@ -17,6 +18,17 @@ import {fmt, t} from '../Translate.mjs';
  * Needs the record's `filesFolderId`; a folder is created on the first upload. Files can be
  * dropped from the desktop. With the files module's neo UI a file opens with the user's
  * handler (ModuleRegistry `openFile`), a folder and "Browse files" open the Files module.
+ * A name collision asks Yes / Yes to all / No / No to all (OverwriteDialog.storeInFolder()).
+ *
+ * The host restricts the card with `canUpload` / `canBrowse` (record => Boolean; also on the
+ * drop path) and calls updateAccess() when what they read changes without a reload:
+ *
+ *     getCard(name) {   // in a GO.detail.Panel subclass
+ *         return name === 'files' ? {...super.getCard(name), canUpload: r => r.permissionLevel >= 30} : super.getCard(name)
+ *     }
+ *
+ * In a form dialog the host calls setEntity(entityName, id, record) once the entity is saved;
+ * until then the upload button is disabled.
  */
 class FilesPanel extends Card {
     static config = {
@@ -24,8 +36,30 @@ class FilesPanel extends Card {
         cls      : ['go-files-panel'],
         title    : t('Files'),
         stateId  : 'files-detail',
-        capability: 'go:legacy:files'
+        capability: 'go:legacy:files',
+        /**
+         * record => Boolean: the user may upload (button and drop); null: always
+         * @member {Function|null} canUpload=null
+         */
+        canUpload: null,
+        /**
+         * record => Boolean: "Browse files" is shown; null: always (with the files module)
+         * @member {Function|null} canBrowse=null
+         */
+        canBrowse: null
     }
+
+    /**
+     * Uploads running
+     * @member {Number} uploads=0
+     */
+    uploads = 0
+
+    /**
+     * The list shows the empty text (drop zone or "No items found")
+     * @member {Boolean} empty=false
+     */
+    empty = false
 
     /**
      * Folder of the shown entity, null when it has none yet
@@ -65,14 +99,20 @@ class FilesPanel extends Card {
         }]
     }
 
+    /**
+     * @summary Wires clicks on the list and the desktop drop, and sets the buttons for "no entity yet".
+     */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
+        // a dialog may show the card before it has an entity: upload disabled
+        me.updateAccess();
+
         me.getReference('list').addDomListeners({click: me.onListClick, delegate: '.go-file', scope: me});
 
-        // ExtJS FilesDetailPanel: files dropped on the panel are uploaded
+        // ExtJS FilesDetailPanel: files dropped on the panel are uploaded (upload() checks canUpload)
         enableDragDrop(me, {files: true, onDrop: ({files}) => files?.length && me.upload(files)})
             .catch(e => console.error('FilesPanel drag and drop', e))
     }
@@ -86,11 +126,58 @@ class FilesPanel extends Card {
     }
 
     /**
+     * @summary The host's canUpload for the shown entity; false without one.
+     * @returns {Boolean}
+     */
+    mayUpload() {
+        const {current} = this;
+        return !!current && (!this.canUpload || !!this.canUpload(current.record))
+    }
+
+    /**
+     * @summary The host's canBrowse for the shown entity: false without a folder or the files module.
+     * @returns {Boolean}
+     */
+    mayBrowse() {
+        const {current} = this;
+        return !!current && !!this.folderId && !!this.filesModule && (!this.canBrowse || !!this.canBrowse(current.record))
+    }
+
+    /**
+     * @summary Shows or hides the upload and browse buttons and the drop zone from canUpload /
+     * canBrowse; the host calls it when what they read changes (e.g. a status in a dialog).
+     */
+    updateAccess() {
+        let me     = this,
+            upload = me.mayUpload(),
+            button = me.getReference('uploadButton');
+
+        // without an entity (a new one in a dialog) the button stays, disabled
+        button.hidden   = !!me.current && !upload;
+        button.disabled = !upload || me.uploads > 0;
+        me.getReference('browseButton').hidden = !me.mayBrowse();
+
+        me.empty && me.renderEmpty()
+    }
+
+    /**
+     * @summary The drop zone when the user may upload, "No items found" otherwise.
+     * @protected
+     */
+    renderEmpty() {
+        this.empty = true;
+
+        this.getReference('list').html = this.mayUpload()
+            ? `<div class="go-dropzone go-print-hide">${escapeHtml(t('Drop files here'))}</div>`
+            : `<div class="go-empty">${escapeHtml(t('No items found'))}</div>`
+    }
+
+    /**
      * Opens the entity's folder in the Files module
      * @param {String|Number} [folderId] default: the entity's folder
      */
     browse(folderId=this.folderId) {
-        folderId && this.filesModule && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: this.windowId})
+        folderId && this.mayBrowse() && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: this.windowId})
     }
 
     onListClick(data) {
@@ -110,8 +197,17 @@ class FilesPanel extends Card {
         }
     }
 
+    /**
+     * @summary Lists the entity's folder (files/folder/list); buttons follow the new entity right away.
+     * @param {String} entity
+     * @param {String} entityId
+     * @param {Object|null} record
+     * @returns {Promise<Object>}
+     */
     async loadData(entity, entityId, record) {
         this.folderId = record?.filesFolderId || null;
+        // the previous entity's buttons and empty text must not stay while this loads (or fails)
+        this.updateAccess();
 
         if (!this.folderId) {
             return {results: []}
@@ -120,54 +216,69 @@ class FilesPanel extends Card {
         return client.legacy('files/folder/list', {folder_id: this.folderId, limit: 50})
     }
 
+    /**
+     * @summary Renders the files, or the empty text, and the buttons.
+     * @param {Object} data files/folder/list response
+     */
     showData({results=[]}) {
         let me = this;
 
         me.getReference('error').text = '';
 
-        me.getReference('browseButton').hidden = !me.folderId || !me.filesModule;
-
         // with the files module a click opens the file with the user's handler (onListClick)
         const handled = !!ModuleRegistry.getConfigs('openFile').length;
 
-        me.getReference('list').html = results.length
-            ? results.map(f => {
-                const isFolder = f.extension === 'folder',
-                      href     = isFolder || handled ? null : client.legacyUrl('files/file/download', {id: f.id, inline: 1});
+        me.empty = !results.length;
 
-                return `<a class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${isFolder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
-                    <i class="go-icon">${isFolder ? 'folder' : 'description'}</i>
-                    <span class="go-file-text"><span>${escapeHtml(f.name)}</span>
-                    <small title="${escapeHtml(formatUserDateTime(f.mtime))}">${escapeHtml(fmt(t('{name} at {date}'), {name: f.musername || '', date: isNaN(Date.parse(f.mtime)) ? (f.mtime || '') : smartDateTime(f.mtime)}))}</small></span>
-                </a>`
-            }).join('')
-            : `<div class="go-dropzone go-print-hide">${escapeHtml(t('Drop files here'))}</div>`
+        me.getReference('list').html = results.map(f => {
+            const isFolder = f.extension === 'folder',
+                  href     = isFolder || handled ? null : client.legacyUrl('files/file/download', {id: f.id, inline: 1});
+
+            return `<a class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${isFolder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
+                <i class="go-icon">${isFolder ? 'folder' : 'description'}</i>
+                <span class="go-file-text"><span>${escapeHtml(f.name)}</span>
+                <small title="${escapeHtml(formatUserDateTime(f.mtime))}">${escapeHtml(fmt(t('{name} at {date}'), {name: f.musername || '', date: isNaN(Date.parse(f.mtime)) ? (f.mtime || '') : smartDateTime(f.mtime)}))}</small></span>
+            </a>`
+        }).join('');
+
+        // the empty text follows canUpload
+        me.updateAccess()
     }
 
+    /**
+     * @summary No entity: empty list, upload disabled.
+     */
     clearData() {
         this.folderId = null;
-        this.getReference('browseButton').hidden = true;
+        this.empty    = false;
         this.getReference('list').html  = '';
-        this.getReference('error').text = ''
+        this.getReference('error').text = '';
+        this.updateAccess()
     }
 
+    /**
+     * @summary Shows an error below the list.
+     * @param {Error|String} e
+     */
     showError(e) {
         this.getReference('error').text = e.message || String(e)
     }
 
     /**
+     * @summary Uploads files into the entity's folder (created on the first upload), asking on a
+     * name collision. Does nothing when the host's canUpload refuses.
      * @param {File[]} files
      */
     async upload(files) {
         let me      = this,
-            current = me.current,
-            button  = me.getReference('uploadButton');
+            current = me.current;
 
-        if (!current || !files.length) {
+        if (!files.length || !me.mayUpload()) {
             return
         }
 
-        button.disabled = true;
+        me.uploads++;
+        me.updateAccess();
         me.getReference('error').text = t('Uploading...');
 
         // the destination is fixed now: another note may be selected while this uploads
@@ -189,31 +300,20 @@ class FilesPanel extends Card {
             // failed uploads are reported, the others are stored
             const blobs = await uploader.uploadMany(files, {component: me});
 
-            if (!blobs.length) {
-                return
-            }
+            // a question is only asked (and its answer used) while this entity is shown and may upload
+            blobs.length && await OverwriteDialog.storeInFolder(blobs, folderId, me, () => me.current === current && me.mayUpload());
 
-            const response = await client.legacy('files/folder/processUploadQueue', {
-                upload               : 1,
-                command              : 'ask',
-                overwrite            : 'ask',
-                destination_folder_id: folderId,
-                blobs                : JSON.stringify(blobs)
-            });
-
-            if (me.isDestroyed || me.current !== current) {
-                return
-            }
-
-            me.reload();
-
-            me.getReference('error').text = response.fileExists
-                ? fmt(t("'{file}' exists already and was not replaced."), {file: response.fileExists})
-                : ''
+            // with no blobs the uploader reported the failures
+            me.current === current && (me.getReference('error').text = '')
         } catch (e) {
-            me.showError(e)
+            me.isDestroyed || me.current !== current || me.showError(e)
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                me.uploads--;
+                me.updateAccess();
+                // also after a failure: some files may be stored
+                me.current === current && me.reload()
+            }
         }
     }
 }

@@ -171,7 +171,7 @@ describe('GO.scheduler.Scheduler', () => {
             const name   = '<img src=x onerror=alert(1)>',
                   column = scheduler.columns.items.find(c => c.dataField === 'name');
 
-            // a plain object: neo's String field type would strip the tag before the column sees it
+            // a plain object: without stringFieldsKeepTags neo's String field type would strip the tag before the column sees it
             const record = {id: 'x', name, isLeaf: true};
 
             assert.equal(column.className, 'GO.grid.TreeColumn');

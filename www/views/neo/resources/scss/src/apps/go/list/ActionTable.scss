@@ -20,6 +20,32 @@
         font-weight: 600;
     }
 
+    // sortable header: a flat button over the whole cell text, arrow of the current sort
+    .go-actiontable-sort {
+        align-items: center;
+        background : none;
+        border     : 0;
+        color      : inherit;
+        cursor     : pointer;
+        display    : inline-flex;
+        font       : inherit;
+        gap        : go.dp(4);
+        padding    : 0;
+
+        &:hover {
+            color: var(--fg-text);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--fg-main, currentColor);
+        }
+    }
+
+    .go-actiontable-sort-icon {
+        font-family: 'Material Symbols Rounded';
+        font-size  : go.dp(16);
+    }
+
     th:first-child, td:first-child {
         padding-left: go.dp(16);
     }
