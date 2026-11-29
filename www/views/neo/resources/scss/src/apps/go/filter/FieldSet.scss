@@ -1,0 +1,14 @@
+// GO.filter.FieldSet: a sub group row shows its conditions as one line of text
+.neo-theme-go .go-filter-fieldset {
+    .neo-button.go-filter-subgroup {
+        justify-content: flex-start;
+        min-width      : 0;
+
+        .neo-button-text {
+            font-weight  : normal;
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+}

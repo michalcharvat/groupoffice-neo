@@ -15,12 +15,14 @@ import VariableFilterDialog from './VariableFilterDialog.mjs';
 import {fmt, t} from '../Translate.mjs';
 
 /**
+ * @summary The saved filters and input fields of an entity in a west panel.
  * "Filters" in a module's west panel, the neo version of go.filter.FilterPanel (which GOUI's
  * filterpanel() wraps): the user's saved filters for an entity (core EntityFilter, type
  * "fixed"). Checked filters are combined with AND and fired as `filterChange`.
  *
  * Below them a field per "Input field" (EntityFilter type "variable", go.filter.VariableFilterPanel):
  * the values typed or picked in a field match with OR, the fields and the checked filters with AND.
+ * setScope() limits dependent input fields (an entity filter with `scopeFilter`) and clears them.
  *
  *     {module: FilterPanel, entity: 'Note', filters: [...definitions], listeners: {filterChange: ({filter}) => ...}}
  */
@@ -40,6 +42,9 @@ class FilterPanel extends Container {
         filters: []
     }
 
+    /**
+     * @summary Builds the toolbar, the saved filter list and the input field container.
+     */
     construct(config) {
         super.construct(config);
 
@@ -109,6 +114,12 @@ class FilterPanel extends Container {
      */
     variableValues = new Map()
 
+    /**
+     * See setScope()
+     * @member {Object} scope={}
+     */
+    scope = {}
+
     destroy(...args) {
         this.variableStore?.destroy();
         super.destroy(...args)
@@ -151,6 +162,7 @@ class FilterPanel extends Container {
     }
 
     /**
+     * @summary Builds a field per input field.
      * A field per input field (go.filter.VariableFilterPanel.loadFilters()); a filter the
      * module doesn't define (any more) is skipped
      * @protected
@@ -184,18 +196,22 @@ class FilterPanel extends Container {
             // edited to another filter: the values were for the old one
             oldDefs.get(record.id) && oldDefs.get(record.id).name !== def.name && me.variableValues.delete(record.id);
 
+            const field  = variableField(def, me.scope),
+                  values = me.variableValues.get(record.id) || [];
+
             rows.push({
                 module: Container,
                 cls   : ['go-variable-filter'],
                 layout: {ntype: 'hbox', align: 'center'},
                 items : [{
-                    ...variableField(def),
+                    ...field,
                     labelText    : def.title || def.name,
                     labelPosition: 'inline',
                     flex         : 1,
                     goFilterId   : record.id,
-                    value        : me.variableValues.get(record.id) || [],
-                    listeners    : {userChange: ({value}) => me.onVariableChange(record.id, value)}
+                    // a date range is one value, the chips fields take a list
+                    value        : field.goSingle ? values[0] ?? null : values,
+                    listeners    : {userChange: ({value}) => me.onVariableChange(record.id, field.goSingle ? [value].filter(v => v !== null && v !== undefined) : value)}
                 }, {
                     module : Button,
                     icon   : 'more_vert',
@@ -223,6 +239,25 @@ class FilterPanel extends Container {
         container.add(rows);
 
         me.onSelectionChange()
+    }
+
+    /**
+     * @summary Limits the dependent input fields and clears all input fields.
+     * Values the dependent input fields are limited by, e.g. {vesselId: 5} (ExtJS amd pms
+     * stateFilter + resetFilters()): an entity filter with `scopeFilter: 'vesselId'` offers only
+     * the entities of that vessel (filterTypes.mjs variableField()). Like the ExtJS pms panel
+     * every input field is cleared, its values may not fit the new scope.
+     * @param {Object} scope
+     */
+    setScope(scope) {
+        let me = this;
+
+        me.scope = {...scope};
+        me.variableValues.clear();
+        // the old fields go now: a pick in them while the new ones load would come back
+        me.getReference('variables').removeAll(true, false);
+        me.onSelectionChange();
+        me.variableStore.items.length && me.loadVariableFields()
     }
 
     /**

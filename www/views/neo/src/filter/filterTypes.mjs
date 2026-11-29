@@ -1,3 +1,4 @@
+import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField      from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import customFields   from '../customfields/customFields.mjs';
 import {flattenOptions} from '../customfields/types.mjs';
@@ -5,6 +6,9 @@ import Chips from '../form/Chips.mjs';
 import ChipsField     from '../form/ChipsField.mjs';
 import GroupCombo     from '../groups/GroupCombo.mjs';
 import ComboBox   from '../form/ComboBox.mjs';
+import DateField      from '../form/DateField.mjs';
+import DateRangeField from '../form/DateRangeField.mjs';
+import NumberField    from '../form/NumberField.mjs';
 import OptionsChips   from '../form/OptionsChips.mjs';
 import PrincipalCombo from '../PrincipalCombo.mjs';
 import SelectField    from '../form/SelectField.mjs';
@@ -17,9 +21,13 @@ import {t} from '../Translate.mjs';
  *
  * A filter definition: {name, title, type, multiple, ...}
  *
- * - `string`, `number`, `date`: text. Strings match with wildcards like GO's
- *   (go.util.Filters.normalize: every string filter but "text"); `multiple` takes a comma
- *   separated list. Numbers and dates take GO's syntax (">10", "<-1 week", "2026-01-01..2026-02-01").
+ * - `string`: an operator (contains, equals, starts with, ends with) and text, saved with GO's
+ *   wildcards (go.filter.types.string); `multiple` takes a comma separated list. The "text"
+ *   filter has no wildcards (go.util.Filters.normalize): plain text.
+ * - `number`: an operator (=, >, >=, <, <=) and a number (go.filter.types.number)
+ * - `date`: before / after today plus N days, months or years, before / after / on a date,
+ *   or empty (go.filter.types.date)
+ *   A saved value these editors can't show (a range "10..20", "<-1 week") stays as it is.
  * - `select`: `options: [{value, title}]` (ExtJS go.filter.types.select)
  * - `user`: a user id (ExtJS go.users.UserCombo)
  * - `group`: a group id (ExtJS go.groups.GroupCombo)
@@ -99,6 +107,276 @@ const text = {
 };
 
 /**
+ * Field state of an operator editor: what unchanged() compares
+ * @param {Neo.container.Base} comp
+ * @returns {String}
+ */
+// a TextField turns '' into null: both count as empty
+const partsState = comp => JSON.stringify(comp.items.map(i => i.hidden || i.value === '' ? null : i.value ?? null));
+
+/**
+ * An operator select and the fields of its value, the fields shown per operator
+ * (go.filter.types.string / number / date)
+ * @param {Object[]} operators [{value, text}], values not empty (SelectField)
+ * @param {String} op shown operator
+ * @param {Object[]} parts field configs; `goOps` lists the operators that show the field
+ * @param {*} saved saved value, undefined for a new condition
+ * @returns {Object} container config, read with part()
+ */
+function operatorField(operators, op, parts, saved) {
+    const show = (container, value) => container.items.forEach(item => {
+        item.goOps && (item.hidden = !item.goOps.includes(value))
+    });
+
+    const items = [{
+        module   : SelectField,
+        goPart   : 'op',
+        labelText: t('Operator'),
+        labelPosition: 'inline',
+        width    : 170,
+        flex     : 'none',
+        options  : operators,
+        value    : op,
+        listeners: {change: ({component, value}) => show(component.up(), value)}
+    }, ...parts.map(p => ({labelPosition: 'inline', flex: 1, ...p, hidden: !!p.goOps && !p.goOps.includes(op)}))];
+
+    return {
+        module : Container,
+        cls    : ['go-filter-value'],
+        layout : {ntype: 'hbox', align: 'center'},
+        style  : {gap: '8px'},
+        goSaved: saved,
+        // what the fields show now, see unchangedParts()
+        goShown: partsState({items}),
+        items
+    }
+}
+
+/**
+ * @param {Neo.container.Base} comp an operatorField()
+ * @param {String} name goPart
+ * @returns {*} the part's value
+ */
+const part = (comp, name) => comp.items.find(i => i.goPart === name)?.value ?? null;
+
+/**
+ * The saved value while the editor shows what it showed when it was opened (see unchanged()):
+ * an edit of another condition must not rewrite this one ("10" → 10, "a, b" split)
+ * @param {Neo.container.Base} comp
+ * @returns {*}
+ */
+const unchangedParts = comp => comp.goSaved !== undefined && partsState(comp) === comp.goShown ? comp.goSaved : undefined;
+
+const STRING_OPS = () => [
+    {value: 'contains',   text: t('contains')},
+    {value: 'equals',     text: t('equals')},
+    {value: 'startswith', text: t('starts with')},
+    {value: 'endswith',   text: t('ends with')}
+];
+
+/**
+ * @param {String} value saved string with GO wildcards
+ * @returns {{op: String, text: String}}
+ */
+export function parseStringValue(value) {
+    const v      = String(value),
+          prefix = v.startsWith('%'),
+          suffix = v.length > (prefix ? 1 : 0) && v.endsWith('%'),
+          op     = prefix && suffix ? 'contains' : prefix ? 'endswith' : suffix ? 'startswith' : 'equals';
+
+    return {op, text: v.slice(prefix ? 1 : 0, suffix ? -1 : undefined)}
+}
+
+/**
+ * @param {String} op
+ * @param {String} text
+ * @returns {String} the value with GO wildcards
+ */
+export function buildStringValue(op, text) {
+    return {contains: `%${text}%`, startswith: `${text}%`, endswith: `%${text}`}[op] ?? text
+}
+
+const wildcardString = {
+    // one operator for all values; a list item with a comma would split on save
+    accepts: value => {
+        const values = [value].flat(),
+              ops    = new Set(values.map(v => parseStringValue(v).op));
+
+        return text.accepts(value) && ops.size === 1 && (values.length === 1 || !values.some(v => String(v).includes(',')))
+    },
+
+    field(def, value) {
+        const values = value === undefined ? [] : [value].flat(),
+              parsed = values.map(parseStringValue);
+
+        return operatorField(STRING_OPS(), parsed[0]?.op || 'contains', [{
+            module   : TextField,
+            goPart   : 'value',
+            labelText: t('Value'),
+            value    : parsed.map(p => p.text).join(', ')
+        }], value)
+    },
+
+    read(def, comp) {
+        const saved = unchangedParts(comp);
+
+        if (saved !== undefined) {
+            return saved
+        }
+
+        const input = String(part(comp, 'value') ?? '').trim(),
+              op    = part(comp, 'op');
+
+        if (!input) {
+            return undefined
+        }
+
+        const values = (def.multiple ? input.split(',').map(s => s.trim()).filter(Boolean) : [input]).map(v => buildStringValue(op, v));
+
+        return def.multiple ? values : values[0]
+    }
+};
+
+const NUMBER_OPS = () => [
+    {value: '=',  text: t('equals')},
+    {value: '>',  text: t('is greater than')},
+    {value: '>=', text: t('is greater than or equal')},
+    {value: '<',  text: t('is less than')},
+    {value: '<=', text: t('is less than or equal')}
+];
+
+/**
+ * @param {*} value saved number filter value: 10, "10", "> 10", ">=1.5"
+ * @returns {{op: String, number: Number}|null} null for what the editor can't show (ranges, lists)
+ */
+export function parseNumberValue(value) {
+    const m = isScalar(value) ? String(value).match(/^\s*(>=|<=|>|<)?\s*(-?\d+(?:\.\d+)?)\s*$/) : null;
+    return m ? {op: m[1] || '=', number: parseFloat(m[2])} : null
+}
+
+const number = {
+    accepts: value => !!parseNumberValue(single(value)),
+
+    field(def, value) {
+        const parsed = value === undefined ? null : parseNumberValue(single(value));
+
+        return operatorField(NUMBER_OPS(), parsed?.op || '=', [{
+            module   : NumberField,
+            goPart   : 'value',
+            labelText: t('Value'),
+            // 2 like the ExtJS number filter, more when the saved value has them
+            decimals : Math.max(2, String(parsed?.number ?? '').split('.')[1]?.length || 0),
+            value    : parsed?.number ?? null
+        }], value)
+    },
+
+    read(def, comp) {
+        const saved = unchangedParts(comp),
+              n     = part(comp, 'value'),
+              op    = part(comp, 'op');
+
+        if (saved !== undefined) {
+            return saved
+        }
+
+        return n === null ? undefined : op === '=' ? n : `${op} ${n}`
+    }
+};
+
+const DATE_OPS = () => [
+    {value: 'before',     text: t('is before, today plus')},
+    {value: 'after',      text: t('is after, today plus')},
+    {value: 'beforedate', text: t('is before')},
+    {value: 'afterdate',  text: t('is after')},
+    {value: 'equals',     text: t('equals')},
+    {value: 'empty',      text: t('Is empty')}
+];
+
+/**
+ * @param {*} value saved date filter value: "< 5 days", "> -1 months", "< 2026-01-01", "2026-01-01", null
+ * @returns {{op: String, number: (Number|undefined), period: (String|undefined), date: (String|undefined)}|null}
+ *     null for what the editor can't show ("2026-01-01..2026-02-01", "<-1 week")
+ */
+export function parseDateValue(value) {
+    if (value === null) {
+        return {op: 'empty'}
+    }
+
+    if (typeof value !== 'string') {
+        return null
+    }
+
+    let m = value.match(/^\s*([<>])?\s*(\d{4}-\d{2}-\d{2})\s*$/);
+
+    if (m) {
+        return {op: {'<': 'beforedate', '>': 'afterdate'}[m[1]] || 'equals', date: m[2]}
+    }
+
+    m = value.match(/^\s*([<>])\s*(-?\d+)\s+(days|months|years)\s*$/);
+
+    return m ? {op: m[1] === '<' ? 'before' : 'after', number: parseInt(m[2], 10), period: m[3]} : null
+}
+
+/**
+ * @param {String} op
+ * @param {{number: (Number|null), period: String, date: (String|null)}} parts
+ * @returns {String|null|undefined} undefined when a part is missing
+ */
+export function buildDateValue(op, {number, period, date}) {
+    switch (op) {
+        case 'before':
+        case 'after':
+            return number === null || number === undefined ? undefined : `${op === 'before' ? '<' : '>'} ${number} ${period}`;
+        case 'beforedate':
+        case 'afterdate':
+        case 'equals':
+            return date ? ({beforedate: '< ', afterdate: '> '}[op] || '') + date : undefined;
+        case 'empty':
+            return null
+    }
+}
+
+const date = {
+    accepts: value => !!parseDateValue(single(value)),
+
+    field(def, value) {
+        const parsed = value === undefined ? {op: 'before'} : parseDateValue(single(value));
+
+        return operatorField(DATE_OPS(), parsed.op, [{
+            module   : NumberField,
+            goPart   : 'number',
+            goOps    : ['before', 'after'],
+            labelText: t('Value'),
+            decimals : 0,
+            value    : parsed.number ?? null
+        }, {
+            module   : SelectField,
+            goPart   : 'period',
+            goOps    : ['before', 'after'],
+            labelText: t('Period'),
+            options  : [{value: 'days', text: t('days')}, {value: 'months', text: t('months')}, {value: 'years', text: t('years')}],
+            value    : parsed.period || 'days'
+        }, {
+            module   : DateField,
+            goPart   : 'date',
+            goOps    : ['beforedate', 'afterdate', 'equals'],
+            labelText: t('Date'),
+            value    : parsed.date || null
+        }], value)
+    },
+
+    read(def, comp) {
+        const saved = unchangedParts(comp);
+
+        if (saved !== undefined) {
+            return saved
+        }
+
+        return buildDateValue(part(comp, 'op'), {number: part(comp, 'number'), period: part(comp, 'period'), date: part(comp, 'date')})
+    }
+};
+
+/**
  * @param {Function} config def → field config without the value
  * @returns {Object}
  */
@@ -124,9 +402,9 @@ function findOption(def, value) {
 }
 
 const TYPES = {
-    string: text,
-    number: text,
-    date  : text,
+    string: wildcardString,
+    number,
+    date,
 
     select: {
         accepts: (value, def) => {
@@ -186,18 +464,48 @@ const TYPES = {
  * @returns {Object} {accepts(value, def), field(def, value), read(def, component)}
  */
 export function filterType(def) {
-    return TYPES[def?.type] || text
+    // the "text" filter has no wildcards: no operator to choose
+    return def?.type === 'string' && !usesWildcards(def) ? text : TYPES[def?.type] || text
+}
+
+/**
+ * The jmapFilter of an entity filter with its scope condition, see variableField()
+ * @param {Object} def
+ * @param {Object} scope
+ * @returns {Object}
+ */
+export function scopedFilter(def, scope) {
+    const value = def.scopeFilter ? scope?.[def.scopeFilter] : undefined;
+
+    if (isEmpty(value)) {
+        return {...def.jmapFilter}
+    }
+
+    // a group's own keys are only operator and conditions: AND the scope with it
+    return def.jmapFilter?.operator
+        ? {operator: 'AND', conditions: [def.jmapFilter, {[def.scopeFilter]: value}]}
+        : {...def.jmapFilter, [def.scopeFilter]: value}
 }
 
 /**
  * Editor of an "Input field" (EntityFilter type "variable", go.filter.VariableFilterPanel):
- * the values to search for as chips. Typed text for string, number and date filters,
- * the options of a select or link filter, the entities of a user, group or entity filter.
+ * the values to search for as chips. Typed text for string and number filters, the options
+ * of a select or link filter, the entities of a user, group or entity filter. A date filter
+ * takes one range (GO.form.DateRangeField, ExtJS go.filter.variabletypes.date), `goSingle`:
+ * its value is one string, not an array.
+ *
+ * Dependent input fields: an `entity` filter with `scopeFilter` (ExtJS pms stateFilter.filterParam)
+ * offers only the entities that match `{[scopeFilter]: scope[scopeFilter]}`, e.g. amd pms components
+ * of the selected vessel: {type: 'entity', entity: 'AmdPmsComponent', scopeFilter: 'vesselId'}.
+ * GO.filter.FilterPanel.setScope() sets the scope.
  * @param {Object} def filter definition
+ * @param {Object} [scope] values of the scope filters, see GO.filter.FilterPanel.setScope()
  * @returns {Object} field config, its value an array
  */
-export function variableField(def) {
+export function variableField(def, scope={}) {
     switch (def?.type) {
+        case 'date':
+            return {module: DateRangeField, goSingle: true};
         case 'select':
             return {module: OptionsChips, options: (def.options || []).map(o => ({value: o.value ?? null, text: o.title}))};
         case 'link':
@@ -210,7 +518,7 @@ export function variableField(def) {
             return {
                 module      : Chips,
                 entity      : def.entity,
-                jmapFilter  : def.jmapFilter || {},
+                jmapFilter  : scopedFilter(def, scope),
                 displayField: def.displayField || 'name',
                 // a Contact's permissions come from its address book
                 properties  : def.properties || null,
