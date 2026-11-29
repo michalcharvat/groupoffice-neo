@@ -16,8 +16,8 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 167 | 54 | 21 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 23 | 15 | 5 | 155 |
+| `www/go/core/views/extjs3` | 273 | 182 | 41 | 19 | 31 |
+| `www/views/Extjs3/javascript` | 198 | 25 | 13 | 5 | 155 |
 | amd `libs/views/extjs3` | 19 | 8 | 1 | 0 | 10 |
 
 ## Proposed cards
@@ -54,7 +54,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    `Entity.js` findRelation, `util.js` lookupPrincipal. `relations:` appears ~325 times in amd/sf
    ExtJS; neo ports resolve creator / foreign key names by hand (CommentsPanel, HistoryPanel,
    `customfields/gridColumns.mjs` loadNames).
-6. **Small form fields** (M) — `form/RadioGroup.js`, `form/Switch.js`, `form/TimeField.js`,
+6. **Small form fields** (M, done 2026-11-29) — `form/RadioGroup.js`, `form/Switch.js`, `form/TimeField.js`,
    `form/NumberField.js` (+ legacy `form/NumberField.js`, `common.js` numberFormat),
    `form/LanguageCombo.js`, `form/PasswordGeneratorField.js`, `form/PasteButtonField.js`,
    `form/CheckboxGroup.js` (array value), `form/DateField.js` + custom field Date and legacy
@@ -199,7 +199,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/CheckboxDialog.js` | `go.customfields.type.CheckboxDialog` | `registerFieldType('Checkbox')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `customfields/type/Data.js` | `go.customfields.type.Data` | `TYPES.Data` (`src/customfields/types.mjs`) | done | read-only JSON display |
 | `customfields/type/DataDialog.js` | `go.customfields.type.DataDialog` | `registerFieldType('Data')` (`src/customfields/fieldTypes.mjs`) | done | no extra items, as ExtJS |
-| `customfields/type/Date.js` | `go.customfields.type.Date` | neo.mjs `Neo.form.field.Date` (in `src/customfields/types.mjs`) | partial | GO.form.DateField, user date format; uses Neo Date directly, not GO.form.DateField; input format and first weekday of the user missing (see form/DateField.js) |
+| `customfields/type/Date.js` | `go.customfields.type.Date` | `GO.form.DateField` (in `src/customfields/types.mjs`) | done | User date format and first weekday through GO.form.DateField; custom field Number uses GO.form.NumberField (user separators, the field's decimals) |
 | `customfields/type/DateDialog.js` | `go.customfields.type.DateDialog` | `registerFieldType('Date')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `customfields/type/DateTime.js` | `go.customfields.type.DateTime` | `TYPES.DateTime` (`src/customfields/types.mjs`, `GO.customfields.DateTimeField`) | done | user date/time format |
 | `customfields/type/DateTimeDialog.js` | `go.customfields.type.DateTimeDialog` | `registerFieldType('DateTime')` (`src/customfields/fieldTypes.mjs`) | done | default value |
@@ -277,11 +277,11 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/ArrayFieldGrid.js` | `go.form.ArrayFieldGrid` | — | not needed | No user in core 26, amd or sf; GO.form.multiselect.Field covers id arrays |
 | `form/AttachmentsField.js` | `go.form.AttachmentsField` | `GO.form.AttachmentsField` (`src/form/AttachmentsField.mjs`) | done | |
 | `form/BatchEditDialog.js` | `go.form.BatchEditDialog` | `GO.form.BatchEditDialog` (`src/form/BatchEditDialog.mjs`) | done | With GO.grid.BatchEditButton in the MultiSelectToolbar |
-| `form/CheckboxGroup.js` | `go.form.CheckboxGroup` | `GO.form.CheckboxGroup` (`src/form/CheckboxGroup.mjs`) | partial | ExtJS posts the checked inputValues as one array of ids (addScalar); neo makes each option its own boolean field |
+| `form/CheckboxGroup.js` | `go.form.CheckboxGroup` | `GO.form.CheckboxGroup` (`src/form/CheckboxGroup.mjs`) | done | With a `name` one field whose value is the array of the checked options' values (addScalar ids, typed as the options); without a name each option stays its own boolean field (GOUI toggle buttons) |
 | `form/Chips.js` | `go.form.ChipsView`, `go.form.Chips` | `GO.form.Chips` (`src/form/Chips.mjs`) | done | Entity ids as chips, setJmapFilter() |
 | `form/ComboBox.js` | `go.form.ComboBox` | `GO.form.ComboBox` (`src/form/ComboBox.mjs`) | done | JMAP paging, id value, createDialog "+" |
 | `form/ComboBoxReset.js` | `go.form.ComboBoxReset` | `GO.form.ComboBox` (`src/form/ComboBox.mjs`) | done | Clear trigger is neo Text `clearable`; createDialog "+" is GO.form.ComboBoxCreateTrigger |
-| `form/DateField.js` | `go.form.DateField`, overrides of Ext.DatePicker / Ext.form.DateField | `GO.form.DateField` (`src/form/DateField.mjs`) | partial | Value "Y-m-d"; missing: the user's date input format and first weekday (ExtJS form/DateField.js:9) |
+| `form/DateField.js` | `go.form.DateField`, overrides of Ext.DatePicker / Ext.form.DateField | `GO.form.DateField` (`src/form/DateField.mjs`) | done | Text input in the user's date format (also Y-m-d and a two digit year, ExtJS altFormats), picker weeks start on the user's first weekday, value "Y-m-d", min/max checked |
 | `form/DateRangeField.js` | `go.form.DateRangeField`, `go.form.DateRangeFieldYearMenu` | `GO.form.DateRangeField` (`src/form/DateRangeField.mjs`) | done | Presets incl. earlier years and custom range; used by history |
 | `form/DateTimeField.js` | `go.form.DateTimeField` | `GO.form.DateTimeField` (`src/form/DateTimeField.mjs`) | done | With time zone handling |
 | `form/Dialog.js` | `go.form.Dialog` | `GO.form.Dialog` (`src/form/Dialog.mjs`) | done | Cards, custom fields, share card, links, Apply, discard prompt; no redirectOnSave by design |
@@ -297,21 +297,21 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/ImageField.js` | `go.form.ImageField` | `GO.form.ImageField` (`src/form/ImageField.mjs`) | done | |
 | `form/IntervalField.js` | `go.form.IntervalField` | — | not needed | ISO period number + unit; no user in core 26, amd or sf |
 | `form/KeyValueEditorGrid.js` | `go.form.KeyValueEditorGrid` | — | not needed | No user in core 26, amd or sf |
-| `form/LanguageCombo.js` | `go.form.LanguageCombo` | LocalCombo / select over `Neo.config.goLanguages` (inline in templateItems, LookAndFeelPanel, pdftemplate TemplateDialog) | partial | No reusable GO.form.LanguageCombo (src/form/LanguageCombo.mjs); three inline copies; addressbook ContactDialog and amd/suppliers use it |
+| `form/LanguageCombo.js` | `go.form.LanguageCombo` | `GO.form.LanguageCombo` (`src/form/LanguageCombo.mjs`) | done | LocalCombo over `Neo.config.goLanguages`; replaces the inline copies in templateItems, LookAndFeelPanel, pdftemplate TemplateDialog, system settings GeneralPanel and addressbook ContactDialog; amd/suppliers can use it |
 | `form/MultiEntityDialog.js` | `go.form.MultiEntityDialog` | — | not needed | No user in core 26, amd or sf |
-| `form/NumberField.js` | `go.form.NumberField` | neo.mjs `form/field/Number.mjs` | partial | Native number input, not the user's GO decimal/thousand format (GO.form.NumberField); used by otp and many amd/sf modules (catalog, certificates, invoices, pms, tanks) |
-| `form/PasswordGeneratorField.js` | `go.form.PasswordGeneratorField` | `generatePassword()` (`src/users/password.mjs`) + button in GO.users.CreateUserWizard | partial | No reusable field with a generate trigger; used by users, usersettings, sf/ntfy |
-| `form/PasteButtonField.js` | `go.form.PasteButtonField` | — | missing | Text field with a paste-from-clipboard trigger; used by otp; GO.form.PasteButtonField (src/form/PasteButtonField.mjs) |
-| `form/RadioGroup.js` | `go.form.RadioGroup` | — | missing | No radio group field (neo.mjs Radio only, nulls on reset); used by addressbook, tasks, amd certificates, crew, esbjobs, tanks; GO.form.RadioGroup (src/form/RadioGroup.mjs) |
+| `form/NumberField.js` | `go.form.NumberField` | `GO.form.NumberField` (`src/form/NumberField.mjs`) | done | Text input in the user's decimal/thousand separators, `decimals`, `minValue`/`maxValue`, `multiplier`; value Number or null. Modules still on neo.mjs Number (amd/sf catalog, certificates, invoices, pms, tanks) switch when they are assembled |
+| `form/PasswordGeneratorField.js` | `go.form.PasswordGeneratorField` | `GO.form.PasswordGeneratorField` (`src/form/PasswordGeneratorField.mjs`) | done | Password field with a generate trigger: fills `length` (12) chars, copies to the clipboard (shows it when the copy fails), fires `generated`; users / usersettings keep their generate button that also fills the confirmation; for sf/ntfy |
+| `form/PasteButtonField.js` | `go.form.PasteButtonField` | `GO.form.PasteButtonField` (`src/form/PasteButtonField.mjs`) | done | Text field with a paste trigger (clipboard read through the ClipboardWriter addon, `readText()` of `src/clipboard.mjs`); otp EnableDialog verify field |
+| `form/RadioGroup.js` | `go.form.RadioGroup` | `GO.form.RadioGroup` (`src/form/RadioGroup.mjs`) | done | One value of the checked option (option type kept, null is an option, loaded "1" matches 1), `vertical`, `required` with an error line; ExtJS items {boxLabel, inputValue} are options {label, value}. amd formbuilder RadioGroupField can switch to it |
 | `form/RecipientCombo.js` | `go.form.RecipientCombo` | `GO.form.RecipientCombo` (`src/form/RecipientCombo.mjs`) | done | Chips with RecipientPicker |
 | `form/RecurrenceField.js` | `go.form.RecurrenceField` | `GO.form.RecurrenceField` (`src/form/RecurrenceField.mjs`) | done | Presets + RecurrenceDialog |
 | `form/RecurrenceFieldset.js` | `go.form.RecurrenceFieldset` | — | not needed | Legacy recurrence fieldset; no user in core 26, amd or sf; GO.form.RecurrenceField replaces it |
 | `form/SelectField.js` | `go.form.SelectField` | `GO.form.SelectField` (`src/form/SelectField.mjs`) | done | |
 | `form/StoreField.js` | `go.form.StoreField` | — | not needed | No user in core 26, amd or sf |
-| `form/Switch.js` | `go.form.Switch` | neo.mjs `form/field/Switch.mjs` | partial | neo Switch resets to null, no boolean switch like GO.form.BoolCheckBox; used by amd/pms |
-| `form/TimeField.js` | `go.form.TimeField` | neo.mjs `form/field/Time.mjs` | partial | No GO wrapper with the integer minutes/seconds value option; used by tasks |
-| `form/multiselect/Field.js` | `go.form.multiselect.Field` | `GO.form.multiselect.Field` (`src/form/multiselect/Field.mjs`) | partial | Checkbox list of ids instead of a grid with add/remove; values become string ids; ExtJS keeps record-shaped values with idField (imapauthenticator ServerForm uses idField groupId) |
-| `form/multiselect/Window.js` | `go.form.multiselect.Window` | `GO.form.multiselect.Window` (`src/form/multiselect/Window.mjs`) | partial | ask() resolves the checked ids; returns string ids, no object values (see multiselect/Field) |
+| `form/Switch.js` | `go.form.Switch` | `GO.form.Switch` (`src/form/Switch.mjs`) | done | neo.mjs Switch with the GO.form.BoolCheckBox value (true / false, a loaded 1 switches on); for amd/pms |
+| `form/TimeField.js` | `go.form.TimeField` | `GO.form.TimeField` (`src/form/TimeField.mjs`) | done | Text input in the user's time format; value seconds (default, ExtJS asInteger), minutes (`inMinutes`) or "H:i:s" (`asInteger: false`) |
+| `form/multiselect/Field.js` | `go.form.multiselect.Field` | `GO.form.multiselect.Field` (`src/form/multiselect/Field.mjs`) | partial | Values keep their id type; `idField` gives record-shaped values that keep their other properties (ExtJS idField, imapauthenticator groupId); still a checkbox list instead of a grid with add/remove |
+| `form/multiselect/Window.js` | `go.form.multiselect.Window` | `GO.form.multiselect.Window` (`src/form/multiselect/Window.mjs`) | done | ask() resolves the checked ids in their type, or idField records |
 | `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `Format.mjs` (`src/Format.mjs`: formatDate, smartDateTime, avatarHtml, fileSize) | partial | No shared check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode renderers; modules write their own |
 | `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | — (neo.mjs `grid/column/Currency.mjs` for Valuta) | missing | No GO date/number columns in user format; GO.grid.DateColumn (src/grid/DateColumn.mjs); used by amd/invoices |
 | `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.list.ActionTable` (`src/list/ActionTable.mjs`) | partial | ActionTable covers core check-column lists (groups, permissions, settings); no cell editing in GO.grid.GridPanel (neo.mjs ships grid/plugin/CellEditing.mjs, unused in neo src); needed by catalog items, invoice items, certificates expiry, resthours, sf generator/invoices/sqlmanager |
@@ -461,7 +461,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `buttons/DeleteButton.js` | `GO.buttons.DeleteButton` | — (`GO.grid.GridPanel` entityActions delete) | not needed | Legacy delete button, no user |
 | `buttons/QuickEditButton.js` | `GO.buttons.QuickEditButton` | — | not needed | Legacy quick edit button, no user |
 | `checker.js` | `GO.Checker (GO.checker)` | `src/alerts/Reminders.mjs`, email neo `checker.mjs` | done | Periodic new-mail/reminder poll (email, files ExtJS); neo: Reminders + push, email neo port has its own checker.mjs |
-| `common.js` | `GO.url, GO.request, GO.deleteItems, GO.util.*` | `client.legacy()/legacyUrl()` (`src/jmap/Client.mjs`), `src/Format.mjs`, `src/Mail.mjs`, `src/Popup.mjs` | partial | Legacy RPC, number/date format, mailTo, popup covered; missing GO.openHelp (help URL), GO.util.numberFormat/unlocalizeNumber in user separators, callTo handler |
+| `common.js` | `GO.url, GO.request, GO.deleteItems, GO.util.*` | `client.legacy()/legacyUrl()` (`src/jmap/Client.mjs`), `src/Format.mjs`, `src/Mail.mjs`, `src/Popup.mjs` | partial | Legacy RPC, number/date format (`formatNumber()` / `parseNumber()` in the user separators = GO.util.numberFormat / unlocalizeNumber), mailTo, popup covered; missing GO.openHelp (help URL), callTo handler |
 | `data/GroupingStore.js` | `GO.data.GroupingStore` | `GO.grid.GridPanel` groupBy (`src/grid/GridPanel.mjs`) | partial | Grouping over a legacy-controller store (email, summary ExtJS); neo groups only JmapStore rows, no legacy store (see JsonStore); review 2026-11-29: a plain neo store groups too (dev demo Table.mjs:89); missing is the legacy controller transport and paging |
 | `data/JsonStore.js` | `GO.data.JsonStore` | — (proposed `GO.data.JsonStore`, `src/data/JsonStore.mjs`) | missing | Store over legacy controller (results/total, baseParams, paging, delete_keys); used by email, files, summary, sieve, site, smime, zpushadmin and amd catalog, certificates, crew, invoices; neo ports each roll their own over client.legacy() (email MessageStore, files FolderStore, cron grid) |
 | `data/LiveStore.js` | `GO.data.LiveStore` | — | not needed | Store for legacy LiveGridPanel, no user |
@@ -528,7 +528,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/HtmlComponent.js` | `GO.form.HtmlComponent` | neo component with `html` / `vdom` | not needed | Box with raw HTML in a form (dev, files, otp, sieve, site, tasks, customcss ExtJS); any neo component takes html |
 | `form/HtmlEditor.js` | `GO.form.HtmlEditor (xhtmleditor)` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | partial | neo editor has image upload, links, mentions; missing image resize handles, table insert/edit, font family/size (legacy plugins); used by reminders, summary, core GeneralPanel, emailtemplate (Syncfusion editor is the rich alternative) |
 | `form/ListField.js` | `GO.form.ListField` | `GO.form.ListField` (`src/form/ListField.mjs`) | not needed | Legacy editable grid as a list value, no user; neo ListField is the GOUI ListField (other meaning), LinesField for string lists |
-| `form/NumberField.js` | `GO.form.NumberField` | neo.mjs `form/field/Number.mjs` (no GO class) | partial | Legacy field formats with user decimal/thousand separators and fixed decimals; neo Number has no user separators. Used by sieve and amd invoices, pms, printers, tanks, stabilityvalidator |
+| `form/NumberField.js` | `GO.form.NumberField` | `GO.form.NumberField` (`src/form/NumberField.mjs`) | done | User decimal/thousand separators, fixed decimals, multiplier (see go.form.NumberField). Used by sieve and amd invoices, pms, printers, tanks, stabilityvalidator |
 | `form/PlainField.js` | `GO.form.PlainField` | `GO.component.DescriptionList` / read-only field (`src/form/textReadOnly.mjs`) | done | Read-only value in a form (email, files, core AccountSettings, RecurrenceFieldset) |
 | `form/SearchField.js` | `GO.form.SearchField` | `GO.toolbar.SearchButton` (`src/toolbar/SearchButton.mjs`) | done | Toolbar search over a store (email, files, smime, zpushadmin ExtJS); neo SearchButton / searchWhileTyping |
 | `form/SelectCountry.js` | `GO.form.SelectCountry` | `GO.form.AutocompleteField` with countries (addressbook neo `fields.mjs`) | partial | Country combo; addressbook neo has its own country list, no shared core GO.form.SelectCountry (`src/form/SelectCountry.mjs`); addressbook uses GO.form.LocalCombo with translated ISO options (views/neo/view/fields.mjs); neo.mjs Neo.form.field.Country stores the name |
@@ -536,7 +536,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/SelectPriority.js` | `GO.form.SelectPriority` | `GO.form.LocalCombo` / `GO.form.SelectField` | not needed | Fixed low/normal/high combo, no user |
 | `form/SelectUser.js` | `GO.form.SelectUser` | `GO.PrincipalCombo` (`src/PrincipalCombo.mjs`) | done | User combo (email ExtJS); neo PrincipalCombo |
 | `form/SuperBoxSelect.js` | `Ext.ux.form.SuperBoxSelect` | `GO.form.Chips` (`src/form/Chips.mjs`) | partial | Multi-value chips combo; neo Chips is JMAP-entity only, no local-store / free-text mode (amd vessels, sf/aiassistant, legacy QueryPanel); review 2026-11-29: fixed options = GO.form.OptionsChips, free text = GO.form.ChipsField; no further gap identified |
-| `form/TimeField.js` | `GO.form.TimeField` | neo.mjs `form/field/Time.mjs` | partial | Time field in user format (reminders ExtJS); neo.mjs Time uses the locale, not GO.settings.time_format |
+| `form/TimeField.js` | `GO.form.TimeField` | `GO.form.TimeField` (`src/form/TimeField.mjs`) | done | Time in the user's time format (`asInteger: false` for "H:i:s") |
 | `form/TreeSelect.js` | `GO.form.TreeSelect, GO.form.TreeSelectWindow` | — | not needed | Pick a node from a tree in a window, no user; build from GO.tree.TreePanel when a module needs it |
 | `form/TriggerIdField.js` | `GO.form.TriggerIdField` | — | not needed | Trigger field keeping an id, no user |
 | `form/UploadFile.js` | `GO.form.UploadFile` | `GO.component.UploadButton`, `GO.form.AttachmentsField` | done | Multi-file chooser (files, smime ExtJS); neo UploadButton + Uploader |

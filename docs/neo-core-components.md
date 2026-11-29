@@ -123,7 +123,28 @@ across core, amd and sf (the import paths already switched).
 | Router | util/HashHistory | GO.neo (`MainView`, module `route()`) |
 | State | state/Provider | GO.neo (`State.mjs`, GOUI state keys) |
 | Translate (`t()`) | – | GO.neo (`Translate.mjs`, `translator(package, module)`, GO language files) |
-| Format, DateTime | util/Date (basic) | partial (`Format.mjs`: user date formats; `decodeEntities()` for values of legacy stores) |
+| Format, DateTime | util/Date (basic) | partial (`Format.mjs`: user date formats, `formatNumber()` / `parseNumber()` in the user's separators (`userFormat` gets dateFormat, timeFormat, decimalSeparator, thousandsSeparator, firstWeekday from `client.setUser()`); `decodeEntities()` for values of legacy stores) |
+
+### Small fields of the ExtJS core
+
+The `go.form.*` fields modules use most, with the ExtJS names (demo `#dev/form/SmallFields`, tests
+`tests/smallFields.test.mjs`). Number, date and time follow the user's Look & feel settings
+(`Format.mjs` `userFormat`); the text fields keep typed text while it means the same value and
+rewrite it in the user's format when the focus leaves the field (the date picker trigger is
+still inside the field: the first Tab lands there).
+
+| Class | Value | Notes |
+|---|---|---|
+| `GO.form.NumberField` | Number or null | User separators, `decimals` (2), `minValue` / `maxValue`, `multiplier`; "1.5" works for decimal ","; right aligned. neo.mjs Number stays for plain integers |
+| `GO.form.DateField` | "Y-m-d" | Text in the user's date format, also Y-m-d and a two digit year; picker weeks start on the user's first weekday (`dateSelectorConfig.weekStartDay` overrides); min / max checked |
+| `GO.form.TimeField` | seconds (default), minutes (`inMinutes`), "H:i:s" (`asInteger: false`) | Text in the user's time format; takes "13:05", "1305", "1:05 pm", "9" |
+| `GO.form.RadioGroup` | the checked option's value | `options` {label, value} (ExtJS items {boxLabel, inputValue}), option type kept, null is an option, `vertical`, `required` with an error line; a GO.form.FormContainer of neo Radios |
+| `GO.form.CheckboxGroup` | array of option values (with `name`) | See CheckboxGroup above |
+| `GO.form.Switch` | true / false | neo.mjs Switch with the GO.form.BoolCheckBox value |
+| `GO.form.LanguageCombo` | ISO code | `Neo.config.goLanguages`; default name "language", label "Language" |
+| `GO.form.PasswordGeneratorField` | text | Generate trigger: `length` (12) chars, copied to the clipboard, `generated` event; '' when empty |
+| `GO.form.PasteButtonField` | text | Paste trigger (`readText()` of `src/clipboard.mjs`); a refusal shows a message; '' when empty |
+| `GO.form.multiselect.Field` | ids in their own type, or [{<idField>: id}] | `idField` (ExtJS idField) keeps the loaded items' other properties; `GO.form.multiselect.Window` passes `idField` and resolves the same shape |
 
 ### Form fields
 
@@ -141,7 +162,7 @@ across core, amd and sf (the import paths already switched).
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
 | ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity` |
 | ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
-| CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option) |
+| CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option; with a `name` one field with the array of the checked options' values, ExtJS go.form.CheckboxGroup) |
 | DatePicker / MonthPicker / WeekPicker | component/DateSelector | neo; MonthPicker, WeekPicker: GO.neo (`GO.component.MonthPicker` / `WeekPicker`, ISO weeks, `select` {date}) |
 
 ## GO core (GOUI `groupoffice-core`)
@@ -949,11 +970,10 @@ class NoteDetail extends Panel {
    - Window: no `alert()` / `error()` dialog like GOUI `Window.alert()` / `Window.error()`
      (there are `ConfirmDialog.ask()`, `TextPrompt.ask()`, `notifyError()`); no collapsible
      window (GOUI `collapsible`).
-   - Form fields: no boolean switch (neo `Switch` resets to `null`, like neo's CheckBox before
-     `BoolCheckBox`); no radio group field (GOUI `radio()` types button / box / list: neo `Radio`
-     fields with one name, check-mark look, `null` after `reset()`); no GOUI checkbox type
-     "button" outside `CheckboxGroup`; text fields have no leading `icon`, `prefix` / `suffix`,
-     field `buttons`, or a password field with a generator (GOUI `passwordfield`).
+   - Form fields: no GOUI radio types button / list (`GO.form.RadioGroup` is the box type);
+     no GOUI checkbox type "button" outside `CheckboxGroup`; text fields have no leading `icon`,
+     `prefix` / `suffix` or field `buttons`. Boolean switch, radio group and the password
+     generator: done (see "Small fields of the ExtJS core" below).
    - Table: no footer / summary row (GOUI `setFooter()`, `footerRenderer`), no checkbox select
      column (GOUI `checkboxselectcolumn`). Sticky columns: neo's `locked: 'start' | 'end'`.
    - Buttons: no `accent` / `danger` colours (GO.button.Button has ui ghost / primary /

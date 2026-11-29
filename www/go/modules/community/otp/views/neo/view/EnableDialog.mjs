@@ -2,6 +2,7 @@ import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import FormContainer from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/Container.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
+import PasteButtonField from '../../../../../../../views/neo/src/form/PasteButtonField.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
@@ -57,6 +58,9 @@ class EnableDialog extends Window {
      */
     enabled = false
 
+    /**
+     * @summary Builds the QR code, the secret and the verify field with a paste trigger.
+     */
     construct(config) {
         // an enforced setup can't simply be closed
         (config.block || config.countDown) && (config.headerConfig = headerTools());
@@ -97,7 +101,7 @@ class EnableDialog extends Window {
                 cls  : ['go-field-hint'],
                 text : t('Secret key for manual input')
             }, {
-                module       : TextField,
+                module       : PasteButtonField,
                 name         : 'verify',
                 reference    : 'verify',
                 labelText    : t('Verify'),

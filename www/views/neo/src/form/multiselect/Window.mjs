@@ -8,7 +8,8 @@ import Window, {headerTools} from '../../Window.mjs';
  * @summary Picks entities from a checkbox list (ExtJS go.form.multiselect.Field in a dialog), e.g.
  * the task lists of the start page's tasks portlet.
  *
- * Named after ExtJS go.form.multiselect.Window; ask() resolves with the checked ids.
+ * Named after ExtJS go.form.multiselect.Window; ask() resolves with the checked ids in the type
+ * they came in, or [{<idField>: id}] with `idField` (see GO.form.multiselect.Field).
  *
  *     const ids = await EntitySelectDialog.ask({appName, windowId, title: t('Visible lists'),
  *         entity: 'TaskList', jmapFilter: {role: 'list'}, value: ['1', '5']})   // null: cancelled
@@ -41,7 +42,12 @@ class EntitySelectDialog extends Window {
          */
         jmapFilter: {},
         /**
-         * Checked ids
+         * Property of a value item that holds the id (GO.form.multiselect.Field idField)
+         * @member {String|null} idField=null
+         */
+        idField: null,
+        /**
+         * Checked ids, or idField records
          * @member {Array} value=[]
          */
         value: []
@@ -53,6 +59,9 @@ class EntitySelectDialog extends Window {
      */
     answer = null
 
+    /**
+     * @summary Builds the checkbox list with the checked value and the Cancel / Save buttons.
+     */
     construct(config) {
         super.construct(config);
 
@@ -64,7 +73,8 @@ class EntitySelectDialog extends Window {
             flex      : 1,
             entity    : me.entity,
             jmapFilter: me.jmapFilter,
-            value     : (me.value || []).map(String)
+            idField   : me.idField,
+            value     : me.value || []
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -78,7 +88,7 @@ class EntitySelectDialog extends Window {
                 ui     : 'primary',
                 text   : t('Save'),
                 handler: () => {
-                    me.answer = [...me.getReference('list').value || []];
+                    me.answer = me.getReference('list').getSubmitValue();
                     me.close()
                 }
             }]

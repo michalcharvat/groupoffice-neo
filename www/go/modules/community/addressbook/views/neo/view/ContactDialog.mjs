@@ -3,6 +3,7 @@ import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
+import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
 import ComboBox   from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -208,7 +209,7 @@ class ContactDialog extends Dialog {
             fieldset(t('Communication'), [
                 ...emailList(),
                 ...phoneList(),
-                select('language', t('Language'), Neo.config.goLanguages || [], {editable: true})
+                {module: LanguageCombo}
             ]),
             fieldset(t('Addresses'), addressList()),
             fieldset(t('Other'), [
