@@ -1,0 +1,67 @@
+// GO.map.Map: the Leaflet controls, tooltips and pins of the main thread addon src/main/addon/Leaflet.mjs in GO's
+// colours, so they follow the light and dark scheme. `.go-map` in front: leaflet.css loads after the theme.
+
+.go-map {
+    min-height: 0;
+    background: var(--bg-low);
+
+    // above Leaflet's panes (400) and controls (1000)
+    > .neo-load-mask {
+        z-index: 1100;
+    }
+
+    .leaflet-container {
+        background : var(--bg-low);
+        font-family: inherit;
+    }
+
+    .leaflet-bar a,
+    .leaflet-control-layers,
+    .leaflet-control-mouseposition,
+    .leaflet-control-measure,
+    .leaflet-control-attribution,
+    .leaflet-tooltip {
+        background-color: var(--bg-lowest);
+        color           : var(--fg-text);
+        border-color    : var(--fg-line);
+    }
+
+    .leaflet-bar a:hover,
+    .leaflet-bar a:focus {
+        background-color: var(--bg-hover);
+    }
+
+    .leaflet-bar a.leaflet-disabled {
+        color: var(--fg-secondary-text);
+    }
+
+    .leaflet-control-attribution a {
+        color: var(--c-primary);
+    }
+
+    .leaflet-control-mouseposition {
+        padding      : 0 .4rem;
+        border-radius: 4px;
+        font-size    : .75rem;
+    }
+
+    .leaflet-tooltip-top::before {
+        border-top-color: var(--bg-lowest);
+    }
+
+    // the pin's SVG is the icon; Leaflet's div icon brings a white box
+    .go-map-pin {
+        background: none;
+        border    : 0;
+    }
+}
+
+// the layer and measure icons are dark images: in the dark scheme only the icon is inverted, the control behind
+// the transparent toggle keeps its background
+.neo-theme-go.dark .go-map {
+    .leaflet-control-layers-toggle,
+    .leaflet-control-measure .leaflet-measure-toggle {
+        background-color: transparent;
+        filter          : invert(1);
+    }
+}

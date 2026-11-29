@@ -1361,6 +1361,54 @@ chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
 - Module addons only work in the dev build (D7); the first real user is amd/buoys.
 
+## GO.map.Map (2026-11-29)
+
+`src/map/Map.mjs` (`GO.map.Map`, App worker) with the main thread addon `src/main/addon/Leaflet.mjs`
+(`GO.main.addon.Leaflet`, `WS/Leaflet`) and the DOM-free `src/map/mapOptions.mjs` (layers, markers, colours, bounds;
+`tests/mapOptions.test.mjs`). Replaces amd/leaflet's classic `MapPanel` (audit "Map", decision D-B); classic keeps its
+own copy. Demo `#dev/core/Map`.
+
+```js
+import LeafletMap from '<relative>/views/neo/src/map/Map.mjs';
+
+{module: LeafletMap, reference: 'map', flex: 1, center: [54, 4.5], zoom: 5,
+ layers : [{name: 'OpenStreetMap', url: client.apiUrl + 'download.php?blob=amd/leaflet/tile/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap', maxZoom: 24, maxNativeZoom: 19},
+           {name: 'Sea marks', url: '…/{z}/{x}/{y}.png', overlay: true, visible: true}],
+ markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ cluster: true, mousePosition: true, measure: true,          // the defaults
+ listeners: {markerClick: ({id, marker}) => …, mapReady: …, loadError: ({error}) => …}}
+
+map.markers   = list;              // draws them again
+map.fitBounds();                   // all markers (maxZoom 15); fitBounds([[s, w], [n, e]]) a box
+map.setView([52.37, 4.9], 11);     // zoom null keeps the zoom
+map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
+```
+
+- **No default tile layer.** A map without `layers` shows no tiles: a default such as openstreetmap.org would send the
+  user's IP to a third party, which needs the owner's decision (`docs/neo-fleet-port.md` section 5). Modules pass
+  their own layers (fleet: amd/leaflet's tile proxy). A layer needs a `name` and an http(s), `//` or relative URL
+  (one without scheme or leading slash: below `client.baseUrl`); others are left out. One base layer shows (the first with `visible`, else the
+  first), overlays with `visible`; an overlay or a second base layer adds Leaflet's layer control. Layer names are
+  text (escaped for the control). The map's zoom limit is the highest `maxZoom` of the layers, at least 18
+  (markercluster needs one, also on a map without layers). `attribution` and `tooltipHtml`
+  are HTML: the caller escapes what it did not write. Options passed on: `attribution`, `maxZoom`, `maxNativeZoom`,
+  `minZoom`, `opacity`, `subdomains`.
+- Markers: a marker without a valid position (null, '', out of range) is left out; ids are compared as strings;
+  `color` is a hex colour (`#rgb`, `#rrggbb` or classic's six digits without `#`), anything else the default blue.
+  The pin is an inline SVG (`go-map-pin`), so no marker images are needed. `title` is the marker's `aria-label`, and its
+  native tooltip when there is no `tooltipHtml`. A click or Enter on a marker fires `markerClick`.
+- Changing `layers`, `cluster`, `measure` or `mousePosition` creates the map again; `markers`, `center` and `zoom`
+  only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
+  DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
+- Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
+  `buildScripts/release.mjs`: `dist`), the measure plugin (ptma/Leaflet.Measure, MIT, the copy amd/leaflet uses) is
+  vendored in `views/neo/lib/leaflet-measure/` (its CSS is force-added: `*.css` is in .gitignore); its texts come translated from the worker (`L.Measure`). The mouse
+  position control is a few lines in the addon. Bump the `?v=` in the addon's `SCRIPTS` / `STYLES` with a library.
+- Light / dark: `resources/scss/src/apps/go/map/Map.scss` paints the controls, tooltips and attribution with the
+  theme variables; in the dark scheme the layer and measure icons are inverted. Tiles keep their colours.
+- Not in the base (amd/leaflet plugins, card M2 and later): weather overlays with time playback, draw / PNG export,
+  AIS track symbols, GRIB, GPS jamming, FreieTonne, popups with HTML templates.
+
 ## GridTrait: shared grid and list behaviour (2026-11-29)
 
 `GO.grid.GridTrait` (`src/grid/GridTrait.mjs`, ExtJS go.grid.GridTrait) is a neo mixin
@@ -1422,6 +1470,7 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
   removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
   the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `sortTieBreaker` (`'id'`): `getJmapSort()` appends it to a non-empty sort of a paged store (`pageSize`; direction of the last sorter) unless the sort holds it, so rows with equal sort values don't repeat or vanish between pages. An empty sort stays empty (server `defaultSort()`); the grid state saves only the user's sorters. Set `null` for entities without an `id` column (`Token`, `OauthAccessToken`, `VesselAisLastPosition`, `VesselAisNavStatus`, `AsteriskChannel`) or give their own unique column; also `null` for a paged `CalendarEvent` store sorted by `start` (its controller allows only a `start` sort for free/busy events and `expandRecurrences`). Classic `go.data.Store` sends no tie-breaker.
 - `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
   `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
   the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,
