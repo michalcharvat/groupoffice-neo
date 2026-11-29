@@ -44,6 +44,9 @@ import client from './jmap/Client.mjs';
  *     // ExtJS/GOUI linkDetailCards), e.g. GO.links.DetailPanel configs; the generic "Links" card
  *     // leaves out links to `entities`. cards() resolves to the card configs (module, title…).
  *     linkDetailCards: {entities: ['Task'], cards: () => import('./linkDetailCards.mjs').then(m => m.default())},
+ *     // optional: the detail view (a GO.detail.Panel subclass, default export) per entity, shown outside the
+ *     // module by GO.links.LinkDetailWindow (src/links/LinkDetailWindow.mjs, ExtJS links[].linkDetail)
+ *     detailViews: {Note: () => import('./view/NoteDetail.mjs')},
  *     // optional: extends every window's main view (apps/go/view/MainView.mjs): extra cards in its
  *     // main card layout, items in its top bar, routes, module views it takes over from their
  *     // standalone tab (claimModuleView()). Resolves to a class, created as new Extension({mainView})

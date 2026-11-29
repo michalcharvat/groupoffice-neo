@@ -63,6 +63,7 @@
         white-space: nowrap;
     }
 
+    .go-link-edit,
     .go-link-unlink,
     .go-link-more {
         color     : var(--fg-secondary-text);
@@ -72,11 +73,13 @@
         visibility: hidden;
     }
 
+    .go-link:hover .go-link-edit,
     .go-link:hover .go-link-unlink,
     .go-link:hover .go-link-more {
         visibility: visible;
     }
 
+    .go-link-edit:hover,
     .go-link-unlink:hover,
     .go-link-more:hover {
         color: var(--fg-main);
@@ -87,6 +90,22 @@
         min-height: 0;
         overflow-y: auto;
         padding   : .8rem 1.6rem;
+    }
+
+    // link type check list (GO.links.EntityGrid) left of the results
+    .go-select-search-types {
+        border-right: 1px solid var(--fg-line);
+        overflow-y  : auto;
+        width       : 20rem;
+    }
+
+    .go-link-entity-grid .go-icon {
+        color    : var(--fg-secondary-text);
+        font-size: 1.8rem;
+    }
+
+    .go-select-search-description {
+        margin: .8rem 1.6rem;
     }
 
     .go-select-search-row.go-selected {

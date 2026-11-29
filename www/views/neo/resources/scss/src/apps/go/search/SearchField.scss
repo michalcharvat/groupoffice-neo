@@ -48,7 +48,8 @@
         color: #fff;
     }
 
-    .go-search-field .go-search-field-results {
+    // link types (GO.links.EntityGrid) left of the results, one box below the field
+    .go-search-field .go-search-field-panel {
         align-self      : center;
         background-color: var(--bg-low);
         border          : 1px solid var(--fg-line);
@@ -56,8 +57,19 @@
         box-shadow      : 0 4px 12px rgba(0, 0, 0, .16);
         max-height      : 60vh;
         max-width       : calc(100% - 3.2rem);
-        overflow-y      : auto;
-        width           : 49rem;
+        overflow        : hidden;
+        width           : 69rem;
+    }
+
+    .go-search-field .go-search-field-types {
+        border-right: 1px solid var(--fg-line);
+        overflow-y  : auto;
+        width       : 20rem;
+    }
+
+    .go-search-field .go-search-field-results {
+        min-width : 0;
+        overflow-y: auto;
     }
 
     .go-search-result {
