@@ -133,7 +133,7 @@ function renderedTokens(src) {
 const exported = new Map(); // file → {default: className, named: Map local name → className}
 
 /**
- * @summary The module an old-path re-export points to (a moved class keeps a one-line `@deprecated` re-export), else the file itself.
+ * @summary The module a one-line re-export (`export {...} from`) points to, else the file itself.
  * @param {String} file absolute path
  * @returns {String}
  */

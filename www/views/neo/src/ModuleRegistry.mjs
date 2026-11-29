@@ -36,11 +36,11 @@ import client from './jmap/Client.mjs';
  *     // optional: count on the module tab and main menu item (src/Badges.mjs), counted
  *     // again when one of the entities changes; badges.set(name, count) sets it directly
  *     badge: {entities: ['Note'], count: () => client.call('Note/countMine')},
- *     // optional: "new item" entries of the detail panels' "Add link" menu (link/AddLinkButton.mjs,
+ *     // optional: "new item" entries of the detail panels' "Add link" menu (links/AddLinkButton.mjs,
  *     // ExtJS linkWindow): open() shows the module's dialog for a new item and links it to the
  *     // entity on save (Dialog.addLinkOnSave()). record is the entity's data (name, addressBookId…).
  *     linkWindows: [{title: 'Note', icon: 'sticky_note_2', open: async ({appName, windowId, entity, entityId, record}) => {}}],
- *     // optional: cards of the detail panels for links to the module's entities (link/LinkCards.mjs,
+ *     // optional: cards of the detail panels for links to the module's entities (links/LinkCards.mjs,
  *     // ExtJS/GOUI linkDetailCards), e.g. GO.links.DetailPanel configs; the generic "Links" card
  *     // leaves out links to `entities`. cards() resolves to the card configs (module, title…).
  *     linkDetailCards: {entities: ['Task'], cards: () => import('./linkDetailCards.mjs').then(m => m.default())},
