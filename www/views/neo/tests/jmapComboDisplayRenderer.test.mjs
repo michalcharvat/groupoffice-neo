@@ -52,13 +52,14 @@ describe('JmapComboBox displayRenderer', () => {
         field.destroy()
     });
 
-    it('shows the id of an entity that is not found, not the renderer', async () => {
+    it('shows "Not found or no access!" for an entity that is not found, not the renderer, and keeps the id', async () => {
         const field = combo();
 
         field.value = 9;
         await tick();
 
-        assert.equal(field.inputValue, '9');
+        assert.equal(field.inputValue, 'Not found or no access!');
+        assert.equal(field.getSubmitValue(), 9);
         field.destroy()
     });
 

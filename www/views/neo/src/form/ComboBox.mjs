@@ -407,7 +407,8 @@ class JmapComboBox extends ComboBox {
             return
         }
 
-        me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: String(id)}))
+        // the value stays, so a save keeps it; a legacy url row may only be off the first page: its id
+        me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: me.url ? String(id) : t('Not found or no access!')}))
     }
 
     /**
