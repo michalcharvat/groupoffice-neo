@@ -1,0 +1,18 @@
+@use "../../../../go/go";
+
+// GO.form.GridField: an editable grid as a form field, "+" below it, a bin per row
+.neo-theme-go {
+    .go-gridfield .go-gridfield-remove {
+        cursor: pointer;
+        font-size: 20px;
+        line-height: 1;
+        opacity: .7;
+        vertical-align: middle;
+    }
+    .go-gridfield .go-gridfield-remove:hover {
+        opacity: 1;
+    }
+    .go-gridfield > .go-gridfield-add {
+        align-self: flex-end;
+    }
+}

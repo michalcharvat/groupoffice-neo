@@ -281,7 +281,7 @@ class Client {
     }
 
     /**
-     * Entity/set with errors turned into exceptions.
+     * @summary Entity/set with errors turned into exceptions (`error.response` holds the set response).
      * @returns {Promise<Object>} the set response
      */
     async set(entity, {create, update, destroy}) {
@@ -290,7 +290,8 @@ class Client {
               first    = Object.values(errors)[0];
 
         if (first) {
-            throw new Error(Client.describeSetError(first))
+            // the response tells a partly failed set's updated records
+            throw Object.assign(new Error(Client.describeSetError(first)), {response})
         }
 
         return response
