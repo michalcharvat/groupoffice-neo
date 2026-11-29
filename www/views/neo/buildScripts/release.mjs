@@ -22,8 +22,8 @@
 // 3. node_modules without the build tools, neo.mjs, pdf.js and CodeMirror trimmed to what the
 //    page loads (neo.mjs/src, pdf.js build and data folders, CodeMirror lib, addon, mode and theme).
 //
-// views/neo/lib (vendored, already minified libraries the main thread loads as classic scripts: SheetJS and mammoth
-// for GO.main.addon.SheetJs and Mammoth) is not touched by this script, build/build.sh or scripts/strip-classic.sh:
+// views/neo/lib (vendored, already minified libraries the main thread loads as classic scripts: SheetJS, mammoth
+// and signature_pad for GO.main.addon.SheetJs, Mammoth and SignaturePad) is not touched by this script, build/build.sh or scripts/strip-classic.sh:
 // it ships as is.
 import fs           from 'node:fs';
 import path         from 'node:path';

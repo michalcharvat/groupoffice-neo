@@ -1,0 +1,9 @@
+// GO.form.SignatureDialog: the pad fills the window, 200 px high as pms's classic dialog
+.neo-theme-go .go-signature-dialog .go-signaturefield {
+    margin   : 1.2rem 1.2rem 0;
+    max-width: none;
+
+    .go-signaturefield-pad {
+        height: 200px;
+    }
+}
