@@ -944,6 +944,16 @@ class NoteDetail extends Panel {
 - `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`): a collapsible card of label / value lines
   (`setLines([[label, value|{html}]])`, null hides it) or trusted HTML (`setHtml()`), filled by its
   detail; moved from amd/crew.
+- Extras (demo `#dev/detailextras`, tests `tests/detailExtras.test.mjs`): `scrollToTop: true` adds
+  `GO.detail.ScrollToTopButton` to the toolbar; card `createModify` (`GO.detail.CreateModifyPanel`, "Info":
+  created / modified by and at, users from the default GO.Relations `creator` / `modifier`) also replaces `history` for users without the history module (a hand-built detail takes `getCard('history').module`, as ContactDetail); an item of the
+  body or a card with `addMenuItems` (array, or a function of the record) adds them to the "Add link" menu
+  (`getAddMenuItems()`); `GO.detail.ReadMore` cuts long text at 40rem behind a "More" button. The custom
+  field cards get an edit tool (`GO.customfields.EditFieldSetDialog`, one set) when the host sets
+  `editable` on DetailFieldsets (the Panel does by `canEdit()`), and DetailFieldsets adds a
+  `GO.customfields.CustomFieldRelationGrid` per custom field pointing at the entity with "Show information
+  panel". Encrypted custom fields render `clipboard.mjs` `copyValueHtml()`: value on hover, click copies
+  (`copyOnClick(component)` on the detail and the grid body).
 - Tests: `tests/detailPanel.test.mjs`.
 - Classic 12-column grid: detail markup keeps the classic `<p class="s6 pad"><label>Term</label>value</p>`
   (`s1`–`s12` = 8.33 %–100 % wide, floated, padding `0 dp(16) dp(8)`; `pad` = dp(16) left/right;
