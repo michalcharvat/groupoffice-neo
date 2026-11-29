@@ -8,7 +8,6 @@ import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
-import {escapeHtml}   from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import {fmt}          from '../../../../../../../views/neo/src/Translate.mjs';
@@ -266,8 +265,7 @@ class BookmarksMain extends Container {
         const confirmed = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            // the message is HTML
-            message : fmt(t("Are you sure you want to delete '{item}'?"), {item: escapeHtml(bookmark.name)})
+            message : fmt(t("Are you sure you want to delete '{item}'?"), {item: bookmark.name})
         });
 
         if (!confirmed) {

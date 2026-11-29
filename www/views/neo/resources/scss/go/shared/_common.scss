@@ -35,6 +35,11 @@
         padding: 2rem 1.6rem;
     }
 
+    // ConfirmDialog message is plain text, \n breaks the line
+    .go-confirm-text {
+        white-space: pre-line;
+    }
+
     .go-form-error {
         color: var(--fg-error);
     }

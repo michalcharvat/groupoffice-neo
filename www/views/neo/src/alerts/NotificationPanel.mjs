@@ -139,7 +139,7 @@ class NotificationPanel extends Container {
         const ok = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : escapeHtml(t('Are you sure you want to dismiss all notifications?'))
+            message : t('Are you sure you want to dismiss all notifications?')
         });
 
         ok && await notificationCenter.dismissAll()

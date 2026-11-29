@@ -177,7 +177,7 @@ class CategoriesDialog extends Window {
             appName : me.appName,
             windowId: me.windowId,
             // the server deletes the category's bookmarks with it
-            message : fmt(t("Are you sure you want to delete '{item}'?"), {item: escapeHtml(record.name)})
+            message : fmt(t("Are you sure you want to delete '{item}'?"), {item: record.name})
         });
 
         if (!confirmed || me.isDestroyed) {
