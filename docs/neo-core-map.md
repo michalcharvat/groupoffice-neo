@@ -18,7 +18,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 |---|---|---|---|---|---|
 | `www/go/core/views/extjs3` | 273 | 191 | 36 | 15 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
-| amd `libs/views/extjs3` | 19 | 8 | 1 | 0 | 10 |
+| amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
 
