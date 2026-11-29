@@ -1,0 +1,265 @@
+import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import {LEVEL_CREATE} from '../Acl.mjs';
+import Button      from '../button/Button.mjs';
+import JmapStore   from '../data/JmapStore.mjs';
+import client      from '../jmap/Client.mjs';
+import {t}         from '../Translate.mjs';
+import GridPanel   from './GridPanel.mjs';
+import ListToolbar from './ListToolbar.mjs';
+
+/**
+ * @summary The default entity list a module drops in: GO.grid.ListToolbar (start items, search,
+ * Add, end items, ⋮ with export and delete selected, the multi select toolbar with batch edit and
+ * delete) over a GO.grid.GridPanel of a GO.data.JmapStore, bound to each other. No ExtJS
+ * counterpart: ExtJS modules build this from go.grid.GridPanel and their own tbar.
+ *
+ * The grid has multiSelect, `navigateOnRowClick` (its `navigate` {record} is fired by the list too),
+ * `notifyLoadError` and a scroll loading store (pageSize 50); `entityActions` give edit and delete.
+ * The ⋮ exports JSON by default; set `toolbar.exportFormats` (['xlsx', 'csv', 'json'] …) for an entity
+ * with those converters. Add is hidden until `mayAdd` is true: set it from the module's rights, or call addFor() with the
+ * container(s) a new row goes in (shown when the user may create in one of them). Add opens
+ * entityActions.dialog with `addValues`; override onAdd() for more.
+ *
+ *     {
+ *         module   : EntityList,
+ *         reference: 'list',
+ *         toolbar  : {searchFilters: FILTERS, exportFormats: ['csv']},
+ *         grid     : {
+ *             stateId      : 'notes-grid',
+ *             entityActions: {dialog: () => import('./NoteDialog.mjs'), displayField: 'name'},
+ *             store        : {entity: 'Note', model: NoteModel, properties: ['id', 'name', 'permissionLevel']},
+ *             columns      : [...]
+ *         }
+ *     }
+ *     // when the notebook changes:
+ *     const id = await list.addFor('NoteBook', noteBookIds);
+ *     id && (list.addValues = {noteBookId: id}); // null: no permission (Add hidden) or a later call took over
+ *
+ * Names of related entities: `loadNames` (async (records) => void) runs after each load and load
+ * more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again when cached
+ * names change. The store made from the grid's store config is destroyed with the list.
+ *
+ * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
+ * Events: navigate {record}.
+ * @class GO.grid.EntityList
+ * @extends Neo.container.Base
+ * @see GO.grid.ListToolbar
+ * @see GO.grid.GridPanel#entityActions
+ */
+class EntityList extends Container {
+    static config = {
+        /**
+         * @member {String} className='GO.grid.EntityList'
+         * @protected
+         */
+        className: 'GO.grid.EntityList',
+        /**
+         * @member {String} ntype='go-entity-list'
+         * @protected
+         */
+        ntype  : 'go-entity-list',
+        baseCls: ['go-entity-list', 'neo-container'],
+        layout: {ntype: 'vbox', align: 'stretch'},
+        /**
+         * GO.grid.GridPanel config; `store` is a GO.data.JmapStore config (entity, model, properties …)
+         * or a store instance (not destroyed with the list)
+         * @member {Object} grid={}
+         */
+        grid: {},
+        /**
+         * More GO.grid.ListToolbar config (searchFilters, exportFormats, moreItems, multiSelectItems …)
+         * @member {Object} toolbar={}
+         */
+        toolbar: {},
+        /**
+         * Items left of the search
+         * @member {Object[]} tbarStart=[]
+         */
+        tbarStart: [],
+        /**
+         * Items right of Add, before ⋮
+         * @member {Object[]} tbarEnd=[]
+         */
+        tbarEnd: [],
+        /**
+         * Shows Add (the user may create a row)
+         * @member {Boolean} mayAdd_=false
+         */
+        mayAdd_: false,
+        /**
+         * Values the Add dialog opens with (the container of the new row …)
+         * @member {Object|null} addValues=null
+         */
+        addValues: null,
+        /**
+         * async (records) => void: loads the names of related entities of the loaded rows
+         * @member {Function|null} loadNames=null
+         */
+        loadNames: null,
+        /**
+         * (fn) => remover: calls fn when cached names change
+         * @member {Function|null} onNamesChange=null
+         */
+        onNamesChange: null
+    }
+
+    /**
+     * @summary Builds the toolbar and the grid.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        const me   = this,
+              grid = me.grid,
+                    // a store config (not an instance): made here, so destroyed here (the grid does not)
+              own  = Neo.typeOf(grid.store) === 'Object';
+
+        me.ownsStore = own;
+
+        me.items = [{
+            module       : ListToolbar,
+            flex         : 'none',
+            // JSON: every entity has its converter; xlsx / csv / html only where the entity has them
+            exportFormats: ['json'],
+            ...me.toolbar,
+            // the list's own wiring, not overridable (Add goes in endItems, more items via tbarEnd)
+            reference : 'listToolbar',
+            startItems: me.tbarStart,
+            endItems  : [{
+                module   : Button,
+                icon     : 'add',
+                ui       : 'primary',
+                reference: 'addButton',
+                tooltip  : t('Add'),
+                hidden   : !me.mayAdd,
+                handler  : () => me.onAdd()
+            }, ...me.tbarEnd]
+        }, {
+            module            : GridPanel,
+            flex              : 1,
+            multiSelect       : true,
+            navigateOnRowClick: true,
+            notifyLoadError   : true,
+            ...grid,
+            reference: 'grid',
+            // autoSort off: neo's collection re-sorts loaded rows locally by the raw field (a
+            // relation id), undoing the server's order
+            store: own ? {module: JmapStore, pageSize: 50, scrollLoad: true, autoSort: false, ...grid.store} : grid.store
+        }]
+    }
+
+    /**
+     * @summary Binds the toolbar to the grid, relays `navigate` and loads the names after each load.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        const me    = this,
+              grid  = me.getReference('grid'),
+              store = grid.store,
+              names = async () => {
+                  await me.loadNames(store.items);
+                  // rows already shown are skipped by createViewData(): render them again with the names
+                  me.isDestroyed || grid.isDestroyed || grid.refreshRows()
+              };
+
+        // the store made here; the grid may get another one later
+        me.ownStore = me.ownsStore ? store : null;
+
+        me.getReference('listToolbar').setGrid(grid);
+        grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
+
+        if (me.loadNames) {
+            me.namesStore     = store;
+            me.namesListeners = {load: names, loadMore: names};
+            store.on(me.namesListeners);
+            me.removeNamesListener = me.onNamesChange?.(() => me.isDestroyed || names())
+        }
+    }
+
+    /**
+     * @summary Shows or hides Add.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetMayAdd(value, oldValue) {
+        const button = this.getReference?.('addButton');
+
+        button && (button.hidden = !value)
+    }
+
+    /**
+     * @summary The list's grid.
+     * @returns {GO.grid.GridPanel}
+     */
+    getGrid() {
+        return this.getReference('grid')
+    }
+
+    /**
+     * @summary Sets mayAdd from the user's level on the container(s) a new row goes in (an address
+     * book, the parent row …): Add shows when one of them gives create permission. Only the latest
+     * call counts; no ids hides Add.
+     * @param {String} entity container entity, e.g. 'NoteBook'
+     * @param {String|Number|Array|null} ids
+     * @returns {Promise<String|null>} id of the first container the user may create in, null: none
+     * (or a later call took over)
+     */
+    async addFor(entity, ids) {
+        const me  = this,
+              gen = me.addGen = (me.addGen || 0) + 1;
+
+        ids = (Array.isArray(ids) ? ids : [ids]).filter(id => id != null && id !== '').map(String);
+
+        me.mayAdd = false;
+
+        if (!ids.length) {
+            return null
+        }
+
+        let found = null;
+
+        try {
+            const rows = await client.get(entity, ids, ['id', 'permissionLevel']);
+
+            found = rows.find(row => (row?.permissionLevel || 0) >= LEVEL_CREATE)?.id ?? null
+        } catch (e) {
+            console.warn('EntityList: ' + entity + ' permission', e)
+        }
+
+        if (gen !== me.addGen || me.isDestroyed) {
+            return null
+        }
+
+        me.mayAdd = found !== null;
+        return found
+    }
+
+    /**
+     * @summary Add: opens the grid's entityActions.dialog with addValues.
+     * @returns {Promise<Neo.component.Base|null>} the dialog
+     */
+    onAdd() {
+        const values = this.addValues;
+
+        return this.getGrid().openDialog(values ? {values: {...values}} : {})
+    }
+
+    /**
+     * @summary Removes the names listeners and destroys the store made from the grid's store config.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        const me    = this,
+              store = me.ownStore;
+
+        me.removeNamesListener?.();
+        me.namesListeners && !me.namesStore.isDestroyed && me.namesStore.un(me.namesListeners);
+        super.destroy(...args);
+        store && !store.isDestroyed && store.destroy()
+    }
+}
+
+export default Neo.setupClass(EntityList);

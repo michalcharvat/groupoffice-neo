@@ -155,7 +155,7 @@ those repositories' switch to the new paths.
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
 | PDF page export: range, thumbnails, print, download, save, e-mail (ExtJS amd/libs `PdfPageExportDialog`; GOUI has none) | GO.neo (`GO.pdf.PdfPageExportDialog`, see "GO.pdf.PdfPageExportDialog" below; demo `#dev/core/PdfViewer`; users: dms document detail, later invoices) |
 | File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview`, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
-| auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`) |
+| auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`; core's own steps in its `CORE_LOGIN_PANELS`: `forcepasswordchange` → `GO.login.ForcePasswordChangePanel` (LoginView adds the login's password as `currentPassword` when it sends that step and empties all cards on success and cancel); the System settings login message (`Neo.config.goLoginMessage` from `webclient/Neo.php`, through `sanitizeHtml()`) below the window. Authentication domains: `client.reloadAuthDomains()` reads `session.auth.domains` again and fires `authDomains`, an `EntityListPanel` with `authDomains: true` (IMAP, LDAP servers) calls it after each load, save and delete, `GO.systemsettings.AuthenticationPanel` shows or hides its default domain with it; tests `tests/loginAndAuthDomains.test.mjs`) |
 | Main area (GOUI/ExtJS card per module) | GO.neo `apps/go/view/MainView.mjs`: one card per module. Modules extend it through `mainViewExtension` (extra cards, top-bar items, routes, claimed module views; `docs/neo-small-modules.md`, "Main view extensions"). The module sf/workspaces (sf-mono, off by default) adds workspace tabs next to the module tabs, each a dock (`GO.workspaces.Workspace` over neo's dock; panels side by side, drag from the top bar, maximize, saved per user and screen profile; `docs/neo-workspace.md`) |
 | MainThreeColumnPanel, TableTitle | GO.neo |
 | DetailPanel | GO.neo (`GO.detail.Panel`: toolbar, standard cards, `load(id)`, see "Entity detail" below; `detail/Card` + panels, `GO.detail.PropertyList` for label / value lines); `Card` `capability` hides a card without module access (history, comments, files) |
@@ -825,6 +825,33 @@ amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd ne
 `entityList.mjs` still holds the row click `navigate`, scroll loading and the load error notify,
 which are core Grid options now (section above): a crew follow-up drops them; `showAddFor()` and
 `loadNames` stay in crew.
+
+## Default entity list: GO.grid.EntityList (2026-11-29)
+
+`src/grid/EntityList.mjs` is the list a module drops in: GO.grid.ListToolbar (start items, search,
+Add, end items, ⋮ export (JSON by default; `toolbar.exportFormats` for entities with xlsx/csv converters) + delete selected, the multi select toolbar) over a
+GO.grid.GridPanel (multiSelect, navigateOnRowClick, notifyLoadError) of a JmapStore (pageSize 50,
+scrollLoad, autoSort off), bound in onConstructed(). Lifted from amd crew `entityList.mjs`
+(`listItems()`, `wireList()`, `showAddFor()`). No ExtJS counterpart (ExtJS modules combine
+go.grid.GridPanel with their own tbar), so it keeps its own name.
+
+    {module: EntityList, reference: 'list', toolbar: {searchFilters, exportFormats: ['csv']},
+     tbarStart: [...], tbarEnd: [...], loadNames, onNamesChange,
+     grid: {stateId, entityActions: {dialog, displayField}, store: {entity, model, properties}, columns}}
+
+- Add is hidden until `mayAdd` is true: the module sets it from its rights, or calls
+  `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
+  them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
+  latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
+- The list fires `navigate` {record} of the grid. `loadNames` (async (records)) runs after each load
+  and load more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again.
+- A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
+  `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
+- Tests: `tests/entityList.test.mjs`. Dev demo: `#dev/core/EntityList` (bookmarks, admin only).
+- Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
+  EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
+  the ListToolbar section above.
 
 ## Entity detail: GO.detail.Panel (2026-11-28)
 

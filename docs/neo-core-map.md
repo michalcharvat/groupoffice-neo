@@ -16,7 +16,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 164 | 56 | 22 | 31 |
+| `www/go/core/views/extjs3` | 273 | 167 | 54 | 21 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 23 | 15 | 5 | 155 |
 | amd `libs/views/extjs3` | 19 | 8 | 1 | 0 | 10 |
 
@@ -26,7 +26,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
 
 ### `www/go/core/views/extjs3`
 
-1. **Login: force password change and the login message** (S) — `login/ForcePasswordChangePanel.js`,
+1. **Done 2026-11-29.** **Login: force password change and the login message** (S) — `login/ForcePasswordChangePanel.js`,
    `login/LoginPanel.js`, `login/DomainCombo.js`. Core registers the `forcepasswordchange` authenticator
    (`Installer.php`), but neo has no `loginPanels` card for it (only otp and dev register one), and
    `LoginView` takes the "unsupported method" branch, so a user with "force password change" cannot
@@ -42,7 +42,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    resthours), a reusable select-all checkbox (`grid/SelectAllCheckBox.js`), custom field row styling.
    Custom field columns, column visibility in the header menu and `deleteKey`/`enterKey` are done.
    `GO.list.TextList`, `CheckList` and `GO.NavGrid` share none of it, hence a mixin.
-3. **Default entity list** (S-M) — `grid/GridPanel.js`, `modules/ModulePanel.js`: GridPanel +
+3. **Default entity list** (S-M, done 2026-11-29: `GO.grid.EntityList`) — `grid/GridPanel.js`, `modules/ModulePanel.js`: GridPanel +
    ListToolbar + Add button by create permission + export in one class a module drops in (lift amd
    crew `entityList.mjs` `wireList()` into core).
 4. **Cell editing in GO.grid.GridPanel** (M-L) — `grid/EditorGridPanel.js`, `form/GridField.js`,
@@ -315,7 +315,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `Format.mjs` (`src/Format.mjs`: formatDate, smartDateTime, avatarHtml, fileSize) | partial | No shared check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode renderers; modules write their own |
 | `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | — (neo.mjs `grid/column/Currency.mjs` for Valuta) | missing | No GO date/number columns in user format; GO.grid.DateColumn (src/grid/DateColumn.mjs); used by amd/invoices |
 | `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.list.ActionTable` (`src/list/ActionTable.mjs`) | partial | ActionTable covers core check-column lists (groups, permissions, settings); no cell editing in GO.grid.GridPanel (neo.mjs ships grid/plugin/CellEditing.mjs, unused in neo src); needed by catalog items, invoice items, certificates expiry, resthours, sf generator/invoices/sqlmanager |
-| `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`) | partial | Grid itself is there (state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait); no default entity list (GridPanel + ListToolbar + Add by permission + export) that a module drops in; each module wires ListToolbar.setGrid() itself |
+| `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet |
 | `grid/GridTrait.js` | `go.grid.GridTrait` | `GO.grid.GridTrait` mixin (`src/grid/GridTrait.mjs`) in `GO.grid.GridPanel` and `GO.list.TextList` / `CheckList` (so `GO.NavGrid`), plus `GO.grid.ListToolbar`, `GO.grid.MultiSelectToolbar` | done | total count (`totalDisplay`), Show more (`showMore`: grid footer button, list item), next row after delete + `navigate`, `navigate` when the arrow keys rest (`navigateOnRowClick`; GO.grid.RowSelectionModel arrows move a single selection), select-all API; GridPanel: group by from the header menu (`enableGrouping`), sort, column order (header drag) and group in the GOUI state, custom field columns, deleteKey/enterKey, ctrl+A not ported (neo's selection model owns the keys) |
 | `grid/GridView.js` | `go.grid.GridView` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`) | done | Row ⋮ via rowMenuColumn(); "N items" with `totalDisplay` (footer bar, not the header corner); row color of a custom field select option with render mode "row" (`customfields/types.mjs` rowStyle()); render mode "cell" (colored cell) not ported |
 | `grid/GroupingView.js` | `go.grid.GroupingView` | `GO.grid.GridPanel` groupBy / enableGrouping, `GO.list.TextList` groupField | partial | Group headers, group by from the header menu; the ExtJS "totals" are its totalDisplay (`totalDisplay`, done); no collapsing groups |
@@ -346,18 +346,18 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `links/LinkGrid.js` | `go.links.LinkGrid` | link list of `src/links/links.mjs` | partial | the grouped link list of src/links/links.mjs (LinkBrowser) and the result list of GO.search.SearchField; missing: sortable name / id / modified columns (neo list is fixed, fixed query sort) |
 | `links/LinksDetailPanel.js` | `go.links.DetailPanel`, `go.links.getDetailPanels` | `GO.links.DetailPanel` (`src/links/DetailPanel.mjs`) | done | per-type link cards with extra filters; getDetailPanels() = GO.links.LinkCards + ModuleRegistry linkDetailCards |
 | `login/BaseLoginPanel.js` | `go.login.BaseLoginPanel` | `GO.login.AuthenticatorPanel` (`src/login/AuthenticatorPanel.mjs`) | done | base of authenticator cards registered via ModuleRegistry loginPanels (otp uses it) |
-| `login/DomainCombo.js` | `go.login.DomainCombo` | `GO.systemsettings.AuthenticationPanel` (`src/systemsettings/AuthenticationPanel.mjs`) | partial | admin default-domain setting from session.auth.domains is there (AuthenticationPanel.mjs:23); missing: refreshing the choices when authenticator profiles change (ldapauthenticator ExtJS Module.js:10) |
-| `login/ForcePasswordChangePanel.js` | `go.login.ForcePasswordChangePanel` | — | missing | core secondary authenticator 'forcepasswordchange' (go/core/auth/ForcePasswordChange.php) has no neo loginPanels card: a user with forcePasswordChange cannot finish login; would be GO.login.ForcePasswordChangePanel (src/login/ForcePasswordChangePanel.mjs) registered by core |
+| `login/DomainCombo.js` | `go.login.DomainCombo` | `GO.systemsettings.AuthenticationPanel` (`src/systemsettings/AuthenticationPanel.mjs`) | done | default domain field from session.auth.domains, hidden without domains; `client.reloadAuthDomains()` (event `authDomains`) refreshes it after each load, save and delete of an `EntityListPanel` with `authDomains: true` (IMAP and LDAP server lists) |
+| `login/ForcePasswordChangePanel.js` | `go.login.ForcePasswordChangePanel` | `GO.login.ForcePasswordChangePanel` (`src/login/ForcePasswordChangePanel.mjs`) | done | core login step `forcepasswordchange`, found by LoginView without a module (`CORE_LOGIN_PANELS`); LoginView adds the login's password as `currentPassword` when it sends the step |
 | `login/ForgotDialog.js` | `go.login.ForgotDialog` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | forgot card in apps/go/view/LoginView.mjs (api/auth.php action forgotten) |
 | `login/LanguageCombobox.js` | `go.login.LanguageCombobox` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | language menu top right in apps/go/view/LoginView.mjs |
 | `login/LoginDialog.js` | `go.login.LoginDialog` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | "Login required" window in apps/go/view/LoginView.mjs |
-| `login/LoginPanel.js` | `go.login.LoginPanel` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | partial | apps/go/view/LoginView.mjs (logo, language, powered by, 2FA token flow); missing: the configured login message (ExtJS LoginPanel.js:72); neo edits it in GeneralPanel but the bootstrap (www/go/core/webclient/Neo.php) does not send it |
+| `login/LoginPanel.js` | `go.login.LoginPanel` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | logo, language, powered by, 2FA token flow, the login message of System settings (`Neo.config.goLoginMessage`, sanitised) below the window |
 | `login/RecoveryDialog.js` | `go.login.RecoveryDialog` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | recover card (#recover/hash) in apps/go/view/LoginView.mjs |
 | `login/UsernamePanel.js` | `go.login.UsernamePanel` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | username/password/remember card in apps/go/view/LoginView.mjs |
 | `menu/EmojiMenu.js` | `go.menu.EmojiMenu` | — | missing | emoji picker of the HTML editor toolbar (ExtJS HtmlEditorPlugins); would be a toolbar item of GO.form.HtmlEditor (Syncfusion has its own emoji picker tool) rather than a menu class |
 | `menu/StoreMenu.js` | `go.menu.StoreMenu` | — | missing | menu filled from a store on open, record → action (amd tasks TaskDetail, amd catalog RequisitionDetail); GO.menu.List takes fixed items; would be GO.menu.StoreMenu (src/menu/StoreMenu.mjs) |
 | `modules/GroupRights.js` | `go.modules.GroupRights` | `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | done | per-group module rights dialog from the Modules card |
-| `modules/ModulePanel.js` | `go.modules.ModulePanel` | `GO.modules.ModulePanel` (`src/modules/ModulePanel.mjs`) | partial | 3-column layout, splitter state, phone/medium modes, exportMenuItem(); no default entity list (GridPanel + ListToolbar + Add by permission + export) - each module wires it (amd crew entityList.mjs wireList()); routing is ModuleRegistry routes |
+| `modules/ModulePanel.js` | `go.modules.ModulePanel` | `GO.modules.ModulePanel` (`src/modules/ModulePanel.mjs`) | partial | 3-column layout, splitter state, phone/medium modes, exportMenuItem(); the center list a module drops in is GO.grid.EntityList (2026-11-29, see GridPanel.js row); routing is ModuleRegistry routes |
 | `modules/ModuleSortWindow.js` | `go.modules.ModuleSortWindow` | `GO.modules.ModuleSortWindow` (`src/modules/ModuleSortWindow.mjs`) | done | drag sort of module order |
 | `modules/SystemSettingsModuleGrid.js` | `go.modules.SystemSettingsModuleGrid` | `GO.modules.SystemSettingsModuleGrid` (`src/modules/SystemSettingsModuleGrid.mjs`) | done | All/Installed/Available/System filter, install/enable/disable/delete, permissions, sorting, trial license, search (ModuleTiles) |
 | `oauth/ClientDialog.js` | `go.oauth.ClientDialog` | `GO.oauth.ClientDialog` (`src/oauth/ClientDialog.mjs`) | done | with GO.oauth.RedirectUriField |
@@ -612,7 +612,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `windows/MergeDialog.js` | `GO.dialog.MergeWindow` | — | not needed | Legacy merge, no user (JMAP merge is a core/module feature elsewhere) |
 | `windows/PasswordDialog.js` | `GO.dialog.PasswordDialog` | `GO.PasswordPrompt` (`src/PasswordPrompt.mjs`) | done | Password prompt (email, smime ExtJS) |
 | `windows/PersonalSettingsDialog.js` | `GO.PersonalSettingsDialog` | `GO.usersettings.UserSettingsDialog` | not needed | Legacy settings dialog, no user |
-| `windows/RequirePasswordResetDialog.js` | `GO.dialog.RequirePasswordResetDialog` | — | not needed | Never instantiated; forced change is go.login.ForcePasswordChangePanel (not checked whether LoginView covers it) |
+| `windows/RequirePasswordResetDialog.js` | `GO.dialog.RequirePasswordResetDialog` | — | not needed | Never instantiated; forced change is go.login.ForcePasswordChangePanel (`GO.login.ForcePasswordChangePanel` in LoginView) |
 | `windows/SelectEmail.js` | `GO.dialog.SelectEmail` | `GO.view.RecipientPicker` (`src/view/RecipientPicker.mjs`) | not needed | Legacy address picker, no user |
 | `windows/SelectGroups.js` | `GO.dialog.SelectGroups` | `GO.form.multiselect.Window` (entity Group) | done | Pick groups (reminders ExtJS) |
 | `windows/SelectUsers.js` | `GO.dialog.SelectUsers` | `GO.form.multiselect.Window` (entity User), `GO.PrincipalCombo` | done | Pick users (reminders ExtJS) |

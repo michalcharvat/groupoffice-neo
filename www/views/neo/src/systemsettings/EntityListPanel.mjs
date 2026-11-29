@@ -87,7 +87,13 @@ class EntityListPanel extends Container {
          * Name of a record in the delete question
          * @member {String} displayField='name'
          */
-        displayField: 'name'
+        displayField: 'name',
+        /**
+         * The entities give the session's authentication domains (IMAP, LDAP servers): read them
+         * again after each load, save and delete (client.reloadAuthDomains())
+         * @member {Boolean} authDomains=false
+         */
+        authDomains: false
     }
 
     construct(config) {
@@ -156,7 +162,7 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * Called by the System settings dialog when it opens
+     * @summary Reads the rows; the System settings dialog calls it when it opens, the panel after each change.
      */
     async load() {
         let me = this;
@@ -169,6 +175,9 @@ class EntityListPanel extends Container {
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         }
+
+        // the list is shown already: a failed refresh only leaves the old domains
+        me.authDomains && client.reloadAuthDomains().catch(e => console.error('auth domains', e))
     }
 
     /**
