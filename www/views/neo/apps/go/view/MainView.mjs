@@ -567,7 +567,7 @@ class MainView extends Container {
             }));
 
         // notifications: core alerts and popup reminders of the user, desktop notifications through this window
-        notificationCenter.attach(me.windowId);
+        notificationCenter.attach(me.windowId, () => me.showNotifications());
         me.removeNotificationListener = notificationCenter.onChange(({messages}) => me.updateNotificationButton(messages));
         me.updateNotificationButton(notificationCenter.messages, false);
         alerts.start();
@@ -613,6 +613,17 @@ class MainView extends Container {
 
         me.getReference('notificationButton').removeCls('go-unseen');
         me.getReference('notifications').toggle()
+    }
+
+    /**
+     * Opens the notification area, notificationCenter.show() (go.Notifier.showNotifications())
+     */
+    showNotifications() {
+        let me    = this,
+            panel = me.getReference('notifications');
+
+        me.getReference('notificationButton').removeCls('go-unseen');
+        panel.hidden && panel.open()
     }
 
     /**
@@ -787,12 +798,33 @@ class MainView extends Container {
     }
 
     /**
-     * Window-wide key combinations of the extensions (hotKeys hook, main-thread addon WS/HotKeys)
+     * @summary Prints the active module: its view's print(), else its shown detail panel.
+     */
+    printActiveModule() {
+        const view = this.openModules[this.activeModule]?.view;
+
+        if (!view || view.isDestroyed || !view.mounted) {
+            return
+        }
+
+        if (typeof view.print === 'function') {
+            view.print();
+            return
+        }
+
+        // the first shown detail that has something to print (printDetail() → false: nothing shown)
+        view.down({isDetailPanel: true}, false).some(panel => panel.mounted && panel.printDetail())
+    }
+
+    /**
+     * @summary Window-wide key combinations: Ctrl/Cmd + P and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
      * @protected
      */
     async initHotKeys() {
         let me = this;
 
+        // the browser's print shortcut prints the active module (ExtJS Module.js keydown)
+        me.hotKeys['Ctrl+KeyP'] = me.hotKeys['Meta+KeyP'] = () => me.printActiveModule();
         me.callExtensions('hotKeys').forEach(keys => keys && Object.assign(me.hotKeys, keys));
 
         const combos = Object.keys(me.hotKeys);

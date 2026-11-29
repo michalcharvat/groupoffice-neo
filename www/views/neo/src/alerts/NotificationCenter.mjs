@@ -30,7 +30,9 @@ const ADDON = 'WS/Notifications';
  *     });
  *
  * Views listen to 'change'. Desktop notifications and sounds go through one GO main
- * window (main view of the shell), the one that attached last.
+ * window (main view of the shell), the one that attached last. show() opens the
+ * notification area there (go.Notifier.showNotifications()), e.g. when a background
+ * job the user waits for has finished.
  */
 class NotificationCenter {
     #messages  = new Map()
@@ -39,6 +41,8 @@ class NotificationCenter {
     #notified  = new Set()
     /** window ids of the attached main views, latest last */
     #windows   = []
+    /** windowId => opens the notification area of that main view */
+    #openers   = new Map()
 
     /**
      * @param {Function} fn ({messages}) => void
@@ -183,14 +187,29 @@ class NotificationCenter {
     /**
      * A main view of the shell: desktop notifications and sounds go through its window
      * @param {String} windowId
+     * @param {Function} [open] opens its notification area, called by show()
      */
-    attach(windowId) {
+    attach(windowId, open) {
         this.detach(windowId);
-        this.#windows.push(windowId)
+        this.#windows.push(windowId);
+        open && this.#openers.set(windowId, open)
     }
 
     detach(windowId) {
-        this.#windows = this.#windows.filter(id => id !== windowId)
+        this.#windows = this.#windows.filter(id => id !== windowId);
+        this.#openers.delete(windowId)
+    }
+
+    /**
+     * Opens the notification area of the main view that attached last
+     * (go.Notifier.showNotifications())
+     * @returns {Boolean} false without an attached main view that can open it
+     */
+    show() {
+        const open = this.#openers.get(this.#windows[this.#windows.length - 1]);
+
+        open?.();
+        return !!open
     }
 
     /**

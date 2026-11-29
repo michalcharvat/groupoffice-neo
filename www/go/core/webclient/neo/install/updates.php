@@ -23,3 +23,12 @@ $updates['202611271200'][] = "ALTER TABLE `neo_tasks_user_settings` ADD COLUMN I
 $updates['202611271700'][] = "ALTER TABLE `neo_schema` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
 	ADD COLUMN IF NOT EXISTS `module` VARCHAR(201) NULL DEFAULT NULL,
 	ADD UNIQUE KEY IF NOT EXISTS `module` (`module`)";
+
+// neo component state per user (src/State.mjs), the neo counterpart of the classic client's go_state
+$updates['202611291200'][] = "CREATE TABLE IF NOT EXISTS `neo_state` (
+	`userId` INT(11) NOT NULL,
+	`name` VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+	`value` TEXT NOT NULL,
+	PRIMARY KEY (`userId`, `name`),
+	CONSTRAINT `neo_state_user` FOREIGN KEY (`userId`) REFERENCES `core_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";

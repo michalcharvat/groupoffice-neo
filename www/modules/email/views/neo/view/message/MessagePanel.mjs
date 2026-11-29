@@ -433,7 +433,7 @@ class MessagePanel extends Container {
         const send = data.always_respond_to_notifications || await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : escapeHtml(fmt(t('The sender of this messages likes a read notification by you at: %s. Do you want to send a read notification now?').replace('%s', '{address}'), {address: data.notification}))
+            message : fmt(t('The sender of this messages likes a read notification by you at: %s. Do you want to send a read notification now?').replace('%s', '{address}'), {address: data.notification})
         });
 
         if (send && !me.isDestroyed) {
@@ -810,7 +810,7 @@ class MessagePanel extends Container {
         if (response.deleteConfirm && !await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : fmt(coreT("Are you sure you want to delete '{item}'?"), {item: escapeHtml(unescapeHtml(me.messageData.subject))})
+            message : fmt(coreT("Are you sure you want to delete '{item}'?"), {item: unescapeHtml(me.messageData.subject)})
         })) {
             return
         }
@@ -990,8 +990,25 @@ class MessagePanel extends Container {
         Neo.Main.windowOpen({url: messageApi.sourceUrl(this.message), windowName: '_blank', windowId: this.windowId})
     }
 
+    /**
+     * @summary Downloads the message source (.eml).
+     */
     downloadSource() {
         download(this.windowId, messageApi.sourceUrl(this.message, true)).catch(e => notifyError(this, e))
+    }
+
+    /**
+     * Ctrl/Cmd + P prints it (MainView.printActiveModule())
+     * @member {Boolean} isDetailPanel=true
+     */
+    isDetailPanel = true
+
+    /**
+     * @summary Prints the shown item (Ctrl/Cmd + P).
+     * @returns {Boolean} false when nothing is shown
+     */
+    printDetail() {
+        return !!this.messageData && (this.print(), true)
     }
 
     /**

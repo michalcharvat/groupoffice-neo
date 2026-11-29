@@ -384,13 +384,14 @@ class Client {
     }
 
     /**
-     * Calls a legacy controller action (GO.request in the ExtJS client)
+     * @summary Calls a legacy controller action (GO.request in the ExtJS client)
      * @param {String} route e.g. "files/folder/list"
      * @param {Object} params form parameters
      * @param {Object} [options]
      * @param {String} [options.method='POST'] 'GET' for actions that save on POST and load on GET
      *     (the AbstractModelController update/create forms, e.g. core/cron/update)
-     * @returns {Promise<Object>} the JSON response; success: false becomes an exception
+     * @returns {Promise<Object>} the JSON response; success: false becomes an exception with the
+     *     response as `error.response`
      */
     async legacy(route, params={}, {method='POST'}={}) {
         const response = await this.#legacyFetch(route, params, method);
@@ -404,7 +405,8 @@ class Client {
         }
 
         if (!response.ok || data.success === false) {
-            throw new Error(data.feedback || data.message || `${route} failed`)
+            // the response goes along, e.g. for its validationErrors
+            throw Object.assign(new Error(data.feedback || data.message || `${route} failed`), {response: data})
         }
 
         return data
@@ -668,15 +670,29 @@ class Client {
         return headers
     }
 
+    /**
+     * @summary Takes a new session: its user and neo component state (core/Webclient/getState), then fires login.
+     * @param {Object} session
+     * @returns {Promise<void>}
+     */
     async #setSession(session) {
         const previousUserId = this.session?.userId;
 
         this.#csrfToken = session.CSRFToken;
         delete session.CSRFToken;
+        // the same user again (another tab): keep the old copy until the new one is read
+        previousUserId === session.userId && (session.neoState = this.session.neoState);
         this.session = session;
         this.#states = {};
 
-        const [user] = await this.get('User', [session.userId], USER_PROPERTIES);
+        // one request; the state is in place before setUser() lets State.mjs read it
+        const [[user], state] = await Promise.all([
+            this.get('User', [session.userId], USER_PROPERTIES),
+            // without it components fall back to localStorage
+            this.call('core/Webclient/getState').then(r => r.state, () => ({}))
+        ]);
+
+        session.neoState = state;
         this.setUser(user);
 
         // another tab of this browser logged in as someone else (shared worker)

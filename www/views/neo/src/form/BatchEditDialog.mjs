@@ -25,17 +25,30 @@ function isEditable(field) {
 }
 
 /**
- * @summary Edits several entities at once (ExtJS go.form.BatchEditDialog): the custom fields of
- * the entity, grouped by field set. Every field starts disabled behind a checkbox; only the
- * checked fields are saved, with the same value for every entity (Entity/set update).
- * Entities the user may not change are reported, the others are saved.
+ * @summary Edits several entities at once (ExtJS go.form.BatchEditDialog): module fields of a
+ * subclass first, then the custom fields of the entity, grouped by field set.
+ *
+ * Every field starts disabled behind a checkbox; only the checked fields are saved, with the same
+ * value for every entity (Entity/set update). Entities the user may not change are reported, each
+ * distinct refusal once with its count; the others are saved and the dialog stays open.
  *
  *     if (await BatchEditDialog.isAvailable('Contact')) {
  *         Neo.create(BatchEditDialog, {appName, windowId, entity: 'Contact', ids})
  *             .on('save', ({updated}) => ...)
  *     }
  *
+ * Extension points of a subclass (e.g. the pms jobs):
+ * - `createFormItems(records)`: module fields; every config with a `name` gets the checkbox row,
+ *   `batchLabel` names it (default its `labelText`) and `batchValue` saves a fixed value (a
+ *   component that only explains, e.g. "Remove from group" saves null). Configs without a name
+ *   (headings) are added as they are.
+ * - `recordProperties`: properties of the selected entities that the hooks need (Entity/get).
+ * - `restrictRows(rows, records)`: hides or restricts rows from the selection before they show.
+ * - `static isAvailable()`: a subclass with module fields is available without custom fields.
+ *
  * Fires `save` {updated: String[]} after saving, also when some entities failed.
+ * @class GO.form.BatchEditDialog
+ * @extends GO.Window
  */
 class BatchEditDialog extends Window {
     static config = {
@@ -55,17 +68,30 @@ class BatchEditDialog extends Window {
          * The entities to change
          * @member {String[]} ids=[]
          */
-        ids: []
+        ids: [],
+        /**
+         * Properties of the selected entities that createFormItems() and restrictRows() need;
+         * loaded with Entity/get before the fields are built, none by default
+         * @member {String[]} recordProperties=[]
+         */
+        recordProperties: []
     }
 
     /**
-     * Rows: {checkbox, field} per editable custom field
+     * The selected entities with the recordProperties (empty without them)
+     * @member {Object[]} records=[]
+     */
+    records = []
+
+    /**
+     * Rows: {name, container, checkbox, field[, batchValue]} per editable field, module fields first
      * @member {Object[]} rows=[]
      */
     rows = []
 
     /**
-     * Whether the entity has custom fields to batch edit (the ExtJS button is hidden otherwise)
+     * @summary Whether the entity has custom fields to batch edit (the ExtJS button is hidden
+     * otherwise). A subclass with module fields overrides it.
      * @param {String} entity
      * @returns {Promise<Boolean>}
      */
@@ -79,6 +105,10 @@ class BatchEditDialog extends Window {
         return customFields.getFieldSets(entity).some(fs => customFields.getFields(fs).some(isEditable))
     }
 
+    /**
+     * @summary Builds the intro, the empty form and the buttons; the fields follow in onConstructed().
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -107,6 +137,7 @@ class BatchEditDialog extends Window {
             }, {
                 module   : Button,
                 reference: 'saveButton',
+                disabled : true,
                 ui       : 'primary',
                 text     : t('Save'),
                 handler  : () => me.save()
@@ -114,23 +145,54 @@ class BatchEditDialog extends Window {
         }]
     }
 
+    /**
+     * @summary Loads the records and the custom fields, then adds the module fields and the
+     * custom fields as checkbox rows and lets restrictRows() adjust them.
+     */
     async onConstructed() {
         super.onConstructed();
 
         let me = this;
 
         try {
-            await customFields.load()
+            await me.buildFields()
         } catch (e) {
             me.isDestroyed || notifyError(me, e);
             return
         }
 
+        // Save only once the fields and their restrictions are in place
+        me.isDestroyed || (me.getReference('saveButton').disabled = !me.rows.length)
+    }
+
+    /**
+     * @summary Adds the module fields and the custom fields as checkbox rows and lets
+     * restrictRows() adjust them.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async buildFields() {
+        const me = this;
+
+        await customFields.load();
+
         if (me.isDestroyed) {
             return
         }
 
-        const items = [];
+        me.records = await me.loadRecords();
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        const moduleItems = await me.createFormItems(me.records);
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        const items = me.wrapItems(moduleItems || []);
 
         customFields.getFieldSets(me.entity).forEach(fieldSet => {
             const rows = customFields.getFields(fieldSet)
@@ -153,36 +215,100 @@ class BatchEditDialog extends Window {
             items.push(...rows)
         });
 
-        if (!items.length) {
-            items.push({ntype: 'component', cls: ['go-batch-edit-empty'], flex: 'none', text: t('There are no fields to edit')});
-            me.getReference('saveButton').disabled = true
-        }
-
         const form = me.getReference('form');
 
-        form.add(items);
+        form.add(items.length ? items : [{ntype: 'component', cls: ['go-batch-edit-empty'], flex: 'none', text: t('There are no fields to edit')}]);
 
         // pair every checkbox with its field
-        me.rows = form.items.filter(item => item.goBatchRow).map(row => ({
-            checkbox: row.items[0],
-            field   : row.items[1]
-        }))
+        const rows = form.items.filter(item => item.goBatchRow).map(row => ({
+            name     : row.goBatchRow.name,
+            container: row,
+            checkbox : row.items[0],
+            field    : row.items[1],
+            ...'batchValue' in row.goBatchRow ? {batchValue: row.goBatchRow.batchValue} : {}
+        }));
+
+        me.restrictRows(rows, me.records);
+        me.rows = rows
     }
 
     /**
-     * One row: a checkbox with the field's name, the field (no label) disabled until checked
-     * @param {Object} field GO Field entity
+     * @summary Loads the recordProperties of the selected entities (Entity/get).
+     * Fails when one is missing: the restrictions need every record that Save changes.
+     * @returns {Promise<Object[]>} empty without recordProperties
+     * @protected
+     */
+    async loadRecords() {
+        const me = this;
+
+        if (!me.recordProperties.length) {
+            return []
+        }
+
+        const response = await client.call(me.entity + '/get', {ids: me.ids, properties: ['id', ...me.recordProperties]});
+
+        if (response.notFound?.length) {
+            throw new Error(t('Not found') + ': ' + response.notFound.join(', '))
+        }
+
+        return response.list || []
+    }
+
+    /**
+     * @summary Module fields above the custom fields; none by default. Every config with a
+     * `name` becomes a checkbox row (`batchLabel`, `batchValue`, see the class), others are
+     * added as they are.
+     * @param {Object[]} records the selected entities with the recordProperties
+     * @returns {Object[]|Promise<Object[]>} form item configs
+     * @protected
+     */
+    createFormItems(records) {
+        return []
+    }
+
+    /**
+     * @summary Hides or restricts rows from the selection before they show; does nothing by
+     * default. A hidden row is not saved (`row.container.hidden = true`).
+     * @param {Object[]} rows {name, container, checkbox, field[, batchValue]}
+     * @param {Object[]} records the selected entities with the recordProperties
+     * @protected
+     */
+    restrictRows(rows, records) {
+    }
+
+    /**
+     * @summary Wraps the configs from createFormItems() that have a name in checkbox rows.
+     * @param {Object[]} configs
+     * @returns {Object[]}
+     * @protected
+     */
+    wrapItems(configs) {
+        return configs.map(config => {
+            if (!config.name) {
+                return config
+            }
+
+            const {batchLabel, batchValue, ...item} = config;
+
+            return this.createRow({name: batchLabel ?? item.labelText ?? item.name}, item, 'batchValue' in config ? {batchValue} : {})
+        })
+    }
+
+    /**
+     * @summary One row: a checkbox with the field's name, the field (no label) disabled until checked.
+     * @param {Object} field GO Field entity, or {name} (the checkbox label) for a module field
      * @param {Object} config form item config (createFormItem)
+     * @param {Object} [extra={}] {batchValue}: saved instead of the field's value
      * @returns {Object}
      * @protected
      */
-    createRow(field, config) {
+    createRow(field, config, extra={}) {
         return {
             ntype     : 'container',
             cls       : ['go-batch-edit-row'],
             flex      : 'none',
             layout    : {ntype: 'hbox', align: 'start'},
-            goBatchRow: true,
+            goBatchRow: {name: config.name, ...extra},
             items     : [{
                 module    : BoolCheckBox,
                 cls       : ['go-batch-edit-check'],
@@ -212,7 +338,14 @@ class BatchEditDialog extends Window {
         let values = {},
             valid  = true;
 
-        this.rows.filter(({checkbox}) => checkbox.checked).forEach(({field}) => {
+        this.rows.filter(row => row.checkbox.checked && !row.container.hidden).forEach(row => {
+            const {field} = row;
+
+            if ('batchValue' in row) {
+                EntityPanel.setPath(values, row.name, row.batchValue);
+                return
+            }
+
             if (!field.isValid()) {
                 valid = false;
                 field.validate(false)
@@ -224,6 +357,33 @@ class BatchEditDialog extends Window {
         return valid ? values : null
     }
 
+    /**
+     * @summary The refusals of Entity/set as one message: each distinct reason (one line of
+     * Client.describeSetError()) once, with the count of entities that share it.
+     * @param {Object} notUpdated Entity/set notUpdated {id: SetError}
+     * @returns {String} empty when nothing was refused
+     */
+    static describeRefusals(notUpdated) {
+        const errors  = Object.values(notUpdated || {}),
+              reasons = new Map();
+
+        if (!errors.length) {
+            return ''
+        }
+
+        errors.forEach(error => {
+            new Set(client.constructor.describeSetError(error).split('\n')).forEach(reason => {
+                reasons.set(reason, (reasons.get(reason) || 0) + 1)
+            })
+        });
+
+        return fmt(t('{count} items were not saved'), {count: errors.length}) + ':\n' +
+            [...reasons].map(([reason, count]) => count > 1 ? `${reason} (${count})` : reason).join('\n')
+    }
+
+    /**
+     * @summary Saves the checked fields on every entity; stays open when some were refused.
+     */
     async save() {
         let me     = this,
             button = me.getReference('saveButton'),
@@ -243,14 +403,10 @@ class BatchEditDialog extends Window {
         try {
             const update   = Object.fromEntries(me.ids.map(id => [id, values])),
                   response = await client.call(me.entity + '/set', {update}),
-                  failed   = Object.entries(response.notUpdated || {}),
+                  refused  = BatchEditDialog.describeRefusals(response.notUpdated),
                   updated  = Object.keys(response.updated || {});
 
-            if (failed.length) {
-                const [, error] = failed[0];
-
-                notifyError(me, new Error(fmt(t('{count} items were not saved'), {count: failed.length}) + ': ' + client.constructor.describeSetError(error)))
-            }
+            refused && notifyError(me, new Error(refused));
 
             if (me.isDestroyed) {
                 return
@@ -258,7 +414,7 @@ class BatchEditDialog extends Window {
 
             updated.length && me.fire('save', {updated});
 
-            failed.length ? (button.disabled = false) : me.close()
+            refused ? (button.disabled = false) : me.close()
         } catch (e) {
             if (!me.isDestroyed) {
                 button.disabled = false;

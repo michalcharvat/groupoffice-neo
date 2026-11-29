@@ -1,11 +1,11 @@
 import Container       from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import Store           from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import Toolbar         from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton    from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import Splitter        from '../../../../../views/neo/src/component/Splitter.mjs';
-import GridPanel            from '../../../../../views/neo/src/grid/GridPanel.mjs';
+import GridPanel       from '../../../../../views/neo/src/grid/GridPanel.mjs';
+import JsonStore       from '../../../../../views/neo/src/data/JsonStore.mjs';
 import client          from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog   from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -76,12 +76,6 @@ class DevicesMain extends Container {
     device = null
 
     /**
-     * Number of the last load(): an older response doesn't replace a newer one
-     * @member {Number} loadCounter=0
-     */
-    loadCounter = 0
-
-    /**
      * @summary Builds the toolbar and the device grid.
      */
     construct(config) {
@@ -124,8 +118,12 @@ class DevicesMain extends Container {
                 multiSelect: true,
                 stateId    : 'zpushadmin-devices',
                 store      : {
-                    module     : Store,
-                    keyProperty: 'id',
+                    module     : JsonStore,
+                    url        : 'zpushadmin/device/store',
+                    // all devices (a server has few): the grid sorts them itself
+                    pageSize   : 0,
+                    remoteSort : false,
+                    toRecord   : decodeRecord,
                     sorters    : [{property: 'mtime', direction: 'DESC'}],
                     model      : {fields: ['id', 'device_id', 'device_type', 'remote_addr', 'can_connect', 'ctime', 'mtime',
                         'new', 'username', 'comment', 'as_version'].map(name => ({name}))}
@@ -206,6 +204,9 @@ class DevicesMain extends Container {
         }]
     }
 
+    /**
+     * @summary Wires the grid selection and loads the devices.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -214,41 +215,25 @@ class DevicesMain extends Container {
 
         grid.view.selectionModel.on('selectionChange', () => me.onSelectionChange());
         grid.on('rowDoubleClick', ({record}) => record && me.edit(record.id));
+        grid.store.on('load', () => me.onSelectionChange());
 
         me.load()
     }
 
     /**
-     * Loads all devices (a server has few): the grid sorts them itself
+     * @summary Loads all devices
      * @returns {Promise<void>}
      */
-    async load() {
-        let me      = this,
-            counter = ++me.loadCounter;
-
-        try {
-            // limit 0: all devices (the store's default is the user's max_rows_list)
-            const {results = []} = await client.legacy('zpushadmin/device/store', {limit: 0, ...me.query ? {query: me.query} : {}});
-
-            if (!me.isDestroyed && counter === me.loadCounter) {
-                const {store} = me.getReference('grid');
-
-                store.data = results.map(decodeRecord);
-                // neo fires no load for empty data (the old rows and the empty text would not follow)
-                results.length || store.fire('load', {items: store.items});
-                me.onSelectionChange()
-            }
-        } catch (e) {
-            me.isDestroyed || counter !== me.loadCounter || notifyError(me, e)
-        }
+    load() {
+        return this.getReference('grid').store.load().catch(e => this.isDestroyed || notifyError(this, e))
     }
 
     /**
+     * @summary Searches the devices.
      * @param {String} query
      */
     search(query) {
-        this.query = query;
-        this.load()
+        this.getReference('grid').store.setFilter({query}).catch(e => this.isDestroyed || notifyError(this, e))
     }
 
     /**
@@ -325,6 +310,7 @@ class DevicesMain extends Container {
     }
 
     /**
+     * @summary Opens the device dialog of a device
      * @param {String|Number} id
      */
     async edit(id) {
@@ -335,7 +321,7 @@ class DevicesMain extends Container {
         }
 
         try {
-            const dialog = await DeviceDialog.open({appName: me.appName, windowId: me.windowId, id});
+            const dialog = await DeviceDialog.open({appName: me.appName, windowId: me.windowId, remoteModelId: id});
 
             dialog.on('save', async () => {
                 await me.load();
@@ -376,6 +362,9 @@ class DevicesMain extends Container {
         }
     }
 
+    /**
+     * @summary Deletes the selected devices after a confirmation.
+     */
     async deleteSelected() {
         let me       = this,
             selected = me.getSelected();
@@ -398,9 +387,7 @@ class DevicesMain extends Container {
         }
 
         try {
-            // GO.grid.GridPanel deleteSelected(): the store deletes before it lists
-            await client.legacy('zpushadmin/device/store', {delete_keys: JSON.stringify(selected.map(r => r.id)), limit: 1});
-            me.load()
+            await me.getReference('grid').store.deleteRecords(selected.map(r => r.id))
         } catch (e) {
             notifyError(me, e)
         }

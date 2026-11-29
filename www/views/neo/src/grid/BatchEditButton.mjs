@@ -2,9 +2,11 @@ import Button from '../button/Button.mjs';
 import {t}    from '../Translate.mjs';
 
 /**
- * "Batch edit" action of a MultiSelectToolbar (ExtJS go.form.BatchEditDialog button):
- * opens GO.form.BatchEditDialog for the selected rows of the toolbar's grid. Hidden while
- * the entity has no custom fields to edit, like in ExtJS.
+ * @summary "Batch edit" action of a MultiSelectToolbar (ExtJS go.form.BatchEditDialog button).
+ *
+ * Opens GO.form.BatchEditDialog, or the subclass in `dialog`, for the selected rows of the
+ * toolbar's grid. Hidden while the dialog's isAvailable() says no (the core dialog: the entity
+ * has no custom fields to edit, like in ExtJS).
  *
  *     {module: MultiSelectToolbar, items: [{
  *         module   : BatchEditButton,
@@ -13,6 +15,8 @@ import {t}    from '../Translate.mjs';
  *     }]}
  *
  * Fires `save` {updated: String[]} with the ids that were saved.
+ * @class GO.grid.BatchEditButton
+ * @extends GO.button.Button
  */
 class BatchEditButton extends Button {
     static config = {
@@ -30,7 +34,21 @@ class BatchEditButton extends Button {
          * The ids to edit, by default the selected records of the toolbar's grid
          * @member {Function|null} getIds=null
          */
-        getIds: null
+        getIds: null,
+        /**
+         * The dialog class, a GO.form.BatchEditDialog subclass with module fields; null for the core dialog
+         * @member {Function|null} dialog=null
+         */
+        dialog: null
+    }
+
+    /**
+     * @summary The dialog class: `dialog` or the core GO.form.BatchEditDialog (loaded on demand).
+     * @returns {Promise<Function>}
+     * @protected
+     */
+    async getDialogClass() {
+        return this.dialog || (await import('../form/BatchEditDialog.mjs')).default
     }
 
     /**
@@ -42,7 +60,7 @@ class BatchEditButton extends Button {
     }
 
     /**
-     * @summary Shows the button while the entity has custom fields to edit.
+     * @summary Shows the button while the dialog has fields to edit for the entity.
      * @param {String|null} value
      * @param {String|null} oldValue
      */
@@ -51,8 +69,8 @@ class BatchEditButton extends Button {
 
         me.hidden = true;
 
-        value && import('../form/BatchEditDialog.mjs')
-            .then(({default: BatchEditDialog}) => BatchEditDialog.isAvailable(value))
+        value && me.getDialogClass()
+            .then(BatchEditDialog => BatchEditDialog.isAvailable(value))
             .then(available => {
                 me.isDestroyed || me.entity !== value || (me.hidden = !available)
             })
@@ -60,6 +78,7 @@ class BatchEditButton extends Button {
     }
 
     /**
+     * @summary The ids to edit: getIds() or the selected records of the toolbar's grid.
      * @returns {String[]}
      */
     getSelectedIds() {
@@ -75,7 +94,7 @@ class BatchEditButton extends Button {
     }
 
     /**
-     * @summary Opens GO.form.BatchEditDialog for the selected ids of the entity.
+     * @summary Opens the batch edit dialog for the selected ids of the entity.
      */
     async openDialog() {
         let me     = this,
@@ -86,7 +105,7 @@ class BatchEditButton extends Button {
             return
         }
 
-        const {default: BatchEditDialog} = await import('../form/BatchEditDialog.mjs');
+        const BatchEditDialog = await me.getDialogClass();
 
         // the ids belong to the entity they were selected in
         me.isDestroyed || me.entity !== entity || Neo.create(BatchEditDialog, {appName: me.appName, windowId: me.windowId, entity, ids})

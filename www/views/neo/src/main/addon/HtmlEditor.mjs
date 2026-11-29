@@ -1,6 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
+import {MIN_RESIZE, TABLE_LIMITS, applyTable, readTable, resizeElement} from '../htmlEditorTable.mjs';
 
 /**
  * Main thread side of GO.form.HtmlEditor: the contenteditable editor and
@@ -126,6 +127,7 @@ class HtmlEditor extends Base {
 
         const item = me.map[id] = {
             blobUrl,
+            id,
             editor   : DomAccess.getElement(id + '__editor'),
             labels,
             linkBar  : DomAccess.getElement(id + '__linkbar'),
@@ -141,20 +143,29 @@ class HtmlEditor extends Base {
 
         me.fill(item.editor, value, blobUrl);
         me.buildLinkBar(item);
+        me.buildTableBar(item);
 
-        const on = (el, type, fn) => {
-            el.addEventListener(type, fn);
-            item.listeners.push(() => el.removeEventListener(type, fn))
+        const on = (el, type, fn, options) => {
+            el.addEventListener(type, fn, options);
+            item.listeners.push(() => el.removeEventListener(type, fn, options))
         };
 
         on(item.editor, 'input', () => {
             me.scheduleSync(id);
-            me.checkMention(id)
+            me.checkMention(id);
+            me.positionResize(item)
         });
-        on(item.editor, 'blur', () => {
+        on(item.editor, 'blur', e => {
             me.hideMentions(item);
+            // the resize handle took the focus
+            e.relatedTarget !== item.resize?.handle && me.hideResize(item);
             me.sync(id)
         });
+        // resize handle on a clicked image or table (legacy HtmlEditorImageResize, NEWTablePlugin)
+        on(item.editor, 'click', e => me.onEditorClick(item, e));
+        // the handle follows its image when the editor or the page scrolls
+        on(document, 'scroll', () => me.positionResize(item), true);
+        on(window, 'resize', () => me.positionResize(item));
         on(item.editor, 'keydown', e => me.onKeyDown(id, e));
         if (uploadImages) {
             on(item.editor, 'paste', e => me.onImageFiles(id, e, e.clipboardData));
@@ -183,6 +194,7 @@ class HtmlEditor extends Base {
     }
 
     /**
+     * @summary Removes the editor's listeners and floating parts and returns its last HTML.
      * @param {Object} data
      * @param {String} data.id
      * @param {Number} [data.token] only this instance: a late cleanup must not hit a newer editor
@@ -198,6 +210,7 @@ class HtmlEditor extends Base {
         clearTimeout(item.timer);
         item.listeners.forEach(off => off());
         item.mentionMenu?.remove();
+        item.resize?.frame.remove();
         delete this.map[id];
 
         const html = this.readValue(item);
@@ -599,6 +612,11 @@ class HtmlEditor extends Base {
         this.sync(id)
     }
 
+    /**
+     * @summary Runs the command of a clicked toolbar button; the link bar, mention, colour pickers and the emoji menu keep the caret.
+     * @param {String} id
+     * @param {MouseEvent} e
+     */
     onToolbarClick(id, e) {
         const item   = this.map[id],
               button = e.target.closest('[data-cmd]');
@@ -614,13 +632,33 @@ class HtmlEditor extends Base {
         } else if (cmd === 'mention') {
             this.restoreRange(item);
             this.startMention(id)
-        } else if (cmd === 'foreColor' || cmd === 'backColor') {
-            // the colour input inside the label opens the picker
+        } else if (cmd === 'insertTable') {
+            this.showTableBar(id)
+        } else if (cmd === 'increaseFontSize' || cmd === 'decreaseFontSize') {
+            this.restoreRange(item);
+            this.adjustFontSize(id, cmd === 'increaseFontSize' ? 1 : -1)
+        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji') {
+            // the colour input inside the label opens the picker; the worker opens the emoji menu
             this.saveRange(item)
         } else {
             this.restoreRange(item);
             this.exec(id, cmd)
         }
+    }
+
+    /**
+     * @summary One step bigger or smaller, <font size> 1 to 7 like the legacy editor (Ext adjustFont)
+     * @param {String} id
+     * @param {Number} step 1 or -1
+     */
+    adjustFontSize(id, step) {
+        let size = 3;
+
+        try {
+            size = parseInt(document.queryCommandValue('fontSize'), 10) || 3
+        } catch (e) {}
+
+        this.exec(id, 'fontSize', Math.min(7, Math.max(1, size + step)))
     }
 
     onColorInput(id, e) {
@@ -632,7 +670,29 @@ class HtmlEditor extends Base {
         }
     }
 
+    /**
+     * @summary Keys in the editor: mention suggestions, Tab in lists; hides the resize handle.
+     * @param {String} id
+     * @param {KeyboardEvent} e
+     */
     onKeyDown(id, e) {
+        const item = this.map[id];
+
+        // Tab on a selected image or in a table: keyboard access to the resize handle
+        if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !item.mention) {
+            const target = this.resizeTargetAtCaret(item);
+
+            if (target) {
+                e.preventDefault();
+                this.showResize(item, target);
+                item.resize.handle.focus();
+                return
+            }
+        }
+
+        // typing replaces a selected image, the handle would point at nothing
+        this.hideResize(item);
+
         if (this.onMentionKey(this.map[id], e)) {
             return
         }
@@ -718,17 +778,25 @@ class HtmlEditor extends Base {
                 button.dataset.action = action
             });
 
-        linkBar.replaceChildren(input, ok, unlink, cancel);
+        // the link bar also holds the table bar (buildTableBar()), one of them shows
+        const group = document.createElement('div');
+
+        group.className = 'go-htmleditor-linkgroup';
+        group.append(input, ok, unlink, cancel);
+        linkBar.replaceChildren(group);
         linkBar.hidden = true;
 
+        item.linkGroup = group;
         item.linkInput = input;
 
         linkBar.onmousedown = e => {
             e.target.tagName === 'BUTTON' && e.preventDefault()
         };
         linkBar.onclick = e => {
-            const action = e.target.dataset?.action;
-            action && this.onLinkAction(item, action)
+            const {action, tableAction} = e.target.dataset || {};
+
+            action && this.onLinkAction(item, action);
+            tableAction && this.onTableAction(item, tableAction)
         };
         input.onkeydown = e => {
             if (e.key === 'Enter') {
@@ -742,6 +810,10 @@ class HtmlEditor extends Base {
         }
     }
 
+    /**
+     * @summary Opens the link bar for the link at the caret, or for a new one.
+     * @param {String} id
+     */
     showLinkBar(id) {
         const item = this.map[id];
 
@@ -754,20 +826,406 @@ class HtmlEditor extends Base {
         const anchor = this.selectedAnchor(item);
 
         item.linkInput.value = anchor ? anchor.getAttribute('href') || '' : 'https://';
-        item.linkBar.hidden  = false;
+        item.linkGroup.hidden = false;
+        item.tableBar.hidden  = true;
+        item.linkBar.hidden   = false;
         item.linkInput.focus();
         item.linkInput.select()
     }
 
+    /**
+     * @summary The link around the saved selection.
+     * @param {Object} item
+     * @returns {HTMLAnchorElement|null}
+     */
     selectedAnchor(item) {
-        const node = item.range?.startContainer,
-              el   = node?.nodeType === 1 ? node : node?.parentElement;
-
-        return el && item.editor.contains(el) ? el.closest('a') : null
+        return this.selectedElement(item, 'a')
     }
 
+    /**
+     * @summary Finds the element matching a selector around the saved selection.
+     * @param {Object} item
+     * @param {String} selector
+     * @returns {HTMLElement|null} the element around the saved selection, inside the editor
+     */
+    selectedElement(item, selector) {
+        const node  = item.range?.startContainer,
+              el    = node?.nodeType === 1 ? node : node?.parentElement,
+              found = el?.closest(selector);
+
+        return found && item.editor.contains(found) ? found : null
+    }
+
+    /**
+     * @summary Table settings in the link bar's row (legacy "Insert/Modify Table" dialog):
+     * rows, columns, cell padding and spacing, alignment, borders and caption.
+     * @param {Object} item
+     */
+    buildTableBar(item) {
+        const {labels, linkBar} = item;
+
+        if (!linkBar) {
+            return
+        }
+
+        const bar    = document.createElement('div'),
+              inputs = {},
+              field  = (name, text, control) => {
+                  const label = document.createElement('label'),
+                        span  = document.createElement('span');
+
+                  span.textContent = text;
+                  control.name     = name;
+                  control.className = 'go-htmleditor-tableinput';
+                  label.className  = 'go-htmleditor-tablefield';
+                  control.type === 'checkbox' ? label.append(control, span) : label.append(span, control);
+                  bar.append(label);
+                  inputs[name] = control
+              };
+
+        bar.className = 'go-htmleditor-tablebar';
+        bar.hidden    = true;
+
+        [['rows', labels.rows || 'Rows'], ['columns', labels.columns || 'Columns'],
+            ['padding', labels.cellPadding || 'Cell padding'], ['spacing', labels.cellSpacing || 'Cell spacing']]
+            .forEach(([name, text]) => {
+                const input = document.createElement('input');
+
+                input.type = 'number';
+                [input.min, input.max] = TABLE_LIMITS[name].map(String);
+                field(name, text, input)
+            });
+
+        const align = document.createElement('select');
+
+        ['left', 'center', 'right'].forEach(value =>
+            align.append(new Option(labels[value] || value, value)));
+        field('align', labels.alignment || 'Alignment', align);
+
+        const borders = document.createElement('input');
+
+        borders.type = 'checkbox';
+        field('borders', labels.borders || 'Borders', borders);
+
+        const caption = document.createElement('input');
+
+        caption.type = 'text';
+        field('caption', labels.caption || 'Caption', caption);
+        caption.classList.add('go-htmleditor-tablecaption');
+
+        [['apply', labels.ok || 'OK'], ['delete', labels.deleteTable || 'Delete table'], ['cancel', labels.cancel || 'Cancel']]
+            .forEach(([action, text]) => {
+                const button = document.createElement('button');
+
+                button.type        = 'button';
+                button.textContent = text;
+                button.className   = 'go-htmleditor-linkbutton';
+                button.dataset.tableAction = action;
+                bar.append(button)
+            });
+
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', labels.table || 'Table');
+        bar.onkeydown = e => {
+            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                this.onTableAction(item, 'apply')
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                this.onTableAction(item, 'cancel')
+            }
+        };
+
+        linkBar.append(bar);
+
+        item.tableBar    = bar;
+        item.tableInputs = inputs
+    }
+
+    /**
+     * @summary Opens the table bar for the table at the caret, or for a new one
+     * @param {String} id
+     */
+    showTableBar(id) {
+        const item = this.map[id];
+
+        if (!item.tableBar) {
+            return
+        }
+
+        this.saveRange(item);
+
+        const table  = item.tableTarget = this.selectedElement(item, 'table'),
+              config = table ? readTable(table) :
+                  {rows: 2, columns: 2, caption: '', padding: 0, spacing: 0, align: 'left', borders: true},
+              {tableInputs: inputs} = item;
+
+        Object.entries(config).forEach(([name, value]) => {
+            name === 'borders' ? inputs.borders.checked = value : inputs[name].value = String(value)
+        });
+
+        item.tableBar.querySelector('[data-table-action="delete"]').hidden = !table;
+        item.linkGroup.hidden = true;
+        item.tableBar.hidden  = false;
+        item.linkBar.hidden   = false;
+        inputs.rows.focus();
+        inputs.rows.select()
+    }
+
+    /**
+     * @summary Inserts, changes or deletes the table with the table bar's settings.
+     * @param {Object} item
+     * @param {String} action apply, delete or cancel
+     */
+    onTableAction(item, action) {
+        const {id, tableInputs: inputs} = item,
+              table  = item.tableTarget && item.editor.contains(item.tableTarget) ? item.tableTarget : null,
+              config = {
+                  rows   : inputs.rows.value,
+                  columns: inputs.columns.value,
+                  caption: inputs.caption.value,
+                  padding: inputs.padding.value,
+                  spacing: inputs.spacing.value,
+                  align  : inputs.align.value,
+                  borders: inputs.borders.checked
+              };
+
+        item.tableTarget    = null;
+        item.linkBar.hidden = true;
+        this.restoreRange(item);
+
+        if (action === 'delete' && table) {
+            this.hideResize(item);
+            // through the browser's editing, so Ctrl/Cmd+Z brings it back
+            const range = document.createRange();
+
+            range.selectNode(table);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+            document.execCommand('delete');
+            table.isConnected && table.remove();
+            this.sync(id)
+        } else if (action === 'apply' && table) {
+            applyTable(table, config);
+            this.positionResize(item);
+            this.sync(id)
+        } else if (action === 'apply') {
+            const newTable = document.createElement('table');
+
+            newTable.style.width = '100%';
+            applyTable(newTable, config);
+            // a paragraph after it: the caret can leave the table
+            document.execCommand('insertHTML', false, newTable.outerHTML + '<p><br></p>');
+            this.sync(id)
+        }
+    }
+
+    /**
+     * @summary Shows the resize handle on a clicked image or table, hides it otherwise.
+     * @param {Object} item
+     * @param {MouseEvent} e
+     */
+    onEditorClick(item, e) {
+        const target = e.target.closest?.('img, table');
+
+        if (target && item.editor.contains(target) && item.editor.isContentEditable) {
+            this.showResize(item, target)
+        } else {
+            this.hideResize(item)
+        }
+    }
+
+    /**
+     * @summary Frame with a drag handle (bottom right) and the size around an image or table.
+     * In the body like the mention list: it must never be part of the editor's HTML.
+     * @param {Object} item
+     * @param {HTMLElement} target
+     */
+    showResize(item, target) {
+        let resize = item.resize;
+
+        if (!resize) {
+            const frame  = document.createElement('div'),
+                  size   = document.createElement('span'),
+                  handle = document.createElement('div');
+
+            frame.className  = 'go-htmleditor-resize';
+            size.className   = 'go-htmleditor-resize-size';
+            handle.className = 'go-htmleditor-resize-handle';
+            handle.tabIndex  = 0;
+            handle.setAttribute('role', 'slider');
+            handle.setAttribute('aria-label', item.labels.resize || 'Resize');
+            handle.setAttribute('aria-valuemin', String(MIN_RESIZE));
+            frame.append(size, handle);
+
+            handle.addEventListener('pointerdown', e => this.onResizeStart(item, e));
+            handle.addEventListener('keydown', e => this.onResizeKey(item, e));
+            handle.addEventListener('blur', e => e.relatedTarget !== item.editor && this.hideResize(item));
+
+            resize = item.resize = {frame, handle, size, target: null}
+        }
+
+        resize.target = target;
+
+        // the theme classes (CSS variables) live on the app's root element, not on body
+        const themed = item.root.closest('[class*="neo-theme-"]');
+        resize.frame.className = ['go-htmleditor-resize', ...[...(themed?.classList || [])].filter(c => c.startsWith('neo-theme-'))].join(' ');
+
+        resize.frame.isConnected || document.body.append(resize.frame);
+        this.positionResize(item)
+    }
+
+    /**
+     * @summary The image selected in the editor, else the table around the caret (not in a list item, where Tab indents).
+     * @param {Object} item
+     * @returns {HTMLElement|null}
+     */
+    resizeTargetAtCaret(item) {
+        const selection = getSelection();
+
+        if (!selection.rangeCount || !item.editor.contains(selection.anchorNode)) {
+            return null
+        }
+
+        const range    = selection.getRangeAt(0),
+              selected = range.startContainer.childNodes?.[range.startOffset];
+
+        if (selected?.tagName === 'IMG' && range.endContainer === range.startContainer && range.endOffset === range.startOffset + 1) {
+            return selected
+        }
+
+        const el = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+
+        if (el?.closest('li')) {
+            return null
+        }
+
+        const table = el?.closest('table');
+
+        return table && item.editor.contains(table) ? table : null
+    }
+
+    /**
+     * @summary Removes the resize frame.
+     * @param {Object} item
+     */
+    hideResize(item) {
+        const resize = item?.resize;
+
+        // removing the focused handle blurs it, which calls this again: target is null by then
+        if (resize?.target) {
+            resize.target = null;
+            resize.endDrag?.();
+            resize.frame.remove()
+        }
+    }
+
+    /**
+     * @summary Moves the frame onto its target and shows the size; hides it when the target is gone
+     * @param {Object} item
+     */
+    positionResize(item) {
+        const resize = item.resize,
+              target = resize?.target;
+
+        if (!target) {
+            return
+        }
+
+        if (!item.editor.contains(target)) {
+            this.hideResize(item);
+            return
+        }
+
+        const rect   = target.getBoundingClientRect(),
+              bounds = item.editor.getBoundingClientRect(),
+              {frame, handle, size} = resize,
+              text   = Math.round(rect.width) + ' × ' + Math.round(rect.height);
+
+        // the handle (bottom right corner) must stay over the editor, never over the next field
+        frame.hidden = rect.bottom < bounds.top || rect.bottom > bounds.bottom ||
+            rect.right < bounds.left || rect.right > bounds.right;
+
+        Object.assign(frame.style, {
+            left  : rect.left + 'px',
+            top   : rect.top + 'px',
+            width : rect.width + 'px',
+            height: rect.height + 'px'
+        });
+
+        size.textContent = text;
+        handle.setAttribute('aria-valuenow', String(Math.round(rect.width)));
+        handle.setAttribute('aria-valuetext', text)
+    }
+
+    /**
+     * @summary Drag the handle: the width follows the pointer, an image keeps its proportions
+     * @param {Object} item
+     * @param {PointerEvent} e
+     */
+    onResizeStart(item, e) {
+        const {handle, target} = item.resize,
+              rect   = target.getBoundingClientRect(),
+              startX = e.clientX,
+              ratio  = rect.width ? rect.height / rect.width : 1;
+
+        e.preventDefault();
+        item.resize.endDrag?.();
+        handle.focus();
+        handle.setPointerCapture?.(e.pointerId);
+
+        const move = ev => {
+                  resizeElement(target, rect.width + ev.clientX - startX, ratio);
+                  this.positionResize(item)
+              },
+              end  = () => {
+                  handle.removeEventListener('pointermove', move);
+                  handle.removeEventListener('pointerup', end);
+                  handle.removeEventListener('pointercancel', end);
+                  item.resize.endDrag = null;
+                  this.sync(item.id)
+              };
+
+        // also called by hideResize(): Escape or a blur during the drag
+        item.resize.endDrag = end;
+
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', end);
+        handle.addEventListener('pointercancel', end)
+    }
+
+    /**
+     * @summary Arrow keys resize by 10px (1px with Shift), Escape and Enter go back to the editor
+     * @param {Object} item
+     * @param {KeyboardEvent} e
+     */
+    onResizeKey(item, e) {
+        const target = item.resize.target,
+              step   = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];
+
+        if (step && target) {
+            const rect = target.getBoundingClientRect();
+
+            e.preventDefault();
+            resizeElement(target, rect.width + step * (e.shiftKey ? 1 : 10), rect.width ? rect.height / rect.width : 1);
+            this.positionResize(item);
+            this.sync(item.id)
+        } else if (e.key === 'Escape' || e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            this.hideResize(item);
+            item.editor.focus()
+        }
+    }
+
+    /**
+     * @summary Applies, removes or cancels the link of the link bar.
+     * @param {Object} item
+     * @param {String} action apply, unlink or cancel
+     */
     onLinkAction(item, action) {
-        const id     = Object.keys(this.map).find(key => this.map[key] === item),
+        const {id}   = item,
               url    = item.linkInput.value.trim(),
               anchor = this.selectedAnchor(item);
 

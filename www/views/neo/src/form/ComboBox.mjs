@@ -1,6 +1,7 @@
 import ComboBox  from '../../node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import Trigger   from '../../node_modules/neo.mjs/src/form/field/trigger/Base.mjs';
 import JmapStore from '../data/JmapStore.mjs';
+import JsonStore from '../data/JsonStore.mjs';
 import TextList  from '../list/TextList.mjs';
 import client    from '../jmap/Client.mjs';
 import {t}       from '../Translate.mjs';
@@ -53,6 +54,14 @@ Neo.setupClass(CreateTrigger);
  *     {module: ComboBox, name: 'noteBookId', entity: 'NoteBook',
  *      jmapFilter: {permissionLevel: 30}, labelText: t('Notebook')}
  *
+ * - With `url` the field queries a legacy controller instead (ExtJS GO.form.ComboBox over a
+ *   GO.data.JsonStore): the typed text goes as `query` (filterName), `baseParams` with every
+ *   request, `start`/`limit` page. A preset id shows `remoteText` (the form load's
+ *   remoteComboTexts, see setRemoteText()), else the row of the first page with that id.
+ *
+ *     {module: ComboBox, name: 'account_id', url: 'email/account/store', displayField: 'username',
+ *      valueField: 'id', remoteText: response.remoteComboTexts.account_id}
+ *
  * - `createDialog` adds a "+" trigger that opens that Dialog for a new entity
  *   (with `createValues`) and selects it once saved; closing it unsaved keeps the
  *   value. `mayCreate = false` hides the "+" (the module knows the create permission).
@@ -66,6 +75,21 @@ class JmapComboBox extends ComboBox {
          * @member {String|null} entity=null
          */
         entity: null,
+        /**
+         * Legacy controller route instead of an entity, e.g. "email/account/store" (see the class docs)
+         * @member {String|null} url=null
+         */
+        url: null,
+        /**
+         * Parameters of every request with `url`
+         * @member {Object} baseParams={}
+         */
+        baseParams: {},
+        /**
+         * Text of the next preset id with `url` (ExtJS remoteText), used once
+         * @member {String|null} remoteText=null
+         */
+        remoteText: null,
         /**
          * Extra Entity/query filter, e.g. {permissionLevel: 30}
          * @member {Object} jmapFilter={}
@@ -82,10 +106,10 @@ class JmapComboBox extends ComboBox {
          */
         queryArgs: null,
         /**
-         * Filter that receives the typed text (GOUI ComboBox.filterName)
-         * @member {String} filterName='text'
+         * Filter that receives the typed text (GOUI ComboBox.filterName), null: "text", with `url` "query"
+         * @member {String|null} filterName=null
          */
-        filterName: 'text',
+        filterName: null,
         /**
          * Properties for Entity/get, null for all
          * @member {String[]|null} properties=null
@@ -152,17 +176,20 @@ class JmapComboBox extends ComboBox {
      */
     resolveGeneration = 0
 
+    /**
+     * @summary Creates the store: a JsonStore with `url`, else a JmapStore of the entity.
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
+        me.filterName ??= me.url ? 'query' : 'text';
+
         me.store = Neo.create({
-            module    : JmapStore,
-            entity    : me.entity,
-            jmapFilter: {...me.jmapFilter},
-            jmapSort  : me.jmapSort,
-            queryArgs : me.queryArgs,
+            ...me.url
+                ? {module: JsonStore, url: me.url, baseParams: {...me.baseParams}}
+                : {module: JmapStore, entity: me.entity, jmapFilter: {...me.jmapFilter}, jmapSort: me.jmapSort, queryArgs: me.queryArgs, properties: me.properties},
             keyProperty: me.valueField,
             // records keep model fields only: the list renders the other properties too (avatars)
             model     : {
@@ -175,7 +202,6 @@ class JmapComboBox extends ComboBox {
                 ]
             },
             pageSize  : me.pageSize,
-            properties: me.properties,
             scrollLoad: true
         });
 
@@ -248,7 +274,7 @@ class JmapComboBox extends ComboBox {
     }
 
     /**
-     * Changes the extra query filter (e.g. another address book) and queries again when loaded
+     * @summary Changes the extra query filter (e.g. another address book; with `url` the baseParams) and queries again when loaded
      * or loading: the answer of the old filter is dropped and a doFilter() waiting for it
      * opens nothing (the rows may belong to the old filter, e.g. another vessel)
      * @param {Object} filter conditions to merge, undefined removes one
@@ -257,7 +283,7 @@ class JmapComboBox extends ComboBox {
     async setJmapFilter(filter) {
         let me = this;
 
-        me.jmapFilter = {...me.jmapFilter, ...filter};
+        me.url ? (me.baseParams = {...me.baseParams, ...filter}) : (me.jmapFilter = {...me.jmapFilter, ...filter});
         // a doFilter() still running opens nothing
         me.filterGeneration++;
 
@@ -267,12 +293,12 @@ class JmapComboBox extends ComboBox {
             me.pickerIsMounted && me.hidePicker();
             await me.store.setFilter(filter).catch(() => {})
         } else {
-            Object.assign(me.store.jmapFilter, filter)
+            Object.assign(me.url ? me.store.baseParams : me.store.jmapFilter, filter)
         }
     }
 
     /**
-     * Ids resolve to the loaded record or, until Entity/get answers, to a
+     * @summary Ids resolve to the loaded record or, until Entity/get answers, to a
      * placeholder that already submits the id.
      * @param {Number|Object|String|null} value
      * @param {Number|Object|String|null} oldValue
@@ -295,16 +321,16 @@ class JmapComboBox extends ComboBox {
             return value
         }
 
-        record = me.store?.get(value);
+        if (!me.ownJmapStore) {
+            // construction: the store is created in construct(), a store of neo's ComboBox may be there before
+            me.pendingValue = value;
+            return null
+        }
+
+        record = me.store.get(value);
 
         if (record) {
             return record
-        }
-
-        if (!me.store) {
-            // construction: the store is created in construct()
-            me.pendingValue = value;
-            return null
         }
 
         me.resolveValue(value);
@@ -313,7 +339,7 @@ class JmapComboBox extends ComboBox {
     }
 
     /**
-     * Fetches the display text of a preset id
+     * @summary Fetches the display text of a preset id
      * @param {Number|String} id
      * @protected
      */
@@ -323,9 +349,9 @@ class JmapComboBox extends ComboBox {
             entity;
 
         try {
-            [entity] = await client.get(me.entity, [id], me.properties);
+            entity = me.url ? await me.resolveLegacyValue(id) : (await client.get(me.entity, [id], me.properties))[0];
         } catch (e) {
-            console.warn('JmapComboBox: cannot load', me.entity, id, e);
+            console.warn('JmapComboBox: cannot load', me.entity || me.url, id, e);
             return
         }
 
@@ -334,8 +360,67 @@ class JmapComboBox extends ComboBox {
             return
         }
 
-        // silent: the value (id) is unchanged, only its text arrived
-        me._value = entity || {[me.valueField]: id, [me.displayField]: String(id)};
+        me.showResolvedValue(entity || {[me.valueField]: id, [me.displayField]: String(id)})
+    }
+
+    /**
+     * @summary A preset id with `url`: remoteText (once, for this id), else its row of the first page
+     * @param {Number|String} id
+     * @returns {Promise<Object|null>}
+     * @protected
+     */
+    async resolveLegacyValue(id) {
+        let me      = this,
+            {store} = me,
+            text    = me.remoteText;
+
+        if (text != null) {
+            me.remoteText = null;
+            return {[me.valueField]: id, [me.displayField]: text}
+        }
+
+        if (store.isLoading) {
+            // a query runs (an earlier preset id, typing): its rows may hold this id
+            await new Promise(resolve => {
+                const done = () => {store.un({load: done, loadError: done}); resolve()};
+                store.on({load: done, loadError: done})
+            })
+        } else if (!store.isLoaded) {
+            await store.load()
+        }
+
+        return store.get(id) || null
+    }
+
+    /**
+     * @summary The display text of a preset id (ExtJS setRemoteText()), e.g. from remoteComboTexts of a
+     * legacy form load: shown now for an id that is not a loaded row, else kept for the next preset id
+     * @param {String} text
+     */
+    setRemoteText(text) {
+        let me = this,
+            id = me._value?.[me.valueField];
+
+        if (id == null) {
+            me.remoteText = text;
+            return
+        }
+
+        if (!me.store.get(id)) {
+            me.resolveGeneration++; // a running resolveValue() keeps this text
+            me.showResolvedValue({...me._value, [me.displayField]: text})
+        }
+    }
+
+    /**
+     * @summary Silent: the value (id) is unchanged, only its text arrived
+     * @param {Object} value
+     * @protected
+     */
+    showResolvedValue(value) {
+        let me = this;
+
+        me._value = value;
 
         me.programmaticValueChange = true;
         me.updateInputValueFromValue(me._value);

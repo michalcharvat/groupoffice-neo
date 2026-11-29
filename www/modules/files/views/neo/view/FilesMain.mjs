@@ -19,7 +19,7 @@ import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
 import FolderStore  from '../data/FolderStore.mjs';
 import {decodeEntities, fileIcon, isFolder, isValidName, splitFileName, toTreeNode} from '../util.mjs';
 import FileDetail   from './FileDetail.mjs';
-import OverwriteDialog from './OverwriteDialog.mjs';
+import OverwriteDialog from '../../../../../views/neo/src/view/OverwriteDialog.mjs';
 import {downloadUrl, getHandlers, openFile, openUrl, runHandler, submitFile} from '../fileHandlers.mjs';
 import FilePropertiesDialog   from './FilePropertiesDialog.mjs';
 import FolderPropertiesDialog from './FolderPropertiesDialog.mjs';
@@ -199,6 +199,14 @@ class FilesMain extends ModulePanel {
                         module    : UploadButton,
                         reference : 'uploadButton',
                         buttonText: t('Upload'),
+                        listeners : {files: ({files}) => this.upload(files, this.folderId)}
+                    }, {
+                        module    : UploadButton,
+                        reference : 'uploadFolderButton',
+                        directory : true,
+                        buttonText: '',
+                        icon      : 'drive_folder_upload',
+                        tooltip   : t('Upload folder'),
                         listeners : {files: ({files}) => this.upload(files, this.folderId)}
                     }, {
                         module   : Button,
@@ -381,7 +389,6 @@ class FilesMain extends ModulePanel {
             const sm = grid.view.selectionModel;
             record && sm.selectedRows.length === 1 && sm.isSelectedRow(record.type_id) && me.activatePanel('east')
         });
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
 
         store.on('meta', me.onFolderMeta, me);
         store.on('load', me.onFolderLoad, me);
@@ -393,7 +400,6 @@ class FilesMain extends ModulePanel {
         const trashGrid = me.getReference('trashGrid');
         trashGrid.store.on('load', () => me.onTrashLoad());
         trashGrid.store.on('loadError', ({error}) => me.showError(error));
-        trashGrid.body.on('scrollEdge', () => trashGrid.store.loadMore().catch(() => {}));
         trashGrid.view.selectionModel.on('selectionChange', () => me.updateButtons());
         // ExtJS TrashGrid (GO.grid.GridPanel): Delete deletes the selection permanently
         trashGrid.on('deleteKey', ({records}) => me.deleteFromTrash(records));
@@ -780,7 +786,7 @@ class FilesMain extends ModulePanel {
     }
 
     /**
-     * Enables the toolbar for the shown folder and selection (ExtJS setWritePermission())
+     * @summary Enables the toolbar for the shown folder and selection (ExtJS setWritePermission()).
      */
     updateButtons() {
         let me    = this,
@@ -790,6 +796,8 @@ class FilesMain extends ModulePanel {
 
         me.getReference('uploadButton').hidden       = trash;
         me.getReference('uploadButton').disabled     = !real || level < LEVEL_CREATE;
+        me.getReference('uploadFolderButton').hidden   = trash;
+        me.getReference('uploadFolderButton').disabled = !real || level < LEVEL_CREATE;
         me.getReference('newFolderButton').hidden    = trash;
         me.getReference('newFolderButton').disabled  = !real || level < LEVEL_CREATE;
         me.getReference('moreButton').hidden         = trash;
@@ -1715,9 +1723,10 @@ class FilesMain extends ModulePanel {
     }
 
     /**
-     * Uploads files into a folder: JMAP blobs (progress in the UploadPanel), then
+     * @summary Uploads files into a folder: JMAP blobs (progress in the UploadPanel), then
      * files/folder/processUploadQueue one blob at a time, so an overwrite answer applies to
-     * that file only ("Yes to all" / "No to all" to the rest)
+     * that file only ("Yes to all" / "No to all" to the rest). Files of a folder upload are
+     * stored in their subfolders, which the server creates.
      * @param {File[]} files
      * @param {String} destId
      */
@@ -1745,14 +1754,16 @@ class FilesMain extends ModulePanel {
                         upload               : 1,
                         destination_folder_id: destId,
                         overwrite,
-                        blobs                : JSON.stringify([{id: blob.id || blob.blobId, name: blob.name}])
+                        blobs                : JSON.stringify([{id: blob.id || blob.blobId, name: blob.name, subfolder: blob.subfolder}])
                     });
 
                     if (!response.fileExists || overwrite !== 'ask') {
                         break
                     }
 
-                    const answer = await OverwriteDialog.ask({appName: me.appName, windowId: me.windowId, file: decodeEntities(response.fileExists)});
+                    // with its folder path: two "report.pdf" of a folder upload are told apart
+                    const file   = [...blob.subfolder || [], decodeEntities(response.fileExists)].join('/'),
+                          answer = await OverwriteDialog.ask({appName: me.appName, windowId: me.windowId, file});
 
                     if (!answer || me.isDestroyed) {
                         // cancelled: the rest is not stored

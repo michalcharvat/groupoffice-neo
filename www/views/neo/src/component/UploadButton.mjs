@@ -3,7 +3,7 @@ import uploader from '../jmap/Uploader.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * @summary A button that opens the browser's file chooser.
+ * @summary A button that opens the browser's file chooser, or its folder chooser.
  *
  * A button that opens the browser's file chooser: a <label> around a hidden
  * <input type="file">. neo's DOM events carry the chosen File objects into the
@@ -13,6 +13,11 @@ import {t} from '../Translate.mjs';
  *     {module: UploadButton, buttonText: 'Upload', accept: '.json', listeners: {files: ({files}) => ...}}
  *     {module: UploadButton, autoUpload: true, listeners: {upload: ({blobs}) => ...}}
  *     {module: UploadButton, icon: 'upload'} // the glyph of the classic button, none by default (classic core is text only)
+ *     {module: UploadButton, directory: true, buttonText: 'Upload folder'} // a folder with all its files
+ *
+ * In `directory` mode (ExtJS go.util.openFileDialog `directory`) the chooser picks a folder;
+ * every file has its path in `webkitRelativePath`, and GO.jmap.Uploader gives its blob the
+ * `subfolder` (the chosen folder and the folders below it, as an array of names).
  */
 class UploadButton extends Component {
     static config = {
@@ -22,6 +27,11 @@ class UploadButton extends Component {
          * @member {Boolean} multiple=true
          */
         multiple: true,
+        /**
+         * Choose a folder instead of files: all files in it and its subfolders
+         * @member {Boolean} directory=false
+         */
+        directory: false,
         /**
          * Upload the chosen files and fire `upload` with their blobs (failures are notified)
          * @member {Boolean} autoUpload=false
@@ -49,6 +59,10 @@ class UploadButton extends Component {
         ]}
     }
 
+    /**
+     * @summary Sets the input's multiple, accept and webkitdirectory attributes, listens to its change.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -57,6 +71,9 @@ class UploadButton extends Component {
         // a false boolean attribute would still be set (multiple="false")
         me.vdom.cn[0].multiple = me.multiple || null;
         me.accept && (me.vdom.cn[0].accept = me.accept);
+        me.directory && (me.vdom.cn[0].webkitdirectory = true);
+        // an icon-only button is named by its tooltip
+        !me.buttonText && typeof config.tooltip === 'string' && (me.vdom.cn[0]['aria-label'] = config.tooltip);
 
         me.addDomListeners([{
             change: me.onInputChange,
