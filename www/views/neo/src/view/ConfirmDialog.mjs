@@ -4,9 +4,10 @@ import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * @summary Yes/no question.
+ * @summary Yes/no question, or a message with OK (alert()).
  *
  * const ok = await ConfirmDialog.ask({appName, windowId, message: 'Delete?'})
+ * await ConfirmDialog.alert({appName, windowId, title, message})
  */
 class ConfirmDialog extends Window {
     static config = {
@@ -25,11 +26,20 @@ class ConfirmDialog extends Window {
          * HTML: escape names and other user text in it
          * @member {String} message=''
          */
-        message: ''
+        message: '',
+        /**
+         * Only an OK button (alert())
+         * @member {Boolean} okOnly=false
+         */
+        okOnly: false
     }
 
     answer = false
 
+    /**
+     * @summary Builds the message and the buttons.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -42,14 +52,14 @@ class ConfirmDialog extends Window {
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
-            items : ['->', {
+            items : ['->', ...me.okOnly ? [] : [{
                 module : Button,
                 text   : t('No'),
                 handler: () => me.close()
-            }, {
+            }], {
                 module : Button,
                 ui     : 'primary',
-                text   : t('Yes'),
+                text   : me.okOnly ? t('Ok') : t('Yes'),
                 handler: () => {
                     me.answer = true;
                     me.close()
@@ -58,11 +68,27 @@ class ConfirmDialog extends Window {
         }]
     }
 
+    /**
+     * @summary Asks a yes/no question.
+     * @param {Object} config appName, windowId, title, message
+     * @returns {Promise<Boolean>} true on Yes
+     */
     static ask(config) {
         return new Promise(resolve => {
             const dialog = Neo.create(ConfirmDialog, config);
             dialog.on('close', () => resolve(dialog.answer))
         })
+    }
+
+    /**
+     * @summary Shows a message with an OK button.
+     *
+     * A message with an OK button (ExtJS Ext.MessageBox.alert)
+     * @param {Object} config appName, windowId, title, message
+     * @returns {Promise<void>} resolves when it closes
+     */
+    static alert(config) {
+        return ConfirmDialog.ask({title: t('Information'), ...config, okOnly: true}).then(() => {})
     }
 }
 
