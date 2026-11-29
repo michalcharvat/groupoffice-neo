@@ -897,6 +897,7 @@ items: [{
     flex         : 'none',
     toolbarCls   : ['go-users-tbar'],             // default go-bg-mid go-border-bottom
     searchFilters: QUERY_FILTERS,                  // default; tbsearch filters, null: no search
+    applySearch  : filter => me.setDocumentFilter(filter), // default null: store.setFilter(filter)
     exportFormats: ['xlsx', 'csv', 'json'],        // ⋮ Export of what the grid shows; null: none
     startItems   : [...], endItems: [addButton],
     moreItems    : ({export: exp, delete: del}) => [importItem, exp, del], // default [export, sep, delete]
@@ -906,7 +907,9 @@ items: [{
 
 - Search: `searchFilter(text, searchFilters, entity)` (GO "name: value" syntax, custom fields of the
   entity) → `store.setFilter()`; only the latest search counts. The filter keys are `text` and
-  `search`, so other keys the host sets (`showDisabled`, …) stay.
+  `search`, so other keys the host sets (`showDisabled`, …) stay. A list with its own filter rules (dms:
+  no query without a folder) passes `applySearch`, which gets the filter instead of the store (only
+  the latest search calls it; ordering its own async work is up to it).
 - Delete (⋮ "Delete" = `grid.deleteSelectedMenuItem()`, the bulk button = `grid.deleteRecords()`)
   goes through the grid's entity actions; the bulk button is disabled while no selected row may be
   deleted. A list whose delete does more (clears its detail, legacy controller) keeps its own toolbar.
