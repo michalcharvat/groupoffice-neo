@@ -18,15 +18,15 @@ the className is the ExtJS name with `GO.` for `go.`, and the file mirrors `go/c
 counterpart (Board, Scheduler, FilePreview, TextList, CheckList ...) keeps its name. Where the neo class
 behaves differently, its docblock says so. All `GO.form.field.*` are now `GO.form.*` (`src/form/`; except `GO.PrincipalCombo` and `GO.groups.GroupCombo`, see the table) and
 `GO.link.*` are `GO.links.*` (`src/links/`); their other names stayed. Theme files follow the className
-(`resources/scss/src/apps/go/form/Dialog.scss`). The old paths are one-line `@deprecated` re-exports
-until the amd and sf neo code has switched. Older docs (the port journals) still use the earlier names.
+(`resources/scss/src/apps/go/form/Dialog.scss`). The old paths are gone (their one-line re-exports were removed
+once amd and sf neo had switched, 2026-11-29). Older docs (the port journals) still use the earlier names.
 
 CSS classes and ntypes that carried an old name follow the new one (`go-main-3-col` → `go-module-panel`,
 `go-htmlfield*` → `go-htmleditor*`, `go-jmapcombo` → `go-combobox`, `go-autocompletechips` → `go-chips`,
 `go-entitychecklist*` → `go-multiselect-field*`, `go-global-search*` → `go-search-field*`, `go-detail-lines-*` →
-`go-detail-property-list*`, ...). Four stay for now because amd and sf neo set them in their own `cls`:
-`go-form-window`, `go-arrayfield`, `go-nav-check-list`, `go-containerfield`; rename them together with
-those repositories' switch to the new paths.
+`go-detail-property-list*`, ...). Four keep the old name because amd and sf neo set them in their own `cls`:
+`go-form-window`, `go-arrayfield`, `go-nav-check-list`, `go-containerfield`; renaming them is separate work
+across core, amd and sf (the import paths already switched).
 
 | Now | Before |
 |---|---|
