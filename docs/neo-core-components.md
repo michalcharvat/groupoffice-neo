@@ -669,6 +669,26 @@ Classic `go.form.ComboBoxReset` `createDialog` (e.g. portcall `CrewChangeComboRe
 - `mayCreate = false` hides the "+" (read-only hides it too). The combo does not know the create
   permission: the module sets `mayCreate` from the container (vessel, company) when that changes.
 
+## JmapComboBox displayRenderer: text from several properties (2026-11-29)
+
+Classic combos with a `tpl` / `renderer` (amd/flags `countryName (register), MID: mid`, dms folder
+`parent / name`, portcall, crew crew change):
+
+    {module: JmapComboBox, name: 'flagId', entity: 'AmdFlag', properties: ['id', 'countryName', 'register', 'mid'],
+     displayRenderer: flag => `${flag.countryName} (${flag.register}), MID: ${flag.mid}`}
+
+- `displayRenderer(entity)` returns plain text; the list (`GO.list.TextList`, which takes the same config)
+  escapes it, the input shows it. It replaces `displayField` for the shown text only; typing still
+  queries `filterName` (default the entity's "text" filter). Leave `typeAhead` off (default): neo's hint and blur
+  selection complete from `displayField`, not from the rendered text. `GO.form.PrincipalList` uses it for
+  the name next to the avatar.
+- List every property it reads in `properties`: the query fetches them for the list, the list records keep
+  them (model fields), and a preset id's Entity/get asks for them. Without `properties` the records hold
+  `valueField` and `displayField` only.
+- A preset id shows '' until Entity/get answers, the id when the entity is not found, and `remoteText`
+  (with `url`) as it is: those values skip the renderer (`textValues`).
+- Tests `tests/jmapComboDisplayRenderer.test.mjs`; Dev demo `#dev/form/Select` (NoteBook "name (#id)").
+
 ## JmapComboBox.setJmapFilter() during a load (2026-11-28)
 
 Dependent combos (amd/diary: vessel → activity / code) call `setJmapFilter()` when the parent changes.
