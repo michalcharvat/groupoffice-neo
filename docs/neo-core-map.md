@@ -16,8 +16,8 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 220 | 18 | 4 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 31 | 9 | 3 | 155 |
+| `www/go/core/views/extjs3` | 273 | 221 | 17 | 4 | 31 |
+| `www/views/Extjs3/javascript` | 198 | 34 | 8 | 1 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
@@ -111,7 +111,7 @@ classes inside the module, so 155 rows are "not needed".
    GO.form.ComboBox; the cron grid keeps its EntityListPanel (one request, no paging).
 2. **Grid summary row** (M) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    together with the group totals of core card 2.
-3. **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
+3. **Done 2026-11-29.** **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
    `plugins/HtmlEditorTablePlugin.js`, `plugins/HtmlEditorImageResize.js`, font size; core
    `form/HtmlEditor.js` inherits this editor (amd pms JobDialog).
 4. **Done 2026-11-29.** **Shell leftovers: About, Help, first-run welcome** (S) — `MainLayout.js`, `windows/AboutDialog.js`,
@@ -294,7 +294,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/FormContainer.js` | `go.form.FormContainer` | `GO.form.FormContainer` (`src/form/FormContainer.mjs`) | done | |
 | `form/FormGroup.js` | `go.form.FormGroup`, `go.form.FormGroupItemContainer` | `GO.form.FormGroup` (`src/form/FormGroup.mjs`) | done | Rows per value, drag sort |
 | `form/GridField.js` | `go.form.GridField` | `GO.form.GridField` (`src/form/GridField.mjs`) | done | Editable grid as one form field (array of rows), add / remove rows; no `mapKey`, no `hint`; imapauthenticator and ldapauthenticator use GO.form.FormGroup rows instead |
-| `form/HtmlEditor.js` | `go.form.HtmlEditor` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | partial | |; inherits the legacy editor: table and image resize plugins, font size (font family off by default) missing, see legacy form/HtmlEditor.js; amd pms JobDialog uses it |
+| `form/HtmlEditor.js` | `go.form.HtmlEditor` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | done | inherits the legacy editor: tables, image/table resize and font size ± are in the neo editor (see legacy form/HtmlEditor.js); font family stays off as in legacy (`enableFont: false`); amd pms JobDialog uses it |
 | `form/HtmlEditorPlugins.js` | `go.form.HtmlEditor.emojiPlugin` | — | missing | Emoji menu button in the editor toolbar; used by the legacy views/Extjs3 (e-mail composer); would be an option of GO.form.HtmlEditor |
 | `form/ImageField.js` | `go.form.ImageField` | `GO.form.ImageField` (`src/form/ImageField.mjs`) | done | |
 | `form/IntervalField.js` | `go.form.IntervalField` | — | not needed | ISO period number + unit; no user in core 26, amd or sf |
@@ -528,7 +528,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/FieldHelp.js` | `Ext.ux.FieldHelp` | neo field `helpText`/hint (check) | not needed | Plugin that adds help text under a field; neo fields render their own hint |
 | `form/FileUploadField.js` | `Ext.ux.form.FileUploadField` | `GO.component.UploadButton`, `GO.form.BlobField` | not needed | File input field, no user; neo UploadButton/BlobField |
 | `form/HtmlComponent.js` | `GO.form.HtmlComponent` | neo component with `html` / `vdom` | not needed | Box with raw HTML in a form (dev, files, otp, sieve, site, tasks, customcss ExtJS); any neo component takes html |
-| `form/HtmlEditor.js` | `GO.form.HtmlEditor (xhtmleditor)` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | partial | neo editor has image upload, links, mentions; missing image resize handles, table insert/edit, font family/size (legacy plugins); used by reminders, summary, core GeneralPanel, emailtemplate (Syncfusion editor is the rich alternative) |
+| `form/HtmlEditor.js` | `GO.form.HtmlEditor (xhtmleditor)` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | done | neo editor has image upload, links, mentions, font size ± (`<font size>` like Ext adjustFont), table insert/edit and a resize handle on images and tables; font family is off in legacy too (`enableFont: false`); used by reminders, summary, core GeneralPanel, emailtemplate (Syncfusion editor is the rich alternative) |
 | `form/ListField.js` | `GO.form.ListField` | `GO.form.ListField` (`src/form/ListField.mjs`) | not needed | Legacy editable grid as a list value, no user; neo ListField is the GOUI ListField (other meaning), LinesField for string lists |
 | `form/NumberField.js` | `GO.form.NumberField` | `GO.form.NumberField` (`src/form/NumberField.mjs`) | done | User decimal/thousand separators, fixed decimals, multiplier (see go.form.NumberField). Used by sieve and amd invoices, pms, printers, tanks, stabilityvalidator |
 | `form/PlainField.js` | `GO.form.PlainField` | `GO.component.DescriptionList` / read-only field (`src/form/textReadOnly.mjs`) | done | Read-only value in a form (email, files, core AccountSettings, RecurrenceFieldset) |
@@ -592,9 +592,9 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `plugins/DataView.js` | `Ext.DataView.DragSelector` | — | not needed | Lasso selection on DataView, no user |
 | `plugins/Ext.ux.HtmlEditor.Plugins-0.2-all.js` | `Ext.ux.form.HtmlEditor.* plugins` | `GO.form.HtmlEditor` toolbar | not needed | Third-party Ext HtmlEditor plugins (divider, indent, ...); gaps listed on form/HtmlEditor.js row |
 | `plugins/HtmlEditorImageInsert.js` | `GO.plugins.HtmlEditorImageInsert` | `GO.form.HtmlEditor` imageUpload | done | Insert image (email, emailtemplate); neo imageUpload (paste/drop/button) |
-| `plugins/HtmlEditorImageResize.js` | `GO.plugins.HtmlEditorImageResize` | — | missing | Resize images in the editor; part of HtmlEditor gap (`GO.form.HtmlEditor` feature) |
+| `plugins/HtmlEditorImageResize.js` | `GO.plugins.HtmlEditorImageResize` | `GO.form.HtmlEditor` resize handle (main addon `WS/HtmlEditor`, `src/main/htmlEditorTable.mjs`) | done | Click an image or table: frame with size and a drag handle (Tab from a selected image or a table cell focuses the handle, arrow keys resize); images get width/height attributes and keep their proportions |
 | `plugins/HtmlEditorSpellCheck.js` | `GO.plugins.HtmlEditorSpellCheck` | browser spellcheck (`spellcheck=true` in HtmlEditor) | not needed | Server spell check; neo uses the browser's |
-| `plugins/HtmlEditorTablePlugin.js` | `Ext.ux.form.HtmlEditor.NEWTablePlugin` | — | missing | Insert table in the editor; part of HtmlEditor gap (`GO.form.HtmlEditor` feature) |
+| `plugins/HtmlEditorTablePlugin.js` | `Ext.ux.form.HtmlEditor.NEWTablePlugin` | `GO.form.HtmlEditor` `insertTable` (table bar in the link bar row) | done | Insert or change the table at the caret: rows, columns, cell padding/spacing, alignment, borders, caption; delete table. No `summary` (obsolete in HTML5); colspan counted, rowspan not; delete is undoable (Ctrl/Cmd+Z); tables above the limits (100 rows, 20 columns) are never cut down unasked |
 | `plugins/InsertAtCursorTextarea.js` | `GO.plugins.InsertAtCursorTextareaPlugin` | `GO.form.CodeField` | not needed | Insert at cursor (customcss ExtJS); customcss neo port exists |
 | `plugins/PanelCollapsedTitle.js` | `Ext.ux.PanelCollapsedTitle` | — | not needed | Vertical title on collapsed panel; neo splitters/ModulePanel |
 | `query/CriteriaFormPanel.js` | `GO.query.CriteriaFormPanel` | `GO.filter.FilterDialog` | not needed | Legacy advanced query, no user; JMAP filters |
