@@ -76,6 +76,17 @@ describe('Chips colorField and createNew', () => {
         assert.deepEqual(field.chipStyle(1), {backgroundColor: '#FF0000', color: '#fff'});
     });
 
+    it('shows "Not found or no access!" for an id Entity/get does not return, and keeps the id', async () => {
+        const field = chips();
+
+        client.get = async () => [];
+        field.value = [7];
+        await field.resolveTexts();
+
+        assert.equal(field.chipTexts.get('7'), 'Not found or no access!');
+        assert.deepEqual(field.value, [7]);
+    });
+
     it('offers "Create" first for any text, also when entries match', async () => {
         const field = chips({createNew});
 
