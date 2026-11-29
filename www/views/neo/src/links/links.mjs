@@ -2,6 +2,7 @@ import client from '../jmap/Client.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
+import {notify} from '../Notify.mjs';
 import {linkGroup, linkType, resolveRoute} from './linkTypes.mjs';
 
 /**
@@ -122,6 +123,34 @@ export function openLink(owner, {link}) {
     route && Neo.Main.setRoute({value: route, windowId: owner.windowId});
 
     return !!route
+}
+
+/**
+ * Opens the address book contact of a principal (ExtJS go.lookupPrincipal()): "Contact:5" is that
+ * contact, a user id the contact of that user (addressbook lookUpUserContact())
+ * @param {Neo.component.Base} owner
+ * @param {String|Number} id Principal id
+ * @returns {Promise<Boolean>} false when there is none to open
+ */
+export async function lookupPrincipal(owner, id) {
+    const [prefix, contactId] = String(id).split(':');
+    let route = null;
+
+    if (contactId !== undefined) {
+        route = prefix === 'Contact' ? resolveRoute('Contact', contactId) : null
+    } else if (client.hasCapability('go:community:addressbook')) {
+        const {ids} = await client.queryGet('Contact', {filter: {isUser: id}, limit: 1, properties: ['id']});
+
+        route = ids.length ? resolveRoute('Contact', ids[0]) : null
+    }
+
+    if (!route) {
+        notify(owner, t('Could not find this user in the address book for you.', 'community', 'addressbook'));
+        return false
+    }
+
+    Neo.Main.setRoute({value: route, windowId: owner.windowId});
+    return true
 }
 
 /**
