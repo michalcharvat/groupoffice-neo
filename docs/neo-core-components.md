@@ -8,6 +8,8 @@ webclient. The live per-component status is the Dev module (`src/dev/menu.mjs`, 
 Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (maybe GO styling);
 **GO.neo** = we have a GO class in `views/neo/src`; **missing** = to build.
 
+File by file (every ExtJS core file → its neo class, status, proposed cards): `docs/neo-core-map.md`.
+
 ## ExtJS names (2026-11-29)
 
 neo core classes take the ExtJS name of their counterpart, because the modules and 6.8 are ExtJS:
