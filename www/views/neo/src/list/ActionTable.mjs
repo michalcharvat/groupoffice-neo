@@ -2,7 +2,7 @@ import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
- * A small table over plain records, rendered as its own vdom: text columns, checkbox
+ * @summary A small table over plain records, rendered as its own vdom: text columns, checkbox
  * columns and icon buttons per row (ExtJS EditorGridPanel + RowActions, GOUI Table with a
  * delete column). For short lists that are edited in place: allowed groups, SMTP
  * accounts, module permissions.
@@ -20,10 +20,13 @@ import {t}       from '../Translate.mjs';
  *     }
  *
  * An action may have `disabled(record)` and `hidden(record)`; `rowCls(record)` adds row classes
- * (e.g. group header rows).
+ * (e.g. group header rows). A column with `sortable: true` (sorts by its `field`) or `sortable: 'property'`
+ * gets a header button: a click sets `sort` ([{property, isAscending}], the same column again reverses it)
+ * and fires `sort`. The table does not reorder the rows itself: the owner queries them again
+ * (EntityListPanel: JMAP sort).
  *
  * Events: action {action, record, target (DOM id of the button, for menus)}, check {record, field, checked},
- * rowDoubleClick {record}
+ * rowDoubleClick {record}, sort {sort}
  */
 class ActionTable extends Component {
     static config = {
@@ -62,6 +65,11 @@ class ActionTable extends Component {
          * @member {Function|null} rowCls=null
          */
         rowCls: null,
+        /**
+         * The current sort, shown on the header of its sortable column: [{property, isAscending}]
+         * @member {Object[]} sort_=[]
+         */
+        sort_: [],
         _vdom:
         {tag: 'table', cn: [
             {tag: 'thead', cn: [{tag: 'tr', cn: []}]},
@@ -69,6 +77,10 @@ class ActionTable extends Component {
         ]}
     }
 
+    /**
+     * @summary Listens to the action buttons, checkboxes, row double clicks and sort headers.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -77,7 +89,8 @@ class ActionTable extends Component {
         me.addDomListeners([
             {click   : me.onActionClick, delegate: '.go-actiontable-action', scope: me},
             {change  : me.onCheckChange, delegate: '.go-actiontable-check',  scope: me},
-            {dblclick: me.onRowDblClick, delegate: '.go-actiontable-row',    scope: me}
+            {dblclick: me.onRowDblClick, delegate: '.go-actiontable-row',    scope: me},
+            {click   : me.onSortClick,   delegate: '.go-actiontable-sort',   scope: me}
         ])
     }
 
@@ -102,6 +115,35 @@ class ActionTable extends Component {
     }
 
     /**
+     * @summary Shows the new sort on the headers.
+     */
+    afterSetSort() {
+        this.render_()
+    }
+
+    /**
+     * @summary The sort property of a column: its field for `sortable: true`, the given name, null when not sortable.
+     * @param {Object} column
+     * @returns {String|null}
+     */
+    static sortProperty(column) {
+        return column.sortable === true ? column.field : column.sortable || null
+    }
+
+    /**
+     * @summary The sort after a click on a column header: ascending, the current column reversed.
+     * @param {Object[]} sort current sort
+     * @param {String} property
+     * @returns {Object[]}
+     */
+    static nextSort(sort, property) {
+        const current = sort?.[0];
+
+        // JMAP: an omitted isAscending is ascending
+        return [{property, isAscending: current?.property === property ? current.isAscending === false : true}]
+    }
+
+    /**
      * @param {String|Number} key
      * @returns {Object|null}
      */
@@ -110,7 +152,7 @@ class ActionTable extends Component {
     }
 
     /**
-     * Rebuilds head and body (render() is taken by Component)
+     * @summary Rebuilds head and body (render() is taken by Component).
      * @protected
      */
     render_() {
@@ -123,11 +165,7 @@ class ActionTable extends Component {
         }
 
         thead.cn[0].cn = [
-            ...columns.map(column => ({
-                tag: 'th',
-                cls: ActionTable.cellCls(column),
-                text: column.text || ''
-            })),
+            ...columns.map(column => me.createHeaderCell(column)),
             ...actions.length ? [{tag: 'th', cls: ['go-actiontable-actions']}] : []
         ];
 
@@ -138,6 +176,38 @@ class ActionTable extends Component {
         }];
 
         me.update()
+    }
+
+    /**
+     * @summary The th of a column, with a sort button for a sortable one.
+     * @param {Object} column
+     * @returns {Object} vdom
+     * @protected
+     */
+    createHeaderCell(column) {
+        const property = ActionTable.sortProperty(column),
+              current  = property && this.sort?.[0]?.property === property ? this.sort[0] : null;
+
+        if (!property) {
+            return {tag: 'th', cls: ActionTable.cellCls(column), text: column.text || ''}
+        }
+
+        return {
+            tag        : 'th',
+            cls        : ActionTable.cellCls(column),
+            'aria-sort': current ? (current.isAscending === false ? 'descending' : 'ascending') : 'none',
+            cn         : [{
+                tag        : 'button',
+                type       : 'button',
+                cls        : ['go-actiontable-sort'],
+                'data-sort': property,
+                cn         : [
+                    {tag: 'span', text: column.text || ''},
+                    {tag: 'span', cls: ['go-icon', 'go-actiontable-sort-icon'], 'aria-hidden': 'true',
+                        text: current ? (current.isAscending === false ? 'arrow_downward' : 'arrow_upward') : ''}
+                ]
+            }]
+        }
     }
 
     /**
@@ -233,6 +303,19 @@ class ActionTable extends Component {
         if (record) {
             record[dataset.field] = !!data.target?.checked;
             me.fire('check', {record, field: dataset.field, checked: record[dataset.field]})
+        }
+    }
+
+    /**
+     * @summary A sort header was clicked: the next sort, fired as `sort`.
+     * @param {Object} data DOM event
+     */
+    onSortClick(data) {
+        const dataset = ActionTable.findData(data, 'sort');
+
+        if (dataset) {
+            this.sort = ActionTable.nextSort(this.sort, dataset.sort);
+            this.fire('sort', {sort: this.sort})
         }
     }
 

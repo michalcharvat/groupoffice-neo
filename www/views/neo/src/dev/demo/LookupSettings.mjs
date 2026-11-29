@@ -18,7 +18,7 @@ function lookups() {
         entity       : 'AddressBook',
         dialogTitle  : 'Address book',
         properties   : ['id', 'name', 'permissionLevel'],
-        columns      : [{text: 'Name', field: 'name', flex: true}],
+        columns      : [{text: 'Name', field: 'name', flex: true, sortable: true}],
         searchFilters: [...QUERY_FILTERS, {name: 'name', type: 'string', multiple: true, title: 'Name'}],
         share        : true,
         fields       : nameField
@@ -28,7 +28,7 @@ function lookups() {
         entity     : 'NoteBook',
         dialogTitle: 'Note book',
         properties : ['id', 'name', 'permissionLevel'],
-        columns    : [{text: 'Name', field: 'name', flex: true}],
+        columns    : [{text: 'Name', field: 'name', flex: true, sortable: true}],
         fields     : nameField
     }]
 }
@@ -36,7 +36,8 @@ function lookups() {
 /**
  * @summary Dev demo: GO.systemsettings.LookupSettingsPanel with top tabs (as a module's System settings
  * card, ModuleRegistry `systemSettings: {lookups}`) and the same definitions in a LookupSettingsDialog
- * (left tabs). The address book search takes "name: Work, Home" and "-name: Work" (searchFilters).
+ * (left tabs). The address book search takes "name: Work, Home" and "-name: Work" (searchFilters); the Name
+ * headers sort on the server (ActionTable `sortable`, EntityListPanel jmapSort).
  * @class GO.dev.demo.LookupSettings
  * @extends Neo.container.Base
  */
@@ -50,6 +51,7 @@ class LookupSettingsDemo extends Container {
             flex : 'none',
             html : '<p>GO.systemsettings.LookupSettingsPanel over AddressBook and NoteBook (top tabs, as a System settings card). ' +
                    'Search the address books with plain text, "name: Work, Home" or "-name: Work". ' +
+                   'Click the Name header to sort on the server, again to reverse. ' +
                    'The button opens the same tabs in a LookupSettingsDialog (left tabs).</p>'
         }, {
             module   : Button,

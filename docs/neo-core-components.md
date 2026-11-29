@@ -735,7 +735,7 @@ each with its own small dialog) is four core classes in `src/systemsettings/`, m
   (default, a System settings card) or `'left'` (styled as the System settings card list, `go-settings-cards`).
 - `LookupSettingsDialog`: a `GO.Window` with a `LookupSettingsPanel` (left tabs) and only Close,
   because every lookup dialog saves right away. Config `lookups`.
-- `LookupListPanel` (an `EntityListPanel`): search box through the tbsearch filters (`searchFilters`,
+- `LookupListPanel` (an `EntityListPanel` with `searchable: true`): search box through the tbsearch filters (`searchFilters`,
   default `QUERY_FILTERS` of `ListToolbar`: plain text only; add e.g. `{name: 'name', type: 'string',
   multiple: true, title}` for `name: Work, Home` / `-name: Work`, parsed by `parseQuery()`; the entity
   must have those JMAP filters), combined with `jmapFilter`, late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
@@ -1170,6 +1170,15 @@ in the shape of its ExtJS Module.js, from its `Index.mjs`:
 - A `change` listener on a checkbox that hides or shows a sibling also runs while the form
   loads and can drop the checkbox's tick. Listen to `userChange` and sync once in the load
   hook (calendar `PreferencesPanel.mjs`).
+- `EntityListPanel` search and sort (2026-11-29): `searchable: true` puts a search box first in
+  `createToolbarItems()` (a subclass that adds items calls `super.createToolbarItems()`), parsed through
+  `searchFilters` (`lookupFilter()`, default plain `text`) and AND-ed with `jmapFilter` (`listFilter()`);
+  `load()` drops a late answer of an older load (`loadCounter`). A column with `sortable: true` (by its
+  `field`) or `sortable: '<JMAP sort property>'` gets a header button in `GO.list.ActionTable`: a click
+  sets the table's `sort` (ascending, the same column again reverses, `aria-sort` on the th) and fires
+  `sort {sort}`; the panel makes it `jmapSort` and queries again. ActionTable never reorders rows itself,
+  so a sortable column on a table without such an owner does nothing. The entity must support that sort
+  property. Tests `tests/entityListPanel.test.mjs`, demo Dev → Lookup settings (Name headers).
 - `EntityListPanel` takes a `jmapFilter` for its query (davclient: own accounts only),
   `mayEdit(record)` / `mayDelete(record)` to hide a row's buttons, `createToolbarItems()` and `createHeaderItems()` for
   items in and above its toolbar; a subclass may override `load()` / `edit()` / `remove()` for a legacy
