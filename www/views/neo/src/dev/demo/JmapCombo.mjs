@@ -41,13 +41,23 @@ class JmapComboDemo extends Container {
                 jmapSort     : [{property: 'name', isAscending: true}],
                 properties   : ['id', 'name'],
                 width        : 320
+            }, {
+                module         : ComboBox,
+                entity         : 'NoteBook',
+                name           : 'renderedNoteBookId',
+                labelText      : 'NoteBook (displayRenderer: name and id)',
+                labelPosition  : 'inline',
+                jmapSort       : [{property: 'name', isAscending: true}],
+                properties     : ['id', 'name'],
+                displayRenderer: noteBook => `${noteBook.name} (#${noteBook.id})`,
+                width          : 320
             }]
         }, {
             module       : TextField,
             reference    : 'setValues',
             labelText    : 'setValues() JSON',
             labelPosition: 'inline',
-            value        : '{"userId": 1, "groupId": 2, "noteBookId": 65}',
+            value        : '{"userId": 1, "groupId": 2, "noteBookId": 65, "renderedNoteBookId": 65}',
             width        : 320
         }, {
             ntype : 'container',

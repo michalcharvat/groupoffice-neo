@@ -6,6 +6,8 @@
   "type": "module",
   "dependencies": {
     "codemirror": "5.65.21",
+    "leaflet": "1.9.4",
+    "leaflet.markercluster": "1.5.3",
     "marked": "^18.2.1",
     "neo.mjs": "14.0.0",
     "pdfjs-dist": "6.5.438"
