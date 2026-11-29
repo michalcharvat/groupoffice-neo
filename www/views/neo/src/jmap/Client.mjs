@@ -20,6 +20,8 @@ export const USER_PROPERTIES = ['id', 'username', 'displayName', 'avatarId', 'da
 class Client {
     /** Web root of Group Office, e.g. "/" */
     baseUrl = '/'
+    #authDomainsSeq = 0
+
     /** JMAP session (api/jmap.php GET or api/auth.php login response) */
     session = null
     /** Logged-in core User (USER_PROPERTIES) */
@@ -73,6 +75,32 @@ class Client {
 
         await this.#setSession(await response.json());
         return this.session
+    }
+
+    /**
+     * @summary Reads the authentication domains of the session again (go.login.DomainCombo.reloadDomains()).
+     *
+     * After authenticator profiles (IMAP, LDAP servers) changed. Fires 'authDomains' {domains}.
+     * @returns {Promise<String[]>}
+     */
+    async reloadAuthDomains() {
+        // an older answer arriving last must not bring back a removed domain
+        const seq      = ++this.#authDomainsSeq,
+              response = await fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
+
+        if (!response.ok) {
+            throw new Error(`Session request failed: ${response.status} ${response.statusText}`)
+        }
+
+        const domains = (await response.json()).auth?.domains || [];
+
+        if (seq !== this.#authDomainsSeq) {
+            return domains
+        }
+
+        this.session && (this.session.auth = {...this.session.auth, domains});
+        this.fire('authDomains', {domains});
+        return domains
     }
 
     /**
