@@ -40,9 +40,17 @@ try {
 	$c = new core\util\ArrayObject(go()->getConfig());
 	$c->mergeRecursive($config);
 	go()->setConfig($c->getArray());
+
+	// Install and upgrade drop this database, and tests change data: never run against a real instance's database
+	// (a neo card container's config.php points at the shared dev database groupoffice_neo).
+	$dbName = go()->getConfig()['db_name'];
+	if(!preg_match('/^groupoffice_phpunit[a-z0-9_]*$/', $dbName)) {
+		throw new Exception("Refusing to run tests against database '" . $dbName . "': set db_name in tests/config.php to groupoffice_phpunit or groupoffice_phpunit_<suffix>");
+	}
 	// The legacy config always ends these with a slash, and legacy code appends paths to them
 	\GO::config()->file_storage_path = rtrim($config['file_storage_path'], '/') . '/';
 	\GO::config()->tmpdir = rtrim($config['tmpdir'], '/') . '/';
+	\GO::config()->db_name = $dbName; // legacy code reads it from its own copy of config.php
 
 	// Install new if db doesn't exist otherwise use existing
 	if(!isset($installDb)) {
@@ -70,8 +78,8 @@ try {
 		}
 
 		try {
-			echo "Dropping database 'groupoffice_phpunit'\n";
-			$pdo->query("DROP DATABASE groupoffice_phpunit");
+			echo "Dropping database '" . $dbName . "'\n";
+			$pdo->query("DROP DATABASE `" . $dbName . "`");
 		}catch(\Exception $e) {
 			echo $e->getMessage() ."\n";
 		}
@@ -84,8 +92,8 @@ try {
 		Property::clearCachedRelationStmts();
 
 
-		echo "Creating database 'groupoffice_phpunit'\n";
-		$pdo->query("CREATE DATABASE groupoffice_phpunit");
+		echo "Creating database '" . $dbName . "'\n";
+		$pdo->query("CREATE DATABASE `" . $dbName . "`");
 		$pdo = null;
 	}
 
@@ -138,7 +146,7 @@ try {
 		echo "Done\n\n";
 	} else if($installDb == INSTALL_UPGRADE) {
         echo "Running upgrade: ";
-		$importCmd = 'mysql --skip-ssl -h ' .  escapeshellarg($config['db_host']) . ' -u '.escapeshellarg($config['db_user']) . ' -p'.escapeshellarg($config['db_pass']).' groupoffice_phpunit < ' . __DIR__ . '/upgradetest/go250.sql';
+		$importCmd = 'mysql --skip-ssl -h ' .  escapeshellarg($config['db_host']) . ' -u '.escapeshellarg($config['db_user']) . ' -p'.escapeshellarg($config['db_pass']).' ' . escapeshellarg($dbName) . ' < ' . __DIR__ . '/upgradetest/go250.sql';
         echo "Running: " . $importCmd . "\n";
 	  system($importCmd);
 
@@ -163,7 +171,7 @@ try {
     }
 
   } else {
-		echo "Using existing database 'groupoffice_phpunit'\n";
+		echo "Using existing database '" . $dbName . "'\n";
 	}
 	// The pwned module checks every new password with an online service, which makes tests slow and dependent on the network
 	$pwned = \go\core\model\Module::findByName('community', 'pwned');

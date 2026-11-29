@@ -38,7 +38,7 @@ export function moduleIconUrl(pkg, name) {
 
 /**
  * The user's main menu choice (My account → Look & feel): 'launcher' (default) or 'list'.
- * Stored in this browser per user, like the other neo view state (src/State.mjs).
+ * Stored per user like the other neo view state (src/State.mjs: this browser and the server).
  * @param {String} windowId
  * @returns {Promise<String>}
  */

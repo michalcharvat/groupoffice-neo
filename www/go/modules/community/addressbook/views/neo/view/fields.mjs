@@ -6,8 +6,8 @@ import FormGroup     from '../../../../../../../views/neo/src/form/FormGroup.mjs
 import FormContainer from '../../../../../../../views/neo/src/form/FormContainer.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LocalCombo     from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import SelectCountry  from '../../../../../../../views/neo/src/form/SelectCountry.mjs';
 import TextList       from '../../../../../../../views/neo/src/list/TextList.mjs';
-import {lookup}       from '../../../../../../../views/neo/src/Translate.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {t, typeOptions} from '../util.mjs';
 
@@ -135,8 +135,7 @@ export const addressList = (prefix = '') => typedList(prefix + 'addresses', 'add
             style : {gap: '8px'},
             items : [
                 text('state', t('State'), {flex: 1}),
-                select('countryCode', t('Country'), Object.entries(lookup('countries') || {})
-                    .sort((a, b) => String(a[1]).localeCompare(String(b[1]))), {flex: 1, editable: true})
+                {module: SelectCountry, name: 'countryCode', labelText: t('Country'), flex: 1}
             ]
         },
         {module: Hidden, name: 'latitude'},

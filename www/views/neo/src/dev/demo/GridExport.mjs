@@ -7,13 +7,18 @@ import BatchEditButton    from '../../grid/BatchEditButton.mjs';
 import GridPanel               from '../../grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../grid/MultiSelectToolbar.mjs';
 import MenuList           from '../../menu/List.mjs';
+import NoteBatchEditDialog from './NoteBatchEditDialog.mjs';
 import {escapeHtml, formatUserDateTime} from '../../Format.mjs';
 
 /**
- * Dev demo: the reusable grid export on the user's notes. ⋮ → Export exports what the
+ * @summary Dev demo: the reusable grid export and batch edit on the user's notes.
+ *
+ * ⋮ → Export exports what the
  * grid shows; spreadsheets and HTML ask for the columns first. With two or more rows
- * selected the MultiSelectToolbar exports only those, or batch edits their custom fields
- * (GO.grid.BatchEditButton → GO.form.BatchEditDialog).
+ * selected the MultiSelectToolbar exports only those, or batch edits them
+ * (GO.grid.BatchEditButton → GO.dev.demo.NoteBatchEditDialog: module fields, then custom fields).
+ * @class GO.dev.demo.GridExport
+ * @extends Neo.container.Base
  */
 class GridExportDemo extends Container {
     static config = {
@@ -34,8 +39,8 @@ class GridExportDemo extends Container {
             ntype: 'component',
             flex : 'none',
             html : '<p>Notes of the user. ⋮ → Export exports the grid\'s query (Excel, CSV and HTML ask for the columns). ' +
-                   'Select two or more rows (ctrl/⌘ + click) to export only those as JSON, or to batch edit their custom fields ' +
-                   '(the button shows when Note has custom fields).</p>'
+                   'Select two or more rows (ctrl/⌘ + click) to export only those as JSON, or to batch edit them: name, notebook ' +
+                   '(hidden when the notes are in several notebooks), "Clear the content", then the custom fields of Note.</p>'
         }, {
             ntype : 'container',
             flex  : 1,
@@ -60,6 +65,7 @@ class GridExportDemo extends Container {
                     items    : [{
                         module   : BatchEditButton,
                         entity   : 'Note',
+                        dialog   : NoteBatchEditDialog,
                         listeners: {save: () => me.getReference('grid').store.load().catch(e => console.error(e))}
                     }, {
                         module : Button,

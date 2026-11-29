@@ -18,6 +18,7 @@
   - Don't call external services. The test bootstrap disables the pwned module for that reason.
   - Find slow tests with `--log-junit <file>`, which records the time of every test.
 - Run a single test: `tools/phpunit <path>` (see "Running tests").
+- `tests/bootstrap.php` refuses a `db_name` that doesn't start with `groupoffice_phpunit`, so tests never run against an instance's database. neo card containers: `docs/neo-testing.md`.
 
 ### Typescript (GOUI)
 - Tests are mocha with chai's `expect`, in `www/views/goui/goui/tests/lib/`, mirroring `script/`: `script/util/Format.ts` is tested in `tests/lib/util/Format.ts`. Group tests with `describe()` per class and method and write `it()` texts as behaviour ("Decodes entities").
