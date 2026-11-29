@@ -1593,7 +1593,8 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 				$filename = $file->name();
 				if(isset($blob)) {
 					if(isset($blob->subfolder)) {
-						while($fname = array_shift($blob->subfolder)){
+						// "!== null": a folder named "0" must not end the path (stripInvalidChars() makes it "unnamed")
+						while(($fname = array_shift($blob->subfolder)) !== null){
 
 							// Client input: never allow path separators or "..".
 							$fname = StringUtil::normalize(FileSystemObject::stripInvalidChars((string) $fname));
