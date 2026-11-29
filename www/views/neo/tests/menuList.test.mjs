@@ -9,6 +9,8 @@ import DomEvent from '../node_modules/neo.mjs/src/manager/DomEvent.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: MenuList} = await import('../src/menu/List.mjs');
+const {default: UploadButton} = await import('../src/component/UploadButton.mjs');
+const {default: uploader} = await import('../src/jmap/Uploader.mjs');
 
 describe('GO.menu.List outside pointer', () => {
     const body      = {id: 'document.body', tagName: 'body', cls: []},
@@ -64,5 +66,84 @@ describe('GO.menu.List item text', () => {
         assert.equal(content.find(node => node.cls?.includes('neo-content')).text, 'Jane <jane@example.org> R&D');
         assert.ok(!content.some(node => 'html' in node));
         menu.destroy()
+    });
+});
+
+describe('GO.menu.List upload items', () => {
+    let initVnode;
+
+    // no main thread here: the hidden upload buttons are not mounted
+    beforeEach(() => {
+        initVnode = UploadButton.prototype.initVnode;
+        UploadButton.prototype.initVnode = () => {}
+    });
+
+    afterEach(() => {
+        UploadButton.prototype.initVnode = initVnode
+    });
+
+    it('renders a label for a hidden input and calls the handler with the chosen files, not on the click', () => {
+        const calls = [],
+              menu  = Neo.create(MenuList, {appName: 'test', selectionModel: {module: SelectionModel}, items: [
+                  {text: 'Upload', upload: {accept: '.docx', multiple: false}, handler: data => calls.push(data)},
+                  {text: 'Plain'}
+              ]}),
+              content = menu.createItemContent(menu.store.getAt(0), 0),
+              button  = menu.itemUploads[0];
+
+        assert.equal(menu.store.getAt(0).handler, null);
+        assert.equal(content[0].tag, 'label');
+        assert.equal(content[0].for, button.getInputId());
+        assert.equal(button.accept, '.docx');
+        assert.equal(button.multiple, false);
+        assert.ok(Array.isArray(menu.createItemContent(menu.store.getAt(1), 1)));
+        assert.equal(menu.itemUploads[1], undefined);
+
+        button.fire('files', {files: ['a.docx']});
+        assert.deepEqual(calls.map(c => c.files), [['a.docx']]);
+
+        menu.destroy();
+        assert.ok(button.isDestroyed)
+    });
+
+    it('with autoUpload uploads the files and calls the handler with the blobs', async () => {
+        const calls      = [],
+              uploadMany = uploader.uploadMany,
+              menu       = Neo.create(MenuList, {appName: 'test', selectionModel: {module: SelectionModel}, items: [
+                  {text: 'Upload', upload: {autoUpload: true}, handler: data => calls.push(data)}
+              ]});
+
+        uploader.uploadMany = async files => files.map(name => ({blobId: 'id-' + name}));
+
+        try {
+            menu.createItemContent(menu.store.getAt(0), 0);
+            await menu.onUploadFiles(menu.itemUploads[0], menu.itemUploadConfigs[0], ['a.txt']);
+            assert.deepEqual(calls.map(c => c.blobs), [[{blobId: 'id-a.txt'}]])
+        } finally {
+            uploader.uploadMany = uploadMany;
+            menu.destroy()
+        }
+    });
+
+    it('keeps the input of an open chooser after the menu is destroyed (showAt) until files are chosen', () => {
+        const calls = [],
+              menu  = Neo.create(MenuList, {appName: 'test', selectionModel: {module: SelectionModel}, items: [
+                  {text: 'Upload', upload: {}, handler: data => calls.push(data)},
+                  {text: 'Other', upload: {}}
+              ]});
+
+        menu.createItemContent(menu.store.getAt(0), 0);
+        menu.createItemContent(menu.store.getAt(1), 1);
+
+        const [open, other] = menu.itemUploads;
+
+        open.choosing = true; // onItemClick() of its item
+        menu.destroy();
+        assert.ok(other.isDestroyed);
+        assert.ok(!open.isDestroyed);
+
+        open.fire('files', {files: ['a.txt']});
+        assert.deepEqual(calls.map(c => c.files), [['a.txt']]);
+        assert.ok(open.isDestroyed)
     });
 });

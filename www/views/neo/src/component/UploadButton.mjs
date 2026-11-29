@@ -69,6 +69,7 @@ class UploadButton extends Component {
         let me = this;
 
         // a false boolean attribute would still be set (multiple="false")
+        me.vdom.cn[0].id       = me.getInputId();
         me.vdom.cn[0].multiple = me.multiple || null;
         me.accept && (me.vdom.cn[0].accept = me.accept);
         me.directory && (me.vdom.cn[0].webkitdirectory = true);
@@ -79,6 +80,14 @@ class UploadButton extends Component {
             change: me.onInputChange,
             scope : me
         }])
+    }
+
+    /**
+     * @summary The id of the file input, for a `<label for>` elsewhere (GO.menu.List upload items).
+     * @returns {String}
+     */
+    getInputId() {
+        return this.id + '__input'
     }
 
     /**

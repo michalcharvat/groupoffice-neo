@@ -28,6 +28,18 @@
         }
     }
 
+    // an upload item (GO.menu.List `upload`): the label fills the item, so every click on it opens the chooser
+    .go-menu-upload-label {
+        align-items: center;
+        align-self : stretch;
+        cursor     : pointer;
+        display    : flex;
+        flex       : 1;
+        gap        : go.dp(16);
+        margin     : 0 go.dp(-16);
+        padding    : 0 go.dp(16);
+    }
+
     .neo-menu-icon.go-icon {
         color : var(--fg-secondary-text);
         margin: 0;
@@ -71,4 +83,9 @@
         min-height: 0;
         padding   : 0;
     }
+}
+
+// the hidden UploadButton of an upload item, mounted in the body
+.go-menu-upload {
+    display: none;
 }

@@ -1,6 +1,8 @@
 import MenuList  from '../../node_modules/neo.mjs/src/menu/List.mjs';
 import MenuModel from '../../node_modules/neo.mjs/src/menu/Model.mjs';
 import MenuStore from '../../node_modules/neo.mjs/src/menu/Store.mjs';
+import UploadButton from '../component/UploadButton.mjs';
+import uploader     from '../jmap/Uploader.mjs';
 
 /**
  * @summary neo's menu model with `text` kept as is: neo's String type deletes `<…>` ("Jane <jane@example.org>" would
@@ -29,6 +31,17 @@ Neo.setupClass(Model);
  * An item's `badge` shows a count at its end (header main menu, see src/Badges.mjs).
  * An item's `image` (URL) shows a picture instead of the icon, e.g. a bookmark's logo.
  * An item's `detail` shows a muted text after its own, e.g. the address book of an organization.
+ *
+ * An item with `upload` opens the browser's file chooser (UploadButton options `accept`, `multiple`,
+ * `directory`, `autoUpload`); its `handler` gets `{files}` (File objects) once files are chosen, or with
+ * `autoUpload` `{blobs}` once they are uploaded, not the record on the click:
+ *
+ *     {text: 'Upload files', icon: 'upload', upload: {autoUpload: true}, handler: ({blobs}) => ...}
+ *     {text: 'Upload folder', upload: {directory: true}, handler: ({files}) => ...}
+ *
+ * The item is a `<label for>` of a hidden UploadButton the menu mounts in the body, so a click opens the
+ * chooser with the user's gesture and the input outlives the closing menu; Enter clicks it through the
+ * main-thread addon WS/FileChooser (neo's Navigator turns it into a click on the item element).
  *
  * GO.button.Button uses it for its `menu`.
  * @class GO.menu.List
@@ -67,6 +80,18 @@ class List extends MenuList {
     itemDetails = []
 
     /**
+     * Hidden GO.component.UploadButton per item index of an `upload` item, created on the first render
+     * @member {Array<GO.component.UploadButton|null>} itemUploads=[]
+     */
+    itemUploads = []
+
+    /**
+     * {upload, handler} per item index of an `upload` item
+     * @member {Array<Object|null>} itemUploadConfigs=[]
+     */
+    itemUploadConfigs = []
+
+    /**
      * @summary Takes the icon, badge, image and detail of each item, also of items set later (GO.menu.StoreMenu).
      * @param {Object[]|null} value
      * @param {Object[]|null} oldValue
@@ -80,7 +105,137 @@ class List extends MenuList {
         me.itemBadges  = items.map(item => item?.badge || null);
         me.itemImages  = items.map(item => item?.image || null);
         me.itemDetails = items.map(item => item?.detail || null);
+
+        me.destroyUploads();
+        me.itemUploadConfigs = items.map(item => item?.upload ? {upload: item.upload, handler: item.handler} : null);
+        // neo would call the handler with the record on the click: it runs once files are chosen
+        value = value && value.map(item => item?.upload ? {...item, handler: null} : item);
+
         super.afterSetItems(value, oldValue)
+    }
+
+    /**
+     * @summary The hidden upload button of an `upload` item, mounted in the body on first use.
+     * @param {Number} index
+     * @returns {GO.component.UploadButton|null}
+     */
+    getItemUpload(index) {
+        let me     = this,
+            config = me.itemUploadConfigs[index];
+
+        if (!config) {
+            return null
+        }
+
+        // shortcut: the button stays in the window of the first render, recreate it if menus ever move between windows
+        if (!me.itemUploads[index]) {
+            const {upload} = config,
+                  button   = Neo.create(UploadButton, {
+                      appName  : me.appName,
+                      windowId : me.windowId,
+                      cls      : ['go-menu-upload'],
+                      multiple : upload.multiple ?? true,
+                      directory: !!upload.directory,
+                      accept   : upload.accept || null
+                  });
+
+            button.on('files', ({files}) => me.onUploadFiles(button, config, files));
+            button.addDomListeners({cancel: () => {button.choosing = false; me.onUploadDone(button)}, vnodeId: button.getInputId()});
+            button.initVnode(true);
+            me.itemUploads[index] = button
+        }
+
+        return me.itemUploads[index]
+    }
+
+    /**
+     * @summary Calls the item's handler with the chosen files, or with `autoUpload` uploads them first.
+     * @param {GO.component.UploadButton} button
+     * @param {Object} config {upload, handler}
+     * @param {File[]} files
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onUploadFiles(button, {upload, handler}, files) {
+        let me = this;
+
+        // the chooser closed; a later one of the same button may open while this upload runs
+        button.choosing = false;
+        button.uploads  = (button.uploads || 0) + 1;
+
+        try {
+            if (upload.autoUpload) {
+                // failures are notified by the uploader
+                const blobs = await uploader.uploadMany(files, {component: button});
+                blobs.length && me.callback(handler, me, [{blobs}])
+            } else {
+                me.callback(handler, me, [{files}])
+            }
+        } finally {
+            button.uploads--;
+            me.onUploadDone(button)
+        }
+    }
+
+    /**
+     * @summary The chooser of an upload button closed or its upload ended: a button the menu left behind
+     * when it was destroyed or got new items goes once neither is open.
+     * @param {GO.component.UploadButton} button
+     * @protected
+     */
+    onUploadDone(button) {
+        let me = this;
+
+        !button.choosing && !button.uploads && (me.isDestroyed || !me.itemUploads.includes(button)) &&
+            !button.isDestroyed && button.destroy(true)
+    }
+
+    /**
+     * @summary Destroys the hidden upload buttons (items replaced, menu destroyed); one whose chooser is open
+     * stays until it closes: a showAt() menu is destroyed right after the click that opened it.
+     * @protected
+     */
+    destroyUploads() {
+        this.itemUploads.forEach(button => button && !button.choosing && !button.uploads && button.destroy(true));
+        this.itemUploads = []
+    }
+
+    /**
+     * @param {...*} args
+     */
+    destroy(...args) {
+        this.destroyUploads();
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary A click on an `upload` item outside its label opens the chooser: Enter, which neo's Navigator
+     * turns into a click on the item element. A click on the label opened it already.
+     * @param {Object} node
+     * @param {Object} data
+     */
+    onItemClick(node, data) {
+        let me     = this,
+            record = me.store.get(me.getItemRecordId(node.id)),
+            button = record && !record.disabled && me.getItemUpload(me.store.indexOf(record));
+
+        // shortcut: a chooser the browser refuses to open (no change, no cancel) keeps its hidden input, one per refusal
+        button && (button.choosing = true);
+
+        if (button && !data.path?.some(el => el.cls?.includes('go-menu-upload-label'))) {
+            const {windowId} = me,
+                  id         = button.getInputId();
+
+            Neo.Main.importAddon({name: 'WS/FileChooser', windowId})
+                .then(() => Neo.ns('GO.main.addon.FileChooser').open({id, windowId}))
+                .catch(e => {
+                    console.error('GO.menu.List file chooser', e);
+                    button.choosing = false;
+                    me.onUploadDone(button)
+                })
+        }
+
+        super.onItemClick(node, data)
     }
 
     /**
@@ -110,7 +265,10 @@ class List extends MenuList {
             content.push({tag: 'span', cls: ['go-menu-badge'], text: badge})
         }
 
-        return content
+        const upload = !record.disabled && Array.isArray(content) && this.getItemUpload(index);
+
+        // a click on the label opens the chooser of the hidden input in the body
+        return upload ? [{tag: 'label', cls: ['go-menu-upload-label'], for: upload.getInputId(), cn: content}] : content
     }
 
     /**
