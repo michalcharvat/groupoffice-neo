@@ -181,6 +181,7 @@ class ContactDetail extends Container {
     }
 
     /**
+     * @summary Shows the contact, or empties the detail; points the toolbar and the cards to it.
      * @param {Object|null} contact
      */
     async setContact(contact) {
@@ -205,6 +206,7 @@ class ContactDetail extends Container {
             me.getReference('links').setEntity(contact ? 'Contact' : null, id, contact)
         }
 
+        me.getReference('customFields').editable = level >= LEVEL_WRITE;
         me.getReference('customFields').setEntity(contact ? 'Contact' : null, id);
 
         ['comments', 'files', 'history'].forEach(ref => {

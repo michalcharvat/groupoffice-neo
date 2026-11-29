@@ -16,8 +16,10 @@ import {goUrl}         from '../pdf/PdfViewer.mjs';
 import {print}         from '../print.mjs';
 import {t}             from '../Translate.mjs';
 import CommentsPanel from './CommentsPanel.mjs';
+import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
 import HistoryPanel  from './HistoryPanel.mjs';
+import ScrollToTopButton from './ScrollToTopButton.mjs';
 
 /**
  * The standard cards a detail can add below its own body, in the order of `cards`
@@ -28,7 +30,8 @@ const CARDS = {
     comments    : {module: CommentsPanel, hidden: true},
     files       : {module: FilesPanel, hidden: true},
     links       : {module: LinkCards},
-    history     : {module: HistoryPanel, hidden: true}
+    history     : {module: HistoryPanel, hidden: true},
+    createModify: {module: CreateModifyPanel}
 };
 
 /**
@@ -76,7 +79,9 @@ class Panel extends Container {
          */
         properties: null,
         /**
-         * Standard cards below the body, in this order: 'customFields', 'comments', 'files', 'links', 'history'
+         * Standard cards below the body, in this order: 'customFields', 'comments', 'files', 'links', 'history',
+         * 'createModify' (created / modified by and at). 'history' is the createModify card for users
+         * without the history module.
          * @member {String[]} cards=[]
          */
         cards: [],
@@ -90,6 +95,11 @@ class Panel extends Container {
          * @member {Boolean} copyLink=false
          */
         copyLink: false,
+        /**
+         * A toolbar button that scrolls the detail back to the top, shown while it is scrolled down
+         * @member {Boolean} scrollToTop=false
+         */
+        scrollToTop: false,
         /**
          * Entities whose changes make load() load again, null: [entityName]
          * @member {String[]|null} watch=null
@@ -123,7 +133,9 @@ class Panel extends Container {
             cls      : ['go-border-bottom'],
             flex     : 'none',
             reference: 'toolbar',
-            items    : [...me.createToolbarItems(), {
+            items    : [...me.createToolbarItems(), ...me.scrollToTop ? [
+                {module: ScrollToTopButton, reference: 'scrollToTopButton'}
+            ] : [], {
                 module   : Button,
                 icon     : 'edit',
                 reference: 'editButton',
@@ -131,7 +143,7 @@ class Panel extends Container {
                 disabled : true,
                 handler  : () => me.onEdit()
             }, ...me.hasLinks ? [
-                {module: AddLinkButton, reference: 'addLinkButton'},
+                {module: AddLinkButton, reference: 'addLinkButton', getMenuItems: () => me.getAddMenuItems()},
                 {module: LinkBrowseButton, reference: 'linkBrowseButton'}
             ] : [], {
                 module   : Button,
@@ -156,7 +168,7 @@ class Panel extends Container {
             reference: 'scroller',
             items    : [
                 ...me.createBody().map(item => ({flex: 'none', ...item})),
-                ...me.cards.map(name => ({...CARDS[name], reference: name, flex: 'none'}))
+                ...me.cards.map(name => ({...me.getCard(name), reference: name, flex: 'none'}))
             ]
         }, ...me.createBottomItems()];
 
@@ -182,6 +194,8 @@ class Panel extends Container {
 
         more.menu = me.createMoreMenu();
 
+        me.scrollToTop && me.getReference('scrollToTopButton').setScroller(me.getReference('scroller'));
+
         if (me.loadMoreMenu !== Panel.prototype.loadMoreMenu) {
             more.beforeShowMenu = () => me.rebuildMoreMenu()
         }
@@ -194,6 +208,31 @@ class Panel extends Container {
     destroy(...args) {
         this.removeStateListener?.();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Config of a standard card; without the history module 'history' is the createModify card.
+     * @param {String} name one of `cards`
+     * @returns {Object}
+     * @protected
+     */
+    getCard(name) {
+        return name === 'history' && !client.hasCapability('go:community:history') ? CARDS.createModify : CARDS[name]
+    }
+
+    /**
+     * @summary Items the body and the cards add to the "Add link" menu (ExtJS `addMenuItems` of the
+     * detail's components), below the new item types: an `addMenuItems` array, or a function of the
+     * record returning one, on a direct item of the scroller. Override to add your own.
+     * @returns {Object[]} menu items
+     */
+    getAddMenuItems() {
+        let me = this;
+
+        return me.record ? me.getReference('scroller').items.flatMap(item => {
+            const items = typeof item.addMenuItems === 'function' ? item.addMenuItems(me.record) : item.addMenuItems;
+            return item.hidden || !Array.isArray(items) ? [] : items
+        }) : []
     }
 
     /**
@@ -391,9 +430,10 @@ class Panel extends Container {
         me.cards.forEach(name => {
             const card = me.getReference(name);
 
-            if (name === 'customFields') {
+            if (name === 'customFields' || card instanceof CreateModifyPanel) {
                 // also for the same record: this follows a reload (e.g. after editing)
-                card.setEntity(entity, id);
+                name === 'customFields' && (card.editable = !!record && me.canEdit(record));
+                card.setEntity(entity, id, name === 'customFields' ? null : record);
                 return
             }
 

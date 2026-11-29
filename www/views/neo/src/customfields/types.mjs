@@ -9,6 +9,7 @@ import PrincipalCombo from '../PrincipalCombo.mjs';
 import TextList      from '../list/TextList.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
+import {copyValueHtml} from '../clipboard.mjs';
 import client        from '../jmap/Client.mjs';
 import {decodeEntities, escapeHtml, formatDate, formatNumber as userNumber, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
@@ -266,7 +267,8 @@ const TYPES = {
     },
     EncryptedText: {
         formField : f => ({...baseConfig(f), module: TextField}),
-        detailHtml: (f, v) => text(v)
+        // hidden until pointed at, copied on click (copyOnClick() of the detail card and the grid)
+        detailHtml: (f, v) => text(v) === null ? null : copyValueHtml(String(v), t('Point to view value'))
     },
     Number: {
         // the user's number format with the field's decimals (ExtJS go.form.NumberField)

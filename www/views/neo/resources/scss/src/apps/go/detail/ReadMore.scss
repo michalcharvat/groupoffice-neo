@@ -1,0 +1,30 @@
+// GO.detail.ReadMore: long text cut off at 40rem with a "More" button (ExtJS .text-crop)
+.neo-theme-go .go-read-more {
+    // the cut includes a padding the box may get (go-pad), so the button always ends at its bottom edge
+    box-sizing: border-box;
+    max-height: 40rem;
+    overflow  : hidden;
+    position  : relative;
+
+    // at the bottom of the cut: clipped together with text shorter than the cut
+    > .go-read-more-more {
+        background-image: linear-gradient(to bottom, transparent, var(--bg-lowest));
+        box-sizing      : border-box;
+        display         : flex;
+        height          : 5.6rem;
+        justify-content : center;
+        left            : 0;
+        padding-top     : 2.4rem;
+        position        : absolute;
+        right           : 0;
+        top             : 34.4rem;
+    }
+
+    &.go-expanded {
+        max-height: none;
+
+        > .go-read-more-more {
+            display: none;
+        }
+    }
+}
