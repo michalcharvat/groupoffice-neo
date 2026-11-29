@@ -151,6 +151,10 @@ class AddressBookMain extends ModulePanel {
      */
     dialogs = new Set()
 
+    /**
+     * @summary West panel: the module navigation, the address book tree with its search and row menu, the saved filters
+     * @returns {Object}
+     */
     createWest() {
         const rights = userRights();
 
@@ -200,7 +204,7 @@ class AddressBookMain extends ModulePanel {
                 module   : AddressBookTree,
                 reference: 'tree',
                 flex     : 'none',
-                rowMenu  : node => this.getTreeMenu(node)
+                nodeMenu : true
             }, {
                 module   : FilterPanel,
                 reference: 'filterPanel',
@@ -520,7 +524,8 @@ class AddressBookMain extends ModulePanel {
         tree.on({
             nodeSelect : ({node}) => me.onTreeNodeSelect(node),
             checkChange: ()       => me.onTreeCheckChange(),
-            load       : ()       => me.onTreeLoad()
+            load       : ()       => me.onTreeLoad(),
+            menu       : ({node, target}) => tree.showMenu(me.getTreeMenu(node), target)
         });
 
         grid.view.selectionModel.on('selectionChange', me.onContactSelectionChange, me);
