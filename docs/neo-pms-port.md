@@ -198,7 +198,7 @@ pms reuses as they are: D1 tree badges / row menu / `openPath` (`20261128-015920
 | P4 | **done** (`createFormItems`, `restrictRows`, `recordProperties`, see neo-core-components.md) `form/BatchEditDialog`: module fields next to the custom fields (each behind the same checkbox), and a hook to restrict fields from the selection (pms: the group only for one vessel); every distinct refusal shown, availability not only from custom fields | pms jobs; crew, dms and catalog batch edits |
 | P5 | **done** (`canUpload` / `canBrowse`, `updateAccess()`, `OverwriteDialog.storeInFolder()`, see neo-core-components.md) `detail/FilesPanel`: the overwrite choice on a name collision (D2's core `OverwriteDialog`) and host hooks for browse / upload, also on the drop path | pms job, report and carry out files; dms, crew |
 | P6 | summary neo: several instances of one portlet type, each with its own settings and a settings dialog hook | pms due jobs and newest reports; other amd portlets |
-| P7 | `State` per user: today it is localStorage `state-<id>` without the user (`State.mjs` 7-40), so another login on the same browser inherits a vessel, a tree selection or a last view; classic stores state per user on the server (open point 12) | every module with saved state |
+| P7 | **Done 2026-11-29.** `State` per user: on the server (`neo_state`) and its local copy under `state-user-<userId>-<id>`, so another login on the same browser no longer inherits a vessel, a tree selection or a last view (open point 12) | every module with saved state |
 | P8 | `ConfirmDialog` with several named choices that resolves the chosen one | pms batch report delete; dms, crew |
 
 Considered and left in pms: the two-level grouping (one `groupBy` level with a "vessel / component path" header,
@@ -279,8 +279,9 @@ Not planned: parts and the component grid (open point 1), tours (row 59).
 10. **Risk assessments in a saved report** (row 43) show the current dms document's items, not those of the day of
     the report. neo keeps that.
 11. **Tours** (row 59): classic-only unless decided otherwise.
-12. **Saved state is per browser in neo** (P7): `State` keys have no user, classic keeps them per user on the
-    server. Owner: a per-user key in localStorage, or server-stored state as classic? This touches every module.
+12. **Saved state is per browser in neo** (P7): decided and done 2026-11-29: both, as classic. The server
+    (`neo_state`) is preferred, the local copy is per user (`state-user-<userId>-<id>`). Panel widths are
+    no longer shared with GOUI's `state-<id>` for a logged-in user (GOUI's key has no user).
 
 ## 6. Additions for go:neo-port
 

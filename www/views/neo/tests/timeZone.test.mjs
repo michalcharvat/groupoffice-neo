@@ -6,8 +6,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {resolveTimeZone, setUserTimeZone, toIsoLocal, toUserTime} = await import('../src/DateUtil.mjs'),
-      {formatUserDateTime, userFormat}          = await import('../src/Format.mjs'),
+const {resolveTimeZone, setUserTimeZone, toIsoAt, toIsoLocal, toUserTime} = await import('../src/DateUtil.mjs'),
+      {formatDateTime, formatUserDateTime, userFormat} = await import('../src/Format.mjs'),
       {default: DateTimeField}                  = await import('../src/form/DateTimeField.mjs'),
       {default: Scheduler}                      = await import('../src/scheduler/Scheduler.mjs');
 
@@ -66,8 +66,8 @@ describe('a given time zone (DateTimeField, Format, Scheduler)', () => {
         assert.equal(Math.abs(f.now() - toUserTime(Date.now(), 'Asia/Singapore')) < 1000, true);
         assert.equal(resolveTimeZone('constructor'), null);
         assert.equal(resolveTimeZone('__proto__'), null);
-        // no offset: a wall time, not moved by the user's DST gap (a browser with that gap cannot hold it: DateUtil.mjs)
-        new Date(2026, 2, 29, 2, 30).getHours() === 2 && assert.equal(field({timeZone: 'Asia/Singapore', withTimeZone: false, value: '2026-03-29T02:30:00'}).value, '2026-03-29T02:30:00');
+        // no offset: a wall time, not moved by the user's DST gap
+        assert.equal(field({timeZone: 'Asia/Singapore', withTimeZone: false, value: '2026-03-29T02:30:00'}).value, '2026-03-29T02:30:00');
     });
 
     it('reports no change for an untouched value', () => {
@@ -138,5 +138,94 @@ describe('a given time zone (DateTimeField, Format, Scheduler)', () => {
         assert.deepEqual(hi(event.startDate), [16, 0]);
         assert.deepEqual(hi(band.endDate), [17, 0]);
         assert.deepEqual(hi(toUserTime('2026-06-15T08:00:00Z')), [10, 0]);
+    });
+});
+
+// the browser itself in Amsterdam, the field in UTC: 02:00-03:00 on 2026-03-29 does not exist as a local Date,
+// 02:00-03:00 on 2026-10-25 twice
+describe('a wall time in the browser\'s own DST gap or fold', () => {
+    const tz = process.env.TZ;
+
+    before(function() {
+        // Node applies a TZ set at runtime to Date
+        process.env.TZ = 'Europe/Amsterdam';
+        new Date(2026, 2, 29, 2, 30).getHours() !== 2 || this.skip();
+        setUserTimeZone(null)
+    });
+
+    after(() => {
+        tz === undefined ? delete process.env.TZ : process.env.TZ = tz;
+        setUserTimeZone(null)
+    });
+
+    it('shows and keeps 02:30 UTC on the spring-forward night', () => {
+        const f = field({timeZone: 'UTC', value: '2026-03-29T02:30:00Z'}),
+              changes = [];
+
+        assert.equal(f.value, '2026-03-29T02:30:00+00:00');
+        assert.equal(f.timeText, '02:30');
+
+        // touching the date input recomposes the value from the inputs
+        f.on('userChange', e => changes.push(e));
+        f.onInputChange({target: {cls: ['go-field-input', 'go-datetime-date']}, value: '2026-03-29'});
+        assert.equal(f.value, '2026-03-29T02:30:00+00:00');
+        assert.equal(changes.length, 0);
+
+        f.onInputChange({target: {cls: ['go-field-input', 'go-datetime-time']}, value: '02:45'});
+        assert.equal(f.value, '2026-03-29T02:45:00+00:00');
+    });
+
+    it('keeps the wall time of a value without an offset', () => {
+        assert.equal(field({timeZone: 'UTC', value: '2026-03-29T02:30:00'}).value, '2026-03-29T02:30:00+00:00');
+        assert.equal(field({timeZone: 'UTC', withTimeZone: false, value: '2026-03-29T02:30:00'}).value, '2026-03-29T02:30:00');
+        assert.equal(field({timeZone: 'UTC', withTimeZone: false, value: '2026-03-29T02:30:00Z'}).value, '2026-03-29T02:30:00');
+    });
+
+    it('toIsoAt() and Format show the zone\'s wall time', () => {
+        const {dateFormat, timeFormat} = userFormat;
+
+        assert.equal(toIsoAt(Date.parse('2026-03-29T02:30:00Z'), 'UTC'), '2026-03-29T02:30:00+00:00');
+        assert.equal(toIsoAt(Date.parse('2026-10-25T02:30:00Z'), 'UTC'), '2026-10-25T02:30:00+00:00');
+
+        userFormat.dateFormat = 'd-m-Y';
+        userFormat.timeFormat = 'H:i';
+
+        try {
+            assert.equal(formatUserDateTime('2026-03-29T02:30:00Z', 'UTC'), '29-03-2026 02:30');
+            assert.equal(formatDateTime('2026-03-29T02:30:00Z', 'UTC'), new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'}).format(Date.UTC(2026, 2, 29, 2, 30)));
+            assert.equal(formatUserDateTime('2026-03-29T02:30:00', 'UTC'), '29-03-2026 02:30');
+        } finally {
+            Object.assign(userFormat, {dateFormat, timeFormat})
+        }
+    });
+
+    it('compares min and max on the instants and shows the limit in the zone', () => {
+        const f = field({timeZone: 'UTC', value: '2026-03-29T02:30:00Z', maxValue: '2026-03-29T02:40:00Z'});
+
+        assert.equal(f.getError(), null);
+        f.value = '2026-03-29T02:50:00Z';
+
+        const {timeFormat} = userFormat;
+        userFormat.timeFormat = 'H:i';
+
+        try {
+            assert.match(f.getError(), /02:40/)
+        } finally {
+            userFormat.timeFormat = timeFormat
+        }
+    });
+
+    it('keeps the second 02:30 of the repeated hour when the inputs did not change', () => {
+        setUserTimeZone('Europe/Amsterdam');
+        const f = field({value: '2026-10-25T01:30:00Z'});
+
+        assert.equal(f.value, '2026-10-25T02:30:00+01:00');
+        f.onInputChange({target: {cls: ['go-field-input', 'go-datetime-date']}, value: '2026-10-25'});
+        assert.equal(f.value, '2026-10-25T02:30:00+01:00');
+    });
+
+    it('takes defaultTime with seconds and rolls 24:00 over', () => {
+        assert.equal(field({timeZone: 'UTC', defaultTime: '09:30:00', value: '2026-03-29'}).value, '2026-03-29T09:30:00+00:00');
+        assert.equal(field({timeZone: 'UTC', withTimeZone: false, value: '2026-03-29T24:00:00'}).value, '2026-03-30T00:00:00');
     });
 });

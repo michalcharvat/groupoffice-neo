@@ -1,9 +1,10 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 import assert from 'node:assert/strict';
+import {JSDOM} from '../../../node_modules/jsdom/lib/api.js';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
-import {editorJsSame, editorJsToHtml, isEditorJsEmpty, isHtmlEmpty, restoreImageUrls, rootImageUrls, safeUrl, toEditorJsDoc} from '../src/form/editorJsDoc.mjs';
+import {cleanHtml, editorJsSame, editorJsToHtml, isEditorJsEmpty, isHtmlEmpty, restoreImageUrls, rootImageUrls, safeUrl, toEditorJsDoc} from '../src/form/editorJsDoc.mjs';
 
 setup({appConfig: {name: 'test'}});
 
@@ -16,6 +17,20 @@ const sani = html => `[${html}]`,
       tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('editorJsDoc', () => {
+    it('cleanHtml drops data: URLs, keeps base64 raster img[src] of converted uploads only', () => {
+        const png = 'data:image/png;base64,iVBORw0KGgo=';
+
+        globalThis.DOMParser ??= new JSDOM('').window.DOMParser;
+
+        assert.equal(cleanHtml(`<img src="${png}">`), '<img>');
+        assert.equal(cleanHtml(`<img src="${png}">`, true), `<img src="${png}">`);
+        assert.equal(cleanHtml('<img src="data:image/svg+xml;base64,PHN2Zz4=">', true), '<img>');
+        assert.equal(cleanHtml('<img src="data:text/html;base64,PHNjcmlwdD4=">', true), '<img>');
+        assert.equal(cleanHtml(`<a href="${png}">x</a>`, true), '<a>x</a>');
+        assert.equal(cleanHtml('<img src="da ta:image/png;base64,iVBO">', true), '<img>');
+        assert.equal(cleanHtml('<img src="javascript:alert(1)" onerror="x">', true), '<img>')
+    });
+
     it('editorJsSame ignores time, version and the cropper state', () => {
         const a   = {time: 1, version: '2.30', blocks: [{id: 'x', type: 'paragraph', data: {text: 'Hi'}}]},
               b   = {time: 2, version: '2.31', blocks: [{id: 'x', type: 'paragraph', data: {text: 'Hi'}}]},
@@ -147,20 +162,21 @@ function fakeAddon() {
 }
 
 describe('GO.form.EditorJsField', () => {
-    let addon, importAddon, hasCapability, fields = [];
+    let addon, importAddon, session, fields = [];
 
     beforeEach(() => {
         addon = fakeAddon();
         Neo.ns('GO.main.addon', true).EditorJs = addon;
         importAddon   = Neo.Main.importAddon;
-        hasCapability = client.hasCapability;
+        session       = client.session;
         Neo.Main.importAddon = async () => {};
-        client.hasCapability = name => name === 'go:sf:editorjs'
+        // installed without a right in it: the editor still loads (classic loads every installed module)
+        client.session = {capabilities: {}, installedModules: ['go:sf:editorjs']}
     });
 
     afterEach(() => {
         Neo.Main.importAddon = importAddon;
-        client.hasCapability = hasCapability;
+        client.session = session;
         fields.forEach(f => f.destroy());
         fields = []
     });
@@ -295,14 +311,14 @@ describe('GO.form.EditorJsField', () => {
     });
 
     it('an empty required field without the editor does not block the form', async () => {
-        client.hasCapability = () => false;
+        client.session = {capabilities: {}, installedModules: []};
         const field = await mounted({value: null, required: true});
 
         assert.equal(field.validate(false), true)
     });
 
-    it('without sf/editorjs shows the document as text and keeps the value', async () => {
-        client.hasCapability = () => false;
+    it('without sf/editorjs installed shows the document as text and keeps the value', async () => {
+        client.session = {capabilities: {}, installedModules: []};
         let imported = false;
         Neo.Main.importAddon = async () => { imported = true };
 

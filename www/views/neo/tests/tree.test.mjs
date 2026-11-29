@@ -15,14 +15,20 @@ const create = (nodeProvider, config = {}) => Neo.create(Tree, {appName: 'test',
       find   = (content, cls) => content.find(item => item.cls?.includes(cls));
 
 describe('GO.tree.TreePanel', () => {
-    let tree, getComponent;
+    let tree, getComponent, importAddon;
 
     // the selection model finds its view through the component manager; another test file stubs it
     before(() => {
         getComponent = Neo.getComponent;
-        Neo.getComponent = id => Neo.manager.Component.get(id)
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        // drag and drop loads WS/DragDrop in the main thread
+        importAddon = Neo.Main.importAddon;
+        Neo.Main.importAddon = async () => {}
     });
-    after(() => Neo.getComponent = getComponent);
+    after(() => {
+        Neo.getComponent = getComponent;
+        Neo.Main.importAddon = importAddon
+    });
     afterEach(() => tree?.destroy());
 
     it('renders a badge as escaped text, hidden at 0, and repaints on a change', async () => {
@@ -146,6 +152,103 @@ describe('GO.tree.TreePanel', () => {
         assert.ok(tree.expandedIds.has('p'));
     });
 
+    it('updateNode() patches a loaded node in place, getNodes() lists the loaded nodes', async () => {
+        let loads = 0;
+        tree = create(node => {
+            loads++;
+            return node ? [{id: 'a1', text: 'A1', children: []}] : [{id: 'a', text: 'A', expanded: true}, {id: 'b', text: 'B', children: []}]
+        });
+        await tree.reload();
+        loads = 0;
+
+        assert.deepEqual(tree.getNodes().map(node => node.id).sort(), ['a', 'a1', 'b']);
+        assert.equal(tree.updateNode('missing', {text: 'X'}), false);
+
+        const a = tree.getNode('a');
+        assert.equal(tree.updateNode('a', {id: 'z', text: 'Renamed', icon: 'build', cls: ['red']}), true);
+        assert.equal(tree.getNode('a'), a);
+        assert.equal(tree.store.get('a').text, 'Renamed');
+        assert.ok(tree.store.get('a').state.includes('build'));
+        assert.ok(tree.createItem(tree.store.get('a'), 0).cls.includes('red'));
+
+        // new children replace the loaded subtree; undefined makes the node lazy again
+        tree.updateNode('a', {children: [{id: 7, text: 'Seven', children: []}]});
+        assert.equal(tree.getNode('a1'), undefined);
+        assert.equal(tree.getParentNode('7').id, 'a');
+        assert.deepEqual(ids(tree), ['a', '7', 'b']);
+
+        tree.updateNode('a', {children: undefined});
+        assert.equal(tree.getNode('7'), undefined);
+        await tree.expand('a');
+        assert.deepEqual(ids(tree), ['a', 'a1', 'b']);
+        assert.equal(loads, 1);
+    });
+
+    it('updateNode() children: string ids on all levels, expanded children load, ignored during a load', async () => {
+        let release;
+        tree = create(node => {
+            if (!node) return [{id: 'a', text: 'A', expanded: true, children: []}, {id: 'b', text: 'B'}];
+            if (node.id === 'b') return new Promise(resolve => release = () => resolve([{id: 'b1', text: 'B1', children: []}]));
+            return [{id: 'lazy1', text: 'L1', children: []}]
+        });
+        await tree.reload();
+
+        tree.updateNode('a', {children: [{id: 1, text: 'One', expanded: true, children: [{id: 77, text: 'Deep', children: []}]},
+            {id: 2, text: 'Lazy', expanded: true}]});
+        assert.equal(tree.getParentNode(77).id, '1');
+        await new Promise(resolve => setTimeout(resolve, 5));
+        assert.deepEqual(ids(tree), ['a', '1', '77', '2', 'lazy1', 'b']);
+
+        const expanding = tree.expand('b');
+        assert.equal(tree.updateNode('b', {text: 'Bee', children: [{id: 'x', text: 'X', children: []}]}), true);
+        release();
+        await expanding;
+        assert.equal(tree.getNode('x'), undefined);
+        assert.equal(tree.store.get('b').text, 'Bee');
+        assert.deepEqual(tree.getNode('b').children.map(node => node.id), ['b1']);
+    });
+
+    it('updateNode() check goes through setChecked()', async () => {
+        tree = create(() => [{id: 'a', text: 'A', check: true, children: []}]);
+        await tree.reload();
+        const fired = [];
+        tree.on('checkChange', data => fired.push(data.checked));
+
+        tree.updateNode('a', {check: false});
+        assert.equal(tree.getNode('a').check, false);
+        assert.deepEqual(fired, [false]);
+    });
+
+    it('dragNodes / dropOn / dropBetween switch the drag and drop attributes after construction', async () => {
+        tree = create(() => [{id: 'a', text: 'A', children: []}]);
+        assert.equal(tree.vdom.data?.goDrag, undefined);
+
+        tree.dragNodes = true;
+        assert.equal(tree.vdom.data.goDrag, '.' + tree.itemCls);
+        assert.equal(tree.vdom.data.goDrop, undefined);
+
+        tree.dropOn = true;
+        tree.dropBetween = true;
+        assert.equal(tree.vdom.data.goDrop, '.' + tree.itemCls);
+        assert.equal(tree.vdom.data.goDropPos, 'both');
+
+        tree.dropOn = false;
+        assert.equal(tree.vdom.data.goDropPos, 'between');
+
+        tree.dragNodes = false;
+        tree.dropBetween = false;
+        assert.equal(tree.vdom.data.goDrag, undefined);
+        assert.equal(tree.vdom.data.goDrop, undefined);
+        assert.equal(tree.vdom.data.goDropPos, undefined);
+        // the group stays: switching on again needs no new setup
+        assert.equal(tree.vdom.data.goDropGroup, tree.id);
+    });
+
+    it('a tree created with dragNodes has the drag attribute', () => {
+        tree = create(() => [], {dragNodes: true});
+        assert.equal(tree.vdom.data.goDrag, '.' + tree.itemCls);
+    });
+
     describe('multi-selection', () => {
         const nodes = () => [
                   {id: 'a', text: 'A', expanded: true, children: [{id: 'a1', text: 'A1', children: []}, {id: 'a2', text: 'A2', children: []}]},
@@ -236,7 +339,6 @@ describe('GO.tree.TreePanel', () => {
 
         it('a drag of a selected node drops all selected (topmost) nodes, not into their subtree', async () => {
             tree = multi();
-            // set after creation: enableDragDrop() needs the main thread
             tree.dropOn = true;
             await tree.reload();
 
@@ -312,6 +414,35 @@ describe('GO.tree.TreePanel', () => {
             // the hit's own children come from the nodeProvider
             await tree.expand('hit1');
             assert.deepEqual(ids(tree), ['r', 'p', 'hit1', 'deep', 'orphan']);
+        });
+
+        it('reloadNode() while searching settles with the search run, also when it fails', async () => {
+            let fail = false, runs = 0;
+
+            tree = create(provider, {searchProvider: async () => {
+                runs++;
+                if (fail) throw new Error('offline');
+                return [{id: 'r', text: 'R', hit: true, children: []}]
+            }});
+            await tree.search('r');
+            runs = 0;
+
+            fail = true;
+            const first  = tree.reloadNode('r'),
+                  second = tree.reloadNode('r');
+            await assert.rejects(first, /offline/);
+            await assert.rejects(second, /offline/);
+            assert.equal(runs, 1);
+
+            fail = false;
+            await tree.reloadNode('r');
+            assert.equal(runs, 2);
+
+            // leaving the search settles a scheduled run
+            const left = tree.reloadNode('r');
+            await tree.search('');
+            await left;
+            assert.equal(runs, 2);
         });
 
         it('drops an older answer', async () => {

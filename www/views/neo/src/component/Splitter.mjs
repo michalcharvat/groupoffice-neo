@@ -2,10 +2,10 @@ import NeoSplitter            from '../../node_modules/neo.mjs/src/component/Spl
 import {dpSize, getState, setState} from '../State.mjs';
 
 /**
- * GOUI splitter(): resizes its previous sibling live and remembers the size.
+ * @summary GOUI splitter(): resizes its previous sibling live and remembers the size.
  *
- * State is GOUI compatible ({width} or {height} in dp under "state-<stateId>"), so a
- * module using the same stateId as its GOUI version shares the panel sizes.
+ * State is GOUI compatible ({width} or {height} in dp), but State.mjs keeps it per user
+ * ("state-user-<userId>-<stateId>"), so a logged-in user no longer shares the sizes with GOUI.
  */
 class Splitter extends NeoSplitter {
     static config = {
