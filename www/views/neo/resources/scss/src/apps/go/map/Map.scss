@@ -49,6 +49,35 @@
         border-top-color: var(--bg-lowest);
     }
 
+    // time control of `weather` (leaflet.timedimension.control.css)
+    .leaflet-bar-timecontrol,
+    .leaflet-bar-timecontrol .leaflet-control-timecontrol {
+        background-color: var(--bg-lowest);
+        color           : var(--fg-text);
+        border-color    : var(--fg-line);
+    }
+
+    .leaflet-bar-timecontrol a.timecontrol-date.loading,
+    .leaflet-bar-timecontrol a.timecontrol-play.loading,
+    .timecontrol-loop.looped {
+        background-color: var(--bg-hover);
+        color           : var(--c-primary);
+    }
+
+    .timecontrol-slider .slider,
+    .timecontrol-slider .knob {
+        border-color: var(--fg-line);
+    }
+
+    .timecontrol-slider .slider.has-limits,
+    .timecontrol-slider .knob {
+        background-color: var(--bg-mid);
+    }
+
+    .timecontrol-slider .slider.has-limits .range {
+        background-color: var(--bg-lowest);
+    }
+
     // the pin's SVG is the icon; Leaflet's div icon brings a white box
     .go-map-pin {
         background: none;
@@ -60,8 +89,13 @@
 // the transparent toggle keeps its background
 .neo-theme-go.dark .go-map {
     .leaflet-control-layers-toggle,
-    .leaflet-control-measure .leaflet-measure-toggle {
+    .leaflet-control-measure .leaflet-measure-toggle,
+    .leaflet-draw-toolbar a {
         background-color: transparent;
         filter          : invert(1);
+    }
+
+    .leaflet-draw-toolbar {
+        background-color: var(--bg-lowest);
     }
 }

@@ -6,6 +6,26 @@
 /** Pin colour of a marker without a valid `color` (Leaflet's blue) */
 export const DEFAULT_COLOR = '#2a81cb';
 
+/** File name of the draw control's export */
+export const EXPORT_FILE_NAME = 'map-export.png';
+
+/**
+ * @summary The pixel box of the export: the drawn rectangle on the map, whole pixels, inside the map.
+ * @param {Number[]} nw container point [x, y] of the north west corner
+ * @param {Number[]} se container point [x, y] of the south east corner
+ * @param {Number} width map width in px
+ * @param {Number} height map height in px
+ * @returns {Object|null} {x, y, width, height}; null when nothing of it is on the map
+ */
+export function exportBox(nw, se, width, height) {
+    const x1 = Math.max(0, Math.floor(Math.min(nw[0], se[0]))),
+          y1 = Math.max(0, Math.floor(Math.min(nw[1], se[1]))),
+          x2 = Math.min(width,  Math.ceil(Math.max(nw[0], se[0]))),
+          y2 = Math.min(height, Math.ceil(Math.max(nw[1], se[1])));
+
+    return x2 > x1 && y2 > y1 ? {x: x1, y: y1, width: x2 - x1, height: y2 - y1} : null
+}
+
 /** Tile layer options passed on to Leaflet as they are */
 const LAYER_OPTIONS = ['attribution', 'maxZoom', 'maxNativeZoom', 'minZoom', 'opacity', 'subdomains'];
 
@@ -49,6 +69,24 @@ export function normalizeLayers(layers) {
     bases.forEach(layer => layer.visible = layer === shown);
 
     return result
+}
+
+/** Frame types of a RainViewer frame list */
+const RAINVIEWER_TYPES = ['radar', 'satellite'];
+
+/**
+ * @summary The weather overlays of a map, from the module that turns them on (core holds no third-party URL): checked
+ * like `layers` (normalizeLayers()), always overlays and off until the user switches one on.
+ * @param {Object[]|null} layers [{name, url, attribution, opacity, maxZoom, maxNativeZoom, rainviewer}]; `rainviewer`
+ * ('radar' or 'satellite') makes it a time layer whose `url` is the RainViewer frame list (weather-maps.json)
+ * @returns {Object[]} {name, url, overlay: true, visible: false, options, rainviewer}; rainviewer null for a tile layer
+ */
+export function normalizeWeather(layers) {
+    return (Array.isArray(layers) ? layers : []).flatMap(layer =>
+        normalizeLayers([{...layer, overlay: true, visible: false}]).map(result => ({
+            ...result,
+            rainviewer: RAINVIEWER_TYPES.includes(layer.rainviewer) ? layer.rainviewer : null
+        })))
 }
 
 /**

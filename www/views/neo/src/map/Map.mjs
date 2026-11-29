@@ -1,7 +1,8 @@
 import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import client    from '../jmap/Client.mjs';
 import {t}       from '../Translate.mjs';
-import {markerBounds, normalizeLayers, normalizeMarkers} from './mapOptions.mjs';
+import {notifyError} from '../Notify.mjs';
+import {markerBounds, normalizeLayers, normalizeMarkers, normalizeWeather} from './mapOptions.mjs';
 
 /**
  * @summary A Leaflet map, drawn by the main thread addon src/main/addon/Leaflet.mjs (Leaflet, marker cluster and
@@ -18,6 +19,16 @@ import {markerBounds, normalizeLayers, normalizeMarkers} from './mapOptions.mjs'
  *     map.fitBounds();                    // shows all markers
  *     map.setView([lat, lng], 12);
  *     map.isLoading = t('Loading...');    // mask (neo's own), false removes it
+ *
+ * Options of amd/leaflet's map, off by default because they talk to third parties or add controls:
+ *
+ *     weather   : [      // weather overlays in the layer control; the module passes the URLs (core holds none)
+ *         {name: t('Radar'), rainviewer: 'radar', url: '…/weather-maps.json', attribution: '…', opacity: .7, maxNativeZoom: 7},
+ *         {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}
+ *     ],                  // a `rainviewer` layer (url: its frame list) adds a time control bottom left that plays
+ *                         // its frames; nothing loads before the user switches an overlay on
+ *     drawExport: true   // draw control with a rectangle: the drawn area is shown, its tiles loaded and downloaded
+ *                        // as map-export.png (mask while it runs; tiles of a server without CORS are left out)
  *
  * `attribution` and `tooltipHtml` are HTML: the caller escapes what it did not write. Layer URLs are http(s) or
  * relative to GO (e.g. a module's tile proxy). The map draws again when it is shown or resized; neo takes a hidden
@@ -42,6 +53,12 @@ class LeafletMap extends Component {
          * @reactive
          */
         cluster_: true,
+        /**
+         * Draw control whose rectangle downloads that part of the map as map-export.png
+         * @member {Boolean} drawExport_=false
+         * @reactive
+         */
+        drawExport_: false,
         /**
          * Tile layers [{name, url, attribution, overlay, visible, maxZoom, maxNativeZoom, minZoom, opacity, subdomains}];
          * one base layer shows (the first with `visible`, else the first), overlays with `visible`. More than one
@@ -68,6 +85,14 @@ class LeafletMap extends Component {
          * @reactive
          */
         mousePosition_: true,
+        /**
+         * Weather overlays [{name, url, attribution, opacity, maxZoom, maxNativeZoom, rainviewer}] (normalizeWeather() in
+         * mapOptions.mjs); a `rainviewer` layer ('radar' or 'satellite', `url` is its frame list) adds the time control
+         * that plays its frames. Third-party servers: the module passes them, core has none
+         * @member {Object[]|null} weather_=null
+         * @reactive
+         */
+        weather_: null,
         /**
          * Zoom level; follows the user's zooming
          * @member {Number} zoom_=2
@@ -113,6 +138,13 @@ class LeafletMap extends Component {
     #markerMap = {}
 
     /**
+     * True while the addon exports a drawn area (the map is masked)
+     * @member {Boolean} #exporting=false
+     * @private
+     */
+    #exporting = false
+
+    /**
      * @summary The addon's remote methods, once imported.
      * @returns {Object|null}
      */
@@ -139,6 +171,7 @@ class LeafletMap extends Component {
 
         me.vdom.cn[0].id = me.mapId;
         me.addDomListeners([
+            {leafletExport     : me.onLeafletExport,      scope: me},
             {leafletMarkerClick: me.onLeafletMarkerClick, scope: me},
             {leafletMove       : me.onLeafletMove,        scope: me}
         ])
@@ -161,6 +194,16 @@ class LeafletMap extends Component {
      * @protected
      */
     afterSetCluster(value, oldValue) {
+        oldValue !== undefined && this.mounted && this.createMap()
+    }
+
+    /**
+     * @summary Creates the map again with the new setting.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetDrawExport(value, oldValue) {
         oldValue !== undefined && this.mounted && this.createMap()
     }
 
@@ -221,6 +264,16 @@ class LeafletMap extends Component {
     }
 
     /**
+     * @summary Creates the map again with the new setting.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetWeather(value, oldValue) {
+        oldValue !== undefined && this.mounted && this.createMap()
+    }
+
+    /**
      * @summary Zooms the drawn map, unless the map itself reported the view.
      * @param {Number} value
      * @param {Number} oldValue
@@ -253,6 +306,12 @@ class LeafletMap extends Component {
             {windowId} = me,
             created, sent;
 
+        // the addon replaces the map and sends no `end` for its running export
+        if (me.#exporting) {
+            me.#exporting = false;
+            me.isLoading  = false
+        }
+
         try {
             await Neo.Main.importAddon({name: 'WS/Leaflet', windowId});
             // the map element may still be on its way to the DOM
@@ -275,6 +334,8 @@ class LeafletMap extends Component {
                 markers      : me.getMarkers(),
                 measure      : me.measure,
                 mousePosition: me.mousePosition,
+                weather      : normalizeWeather(me.weather).map(layer => ({...layer, url: me.layerUrl(layer.url)})),
+                drawExport   : me.drawExport,
                 texts        : me.getTexts(),
                 windowId
             })
@@ -335,6 +396,13 @@ class LeafletMap extends Component {
      */
     getTexts() {
         return {
+            draw: {
+                button     : t('Export an area as image'),
+                start      : t('Click and drag to draw the area to export'),
+                end        : t('Release the mouse to export'),
+                cancel     : t('Cancel'),
+                cancelTitle: t('Cancel')
+            },
             mousePositionEmpty: '',
             measure: {
                 title            : t('Measure'),
@@ -353,6 +421,27 @@ class LeafletMap extends Component {
      */
     layerUrl(url) {
         return /^(https?:|\/)/i.test(url) ? url : client.baseUrl + url
+    }
+
+    /**
+     * @summary Masks the map while the drawn area is exported; tells the user when it failed.
+     * @param {Object} data {state: 'start'|'error'|'end', error}
+     * @protected
+     */
+    onLeafletExport({state, error}) {
+        let me = this;
+
+        if (state === 'start') {
+            me.#exporting = true;
+            me.isLoading  = t('Exporting...')
+        } else if (state === 'end') {
+            me.#exporting = false;
+            me.isLoading  = false
+        } else if (state === 'error') {
+            // the addon's detail is English: console only
+            console.warn('GO.map.Map export:', error);
+            notifyError(me, new Error(t('The map could not be exported')))
+        }
     }
 
     /**
@@ -386,6 +475,12 @@ class LeafletMap extends Component {
         let me = this;
 
         me.#request++;
+
+        // the addon sends no `end` for the export of a map it removes
+        if (me.#exporting) {
+            me.#exporting = false;
+            me.isDestroyed || (me.isLoading = false)
+        }
 
         if (me.#mapWindowId) {
             me.addon?.destroy({id: me.mapId, windowId: me.#mapWindowId}).catch(() => {});

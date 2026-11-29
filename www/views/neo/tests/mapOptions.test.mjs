@@ -1,7 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 // src/map/mapOptions.mjs: the layers, markers and colours GO.map.Map hands to its Leaflet addon
 import assert from 'node:assert/strict';
-import {DEFAULT_COLOR, markerBounds, markerColor, normalizeLayers, normalizeMarkers, pinSvg} from '../src/map/mapOptions.mjs';
+import {DEFAULT_COLOR, exportBox, markerBounds, markerColor, normalizeLayers, normalizeMarkers, normalizeWeather, pinSvg} from '../src/map/mapOptions.mjs';
 
 describe('mapOptions (GO.map.Map)', () => {
     it('markerColor: hex colours only, as #rrggbb', () => {
@@ -57,5 +57,29 @@ describe('mapOptions (GO.map.Map)', () => {
     it('pinSvg: only a checked colour goes into the SVG', () => {
         assert.match(pinSvg('#cb2b3e'), /fill="#cb2b3e"/);
         assert.match(pinSvg('"/><script>'), new RegExp(`fill="${DEFAULT_COLOR}"`))
+    });
+
+    it('exportBox: the drawn rectangle in whole pixels, cut to the map', () => {
+        assert.deepEqual(exportBox([10.4, 20.6], [110.2, 80.1], 400, 300), {x: 10, y: 20, width: 101, height: 61});
+        // corners in any order, a rectangle partly off the map is cut
+        assert.deepEqual(exportBox([450, 350], [-20, 100], 400, 300), {x: 0, y: 100, width: 400, height: 200});
+        assert.equal(exportBox([500, 10], [600, 50], 400, 300), null);
+        assert.equal(exportBox([10, 10], [10, 50], 400, 300), null)
+    });
+
+    it('normalizeWeather: the module\'s overlays, checked like layers, off until switched on', () => {
+        const layers = normalizeWeather([
+            {name: 'Radar', rainviewer: 'radar', url: 'https://example.org/frames.json', opacity: .7, maxNativeZoom: 7, attribution: 'R'},
+            {name: 'Wind', url: 'proxy/wind/{z}/{x}/{y}.png', opacity: .3, visible: true, overlay: false},
+            {name: 'Odd type', rainviewer: 'snow', url: '/tiles/{z}/{x}/{y}.png'},
+            {name: 'Bad', url: 'javascript:alert(1)'},
+            {url: 'https://example.org/{z}/{x}/{y}.png'},
+            null
+        ]);
+
+        assert.deepEqual(layers.map(layer => [layer.name, layer.rainviewer, layer.overlay, layer.visible]),
+            [['Radar', 'radar', true, false], ['Wind', null, true, false], ['Odd type', null, true, false]]);
+        assert.deepEqual(layers[0].options, {attribution: 'R', maxNativeZoom: 7, opacity: .7});
+        assert.deepEqual(normalizeWeather(null), [])
     });
 });
