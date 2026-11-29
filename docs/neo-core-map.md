@@ -16,9 +16,9 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 182 | 41 | 19 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 25 | 13 | 5 | 155 |
-| amd `libs/views/extjs3` | 19 | 8 | 1 | 0 | 10 |
+| `www/go/core/views/extjs3` | 273 | 191 | 36 | 15 | 31 |
+| `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
+| amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
 
@@ -62,7 +62,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    (record-shaped values with `idField`). RadioGroup: addressbook, tasks, amd certificates, crew,
    esbjobs, tanks; Switch: amd pms; NumberField in the user's number format: most amd/sf modules
    (invoices, pms, tanks, printers, sieve). The language LocalCombo is written out three times today.
-7. **Text formatting helpers** (M) — `util/Format.js` (number / valuta with the user's separators and
+7. **Text formatting helpers** (M, done 2026-11-29: Format.mjs formatNumber/valuta/duration/age/textToHtml, `GO.grid.DateColumn`, `GO.grid.ColumnRenderers`, `src/util/`) — `util/Format.js` (number / valuta with the user's separators and
    currency, duration, age), `util/Object.js` (export applyPath / fetchPath, now private in
    CsvMappingDialog), `util/Autolinker.js` (textToHtml with links), `util/QuoteStripper.js`; plus
    `grid/DateColumn.js` (Date/Number/ValutaColumn), `grid/ColumnRenderers.js` and legacy
@@ -101,7 +101,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
 
 Most of it is the GO 6.8 legacy client; almost every legacy module already has its own neo port
 (email, files, sieve, site, smime, summary, sync, zpushadmin, customcss), which replaced these
-classes inside the module, so 154 rows are "not needed".
+classes inside the module, so 155 rows are "not needed".
 
 1. **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
@@ -203,7 +203,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/DateTime.js` | `go.customfields.type.DateTime` | `TYPES.DateTime` (`src/customfields/types.mjs`, `GO.customfields.DateTimeField`) | done | user date/time format |
 | `customfields/type/DateTimeDialog.js` | `go.customfields.type.DateTimeDialog` | `registerFieldType('DateTime')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `customfields/type/EncryptedText.js` | `go.customfields.type.EncryptedText` | `TYPES.EncryptedText` (`src/customfields/types.mjs`) | partial | text field; server encrypts; missing: value hidden until hover and click-to-copy in detail and grid (ExtJS :11, :58); neo shows the plaintext (types.mjs) |
-| `customfields/type/FunctionField.js` | `go.customfields.type.FunctionField` | `TYPES.FunctionField` (`src/customfields/types.mjs`) | partial | read-only computed number, decimals; detail value uses the browser locale, not GO separators, and hides zero / negative results |
+| `customfields/type/FunctionField.js` | `go.customfields.type.FunctionField` | `TYPES.FunctionField` (`src/customfields/types.mjs`) | done | read-only computed number, decimals; detail and cell in the user's number format (Format.mjs formatNumber()), zero and negative results shown |
 | `customfields/type/FunctionFieldDialog.js` | `go.customfields.type.FunctionFieldDialog` | `registerFieldType('FunctionField')` (`src/customfields/fieldTypes.mjs`) | done | function text + decimals |
 | `customfields/type/Group.js` | `go.customfields.type.Group` | `TYPES.Group` (`src/customfields/types.mjs`) | done | GO.groups.GroupCombo, names in cells/detail |
 | `customfields/type/GroupDialog.js` | `go.customfields.type.GroupDialog` | `registerFieldType('Group')` (`src/customfields/fieldTypes.mjs`) | done | no extra items, as ExtJS |
@@ -213,7 +213,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/MultiSelectDialog.js` | `go.customfields.type.MultiSelectDialog` | `registerFieldType('MultiSelect')` (`src/customfields/fieldTypes.mjs`, `GO.customfields.SelectOptionsField` flat) | done | sortable option list |
 | `customfields/type/Notes.js` | `go.customfields.type.Notes` | `TYPES.Notes` (`src/customfields/types.mjs`) | done | form and detail notes |
 | `customfields/type/NotesDialog.js` | `go.customfields.type.NotesDialog` | `registerFieldType('Notes')` (`src/customfields/fieldTypes.mjs`) | done | form/detail notes text areas |
-| `customfields/type/Number.js` | `go.customfields.type.Number` | `TYPES.Number` (`src/customfields/types.mjs`) | partial | decimals, right aligned column; detail value uses the browser locale, not the user's GO separators (ExtJS Number.js:29) |
+| `customfields/type/Number.js` | `go.customfields.type.Number` | `TYPES.Number` (`src/customfields/types.mjs`) | done | decimals, right aligned column; detail and cell in the user's number format (Format.mjs formatNumber()) |
 | `customfields/type/NumberDialog.js` | `go.customfields.type.NumberDialog` | `registerFieldType('Number')` (`src/customfields/fieldTypes.mjs`) | done | decimals + default |
 | `customfields/type/OptionDialog.js` | `go.customfields.type.OptionDialog` | `GO.customfields.type.OptionDialog` (`src/customfields/type/OptionDialog.mjs`) | done | edit one select option |
 | `customfields/type/Select.js` | `go.customfields.type.Select` | `TYPES.Select` (`src/customfields/types.mjs`) | done | tree options flattened into one combo ("A > B"); see TreeSelectField row |
@@ -311,8 +311,8 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/TimeField.js` | `go.form.TimeField` | `GO.form.TimeField` (`src/form/TimeField.mjs`) | done | Text input in the user's time format; value seconds (default, ExtJS asInteger), minutes (`inMinutes`) or "H:i:s" (`asInteger: false`) |
 | `form/multiselect/Field.js` | `go.form.multiselect.Field` | `GO.form.multiselect.Field` (`src/form/multiselect/Field.mjs`) | partial | Values keep their id type; `idField` gives record-shaped values that keep their other properties (ExtJS idField, imapauthenticator groupId); still a checkbox list instead of a grid with add/remove |
 | `form/multiselect/Window.js` | `go.form.multiselect.Window` | `GO.form.multiselect.Window` (`src/form/multiselect/Window.mjs`) | done | ask() resolves the checked ids in their type, or idField records |
-| `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `Format.mjs` (`src/Format.mjs`: formatDate, smartDateTime, avatarHtml, fileSize) | partial | No shared check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode renderers; modules write their own |
-| `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | — (neo.mjs `grid/column/Currency.mjs` for Valuta) | missing | No GO date/number columns in user format; GO.grid.DateColumn (src/grid/DateColumn.mjs); used by amd/invoices |
+| `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode, Text as neo renderers `({value, column})`; avatarFn left out (avatarHtml() in Format.mjs) |
+| `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | `GO.grid.DateColumn`, `NumberColumn`, `ValutaColumn` (`src/grid/DateColumn.mjs`) | done | GridPanel `type: 'datecolumn' / 'numbercolumn' / 'valutacolumn'` in the user's formats; dateOnly, shortDate (user's "Short date in lists"), decimals |
 | `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.list.ActionTable` (`src/list/ActionTable.mjs`) | partial | ActionTable covers core check-column lists (groups, permissions, settings); no cell editing in GO.grid.GridPanel (neo.mjs ships grid/plugin/CellEditing.mjs, unused in neo src); needed by catalog items, invoice items, certificates expiry, resthours, sf generator/invoices/sqlmanager |
 | `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet |
 | `grid/GridTrait.js` | `go.grid.GridTrait` | `GO.grid.GridTrait` mixin (`src/grid/GridTrait.mjs`) in `GO.grid.GridPanel` and `GO.list.TextList` / `CheckList` (so `GO.NavGrid`), plus `GO.grid.ListToolbar`, `GO.grid.MultiSelectToolbar` | done | total count (`totalDisplay`), Show more (`showMore`: grid footer button, list item), next row after delete + `navigate`, `navigate` when the arrow keys rest (`navigateOnRowClick`; GO.grid.RowSelectionModel arrows move a single selection), select-all API; GridPanel: group by from the header menu (`enableGrouping`), sort, column order (header drag) and group in the GOUI state, custom field columns, deleteKey/enterKey, ctrl+A not ported (neo's selection model owns the keys) |
@@ -406,12 +406,12 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `usersettings/NotificationPanel.js` | `go.usersettings.NoticiationPanel` | `GO.usersettings.NotificationPanel` (`src/usersettings/NotificationPanel.mjs`) | done | ExtJS class name has the typo NoticiationPanel |
 | `usersettings/UserSettingsDialog.js` | `go.usersettings.UserSettingsDialog` | `GO.usersettings.UserSettingsDialog` (`src/usersettings/UserSettingsDialog.mjs`) | done | tabs incl. module userSettings panels, current password prompt (GO.PasswordPrompt) |
 | `usersettings/VisibleToPanel.js` | `go.usersettings.VisibleToPanel` | `GO.usersettings.VisibleToPanel` (`src/usersettings/VisibleToPanel.mjs`) | done | |
-| `util/Autolinker.js` | `Autolinker` (vendor) | — | missing | vendor lib behind go.util.textToHtml (htmlEncode + autolink + nl2br) and email MessagePanel plain-text links; neo has no autolink helper; would be textToHtml() in src/Format.mjs (small regex or the vendor lib) |
+| `util/Autolinker.js` | `Autolinker` (vendor) | `textToHtml()` (`src/Format.mjs`) | done | vendor lib not ported: textToHtml() escapes, links URLs (scheme or www.) and e-mail addresses with a small regex, nl2br; no phone / hashtag links |
 | `util/Cookies.js` | `go.util.Cookies` | — | not needed | no module user found; the neo app worker has no document.cookie, client state lives in GO.main.addon.Preferences / WindowStorage |
 | `util/Filters.js` | `go.util.Filters` | `parseQuery()` (`src/filter/filterTypes.mjs`) | done | parseQuery() in src/filter/filterTypes.mjs (name:value syntax, wildcards, normalize) |
-| `util/Format.js` | `go.util.Format` | — | partial | src/Format.mjs + src/DateUtil.mjs cover dates, time zones, fileSize, escapeHtml; missing number / valuta with the user's decimal and thousands separators and currency (customfields/types.mjs has a private toLocaleString formatNumber), duration / minutes, age, timeRemaining |
-| `util/Object.js` | `go.util.Object` | — | partial | applyPath exists only privately in src/import/CsvMappingDialog.mjs, no fetchPath; 7 ExtJS call sites (e.g. go.permissions.SharePanel fetchPath); export both from a src/util/Object.mjs |
-| `util/QuoteStripper.js` | `QuoteStripper` | — | missing | splits a mail body into text and quoted part (for collapsing quotes); no core user found outside its file - check email when porting; would be src/util/QuoteStripper.mjs |
+| `util/Format.js` | `go.util.Format` | `src/Format.mjs`, `src/DateUtil.mjs` | done | dates, time zones, fileSize, escapeHtml, number / valuta (user's separators and currency, client.setUser()), duration, durationSplit, timeRemaining, minutes, age; the ExtJS dateFormats / timeFormats stores live in the user settings panel |
+| `util/Object.js` | `go.util.Object` | `applyPath`, `fetchPath` (`src/util/Object.mjs`) | done | `a.b`, `list[]` (append), `list[2]`; CsvMappingDialog uses it |
+| `util/QuoteStripper.js` | `QuoteStripper` | `QuoteStripper` (`src/util/QuoteStripper.mjs`) | done | splits a mail body into text and quoted part; plain class, no core user yet (email module) |
 | `util/SelectDialog.js` | `go.util.SelectDialog` | `GO.view.RecipientPicker` (`src/view/RecipientPicker.mjs`) | partial | "Select people" with users/contacts/address list tabs; ExtJS used by addressbook, email composer, UnknownRecipientsDialog; missing: single selection and an initial search (email UnknownRecipientsDialog); RecipientPicker is hardcoded multiselect |
 
 ## `www/views/Extjs3/javascript`
@@ -543,7 +543,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/XCheckbox.js` | `Ext.ux.form.XCheckbox (xcheckbox)` | `GO.form.BoolCheckBox` (`src/form/BoolCheckBox.mjs`), neo.mjs Switch | done | Checkbox that submits true/false; widely used (core, email, files, amd); neo BoolCheckBox |
 | `goui.js` | `GOUI loader` | — | not needed | Loads GOUI CSS/scripts into the ExtJS client; neo does not host GOUI |
 | `grids/CheckColumn.js` | `GO.grid.CheckColumn` | `GO.list.ActionTable` checkbox column, custom renderer | partial | Editable checkbox column (email, multi_instance, summary, tasks, core groups/SharePanel, amd catalog, sf/sqlmanager); no generic GO check column in GO.grid.GridPanel |
-| `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `src/Format.mjs`, `src/grid/Column.mjs` | partial | Common renderers (dates, bytes, colors) → Format functions in column renderers; missing: yes/no (coloured), expired date, country label, truncated text with tooltip renderers (zpushadmin DevicesGrid uses them); GO.grid.Column only escapes |
+| `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | the same object as go.grid.ColumnRenderers (this one is its subset): yesNo, coloredYesNo, dateExpired, countryCode, Text |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
 | `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: no cell editing (neo.mjs grid/plugin/CellEditing unused; amd catalog items, invoice items, certificates expiry, resthours need it); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
 | `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |

@@ -156,6 +156,7 @@ async function contactLinksHtml(ids) {
 
 const text = v => v === null || v === undefined || v === '' ? null : escapeHtml(String(v));
 
+// go.util.Format.number(): the user's separators (ExtJS type/Number.js renderDetailView())
 function formatNumber(value, decimals) {
     if (value === null || value === undefined || value === '') {
         return null
@@ -278,7 +279,8 @@ const TYPES = {
         // calculated by the server: shown, never submitted
         formField : () => null,
         readOnly  : true,
-        detailHtml: (f, v) => Number(v) > 0 ? formatNumber(v, decimalsOf(f)) : null,
+        // ExtJS FunctionField extends Number: zero and negative results are shown too
+        detailHtml: (f, v) => formatNumber(v, decimalsOf(f)),
         // GOUI numbercolumn: zero and negative results too
         cellHtml  : (f, v) => formatNumber(v, decimalsOf(f)),
         column    : {cellAlign: 'right', width: 120}

@@ -875,6 +875,30 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.
 
+## Text formatting helpers (2026-11-29)
+
+The user's number formats sit in `userFormat` (`src/Format.mjs`) next to the date formats: `decimalSeparator`,
+`thousandsSeparator`, `firstWeekday`, `currency`, `shortDateInList`. `client.setUser()` copies them from the User (they are in
+`USER_PROPERTIES`); an empty thousands separator is kept.
+
+- `src/Format.mjs` (go.util.Format, go.util.textToHtml): the one number formatter is `formatNumber(value, decimals=2)`
+  ("1.234,50"; '' for null or not a number; `parseNumber()` reads it back), `valuta(amount, decimals)` (currency + no-break space + number, plain text:
+  escape it in HTML), `duration(seconds, padHours, showSeconds)`, `durationSplit()`, `timeRemaining()`,
+  `minutes("2:04")`, `age("Y-m-d")`, `textToHtml(text)` (escaped, URLs / e-mail addresses as
+  `a.normal-link` in a new tab, `<br>`; a small regex in place of the vendor Autolinker).
+- `src/util/Object.mjs` (go.util.Object): `applyPath(obj, 'a.list[].b', v)`, `fetchPath(obj, 'a.list[1].b')`.
+- `src/util/QuoteStripper.mjs` (go.util.QuoteStripper): `new QuoteStripper(html).getBodyWithoutQuote() / getQuote()`.
+- `src/grid/DateColumn.mjs`: GO.grid.GridPanel column types with the ExtJS xtypes, `{type: 'datecolumn', dateOnly,
+  shortDate}`, `{type: 'numbercolumn', decimals}`, `{type: 'valutacolumn', decimals}`. A column class's static
+  `columnDefaults(config)` goes under the config in `GridPanel.visibleColumns()`, so the header button gets the
+  right alignment and the width too (a column's own `cellAlign` / `width` wins).
+- `src/grid/ColumnRenderers.mjs` (go.grid.ColumnRenderers and the legacy GO.grid.ColumnRenderers):
+  `{renderer: ColumnRenderers.coloredYesNo}`; `Text` reads `maxLength`, `cutWholeWords`, `showTooltip` from its
+  column. Colours are the classes `go-yes` / `go-no` / `go-other` (GridPanel.scss).
+- Custom field Number and FunctionField show detail values and cells with `formatNumber()`; FunctionField shows zero
+  and negative results in the detail too, like ExtJS.
+- Tests: `tests/formatHelpers.test.mjs`. Dev demo: `#dev/format` (admin only).
+
 ## Entity detail: GO.detail.Panel (2026-11-28)
 
 `src/detail/Panel.mjs`, the right pane of an entity (GOUI `DetailPanel`, ExtJS `go.detail.Panel`).

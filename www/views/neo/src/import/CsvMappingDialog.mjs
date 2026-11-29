@@ -7,6 +7,7 @@ import LocalCombo    from '../form/LocalCombo.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
 import TextList      from '../list/TextList.mjs';
+import {applyPath}   from '../util/Object.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
@@ -14,34 +15,6 @@ import Window        from '../Window.mjs';
 import MappingEditor, {FIXED, NOT_MAPPED} from './MappingEditor.mjs';
 
 const normalize = text => String(text ?? '').toLowerCase().replace(/[_\-\s]/g, '');
-
-/**
- * Sets a value at a path like "emailAddresses[].email": "[]" appends an item
- * (go.util.Object.applyPath())
- * @param {Object} target
- * @param {String} path
- * @param {*} value
- * @returns {Object} the object that got the last key
- */
-function applyPath(target, path, value) {
-    const parts = path.split('.'),
-          last  = parts.pop();
-
-    parts.forEach(part => {
-        if (part.endsWith('[]')) {
-            const list = target[part.slice(0, -2)] ??= [],
-                  item = {};
-
-            list.push(item);
-            target = item
-        } else {
-            target = target[part] ??= {}
-        }
-    });
-
-    target[last] = value;
-    return target
-}
 
 /**
  * @summary Column mapping of a CSV or Excel import (go.import.CsvMappingDialog): the file's columns
