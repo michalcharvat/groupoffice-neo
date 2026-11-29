@@ -16,7 +16,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 199 | 35 | 8 | 31 |
+| `www/go/core/views/extjs3` | 273 | 210 | 25 | 7 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
@@ -80,7 +80,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    (`customfields/CustomFields.js`, e.g. amd ports' Port field); `get(package, name).settings / userRights`.
 10. **GO.NavMenu** (S, done 2026-11-29) — `NavMenu.js`: lift addressbook `NavList.mjs` into `src/NavMenu.mjs`, switch
     addressbook and tasks to it; 12 amd/sf files use go.NavMenu.
-11. **Filter dialog parity** (M) — `filter/*`: choosing AND / OR / NOT (an existing OR / NOT survives
+11. **Filter dialog parity** (M, done 2026-11-29: `GO.filter.FieldSet`, `GO.filter.SubConditionsDialog`, Permissions card, operator editors, date range and `setScope()` for input fields) — `filter/*`: choosing AND / OR / NOT (an existing OR / NOT survives
     editing already) and editing nested groups, operator combos per type, the share card (ExtJS
     FilterDialog has a SharePanel), date range for variable filters, dependent variable filters
     (`filter/VariableFilterPanel.js`: amd pms limits entities by vessel and resets the others).
@@ -254,22 +254,22 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `emailtemplate/GridPanel.js` | `go.emailtemplate.GridPanel` | `GO.emailtemplate.GridPanel` (`src/emailtemplate/GridPanel.mjs`) | done | Search, paste, add, edit/copy/delete per row |
 | `emailtemplate/TemplateDialog.js` | `go.emailtemplate.TemplateDialog` | `GO.emailtemplate.TemplateDialog` (`src/emailtemplate/TemplateDialog.mjs`) | done | |
 | `emailtemplate/TemplateFieldset.js` | `go.emailtemplate.TemplateFieldset` | `templateItems()` (`src/emailtemplate/templateItems.mjs`) | done | name, language, subject, body, attachments; usable inside a module's own form with a prefix |
-| `filter/Condition.js` | `go.filter.Condition` | `GO.filter.FilterDialog` (`src/filter/FilterDialog.mjs`) | partial | A condition is filter + typed value; no per-type operator combo (see types rows) |
-| `filter/Conditions.js` | `go.filter.Conditions` | `GO.filter.FilterDialog` (`src/filter/FilterDialog.mjs`) | partial | Conditions are ANDed only; sub groups are kept but cannot be edited; review 2026-11-29: an existing OR / NOT group survives editing (FilterDialog.mjs:277); missing is choosing the operator and editing nested groups |
-| `filter/FieldSet.js` | `go.filter.FieldSet` | `GO.filter.FilterDialog` (`src/filter/FilterDialog.mjs`) | partial | No AND/OR/NOT operator choice (ExtJS FieldSet.js:20-33); always AND; review 2026-11-29: an existing OR / NOT group survives editing (FilterDialog.mjs:277); missing is choosing the operator and editing nested groups |
+| `filter/Condition.js` | `go.filter.Condition` | `GO.filter.FieldSet` (`src/filter/FieldSet.mjs`) | done | A row is filter + value editor (operator combos, see the types rows) or "Sub conditions"; a condition no editor shows (more than one filter, unknown filter) is kept unchanged |
+| `filter/Conditions.js` | `go.filter.Conditions` | `GO.filter.FieldSet` (`src/filter/FieldSet.mjs`) | done | Add condition / Add sub group; sub groups are rows that open GO.filter.SubConditionsDialog |
+| `filter/FieldSet.js` | `go.filter.FieldSet` | `GO.filter.FieldSet` (`src/filter/FieldSet.mjs`) | done | All / At least one / None (AND / OR / NOT) and the condition rows; value `{operator, conditions}` |
 | `filter/FilterAddButton.js` | `go.filter.FilterAddButton` | `GO.filter.FilterPanel` (`src/filter/FilterPanel.mjs`) | done | Add menu Filter / Input field (FilterPanel.mjs:60-64) |
 | `filter/FilterCombo.js` | `go.filter.FilterCombo` | — | not needed | Combo of saved EntityFilters; no user in core 26, amd or sf (GO.form.ComboBox entity EntityFilter would do it) |
-| `filter/FilterDialog.js` | `go.filter.FilterDialog` | `GO.filter.FilterDialog` (`src/filter/FilterDialog.mjs`) | partial | No permissions card: ExtJS adds a SharePanel (FilterDialog.js:10), neo filter/*.mjs has none, so saved filters cannot be shared |
+| `filter/FilterDialog.js` | `go.filter.FilterDialog` | `GO.filter.FilterDialog` (`src/filter/FilterDialog.mjs`) | done | Name + GO.filter.FieldSet, Permissions card (SharePanel, read-only without manage); a Window with cards, not a GO.form.Dialog |
 | `filter/FilterGrid.js` | `go.filter.FilterGrid` | `GO.filter.FilterPanel` (`src/filter/FilterPanel.mjs`) | done | Checked saved filters ANDed, Edit/Delete by permissionLevel |
 | `filter/FilterPanel.js` | `go.filter.FilterPanel` | `GO.filter.FilterPanel` (`src/filter/FilterPanel.mjs`) | done | Used by sf drivelog, invoices, recruitment |
-| `filter/VariableFilterDialog.js` | `go.filter.VariableFilterDialog` | `GO.filter.VariableFilterDialog` (`src/filter/VariableFilterDialog.mjs`) | partial | No permissions card (ExtJS VariableFilterDialog.js:10 SharePanel) |
-| `filter/VariableFilterPanel.js` | `go.filter.VariableFilterPanel` | `GO.filter.FilterPanel` (`src/filter/FilterPanel.mjs`) | partial | Input fields below the saved filters, values ORed; used by amd/pms; missing: dynamic constraints between filters and reset of dependent ones (amd pms limits entities by the selected vessel); neo chips use a static jmapFilter |
-| `filter/types/date.js` | `go.filter.types.date` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | partial | Typed GO syntax ("<-1 week", ranges) instead of before/after/equals/empty operators with a date or N days/months/years picker |
-| `filter/types/number.js` | `go.filter.types.number` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | partial | Typed GO syntax (">10") instead of the equals/greater/less operator combo |
+| `filter/VariableFilterDialog.js` | `go.filter.VariableFilterDialog` | `GO.filter.VariableFilterDialog` (`src/filter/VariableFilterDialog.mjs`) | done | Filter combo and Permissions card; extends GO.filter.FilterDialog |
+| `filter/VariableFilterPanel.js` | `go.filter.VariableFilterPanel` | `GO.filter.FilterPanel` (`src/filter/FilterPanel.mjs`) | done | Input fields below the saved filters, values ORed; used by amd/pms; dependent fields: an `entity` filter with `scopeFilter` (ExtJS pms stateFilter.filterParam) offers the entities of `FilterPanel.setScope({vesselId})`, which also clears all input fields (pms resetFilters()); amd pms neo still has to call setScope() |
+| `filter/types/date.js` | `go.filter.types.date` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | done | Before / after today plus N days, months, years; before / after / equals a date; empty. A saved value the editor can't show ("<-1 week", a range) is kept |
+| `filter/types/number.js` | `go.filter.types.number` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | done | equals / greater / greater or equal / less / less or equal and a GO.form.NumberField; a range or list is kept |
 | `filter/types/select.js` | `go.filter.types.select` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | done | `select` type with options |
-| `filter/types/string.js` | `go.filter.types.string` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | partial | Wildcard "contains" only; no equals/starts with/ends with operator choice; typed prefix / suffix % patterns and unchanged exact matches work (filterTypes.mjs:82, :94) |
-| `filter/types/subconditions.js` | `go.filter.SubConditionsDialog`, `go.filter.types.subconditions` | — | missing | Nested condition groups are kept on save but there is no editor; part of GO.filter.FilterDialog |
-| `filter/variabletypes/date.js` | — (`go.filter.variabletypes.date` = DateRangeField) | `variableField()` (`src/filter/filterTypes.mjs`) | partial | Date input field takes typed text chips; GO.form.DateRangeField exists but is not used here |
+| `filter/types/string.js` | `go.filter.types.string` | `filterTypes.mjs` (`src/filter/filterTypes.mjs`) | done | contains / equals / starts with / ends with, saved with GO's % wildcards; the "text" filter has none (plain text) |
+| `filter/types/subconditions.js` | `go.filter.SubConditionsDialog`, `go.filter.types.subconditions` | `GO.filter.SubConditionsDialog` (`src/filter/types/subconditions.mjs`) | done | A GO.filter.FieldSet in a dialog; the row button (in GO.filter.FieldSet) shows the group as text |
+| `filter/variabletypes/date.js` | — (`go.filter.variabletypes.date` = DateRangeField) | `variableField()` (`src/filter/filterTypes.mjs`) | done | GO.form.DateRangeField: one range (ExtJS allows several range chips) |
 | `filter/variabletypes/number.js` | `go.filter.variabletypes.number` | `variableField()` (`src/filter/filterTypes.mjs`) | partial | Typed text chips, no operator combo |
 | `filter/variabletypes/select.js` | `go.filter.variabletypes.select` | `variableField()` (`src/filter/filterTypes.mjs`) | done | OptionsChips of the options |
 | `filter/variabletypes/string.js` | `go.filter.variabletypes.string` | `variableField()` (`src/filter/filterTypes.mjs`) | done | ChipsField, typed text means contains |
