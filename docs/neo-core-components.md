@@ -826,6 +826,33 @@ amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd ne
 which are core Grid options now (section above): a crew follow-up drops them; `showAddFor()` and
 `loadNames` stay in crew.
 
+## Default entity list: GO.grid.EntityList (2026-11-29)
+
+`src/grid/EntityList.mjs` is the list a module drops in: GO.grid.ListToolbar (start items, search,
+Add, end items, ⋮ export (JSON by default; `toolbar.exportFormats` for entities with xlsx/csv converters) + delete selected, the multi select toolbar) over a
+GO.grid.GridPanel (multiSelect, navigateOnRowClick, notifyLoadError) of a JmapStore (pageSize 50,
+scrollLoad, autoSort off), bound in onConstructed(). Lifted from amd crew `entityList.mjs`
+(`listItems()`, `wireList()`, `showAddFor()`). No ExtJS counterpart (ExtJS modules combine
+go.grid.GridPanel with their own tbar), so it keeps its own name.
+
+    {module: EntityList, reference: 'list', toolbar: {searchFilters, exportFormats: ['csv']},
+     tbarStart: [...], tbarEnd: [...], loadNames, onNamesChange,
+     grid: {stateId, entityActions: {dialog, displayField}, store: {entity, model, properties}, columns}}
+
+- Add is hidden until `mayAdd` is true: the module sets it from its rights, or calls
+  `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
+  them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
+  latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
+- The list fires `navigate` {record} of the grid. `loadNames` (async (records)) runs after each load
+  and load more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again.
+- A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
+  `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
+- Tests: `tests/entityList.test.mjs`. Dev demo: `#dev/core/EntityList` (bookmarks, admin only).
+- Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
+  EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
+  the ListToolbar section above.
+
 ## Entity detail: GO.detail.Panel (2026-11-28)
 
 `src/detail/Panel.mjs`, the right pane of an entity (GOUI `DetailPanel`, ExtJS `go.detail.Panel`).
