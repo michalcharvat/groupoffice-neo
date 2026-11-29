@@ -17,7 +17,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
 | `www/go/core/views/extjs3` | 273 | 210 | 25 | 7 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
+| `www/views/Extjs3/javascript` | 198 | 27 | 12 | 4 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
@@ -112,8 +112,9 @@ classes inside the module, so 155 rows are "not needed".
 3. **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
    `plugins/HtmlEditorTablePlugin.js`, `plugins/HtmlEditorImageResize.js`, font size; core
    `form/HtmlEditor.js` inherits this editor (amd pms JobDialog).
-4. **Shell leftovers: About, Help, first-run welcome** (S) — `MainLayout.js`, `windows/AboutDialog.js`,
-   `common.js` GO.openHelp.
+4. **Done 2026-11-29.** **Shell leftovers: About, Help, first-run welcome** (S) — `MainLayout.js`, `windows/AboutDialog.js`,
+   `common.js` GO.openHelp. Avatar menu Help (config `support_link`: composer or new tab) and About
+   (`GO.dialog.AboutDialog`, hidden by `hideAbout` except for admins), `MainView.welcome()`; GO.openHelp not needed.
 5. **Smaller legacy gaps** (M, split when picked) — `state/HttpProvider.js` (server-side state; neo
    State is localStorage only), `windows/TabbedFormDialog.js` (controller load / submit),
    `form/SelectCountry.js` (a core country field; addressbook has its own LocalCombo).
@@ -428,7 +429,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `DialogListeners.js` | `GO.DialogListeners` | — | not needed | Legacy dialog listener registry, no user |
 | `Export.js` | `GO.ExportQueryDialog` | `exportEntities()` (`src/export/exportEntities.mjs`) | not needed | Legacy export-query dialog, no user; replaced by JMAP Entity/export |
 | `JsonMenu.js` | `GO.menu.JsonMenu` | — | not needed | Menu loaded from a legacy URL; only legacy email ExtJS uses it, email neo port builds its own menus |
-| `MainLayout.js` | `GO.MainLayout` | `apps/go/view/MainView.mjs` | partial | Shell, module tabs, search, user menu, notifications, routing, system settings done; missing About dialog, Help link (GO.openHelp), first-run welcome + demo-data prompt (welcome()); state via HttpProvider not server-side |
+| `MainLayout.js` | `GO.MainLayout` | `apps/go/view/MainView.mjs` | partial | Shell, module tabs, search, user menu (Help = `support_link`, About), notifications, routing, system settings, first-run welcome + demo-data prompt (`MainView.welcome()`, `tests/welcome.test.mjs`) done; state via HttpProvider not server-side |
 | `ModuleManager.js` | `GO.ModuleManager (GO.moduleManager)` | `src/ModuleRegistry.mjs` | done | Legacy module registry (used by 13 legacy modules' ExtJS); neo modules register via ModuleRegistry.register |
 | `NewMenuButton.js` | `GO.NewMenuButton, GO.NewMenuItem` | `MainView.quickAdd()` (`apps/go/view/MainView.mjs`) | not needed | Legacy "New" menu with link dialog, no user; neo top bar Add + quickAdd hook |
 | `RecordsContextMenu.js` | `GO.menu.RecordsContextMenu` | — (`GO.grid.GridPanel` rowMenuItems) | not needed | Legacy record context menu, only legacy email ExtJS; neo grid entityActions row menu |
@@ -460,7 +461,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `buttons/DeleteButton.js` | `GO.buttons.DeleteButton` | — (`GO.grid.GridPanel` entityActions delete) | not needed | Legacy delete button, no user |
 | `buttons/QuickEditButton.js` | `GO.buttons.QuickEditButton` | — | not needed | Legacy quick edit button, no user |
 | `checker.js` | `GO.Checker (GO.checker)` | `src/alerts/Reminders.mjs`, email neo `checker.mjs` | done | Periodic new-mail/reminder poll (email, files ExtJS); neo: Reminders + push, email neo port has its own checker.mjs |
-| `common.js` | `GO.url, GO.request, GO.deleteItems, GO.util.*` | `client.legacy()/legacyUrl()` (`src/jmap/Client.mjs`), `src/Format.mjs`, `src/Mail.mjs`, `src/Popup.mjs` | partial | Legacy RPC, number/date format (`formatNumber()` / `parseNumber()` in the user separators = GO.util.numberFormat / unlocalizeNumber), mailTo, popup covered; missing GO.openHelp (help URL), callTo handler |
+| `common.js` | `GO.url, GO.request, GO.deleteItems, GO.util.*` | `client.legacy()/legacyUrl()` (`src/jmap/Client.mjs`), `src/Format.mjs`, `src/Mail.mjs`, `src/Popup.mjs` | partial | Legacy RPC, number/date format (`formatNumber()` / `parseNumber()` in the user separators = GO.util.numberFormat / unlocalizeNumber), mailTo, popup covered; missing callTo handler. GO.openHelp not needed: `help_link` is no config property and its only caller is the zpushadmin `helppage` |
 | `data/GroupingStore.js` | `GO.data.GroupingStore` | `GO.grid.GridPanel` groupBy (`src/grid/GridPanel.mjs`) | partial | Grouping over a legacy-controller store (email, summary ExtJS); neo groups only JmapStore rows, no legacy store (see JsonStore); review 2026-11-29: a plain neo store groups too (dev demo Table.mjs:89); missing is the legacy controller transport and paging |
 | `data/JsonStore.js` | `GO.data.JsonStore` | — (proposed `GO.data.JsonStore`, `src/data/JsonStore.mjs`) | missing | Store over legacy controller (results/total, baseParams, paging, delete_keys); used by email, files, summary, sieve, site, smime, zpushadmin and amd catalog, certificates, crew, invoices; neo ports each roll their own over client.legacy() (email MessageStore, files FolderStore, cron grid) |
 | `data/LiveStore.js` | `GO.data.LiveStore` | — | not needed | Store for legacy LiveGridPanel, no user |
@@ -603,7 +604,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `vendor/chart.js` | `Chart.js 4.4.0 (vendor)` | `GO.chart.Chart` (`src/chart/Chart.mjs`, CanvasJS) | not needed | Vendor lib for go.chart.ChartComponent; neo charts use CanvasJS from sf/canvasjs |
 | `vendor/promise-polyfill.js` | `Promise polyfill` | — | not needed | Polyfill; neo targets modern browsers |
 | `vendor/purify.min.js` | `DOMPurify (vendor)` | `sanitizeHtml()` (`src/Format.mjs`) | not needed | Vendor sanitizer; neo has its own allowlist sanitizer in the worker |
-| `windows/AboutDialog.js` | `GO.dialog.AboutDialog` | — (proposed `GO.dialog.AboutDialog`, `src/dialog/AboutDialog.mjs`) | missing | About GroupOffice (version, license, copyright) from the user menu; neo MainView has no About |
+| `windows/AboutDialog.js` | `GO.dialog.AboutDialog` | `GO.dialog.AboutDialog` (`src/dialog/AboutDialog.mjs`) | done | avatar menu About: `core/about` text, disk usage for admins; config `hideAbout` hides it for non-admins (`goHideAbout`) |
 | `windows/DateDialog.js` | `GO.dialog.date` | — | not needed | Ask for a date, no user |
 | `windows/ErrorDialog.js` | `GO.ErrorDialog (GO.errorDialog)` | `src/Notify.mjs`, Dialog.showError() | done | Error message box (widely used by legacy modules and amd); neo Notify / form showError |
 | `windows/ExportDialog.js` | `GO.dialog.ExportDialog` | `exportEntities()` | not needed | Legacy export, no user |
