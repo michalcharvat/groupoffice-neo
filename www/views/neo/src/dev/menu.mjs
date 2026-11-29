@@ -37,6 +37,7 @@ export default [
     {id: 'form/MarkdownField',   text: 'MarkdownField',      level: 2, status: 'done', demo: 'MarkdownField', neo: 'GO.form.MarkdownField, src/Markdown.mjs', goui: 'groupoffice-core/script/components/form/MarkdownField.ts'},
     {id: 'form/ListField',       text: 'ListField',          level: 2, status: 'done', demo: 'ListField', neo: 'GO.form.ListField', goui: 'goui/script/component/form/ListField.ts'},
     {id: 'form/MapField',        text: 'MapField',           level: 2, status: 'done', demo: 'MapField', neo: 'GO.form.MapField', goui: 'form/MapFieldPage.ts'},
+    {id: 'form/SignatureField',  text: 'SignatureField',     level: 2, status: 'done', demo: 'SignatureField', neo: 'GO.form.SignatureField, GO.form.SignatureDialog, GO.main.addon.SignaturePad', goui: 'classic: amd formbuilder / pms SignatureField.js, pms SignatureDialog.js'},
     {id: 'form/NumberField',     text: 'NumberField',        level: 2, status: 'done', demo: 'NumberField',  neo: 'neo form/field/Number',   goui: 'form/NumberFieldPage.ts'},
     {id: 'form/SmallFields',     text: 'Small fields',       level: 2, status: 'done', demo: 'SmallFields', neo: 'GO.form.NumberField, DateField, TimeField, RadioGroup, CheckboxGroup, Switch, LanguageCombo, SelectCountry, PasswordGeneratorField, PasteButtonField', goui: 'classic: go/core/views/extjs3/form/*'},
     {id: 'form/Select',          text: 'Select fields',      level: 2, status: 'done', demo: 'JmapCombo', neo: 'GO.form.ComboBox, PrincipalCombo, GroupCombo', goui: 'form/SelectPage.ts'},

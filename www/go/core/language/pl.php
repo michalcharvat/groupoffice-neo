@@ -2196,4 +2196,8 @@ Jeśli nie prosiłeś(-aś) o nowe hasło, usuń tę wiadomość.',
   'The document could not be loaded.' => 'Nie można wczytać dokumentu.',
   'No preview available for this file.' => 'Brak podglądu dla tego pliku.',
   'The editor could not be loaded' => 'Nie udało się załadować edytora',
+  'Tap to sign' => 'Dotknij, aby podpisać',
+  'Mask' => 'Zakryj',
+  'Provide Signature' => 'Złóż podpis',
+  'Provide Signature for {name}' => 'Złóż podpis dla {name}',
 );
