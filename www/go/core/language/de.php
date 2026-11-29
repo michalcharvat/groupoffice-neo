@@ -2362,4 +2362,8 @@ Sollten Sie kein neues Kennwort angefordert haben, können Sie diese Nachricht e
   'The document could not be loaded.' => 'Das Dokument konnte nicht geladen werden.',
   'No preview available for this file.' => 'Für diese Datei ist keine Vorschau verfügbar.',
   'The editor could not be loaded' => 'Der Editor konnte nicht geladen werden',
+  'Tap to sign' => 'Zum Unterschreiben tippen',
+  'Mask' => 'Abdecken',
+  'Provide Signature' => 'Unterschrift leisten',
+  'Provide Signature for {name}' => 'Unterschrift leisten für {name}',
 );

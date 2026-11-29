@@ -101,7 +101,7 @@ across core, amd and sf (the import paths already switched).
 | GOUI | neo.mjs | Status |
 |---|---|---|
 | Button, SearchButton | button/Base, Split, Menu | GO.neo (`GO.button.Button`, `SearchButton`) |
-| Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open) |
+| Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open; upload items (classic `go.util.openFileDialog` from a menu, e.g. New → Upload files): `{text, icon, upload: {accept, multiple, directory, autoUpload}, handler}`, the handler gets `{files}` or with `autoUpload` `{blobs}` once chosen / uploaded, never the record on the click; the item is a `<label for>` of a hidden `UploadButton` the menu mounts in the body (`.go-menu-upload`, destroyed with the menu or its items with `destroy(true)`, which takes a body-mounted root out of the DOM; one whose chooser is open stays until its `change` or `cancel`, since a `showAt()` menu is destroyed right after the click): an input inside the menu would be removed when the menu closes and its `change` lost; the menu itself uploads (`Uploader.uploadMany()`) for `autoUpload`; Enter reaches `onItemClick()` as a Navigator click on the `<li>`, which opens the input through the main-thread addon `WS/FileChooser` (`src/main/addon/FileChooser.mjs`); choosing the same selection again fires no `change`, as with every GO file input; demo `#dev/core/Upload`, tests `tests/menuList.test.mjs`) |
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
 | Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y) |
@@ -163,6 +163,7 @@ still inside the field: the first Tab lands there).
 | HtmlField (rich text) | – | GO.neo (`HtmlEditor`, main-thread addon; `HtmlEditorMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker. Legacy parity in the default toolbar: font size ± (`<font size>` 1–7), `insertTable` opens a table bar in the link bar row (rows, columns, padding, spacing, alignment, borders, caption; edits the table at the caret); clicking an image or table shows a resize frame in `body` (drag, or Tab from a selected image / table cell to the handle and arrow keys; images get width/height attributes). DOM helpers in `src/main/htmlEditorTable.mjs`: the addon imports `DomAccess`, which mocha cannot load) |
 | CodeField (sf/codemirror `sfcodemirroreditor`) | – | GO.neo (`form/CodeField.mjs` + core main-thread addon `main/addon/CodeMirror.mjs`: CodeMirror 5 (`codemirror@5` of `views/neo/package.json`, kept by `buildScripts/release.mjs`), modes on demand by name / extension / MIME; `mode` ('json' validates with the parse message), `editorHeight` (neo owns `height`), `readOnly`, `required`; text equal to the editor's text of the loaded value keeps the loaded value (no dirty form); dark theme `material-darker` while `body.dark`; a monospace textarea when the library does not load; demo `#dev/form/CodeField`) |
 | EditorJsField (sf/editorjs `editorjsfield`) | – | GO.neo (`form/EditorJsField.mjs` + core main-thread addon `main/addon/EditorJs.mjs`: Editor.js and its tools from sf/editorjs `views/extjs3/`; value the document `{time, blocks, version}`, null when empty; a document equal to the editor's first save of the loaded value keeps the loaded value (no dirty form), a per-mount token drops late events of an old mount (popout); image uploads as blobs through the field, URL images via `sf/editorjs/Editor/uploadFromUrl`; stored inline HTML cleaned before rendering; Word paste fixes; `setValueFromHtml(html)` converts HTML to blocks as a user change (dms .docx); without `go:sf:editorjs` or when the library does not load the document shows as read-only text and the value stays; pure helpers `form/editorJsDoc.mjs` (`editorJsToHtml()` for read-only cards, `editorJsSame()`, `toEditorJsDoc()`); demo `#dev/form/EditorJsField`; `placeholder` = classic `editorConfig.placeholder`) |
+| SignatureField (amd formbuilder / pms `SignatureField.js`), pms `SignatureDialog.js` | – | GO.neo (`form/SignatureField.mjs` + core main-thread addon `main/addon/SignaturePad.mjs`, library vendored in `views/neo/lib/signature_pad/` (v5.1.3, MIT); moved from amd formbuilder neo; value the classic pair `{image: PNG data URL, data: [strokes]}`, null without a signature (pms keeps them as `signature` + the JSON of `signatureData`); "Tap to sign" mask until tapped (`masked: false` without), Mask / Clear, `required`, `readOnly`; a stored image without strokes is a picture, drawing on it starts a new signature (cleared in the capture `pointerdown`, never in `beginStroke`, which would end the stroke after its first dot); a per-mount token keeps a late `destroyInstance()` of an old mount (popout) from removing the new pad; helpers `isSigned()`, `signatureImage()` (PNG data URLs only); `form/SignatureDialog.mjs` `SignatureDialog.sign({appName, windowId, name, value})`: "Provide Signature for <name>" with Confirm, resolves `{image, data}` (`{image: null, data: []}` when confirmed empty), null when closed; demo `#dev/form/SignatureField`) |
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
 | ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity`; coloured chips: `chipRenderer` may return `{text, color}` (hex with or without `#`, anything else is ignored), the text is black or white by `Format.isLightColor()`, AutocompleteChips `colorField` colours by an entity property (menu picks need no Entity/get); create from text (classic ComboBox `allowNew`): AutocompleteChips `createNew: async (text, field) => id` puts "Create '…'" first in the menu for any typed text, also when entries match, Enter creates unless an entry has exactly that name (case-insensitive), a failure is notified and adds nothing; it runs at pick time, so a closure reads the host's current extra values (e.g. `companyId`); ArrowDown in the input opens the menu with the focus in it |
 | ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
@@ -897,6 +898,7 @@ items: [{
     flex         : 'none',
     toolbarCls   : ['go-users-tbar'],             // default go-bg-mid go-border-bottom
     searchFilters: QUERY_FILTERS,                  // default; tbsearch filters, null: no search
+    applySearch  : filter => me.setDocumentFilter(filter), // default null: store.setFilter(filter)
     exportFormats: ['xlsx', 'csv', 'json'],        // ⋮ Export of what the grid shows; null: none
     startItems   : [...], endItems: [addButton],
     moreItems    : ({export: exp, delete: del}) => [importItem, exp, del], // default [export, sep, delete]
@@ -906,7 +908,9 @@ items: [{
 
 - Search: `searchFilter(text, searchFilters, entity)` (GO "name: value" syntax, custom fields of the
   entity) → `store.setFilter()`; only the latest search counts. The filter keys are `text` and
-  `search`, so other keys the host sets (`showDisabled`, …) stay.
+  `search`, so other keys the host sets (`showDisabled`, …) stay. A list with its own filter rules (dms:
+  no query without a folder) passes `applySearch`, which gets the filter instead of the store (only
+  the latest search calls it; ordering its own async work is up to it).
 - Delete (⋮ "Delete" = `grid.deleteSelectedMenuItem()`, the bulk button = `grid.deleteRecords()`)
   goes through the grid's entity actions; the bulk button is disabled while no selected row may be
   deleted. A list whose delete does more (clears its detail, legacy controller) keeps its own toolbar.
@@ -1358,6 +1362,54 @@ chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
 - Module addons only work in the dev build (D7); the first real user is amd/buoys.
 
+## GO.map.Map (2026-11-29)
+
+`src/map/Map.mjs` (`GO.map.Map`, App worker) with the main thread addon `src/main/addon/Leaflet.mjs`
+(`GO.main.addon.Leaflet`, `WS/Leaflet`) and the DOM-free `src/map/mapOptions.mjs` (layers, markers, colours, bounds;
+`tests/mapOptions.test.mjs`). Replaces amd/leaflet's classic `MapPanel` (audit "Map", decision D-B); classic keeps its
+own copy. Demo `#dev/core/Map`.
+
+```js
+import LeafletMap from '<relative>/views/neo/src/map/Map.mjs';
+
+{module: LeafletMap, reference: 'map', flex: 1, center: [54, 4.5], zoom: 5,
+ layers : [{name: 'OpenStreetMap', url: client.apiUrl + 'download.php?blob=amd/leaflet/tile/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap', maxZoom: 24, maxNativeZoom: 19},
+           {name: 'Sea marks', url: '…/{z}/{x}/{y}.png', overlay: true, visible: true}],
+ markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ cluster: true, mousePosition: true, measure: true,          // the defaults
+ listeners: {markerClick: ({id, marker}) => …, mapReady: …, loadError: ({error}) => …}}
+
+map.markers   = list;              // draws them again
+map.fitBounds();                   // all markers (maxZoom 15); fitBounds([[s, w], [n, e]]) a box
+map.setView([52.37, 4.9], 11);     // zoom null keeps the zoom
+map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
+```
+
+- **No default tile layer.** A map without `layers` shows no tiles: a default such as openstreetmap.org would send the
+  user's IP to a third party, which needs the owner's decision (`docs/neo-fleet-port.md` section 5). Modules pass
+  their own layers (fleet: amd/leaflet's tile proxy). A layer needs a `name` and an http(s), `//` or relative URL
+  (one without scheme or leading slash: below `client.baseUrl`); others are left out. One base layer shows (the first with `visible`, else the
+  first), overlays with `visible`; an overlay or a second base layer adds Leaflet's layer control. Layer names are
+  text (escaped for the control). The map's zoom limit is the highest `maxZoom` of the layers, at least 18
+  (markercluster needs one, also on a map without layers). `attribution` and `tooltipHtml`
+  are HTML: the caller escapes what it did not write. Options passed on: `attribution`, `maxZoom`, `maxNativeZoom`,
+  `minZoom`, `opacity`, `subdomains`.
+- Markers: a marker without a valid position (null, '', out of range) is left out; ids are compared as strings;
+  `color` is a hex colour (`#rgb`, `#rrggbb` or classic's six digits without `#`), anything else the default blue.
+  The pin is an inline SVG (`go-map-pin`), so no marker images are needed. `title` is the marker's `aria-label`, and its
+  native tooltip when there is no `tooltipHtml`. A click or Enter on a marker fires `markerClick`.
+- Changing `layers`, `cluster`, `measure` or `mousePosition` creates the map again; `markers`, `center` and `zoom`
+  only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
+  DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
+- Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
+  `buildScripts/release.mjs`: `dist`), the measure plugin (ptma/Leaflet.Measure, MIT, the copy amd/leaflet uses) is
+  vendored in `views/neo/lib/leaflet-measure/` (its CSS is force-added: `*.css` is in .gitignore); its texts come translated from the worker (`L.Measure`). The mouse
+  position control is a few lines in the addon. Bump the `?v=` in the addon's `SCRIPTS` / `STYLES` with a library.
+- Light / dark: `resources/scss/src/apps/go/map/Map.scss` paints the controls, tooltips and attribution with the
+  theme variables; in the dark scheme the layer and measure icons are inverted. Tiles keep their colours.
+- Not in the base (amd/leaflet plugins, card M2 and later): weather overlays with time playback, draw / PNG export,
+  AIS track symbols, GRIB, GPS jamming, FreieTonne, popups with HTML templates.
+
 ## GridTrait: shared grid and list behaviour (2026-11-29)
 
 `GO.grid.GridTrait` (`src/grid/GridTrait.mjs`, ExtJS go.grid.GridTrait) is a neo mixin
@@ -1419,6 +1471,7 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
   removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
   the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `sortTieBreaker` (`'id'`): `getJmapSort()` appends it to a non-empty sort of a paged store (`pageSize`; direction of the last sorter) unless the sort holds it, so rows with equal sort values don't repeat or vanish between pages. An empty sort stays empty (server `defaultSort()`); the grid state saves only the user's sorters. Set `null` for entities without an `id` column (`Token`, `OauthAccessToken`, `VesselAisLastPosition`, `VesselAisNavStatus`, `AsteriskChannel`) or give their own unique column; also `null` for a paged `CalendarEvent` store sorted by `start` (its controller allows only a `start` sort for free/busy events and `expandRecurrences`). Classic `go.data.Store` sends no tie-breaker.
 - `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
   `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
   the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,

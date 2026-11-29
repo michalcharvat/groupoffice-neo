@@ -1,6 +1,7 @@
 import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Component    from '../../../node_modules/neo.mjs/src/component/Base.mjs';
 import Button       from '../../button/Button.mjs';
+import MenuList     from '../../menu/List.mjs';
 import UploadButton from '../../component/UploadButton.mjs';
 import {fileSize}   from '../../Format.mjs';
 import {notifyError} from '../../Notify.mjs';
@@ -12,7 +13,8 @@ import OverwriteDialog from '../../view/OverwriteDialog.mjs';
  * @summary Dev demo: GO.jmap.Uploader — several files at once, the progress panel bottom right
  * (abort one or all), the server's size limit. Generated files make the progress visible
  * on a fast local server. Folder upload: the directory chooser and folders dropped on the
- * drop zone list each blob with its subfolder; GO.view.OverwriteDialog with files not stored.
+ * drop zone list each blob with its subfolder; GO.view.OverwriteDialog with files not stored;
+ * GO.menu.List `upload` items.
  */
 class UploadDemo extends Container {
     static config = {
@@ -37,6 +39,16 @@ class UploadDemo extends Container {
                 autoUpload: true,
                 directory : true,
                 buttonText: 'Choose a folder'
+            }, {
+                module   : Button,
+                ui       : 'secondary',
+                reference: 'newMenu',
+                text     : 'Menu with upload items'
+            }, {
+                module   : Button,
+                ui       : 'secondary',
+                reference: 'showAtMenu',
+                text     : 'Floating menu (showAt)'
             }, {
                 module   : Button,
                 ui       : 'secondary',
@@ -84,6 +96,38 @@ class UploadDemo extends Container {
         me.getReference('six').handler      = () => me.uploadFiles([1, 2, 3, 4, 5, 6].map(n => UploadDemo.generate(`generated-${n}.bin`, 40)));
         me.getReference('tooLarge').handler = () => me.uploadTooLarge();
         me.getReference('chooseFolder').on('upload', ({blobs}) => me.addResults(blobs.map(UploadDemo.blobText)));
+        // GO.menu.List upload items: File objects, or with autoUpload the blobs
+        me.getReference('newMenu').menu = [{
+            text   : 'Upload files',
+            icon   : 'upload_file',
+            upload : {autoUpload: true},
+            handler: ({blobs}) => me.addResults(blobs.map(UploadDemo.blobText))
+        }, {
+            text   : 'Upload a folder',
+            icon   : 'drive_folder_upload',
+            upload : {directory: true, autoUpload: true},
+            handler: ({blobs}) => me.addResults(blobs.map(UploadDemo.blobText))
+        }, {
+            text   : 'Choose one .txt (not uploaded)',
+            icon   : 'description',
+            upload : {accept: '.txt', multiple: false},
+            handler: ({files}) => me.addResults(files.map(f => `File: ${f.name} (${fileSize(f.size)})`))
+        }, {separator: true}, {
+            text   : 'Plain item',
+            handler: () => me.addResults(['Plain item'])
+        }];
+        // a showAt() menu is destroyed once it closes: the chooser it opened still delivers
+        me.getReference('showAtMenu').handler = () => MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : me.getReference('showAtMenu').id,
+            items   : [{
+                text   : 'Upload files',
+                icon   : 'upload_file',
+                upload : {autoUpload: true},
+                handler: ({blobs}) => me.addResults(blobs.map(b => 'showAt: ' + UploadDemo.blobText(b)))
+            }]
+        });
         me.getReference('overwrite').handler = async () => {
             const answer = await OverwriteDialog.ask({appName: me.appName, windowId: me.windowId, file: 'report.pdf', failed: ['<b>not bold</b>.txt', 'locked.docx']});
             me.addResults(['Overwrite answer: ' + answer])

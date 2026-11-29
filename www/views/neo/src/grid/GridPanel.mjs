@@ -1771,7 +1771,8 @@ class GridPanel extends GridContainer {
             return []
         }
 
-        return store.getJmapSort ? store.getJmapSort() : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
+        // slice: drop JmapStore's sortTieBreaker, the user did not pick it
+        return store.getJmapSort ? store.getJmapSort().slice(0, sorters.length) : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
     }
 
     /**

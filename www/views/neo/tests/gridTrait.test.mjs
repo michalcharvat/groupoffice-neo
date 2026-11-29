@@ -200,6 +200,15 @@ describe('GO.grid.GridPanel trait parity', () => {
             assert.equal(state.groupBy, 'status')
         });
 
+        it('leaves the paged store\'s sortTieBreaker out of the saved sort', async () => {
+            const grid = fakeGrid([{property: 'name', direction: 'DESC'}]);
+
+            Object.assign(grid.store, {pageSize: 50, sortTieBreaker: 'id'});
+            assert.equal(grid.store.getJmapSort().length, 2);
+            await grid.saveColumnState();
+            assert.deepEqual(JSON.parse(stored['state-test-grid']).sort, [{property: 'name', isAscending: false}])
+        });
+
         it('after switchState() a state without a sort gets the configured sort', async () => {
             const grid = fakeGrid([{property: 'name', direction: 'DESC'}]);
 

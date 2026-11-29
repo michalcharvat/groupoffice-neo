@@ -1,0 +1,72 @@
+// GO.form.SignatureField: the signature_pad canvas (GO.main.addon.SignaturePad) in a bordered box, 350 px wide at
+// most as the classic formbuilder field; a "Tap to sign" mask until tapped, Mask / Clear below
+.neo-theme-go .go-signaturefield {
+    display       : flex;
+    flex-direction: column;
+    gap           : .4rem;
+    max-width     : 350px;
+
+    .go-signaturefield-label {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-signaturefield-pad {
+        background-color: var(--bg-input, transparent);
+        border          : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
+        border-radius   : 8.7px;
+        height          : 150px;
+        position        : relative;
+    }
+
+    .go-signaturefield-canvas {
+        display     : block;
+        height      : 100%;
+        touch-action: none;
+        width       : 100%;
+    }
+
+    .go-signaturefield-mask {
+        align-items     : center;
+        background-color: rgba(0, 0, 0, .03);
+        border-radius   : 8.7px;
+        color           : var(--fg-secondary-text);
+        cursor          : pointer;
+        display         : none;
+        inset           : 0;
+        justify-content : center;
+        position        : absolute;
+    }
+
+    &.go-masked .go-signaturefield-mask {
+        display: flex;
+    }
+
+    .go-signaturefield-toolbar {
+        display        : flex;
+        gap            : .4rem;
+        justify-content: flex-end;
+    }
+
+    .go-signaturefield-btn {
+        background   : none;
+        border       : 0 none;
+        border-radius: 4px;
+        color        : var(--c-primary);
+        cursor       : pointer;
+        font         : inherit;
+        padding      : .4rem .8rem;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    &.go-readonly .go-signaturefield-toolbar,
+    &.go-readonly .go-signaturefield-mask {
+        display: none;
+    }
+
+    &.go-invalid .go-signaturefield-pad {
+        border-color: var(--c-error, #d32f2f);
+    }
+}
