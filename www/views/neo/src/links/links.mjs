@@ -3,6 +3,7 @@ import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
 import {notify} from '../Notify.mjs';
+import EditLinkDialog from './EditLinkDialog.mjs';
 import {linkGroup, linkType, resolveRoute} from './linkTypes.mjs';
 
 /**
@@ -58,10 +59,11 @@ export async function countLinks(entity, entityId) {
  * @param {String} fromEntity
  * @param {String|Number} fromId
  * @param {Object[]} targets Search records ({entity, entityId})
+ * @param {String} [description=''] description of the new links (ExtJS CreateLinkWindow)
  * @returns {Promise<Object[]>} the targets linked (also those that were linked already)
  * @throws {Error} when a link failed; `error.created` holds the targets that were linked
  */
-export async function createLinks(fromEntity, fromId, targets) {
+export async function createLinks(fromEntity, fromId, targets, description='') {
     if (!targets.length) {
         return []
     }
@@ -69,7 +71,7 @@ export async function createLinks(fromEntity, fromId, targets) {
     const create = {};
 
     targets.forEach((to, i) => {
-        create['link' + i] = {fromEntity, fromId, toEntity: to.entity, toId: to.entityId}
+        create['link' + i] = {fromEntity, fromId, toEntity: to.entity, toId: to.entityId, ...description ? {description} : {}}
     });
 
     const response   = await client.call('Link/set', {create}),
@@ -154,15 +156,16 @@ export async function lookupPrincipal(owner, id) {
 }
 
 /**
- * Grouped list, one row per link: icon group header, name, description, date and
- * an unlink button. Rows carry data-index (index in `items`).
+ * Grouped list, one row per link: icon group header, name, description, date, an
+ * optional edit button and an unlink button. Rows carry data-index (index in `items`).
  * @param {Object[]} items [{link, to}]
  * @param {Object} [options]
  * @param {Boolean} [options.unlink=true] show the unlink button
  * @param {Boolean} [options.groups=true] a header per type (false: a card of one type)
+ * @param {Boolean} [options.edit=false] show the button that edits the link's description (GO.links.EditLinkDialog)
  * @returns {String} HTML
  */
-export function renderLinks(items, {unlink=true, groups=true}={}) {
+export function renderLinks(items, {unlink=true, groups=true, edit=false}={}) {
     let html  = '',
         group = null;
 
@@ -184,6 +187,7 @@ export function renderLinks(items, {unlink=true, groups=true}={}) {
         html += `<div class="go-link${route ? '' : ' go-link-static'}" data-index="${index}"${route ? '' : ` title="${escapeHtml(t('Open it in the classic UI'))}"`}>
             <div class="go-link-text"><b>${escapeHtml(name)}</b>${desc ? `<small>${escapeHtml(desc)}</small>` : ''}</div>
             <span class="go-link-date" title="${escapeHtml(formatUserDateTime(to?.modifiedAt || link.createdAt))}">${escapeHtml(smartDateTime(to?.modifiedAt || link.createdAt))}</span>
+            ${edit ? `<i class="go-icon go-link-edit" title="${escapeHtml(t('Edit link'))}">edit</i>` : ''}
             ${unlink ? `<i class="go-icon go-link-unlink" title="${escapeHtml(t('Unlink'))}">link_off</i>` : ''}
         </div>`
     });
@@ -194,11 +198,11 @@ export function renderLinks(items, {unlink=true, groups=true}={}) {
 }
 
 /**
- * Delegated click on a renderLinks() list: unlink button or open the row
+ * Delegated click on a renderLinks() list: edit or unlink button, or open the row
  * @param {Neo.component.Base} owner
  * @param {Object[]} items the rendered items
  * @param {Object[]} path neo DOM event path
- * @returns {Promise<Boolean>} true when a link was deleted
+ * @returns {Promise<Boolean>} true when a link was changed or deleted
  */
 export async function onLinkListClick(owner, items, path) {
     const row  = path.find(node => node.cls?.includes('go-link')),
@@ -206,6 +210,10 @@ export async function onLinkListClick(owner, items, path) {
 
     if (!item) {
         return false
+    }
+
+    if (path.some(node => node.cls?.includes('go-link-edit'))) {
+        return EditLinkDialog.edit(owner, item.link)
     }
 
     if (path.some(node => node.cls?.includes('go-link-unlink'))) {

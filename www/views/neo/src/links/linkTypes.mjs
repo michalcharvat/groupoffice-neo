@@ -19,7 +19,7 @@ const TYPES = {
     CalendarEvent  : {title: 'Event',        icon: 'event', capability: 'go:community:calendar'},
     Event          : {title: 'Event',        icon: 'event'},
     File           : {title: 'File',         icon: 'description', capability: 'go:legacy:files'},
-    Folder         : {title: 'Folder',       icon: 'folder'},
+    Folder         : {title: 'Folder',       icon: 'folder', capability: 'go:legacy:files'},
     Comment        : {title: 'Comment',      icon: 'chat'},
     LinkedEmail    : {title: 'E-mail',       icon: 'email', capability: 'go:legacy:savemailas'},
     Project        : {title: 'Project',      icon: 'folder_special'},
@@ -84,4 +84,31 @@ export function linkFilterEntities() {
         .filter(([, type]) => type.capability && client.hasCapability(type.capability))
         .map(([entity, type]) => ({entity, title: t(type.title)}))
         .sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/**
+ * @summary The link types of the modules the user has, for a type filter of Search results (ExtJS
+ * go.Entities.getSearchLinkConfigs(), GO.links.EntityGrid); contacts and organizations apart.
+ * @returns {Object[]} [{id, entity, filter, title, icon}] sorted by title; {name: entity, filter} is a Search `entities` filter item
+ */
+export function linkTypeOptions() {
+    // shortcut: types excluded from search (System settings > Search) are still offered and find nothing;
+    // upgrade when the core settings reach the neo session
+    const options = [];
+
+    Object.entries(TYPES).forEach(([entity, type]) => {
+        if (!type.capability || !client.hasCapability(type.capability)) {
+            return
+        }
+
+        if (entity === 'Contact') {
+            options.push({id: 'Contact,isContact', entity, filter: 'isContact', title: t(type.title), icon: type.icon});
+            options.push({id: 'Contact,isOrganization', entity, filter: 'isOrganization', ...linkType(entity, 'isOrganization')});
+            return
+        }
+
+        options.push({id: entity, entity, filter: null, title: t(type.title), icon: type.icon})
+    });
+
+    return options.sort((a, b) => a.title.localeCompare(b.title))
 }
