@@ -101,6 +101,23 @@ const SAVE_DELAY = 500;
  * ignoreDetail): the module filters by it but does not open its detail. Saved ids of nodes
  * not loaded now (another vessel, a collapsed parent) are kept.
  *
+ * Checked nodes (`stateId`, classic TreeStateTrait): the ids of checked nodes are saved too,
+ * also of nodes not loaded now, and a node with a checkbox is born with its saved check when
+ * it loads (a lazy level opened an hour later too). The saved ids decide over the provider's
+ * `check` once a check was saved; before that the provider's values stand. getCheckedIds()
+ * gives them all (the consumer's filter), soloNode(id) checks only one node and its subtree.
+ * A consumer with header nodes gives them their own id prefix and filters them out.
+ *
+ * `checkCascade` (classic tree checkboxes): a click on a checkbox checks or unchecks the node
+ * and its loaded subtree, then every ancestor is checked exactly when all its children with a
+ * checkbox are; a node loaded under a checked node is born checked. Saved ids of nodes not
+ * loaded that lie under an unchecked node are dropped too, found through `parentProvider`.
+ * The gesture fires ONE `checkChange` {node, checked} (the clicked node) at its end.
+ *
+ * reloadBranches(ids) reloads several branches at once, a branch inside another one only
+ * once: after a move elsewhere (a live change) pass the old and the new parent, null for the
+ * root nodes. neo keeps no entity cache, so no parent has to be fetched again.
+ *
  * revealNode(id) opens the path to a node that may not be loaded yet: `parentProvider(id)`
  * returns the parent id of a node (null at the top, undefined when unknown or not readable),
  * sync or a Promise, asked for each ancestor that isn't loaded.
@@ -176,6 +193,11 @@ class TreePanel extends List {
          */
         stateId: null,
         /**
+         * A checkbox click checks the loaded subtree and syncs the ancestors (see the class docs)
+         * @member {Boolean} checkCascade=false
+         */
+        checkCascade: false,
+        /**
          * (id) => parent id | null (top level) | undefined (unknown), sync or a Promise; lets
          * revealNode() find nodes that aren't loaded
          * @member {Function|null} parentProvider=null
@@ -233,6 +255,14 @@ class TreePanel extends List {
     restoringSelection = false
     /** restoreState() calls running (overlapping reloads): saveState() waits for their end */
     restoringState = 0
+    /** stateId: the checked node ids, also of nodes not loaded; null while no check was saved */
+    savedChecks = null
+    /** stateId: checks changed before the State was read, id → checked */
+    earlyChecks = new Map()
+    /** count of check gestures: an older uncheck's lookup must not land after a newer gesture */
+    checkGesture = 0
+    /** id → the running reloadNode() */
+    reloading = new Map()
 
     /**
      * @summary Loads the root nodes (autoLoad) and sets up the row menu and drag and drop.
@@ -485,14 +515,18 @@ class TreePanel extends List {
     }
 
     /**
-     * Forgets a node and its loaded subtree
+     * @summary Forgets a node and its loaded subtree (what the index still points to).
      * @param {Object} node
      * @protected
      */
     unregister(node) {
-        this.nodes.delete(node.id);
-        this.parents.delete(node.id);
-        this.expandedIds.delete(node.id);
+        // a parallel reloadNode() (the new parent after a move) may have registered it again
+        if (this.nodes.get(node.id) === node) {
+            this.nodes.delete(node.id);
+            this.parents.delete(node.id);
+            this.expandedIds.delete(node.id)
+        }
+
         this.pending.delete(node);
         Array.isArray(node.children) && node.children.forEach(child => this.unregister(child))
     }
@@ -518,9 +552,9 @@ class TreePanel extends List {
     }
 
     /**
-     * @summary The saved shape, cleaned (ids as strings, at most 200).
+     * @summary The saved shape, cleaned (ids as strings, at most 200 expanded ones).
      * @param {Object} state as read from State
-     * @returns {{expandedIds: String[], selectedId: String|null}}
+     * @returns {{expandedIds: String[], selectedId: String|null, checkedIds?: String[]}}
      */
     static cleanState(state) {
         const isId = id => id !== null && id !== undefined && id !== '',
@@ -528,7 +562,9 @@ class TreePanel extends List {
 
         return {
             expandedIds: [...new Set(ids.filter(isId).map(String))].slice(-MAX_SAVED_EXPANDED),
-            selectedId : isId(state?.selectedId) ? String(state.selectedId) : null
+            selectedId : isId(state?.selectedId) ? String(state.selectedId) : null,
+            // absent: no check saved yet, the provider's checks stand
+            ...(Array.isArray(state?.checkedIds) ? {checkedIds: [...new Set(state.checkedIds.filter(isId).map(String))]} : {})
         }
     }
 
@@ -576,7 +612,10 @@ class TreePanel extends List {
                 return
             }
 
-            me.savedState ??= TreePanel.cleanState(state)
+            if (!me.savedState) {
+                me.savedState = TreePanel.cleanState(state);
+                me.applySavedChecks()
+            }
         }
 
         me.restoringState++;
@@ -653,6 +692,7 @@ class TreePanel extends List {
         const selected = me.getSelectedNodes().pop();
 
         selected && (saved.selectedId = selected.id);
+        me.savedChecks && (saved.checkedIds = [...me.savedChecks]);
 
         clearTimeout(me.saveTimer);
         me.saveTimer = setTimeout(() => me.isDestroyed || me.writeState(saved), SAVE_DELAY)
@@ -906,8 +946,7 @@ class TreePanel extends List {
     async reloadNode(id) {
         let me         = this,
             node       = me.getNode(id),
-            generation = me.generation,
-            children;
+            generation = me.generation;
 
         // the search rows show only the branches to the hits: the search runs again
         if (me.searchQuery !== null) {
@@ -915,15 +954,47 @@ class TreePanel extends List {
             return
         }
 
-        if (!node || me.loadingIds.has(node.id)) {
+        if (!node) {
             return
         }
+
+        // a running load may predate the change: it loads again (expand() and below), wait for it
+        if (me.loadingIds.has(node.id)) {
+            me.staleIds.add(node.id);
+            return me.reloading.get(node.id) || me.pending.get(node)
+        }
+
+        const done = me.reloadChildren(node, generation);
+
+        me.reloading.set(node.id, done);
+
+        try {
+            await done
+        } finally {
+            me.reloading.get(node.id) === done && me.reloading.delete(node.id)
+        }
+    }
+
+    /**
+     * @summary reloadNode() of a node not loading now: loads its children (again while a newer
+     * reloadNode() asked meanwhile) and puts them in place of the old ones.
+     * @param {Object} node
+     * @param {Number} generation
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async reloadChildren(node, generation) {
+        let me = this,
+            children;
 
         me.loadingIds.add(node.id);
         me.updateItem(node.id);
 
         try {
-            children = await me.provide(node)
+            do {
+                me.staleIds.delete(node.id);
+                children = await me.provide(node)
+            } while (me.staleIds.has(node.id) && !me.isDestroyed)
         } finally {
             me.loadingIds.delete(node.id);
             me.isDestroyed || me.updateItem(node.id)
@@ -1179,12 +1250,14 @@ class TreePanel extends List {
     }
 
     /**
+     * @summary Indexes loaded nodes by id and parent and gives them their saved check.
      * @param {Object[]} children
      * @param {Object|null} parent
      * @protected
      */
     register(children, parent) {
         children.forEach(child => {
+            this.bornChecked(child, parent);
             this.nodes.set(child.id, child);
             this.parents.set(child.id, parent);
             Array.isArray(child.children) && this.register(child.children, child)
@@ -1274,6 +1347,289 @@ class TreePanel extends List {
     }
 
     /**
+     * @summary The checked node ids: with `stateId` also of nodes not loaded (the saved ones),
+     * else those of getChecked().
+     * @returns {String[]}
+     */
+    getCheckedIds() {
+        return this.savedChecks ? [...this.savedChecks] : this.getChecked().map(node => node.id)
+    }
+
+    /**
+     * @summary Gives a node with a checkbox its saved check, or the check of a checked parent
+     * with `checkCascade`.
+     * @param {Object} node
+     * @param {Object|null} parent
+     * @protected
+     */
+    bornChecked(node, parent) {
+        const ids = this.savedChecks;
+
+        if (node.check === undefined) {
+            return
+        }
+
+        ids && (node.check = ids.has(node.id));
+
+        if (!node.check && this.checkCascade && parent?.check === true) {
+            node.check = true;
+            // in the filter now: saved with it (debounced, after a running restore)
+            ids && (ids.add(node.id), this.saveState())
+        }
+    }
+
+    /**
+     * @summary Puts the saved checks on the loaded nodes when the State arrives after them, then
+     * the checks clicked before.
+     * @protected
+     */
+    applySavedChecks() {
+        let me  = this,
+            ids = me.savedState?.checkedIds;
+
+        if (ids) {
+            me.savedChecks = new Set(ids);
+            (function walk(list, parent) {
+                list.forEach(node => {
+                    me.bornChecked(node, parent);
+                    Array.isArray(node.children) && walk(node.children, node)
+                })
+            })(me.roots, null)
+        }
+
+        // checks clicked before the read win over the saved ones
+        if (me.earlyChecks.size) {
+            me.trackChecks();
+            me.earlyChecks.forEach((checked, id) => {
+                const node = me.getNode(id);
+                node && (node.check = checked);
+                me.savedChecks[checked ? 'add' : 'delete'](id)
+            });
+            me.earlyChecks.clear();
+            me.saveState()
+        }
+
+        me.refresh()
+    }
+
+    /**
+     * @summary The saved set of checked ids once the State was read, started from the loaded
+     * checked nodes when no check was saved yet; null without `stateId`.
+     * @returns {Set<String>|null}
+     * @protected
+     */
+    trackChecks() {
+        let me = this;
+
+        if (me.stateId && me.savedState && !me.savedChecks) {
+            me.savedChecks = new Set(me.getChecked().map(node => node.id))
+        }
+
+        return me.savedChecks
+    }
+
+    /**
+     * @summary Sets the check of a node without events or a repaint, and in the saved set.
+     * @param {Object} node
+     * @param {Boolean} checked
+     * @returns {Boolean} it changed
+     * @protected
+     */
+    putCheck(node, checked) {
+        if (node.check === undefined || node.check === checked) {
+            return false
+        }
+
+        node.check = checked;
+        this.savedChecks?.[checked ? 'add' : 'delete'](node.id);
+        this.stateId && !this.savedState && this.earlyChecks.set(node.id, checked);
+        return true
+    }
+
+    /**
+     * @summary The `checkCascade` gesture: checks or unchecks a node and its loaded subtree,
+     * syncs the ancestors, drops saved ids under an unchecked node that aren't loaded
+     * (parentProvider), saves and fires one `checkChange` {node, checked}.
+     * @param {String|Number} id
+     * @param {Boolean} checked
+     * @returns {Promise<void>}
+     */
+    async checkNode(id, checked) {
+        let me   = this,
+            node = me.getNode(id);
+
+        if (!node || node.check === undefined) {
+            return
+        }
+
+        const gesture = ++me.checkGesture;
+
+        me.trackChecks();
+        me.cascadeCheck(node, checked);
+        me.syncAncestorChecks(node);
+        me.refresh();
+        me.saveState();
+
+        const unloaded = !checked && me.parentProvider && me.savedChecks ? [...me.savedChecks].filter(id => !me.getNode(id)) : [];
+
+        if (unloaded.length) {
+            let under = [];
+
+            try {
+                under = await me.idsUnder(node, unloaded)
+            } catch (e) {
+                // the loaded nodes are unchecked all the same
+                console.error('Tree checked ids under a node', e)
+            }
+
+            // a newer gesture took over (its own checkChange follows)
+            if (me.isDestroyed || me.checkGesture !== gesture) {
+                return
+            }
+
+            // a node loaded meanwhile (born with its saved check) is unchecked on screen too
+            under.forEach(id => {
+                const loaded = me.getNode(id);
+                loaded ? me.putCheck(loaded, false) : me.savedChecks.delete(id)
+            });
+            me.refresh();
+            me.saveState()
+        }
+
+        me.fire('checkChange', {node, checked})
+    }
+
+    /**
+     * @summary Checks or unchecks a node and its loaded subtree, no events or repaint.
+     * @param {Object} node
+     * @param {Boolean} checked
+     * @protected
+     */
+    cascadeCheck(node, checked) {
+        this.putCheck(node, checked);
+        Array.isArray(node.children) && node.children.forEach(child => this.cascadeCheck(child, checked))
+    }
+
+    /**
+     * @summary Checks each ancestor of a node exactly when all its children with a checkbox are
+     * checked (classic syncAncestorChecks), no events or repaint; not while searching, and not
+     * above a level with more pages.
+     * @param {Object} node
+     * @returns {Object[]} the ancestors that changed, nearest first
+     */
+    syncAncestorChecks(node) {
+        let me      = this,
+            changed = [];
+
+        // search rows and a level with more pages don't list all children
+        if (me.searchQuery !== null) {
+            return changed
+        }
+
+        for (let parent = me.getParentNode(node.id); parent; parent = me.getParentNode(parent.id)) {
+            const boxes = (parent.children || []).filter(child => child.check !== undefined);
+
+            // no early exit on an unchanged level: a level loaded later need not agree yet
+            if (!boxes.length || me.moreLists.has(parent.children)) {
+                break
+            }
+
+            me.putCheck(parent, boxes.every(child => child.check === true)) && changed.push(parent)
+        }
+
+        return changed
+    }
+
+    /**
+     * @summary Which of the ids (nodes not loaded) lie under a node: walks their parents up
+     * through `parentProvider` to a loaded node.
+     * @param {Object} node
+     * @param {String[]} ids
+     * @returns {Promise<String[]>}
+     * @protected
+     */
+    async idsUnder(node, ids) {
+        let me      = this,
+            parents = new Map();
+
+        const parentOf = id => {
+                  parents.has(id) || parents.set(id, Promise.resolve(me.parentProvider(id)));
+                  return parents.get(id)
+              },
+              under = async id => {
+                  for (let current = id, seen = new Set(); current !== null && current !== undefined && !seen.has(current);) {
+                      seen.add(current);
+
+                      const loaded = me.getNode(current);
+
+                      if (loaded) {
+                          // a reload meanwhile replaced the node object
+                          const current = me.getNode(node.id);
+                          return !!current && me.isAncestor(current, loaded)
+                      }
+
+                      const parent = await parentOf(current);
+
+                      current = parent === null || parent === undefined ? null : String(parent)
+                  }
+
+                  return false
+              },
+              found = await Promise.all(ids.map(under));
+
+        return ids.filter((id, i) => found[i])
+    }
+
+    /**
+     * @summary "Show just this": unchecks every node (and the saved ids of nodes not loaded),
+     * then checks the node and its loaded subtree; fires one `checkChange` {node, checked: true}.
+     * @param {String|Number} id
+     */
+    soloNode(id) {
+        let me   = this,
+            node = me.getNode(id);
+
+        if (!node || node.check === undefined) {
+            return
+        }
+
+        me.checkGesture++;
+        me.trackChecks()?.clear();
+        me.nodes.forEach(other => me.putCheck(other, false));
+        me.cascadeCheck(node, true);
+        me.refresh();
+        me.saveState();
+        me.fire('checkChange', {node, checked: true})
+    }
+
+    /**
+     * @summary Reloads several branches, one inside another only once (the outer one): e.g. the
+     * old and the new parent after a move. null reloads the whole tree, undefined is skipped.
+     * @param {Array<String|Number|null|undefined>} ids
+     * @returns {Promise<void>}
+     */
+    async reloadBranches(ids) {
+        let me  = this,
+            set = new Set(ids.filter(id => id !== undefined).map(id => id === null ? null : String(id)));
+
+        if (set.has(null)) {
+            return me.reload()
+        }
+
+        const outer = [...set].filter(id => {
+            for (let parent = me.getParentNode(id); parent; parent = me.getParentNode(parent.id)) {
+                if (set.has(parent.id)) {
+                    return false
+                }
+            }
+
+            return true
+        });
+
+        await Promise.all(outer.map(id => me.reloadNode(id)))
+    }
+
+    /**
      * @summary Expands a node, loading its children first when they aren't known.
      * @param {String|Number} id
      * @returns {Promise<void>}
@@ -1357,6 +1713,7 @@ class TreePanel extends List {
     }
 
     /**
+     * @summary Checks or unchecks one node (no cascade) and fires `checkChange`.
      * @param {String|Number} id
      * @param {Boolean} checked
      */
@@ -1365,8 +1722,10 @@ class TreePanel extends List {
             node = me.getNode(id);
 
         if (node && node.check !== undefined && node.check !== checked) {
-            node.check = checked;
+            me.trackChecks();
+            me.putCheck(node, checked);
             me.updateItem(node.id);
+            me.saveState();
             me.fire('checkChange', {node, checked})
         }
     }
@@ -1488,6 +1847,11 @@ class TreePanel extends List {
         return super.getInteractiveItemIndex(path)
     }
 
+    /**
+     * @summary Handles the clicks on "Show more...", the row menu, the caret and the checkbox
+     * (checkNode() with `checkCascade`), else selects the row.
+     * @param {Object} data
+     */
     onClick(data) {
         let me       = this,
             caret    = data.path.find(node => node.cls?.includes('go-tree-caret')),
@@ -1514,7 +1878,9 @@ class TreePanel extends List {
         }
 
         if (id !== undefined && id !== null && check) {
-            me.setChecked(id, !me.getNode(id)?.check);
+            const checked = !me.getNode(id)?.check;
+
+            me.checkCascade ? me.checkNode(id, checked).catch(e => console.error('Tree check', e)) : me.setChecked(id, checked);
             return
         }
 

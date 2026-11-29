@@ -16,9 +16,9 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 182 | 41 | 19 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 25 | 13 | 5 | 155 |
-| amd `libs/views/extjs3` | 19 | 8 | 1 | 0 | 10 |
+| `www/go/core/views/extjs3` | 273 | 199 | 35 | 8 | 31 |
+| `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
+| amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
 
@@ -50,7 +50,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    container imports `grid/plugin/CellEditing.mjs` when it is set; unused in GO so far) with GO fields, combo editors, an editable check column and saving changed
    records. Consumers: amd catalog items, invoice items, certificates expiry, resthours; sf generator,
    invoices, sqlmanager.
-5. **GO.Relations on JmapStore and GO.detail.Panel** (M) — `Relations.js`, `data/Types.js`,
+5. **GO.Relations on JmapStore and GO.detail.Panel** (M, done 2026-11-29: `GO.Relations`) — `Relations.js`, `data/Types.js`,
    `Entity.js` findRelation, `util.js` lookupPrincipal. `relations:` appears ~325 times in amd/sf
    ExtJS; neo ports resolve creator / foreign key names by hand (CommentsPanel, HistoryPanel,
    `customfields/gridColumns.mjs` loadNames).
@@ -62,7 +62,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    (record-shaped values with `idField`). RadioGroup: addressbook, tasks, amd certificates, crew,
    esbjobs, tanks; Switch: amd pms; NumberField in the user's number format: most amd/sf modules
    (invoices, pms, tanks, printers, sieve). The language LocalCombo is written out three times today.
-7. **Text formatting helpers** (M) — `util/Format.js` (number / valuta with the user's separators and
+7. **Text formatting helpers** (M, done 2026-11-29: Format.mjs formatNumber/valuta/duration/age/textToHtml, `GO.grid.DateColumn`, `GO.grid.ColumnRenderers`, `src/util/`) — `util/Format.js` (number / valuta with the user's separators and
    currency, duration, age), `util/Object.js` (export applyPath / fetchPath, now private in
    CsvMappingDialog), `util/Autolinker.js` (textToHtml with links), `util/QuoteStripper.js`; plus
    `grid/DateColumn.js` (Date/Number/ValutaColumn), `grid/ColumnRenderers.js` and legacy
@@ -78,7 +78,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    entities get a generic icon) and their "Has links to" filter options (`links/EntityCombo.js`,
    `links/FilterLinkEntityCombo.js`); runtime custom field types of a module
    (`customfields/CustomFields.js`, e.g. amd ports' Port field); `get(package, name).settings / userRights`.
-10. **GO.NavMenu** (S) — `NavMenu.js`: lift addressbook `NavList.mjs` into `src/NavMenu.mjs`, switch
+10. **GO.NavMenu** (S, done 2026-11-29) — `NavMenu.js`: lift addressbook `NavList.mjs` into `src/NavMenu.mjs`, switch
     addressbook and tasks to it; 12 amd/sf files use go.NavMenu.
 11. **Filter dialog parity** (M) — `filter/*`: choosing AND / OR / NOT (an existing OR / NOT survives
     editing already) and editing nested groups, operator combos per type, the share card (ExtJS
@@ -101,7 +101,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
 
 Most of it is the GO 6.8 legacy client; almost every legacy module already has its own neo port
 (email, files, sieve, site, smime, summary, sync, zpushadmin, customcss), which replaced these
-classes inside the module, so 154 rows are "not needed".
+classes inside the module, so 155 rows are "not needed".
 
 1. **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
@@ -127,9 +127,8 @@ Cell editing (`grids/CheckColumn.js`, EditorGridPanel) is core card 4.
 
 ### amd `libs/views/extjs3`
 
-1. **TreePanel checked state (TreeStateTrait parity)** (M) — `TreeStateTrait.js`: neo `GO.tree.TreePanel`
-   `stateId` restores expanded and selected nodes, but not checked ids for lazily loaded nodes, check
-   cascade to children / ancestors, the solo node, or the refresh of both parents after a move.
+1. ~~**TreePanel checked state (TreeStateTrait parity)**~~ — done: `GO.tree.TreePanel` `stateId` saves
+   `checkedIds` (lazy nodes born checked), `checkCascade`, `soloNode()`, `reloadBranches()`.
    Consumers: amdmaps LocationTree, pms ComponentTree.
 
 Tesseract (`lib/tesseract/*`) needs no card: crew OCR is a server job in classic and neo; a browser
@@ -148,19 +147,19 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `BrowserStorage.js` | `go.browserStorage`, `go.browserStorage.Store` | — | not needed | IndexedDB entity cache of go.Db; neo JmapStore loads from server and reloads on push, no client cache |
 | `Element.js` | `Ext.Element.prototype.isInViewport` | — | not needed | Ext override |
 | `Entities.js` | `go.Entities` | function module (`src/links/linkTypes.mjs`, ModuleRegistry `routes`) | partial | link title/icon table is hardcoded in core linkTypes TYPES; modules (amd/sf entities) cannot register link configs, unknown entities get a generic icon |
-| `Entity.js` | `go.Entity` | function module (`src/links/linkTypes.mjs` resolveRoute, `src/links/routeLink.mjs`) | done | goto/getRouterPath via ModuleRegistry `routes`; findRelation belongs to the missing Relations row |
+| `Entity.js` | `go.Entity` | function module (`src/links/linkTypes.mjs` resolveRoute, `src/links/routeLink.mjs`), `GO.Relations` (`src/Relations.mjs`) | done | goto/getRouterPath via ModuleRegistry `routes`; findRelation is `relations.find()` |
 | `GOUIWrapper.js` | `go.GOUIWrapper` | — | not needed | embeds a GOUI component in ExtJS; neo has no GOUI |
 | `Jmap.js` | `go.Jmap` | function module (`src/jmap/Client.mjs`) | done | batched calls per tick, CSRF, upload with progress/abort, SSE push via fetch stream (watch), legacy() for old controllers |
 | `Mail.js` | `go.showComposer` | function module (`src/Mail.mjs`) | done | showComposer(cfg), mailto/mailtoUrl fallback without email module |
 | `Module.js` | core `go.Modules.register` (entities, customFieldTypes), header search, `go.util.search`, Ctrl+P | `apps/go/view/MainView.mjs`, `GO.search.SearchField` (`src/search/SearchField.mjs`) | partial | header search done; Ctrl/Cmd+P printing the active module panel not found (HotKeys addon exists); page-wide file drop guard not found |
 | `Modules.js` | `go.Modules` | function module (`src/ModuleRegistry.mjs`, `client.hasCapability`) | partial | register/getAvailable done; no helper for go.Modules.get(pkg,name).settings / userRights / isAvailable(pkg,name,level,user) - code reads session capabilities ad hoc (systemsettings/cards.mjs mayManage) |
 | `NavGrid.js` | `go.NavGrid` | `GO.NavGrid` (`src/NavGrid.mjs`) | done | select all, search, rowMenu (ExtJS moreMenu), Show more (the CheckList's `showMore` item, GO.grid.GridTrait), checked ids survive reloads |
-| `NavMenu.js` | `go.NavMenu` | — | missing | single-select icon list for west views (tasks, addressbook, 12 amd/sf files); addressbook NavList.mjs and tasks ScheduleList.mjs each built their own; would be `GO.NavMenu` (`src/NavMenu.mjs`) |
+| `NavMenu.js` | `go.NavMenu` | `GO.NavMenu` (`src/NavMenu.mjs`) | done | single-select icon list for west views: icon in a hue (`color`), name, `badge`; the view is the record id (ExtJS `inputValue`). Addressbook uses it, tasks `ScheduleList` extends it; 12 amd/sf files use go.NavMenu |
 | `Notifier.js` | `go.Notifier` | function module (`src/alerts/NotificationCenter.mjs`, `src/Notify.mjs`, `src/Badges.mjs`) | done | messages with progress/persistent/snooze/desktop notification; toasts via notify(); no addStatusIcon/toggleIcon API - counts go to Badges on module tabs |
 | `PasswordPrompt.js` | `go.PasswordPrompt` | `GO.PasswordPrompt` (`src/PasswordPrompt.mjs`) | done | PasswordPrompt.ask() resolves password or null |
 | `PrincipalCombo.js` | `go.PrincipalCombo`, `go.PrincipalComboReset` | `GO.PrincipalCombo` (`src/PrincipalCombo.mjs`) | done | avatar trigger; reset variant via clearable combo |
 | `QRCodeComponent.js` | `go.QRCodeComponent` | — | not needed | an img of a blob; only user otp, whose neo EnableDialog renders the QR inline; users: otp and sf wireguard QrDialog; neo pattern: otp views/neo/view/EnableDialog.mjs (inline image) |
-| `Relations.js` | `go.Relations` | — | missing | resolves `relations` configs (fk to another entity, e.g. creator/modifier names) for stores, dialogs and detail panels; 21 amd/sf files use go.Relations, `relations:` appears ~325 times; neo panels resolve names by hand (CommentsPanel, HistoryPanel, customfields loadNames); would be `GO.Relations` (`src/Relations.mjs`) used by JmapStore and GO.detail.Panel |
+| `Relations.js` | `go.Relations` | `GO.Relations` (`src/Relations.mjs`) | done | `relations.register()` per entity (Module.js `relations`), `relations: [...]` on GO.data.JmapStore and GO.detail.Panel, default `creator`/`modifier`; HistoryPanel, history grid and CommentsPanel use it; custom field cells keep `loadNames()` (docs/neo-core-components.md "Related entities") |
 | `Router.js` | `go.Router` | `apps/go/view/MainView.mjs` + function module (`src/history.mjs`) | done | module routes via ModuleRegistry `routes` and mainView.route(path), mainViewExtension routes; go.Router.add (42 amd/sf files) maps to these |
 | `SearchField.js` | `go.SearchField` | `GO.toolbar.SearchButton` (`src/toolbar/SearchButton.mjs`) | done | replaced: toolbar search overlay with debounce + Enter; elsewhere a neo TextField; no twin-trigger class (users: addressbook select dialog, email address lists, 3 amd/sf files) |
 | `Stores.js` | `go.Db` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) + `client.get/queryGet/set` | done | no shared entity cache (by design, push reload) |
@@ -204,7 +203,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/DateTime.js` | `go.customfields.type.DateTime` | `TYPES.DateTime` (`src/customfields/types.mjs`, `GO.customfields.DateTimeField`) | done | user date/time format |
 | `customfields/type/DateTimeDialog.js` | `go.customfields.type.DateTimeDialog` | `registerFieldType('DateTime')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `customfields/type/EncryptedText.js` | `go.customfields.type.EncryptedText` | `TYPES.EncryptedText` (`src/customfields/types.mjs`) | done | text field; server encrypts; detail and grid show "Point to view value", the value as title on hover, click copies it (`clipboard.mjs` copyValueHtml() / copyOnClick(), wired in DetailFieldsets and GO.grid.GridPanel) |
-| `customfields/type/FunctionField.js` | `go.customfields.type.FunctionField` | `TYPES.FunctionField` (`src/customfields/types.mjs`) | partial | read-only computed number, decimals; detail value uses the browser locale, not GO separators, and hides zero / negative results |
+| `customfields/type/FunctionField.js` | `go.customfields.type.FunctionField` | `TYPES.FunctionField` (`src/customfields/types.mjs`) | done | read-only computed number, decimals; detail and cell in the user's number format (Format.mjs formatNumber()), zero and negative results shown |
 | `customfields/type/FunctionFieldDialog.js` | `go.customfields.type.FunctionFieldDialog` | `registerFieldType('FunctionField')` (`src/customfields/fieldTypes.mjs`) | done | function text + decimals |
 | `customfields/type/Group.js` | `go.customfields.type.Group` | `TYPES.Group` (`src/customfields/types.mjs`) | done | GO.groups.GroupCombo, names in cells/detail |
 | `customfields/type/GroupDialog.js` | `go.customfields.type.GroupDialog` | `registerFieldType('Group')` (`src/customfields/fieldTypes.mjs`) | done | no extra items, as ExtJS |
@@ -214,7 +213,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/MultiSelectDialog.js` | `go.customfields.type.MultiSelectDialog` | `registerFieldType('MultiSelect')` (`src/customfields/fieldTypes.mjs`, `GO.customfields.SelectOptionsField` flat) | done | sortable option list |
 | `customfields/type/Notes.js` | `go.customfields.type.Notes` | `TYPES.Notes` (`src/customfields/types.mjs`) | done | form and detail notes |
 | `customfields/type/NotesDialog.js` | `go.customfields.type.NotesDialog` | `registerFieldType('Notes')` (`src/customfields/fieldTypes.mjs`) | done | form/detail notes text areas |
-| `customfields/type/Number.js` | `go.customfields.type.Number` | `TYPES.Number` (`src/customfields/types.mjs`) | partial | decimals, right aligned column; detail value uses the browser locale, not the user's GO separators (ExtJS Number.js:29) |
+| `customfields/type/Number.js` | `go.customfields.type.Number` | `TYPES.Number` (`src/customfields/types.mjs`) | done | decimals, right aligned column; detail and cell in the user's number format (Format.mjs formatNumber()) |
 | `customfields/type/NumberDialog.js` | `go.customfields.type.NumberDialog` | `registerFieldType('Number')` (`src/customfields/fieldTypes.mjs`) | done | decimals + default |
 | `customfields/type/OptionDialog.js` | `go.customfields.type.OptionDialog` | `GO.customfields.type.OptionDialog` (`src/customfields/type/OptionDialog.mjs`) | done | edit one select option |
 | `customfields/type/Select.js` | `go.customfields.type.Select` | `TYPES.Select` (`src/customfields/types.mjs`) | done | tree options flattened into one combo ("A > B"); see TreeSelectField row |
@@ -233,21 +232,21 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/YesNoDialog.js` | `go.customfields.type.YesNoDialog` | `registerFieldType('YesNo')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `namespaces.js` | Ext.namespace go.* | — | not needed | ExtJS namespaces; neo classes are ES modules |
 | `polyfills.js` | Object.assign polyfill | — | not needed | polyfill |
-| `util.js` | `go.util`, `go.lookupPrincipal`, `go.print`, `go.reload`, `go.Colors` | function modules (`src/Format.mjs`, `src/clipboard.mjs`, `src/Mail.mjs`, `src/download.mjs`, `src/print.mjs`, `src/export/exportEntities.mjs`, `src/import/importFile.mjs`) | partial | initials/avatar/fileSize/clipboard/mailto/download/print/export/import done; no shared callto (tel link), streetAddress (map link, addressbook ContactDetail does its own), parseEmail, viewFile (open with file handler), lookupPrincipal (cached name lookup, see Relations row) |
+| `util.js` | `go.util`, `go.lookupPrincipal`, `go.print`, `go.reload`, `go.Colors` | function modules (`src/Format.mjs`, `src/clipboard.mjs`, `src/Mail.mjs`, `src/download.mjs`, `src/print.mjs`, `src/export/exportEntities.mjs`, `src/import/importFile.mjs`) | partial | initials/avatar/fileSize/clipboard/mailto/download/print/export/import done; no shared callto (tel link), streetAddress (map link, addressbook ContactDetail does its own), parseEmail, viewFile (open with file handler); lookupPrincipal is `lookupPrincipal()` in `src/links/links.mjs` |
 | `data/EntityStore.js` | `go.data.EntityStore` | `jmap/Client.mjs` (`src/jmap/Client.mjs`: get, set, queryGet, watch) | done | Entity get/set/query and push are in the client; no client-side entity cache and no Entity/changes merge by design (stores reload on a push) |
 | `data/EntityStoreProxy.js` | `go.data.EntityStoreProxy` | — | not needed | ExtJS plumbing: GO.data.JmapStore.load() runs Entity/query + Entity/get itself |
 | `data/FilterTrait.js` | `go.data.FilterTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | setFilter() merges named conditions, getJmapFilter() ANDs group values (JmapStore.mjs:104-148) |
 | `data/GroupingStore.js` | `go.data.GroupingStore` | — | not needed | Grouping is groupBy on GO.grid.GridPanel / groupField on GO.list.TextList plus the store's first sorter |
 | `data/JmapProxy.js` | `go.data.JmapProxy` | — | not needed | ExtJS proxy plumbing: client.call() and JmapStore do it |
 | `data/Store.js` | `go.data.Store` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | remote sort, filter, paging, push reload, scopeKeys; Store.save() of changed records (editor grids) has no counterpart, see grid/EditorGridPanel |
-| `data/StoreTrait.js` | `go.data.StoreTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | push watch (`watch`), custom fields via GridPanel customFieldsEntity; relation watching belongs to data/Types row |
-| `data/Types.js` | `Ext.data.Types.RELATION`, `Ext.data.Types.PROMISE` | — | missing | No relation/promise model fields: modules fetch related names themselves (customfields loadNames); would be a `relations` config on GO.data.JmapStore (src/data/JmapStore.mjs) that gets related entities after Entity/get |
+| `data/StoreTrait.js` | `go.data.StoreTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | push watch (`watch`), custom fields via GridPanel customFieldsEntity; relations (`relations`, reload when a related entity changes) |
+| `data/Types.js` | `Ext.data.Types.RELATION`, `Ext.data.Types.PROMISE` | `relations` config of `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | partial | RELATION: the store resolves `relations` after Entity/get (a model field without type holds it); PROMISE (any async field) not built: a module fills such fields in its load listener |
 | `defaultpermissions/DefaultPermissionsPanel.js` | `go.defaultpermissions.DefaultPermissionsPanel` | `GO.defaultpermissions.DefaultPermissionsPanel` (`src/defaultpermissions/DefaultPermissionsPanel.mjs`) | done | Entity list with intro text, opens ShareWindow |
 | `defaultpermissions/ShareWindow.js` | `go.defaultpermissions.ShareWindow` | `GO.defaultpermissions.ShareWindow` (`src/defaultpermissions/ShareWindow.mjs`) | done | SharePanel of defaultAcl, Reset all and Add to all (Acl/reset) |
 | `defaultpermissions/SystemSettingsPanel.js` | `go.defaultpermissions.SystemSettingsPanel` | card in `src/systemsettings/cards.mjs` | done | System settings card "Default permissions", admin only (cards.mjs:20) |
 | `detail/AddButton.js` | `go.detail.addButton` | `GO.links.AddLinkButton` (`src/links/AddLinkButton.mjs`) | partial | Existing item, e-mail and module linkWindows; `addMenuItems` of the detail's body and cards (GO.detail.Panel#getAddMenuItems(), AddLinkButton `getMenuItems`; ExtJS only documented it); no legacy documenttemplates items |
 | `detail/CreateModifyPanel.js` | `go.detail.CreateModifyPanel` | `GO.detail.CreateModifyPanel` (`src/detail/CreateModifyPanel.mjs`) | done | "Info" card: created / modified by (avatar, name from Principal) and at; GO.detail.Panel card `createModify`, and the `history` card without the history module (ExtJS addHistory()); `setRecord()` for other hosts (legacy user_id / ctime too) |
-| `detail/Panel.js` | `go.detail.Panel` | `GO.detail.Panel` (`src/detail/Panel.mjs`) | done | Toolbar, more menu, cards customFields/comments/files/links/history, load(id)/setRecord, watch reload; created/modified block see CreateModifyPanel row |
+| `detail/Panel.js` | `go.detail.Panel` | `GO.detail.Panel` (`src/detail/Panel.mjs`) | done | Toolbar, more menu, cards customFields/comments/files/links/history, load(id)/setRecord, watch reload, `relations`; created/modified block see CreateModifyPanel row |
 | `detail/Property.js` | `go.detail.Property` | `GO.customfields.DetailPanel` (`src/customfields/DetailFieldsets.mjs`), `GO.detail.PropertyList` | done | Label/value lines of custom fields and details are rendered by DetailFieldsets and PropertyList.setLines() |
 | `detail/PropertyList.js` | `go.detail.PropertyList` | `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`) | done | Collapsible card of label/value lines (setLines, setHtml); ExtJS one was only a setValues container |
 | `detail/ReadMore.js` | `go.detail.ReadMore` | `GO.detail.ReadMore` (`src/detail/ReadMore.mjs`) | done | text cut at 40rem with a "More" button, CSS only (short text clips the button); `setHtml()` takes trusted HTML; addressbook ContactDetail notes still show in full (module step) |
@@ -312,8 +311,8 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/TimeField.js` | `go.form.TimeField` | `GO.form.TimeField` (`src/form/TimeField.mjs`) | done | Text input in the user's time format; value seconds (default, ExtJS asInteger), minutes (`inMinutes`) or "H:i:s" (`asInteger: false`) |
 | `form/multiselect/Field.js` | `go.form.multiselect.Field` | `GO.form.multiselect.Field` (`src/form/multiselect/Field.mjs`) | partial | Values keep their id type; `idField` gives record-shaped values that keep their other properties (ExtJS idField, imapauthenticator groupId); still a checkbox list instead of a grid with add/remove |
 | `form/multiselect/Window.js` | `go.form.multiselect.Window` | `GO.form.multiselect.Window` (`src/form/multiselect/Window.mjs`) | done | ask() resolves the checked ids in their type, or idField records |
-| `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `Format.mjs` (`src/Format.mjs`: formatDate, smartDateTime, avatarHtml, fileSize) | partial | No shared check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode renderers; modules write their own |
-| `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | — (neo.mjs `grid/column/Currency.mjs` for Valuta) | missing | No GO date/number columns in user format; GO.grid.DateColumn (src/grid/DateColumn.mjs); used by amd/invoices |
+| `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode, Text as neo renderers `({value, column})`; avatarFn left out (avatarHtml() in Format.mjs) |
+| `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | `GO.grid.DateColumn`, `NumberColumn`, `ValutaColumn` (`src/grid/DateColumn.mjs`) | done | GridPanel `type: 'datecolumn' / 'numbercolumn' / 'valutacolumn'` in the user's formats; dateOnly, shortDate (user's "Short date in lists"), decimals |
 | `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.list.ActionTable` (`src/list/ActionTable.mjs`) | partial | ActionTable covers core check-column lists (groups, permissions, settings); no cell editing in GO.grid.GridPanel (neo.mjs ships grid/plugin/CellEditing.mjs, unused in neo src); needed by catalog items, invoice items, certificates expiry, resthours, sf generator/invoices/sqlmanager |
 | `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet |
 | `grid/GridTrait.js` | `go.grid.GridTrait` | `GO.grid.GridTrait` mixin (`src/grid/GridTrait.mjs`) in `GO.grid.GridPanel` and `GO.list.TextList` / `CheckList` (so `GO.NavGrid`), plus `GO.grid.ListToolbar`, `GO.grid.MultiSelectToolbar` | done | total count (`totalDisplay`), Show more (`showMore`: grid footer button, list item), next row after delete + `navigate`, `navigate` when the arrow keys rest (`navigateOnRowClick`; GO.grid.RowSelectionModel arrows move a single selection), select-all API; GridPanel: group by from the header menu (`enableGrouping`), sort, column order (header drag) and group in the GOUI state, custom field columns, deleteKey/enterKey, ctrl+A not ported (neo's selection model owns the keys) |
@@ -407,12 +406,12 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `usersettings/NotificationPanel.js` | `go.usersettings.NoticiationPanel` | `GO.usersettings.NotificationPanel` (`src/usersettings/NotificationPanel.mjs`) | done | ExtJS class name has the typo NoticiationPanel |
 | `usersettings/UserSettingsDialog.js` | `go.usersettings.UserSettingsDialog` | `GO.usersettings.UserSettingsDialog` (`src/usersettings/UserSettingsDialog.mjs`) | done | tabs incl. module userSettings panels, current password prompt (GO.PasswordPrompt) |
 | `usersettings/VisibleToPanel.js` | `go.usersettings.VisibleToPanel` | `GO.usersettings.VisibleToPanel` (`src/usersettings/VisibleToPanel.mjs`) | done | |
-| `util/Autolinker.js` | `Autolinker` (vendor) | — | missing | vendor lib behind go.util.textToHtml (htmlEncode + autolink + nl2br) and email MessagePanel plain-text links; neo has no autolink helper; would be textToHtml() in src/Format.mjs (small regex or the vendor lib) |
+| `util/Autolinker.js` | `Autolinker` (vendor) | `textToHtml()` (`src/Format.mjs`) | done | vendor lib not ported: textToHtml() escapes, links URLs (scheme or www.) and e-mail addresses with a small regex, nl2br; no phone / hashtag links |
 | `util/Cookies.js` | `go.util.Cookies` | — | not needed | no module user found; the neo app worker has no document.cookie, client state lives in GO.main.addon.Preferences / WindowStorage |
 | `util/Filters.js` | `go.util.Filters` | `parseQuery()` (`src/filter/filterTypes.mjs`) | done | parseQuery() in src/filter/filterTypes.mjs (name:value syntax, wildcards, normalize) |
-| `util/Format.js` | `go.util.Format` | — | partial | src/Format.mjs + src/DateUtil.mjs cover dates, time zones, fileSize, escapeHtml; missing number / valuta with the user's decimal and thousands separators and currency (customfields/types.mjs has a private toLocaleString formatNumber), duration / minutes, age, timeRemaining |
-| `util/Object.js` | `go.util.Object` | — | partial | applyPath exists only privately in src/import/CsvMappingDialog.mjs, no fetchPath; 7 ExtJS call sites (e.g. go.permissions.SharePanel fetchPath); export both from a src/util/Object.mjs |
-| `util/QuoteStripper.js` | `QuoteStripper` | — | missing | splits a mail body into text and quoted part (for collapsing quotes); no core user found outside its file - check email when porting; would be src/util/QuoteStripper.mjs |
+| `util/Format.js` | `go.util.Format` | `src/Format.mjs`, `src/DateUtil.mjs` | done | dates, time zones, fileSize, escapeHtml, number / valuta (user's separators and currency, client.setUser()), duration, durationSplit, timeRemaining, minutes, age; the ExtJS dateFormats / timeFormats stores live in the user settings panel |
+| `util/Object.js` | `go.util.Object` | `applyPath`, `fetchPath` (`src/util/Object.mjs`) | done | `a.b`, `list[]` (append), `list[2]`; CsvMappingDialog uses it |
+| `util/QuoteStripper.js` | `QuoteStripper` | `QuoteStripper` (`src/util/QuoteStripper.mjs`) | done | splits a mail body into text and quoted part; plain class, no core user yet (email module) |
 | `util/SelectDialog.js` | `go.util.SelectDialog` | `GO.view.RecipientPicker` (`src/view/RecipientPicker.mjs`) | partial | "Select people" with users/contacts/address list tabs; ExtJS used by addressbook, email composer, UnknownRecipientsDialog; missing: single selection and an initial search (email UnknownRecipientsDialog); RecipientPicker is hardcoded multiselect |
 
 ## `www/views/Extjs3/javascript`
@@ -544,7 +543,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/XCheckbox.js` | `Ext.ux.form.XCheckbox (xcheckbox)` | `GO.form.BoolCheckBox` (`src/form/BoolCheckBox.mjs`), neo.mjs Switch | done | Checkbox that submits true/false; widely used (core, email, files, amd); neo BoolCheckBox |
 | `goui.js` | `GOUI loader` | — | not needed | Loads GOUI CSS/scripts into the ExtJS client; neo does not host GOUI |
 | `grids/CheckColumn.js` | `GO.grid.CheckColumn` | `GO.list.ActionTable` checkbox column, custom renderer | partial | Editable checkbox column (email, multi_instance, summary, tasks, core groups/SharePanel, amd catalog, sf/sqlmanager); no generic GO check column in GO.grid.GridPanel |
-| `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `src/Format.mjs`, `src/grid/Column.mjs` | partial | Common renderers (dates, bytes, colors) → Format functions in column renderers; missing: yes/no (coloured), expired date, country label, truncated text with tooltip renderers (zpushadmin DevicesGrid uses them); GO.grid.Column only escapes |
+| `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | the same object as go.grid.ColumnRenderers (this one is its subset): yesNo, coloredYesNo, dateExpired, countryCode, Text |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
 | `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: no cell editing (neo.mjs grid/plugin/CellEditing unused; amd catalog items, invoice items, certificates expiry, resthours need it); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
 | `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |
@@ -631,7 +630,7 @@ Paths are relative to the amd repository (`groupoffice26-neo-amd`).
 | `libs/views/extjs3/Module.js` | `go.modules.amd.libs (pdf.js loader)` | `GO.main.addon.PdfJs` (`src/main/addon/PdfJs.mjs`) | done | pdf.js script tag; moved to neo core |
 | `libs/views/extjs3/PdfPageExportDialog.js` | `go.modules.amd.libs.PdfPageExportDialog, parsePageRange` | `GO.pdf.PdfPageExportDialog` (`src/pdf/PdfPageExportDialog.mjs`) | done | Moved to neo core (pdfPages.mjs parses ranges) |
 | `libs/views/extjs3/PdfViewPanel.js` | `go.modules.amd.libs.PdfViewPanel` | `GO.pdf.PdfViewer` (`src/pdf/PdfViewer.mjs`) | done | Moved to neo core |
-| `libs/views/extjs3/TreeStateTrait.js` | `go.modules.amd.libs.TreeStateTrait` | `GO.tree.TreePanel` stateId (`src/tree/TreePanel.mjs`) | partial | neo saves expanded ids + selected node, reveals deep nodes; missing persisted checkedIds born checked on lazy load, check cascade to children/ancestors, solo node, stale-parent refresh on entity changes; also: refresh of both parents after a move (ExtJS :1369, :1435) |
+| `libs/views/extjs3/TreeStateTrait.js` | `go.modules.amd.libs.TreeStateTrait` | `GO.tree.TreePanel` stateId (`src/tree/TreePanel.mjs`) | done | stateId saves expanded ids, selected node and checkedIds (also of nodes not loaded; a lazy node is born with its saved check), `getCheckedIds()`; `checkCascade`: subtree + ancestors (syncAncestorChecks), born checked under a checked node, an uncheck drops saved ids under it via parentProvider, one checkChange per gesture; `soloNode(id)`; `reloadBranches(ids)` reloads the old and new parent after a move (outer branch once). No stale-parent refetch: neo keeps no entity cache. Not taken: applyEntityChecks (headers are checked nodes themselves), applyEntityChanges (each consumer maps its changes, pms `applyTreeChanges()`) |
 | `libs/views/extjs3/lib/luxon.js` | `luxon (vendor)` | `src/DateUtil.mjs` | not needed | Vendor date lib for amd diary/portcall ExtJS; neo uses Intl via DateUtil |
 | `libs/views/extjs3/lib/luxon.min.js` | `luxon (vendor, empty file)` | — | not needed | minified luxon on one line (81 KB); vendor date lib, neo uses Intl via DateUtil |
 | `libs/views/extjs3/lib/mammoth.browser.min.js` | `mammoth (vendor)` | `GO.main.addon.Mammoth` (`src/main/addon/Mammoth.mjs`) | done | docx preview; neo core ships mammoth in views/neo/lib |

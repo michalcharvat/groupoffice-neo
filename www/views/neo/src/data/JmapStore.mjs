@@ -1,4 +1,5 @@
 import client from '../jmap/Client.mjs';
+import relations from '../Relations.mjs';
 import Store  from '../../node_modules/neo.mjs/src/data/Store.mjs';
 import {setDataAndFireLoad} from './setData.mjs';
 
@@ -17,6 +18,11 @@ import {setDataAndFireLoad} from './setData.mjs';
  * `componentIn`):
  *
  *     Neo.create(JmapStore, {entity: 'AmdPmsJob', scopeKeys: ['componentIn', 'vessel']})
+ *
+ * `relations`: related entities put on the records before they are shown (GO.Relations, ExtJS
+ * fields of `type: 'relation'`); a change of a related entity reloads the page as well:
+ *
+ *     Neo.create(JmapStore, {entity: 'LogEntry', relations: ['creator']})  // record.creator.name
  */
 class JmapStore extends Store {
     static config = {
@@ -73,14 +79,23 @@ class JmapStore extends Store {
          * Filter keys of which one must hold a value, else nothing is queried (see the class docs)
          * @member {String[]|null} scopeKeys=null
          */
-        scopeKeys: null
+        scopeKeys: null,
+        /**
+         * Relations of the entity to resolve on the records (GO.Relations), e.g. ['creator', {name: 'users', limit: 5}]
+         * @member {Array<String|Object>|null} relations=null
+         */
+        relations: null
     }
 
+    /**
+     * @summary Follows server changes of the entity, `watch` and the related entities.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
         let me    = this,
-            watch = me.watch || [me.entity];
+            watch = [...new Set([...me.watch || [me.entity], ...relations.stores(me.entity, me.relations)])];
 
         client.watch(watch);
 
@@ -244,6 +259,16 @@ class JmapStore extends Store {
     }
 
     /**
+     * @summary Puts the related entities of `relations` on loaded records (GO.Relations.get()).
+     * @param {Object[]} list JMAP data
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async resolveRelations(list) {
+        this.relations?.length && list.length && await relations.get(this.entity, list, this.relations)
+    }
+
+    /**
      * Whether loadMore() has records to fetch
      * @returns {Boolean}
      */
@@ -277,6 +302,8 @@ class JmapStore extends Store {
                 properties: me.properties,
                 queryArgs : me.queryArgs
             });
+
+            await me.resolveRelations(list);
 
             // a load() (filter, sort, push) replaced the records meanwhile; it owns isLoading
             if (me.isDestroyed || generation !== me.loadGeneration) {
@@ -331,6 +358,8 @@ class JmapStore extends Store {
                 properties: me.properties,
                 queryArgs : me.queryArgs
             });
+
+            await me.resolveRelations(list);
 
             // destroyed, or a newer load (paging, search, push) was started meanwhile
             if (me.isDestroyed || generation !== me.loadGeneration) {

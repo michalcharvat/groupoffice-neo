@@ -14,6 +14,7 @@ import {resolveRoute}  from '../links/linkTypes.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {goUrl}         from '../pdf/PdfViewer.mjs';
 import {print}         from '../print.mjs';
+import relations       from '../Relations.mjs';
 import {t}             from '../Translate.mjs';
 import CommentsPanel from './CommentsPanel.mjs';
 import CreateModifyPanel from './CreateModifyPanel.mjs';
@@ -42,6 +43,10 @@ const CARDS = {
  * The record comes from the host (`setRecord(record)`, e.g. the grid's selected row, which reloads on
  * push itself) or from `load(id)`, which gets `entityName` by id and loads it again when the server
  * reports a change of a `watch` entity.
+ *
+ * `relations: ['creator', 'modifier']` puts the related entities on the record before it is shown
+ * (GO.Relations, ExtJS go.detail.Panel `relations`), also on one from setRecord(): renderRecord() then
+ * gets a copy with them (`record.creator.name`), shown again when a related entity changes.
  *
  *     class NoteDetail extends Panel {
  *         static config = {className: 'GO.notes.view.NoteDetail', entityName: 'Note',
@@ -104,7 +109,12 @@ class Panel extends Container {
          * Entities whose changes make load() load again, null: [entityName]
          * @member {String[]|null} watch=null
          */
-        watch: null
+        watch: null,
+        /**
+         * Relations of entityName to put on the record before it is shown (GO.Relations), e.g. ['creator']
+         * @member {Array<String|Object>|null} relations=null
+         */
+        relations: null
     }
 
     /**
@@ -118,6 +128,12 @@ class Panel extends Container {
      * @member {String|null} requestedId=null
      */
     requestedId = null
+
+    /**
+     * The record of the last setRecord() while `relations` resolve onto a copy of it, null: none
+     * @member {Object|null} hostRecord=null
+     */
+    hostRecord = null
 
     /**
      * @summary Builds the toolbar, the scroller with the body and the cards, and the bottom items.
@@ -172,13 +188,20 @@ class Panel extends Container {
             ]
         }, ...me.createBottomItems()];
 
-        const watched = me.watch || (me.entityName ? [me.entityName] : []);
+        const watched  = me.watch || (me.entityName ? [me.entityName] : []),
+              related  = relations.stores(me.entityName, me.relations),
+              followed = [...new Set([...watched, ...related])];
 
-        if (watched.length) {
-            client.watch(watched);
+        if (followed.length) {
+            client.watch(followed);
 
             me.removeStateListener = client.on('stateChange', ({changed}) => {
-                me.requestedId && changed?.some(e => watched.includes(e)) && me.reload()
+                if (me.requestedId) {
+                    changed?.some(e => followed.includes(e)) && me.reload()
+                } else if (me.hostRecord && changed?.some(e => related.includes(e))) {
+                    // the host reloads its record itself, the related entities are ours
+                    me.setRecord(me.hostRecord)
+                }
             })
         }
     }
@@ -347,6 +370,7 @@ class Panel extends Container {
             generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
 
         me.requestedId = id != null && id !== '' ? String(id) : null;
+        me.hostRecord  = null;
 
         // another record: the shown one must not stay actionable while the new one loads
         if (!me.requestedId || String(me.record?.id) !== me.requestedId) {
@@ -359,6 +383,8 @@ class Panel extends Container {
 
         try {
             const [record] = await client.get(me.entityName, [me.requestedId], me.properties || undefined);
+
+            record && me.relations?.length && await relations.get(me.entityName, [record], me.relations);
 
             if (me.isDestroyed || generation !== me.loadGeneration) {
                 return null
@@ -386,11 +412,27 @@ class Panel extends Container {
      * @param {Object|null} record
      */
     setRecord(record) {
-        let me = this;
+        let me         = this,
+            generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
 
-        me.loadGeneration = (me.loadGeneration || 0) + 1;
-        me.requestedId    = null;
-        me.showRecord(record)
+        me.requestedId = null;
+        me.hostRecord  = record && me.relations?.length ? record : null;
+
+        if (!me.hostRecord) {
+            me.showRecord(record);
+            return
+        }
+
+        // another record: the shown one must not stay actionable while the relations load
+        String(me.record?.id) !== String(record.id) && me.showRecord(null);
+
+        // deep: relations write below paths such as customFields
+        const copy = record.isRecord ? record.toJSON() : structuredClone(record);
+
+        relations.get(me.entityName, [copy], me.relations).then(
+            () => !me.isDestroyed && generation === me.loadGeneration && me.showRecord(copy),
+            e  => !me.isDestroyed && generation === me.loadGeneration && notifyError(me, e)
+        )
     }
 
     /**
