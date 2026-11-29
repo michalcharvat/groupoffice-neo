@@ -414,6 +414,21 @@ const TYPES = {
     }
 };
 
+/** Types of modules (registerType()), e.g. amd ports' "Port" field */
+const MODULE_TYPES = {};
+
+/**
+ * Registers the runtime type of a module's custom field (ExtJS go.customfields.CustomFields.registerType()).
+ * A module's ModuleRegistry entry loads the file that calls it with `customFieldTypes`; customFields.load()
+ * loads it before the fields are used. Besides the keys of the core types above, `filter(field)` gives the
+ * filter definition (src/filter/filterTypes.mjs customFieldFilter()), none: the field can't be filtered on.
+ * @param {String} name GO type name (Field.type)
+ * @param {Object} definition {formField, detailHtml, cellHtml, readOnly, nameEntity, column, noColumn, filter}
+ */
+export function registerType(name, definition) {
+    MODULE_TYPES[name] = {...FALLBACK, ...definition}
+}
+
 /** Types without an editor: the value is shown read-only in the form */
 const FALLBACK = {
     formField : () => null,
@@ -429,10 +444,10 @@ const FALLBACK = {
 
 /**
  * @param {Object} field GO Field entity
- * @returns {Object} {formField, detailHtml, readOnly, noValue, cellHtml, nameEntity, column, noColumn}
+ * @returns {Object} {formField, detailHtml, readOnly, noValue, cellHtml, nameEntity, column, noColumn, filter}
  */
 export function getType(field) {
-    return TYPES[field.type] || FALLBACK
+    return TYPES[field.type] || MODULE_TYPES[field.type] || FALLBACK
 }
 
 /**

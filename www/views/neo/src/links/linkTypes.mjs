@@ -10,6 +10,7 @@ import {t} from '../Translate.mjs';
  *
  * Contacts are split by the Search `filter` (isContact / isOrganization) like GO.
  * `capability`: the module of a type the "Has links to..." filter offers.
+ * Modules add theirs (or replace one) with `linkTypes` in their ModuleRegistry entry, see types().
  */
 const TYPES = {
     Note           : {title: 'Note',         icon: 'sticky_note_2', capability: 'go:community:notes'},
@@ -29,15 +30,48 @@ const TYPES = {
 };
 
 /**
+ * The core types with the modules' `linkTypes` over them. A module type is offered (`offered`)
+ * when the user has the module; one keyed "Entity,filter" only names a Search filter of it.
+ * @param {Boolean} [accessible=false] only the types of modules the user has
+ * @returns {Object} key → {title, icon, capability, pkg, module, offered}
+ */
+function types(accessible = false) {
+    const all = {...TYPES};
+
+    ModuleRegistry.getModules('linkTypes', accessible).forEach(m => Object.entries(m.linkTypes).forEach(([key, type]) => {
+        all[key] = {...type, pkg: m.package, module: m.name, offered: !key.includes(',')}
+    }));
+
+    return all
+}
+
+/**
+ * @param {Object} type
+ * @returns {String} the title in the language of its module
+ */
+function title(type) {
+    return type.module ? t(type.title, type.pkg, type.module) : t(type.title)
+}
+
+/**
+ * @param {Object} type
+ * @returns {Boolean} the "Has links to..." filter and the type checks offer it
+ */
+function isOffered(type) {
+    return type.module ? type.offered : !!type.capability && client.hasCapability(type.capability)
+}
+
+/**
  * @param {String} entity e.g. "Contact"
  * @param {String|null} [filter] Search filter, e.g. "isOrganization"
  * @returns {{title: String, icon: String}} title translated
  */
 export function linkType(entity, filter=null) {
-    const type = TYPES[entity + ',' + filter] || TYPES[entity];
+    const all  = types(),
+          type = all[entity + ',' + filter] || all[entity];
 
     return type
-        ? {title: t(type.title), icon: type.icon}
+        ? {title: title(type), icon: type.icon || 'link'}
         : {title: t(entity), icon: 'link'}
 }
 
@@ -48,7 +82,7 @@ export function linkType(entity, filter=null) {
  * @returns {String}
  */
 export function linkGroup(entity, filter=null) {
-    return TYPES[entity + ',' + filter] ? entity + ',' + filter : entity
+    return types()[entity + ',' + filter] ? entity + ',' + filter : entity
 }
 
 /**
@@ -80,9 +114,9 @@ export function resolveRoute(entity, entityId) {
  * @returns {Object[]} [{entity, title}] title translated
  */
 export function linkFilterEntities() {
-    return Object.entries(TYPES)
-        .filter(([, type]) => type.capability && client.hasCapability(type.capability))
-        .map(([entity, type]) => ({entity, title: t(type.title)}))
+    return Object.entries(types(true))
+        .filter(([, type]) => isOffered(type))
+        .map(([entity, type]) => ({entity, title: title(type)}))
         .sort((a, b) => a.title.localeCompare(b.title))
 }
 
@@ -112,19 +146,23 @@ export function linkTypeOptions() {
     // upgrade when the core settings reach the neo session
     const options = [];
 
-    Object.entries(TYPES).forEach(([entity, type]) => {
+    const all = types(true);
+
+    Object.entries(all).forEach(([entity, type]) => {
         // Comment is a type only for the Search settings card: neo has no route to open a comment result
-        if (!type.capability || !client.hasCapability(type.capability) || entity === 'Comment') {
+        if (!isOffered(type) || entity === 'Comment') {
             return
         }
 
         if (entity === 'Contact') {
-            options.push({id: 'Contact,isContact', entity, filter: 'isContact', title: t(type.title), icon: type.icon});
-            options.push({id: 'Contact,isOrganization', entity, filter: 'isOrganization', ...linkType(entity, 'isOrganization')});
+            ['isContact', 'isOrganization'].forEach(filter => {
+                const variant = all['Contact,' + filter] || type;
+                options.push({id: 'Contact,' + filter, entity, filter, title: title(variant), icon: variant.icon || 'link'})
+            });
             return
         }
 
-        options.push({id: entity, entity, filter: null, title: t(type.title), icon: type.icon})
+        options.push({id: entity, entity, filter: null, title: title(type), icon: type.icon || 'link'})
     });
 
     return options.sort((a, b) => a.title.localeCompare(b.title))

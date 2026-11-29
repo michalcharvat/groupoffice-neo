@@ -1,4 +1,4 @@
-import client from '../jmap/Client.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 
 /**
  * A random password of the given length (go.form.PasswordGeneratorField)
@@ -17,8 +17,6 @@ export function generatePassword(length) {
  * passwordMinLength and defaultGroups
  * @returns {Promise<Object>}
  */
-export async function loadCoreSettings() {
-    const {list} = await client.queryGet('Module', {filter: {package: 'core', name: 'core'}, properties: ['id', 'package', 'name', 'settings']});
-
-    return list[0]?.settings || {}
+export function loadCoreSettings() {
+    return ModuleRegistry.getSettings('core', 'core')
 }

@@ -29,6 +29,13 @@ import client from './jmap/Client.mjs';
  *     // optional: custom field types and field set extensions for the custom fields admin
  *     // (registerFieldType() / registerFieldSetExtension(), src/customfields/admin/), loaded when it opens
  *     customFieldsAdmin: () => import('./customfields/admin.mjs'),
+ *     // optional: custom field types shown in forms, details, grids and filters (registerType(),
+ *     // src/customfields/types.mjs), loaded with the field definitions (customFields.load())
+ *     customFieldTypes: () => import('./customfields/types.mjs'),
+ *     // optional: title (translated in the module's language file) and Material icon of the module's
+ *     // linkable entities (src/links/linkTypes.mjs, ExtJS Module.js `links`); "Entity,filter" for a
+ *     // Search filter of it. They are offered in the "Has links to..." filter and the link type checks.
+ *     linkTypes: {Note: {title: 'Note', icon: 'sticky_note_2'}},
  *     // optional: changes the notification of the module's core alerts (src/alerts/Alerts.mjs)
  *     alerts: async ({alert, entity, message}) => message,  // false: not shown
  *     // optional: start page portlets (modules/summary/views/neo), id as in the ExtJS GO.summary.portlets
@@ -143,6 +150,50 @@ class ModuleRegistry {
                 console.error(`${name} of ${m.name}`, e)
             }
         })
+    }
+
+    /**
+     * @summary Registered modules with a config under `key`
+     * @param {String} key e.g. 'linkTypes'
+     * @param {Boolean} [accessible=true] only those the user has access to
+     * @returns {Object[]}
+     */
+    getModules(key, accessible = true) {
+        return (accessible ? this.#accessible() : [...this.#modules.values()]).filter(m => m[key])
+    }
+
+    /**
+     * @summary The user's rights in a module (go.Modules.get(package, name).userRights), from the session
+     * @param {String} pkg e.g. 'community', 'legacy' for modules without a package
+     * @param {String} name
+     * @returns {Object|null} {mayRead, mayManage, …}, null when the user has no access
+     */
+    userRights(pkg, name) {
+        return client.session?.capabilities?.[`go:${pkg}:${name}`] || null
+    }
+
+    /**
+     * @summary Whether the module is installed and the user has a right in it (go.Modules.isAvailable())
+     * @param {String} pkg
+     * @param {String} name
+     * @param {String} [right='mayRead'] e.g. 'mayManage'
+     * @returns {Boolean}
+     */
+    isAvailable(pkg, name, right = 'mayRead') {
+        return !!this.userRights(pkg, name)?.[right]
+    }
+
+    /**
+     * @summary The settings of a module (go.Modules.get(package, name).settings), loaded from the server
+     * @param {String} pkg
+     * @param {String} name
+     * @returns {Promise<Object>} {} when the module has none or the user can't read it
+     */
+    async getSettings(pkg, name) {
+        // modules without a package ('legacy' in capabilities) have package NULL
+        const {list} = await client.queryGet('Module', {filter: {package: pkg === 'legacy' ? null : pkg, name}, properties: ['id', 'package', 'name', 'settings']});
+
+        return list[0]?.settings || {}
     }
 
     unregister(name) {

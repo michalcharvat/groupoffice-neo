@@ -1,4 +1,5 @@
 import client from '../jmap/Client.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 
 /**
  * Custom field definitions (GOUI customfields/CustomFields.ts): all FieldSets and
@@ -33,6 +34,7 @@ class CustomFields {
     }
 
     /**
+     * @summary Loads the field sets and fields once, with the modules' runtime field types
      * @returns {Promise<void>}
      */
     load() {
@@ -44,7 +46,10 @@ class CustomFields {
         me.#loading ??= (async () => {
             const [fieldSets, fields] = await Promise.all([
                       client.get('FieldSet', null),
-                      client.get('Field', null)
+                      client.get('Field', null),
+                      // the modules' runtime field types (types.mjs registerType()); a failing one shows its fields read-only
+                      ...ModuleRegistry.getModules('customFieldTypes').map(m =>
+                          m.customFieldTypes().catch(e => console.error(`customFieldTypes of ${m.name}`, e)))
                   ]),
                   bySet    = {},
                   byEntity = {},

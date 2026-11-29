@@ -8,7 +8,9 @@ setup({appConfig: {name: 'test'}});
 
 const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
-      {linkTypeOptions}         = await import('../src/links/linkTypes.mjs'),
+      {linkType, linkTypeOptions, linkFilterEntities} = await import('../src/links/linkTypes.mjs'),
+      {getType, registerType}   = await import('../src/customfields/types.mjs'),
+      {customFieldFilter}       = await import('../src/filter/filterTypes.mjs'),
       {matchesEntities}         = await import('../src/links/EntityGrid.mjs'),
       {detailViewLoader}        = await import('../src/links/LinkDetailWindow.mjs'),
       {createLinks, renderLinks} = await import('../src/links/links.mjs');
@@ -29,6 +31,44 @@ describe('links: types, detail views, create and render', () => {
         assert.deepEqual([...ids].sort(), ['Contact,isContact', 'Contact,isOrganization', 'Note']);
         assert.deepEqual(linkTypeOptions().find(o => o.id === 'Contact,isOrganization'),
             {id: 'Contact,isOrganization', entity: 'Contact', filter: 'isOrganization', title: 'Organization', icon: 'business'})
+    });
+
+    it('modules register link types: shown for everyone, offered only to users with the module', () => {
+        ModuleRegistry.register({name: 'linktest', package: 'test', capability: 'go:test:linktest', linkTypes: {
+            LinkTest           : {title: 'Link test', icon: 'anchor'},
+            'LinkTest,isBig'   : {title: 'Big link test', icon: 'sailing'}
+        }});
+
+        as({'go:core:core': {}});
+        assert.deepEqual(linkType('LinkTest'), {title: 'Link test', icon: 'anchor'});
+        assert.deepEqual(linkType('LinkTest', 'isBig'), {title: 'Big link test', icon: 'sailing'});
+        assert.equal(linkTypeOptions().some(o => o.entity === 'LinkTest'), false);
+        assert.equal(linkFilterEntities().some(o => o.entity === 'LinkTest'), false);
+
+        as({'go:core:core': {}, 'go:test:linktest': {}});
+        assert.deepEqual(linkTypeOptions().filter(o => o.entity === 'LinkTest').map(o => o.id), ['LinkTest']);
+        assert.deepEqual(linkFilterEntities().filter(o => o.entity.startsWith('LinkTest')), [{entity: 'LinkTest', title: 'Link test'}])
+    });
+
+    it('ModuleRegistry.userRights() / isAvailable() read the module rights of the session', () => {
+        as({'go:test:linktest': {mayRead: true, mayManage: false}});
+
+        assert.deepEqual(ModuleRegistry.userRights('test', 'linktest'), {mayRead: true, mayManage: false});
+        assert.equal(ModuleRegistry.isAvailable('test', 'linktest'), true);
+        assert.equal(ModuleRegistry.isAvailable('test', 'linktest', 'mayManage'), false);
+        assert.equal(ModuleRegistry.userRights('test', 'other'), null)
+    });
+
+    it('a module custom field type renders through getType() and gives its filter', () => {
+        const field = {type: 'LinkTestField', databaseName: 'port', name: 'Port'};
+
+        assert.equal(getType(field).readOnly, true);
+        registerType('LinkTestField', {readOnly: false, filter: f => ({name: f.databaseName, title: f.name, type: 'entity', entity: 'LinkTest'})});
+
+        assert.equal(getType(field).readOnly, false);
+        assert.equal(typeof getType(field).detailHtml, 'function');
+        assert.deepEqual(customFieldFilter(field), {name: 'port', title: 'Port', type: 'entity', entity: 'LinkTest'});
+        assert.equal(customFieldFilter({type: 'Unknown', databaseName: 'x', name: 'X'}), null)
     });
 
     it('matchesEntities() passes everything without a filter and checks the Search filter when given', () => {

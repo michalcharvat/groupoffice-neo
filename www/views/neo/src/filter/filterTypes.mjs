@@ -1,7 +1,7 @@
 import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField      from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import customFields   from '../customfields/customFields.mjs';
-import {flattenOptions} from '../customfields/types.mjs';
+import {flattenOptions, getType} from '../customfields/types.mjs';
 import Chips from '../form/Chips.mjs';
 import ChipsField     from '../form/ChipsField.mjs';
 import GroupCombo     from '../groups/GroupCombo.mjs';
@@ -604,7 +604,8 @@ export function customFieldFilter(field) {
             return {...byName, type: 'entity', entity: 'Contact', jmapFilter, properties: ['id', 'name', 'addressBookId']}
         }
         default:
-            return null
+            // a module's type (customfields/types.mjs registerType())
+            return getType(field).filter?.(field) || null
     }
 }
 
