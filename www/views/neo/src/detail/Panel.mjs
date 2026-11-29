@@ -564,9 +564,11 @@ class Panel extends Container {
      */
     async deleteRecord() {
         let me     = this,
-            record = me.record;
+            record = me.record,
+            result = record && await destroyEntities(me, me.entityName, [{id: record.id, name: me.getTitle(record)}]);
 
-        if (!record || !await destroyEntities(me, me.entityName, [{id: record.id, name: me.getTitle(record)}]) || me.isDestroyed) {
+        // refused or left out: destroyEntities() showed why, the detail keeps the record
+        if (!result || !result.destroyed.includes(String(record.id)) || me.isDestroyed) {
             return false
         }
 

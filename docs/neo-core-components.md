@@ -780,7 +780,12 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
 - Lists that are not a GO.grid.GridPanel (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
   `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) share the question and the destroy through
   `destroyEntities(owner, entity, records, {displayField})` (`src/data/destroyEntities.mjs`),
-  which the grid uses too. It returns true when the records were destroyed; errors are notified.
+  which the grid uses too. It sends Entity/set through `client.call()` (a partly failed delete is no
+  exception) and returns `{destroyed: [id strings], failed: {id: SetError}}`, false when nothing was destroyed ("No", all refused, a failed
+  request: notified). Every refused item is listed in one `ConfirmDialog.alert({messageHtml})` with its
+  name (escaped) and the error description through `sanitizeHtml()` (set errors may carry HTML, e.g.
+  amd/ports lists what uses a port). The grid clears and reloads when anything was destroyed; the
+  detail (`deleteRecord()`) empties only when its record is in `destroyed`.
 - Tests: `tests/entityActions.test.mjs` (gating, delete flow with a mocked client and ConfirmDialog).
 - Using it: `SystemSettingsUserGrid` (row menu adds Login as / Archive through `rowMenuItems`), `SystemSettingsGroupGrid`
   (system groups via `mayDelete`).
