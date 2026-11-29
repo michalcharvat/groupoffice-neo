@@ -76,5 +76,6 @@ export default [
     {id: 'core/Scheduler',    text: 'Scheduler',         level: 1, status: 'done', demo: 'Scheduler', neo: 'GO.scheduler.Scheduler (tree resources, read-only)', goui: 'ExtJS amd/crew TimelinePanel (vis-timeline)'},
     {id: 'core/Chart',        text: 'Chart',             level: 1, status: 'done', demo: 'Chart', neo: 'GO.chart.Chart, Neo.component.wrapper.CanvasJS, Neo.main.addon.CanvasJS (sf/canvasjs)', goui: 'ExtJS CanvasJS.Chart in amd/sf modules (sf/canvasjs)'},
     {id: 'core/PdfViewer',    text: 'PDF viewer',        level: 1, status: 'done', demo: 'PdfViewer', neo: 'GO.pdf.PdfViewer, GO.main.addon.PdfJs (pdfjs-dist), GO.pdf.PdfPageExportDialog', goui: 'ExtJS amd/libs PdfViewPanel, PdfPageExportDialog'},
+    {id: 'core/Rtm',          text: 'Real-time channel', level: 1, status: 'done', demo: 'Rtm', neo: 'src/Rtm.mjs (sf/rtm, ModuleRegistry rtm key)', goui: 'ExtJS sf/rtm views/extjs3/Module.js'},
     {id: 'core/FilePreview',  text: 'File preview',      level: 1, status: 'done', demo: 'FilePreview', neo: 'GO.preview.FilePreview, src/preview/previewKinds.mjs (registerPreview), officePreviews.mjs (sheet, docx, docxToHtml)', goui: 'ExtJS amd/dms PdfViewPanel, FileViewPanel, ImageViewPanel, MarkdownViewPanel, MediaViewPanel, SheetViewPanel, DocViewPanel'}
 ];
