@@ -32,6 +32,22 @@
         border: 0;
     }
 
+    /* more tabs than fit: the tab bar scrolls on its own, else the browser scrolls the whole
+       dialog body sideways to bring a clicked tab into view (cards and button bar off-screen).
+       Top only: left tab bars (My account, go-settings-cards) keep their own width.
+       The padding keeps the pressed tab's underline (3px below the button) inside the scroll box. */
+    .go-form-window .go-form-cards > .neo-tab-header-toolbar.neo-dock-top {
+        margin-bottom  : calc(var(--tab-strip-height) * -1);
+        min-width      : 0;
+        overflow-x     : auto;
+        padding-bottom : var(--tab-strip-height);
+        scrollbar-width: thin;
+
+        > .neo-button {
+            flex-shrink: 0;
+        }
+    }
+
     /* a tall form must not push the button bar out of the dialog */
     .go-form-window .neo-form-container {
         min-height: 0;
