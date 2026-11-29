@@ -29,7 +29,7 @@ const CAPABILITY = 'go:sf:editorjs';
  * read-only text and keeps the value as it is. setValueFromHtml() turns HTML into blocks (a
  * converted .docx) as a change of the user.
  *
- *     {module: EditorJsField, name: 'content', labelText: t('Content'), required: true}
+ *     {module: EditorJsField, name: 'content', labelText: t('Content'), required: true, placeholder: t('Describe the step')}
  *
  * @class GO.form.EditorJsField
  * @extends Neo.form.field.Base
@@ -49,6 +49,11 @@ class EditorJsField extends Field {
          * @reactive
          */
         readOnly_: false,
+        /**
+         * Text in the empty editor (classic editorConfig.placeholder)
+         * @member {String} placeholder=''
+         */
+        placeholder: '',
         /**
          * Editor.js document or null
          * @member {Object|null} value=null
@@ -409,6 +414,7 @@ class EditorJsField extends Field {
                 readOnly: sentReadOnly,
                 value   : me.displayDoc(sent),
                 labels  : {
+                    placeholder: me.placeholder,
                     quote      : tEditor('Enter a quote'),
                     quoteAuthor: tEditor("Quote's author")
                 },

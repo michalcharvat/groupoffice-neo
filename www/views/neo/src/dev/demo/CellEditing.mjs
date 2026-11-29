@@ -7,6 +7,7 @@ import LocalCombo  from '../../form/LocalCombo.mjs';
 import NumberField from '../../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import Store       from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import TextList    from '../../list/TextList.mjs';
+import TextPrompt  from '../../view/TextPrompt.mjs';
 import Page, {h3, output, p} from './Page.mjs';
 import {escapeHtml} from '../../Format.mjs';
 import {t}         from '../../Translate.mjs';
@@ -79,6 +80,7 @@ class CellEditing extends Page {
             },
             h3('GO.form.GridField'),
             p(t('An editable grid as one form field: + adds a row and edits it, the bin removes a row. The value is the array of rows.')),
+            p(t('The second one edits its rows in a dialog (rowDialog): Add in the toolbar, a double click or ⋮ Edit, ⋮ Delete asks first; rows are dragged to another place (sortable).')),
             {
                 module   : FormContainer,
                 reference: 'form',
@@ -96,6 +98,15 @@ class CellEditing extends Page {
                          renderer: ({value}) => escapeHtml(unitName(value))},
                         {type: 'check', dataField: 'done', text: t('Done')}
                     ]
+                }, {
+                    module   : GridField,
+                    name     : 'steps',
+                    sortable : true,
+                    // a function returning a Promise of the values; a dialog class calls onSubmit() on each Apply
+                    rowDialog: ({appName, windowId, row, isNew}) => TextPrompt.ask({
+                        appName, windowId, title: isNew ? t('Add') : t('Edit'), label: t('Name'), value: row.name || ''
+                    }).then(name => name === null ? null : {name}),
+                    columns  : [{dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)}]
                 }]
             }, {
                 module : Button,
@@ -115,7 +126,8 @@ class CellEditing extends Page {
 
         const form = this.getReference('form');
 
-        form && await form.setValues({lines: [{name: 'Paint', qty: 2, unitId: 1, done: false}]}, true)
+        form && await form.setValues({lines: [{name: 'Paint', qty: 2, unitId: 1, done: false}],
+            steps: [{name: 'Sand'}, {name: 'Prime'}, {name: 'Paint'}]}, true)
     }
 }
 

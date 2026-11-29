@@ -362,6 +362,79 @@ describe('GO.form.GridField', () => {
         assert.deepEqual(field.originalValue, []);
         store.destroy()
     });
+
+    /**
+     * @param {Object} [config]
+     * @returns {Object} field over a real store, no grid component
+     */
+    function dialogField(config = {}) {
+        const store = Neo.create(JmapStore, {entity: 'Row', keyProperty: 'goRowKey',
+                  model: {keyProperty: 'goRowKey', fields: [{name: 'goRowKey', type: 'String'}, {name: 'name'}]}}),
+              // appName / windowId are neo configs: own values, not their setters
+              field = Object.assign(Object.create(proto, {appName: {value: 'test'}, windowId: {value: 1}}), {
+                  fields : ['name'],
+                  columns: [],
+                  newRow : {},
+                  rowKey : 0,
+                  dialogs: new Set(),
+                  valueGeneration: 0,
+                  getGrid: () => ({store, fitToRows: () => {}, getPlugin: () => null, columns: {items: []}}),
+                  onRowsChange() {this.changes = (this.changes || 0) + 1},
+                  ...config
+              });
+
+        store.data = [];
+        return {field, store}
+    }
+
+    it('the first Apply of a new row adds it, the next ones update it', () => {
+        let submit, seen;
+        const {field, store} = dialogField({rowDialog: config => (seen = config, submit = config.onSubmit, null)});
+
+        field.reset([{name: 'a'}]);
+        field.openRowDialog(null);
+        assert.equal(seen.isNew, true);
+        submit({name: 'b', other: 'dropped'});
+        submit({name: 'c'});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'a'}, {name: 'c'}]);
+
+        field.openRowDialog(store.getAt(0));
+        assert.deepEqual(seen.row, {name: 'a'});
+        assert.equal(seen.isNew, false);
+        seen.onSubmit({name: 'A'});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'A'}, {name: 'c'}]);
+
+        // a dialog opened before the rows were replaced writes nothing
+        field.reset([{name: 'z'}]);
+        seen.onSubmit({name: 'stale'});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'z'}]);
+        store.destroy()
+    });
+
+    it('a Promise of the dialog function adds its values, null adds nothing', async () => {
+        const {field, store} = dialogField({rowDialog: ({isNew}) => Promise.resolve(isNew ? {name: 'x'} : null)});
+
+        field.reset([]);
+        await field.openRowDialog(null);
+        await field.openRowDialog(store.getAt(0));
+        assert.deepEqual(field.getSubmitValue(), [{name: 'x'}]);
+        store.destroy()
+    });
+
+    it('moveRow() puts a row before or after another and reports the change', () => {
+        const {field, store} = dialogField();
+
+        field.reset([{name: 'a'}, {name: 'b'}, {name: 'c'}]);
+        const key = i => store.getAt(i).goRowKey;
+
+        field.moveRow(key(0), key(2), 'after');
+        assert.deepEqual(field.getSubmitValue().map(r => r.name), ['b', 'c', 'a']);
+        field.moveRow(key(2), key(0), 'before');
+        assert.deepEqual(field.getSubmitValue().map(r => r.name), ['a', 'b', 'c']);
+        field.moveRow(key(0), 'missing', 'before');
+        assert.equal(field.changes, 2);
+        store.destroy()
+    });
 });
 
 describe('GO.grid.GridPanel with a check column', () => {
