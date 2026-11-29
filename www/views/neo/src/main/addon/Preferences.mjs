@@ -4,11 +4,11 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 const SCHEMES = ['light', 'dark', 'system'];
 
 /**
- * Main thread side of the user's look & feel (src/Preferences.mjs):
+ * @summary Main thread side of the user's look & feel (src/Preferences.mjs):
  * - applyTheme(): html.compact for the "Compact" theme (MainLayout.js), body
  *   light / dark / system (+ dark when the OS is dark) for the colour scheme
- * - clearState(): removes the GOUI-compatible component state ("state-*" in
- *   localStorage), the "Reset windows and grids" button of Look & feel
+ * - clearState(): removes the component state ("state-*" in localStorage, of other
+ *   users not their "state-user-<id>-*" copies), the "Reset windows and grids" button of Look & feel
  * - setBodyStyle(): CSS variables on <body>, the colour preview of System settings → Appearance
  * - rootFontSize(): px of one rem = dp(10), the density of the theme and the device
  *
@@ -81,10 +81,15 @@ class Preferences extends Base {
     }
 
     /**
+     * @summary Removes the component state of this browser, except the per-user copies of other users.
+     * @param {Object} data
+     * @param {Number} [data.userId] the user resetting: their "state-user-<userId>-*" copies go too
      * @returns {Number} number of removed entries
      */
-    clearState() {
-        const keys = Object.keys(localStorage).filter(key => key.startsWith('state-'));
+    clearState({userId} = {}) {
+        const own  = `state-user-${userId}-`,
+              keys = Object.keys(localStorage).filter(key => key.startsWith('state-') &&
+                  (!key.startsWith('state-user-') || key.startsWith(own)));
 
         keys.forEach(key => localStorage.removeItem(key));
 
