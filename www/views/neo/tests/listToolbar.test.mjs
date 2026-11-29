@@ -76,6 +76,16 @@ describe('GO.grid.ListToolbar', () => {
         assert.deepEqual(fakeToolbar({exportFormats: ['csv']}, rows).moreMenuItems().map(item => item.text || 'sep'), ['Export', 'sep', 'Delete']);
     });
 
+    it('disables export and delete selected while the store has no scope', () => {
+        const rows    = [{id: 1, permissionLevel: 50}],
+              toolbar = fakeToolbar({exportFormats: ['csv']}, rows);
+
+        toolbar.grid.store.hasScope = () => false;
+        assert.deepEqual(toolbar.moreMenuItems().map(item => item.disabled), [true, undefined, true]);
+        toolbar.grid.store.hasScope = () => true;
+        assert.deepEqual(toolbar.moreMenuItems().map(item => item.disabled), [false, undefined, false]);
+    });
+
     it('lets the host order the ⋮ and drops the missing export', () => {
         const toolbar = fakeToolbar({moreItems: ({export: exp, delete: del}) => [{text: 'Import'}, exp, del]});
 
