@@ -17,8 +17,12 @@ const monthName = i => lookup('full_months')?.[i + 1] || MONTHS[i],
  * The user's formats; the JMAP client sets them after login
  */
 export const userFormat = {
-    dateFormat: 'd-m-Y',
-    timeFormat: 'G:i'
+    dateFormat        : 'd-m-Y',
+    timeFormat        : 'G:i',
+    decimalSeparator  : ',',
+    thousandsSeparator: '.',
+    currency          : '€',
+    shortDateInList   : true
 }
 
 const pad = n => String(n).padStart(2, '0');
@@ -326,4 +330,145 @@ export function sanitizeHtml(html) {
         });
 
     return out
+}
+
+/**
+ * go.util.Format.number(): the number with the user's decimal and thousands separators.
+ * 1234.5 → "1.234,50"; a value that is no number comes back as it is.
+ * @param {Number|String} value
+ * @param {Number} [decimals=2]
+ * @returns {String|*}
+ */
+export function number(value, decimals=2) {
+    const n = Number(value);
+
+    if (value === null || value === '' || isNaN(n)) {
+        return value
+    }
+
+    const [int, fraction] = Math.abs(n).toFixed(decimals).split('.'),
+          grouped         = int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator),
+          text            = fraction ? grouped + userFormat.decimalSeparator + fraction : grouped;
+
+    // -0.001 rounds to "0,00": no minus
+    return n < 0 && /[1-9]/.test(int + (fraction || '')) ? '-' + text : text
+}
+
+/**
+ * go.util.Format.valuta(): the user's currency and the number, joined by a no-break space (plain text)
+ * @param {Number|String} amount
+ * @param {Number} [decimals=2]
+ * @returns {String}
+ */
+export function valuta(amount, decimals=2) {
+    return userFormat.currency + '\u00a0' + number(amount, decimals)
+}
+
+/**
+ * go.util.Format.durationSplit()
+ * @param {Number} seconds
+ * @returns {{hours: Number, minutes: Number, seconds: Number}}
+ */
+export function durationSplit(seconds) {
+    seconds = parseInt(seconds, 10) || 0;
+
+    // like ExtJS: whole hours first, so -60 is -1 h 59 min
+    const hours = Math.floor(seconds / 3600),
+          rest  = seconds - hours * 3600;
+
+    return {hours, minutes: Math.floor(rest / 60), seconds: rest % 60}
+}
+
+/**
+ * go.util.Format.duration(): 5400 → "1:30"
+ * @param {Number} seconds
+ * @param {Boolean} [padHours=false] "01:30"
+ * @param {Boolean} [showSeconds=false] "1:30:00"
+ * @returns {String}
+ */
+export function duration(seconds, padHours=false, showSeconds=false) {
+    const d = durationSplit(seconds),
+          h = padHours ? pad(d.hours) : d.hours;
+
+    return h + ':' + pad(d.minutes) + (showSeconds ? ':' + pad(d.seconds) : '')
+}
+
+/**
+ * go.util.Format.timeRemaining(): "1:05h", "5m" or "30s"
+ * @param {Number} seconds
+ * @returns {String}
+ */
+export function timeRemaining(seconds) {
+    const d = durationSplit(seconds);
+    return d.hours ? d.hours + ':' + pad(d.minutes) + 'h' : d.minutes ? d.minutes + 'm' : d.seconds + 's'
+}
+
+/**
+ * go.util.Format.minutes(): "2:04" → 124
+ * @param {String} time "H:i"
+ * @returns {Number}
+ */
+export function minutes(time) {
+    const [h, m] = String(time).split(':');
+    return parseInt(h, 10) * 60 + (parseInt(m, 10) || 0)
+}
+
+/**
+ * go.util.Format.age(): whole years since the birthday, "-" without one
+ * @param {String|Date|null} birthday "Y-m-d" or a Date
+ * @returns {Number|String}
+ */
+export function age(birthday) {
+    const date = parseYmd(birthday);
+
+    if (!date) {
+        return '-'
+    }
+
+    const now  = userNow(),
+          gone = now.getMonth() > date.getMonth() || now.getMonth() === date.getMonth() && now.getDate() >= date.getDate();
+
+    return now.getFullYear() - date.getFullYear() - (gone ? 0 : 1)
+}
+
+// URLs (with a scheme or www.) and e-mail addresses; trailing punctuation is no part of a link
+const OPEN  = {')': '(', ']': '[', '}': '{'},
+      // open minus closed brackets of the kind that closes with c
+      count = (text, c) => text.split(OPEN[c]).length - text.split(c).length;
+
+const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/gi;
+
+/**
+ * go.util.textToHtml(): plain text as HTML, escaped, with its links and e-mail addresses clickable
+ * (Autolinker in ExtJS) and its line breaks as <br>
+ * @param {String|null} text
+ * @returns {String}
+ */
+export function textToHtml(text) {
+    if (!text) {
+        return text ?? ''
+    }
+
+    let html = '', last = 0;
+
+    for (const m of String(text).matchAll(LINK)) {
+        let link  = m[0];
+        let end = link.match(/[.,;:!?)\]}]+$/)?.[0] || '';
+
+        // a closing bracket the link opened stays: https://en.wikipedia.org/wiki/Foo_(bar)
+        while (end && /[)\]}]/.test(end[0]) && count(link.slice(0, link.length - end.length), end[0]) > 0) {
+            end = end.slice(1)
+        }
+
+        link = link.slice(0, link.length - end.length);
+
+        const href = link.includes('@') && !/^(https?:\/\/|www\.)/i.test(link) ? 'mailto:' + link :
+                     /^www\./i.test(link) ? 'http://' + link : link;
+
+        html += escapeHtml(text.slice(last, m.index)) +
+            `<a class="normal-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link)}</a>`;
+        last  = m.index + link.length
+    }
+
+    return (html + escapeHtml(text.slice(last))).replace(/\r?\n/g, '<br>')
 }

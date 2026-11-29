@@ -10,7 +10,7 @@ import TextList      from '../list/TextList.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import client        from '../jmap/Client.mjs';
-import {decodeEntities, escapeHtml, formatDate, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
+import {decodeEntities, escapeHtml, formatDate, formatUserDateTime, number, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
 import BoolCheckBox     from '../form/BoolCheckBox.mjs';
 import DateTimeField    from './fields/DateTimeField.mjs';
@@ -156,17 +156,13 @@ async function contactLinksHtml(ids) {
 
 const text = v => v === null || v === undefined || v === '' ? null : escapeHtml(String(v));
 
+// go.util.Format.number(): the user's separators (ExtJS type/Number.js renderDetailView())
 function formatNumber(value, decimals) {
     if (value === null || value === undefined || value === '') {
         return null
     }
 
-    const n = Number(value);
-
-    return isNaN(n) ? escapeHtml(String(value)) : n.toLocaleString(undefined, {
-        minimumFractionDigits: decimals ?? 0,
-        maximumFractionDigits: decimals ?? 2
-    })
+    return escapeHtml(String(number(value, decimals)))
 }
 
 /**
@@ -292,7 +288,8 @@ const TYPES = {
         // calculated by the server: shown, never submitted
         formField : () => null,
         readOnly  : true,
-        detailHtml: (f, v) => Number(v) > 0 ? formatNumber(v, decimalsOf(f)) : null,
+        // ExtJS FunctionField extends Number: zero and negative results are shown too
+        detailHtml: (f, v) => formatNumber(v, decimalsOf(f)),
         // GOUI numbercolumn: zero and negative results too
         cellHtml  : (f, v) => formatNumber(v, decimalsOf(f)),
         column    : {cellAlign: 'right', width: 120}
