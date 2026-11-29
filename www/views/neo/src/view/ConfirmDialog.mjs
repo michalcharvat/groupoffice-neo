@@ -29,6 +29,11 @@ class ConfirmDialog extends Window {
          */
         message: '',
         /**
+         * HTML instead of the message; the caller escapes or sanitises it (Format sanitizeHtml())
+         * @member {String|null} messageHtml=null
+         */
+        messageHtml: null,
+        /**
          * Only an OK button (alert())
          * @member {Boolean} okOnly=false
          */
@@ -58,7 +63,7 @@ class ConfirmDialog extends Window {
         me.items = [{
             ntype: 'component',
             cls  : ['go-confirm-message', 'go-confirm-text'],
-            text : me.message
+            ...me.messageHtml ? {html: me.messageHtml} : {text: me.message}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -111,7 +116,7 @@ class ConfirmDialog extends Window {
      * @summary Shows a message with an OK button.
      *
      * A message with an OK button (ExtJS Ext.MessageBox.alert)
-     * @param {Object} config appName, windowId, title, message
+     * @param {Object} config appName, windowId, title, message or messageHtml
      * @returns {Promise<void>} resolves when it closes
      */
     static alert(config) {
