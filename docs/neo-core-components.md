@@ -1401,6 +1401,7 @@ import LeafletMap from '<relative>/views/neo/src/map/Map.mjs';
            {name: 'Sea marks', url: '…/{z}/{x}/{y}.png', overlay: true, visible: true}],
  markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
  cluster: true, mousePosition: true, measure: true,          // the defaults
+ weather: null, drawExport: false,                           // off by default, see below
  listeners: {markerClick: ({id, marker}) => …, mapReady: …, loadError: ({error}) => …}}
 
 map.markers   = list;              // draws them again
@@ -1422,17 +1423,42 @@ map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
   `color` is a hex colour (`#rgb`, `#rrggbb` or classic's six digits without `#`), anything else the default blue.
   The pin is an inline SVG (`go-map-pin`), so no marker images are needed. `title` is the marker's `aria-label`, and its
   native tooltip when there is no `tooltipHtml`. A click or Enter on a marker fires `markerClick`.
-- Changing `layers`, `cluster`, `measure` or `mousePosition` creates the map again; `markers`, `center` and `zoom`
+- Changing `layers`, `cluster`, `measure`, `mousePosition`, `weather` (a new list) or `drawExport` creates the map again; `markers`, `center` and `zoom`
   only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
   DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
 - Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
   `buildScripts/release.mjs`: `dist`), the measure plugin (ptma/Leaflet.Measure, MIT, the copy amd/leaflet uses) is
   vendored in `views/neo/lib/leaflet-measure/` (its CSS is force-added: `*.css` is in .gitignore); its texts come translated from the worker (`L.Measure`). The mouse
-  position control is a few lines in the addon. Bump the `?v=` in the addon's `SCRIPTS` / `STYLES` with a library.
+  position control is a few lines in the addon. `leaflet-draw` 1.0.4 is pinned in `package.json` (release keeps
+  `dist`); Leaflet.TimeDimension 1.1.1 (MIT) with iso8601-js-period 0.2.1 (Apache 2.0) and the RainViewer layer
+  (leaflet.timedimension.rainviewer 0.1.1, MIT, changed: header of `rainviewer.js`) are vendored in
+  `views/neo/lib/leaflet-timedimension/` because TimeDimension has dependencies of its own, which `release.mjs`
+  refuses for a runtime package. Its control CSS is amd/leaflet's Font Awesome copy (no Glyphicons from a CDN), force-added
+  like the measure CSS. All plugins load with the first map of a window, also when a map does not use them. Bump the `?v=` in the addon's `SCRIPTS` / `STYLES` with a library.
 - Light / dark: `resources/scss/src/apps/go/map/Map.scss` paints the controls, tooltips and attribution with the
   theme variables; in the dark scheme the layer and measure icons are inverted. Tiles keep their colours.
-- Not in the base (amd/leaflet plugins, card M2 and later): weather overlays with time playback, draw / PNG export,
-  AIS track symbols, GRIB, GPS jamming, FreieTonne, popups with HTML templates.
+- `weather` (classic `enableWeatherLayers` + `enableTimeDimension`): a list of overlays the module passes, like
+  `layers` (`{name, url, attribution, opacity, maxZoom, maxNativeZoom}`, checked by `normalizeWeather()` in
+  `mapOptions.mjs`): always overlays, off until the user switches one on. **Core holds no third-party URL** (owner
+  2026-11-29, as for tiles): amd modules pass amd/leaflet's RainViewer / openportguide addresses (fleet card), the Dev
+  demo passes the public ones. `rainviewer: 'radar'` (or `'satellite'`) makes a layer a time layer whose `url` is the
+  RainViewer frame list (`weather-maps.json`; the tile host comes from that list); such a layer adds
+  Leaflet.TimeDimension's control bottom left that plays its frames (browser local time, as classic). Names are text
+  the module translates. Default `null`. Nothing goes out before the user switches an overlay on (the vendored
+  RainViewer layer fetches its frame list on its first add, not on create, and again when it is switched on after 10
+  minutes; it has no default attribution: pass it with the URL). The control's own texts (Play, Backward...) are the
+  plugin's English.
+- `drawExport: true` (classic `drawControl`): leaflet-draw with only the rectangle (texts translated through
+  `L.drawLocal`). A drawn rectangle is shown (`fitBounds`), the addon waits until no tile layer loads (at most 10 s)
+  and draws on a canvas what is on screen inside it: tiles and marker images in their opacity, the SVG pins and the
+  vector overlay (measured lines), in pane and layer z-order, once the last tiles faded in; downloads `map-export.png`. The map is masked meanwhile (`leafletExport`
+  {state: 'start'|'error'|'end'}; an error is notified; a map removed meanwhile drops the export and its mask, each image
+  has 10 s to load again). Images of a server without CORS are left out (they would make
+  the canvas unreadable; GO's own tile proxy is same origin), cluster bubbles too (HTML). `exportBox()` gives the
+  pixel box (`tests/mapOptions.test.mjs`). Classic exported the whole visible map after `fitBounds`; neo crops to the
+  rectangle.
+- Not in the base (amd/leaflet plugins, with their first users): Day Light layer, AIS track symbols, GRIB, GPS
+  jamming, FreieTonne, popups with HTML templates.
 
 ## GridTrait: shared grid and list behaviour (2026-11-29)
 

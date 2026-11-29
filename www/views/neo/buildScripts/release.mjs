@@ -197,8 +197,9 @@ function trimPackages() {
               'pdfjs-dist'                   : ['build', 'cmaps', 'iccs', 'standard_fonts', 'wasm', 'package.json', 'LICENSE'],
               // GO.main.addon.CodeMirror: the library, its addons, modes loaded on demand and themes
               'codemirror'                   : ['lib', 'addon', 'mode', 'theme', 'package.json', 'LICENSE'],
-              // GO.main.addon.Leaflet: the library and its marker cluster plugin
+              // GO.main.addon.Leaflet: the library, its marker cluster and draw plugins
               'leaflet'                      : ['dist', 'package.json', 'LICENSE'],
+              'leaflet-draw'                 : ['dist', 'package.json'],
               'leaflet.markercluster'        : ['dist', 'package.json', 'MIT-LICENCE.txt']
           };
 
