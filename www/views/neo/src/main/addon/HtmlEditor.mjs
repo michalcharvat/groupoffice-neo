@@ -599,6 +599,11 @@ class HtmlEditor extends Base {
         this.sync(id)
     }
 
+    /**
+     * @summary Runs a toolbar command; the link bar, mention, colour pickers and the emoji menu keep the caret.
+     * @param {String} id
+     * @param {MouseEvent} e
+     */
     onToolbarClick(id, e) {
         const item   = this.map[id],
               button = e.target.closest('[data-cmd]');
@@ -614,8 +619,8 @@ class HtmlEditor extends Base {
         } else if (cmd === 'mention') {
             this.restoreRange(item);
             this.startMention(id)
-        } else if (cmd === 'foreColor' || cmd === 'backColor') {
-            // the colour input inside the label opens the picker
+        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji') {
+            // the colour input inside the label opens the picker; the worker opens the emoji menu
             this.saveRange(item)
         } else {
             this.restoreRange(item);

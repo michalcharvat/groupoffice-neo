@@ -20,7 +20,7 @@ const TYPES = {
     Event          : {title: 'Event',        icon: 'event'},
     File           : {title: 'File',         icon: 'description', capability: 'go:legacy:files'},
     Folder         : {title: 'Folder',       icon: 'folder'},
-    Comment        : {title: 'Comment',      icon: 'chat'},
+    Comment        : {title: 'Comment',      icon: 'chat', capability: 'go:community:comments'},
     LinkedEmail    : {title: 'E-mail',       icon: 'email', capability: 'go:legacy:savemailas'},
     Project        : {title: 'Project',      icon: 'folder_special'},
     Project3       : {title: 'Project',      icon: 'folder_special'},
@@ -82,6 +82,22 @@ export function resolveRoute(entity, entityId) {
 export function linkFilterEntities() {
     return Object.entries(TYPES)
         .filter(([, type]) => type.capability && client.hasCapability(type.capability))
+        .map(([entity, type]) => ({entity, title: t(type.title)}))
+        .sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/**
+ * @summary Entities the System settings "Search" card offers (ExtJS go.Entities.getLinkConfigs()):
+ * the link types of the modules the user has, a type without a capability when a module the
+ * user has opens it (ModuleRegistry `routes`), sorted by title
+ * @returns {Object[]} [{entity, title}] title translated
+ */
+export function searchEntities() {
+    const routed = new Set(ModuleRegistry.getAvailable().flatMap(m => Object.keys(m.routes || {})));
+
+    return Object.entries(TYPES)
+        .filter(([entity, type]) => !entity.includes(',') &&
+            (type.capability ? client.hasCapability(type.capability) : routed.has(entity)))
         .map(([entity, type]) => ({entity, title: t(type.title)}))
         .sort((a, b) => a.title.localeCompare(b.title))
 }

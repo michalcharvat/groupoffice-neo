@@ -67,15 +67,20 @@ class List extends MenuList {
     itemDetails = []
 
     /**
-     * @summary Takes the icon, badge, image and detail of each item from the config.
-     * @param {Object} config
+     * @summary Takes the icon, badge, image and detail of each item, also of items set later (GO.menu.StoreMenu).
+     * @param {Object[]|null} value
+     * @param {Object[]|null} oldValue
+     * @protected
      */
-    construct(config) {
-        this.itemIcons  = (config.items || []).map(item => item?.icon || null);
-        this.itemBadges = (config.items || []).map(item => item?.badge || null);
-        this.itemImages = (config.items || []).map(item => item?.image || null);
-        this.itemDetails = (config.items || []).map(item => item?.detail || null);
-        super.construct(config)
+    afterSetItems(value, oldValue) {
+        let me    = this,
+            items = value || [];
+
+        me.itemIcons   = items.map(item => item?.icon || null);
+        me.itemBadges  = items.map(item => item?.badge || null);
+        me.itemImages  = items.map(item => item?.image || null);
+        me.itemDetails = items.map(item => item?.detail || null);
+        super.afterSetItems(value, oldValue)
     }
 
     /**

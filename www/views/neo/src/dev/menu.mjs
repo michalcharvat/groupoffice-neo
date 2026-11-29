@@ -42,6 +42,7 @@ export default [
     {id: 'form/Select',          text: 'Select fields',      level: 2, status: 'done', demo: 'JmapCombo', neo: 'GO.form.ComboBox, PrincipalCombo, GroupCombo', goui: 'form/SelectPage.ts'},
     {id: 'form/TextField',       text: 'TextField',          level: 2, status: 'done', demo: 'TextField',  neo: 'neo form/field/Text, TextArea', goui: 'form/TextFieldPage.ts'},
 
+    {id: 'menu/StoreMenu', text: 'StoreMenu, EmojiMenu', level: 1, status: 'done', demo: 'StoreMenu', neo: 'GO.menu.StoreMenu, GO.menu.EmojiMenu, entityLoader() (src/tree/EntityLoader.mjs)', goui: 'classic: go/core/views/extjs3/menu/StoreMenu.js, EmojiMenu.js, tree/EntityLoader.js'},
     {id: 'menu/ColorMenu', text: 'ColorMenu', level: 1, status: 'done', demo: 'ColorMenu', neo: 'GO.menu.ColorMenu', goui: 'goui/script/component/menu/ColorMenu.ts'},
     {id: 'detailgrid', text: 'Detail grid (s1-s12, pad)', level: 1, status: 'done', demo: 'DetailGrid', neo: 'theme: go/shared/_detail-grid.scss', goui: 'classic Paper _go-style.scss .go-detail-view'},
     {id: 'descriptionlist', text: 'DescriptionList', level: 1, status: 'done', demo: 'DescriptionList', neo: 'GO.component.DescriptionList', goui: 'DescriptionList.ts'},

@@ -148,4 +148,66 @@ export async function mailto(owner, message) {
     return !!await Neo.Main.windowOpen({url: mailtoUrl(message), windowId: owner.windowId, windowName: 'go-mailto'})
 }
 
+/**
+ * @summary Splits an address list string ('"Doe, John" <j@x.org>, a@b.c; …') at the commas and
+ * semicolons outside quotes and angle brackets.
+ * @param {String} text
+ * @returns {String[]} the non-empty parts
+ */
+export function splitAddresses(text) {
+    const parts = [];
+
+    let current = '', quoted = false, angle = false;
+
+    for (const ch of String(text ?? '')) {
+        if (ch === '"' && !angle) {
+            quoted = !quoted
+        } else if (ch === '<' && !quoted) {
+            angle = true
+        } else if (ch === '>' && !quoted) {
+            angle = false
+        } else if ((ch === ',' || ch === ';') && !quoted && !angle) {
+            current.trim() && parts.push(current.trim());
+            current = '';
+            continue
+        }
+
+        current += ch
+    }
+
+    current.trim() && parts.push(current.trim());
+
+    return parts
+}
+
+/**
+ * @summary One address: "John Doe <john@example.com>", "<john@example.com>" or "john@example.com" → {name, email}
+ * @param {String} text
+ * @returns {Object|null} null for empty text
+ */
+export function parseAddress(text) {
+    const value = String(text ?? '').trim();
+
+    if (!value) {
+        return null
+    }
+
+    const match = /^(.*?)\s*<([^<>]+)>$/.exec(value);
+
+    if (match) {
+        return {name: match[1].replace(/^"(.*)"$/, '$1').trim(), email: match[2].trim()}
+    }
+
+    return {name: '', email: value}
+}
+
+/**
+ * @summary An address list string → [{name, email}] (ExtJS go.util.parseEmail()), e.g. pasted recipients.
+ * @param {String} text
+ * @returns {Object[]}
+ */
+export function parseEmail(text) {
+    return splitAddresses(text).map(parseAddress).filter(Boolean)
+}
+
 export default showComposer;
