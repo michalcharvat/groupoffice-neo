@@ -613,7 +613,7 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * @summary Runs the command of a clicked toolbar button.
+     * @summary Runs the command of a clicked toolbar button; the link bar, mention, colour pickers and the emoji menu keep the caret.
      * @param {String} id
      * @param {MouseEvent} e
      */
@@ -637,8 +637,8 @@ class HtmlEditor extends Base {
         } else if (cmd === 'increaseFontSize' || cmd === 'decreaseFontSize') {
             this.restoreRange(item);
             this.adjustFontSize(id, cmd === 'increaseFontSize' ? 1 : -1)
-        } else if (cmd === 'foreColor' || cmd === 'backColor') {
-            // the colour input inside the label opens the picker
+        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji') {
+            // the colour input inside the label opens the picker; the worker opens the emoji menu
             this.saveRange(item)
         } else {
             this.restoreRange(item);

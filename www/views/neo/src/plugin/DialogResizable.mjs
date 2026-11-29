@@ -25,6 +25,15 @@ class DialogResizable extends Resizable {
     }
 
     /**
+     * @summary Commits the new size and lets the dialog remember it (GO.Window stateId).
+     * @param {Object} data
+     */
+    onDragEnd(data) {
+        super.onDragEnd(data);
+        this.owner.onResized?.()
+    }
+
+    /**
      * Escape cancelled the resize: the dialog must not close on that key (Dialog.onEscape())
      * @param {Object} [data]
      */

@@ -1,5 +1,6 @@
 import ChipsField from './ChipsField.mjs';
 import client     from '../jmap/Client.mjs';
+import {parseAddress} from '../Mail.mjs';
 import {t}        from '../Translate.mjs';
 
 /** "user@example.com" */
@@ -78,24 +79,12 @@ class RecipientCombo extends ChipsField {
     }
 
     /**
-     * "John Doe <john@example.com>", "<john@example.com>" or "john@example.com" → {name, email}
+     * @summary "John Doe <john@example.com>", "<john@example.com>" or "john@example.com" → {name, email} (Mail.mjs parseAddress())
      * @param {String} text
      * @returns {Object|null} null for empty text
      */
     static parse(text) {
-        const value = String(text ?? '').trim();
-
-        if (!value) {
-            return null
-        }
-
-        const match = /^(.*?)\s*<([^<>]+)>$/.exec(value);
-
-        if (match) {
-            return {name: match[1].replace(/^"(.*)"$/, '$1').trim(), email: match[2].trim()}
-        }
-
-        return {name: '', email: value}
+        return parseAddress(text)
     }
 
     /**

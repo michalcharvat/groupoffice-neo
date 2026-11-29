@@ -56,6 +56,8 @@ const COMMANDS = {
     image              : {icon: 'image',                  title: 'Image'},
     // added by GO.form.HtmlEditorMentionPlugin
     mention            : {icon: 'alternate_email',        title: 'Mention user'},
+    // added by GO.form.HtmlEditorEmojiPlugin, which opens its menu on a click (cls)
+    emoji              : {icon: 'sentiment_satisfied',    title: 'Emoji', cls: 'go-htmleditor-emoji'},
     removeFormat       : {icon: 'format_clear',           title: 'Remove formatting'}
 };
 
@@ -263,7 +265,7 @@ class HtmlEditor extends Field {
                 return {cls: ['go-htmleditor-separator']}
             }
 
-            const {icon, title, color} = me.commands[cmd],
+            const {icon, title, color, cls} = me.commands[cmd],
                   text                 = t(title),
                   iconNode             = {tag: 'span', cls: ['go-icon'], 'aria-hidden': 'true', text: icon};
 
@@ -287,7 +289,9 @@ class HtmlEditor extends Field {
             } : {
                 tag         : 'button',
                 type        : 'button',
-                cls         : ['go-htmleditor-btn'],
+                // a plugin's button gets an id and class to open its menu at
+                id          : cls ? me.id + '__' + cmd : undefined,
+                cls         : cls ? ['go-htmleditor-btn', cls] : ['go-htmleditor-btn'],
                 title       : text,
                 'aria-label': text,
                 'data-cmd'  : cmd,

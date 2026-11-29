@@ -16,6 +16,7 @@ import DetailFieldsets  from '../../../../../../../views/neo/src/customfields/De
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {print} from '../../../../../../../views/neo/src/print.mjs';
+import {callto, streetAddress} from '../../../../../../../views/neo/src/util.mjs';
 import {contactAvatarHtml, downloadUrl, t, transformUrl, typeName} from '../util.mjs';
 
 const GENDERS = {M: 'Male', F: 'Female', N: 'Non-binary', P: "Won't say"};
@@ -156,8 +157,7 @@ class ContactDetail extends Container {
     }
 
     /**
-     * An e-mail address opens the composer (ExtJS ContactDetail: go.showComposer), which
-     * falls back to mailto: without the e-mail module
+     * @summary Enter and Space on a link of the body work like a click.
      * @param {Object} data
      */
     onBodyKeyDown(data) {
@@ -165,11 +165,31 @@ class ContactDetail extends Container {
         (data.key === 'Enter' || data.key === ' ') && this.onBodyClick(data)
     }
 
+    /**
+     * @summary An e-mail address opens the composer (ExtJS ContactDetail: go.showComposer), which
+     * falls back to mailto: without the e-mail module; a phone number calls it, an address shows a map.
+     * @param {Object} data
+     */
     onBodyClick(data) {
         let me      = this,
             contact = me.contact,
-            node    = (data.path || []).find(n => n.cls?.includes('go-addressbook-email')),
+            path    = data.path || [],
+            phone   = path.find(n => n.cls?.includes('go-addressbook-phone')),
+            street  = path.find(n => n.cls?.includes('go-addressbook-address')),
+            node    = path.find(n => n.cls?.includes('go-addressbook-email')),
             address = node && contact?.emailAddresses?.[Number(node.data?.email)];
+
+        if (phone) {
+            const number = contact?.phoneNumbers?.[Number(phone.data?.phone)]?.number;
+            number && callto(me, number);
+            return
+        }
+
+        if (street) {
+            const adr = contact?.addresses?.[Number(street.data?.address)];
+            adr && streetAddress(me, adr);
+            return
+        }
 
         address?.email && showComposer({
             appName : me.appName,
@@ -268,6 +288,7 @@ class ContactDetail extends Container {
     }
 
     /**
+     * @summary The contact's body: header, e-mail, phones, addresses, dates and the other values.
      * @param {Object} c contact
      * @param {String} addressBookName
      * @returns {String} HTML, user data escaped
@@ -289,10 +310,11 @@ class ContactDetail extends Container {
 
         // no href: a mailto: link would leave the composer out (onBodyClick())
         const emails = (c.emailAddresses || []).map((m, i) => item(`<a class="go-addressbook-email" data-email="${i}" role="button" tabindex="0">${e(m.email)}</a>`, typeName('emailTypes', m.type))),
-              phones = (c.phoneNumbers || []).map(p => item(`<a href="tel:${e(String(p.number || '').replace(/[^0-9+]/g, ''))}">${e(p.number)}</a>`, typeName('phoneTypes', p.type))),
-              addresses = (c.addresses || []).map(a => {
+              // no href either: callto() / streetAddress() open them in a new window target (onBodyClick())
+              phones = (c.phoneNumbers || []).map((p, i) => item(`<a class="go-addressbook-phone" data-phone="${i}" role="button" tabindex="0">${e(p.number)}</a>`, typeName('phoneTypes', p.type))),
+              addresses = (c.addresses || []).map((a, i) => {
                   const text = a.formatted || [a.address, [a.zipCode, a.city].filter(Boolean).join(' '), a.state, a.country].filter(Boolean).join('\n');
-                  return item(`<a class="go-addressbook-address" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text.replace(/\n/g, ', '))}" target="_blank" rel="noopener">${e(text)}</a>`, typeName('addressTypes', a.type))
+                  return item(`<a class="go-addressbook-address" data-address="${i}" role="button" tabindex="0">${e(text)}</a>`, typeName('addressTypes', a.type))
               }),
               dates  = (c.dates || []).map(d => item(e(formatYmd(d.date)), typeName('dateTypes', d.type))),
               other  = [];
@@ -376,8 +398,25 @@ class ContactDetail extends Container {
         this.contact && this.fire('star', {contact: this.contact, starred: this.getReference('starButton').icon !== 'star'})
     }
 
+    /**
+     * @summary Asks the host for the contact's "more" menu at the button.
+     */
     onMore() {
         this.contact && this.fire('more', {contact: this.contact, target: this.getReference('moreButton').id})
+    }
+
+    /**
+     * Ctrl/Cmd + P prints it (MainView.printActiveModule())
+     * @member {Boolean} isDetailPanel=true
+     */
+    isDetailPanel = true
+
+    /**
+     * @summary Prints the shown item (Ctrl/Cmd + P).
+     * @returns {Boolean} false when nothing is shown
+     */
+    printDetail() {
+        return !!this.contact && (this.print(), true)
     }
 
     /**

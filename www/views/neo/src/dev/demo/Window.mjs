@@ -86,6 +86,14 @@ class Window extends Page {
                         wrapperStyle: centred(400, 220),
                         text        : t("I'm a draggable window. Drag me with the header, resize me on the edges or corners, maximize or pop me out with the header tools.")
                     })),
+                    button('Remembers its size', () => me.openWindow({
+                        title       : 'Remembers its size',
+                        modal       : false,
+                        resizable   : true,
+                        stateId     : 'dev-window-size',
+                        wrapperStyle: centred(400, 220),
+                        text        : 'Resize me and open me again: stateId keeps the size (localStorage "state-dev-window-size"), I open centred.'
+                    })),
                     button(t('Dialog with form'), () => me.openFormWindow())
                 ]
             },

@@ -16,8 +16,8 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 221 | 17 | 4 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 35 | 8 | 0 | 155 |
+| `www/go/core/views/extjs3` | 273 | 228 | 14 | 0 | 31 |
+| `www/views/Extjs3/javascript` | 198 | 36 | 7 | 0 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
@@ -90,7 +90,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
     addressbook ContactRelationGrid), `detail/ReadMore.js` (addressbook notes),
     `customfields/type/EncryptedText.js` (hide until hover, click to copy: today the plaintext shows).
     `customfields/type/TreeSelectField.js` (one combo per level) waits until users miss it.
-13. **Small core gaps** (S each, bundle) — `systemsettings/SearchPanel.js` (new upstream card,
+13. **Small core gaps** (S each, bundle, done 2026-11-29) — `systemsettings/SearchPanel.js` (new upstream card,
     `searchExcludedEntities`), `tree/EntityLoader.js` (an entity node provider for GO.tree.TreePanel),
     `menu/EmojiMenu.js` + `form/HtmlEditorPlugins.js` (emoji in the HtmlEditor), `Module.js` Ctrl/⌘+P
     print of the active module, `Window.js` + legacy `windows/Window.js` remembered dialog size per
@@ -106,12 +106,10 @@ classes inside the module, so 155 rows are "not needed".
 1. **Done 2026-11-29.** **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
    files FolderStore, zpushadmin and the cron grid each build one on `client.legacy()`; amd catalog,
-   certificates, crew and invoices use GO.data.JsonStore in classic.
-2. **Grid summary row** (M, done 2026-11-29: `GO.grid.GridPanel` `groupSummary` / `gridSummary`) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    certificates, crew and invoices use GO.data.JsonStore in classic. Done: `GO.data.JsonStore`
    (`src/data/JsonStore.mjs`), email MessageStore, files FolderStore and zpushadmin on it, `url` mode of
    GO.form.ComboBox; the cron grid keeps its EntityListPanel (one request, no paging).
-2. **Grid summary row** (M) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
+2. **Grid summary row** (M, done 2026-11-29: `GO.grid.GridPanel` `groupSummary` / `gridSummary`) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    together with the group totals of core card 2.
 3. **Done 2026-11-29.** **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
    `plugins/HtmlEditorTablePlugin.js`, `plugins/HtmlEditorImageResize.js`, font size; core
@@ -156,7 +154,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `GOUIWrapper.js` | `go.GOUIWrapper` | — | not needed | embeds a GOUI component in ExtJS; neo has no GOUI |
 | `Jmap.js` | `go.Jmap` | function module (`src/jmap/Client.mjs`) | done | batched calls per tick, CSRF, upload with progress/abort, SSE push via fetch stream (watch), legacy() for old controllers |
 | `Mail.js` | `go.showComposer` | function module (`src/Mail.mjs`) | done | showComposer(cfg), mailto/mailtoUrl fallback without email module |
-| `Module.js` | core `go.Modules.register` (entities, customFieldTypes), header search, `go.util.search`, Ctrl+P | `apps/go/view/MainView.mjs`, `GO.search.SearchField` (`src/search/SearchField.mjs`) | partial | header search done; Ctrl/Cmd+P printing the active module panel not found (HotKeys addon exists); page-wide file drop guard not found |
+| `Module.js` | core `go.Modules.register` (entities, customFieldTypes), header search, `go.util.search`, Ctrl+P | `apps/go/view/MainView.mjs`, `GO.search.SearchField` (`src/search/SearchField.mjs`) | partial | header search done; Ctrl/Cmd+P prints the active module: its view's `print()`, else `printDetail()` of its first shown panel marked `isDetailPanel` (GO.detail.Panel, addressbook ContactDetail, email MessagePanel; `MainView.printActiveModule()`, core hotKeys); page-wide file drop guard not found |
 | `Modules.js` | `go.Modules` | function module (`src/ModuleRegistry.mjs`, `client.hasCapability`) | partial | register/getAvailable done; no helper for go.Modules.get(pkg,name).settings / userRights / isAvailable(pkg,name,level,user) - code reads session capabilities ad hoc (systemsettings/cards.mjs mayManage) |
 | `NavGrid.js` | `go.NavGrid` | `GO.NavGrid` (`src/NavGrid.mjs`) | done | select all, search, rowMenu (ExtJS moreMenu), Show more (the CheckList's `showMore` item, GO.grid.GridTrait), checked ids survive reloads |
 | `NavMenu.js` | `go.NavMenu` | `GO.NavMenu` (`src/NavMenu.mjs`) | done | single-select icon list for west views: icon in a hue (`color`), name, `badge`; the view is the record id (ExtJS `inputValue`). Addressbook uses it, tasks `ScheduleList` extends it; 12 amd/sf files use go.NavMenu |
@@ -173,7 +171,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `Translate.js` | `go.Translate` | function module (`src/Translate.mjs`) | done | translator(pkg, module) replaces setModule/runFrom |
 | `Uploader.js` | `go.Uploader` | function module (`src/jmap/Uploader.mjs`, `GO.component.UploadPanel`) | done | queue with maxConcurrentUpload, maxSizeUpload check, abort, progress panel per window |
 | `User.js` | `go.User`, `GO.settings` | function module (`src/jmap/Client.mjs` restoreSession/setUser, `src/model/User.mjs`) | done | legacy module script loading (loadLegacyModules) not needed: classic apps open via classicApps.mjs |
-| `Window.js` | `go.Window` | `GO.Window` (`src/Window.mjs`) | partial | header tools, Escape handling, popout done; remembered width/height (ExtJS stateful getState without x/y) not found |
+| `Window.js` | `go.Window` | `GO.Window` (`src/Window.mjs`) | done | header tools, Escape handling, popout done; `stateId` remembers the size the user resized to (State "state-<stateId>", not the position), reopens centred (e-mail message dialog) |
 | `Wizard.js` | `go.Wizard` | — | not needed | only core user go.users.CreateUserWizard, built in neo as its own card dialog (`src/users/CreateUserWizard.mjs`); no amd/sf user |
 | `chart/BarChart.js` | `go.chart.BarChart` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | replaced: series type 'column'/'bar' in chartData |
 | `chart/ChartComponent.js` | `go.chart.ChartComponent` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | ExtJS wraps Chart.js update(datasets, labels); neo wraps CanvasJS, so sf investing and wakatime must rewrite data to CanvasJS series when ported |
@@ -237,7 +235,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/YesNoDialog.js` | `go.customfields.type.YesNoDialog` | `registerFieldType('YesNo')` (`src/customfields/fieldTypes.mjs`) | done | default value |
 | `namespaces.js` | Ext.namespace go.* | — | not needed | ExtJS namespaces; neo classes are ES modules |
 | `polyfills.js` | Object.assign polyfill | — | not needed | polyfill |
-| `util.js` | `go.util`, `go.lookupPrincipal`, `go.print`, `go.reload`, `go.Colors` | function modules (`src/Format.mjs`, `src/clipboard.mjs`, `src/Mail.mjs`, `src/download.mjs`, `src/print.mjs`, `src/export/exportEntities.mjs`, `src/import/importFile.mjs`) | partial | initials/avatar/fileSize/clipboard/mailto/download/print/export/import done; no shared callto (tel link), streetAddress (map link, addressbook ContactDetail does its own), parseEmail, viewFile (open with file handler); lookupPrincipal is `lookupPrincipal()` in `src/links/links.mjs` |
+| `util.js` | `go.util`, `go.lookupPrincipal`, `go.print`, `go.reload`, `go.Colors` | function modules (`src/util.mjs`, `src/Format.mjs`, `src/clipboard.mjs`, `src/Mail.mjs`, `src/download.mjs`, `src/print.mjs`, `src/export/exportEntities.mjs`, `src/import/importFile.mjs`) | done | initials/avatar/fileSize/clipboard/mailto/download/print/export/import done; `callto()`, `streetAddress()`, `viewFile()` and `telUrl()` / `streetAddressUrl()` in `src/util.mjs` (new window target: a tel:/maps: link in the page would disconnect it from the shared worker; addressbook ContactDetail uses them); `parseEmail()`, `parseAddress()`, `splitAddresses()` in `src/Mail.mjs` (RecipientCombo.parse and the e-mail composer use them); lookupPrincipal is `lookupPrincipal()` in `src/links/links.mjs` |
 | `data/EntityStore.js` | `go.data.EntityStore` | `jmap/Client.mjs` (`src/jmap/Client.mjs`: get, set, queryGet, watch) | done | Entity get/set/query and push are in the client; no client-side entity cache and no Entity/changes merge by design (stores reload on a push) |
 | `data/EntityStoreProxy.js` | `go.data.EntityStoreProxy` | — | not needed | ExtJS plumbing: GO.data.JmapStore.load() runs Entity/query + Entity/get itself |
 | `data/FilterTrait.js` | `go.data.FilterTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | setFilter() merges named conditions, getJmapFilter() ANDs group values (JmapStore.mjs:104-148) |
@@ -297,7 +295,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/FormGroup.js` | `go.form.FormGroup`, `go.form.FormGroupItemContainer` | `GO.form.FormGroup` (`src/form/FormGroup.mjs`) | done | Rows per value, drag sort |
 | `form/GridField.js` | `go.form.GridField` | `GO.form.GridField` (`src/form/GridField.mjs`) | done | Editable grid as one form field (array of rows), add / remove rows; no `mapKey`, no `hint`; imapauthenticator and ldapauthenticator use GO.form.FormGroup rows instead |
 | `form/HtmlEditor.js` | `go.form.HtmlEditor` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | done | inherits the legacy editor: tables, image/table resize and font size ± are in the neo editor (see legacy form/HtmlEditor.js); font family stays off as in legacy (`enableFont: false`); amd pms JobDialog uses it |
-| `form/HtmlEditorPlugins.js` | `go.form.HtmlEditor.emojiPlugin` | — | missing | Emoji menu button in the editor toolbar; used by the legacy views/Extjs3 (e-mail composer); would be an option of GO.form.HtmlEditor |
+| `form/HtmlEditorPlugins.js` | `go.form.HtmlEditor.emojiPlugin` | `GO.form.HtmlEditorEmojiPlugin` (`src/form/HtmlEditorEmojiPlugin.mjs`) | done | emoji toolbar button, opens GO.menu.EmojiMenu and inserts at the caret; e-mail composer and demo `#dev/form/HtmlField` |
 | `form/ImageField.js` | `go.form.ImageField` | `GO.form.ImageField` (`src/form/ImageField.mjs`) | done | |
 | `form/IntervalField.js` | `go.form.IntervalField` | — | not needed | ISO period number + unit; no user in core 26, amd or sf |
 | `form/KeyValueEditorGrid.js` | `go.form.KeyValueEditorGrid` | — | not needed | No user in core 26, amd or sf |
@@ -358,8 +356,8 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `login/LoginPanel.js` | `go.login.LoginPanel` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | logo, language, powered by, 2FA token flow, the login message of System settings (`Neo.config.goLoginMessage`, sanitised) below the window |
 | `login/RecoveryDialog.js` | `go.login.RecoveryDialog` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | recover card (#recover/hash) in apps/go/view/LoginView.mjs |
 | `login/UsernamePanel.js` | `go.login.UsernamePanel` | `GO.view.LoginView` (`apps/go/view/LoginView.mjs`) | done | username/password/remember card in apps/go/view/LoginView.mjs |
-| `menu/EmojiMenu.js` | `go.menu.EmojiMenu` | — | missing | emoji picker of the HTML editor toolbar (ExtJS HtmlEditorPlugins); would be a toolbar item of GO.form.HtmlEditor (Syncfusion has its own emoji picker tool) rather than a menu class |
-| `menu/StoreMenu.js` | `go.menu.StoreMenu` | — | missing | menu filled from a store on open, record → action (amd tasks TaskDetail, amd catalog RequisitionDetail); GO.menu.List takes fixed items; would be GO.menu.StoreMenu (src/menu/StoreMenu.mjs) |
+| `menu/EmojiMenu.js` | `go.menu.EmojiMenu` | `GO.menu.EmojiMenu` (`src/menu/EmojiMenu.mjs`) | done | the ExtJS emoji set as a grid menu, `emojiSelect` {emoji}; `EmojiMenu.showAt()` |
+| `menu/StoreMenu.js` | `go.menu.StoreMenu` | `GO.menu.StoreMenu` (`src/menu/StoreMenu.mjs`) | done | entity/filter/sort/properties or a `loader`, loads on the first show, `itemConfig(record, index)` (ExtJS createitem), `recordClick` {record, index}, `load` {records}, `reload()`; stays open while its items replace "Loading..."; GO.menu.List now takes icons, badges, images and details of items set later too |
 | `modules/GroupRights.js` | `go.modules.GroupRights` | `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | done | per-group module rights dialog from the Modules card |
 | `modules/ModulePanel.js` | `go.modules.ModulePanel` | `GO.modules.ModulePanel` (`src/modules/ModulePanel.mjs`) | partial | 3-column layout, splitter state, phone/medium modes, exportMenuItem(); the center list a module drops in is GO.grid.EntityList (2026-11-29, see GridPanel.js row); routing is ModuleRegistry routes |
 | `modules/ModuleSortWindow.js` | `go.modules.ModuleSortWindow` | `GO.modules.ModuleSortWindow` (`src/modules/ModuleSortWindow.mjs`) | done | drag sort of module order |
@@ -388,11 +386,11 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `systemsettings/GeneralPanel.js` | `go.systemsettings.GeneralPanel` | `GO.systemsettings.GeneralPanel` (`src/systemsettings/GeneralPanel.mjs`) | done | title, URL, language, maintenance mode, login message |
 | `systemsettings/NotificationsPanel.js` | `go.systemsettings.NotificationsPanel` | `GO.systemsettings.NotificationsPanel` (`src/systemsettings/NotificationsPanel.mjs`) | done | system e-mail and SMTP incl. timeout and verify certificate |
 | `systemsettings/Panel.js` | `go.systemsettings.Panel` | `GO.systemsettings.Panel` (`src/systemsettings/Panel.mjs`) | done | base of settings cards |
-| `systemsettings/SearchPanel.js` | `go.systemsettings.SearchPanel` | — | missing | new upstream card (commit a22f7c7b2): checkbox per searchable entity, saves core setting searchExcludedEntities; would be GO.systemsettings.SearchPanel (src/systemsettings/SearchPanel.mjs) plus a 'search' row in CORE_CARDS |
+| `systemsettings/SearchPanel.js` | `go.systemsettings.SearchPanel` | `GO.systemsettings.SearchPanel` (`src/systemsettings/SearchPanel.mjs`) | done | 'search' card in CORE_CARDS (admins); a checkbox per link type of the user's modules (`searchEntities()` in `src/links/linkTypes.mjs`), saves the unchecked ones as searchExcludedEntities and keeps excluded entities it offers no checkbox for; the server filters Search/query itself |
 | `toolbar/SearchButton.js` | `go.toolbar.SearchField`, `go.toolbar.SearchButton` | `GO.toolbar.SearchButton` (`src/toolbar/SearchButton.mjs`) | done | overlay search button; store binding and name:value filters are in GO.grid.ListToolbar searchFilters + parseQuery() (src/filter/filterTypes.mjs) |
 | `toolbar/TitleItem.js` | `go.toolbar.TitleItem` | — | not needed | a plain text component in the toolbar (GO.component.TableTitle for list titles) |
 | `tools/SystemSettingsTools.js` | `Ext.ux.IFrameComponent`, `go.tools.SystemSettingsTools` | `GO.tools.SystemSettingsTools` (`src/tools/SystemSettingsTools.mjs`) | done | all maintenance scripts; output opens in a new tab instead of an iframe |
-| `tree/EntityLoader.js` | `go.tree.EntityLoader` | `GO.tree.TreePanel` (`src/tree/TreePanel.mjs`) nodeProvider | partial | each tree writes its own nodeProvider with client.queryGet; no shared entity node provider (entity, filter, text field, node id prefix) that modules can reuse |
+| `tree/EntityLoader.js` | `go.tree.EntityLoader` | `entityLoader()` (`src/tree/EntityLoader.mjs`) | done | a nodeProvider factory for GO.tree.TreePanel: entity, filter (object or parent => filter), sort, properties, limit (paging), text, node(data, parent) extras; node ids '<entity>-<id>'; demo `#dev/menu/StoreMenu` |
 | `tree/Node.js` | `go.tree.Node` | `GO.tree.TreePanel` (`src/tree/TreePanel.mjs`) | done | plain node objects {id, text, icon, check, children, badge}; secondaryText = badge |
 | `tree/TreeNodeUI.js` | `go.tree.TreeNodeUI` | `GO.tree.TreePanel` (`src/tree/TreePanel.mjs`) | done | node rendering in TreePanel; secondaryIconCls has no counterpart |
 | `users/CreateUserAccountPanel.js` | `go.users.CreateUserAccountPanel` | `GO.users.CreateUserWizard` (`src/users/CreateUserWizard.mjs`) | done | account card of the wizard |
@@ -622,7 +620,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `windows/SelectUsers.js` | `GO.dialog.SelectUsers` | `GO.form.multiselect.Window` (entity User), `GO.PrincipalCombo` | done | Pick users (reminders ExtJS) |
 | `windows/SummaryDialog.js` | `GO.dialog.SummaryDialog` | — | not needed | Legacy summary, no user |
 | `windows/TabbedFormDialog.js` | `GO.dialog.TabbedFormDialog` | `GO.dialog.TabbedFormDialog` (`src/dialog/TabbedFormDialog.mjs`) | partial | neo one has cards, validation, discard; caller loads the record and a subclass saves (no formControllerUrl load/submit, no apply button, no PermissionsPanel tab); used by email, files, reminders, sieve, site, summary, zpushadmin |
-| `windows/Window.js` | `GO.Window (legacy)` | `GO.Window` (`src/Window.mjs`) | partial | Same name; window with state, popout, maximize (email, files, sieve, site, smime, amd invoices, sf/tours); missing: remembered window size per stateId (email MessageDialog), see core card 13 |
+| `windows/Window.js` | `GO.Window (legacy)` | `GO.Window` (`src/Window.mjs`) | done | Same name; window with state, popout, maximize (email, files, sieve, site, smime, amd invoices, sf/tours); `stateId` remembers the resized size (email MessageDialog) |
 
 ## amd `libs/views/extjs3`
 

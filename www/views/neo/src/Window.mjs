@@ -4,6 +4,7 @@ import Button                  from './button/Button.mjs';
 import DialogDragZone          from './view/DialogDragZone.mjs';
 import DialogResizable         from './plugin/DialogResizable.mjs';
 import {cancelPopup, closePopup, openPopup, popupsSupported} from './Popup.mjs';
+import {getState, setState}    from './State.mjs';
 import {focusWithoutTooltip}   from './tooltip.mjs';
 import {t}                     from './Translate.mjs';
 
@@ -137,6 +138,10 @@ function dialogOnPath(path) {
  * own browser window (src/Popup.mjs). Dragging such a dialog past the edge of the page does
  * the same (GO.view.DialogDragZone). The "popin" tool of a popped out dialog (returnToPage()) and
  * dragging it back over the page during that drag move it back.
+ *
+ * With a `stateId` (ExtJS stateful windows) a resize by the user is remembered: the dialog
+ * opens with that width and height again, centred. The position is not kept (ExtJS go.Window
+ * getState() drops x/y: screens differ).
  */
 class Window extends BaseDialog {
     static config = {
@@ -149,7 +154,12 @@ class Window extends BaseDialog {
         // resizing keeps working after the dialog was moved by its header
         resizablePluginConfig: {module: DialogResizable},
         // dragged past the edge of the page, a dialog with the popout tool moves into a window
-        dragZoneConfig: {module: DialogDragZone, alwaysFireDragMove: true}
+        dragZoneConfig: {module: DialogDragZone, alwaysFireDragMove: true},
+        /**
+         * localStorage state id ("state-<stateId>"): remembers the size the user resized to
+         * @member {String|null} stateId=null
+         */
+        stateId: null
     }
 
     isClosing = false
@@ -179,6 +189,12 @@ class Window extends BaseDialog {
      * @member {Object|null} pageState=null
      */
     pageState = null
+
+    /**
+     * The user resized the dialog: a saved size that arrives later is not applied (restoreSize())
+     * @member {Boolean} resizedByUser=false
+     */
+    resizedByUser = false
 
     /**
      * Whether returnToPage() is moving the dialog back into the page
@@ -230,10 +246,16 @@ class Window extends BaseDialog {
         super.createItems()
     }
 
+    /**
+     * @summary Restores the saved size, wires the header double-click and closes with the window.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
         const me = this;
+
+        me.stateId && me.restoreSize();
 
         // double-click on the header toggles maximize, like ExtJS and GOUI windows
         me.addDomListeners({dblclick: me.onHeaderDblClick, delegate: '.neo-header-toolbar', scope: me});
@@ -435,6 +457,48 @@ class Window extends BaseDialog {
      * neo swaps Font Awesome classes; the GO tool swaps the Material icon
      * @param {Object} data
      */
+    /**
+     * @summary Opens with the saved size of `stateId`, centred.
+     * @protected
+     */
+    async restoreSize() {
+        let me = this;
+
+        const {width, height} = await getState(me.stateId, me.windowId),
+              px              = value => typeof value === 'number' && value > 0;
+
+        // a late answer does not undo a resize or maximize of the user meanwhile
+        if (me.isDestroyed || me.popup || me.maximized || me.resizedByUser || !px(width) || !px(height)) {
+            return
+        }
+
+        // style masks wrapperStyle (the resizer writes it too); never larger than the page
+        me.style = {
+            ...me.style,
+            height: `min(${height}px, 100vh)`,
+            left  : `max(0px, calc(50vw - ${width / 2}px))`,
+            top   : `max(0px, calc(50vh - ${height / 2}px))`,
+            width : `min(${width}px, 100vw)`
+        }
+    }
+
+    /**
+     * @summary Saves the size after a resize by the user (`stateId`), called by GO.plugin.DialogResizable.
+     */
+    onResized() {
+        let me                = this,
+            {width, height}   = me.style || {};
+
+        width  = parseFloat(width);
+        height = parseFloat(height);
+
+        me.resizedByUser = true;
+
+        if (me.stateId && !me.maximized && !me.popup && width > 0 && height > 0) {
+            setState(me.stateId, {width: Math.round(width), height: Math.round(height)}, me.windowId)
+        }
+    }
+
     maximize(data) {
         let me = this;
 
