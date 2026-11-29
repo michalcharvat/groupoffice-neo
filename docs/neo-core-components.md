@@ -726,20 +726,25 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 ## Module settings dialog with lookup lists (2026-11-28)
 
 The classic amd `SettingsDialog` + `SettingsGridTrait` (one tab per Status / Type / Category / Unit grid,
-each with its own small dialog) is three core classes in `src/systemsettings/`, moved from amd/crew:
+each with its own small dialog) is four core classes in `src/systemsettings/`, moved from amd/crew:
 
-- `LookupSettingsDialog`: a `GO.Window` with a left tab bar (`go-settings-cards`, as System
-  settings) and only Close, because every lookup dialog saves right away. Config `lookups`: one
-  definition per tab; a `change` of one list reloads the others (they may show names from it).
-- `LookupListPanel` (an `EntityListPanel`): search box (filter `text`, combined with `jmapFilter`),
-  late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
+- `LookupSettingsPanel` (2026-11-29): the tabs, one per definition in `lookups`; a `change` of one list
+  reloads the others (they may show names from it), `load()` loads all. `tabBarPosition` `'top'`
+  (default, a System settings card) or `'left'` (styled as the System settings card list, `go-settings-cards`).
+- `LookupSettingsDialog`: a `GO.Window` with a `LookupSettingsPanel` (left tabs) and only Close,
+  because every lookup dialog saves right away. Config `lookups`.
+- `LookupListPanel` (an `EntityListPanel`): search box through the tbsearch filters (`searchFilters`,
+  default `QUERY_FILTERS` of `ListToolbar`: plain text only; add e.g. `{name: 'name', type: 'string',
+  multiple: true, title}` for `name: Work, Home` / `-name: Work`, parsed by `parseQuery()`; the entity
+  must have those JMAP filters), combined with `jmapFilter`, late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
   (write / delete, so `properties` must hold it), `change {entity}` after a save or delete.
 - `LookupDialog` (a `GO.form.Dialog`): the definition's `fields()`, no custom fields, `share: true`
   adds a Permissions tab (`SharePanel`, read-only below manage on an existing record).
 
 A definition is the `LookupListPanel` config plus `itemId` and `tab`:
 `entity`, `properties`, `columns`, `dialogTitle`, `fields: () => [...]`, `prepare: async list => rows`
-(looked up names), `defaults` (values of a new record), `share`, `jmapSort` (default by name). A tab
+(looked up names), `defaults` (values of a new record), `share`, `jmapSort` (default by name),
+`searchFilters`. A tab
 that needs more gives `panel: <LookupListPanel subclass>` with its own config, and the subclass can
 return its own dialog from `createDialog(config)` (crew `RankListPanel` / `RankDialog`: drag and drop
 order, more fields).
@@ -750,9 +755,19 @@ order, more fields).
     ]);
     Neo.create(LookupSettingsDialog, {appName, windowId, title: t('Settings'), lookups: lookups()});
 
+The module's System settings card shows the same tabs without a panel class of its own: register
+`lookups` (async, returns the definitions) instead of `panel`; `ModuleRegistry.loadSettingsPanels()`
+then gives a `LookupSettingsPanel` with them (also for `userSettings`: its `onLoad()` loads the lists).
+
+    systemSettings: {
+        title  : t('Ports'),
+        iconCls: 'fa fa-city',
+        lookups: () => import('./view/settingsLookups.mjs').then(m => m.lookups())
+    }
+
 - A long text column gets `cls: ['go-lookup-ellipsis']` so the row buttons stay in view.
-- The helpers `lookupFilter()`, `mayEditLookup()`, `mayDeleteLookup()` are exported by `LookupListPanel.mjs`.
-- Example: amd/crew `views/neo/view/lookups.mjs` (11 tabs). Tests: `tests/lookupSettings.test.mjs`.
+- The helpers `lookupFilter(query, filters)`, `mayEditLookup()`, `mayDeleteLookup()` are exported by `LookupListPanel.mjs`.
+- Example: amd/crew `views/neo/view/lookups.mjs` (11 tabs). Tests: `tests/lookupSettings.test.mjs`, dev demo `#dev/core/LookupSettings`.
 
 ## Entity actions in GO.grid.GridPanel (2026-11-27)
 
