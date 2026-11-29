@@ -147,20 +147,21 @@ function fakeAddon() {
 }
 
 describe('GO.form.EditorJsField', () => {
-    let addon, importAddon, hasCapability, fields = [];
+    let addon, importAddon, session, fields = [];
 
     beforeEach(() => {
         addon = fakeAddon();
         Neo.ns('GO.main.addon', true).EditorJs = addon;
         importAddon   = Neo.Main.importAddon;
-        hasCapability = client.hasCapability;
+        session       = client.session;
         Neo.Main.importAddon = async () => {};
-        client.hasCapability = name => name === 'go:sf:editorjs'
+        // installed without a right in it: the editor still loads (classic loads every installed module)
+        client.session = {capabilities: {}, installedModules: ['go:sf:editorjs']}
     });
 
     afterEach(() => {
         Neo.Main.importAddon = importAddon;
-        client.hasCapability = hasCapability;
+        client.session = session;
         fields.forEach(f => f.destroy());
         fields = []
     });
@@ -295,14 +296,14 @@ describe('GO.form.EditorJsField', () => {
     });
 
     it('an empty required field without the editor does not block the form', async () => {
-        client.hasCapability = () => false;
+        client.session = {capabilities: {}, installedModules: []};
         const field = await mounted({value: null, required: true});
 
         assert.equal(field.validate(false), true)
     });
 
-    it('without sf/editorjs shows the document as text and keeps the value', async () => {
-        client.hasCapability = () => false;
+    it('without sf/editorjs installed shows the document as text and keeps the value', async () => {
+        client.session = {capabilities: {}, installedModules: []};
         let imported = false;
         Neo.Main.importAddon = async () => { imported = true };
 
