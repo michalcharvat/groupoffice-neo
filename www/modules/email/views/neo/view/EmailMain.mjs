@@ -1066,7 +1066,7 @@ class EmailMain extends ModulePanel {
                 appName : me.appName,
                 windowId: me.windowId,
                 message : records.length === 1
-                    ? fmt(coreT("Are you sure you want to delete '{item}'?"), {item: escapeHtml(records[0].subject)})
+                    ? fmt(coreT("Are you sure you want to delete '{item}'?"), {item: records[0].subject})
                     : fmt(coreT('Are you sure you want to delete the {count} items?'), {count: records.length})
             });
 
@@ -1711,7 +1711,7 @@ class EmailMain extends ModulePanel {
         const confirmed = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : fmt(t("Are you sure you want to mark all messages in folder '{name}' as read?"), {name: escapeHtml(node.text)})
+            message : fmt(t("Are you sure you want to mark all messages in folder '{name}' as read?"), {name: node.text})
         });
 
         if (!confirmed || me.isDestroyed) {
@@ -1736,7 +1736,7 @@ class EmailMain extends ModulePanel {
         const confirmed = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : fmt(t("Are you sure you want to EMPTY '{name}'?"), {name: escapeHtml(node.text)})
+            message : fmt(t("Are you sure you want to EMPTY '{name}'?"), {name: node.text})
         });
 
         if (!confirmed || me.isDestroyed) {
@@ -1771,7 +1771,7 @@ class EmailMain extends ModulePanel {
             const confirmed = await ConfirmDialog.ask({
                 appName : me.appName,
                 windowId: me.windowId,
-                message : fmt(coreT("Are you sure you want to delete '{item}'?"), {item: escapeHtml(node.text)})
+                message : fmt(coreT("Are you sure you want to delete '{item}'?"), {item: node.text})
             });
 
             if (!confirmed || me.isDestroyed) {

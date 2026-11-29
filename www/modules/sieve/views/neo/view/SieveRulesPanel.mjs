@@ -2,7 +2,6 @@ import Container     from '../../../../../views/neo/node_modules/neo.mjs/src/con
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import LocalCombo    from '../../../../../views/neo/src/form/LocalCombo.mjs';
-import {escapeHtml}  from '../../../../../views/neo/src/Format.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import TextList      from '../../../../../views/neo/src/list/TextList.mjs';
@@ -363,7 +362,7 @@ class SieveRulesPanel extends Container {
         const ok = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : escapeHtml(coreT('Are you sure you want to delete the selected item?'))
+            message : coreT('Are you sure you want to delete the selected item?')
         });
 
         ok && !me.isDestroyed && await me.mutate((accountId, scriptName) => sieveApi.deleteRules(accountId, scriptName, [record.index]))

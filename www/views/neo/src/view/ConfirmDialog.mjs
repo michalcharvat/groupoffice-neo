@@ -23,7 +23,7 @@ class ConfirmDialog extends Window {
             layout: {ntype: 'vbox', align: 'stretch'}
         },
         /**
-         * HTML: escape names and other user text in it
+         * Plain text, shown escaped (don't escapeHtml() it); \n breaks the line
          * @member {String} message=''
          */
         message: '',
@@ -47,7 +47,7 @@ class ConfirmDialog extends Window {
 
         me.items = [{
             ntype: 'component',
-            cls  : ['go-confirm-message'],
+            cls  : ['go-confirm-message', 'go-confirm-text'],
             text : me.message
         }, {
             module: Toolbar,

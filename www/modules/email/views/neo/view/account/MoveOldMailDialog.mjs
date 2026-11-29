@@ -7,7 +7,6 @@ import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
 import {notify}     from '../../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import {escapeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {t}          from '../../util.mjs';
 import * as accountApi from './accountApi.mjs';
 import LegacyFormWindow from './LegacyFormWindow.mjs';
@@ -84,8 +83,8 @@ class MoveOldMailDialog extends LegacyFormWindow {
         const ok = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : escapeHtml(t('Are you sure you want to move all the emails older then {date} from "{source}" to "{target}"?')
-                .replace('{date}', date).replace('{source}', me.mailbox).replace('{target}', target))
+            message : t('Are you sure you want to move all the emails older then {date} from "{source}" to "{target}"?')
+                .replace('{date}', date).replace('{source}', me.mailbox).replace('{target}', target)
         });
 
         if (!ok) {

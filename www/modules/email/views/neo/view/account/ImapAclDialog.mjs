@@ -1,6 +1,5 @@
 import Toolbar       from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
-import {escapeHtml}  from '../../../../../../views/neo/src/Format.mjs';
 import ActionTable   from '../../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
@@ -134,7 +133,7 @@ class ImapAclDialog extends Window {
         const ok = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
-            message : escapeHtml(coreT('Are you sure you want to delete the selected item?')) + '<br><br>' + escapeHtml(record.identifier)
+            message : coreT('Are you sure you want to delete the selected item?') + '\n\n' + record.identifier
         });
 
         if (ok && !me.isDestroyed) {
