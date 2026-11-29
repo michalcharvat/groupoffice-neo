@@ -20,6 +20,17 @@ const MAX_SAVED_EXPANDED = 200;
 const SAVE_DELAY = 500;
 
 /**
+ * @summary Copies of provider nodes with string ids, all levels.
+ * @param {Object[]} children
+ * @returns {Object[]}
+ */
+const copyNodes = children => children.map(child => ({
+    ...child,
+    id: String(child.id),
+    ...(Array.isArray(child.children) ? {children: copyNodes(child.children)} : {})
+}));
+
+/**
  * @summary GOUI Tree (goui/script/component/tree): nodes load on demand from a nodeProvider,
  * expand/collapse with the caret, an optional checkbox per node.
  *
@@ -47,6 +58,9 @@ const SAVE_DELAY = 500;
  * Expanded nodes are remembered across reload() (GOUI TreeStore.expandedRecordCache);
  * reloadNode(id) loads one node's children again the same way.
  *
+ * updateNode(id, data) changes a loaded node in place (a rename, icon, cls, badge, `children`)
+ * without a reload; getNodes() lists the loaded nodes.
+ *
  *     {module: Tree, defaultIcon: 'folder', nodeProvider: async node => {
  *         const {list} = await client.queryGet('Folder', {filter: {parentId: node?.id ?? null}});
  *         return list.map(f => ({id: f.id, text: f.name}))
@@ -67,7 +81,8 @@ const SAVE_DELAY = 500;
  * `dragNode` is the dragged node of this tree, or null for rows of another component of the
  * same `dragGroup` (then `dragSource` is the {rootId, itemId, recordId} of WS/DragDrop; not
  * `source`, which neo's fire() overwrites with the tree's id). A node can't be dropped into
- * itself or its own subtree.
+ * itself or its own subtree. `dragNodes`, `dropOn` and `dropBetween` can be switched after
+ * construction (e.g. by a module setting read later).
  *
  * Multi-selection (`multiSelect`, GO.tree.SelectionModel): Ctrl / Cmd + click toggles a node,
  * Shift + click adds one; `selectionChange` {nodes} fires on every change, getSelectedNodes()
@@ -86,7 +101,8 @@ const SAVE_DELAY = 500;
  * not read) shows at the top level. Hits are bold (class "go-tree-hit"). An older answer is
  * dropped. While a search is shown, reload() runs it again, and reloadNode() / moveNode()
  * (live changes) run it again after 300 ms (scheduleSearch()) instead of patching the
- * search rows. resetSearch() (or search('')) loads the normal tree with the expanded nodes
+ * search rows; the promise of reloadNode() settles with that run, so a caller sees a failed
+ * search. resetSearch() (or search('')) loads the normal tree with the expanded nodes
  * of before the search and reveals the node selected during the search.
  *
  *     {module: Tree, searchProvider: async query => {
@@ -152,20 +168,20 @@ class TreePanel extends List {
          */
         autoLoad: true,
         /**
-         * Nodes can be dragged
-         * @member {Boolean} dragNodes=false
+         * Nodes can be dragged; can be switched later
+         * @member {Boolean} dragNodes_=false
          */
-        dragNodes: false,
+        dragNodes_: false,
         /**
-         * Drops on a node are allowed
-         * @member {Boolean} dropOn=false
+         * Drops on a node are allowed; can be switched later
+         * @member {Boolean} dropOn_=false
          */
-        dropOn: false,
+        dropOn_: false,
         /**
-         * Drops before / after a node are allowed (sorting)
-         * @member {Boolean} dropBetween=false
+         * Drops before / after a node are allowed (sorting); can be switched later
+         * @member {Boolean} dropBetween_=false
          */
-        dropBetween: false,
+        dropBetween_: false,
         /**
          * Drags are accepted from components of the same group only (default: this tree)
          * @member {String|null} dragGroup=null
@@ -248,6 +264,8 @@ class TreePanel extends List {
     savedExpanded = null
     /** scheduleSearch() timer */
     searchTimer = null
+    /** {promise, resolve, reject} of the scheduled search run, null when none waits */
+    searchWaiting = null
     /** stateId: {expandedIds, selectedId} as saved, null until read */
     savedState = null
     /** stateId: the pending State write */
@@ -264,6 +282,8 @@ class TreePanel extends List {
     checkGesture = 0
     /** id → the running reloadNode() */
     reloading = new Map()
+    /** WS/DragDrop is set up (syncDragDrop()) */
+    dragDropEnabled = false
 
     /**
      * @summary Loads the root nodes (autoLoad) and sets up the row menu and drag and drop.
@@ -282,22 +302,76 @@ class TreePanel extends List {
             me.addDomListeners({contextmenu: me.onContextMenu, scope: me})
         }
 
-        if (me.dragNodes || me.dropOn || me.dropBetween) {
-            const drop = me.dropOn || me.dropBetween;
+        me.syncDragDrop()
+    }
+
+    /**
+     * @summary Switches dragging on or off after construction (e.g. a module setting read later).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetDragNodes(value, oldValue) {
+        this.isConstructed && this.syncDragDrop()
+    }
+
+    /**
+     * @summary Switches drops on nodes on or off after construction.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetDropOn(value, oldValue) {
+        this.isConstructed && this.syncDragDrop()
+    }
+
+    /**
+     * @summary Switches drops between nodes on or off after construction.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetDropBetween(value, oldValue) {
+        this.isConstructed && this.syncDragDrop()
+    }
+
+    /**
+     * @summary Sets up WS/DragDrop the first time dragNodes, dropOn or dropBetween is on, and puts
+     * the current ones on the root's data attributes, which the main thread reads on every drag.
+     * @protected
+     */
+    syncDragDrop() {
+        let me   = this,
+            drop = me.dropOn || me.dropBetween;
+
+        if (!me.dragDropEnabled) {
+            if (!me.dragNodes && !drop) {
+                return
+            }
+
+            me.dragDropEnabled = true;
 
             enableDragDrop(me, {
-                drag    : me.dragNodes ? '.' + me.itemCls : undefined,
-                drop    : drop ? '.' + me.itemCls : undefined,
-                group   : me.dragGroup || me.id,
-                position: me.dropOn && me.dropBetween ? 'both' : (me.dropBetween ? 'between' : 'on'),
-                onHover : drop ? ({targetId}) => me.onDragHover(targetId) : undefined,
-                onDragStart: me.dragNodes ? () => me.dragging = true : undefined,
-                onDragEnd  : me.dragNodes ? () => me.dragging = false : undefined,
-                onDrop  : event => me.onNodeDrop(event)
-            }).catch(e => console.error('Tree drag and drop', e));
-
-            me.dragNodes && me.multiSelect && me.updateDragGhost()
+                group      : me.dragGroup || me.id,
+                onHover    : ({targetId}) => (me.dropOn || me.dropBetween) && me.onDragHover(targetId),
+                onDragStart: () => me.dragging = true,
+                onDragEnd  : () => me.dragging = false,
+                onDrop     : event => me.onNodeDrop(event)
+            }).catch(e => console.error('Tree drag and drop', e))
         }
+
+        const data = {...me.vdom.data};
+
+        delete data.goDrag;
+        delete data.goDrop;
+        delete data.goDropPos;
+        me.dragNodes && (data.goDrag = '.' + me.itemCls);
+        drop && (data.goDrop = '.' + me.itemCls);
+        me.dropBetween && (data.goDropPos = me.dropOn ? 'both' : 'between');
+        me.vdom.data = data;
+        me.update();
+
+        me.dragNodes && me.multiSelect && me.updateDragGhost()
     }
 
     /**
@@ -308,6 +382,7 @@ class TreePanel extends List {
         let me = this;
 
         clearTimeout(me.searchTimer);
+        me.settleSearchWaiting();
 
         // the last change must not be lost with the tree
         if (me.saveTimer) {
@@ -482,7 +557,7 @@ class TreePanel extends List {
 
         // the search rows are no tree to patch: the search runs again
         if (me.searchQuery !== null) {
-            me.scheduleSearch();
+            me.scheduleSearch().catch(e => console.error('Tree search', e));
             return true
         }
 
@@ -541,7 +616,10 @@ class TreePanel extends List {
         let me = this;
 
         if (me.searchQuery !== null) {
-            return me.loadPromise = me.loadSearch()
+            me.loadPromise = me.loadSearch();
+            // the scheduled run's waiters get this one (a newer search drops this answer: theirs then)
+            me.settleSearchWaiting(me.loadPromise);
+            return me.loadPromise
         }
 
         me.loadPromise = me.loadRoots();
@@ -798,15 +876,47 @@ class TreePanel extends List {
     /**
      * @summary Runs the shown search again after 300 ms, once for changes in a row (live updates
      * while searching); nothing without a search.
+     * @returns {Promise<void>} settles with the search run (rejects when it fails), shared by the
+     *          changes in a row; resolves at once without a search or when the search is left
      */
     scheduleSearch() {
         let me = this;
 
         clearTimeout(me.searchTimer);
-        me.searchTimer = me.searchQuery === null ? null : setTimeout(() => {
+        me.searchTimer = null;
+
+        if (me.searchQuery === null) {
+            me.settleSearchWaiting();
+            return Promise.resolve()
+        }
+
+        const waiting = me.searchWaiting ??= (() => {
+            const deferred = {};
+            deferred.promise = new Promise((resolve, reject) => Object.assign(deferred, {resolve, reject}));
+            return deferred
+        })();
+
+        me.searchTimer = setTimeout(() => {
             me.searchTimer = null;
-            me.isDestroyed || me.searchQuery === null || me.reload().catch(e => console.error('Tree search', e))
-        }, SEARCH_DELAY)
+            // reload() hands its run to the waiters (settleSearchWaiting()); an override's own wrapper
+            // promise must not reject unhandled
+            me.isDestroyed || me.searchQuery === null ? me.settleSearchWaiting() : me.reload().catch(() => {})
+        }, SEARCH_DELAY);
+
+        return waiting.promise
+    }
+
+    /**
+     * @summary Settles the promise of scheduleSearch() with `promise` (a search run that covers
+     * the scheduled one), or resolves it.
+     * @param {Promise} [promise]
+     * @protected
+     */
+    settleSearchWaiting(promise) {
+        const waiting = this.searchWaiting;
+
+        this.searchWaiting = null;
+        waiting && (promise ? promise.then(waiting.resolve, waiting.reject) : waiting.resolve())
     }
 
     /**
@@ -826,6 +936,7 @@ class TreePanel extends List {
 
         clearTimeout(me.searchTimer);
         me.searchTimer   = null;
+        me.settleSearchWaiting();
         me.searchQuery   = null;
         me.expandedIds   = me.savedExpanded || new Set();
         me.savedExpanded = null;
@@ -940,7 +1051,8 @@ class TreePanel extends List {
 
     /**
      * @summary Loads the children of one node again, and of its expanded descendants (e.g. folders
-     * created elsewhere). Descendants that are still there stay expanded.
+     * created elsewhere). Descendants that are still there stay expanded. While a search is shown
+     * the search runs again (scheduleSearch()), and the promise settles with that run.
      * @param {String|Number} id
      * @returns {Promise<void>}
      */
@@ -951,8 +1063,7 @@ class TreePanel extends List {
 
         // the search rows show only the branches to the hits: the search runs again
         if (me.searchQuery !== null) {
-            me.scheduleSearch();
-            return
+            return me.scheduleSearch()
         }
 
         if (!node) {
@@ -1042,13 +1153,8 @@ class TreePanel extends List {
      * @protected
      */
     async provide(node, position=0) {
-        const copy   = children => children.map(child => ({
-                  ...child,
-                  id: String(child.id),
-                  ...(Array.isArray(child.children) ? {children: copy(child.children)} : {})
-              })),
-              result = await this.nodeProvider?.(node, {position}) || [],
-              list   = copy(Array.isArray(result) ? result : result.nodes || []);
+        const result = await this.nodeProvider?.(node, {position}) || [],
+              list   = copyNodes(Array.isArray(result) ? result : result.nodes || []);
 
         !Array.isArray(result) && result.hasMore && this.moreLists.add(list);
 
@@ -1330,6 +1436,60 @@ class TreePanel extends List {
      */
     getNode(id) {
         return id === null || id === undefined ? undefined : this.nodes.get(String(id))
+    }
+
+    /**
+     * @summary The loaded nodes (all levels, also of collapsed branches).
+     * @returns {Object[]}
+     */
+    getNodes() {
+        return [...this.nodes.values()]
+    }
+
+    /**
+     * @summary Changes a loaded node in place and repaints the tree (a rename, an icon, a cls, a
+     * badge or own properties); no reload, the row is not sorted again. `children` replaces the
+     * loaded children (undefined: collapsed, asks the nodeProvider on the next expand; []: a leaf;
+     * ignored while the node's children load, the load brings them); `check` goes through
+     * setChecked(). While a search is shown its row is patched the same way.
+     * @param {String|Number} id
+     * @param {Object} data the properties to change; `id` is ignored
+     * @returns {Boolean} false when the node isn't loaded
+     */
+    updateNode(id, data) {
+        let me   = this,
+            node = me.getNode(id);
+
+        if (!node) {
+            return false
+        }
+
+        const {id: ignored, children, ...changes} = data;
+
+        // a running load (expand(), reloadNode()) brings the current children: it wins
+        if ('children' in data && !me.loadingIds.has(node.id)) {
+            Array.isArray(node.children) && node.children.forEach(child => me.unregister(child));
+            node.children = Array.isArray(children) ? copyNodes(children) : children;
+
+            if (Array.isArray(node.children)) {
+                me.register(node.children, node);
+                // `expanded` children and their lazy levels load as in reload()
+                me.populate(node.children, me.generation).then(() => me.isDestroyed || me.refresh())
+                    .catch(e => console.error('Tree', e))
+            } else {
+                me.expandedIds.delete(node.id)
+            }
+        }
+
+        // a check of a node with a checkbox goes through the saved checks (stateId) too
+        if (typeof changes.check === 'boolean' && node.check !== undefined) {
+            me.setChecked(node.id, changes.check);
+            delete changes.check
+        }
+
+        Object.assign(node, changes);
+        me.refresh();
+        return true
     }
 
     /**
