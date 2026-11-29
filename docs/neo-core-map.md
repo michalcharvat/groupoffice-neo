@@ -17,7 +17,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
 | `www/go/core/views/extjs3` | 273 | 221 | 17 | 4 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 34 | 8 | 1 | 155 |
+| `www/views/Extjs3/javascript` | 198 | 35 | 8 | 0 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
@@ -106,6 +106,8 @@ classes inside the module, so 155 rows are "not needed".
 1. **Done 2026-11-29.** **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
    files FolderStore, zpushadmin and the cron grid each build one on `client.legacy()`; amd catalog,
+   certificates, crew and invoices use GO.data.JsonStore in classic.
+2. **Grid summary row** (M, done 2026-11-29: `GO.grid.GridPanel` `groupSummary` / `gridSummary`) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    certificates, crew and invoices use GO.data.JsonStore in classic. Done: `GO.data.JsonStore`
    (`src/data/JsonStore.mjs`), email MessageStore, files FolderStore and zpushadmin on it, `url` mode of
    GO.form.ComboBox; the cron grid keeps its EntityListPanel (one request, no paging).
@@ -549,7 +551,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | the same object as go.grid.ColumnRenderers (this one is its subset): yesNo, coloredYesNo, dateExpired, countryCode, Text |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
 | `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`) with `GO.data.JsonStore` for legacy controllers | partial | Same name; a GO.data.JsonStore is its legacy store (deleteRecords() is deleteSelected via the controller, scroll paging replaces the paging toolbar); EditorGridPanel: `cellEditing: true` (GO.grid.CellEditing); no standard add/delete tbar; select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores |
-| `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |
+| `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | `GO.grid.GridPanel` `groupSummary` / `gridSummary` (`src/grid/GridPanel.mjs`) | done | Subtotal per group and total line from column `summaryType` / `summaryRenderer`; the total scrolls with the rows (not pinned like ExtJS); used by amd catalog, tanks |
 | `grids/IconColumn.js` | `GO.grid.IconColumn` | `src/grid/Column.mjs` renderer | not needed | Icon column, no user |
 | `grids/LiveGridPanel.js` | `GO.grid.LiveGridPanel` | `GO.grid.GridPanel` (buffered) | not needed | Legacy live grid, no user; neo grid is buffered |
 | `grids/ModulePermissionsGrid.js` | `GO.grid.ModulePermissionsGrid` | `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | not needed | Legacy module permission grid, no user |
