@@ -1,5 +1,6 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
+import {droppedFiles} from '../droppedFiles.mjs';
 
 /** classes of the drop target under the pointer, by drop position */
 const POSITION_CLS = {on: 'go-drop-over', before: 'go-drop-before', after: 'go-drop-after'};
@@ -42,7 +43,9 @@ const HOVER_DELAY = 1000;
  *   no matching rule, no drop. The root itself is no drop target then.
  *
  * A drop sends the custom DOM event "goDrop" to the drop root's component:
- * {targetId, targetRecordId, position, files, source: {rootId, itemId, recordId}|null, copy}.
+ * {targetId, targetRecordId, position, files, subfolders, source: {rootId, itemId, recordId}|null, copy}.
+ * Dropped folders are read recursively: `files` holds their files, `subfolders[i]` the folder
+ * path of `files[i]` relative to the drop (an array of names, [] for a file dropped by itself).
  * position is "on", "before" or "after"; a drop on the root itself (outside the targets) is
  * always "on".
  * File objects survive postMessage (structured clone).
@@ -408,19 +411,31 @@ class DragDrop extends Base {
 
         e.preventDefault();
 
-        DomEvents.sendMessageToApp({
+        const message = {
             id            : drop.root.id,
             path          : DomEvents.getPathFromElement(drop.target).map(el => DomEvents.getTargetData(el)),
             type          : 'goDrop',
             targetId      : drop.target.id,
             targetRecordId: drop.target.dataset.recordId ?? null,
             position      : drop.position,
-            files         : drag ? [] : [...e.dataTransfer.files],
+            files         : [],
+            subfolders    : [],
             source        : drag ? {rootId: drag.root.id, itemId: drag.item.id, recordId: drag.item.dataset.recordId ?? null} : null,
             copy          : !!(e.ctrlKey || e.altKey || e.metaKey)
-        });
+        };
 
-        // after goDrop: the drop handler still sees the locked selection
+        if (drag) {
+            DomEvents.sendMessageToApp(message);
+            // after goDrop: the drop handler still sees the locked selection
+            me.notifyDragEnd();
+            return
+        }
+
+        // desktop files: folders are read after the event, their entries are taken now
+        droppedFiles(e.dataTransfer)
+            .then(({files, subfolders}) => files.length && DomEvents.sendMessageToApp({...message, files, subfolders}))
+            .catch(error => console.error('Reading the dropped files failed', error));
+
         me.notifyDragEnd()
     }
 
