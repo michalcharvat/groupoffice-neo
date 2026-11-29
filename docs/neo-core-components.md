@@ -174,7 +174,7 @@ still inside the field: the first Tab lands there).
 | GOUI | Status |
 |---|---|
 | JMAP client, Entities, Modules | GO.neo (`jmap/Client`, `JmapStore` (`scopeKeys`: one of these filter keys must hold a value by PHP `empty()`, else `load()` empties the store, drops a running answer and stops push reloads until the next scoped load, `loadMore()` fetches nothing; for server filters that add no condition when empty, e.g. amd/pms `vessel` / `componentIn`; tests `tests/jmapStoreScope.test.mjs`; `queryArgs`: extra Entity/query arguments next to filter/sort on `load()` and `loadMore()`, classic `go.data.Store` `baseParams`, e.g. amd/dms `{viewType: 'combo'}` so Folder/query does not force `parentId = null`; `ComboBox` passes its own `queryArgs` to its store; `client.queryGet(entity, {queryArgs})`; tests `tests/jmapStoreQueryArgs.test.mjs`), `ModuleRegistry`; module hooks `onMainView`, `onCreateUserDialog`, `fileHandlers`, see `docs/neo-small-modules.md`; `Badges.mjs`: counts on the module tab and main menu item (GO.mainLayout.setNotification()), registry key `badge: {entities, count}` recounted on push, or `badges.set(name, count)`; a dot on the main menu button while a closed module has one; calendar invitations, tasks due, e-mail unseen; `NotificationCenter` message `muteSound`: the user property that mutes its sound, default `mute_reminder_sound`) |
-| Upload (`client.upload()`, ExtJS `go.Uploader`) | GO.neo (`jmap/Uploader.mjs`: XHR with progress, queue of `maxConcurrentUpload`, `maxSizeUpload` check, abort; `component/UploadPanel.mjs` shows the uploads of a window bottom right; used by `UploadButton` `autoUpload`, `BlobField`, `AttachmentsField`, `ImageField`, `MarkdownField`, `FilesPanel`, imports; demo `#dev/core/Upload`) |
+| Upload (`client.upload()`, ExtJS `go.Uploader`) | GO.neo (`jmap/Uploader.mjs`: XHR with progress, queue of `maxConcurrentUpload`, `maxSizeUpload` check, abort; `component/UploadPanel.mjs` shows the uploads of a window bottom right; used by `UploadButton` `autoUpload`, `BlobField`, `AttachmentsField`, `ImageField`, `MarkdownField`, `FilesPanel`, imports; folder upload (ExtJS `go.util.openFileDialog({directory: true})`, `DnDFileUpload.js`): `UploadButton` `directory: true` (folder chooser, `webkitRelativePath`) and folders dropped through `enableDragDrop(…, {files: true})` (main thread `src/main/droppedFiles.mjs` reads them recursively, each dropped File gets `subfolder`); the blob then carries `subfolder` (array of folder names, `subfolderOf(file)`), what `processUploadQueue` reads from `[{id, name, subfolder}]`; an icon-only `UploadButton` (`buttonText: ''`, `tooltip`) is named by its tooltip; demo `#dev/core/Upload`, tests `tests/folderUpload.test.mjs`) |
 | Kanban board (GOUI has none; ExtJS business/kanban) | GO.neo (`GO.board.Board`, see "GO.board.Board" below; first user: tasks board view) |
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
@@ -195,6 +195,7 @@ still inside the field: the first Tab lands there).
 | permissions/SharePanel (ACL) | GO.neo (`permissions/SharePanel.mjs`; `setAclId(aclId, value)` for a legacy ACL without a JMAP entity, e.g. a files folder; `readOnly` without manage permission; the people button of a row opens `groups/GroupMemberWindow.mjs` with all members, ExtJS `go.groups.GroupMemberWindow`) |
 | alert() / confirm() | GO.neo (`view/ConfirmDialog.mjs`: `ConfirmDialog.ask({title, message})` yes/no, `ConfirmDialog.alert({title, message})` OK only; message is HTML) |
 | AboutDialog | GO.neo (`dialog/AboutDialog.mjs`, `GO.dialog.AboutDialog`: avatar menu About, legacy `core/about`) |
+| Overwrite question of an upload queue (ExtJS files `sendOverwrite()`, dms MainPanel) | GO.neo (`view/OverwriteDialog.mjs`: `OverwriteDialog.ask({file, failed})` resolves `'yes'`, `'yestoall'`, `'no'`, `'notoall'` or `null` (cancelled), the legacy `overwrite` parameter; `failed` lists the files not stored (dms `response.failed`) as text; files neo, demo `#dev/core/Upload`) |
 | prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled) |
 | Drag and drop (native) | GO.neo (`component/dragDrop.mjs` `enableDragDrop(component, {drag, drop, handle, group, files, position, horizontal, onHover, onDrop})` + addon `WS/DragDrop`: rows and tree nodes onto, before or after drop targets of the same group (nested drop roots: the nearest of the drag's group), `handle`: an item drags only from a descendant matching it, desktop files; the worker gets a `goDrop` DOM event with `position`, `goDragHover` after a second on a target; a target with class `go-no-drop` refuses drops and isn't highlighted: `TextList`/`CheckList` `noDrop: record => …`, tree nodes `cls: ['go-no-drop']`, e.g. note books, task lists and address books the user can't write to) |
 | RecurrenceField, RecurrencePicker | GO.neo (`GO.form.RecurrenceField`: presets menu + "Customize" dialog) |
@@ -217,7 +218,13 @@ administration, e-mail and PDF templates, blob upload with progress (`Uploader`,
 grid export (`src/export/exportEntities.mjs`: `exportMenuItem()` / `exportEntities()`,
 `ModulePanel.exportMenuItem()`; Users, notes, tasks, address book) and batch edit
 (`GO.form.BatchEditDialog` + `GO.grid.BatchEditButton` in a MultiSelectToolbar: the entity's
-custom fields, like ExtJS; notes, tasks, address book). Downloads use `src/download.mjs`.
+custom fields, like ExtJS; notes, tasks, address book). A subclass adds module fields above them:
+`createFormItems(records)` returns field configs that the core wraps in the checkbox rows
+(`batchLabel`, `batchValue` for a fixed value such as "Remove from group"), `recordProperties` loads
+what the hooks need from the selection (Entity/get), `restrictRows(rows, records)` hides rows
+(hidden rows are not saved), and `static isAvailable()` returns true. Pass the subclass as
+`BatchEditButton.dialog` or `ListToolbar.batchEdit`. Refusals are shown once per distinct reason
+with a count; the dialog stays open. Demo: `#dev/core/BatchEdit` (`GO.dev.demo.NoteBatchEditDialog`). Downloads use `src/download.mjs`.
 Bookmarks has no grid and no `Bookmark/export`, so neither applies there.
 
 ## Styles of components (2026-11-24)
@@ -895,14 +902,34 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
 
 - Add is hidden until `mayAdd` is true: the module sets it from its rights, or calls
   `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
-  them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
+  them has `permissionLevel` ≥ create and returns the first such id in the order of `ids` (classic: the first
+  checked container), not of Entity/get's answer (put a non-null id in `addValues`). Only the
   latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
-- The list fires `navigate` {record} of the grid. `loadNames` (async (records)) runs after each load
-  and load more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again.
+  `addDenied: 'disable'` disables Add instead of hiding it while `mayAdd` is false (classic portcall); default `'hide'`.
+- ⋮ Export and delete selected are disabled while the store has no scope (`JmapStore.hasScope()` false,
+  i.e. `scopeKeys` without a value): core export reads the store filter as it is. Done in ListToolbar.moreMenuItems(),
+  so own `moreItems` get the disabled items too.
+- `selectWhenLoaded(id)` (deep link / route): selects the row once the rows of the scoped query are in: now when
+  the store is loaded, not loading and scoped, else after the next `load` / `loadMore` / `loadError` that leaves it so
+  (an unscoped load is no answer); through `grid.selectTraitRecords()`, so `selectionChange` fires. A newer call (also
+  with null) and destroy cancel the wait. Resolves the record, or null (not loaded, cancelled). Lifted from amd
+  portcall `PortCallMain.selectRouteRow()`.
+- The list fires `navigate` {record} of the grid. `loadNames` (async (records, {fresh})) runs for the rows a
+  loaded store already holds when the list is built and after each full load (`fresh: true`: the rows were
+  replaced), and after a load more (`fresh: false`); not for the `load` {postChunkLoad} the add of a load more
+  fires before `loadMore`, nor for a local sort; the closing load {postChunkLoad, total} of neo's chunked add
+  counts as more. A failing `loadNames` is logged. Then the rows render again. `onNamesChange` ((fn) => remover) runs it again (`fresh: false`).
+- `grid.module` may be a GridPanel subclass with `columns` in its static config: the instance config's
+  `columns` win, the static ones are used when it has none (a static `customFieldsEntity` also adds
+  `customFields` to the store's properties). A dialog whose lazy import fails is notified
+  (`openDialog()` resolves null), not an unhandled rejection.
 - A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
 - References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
-- Tests: `tests/entityList.test.mjs`. Dev demo: `#dev/core/EntityList` (bookmarks, admin only).
+- Tests: `tests/entityList.test.mjs`, `tests/gridListWiring.test.mjs` (static columns, failed dialog import). Dev demo:
+  `#dev/core/EntityList` (bookmarks, admin only; a static-columns grid subclass, `addDenied: 'disable'`, the store
+  scoped to the first category by a Scope button (⋮ off before it), selectWhenLoaded() of its first bookmark, loadNames
+  calls logged below).
 - Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.

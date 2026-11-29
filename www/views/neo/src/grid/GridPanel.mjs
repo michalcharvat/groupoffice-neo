@@ -634,13 +634,14 @@ class GridPanel extends GridContainer {
      * @param {Object} config
      */
     construct(config) {
-        const all = (config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
+        // a subclass's static columns, when the instance config has none
+        const all = (config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
               dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper;
 
         // custom field values come with the entity's `customFields` property
         const properties = config.store?.properties;
 
-        if (config.customFieldsEntity && Neo.typeOf(config.store) === 'Object' && Array.isArray(properties) && !properties.includes('customFields')) {
+        if ((config.customFieldsEntity || this.constructor.config.customFieldsEntity) && Neo.typeOf(config.store) === 'Object' && Array.isArray(properties) && !properties.includes('customFields')) {
             config = {...config, store: {...config.store, properties: [...properties, 'customFields']}}
         }
 
@@ -2105,7 +2106,15 @@ class GridPanel extends GridContainer {
         }
 
         // a class, or () => import() of its module
-        dialog.isClass || (dialog = (await dialog()).default);
+        if (!dialog.isClass) {
+            try {
+                dialog = (await dialog()).default
+            } catch (e) {
+                // Add, double click and Enter don't await this
+                me.isDestroyed || notifyError(me, e);
+                return null
+            }
+        }
 
         if (me.isDestroyed) {
             return null

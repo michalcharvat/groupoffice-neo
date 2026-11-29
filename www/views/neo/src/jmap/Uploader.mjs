@@ -7,7 +7,7 @@ import {t}          from '../Translate.mjs';
 let nextId = 0;
 
 /**
- * Uploads files as JMAP blobs (go.Uploader in the ExtJS client): a queue that runs at most
+ * @summary Uploads files as JMAP blobs (go.Uploader in the ExtJS client): a queue that runs at most
  * `maxConcurrentUpload` uploads at once, refuses files over the server's `maxSizeUpload`,
  * lets the user abort them and shows their progress in a GO.component.UploadPanel in the
  * window of the component that started them (only when they take longer than showDelay).
@@ -16,6 +16,10 @@ let nextId = 0;
  *
  *     const blob  = await uploader.upload(file, {component: me});       // rejects on failure or abort
  *     const blobs = await uploader.uploadMany(files, {component: me});  // the uploaded ones, failures are notified
+ *
+ * A file of a folder upload (UploadButton `directory`, a folder dropped through enableDragDrop)
+ * gives its blob a `subfolder`: the folder path relative to the upload as an array of names,
+ * what files/folder/processUploadQueue reads from `[{id, name, subfolder}]`.
  *
  * A promise of an aborted upload rejects with an AbortError: check it with
  * `Uploader.isAbort(e)` and don't report it.
@@ -221,6 +225,10 @@ export class Uploader {
         }
     }
 
+    /**
+     * @summary Uploads one queued item; the blob gets the file's name and subfolder.
+     * @param {Object} item
+     */
     async #start(item) {
         const batch = this.#batches.get(item.windowId);
 
@@ -237,8 +245,14 @@ export class Uploader {
                 }
             });
 
+            const subfolder = subfolderOf(item.file);
+
             // a blob with the same content keeps the name it was first uploaded with
-            this.#settle(item, 'done', item.file.name ? {...blob, name: item.file.name} : blob)
+            this.#settle(item, 'done', {
+                ...blob,
+                ...item.file.name && {name: item.file.name},
+                ...subfolder.length && {subfolder}
+            })
         } catch (e) {
             this.#settle(item, Uploader.isAbort(e) ? 'aborted' : 'failed', null, e)
         } finally {
@@ -276,6 +290,21 @@ export class Uploader {
 
         batch.panel ? (batch.hideTimer = setTimeout(close, this.hideDelay)) : close()
     }
+}
+
+/**
+ * @summary The folder path of a file of a folder upload, relative to the upload: a dropped
+ * folder's `subfolder` (enableDragDrop) or the directory chooser's `webkitRelativePath`.
+ * @param {File|Blob} file
+ * @returns {String[]} folder names, [] for a single file
+ */
+export function subfolderOf(file) {
+    if (Array.isArray(file?.subfolder)) {
+        return file.subfolder
+    }
+
+    // "folder/sub/name.txt"
+    return (file?.webkitRelativePath || '').split('/').filter(Boolean).slice(0, -1)
 }
 
 export default new Uploader();

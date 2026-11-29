@@ -10,6 +10,10 @@
  *         onDrop: ({targetId, targetRecordId, position, files, source, copy}) => {}
  *     })
  *
+ * Desktop files may include folders: `files` holds the files in them too, each with a
+ * `subfolder` property, the folder path relative to the drop as an array of names ([] for a
+ * file dropped by itself); GO.jmap.Uploader puts it on the blob.
+ *
  * `source` is {rootId, itemId, recordId} of the dragged element (null for desktop files);
  * grid rows carry their record id (data-record-id), list items only their DOM id. A drop
  * target under the pointer gets the class "go-drop-over" (position "on"),
@@ -87,12 +91,23 @@ export async function enableDragDrop(component, {drag, drop, handle, group, file
     // the events bubble through the components: only the drop root's own (nested drop roots)
     const own = event => !event.id || event.id === component.id || event.id === component.vdom.id;
 
-    component.addDomListeners({goDrop: event => own(event) && onDrop(event), scope: component});
+    component.addDomListeners({goDrop: event => own(event) && onDrop(withSubfolders(event)), scope: component});
     onHover && component.addDomListeners({goDragHover: event => own(event) && onHover(event), scope: component});
     onDragStart && component.addDomListeners({goDragStart: event => own(event) && onDragStart(event), scope: component});
     onDragEnd && component.addDomListeners({goDragEnd: event => own(event) && onDragEnd(event), scope: component});
 
     await Neo.Main.importAddon({name: 'WS/DragDrop', windowId: component.windowId})
+}
+
+/**
+ * @summary Puts the folder path of each dropped file on the file (a File loses own properties
+ * on its way from the main thread).
+ * @param {Object} event goDrop with files and subfolders
+ * @returns {Object} the event
+ */
+export function withSubfolders(event) {
+    event.files?.forEach((file, i) => file.subfolder = event.subfolders?.[i] || []);
+    return event
 }
 
 /**

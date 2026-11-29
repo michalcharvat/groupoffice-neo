@@ -5,11 +5,14 @@ import UploadButton from '../../component/UploadButton.mjs';
 import {fileSize}   from '../../Format.mjs';
 import {notifyError} from '../../Notify.mjs';
 import uploader, {Uploader} from '../../jmap/Uploader.mjs';
+import {enableDragDrop} from '../../component/dragDrop.mjs';
+import OverwriteDialog from '../../view/OverwriteDialog.mjs';
 
 /**
- * Dev demo: GO.jmap.Uploader — several files at once, the progress panel bottom right
+ * @summary Dev demo: GO.jmap.Uploader — several files at once, the progress panel bottom right
  * (abort one or all), the server's size limit. Generated files make the progress visible
- * on a fast local server.
+ * on a fast local server. Folder upload: the directory chooser and folders dropped on the
+ * drop zone list each blob with its subfolder; GO.view.OverwriteDialog with files not stored.
  */
 class UploadDemo extends Container {
     static config = {
@@ -29,6 +32,17 @@ class UploadDemo extends Container {
                 autoUpload: true,
                 buttonText: 'Choose files'
             }, {
+                module    : UploadButton,
+                reference : 'chooseFolder',
+                autoUpload: true,
+                directory : true,
+                buttonText: 'Choose a folder'
+            }, {
+                module   : Button,
+                ui       : 'secondary',
+                reference: 'overwrite',
+                text     : 'Overwrite question'
+            }, {
                 module   : Button,
                 ui       : 'secondary',
                 reference: 'one',
@@ -46,11 +60,19 @@ class UploadDemo extends Container {
             }]
         }, {
             module   : Component,
+            reference: 'dropZone',
+            text     : 'Drop files or folders here',
+            style    : {border: '2px dashed var(--fg-line)', padding: '24px', alignSelf: 'stretch', textAlign: 'center'}
+        }, {
+            module   : Component,
             reference: 'results',
             vdom     : {tag: 'ul', cn: []}
         }]
     }
 
+    /**
+     * @summary Wires the buttons, the drop zone and the intro text.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -61,6 +83,17 @@ class UploadDemo extends Container {
         me.getReference('one').handler      = () => me.uploadFiles([UploadDemo.generate('generated-200mb.bin', 200)]);
         me.getReference('six').handler      = () => me.uploadFiles([1, 2, 3, 4, 5, 6].map(n => UploadDemo.generate(`generated-${n}.bin`, 40)));
         me.getReference('tooLarge').handler = () => me.uploadTooLarge();
+        me.getReference('chooseFolder').on('upload', ({blobs}) => me.addResults(blobs.map(UploadDemo.blobText)));
+        me.getReference('overwrite').handler = async () => {
+            const answer = await OverwriteDialog.ask({appName: me.appName, windowId: me.windowId, file: 'report.pdf', failed: ['<b>not bold</b>.txt', 'locked.docx']});
+            me.addResults(['Overwrite answer: ' + answer])
+        };
+
+        enableDragDrop(me.getReference('dropZone'), {
+            drop  : '',
+            files : true,
+            onDrop: ({files}) => me.uploadFiles(files)
+        }).catch(e => console.error('Upload demo drag and drop', e));
 
         me.getReference('intro').html = `<p>maxSizeUpload: <b>${fileSize(uploader.maxSizeUpload) || 'none'}</b>,
             maxConcurrentUpload: <b>${uploader.maxConcurrentUpload}</b>. The panel shows after
@@ -84,8 +117,13 @@ class UploadDemo extends Container {
         this.addResults(blobs.map(UploadDemo.blobText))
     }
 
+    /**
+     * @summary A result line: subfolder path, name, size and blob id.
+     * @param {Object} blob
+     * @returns {String}
+     */
     static blobText(blob) {
-        return `${blob.name} (${fileSize(blob.size)}): ${blob.blobId}`
+        return `${blob.subfolder ? blob.subfolder.join('/') + '/' : ''}${blob.name} (${fileSize(blob.size)}): ${blob.blobId}`
     }
 
     async uploadTooLarge() {

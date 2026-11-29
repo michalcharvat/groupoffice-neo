@@ -16,9 +16,11 @@ import ListToolbar from './ListToolbar.mjs';
  * The grid has multiSelect, `navigateOnRowClick` (its `navigate` {record} is fired by the list too),
  * `notifyLoadError` and a scroll loading store (pageSize 50); `entityActions` give edit and delete.
  * The ⋮ exports JSON by default; set `toolbar.exportFormats` (['xlsx', 'csv', 'json'] …) for an entity
- * with those converters. Add is hidden until `mayAdd` is true: set it from the module's rights, or call addFor() with the
- * container(s) a new row goes in (shown when the user may create in one of them). Add opens
- * entityActions.dialog with `addValues`; override onAdd() for more.
+ * with those converters; Export and delete selected are off while the store has no scope (JmapStore
+ * scopeKeys). Add is hidden until `mayAdd` is true (`addDenied: 'disable'` disables it instead, as
+ * classic): set it from the module's rights, or call addFor() with the container(s) a new row goes in
+ * (allowed when the user may create in one of them). Add opens entityActions.dialog with `addValues`;
+ * override onAdd() for more.
  *
  *     {
  *         module   : EntityList,
@@ -34,10 +36,13 @@ import ListToolbar from './ListToolbar.mjs';
  *     // when the notebook changes:
  *     const id = await list.addFor('NoteBook', noteBookIds);
  *     id && (list.addValues = {noteBookId: id}); // null: no permission (Add hidden) or a later call took over
+ *     // a deep link (route) to a row: selected once the scoped rows are in
+ *     list.selectWhenLoaded(routeId);
  *
- * Names of related entities: `loadNames` (async (records) => void) runs after each load and load
- * more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again when cached
- * names change. The store made from the grid's store config is destroyed with the list.
+ * Names of related entities: `loadNames` (async (records, {fresh}) => void) runs for the rows a loaded
+ * store already holds, after each load (fresh: true, the rows were replaced) and load more (fresh:
+ * false), then the rows render again; `onNamesChange` ((fn) => remover) runs it again (fresh: false)
+ * when cached names change. The store made from the grid's store config is destroyed with the list.
  *
  * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
  * Events: navigate {record}.
@@ -87,12 +92,18 @@ class EntityList extends Container {
          */
         mayAdd_: false,
         /**
+         * Add while mayAdd is false: 'hide' or 'disable' (classic disables Add without a container)
+         * @member {String} addDenied='hide'
+         */
+        addDenied: 'hide',
+        /**
          * Values the Add dialog opens with (the container of the new row …)
          * @member {Object|null} addValues=null
          */
         addValues: null,
         /**
-         * async (records) => void: loads the names of related entities of the loaded rows
+         * async (records, {fresh}) => void: loads the names of related entities of the loaded rows;
+         * fresh: a full load replaced the rows (not a load more or a names change)
          * @member {Function|null} loadNames=null
          */
         loadNames: null,
@@ -132,7 +143,8 @@ class EntityList extends Container {
                 ui       : 'primary',
                 reference: 'addButton',
                 tooltip  : t('Add'),
-                hidden   : !me.mayAdd,
+                hidden   : !me.mayAdd && me.addDenied === 'hide',
+                disabled : !me.mayAdd && me.addDenied === 'disable',
                 handler  : () => me.onAdd()
             }, ...me.tbarEnd]
         }, {
@@ -157,12 +169,7 @@ class EntityList extends Container {
 
         const me    = this,
               grid  = me.getReference('grid'),
-              store = grid.store,
-              names = async () => {
-                  await me.loadNames(store.items);
-                  // rows already shown are skipped by createViewData(): render them again with the names
-                  me.isDestroyed || grid.isDestroyed || grid.refreshRows()
-              };
+              store = grid.store;
 
         // the store made here; the grid may get another one later
         me.ownStore = me.ownsStore ? store : null;
@@ -170,16 +177,44 @@ class EntityList extends Container {
         me.getReference('listToolbar').setGrid(grid);
         grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
 
-        if (me.loadNames) {
-            me.namesStore     = store;
-            me.namesListeners = {load: names, loadMore: names};
-            store.on(me.namesListeners);
-            me.removeNamesListener = me.onNamesChange?.(() => me.isDestroyed || names())
-        }
+        me.loadNames && me.bindNames(store, grid)
     }
 
     /**
-     * @summary Shows or hides Add.
+     * @summary Runs loadNames for the rows the store holds, after each full load (fresh) and load
+     * more, and when cached names change; then renders the rows again.
+     * @param {GO.data.JmapStore} store
+     * @param {GO.grid.GridPanel} grid
+     * @protected
+     */
+    bindNames(store, grid) {
+        const me    = this,
+              names = async (fresh = false) => {
+                  try {
+                      await me.loadNames(store.items, {fresh})
+                  } catch (e) {
+                      // the rows show without the names; the listeners don't await this
+                      console.error('EntityList: loadNames', e)
+                  }
+                  // rows already shown are skipped by createViewData(): render them again with the names
+                  me.isDestroyed || grid.isDestroyed || grid.refreshRows()
+              };
+
+        me.namesStore     = store;
+        me.namesListeners = {
+            // the add of a loadMore fires load {postChunkLoad} before loadMore: its names come with loadMore.
+            // neo's chunked add ends with load {postChunkLoad, total}: the rest of the rows. A local sort keeps the rows.
+            load    : ({postChunkLoad, total, isSort} = {}) => isSort || (postChunkLoad ? total !== undefined && names() : names(true)),
+            loadMore: () => names()
+        };
+        store.on(me.namesListeners);
+        me.removeNamesListener = me.onNamesChange?.(() => me.isDestroyed || names());
+        // rows the store held before the list was built; a load running now brings its own
+        store.isLoaded && !store.isLoading && names(true)
+    }
+
+    /**
+     * @summary Shows or hides Add, or enables or disables it (addDenied).
      * @param {Boolean} value
      * @param {Boolean} oldValue
      * @protected
@@ -187,7 +222,7 @@ class EntityList extends Container {
     afterSetMayAdd(value, oldValue) {
         const button = this.getReference?.('addButton');
 
-        button && (button.hidden = !value)
+        button && (button[this.addDenied === 'disable' ? 'disabled' : 'hidden'] = !value)
     }
 
     /**
@@ -224,7 +259,8 @@ class EntityList extends Container {
         try {
             const rows = await client.get(entity, ids, ['id', 'permissionLevel']);
 
-            found = rows.find(row => (row?.permissionLevel || 0) >= LEVEL_CREATE)?.id ?? null
+            // in the order of ids (classic: the first checked container), not of the answer
+            found = ids.find(id => rows.some(row => String(row?.id) === id && (row.permissionLevel || 0) >= LEVEL_CREATE)) ?? null
         } catch (e) {
             console.warn('EntityList: ' + entity + ' permission', e)
         }
@@ -235,6 +271,52 @@ class EntityList extends Container {
 
         me.mayAdd = found !== null;
         return found
+    }
+
+    /**
+     * @summary Selects the row of id (a deep link) once the rows of the store's scoped query are in: now when
+     * loaded, else after the next load, load more or failed load that leaves none running (a load
+     * without scope is no answer). Through the grid, so selectionChange fires. A row that is not loaded
+     * stays unselected; a newer call (also with null) cancels the wait.
+     * @param {String|Number|null} id
+     * @returns {Promise<Object|null>} the selected record, null: not loaded (or cancelled)
+     */
+    selectWhenLoaded(id) {
+        const me    = this,
+              grid  = me.getGrid(),
+              store = grid?.store,
+              ready = () => store.isLoaded && !store.isLoading && store.hasScope?.() !== false;
+
+        me.stopSelectWhenLoaded?.();
+
+        if (id == null || !store) {
+            return Promise.resolve(null)
+        }
+
+        const select = () => {
+            const record = store.get(id) ?? store.get(String(id)) ?? null;
+
+            record && grid.selectTraitRecords([record]);
+            return record
+        };
+
+        if (ready()) {
+            return Promise.resolve(select())
+        }
+
+        return new Promise(resolve => {
+            // a failed load fires loadError before it clears isLoading: checked a microtask later
+            const listeners = {load: () => check(), loadMore: () => check(), loadError: () => queueMicrotask(check)},
+                  // the wait ends: removes the listeners; resolves null unless a record follows
+                  stop      = me.stopSelectWhenLoaded = (record = null) => {
+                      store.isDestroyed || store.un(listeners);
+                      me.stopSelectWhenLoaded = null;
+                      resolve(record)
+                  },
+                  check     = () => me.stopSelectWhenLoaded === stop && ready() && stop(select());
+
+            store.on(listeners)
+        })
     }
 
     /**
@@ -256,6 +338,7 @@ class EntityList extends Container {
               store = me.ownStore;
 
         me.removeNamesListener?.();
+        me.stopSelectWhenLoaded?.();
         me.namesListeners && !me.namesStore.isDestroyed && me.namesStore.un(me.namesListeners);
         super.destroy(...args);
         store && !store.isDestroyed && store.destroy()
