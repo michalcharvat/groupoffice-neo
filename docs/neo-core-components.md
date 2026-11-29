@@ -217,7 +217,13 @@ administration, e-mail and PDF templates, blob upload with progress (`Uploader`,
 grid export (`src/export/exportEntities.mjs`: `exportMenuItem()` / `exportEntities()`,
 `ModulePanel.exportMenuItem()`; Users, notes, tasks, address book) and batch edit
 (`GO.form.BatchEditDialog` + `GO.grid.BatchEditButton` in a MultiSelectToolbar: the entity's
-custom fields, like ExtJS; notes, tasks, address book). Downloads use `src/download.mjs`.
+custom fields, like ExtJS; notes, tasks, address book). A subclass adds module fields above them:
+`createFormItems(records)` returns field configs that the core wraps in the checkbox rows
+(`batchLabel`, `batchValue` for a fixed value such as "Remove from group"), `recordProperties` loads
+what the hooks need from the selection (Entity/get), `restrictRows(rows, records)` hides rows
+(hidden rows are not saved), and `static isAvailable()` returns true. Pass the subclass as
+`BatchEditButton.dialog` or `ListToolbar.batchEdit`. Refusals are shown once per distinct reason
+with a count; the dialog stays open. Demo: `#dev/core/BatchEdit` (`GO.dev.demo.NoteBatchEditDialog`). Downloads use `src/download.mjs`.
 Bookmarks has no grid and no `Bookmark/export`, so neither applies there.
 
 ## Styles of components (2026-11-24)

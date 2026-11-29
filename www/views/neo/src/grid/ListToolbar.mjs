@@ -85,8 +85,9 @@ class ListToolbar extends Container {
          */
         moreItems: null,
         /**
-         * Batch edit of the custom fields in the multi select toolbar
-         * @member {Boolean} batchEdit=true
+         * Batch edit in the multi select toolbar: true for the custom fields, or a
+         * GO.form.BatchEditDialog subclass with module fields
+         * @member {Boolean|Function} batchEdit=true
          */
         batchEdit: true,
         /**
@@ -135,6 +136,7 @@ class ListToolbar extends Container {
             items    : [...me.multiSelectItems, ...me.batchEdit ? [{
                 module   : BatchEditButton,
                 reference: 'batchEditButton',
+                dialog   : me.batchEdit === true ? null : me.batchEdit,
                 listeners: {save: () => me.grid?.reloadEntities()}
             }] : [], {
                 module   : Button,
