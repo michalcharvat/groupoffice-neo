@@ -1,24 +1,10 @@
-import TextField       from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
-import {parseQuery}    from '../filter/filterTypes.mjs';
-import {QUERY_FILTERS} from '../grid/ListToolbar.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
-import client          from '../jmap/Client.mjs';
-import {notifyError}   from '../Notify.mjs';
 import {t}             from '../Translate.mjs';
-import EntityListPanel from './EntityListPanel.mjs';
+import EntityListPanel, {lookupFilter} from './EntityListPanel.mjs';
 import LookupDialog    from './LookupDialog.mjs';
 
-/**
- * @summary The JMAP filter of a search text through the tbsearch filters (GO's "name: value"
- * syntax, parseQuery() as in GO.grid.ListToolbar): `{text}` for a plain search, null when empty.
- * @param {String|null|undefined} query
- * @param {Object[]} [filters=QUERY_FILTERS] filter definitions (see filter/filterTypes.mjs)
- * @returns {Object|null}
- */
-export function lookupFilter(query, filters=QUERY_FILTERS) {
-    return parseQuery(query, filters) || null
-}
+export {lookupFilter};
 
 /**
  * @summary Whether a lookup record may be edited: its permission level at least write.
@@ -53,11 +39,7 @@ class LookupListPanel extends EntityListPanel {
         className: 'GO.systemsettings.LookupListPanel',
         baseCls  : ['go-entity-list-panel', 'go-lookup-list-panel', 'neo-container'],
         jmapSort : [{property: 'name', isAscending: true}],
-        /**
-         * The tbsearch filters of the search box ("name: value"), e.g. adding {name: 'name', type: 'string', title}
-         * @member {Object[]} searchFilters=QUERY_FILTERS
-         */
-        searchFilters: QUERY_FILTERS,
+        searchable: true,
         /**
          * Title of the dialog
          * @member {String|null} dialogTitle=null
@@ -83,60 +65,6 @@ class LookupListPanel extends EntityListPanel {
          * @member {Object|null} defaults=null
          */
         defaults: null
-    }
-
-    /**
-     * Counts loads: only the answer of the latest one is shown
-     * @member {Number} loadCounter=0
-     */
-    loadCounter = 0
-
-    /**
-     * @summary The search box left of the add button.
-     * @returns {Object[]}
-     */
-    createToolbarItems() {
-        const me = this;
-
-        return [{
-            module         : TextField,
-            reference      : 'search',
-            cls            : ['go-lookup-search'],
-            hideLabel      : true,
-            placeholderText: t('Search'),
-            width          : 240,
-            listeners      : {change: () => me.onSearchChange()}
-        }]
-    }
-
-    /**
-     * @summary Reloads a moment after the last key stroke.
-     */
-    onSearchChange() {
-        const me = this;
-
-        clearTimeout(me.searchTimer);
-        me.searchTimer = setTimeout(() => me.isDestroyed || me.load(), 300)
-    }
-
-    /**
-     * @summary Loads the rows matching jmapFilter and the search; an older answer arriving late is dropped.
-     */
-    async load() {
-        const me      = this,
-              counter = ++me.loadCounter,
-              search  = lookupFilter(me.getReference('search')?.value, me.searchFilters),
-              // AND keeps both: a compound jmapFilter or its own text would swallow a merged key
-              filter  = me.jmapFilter && search ? {operator: 'AND', conditions: [me.jmapFilter, search]} : me.jmapFilter || search || undefined;
-
-        try {
-            const {list} = await client.queryGet(me.entity, {filter, sort: me.jmapSort, properties: me.properties}),
-                  records = await me.prepareRecords(list);
-
-            !me.isDestroyed && counter === me.loadCounter && (me.getReference('table').records = records)
-        } catch (e) {
-            !me.isDestroyed && counter === me.loadCounter && notifyError(me, e)
-        }
     }
 
     /**
@@ -214,14 +142,6 @@ class LookupListPanel extends EntityListPanel {
     onChanged() {
         this.load();
         this.fire('change', {entity: this.entity})
-    }
-
-    /**
-     * @summary Stops a pending search reload.
-     */
-    destroy(...args) {
-        clearTimeout(this.searchTimer);
-        super.destroy(...args)
     }
 }
 

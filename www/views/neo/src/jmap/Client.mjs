@@ -671,7 +671,7 @@ class Client {
     }
 
     /**
-     * @summary Takes a new session: its user and neo component state (core/Webclient/getState), then fires login.
+     * @summary Takes a new session: its user, neo component state and installed modules (core/Webclient/getState), then fires login.
      * @param {Object} session
      * @returns {Promise<void>}
      */
@@ -681,18 +681,22 @@ class Client {
         this.#csrfToken = session.CSRFToken;
         delete session.CSRFToken;
         // the same user again (another tab): keep the old copy until the new one is read
-        previousUserId === session.userId && (session.neoState = this.session.neoState);
+        if (previousUserId === session.userId) {
+            session.neoState         = this.session.neoState;
+            session.installedModules = this.session.installedModules
+        }
         this.session = session;
         this.#states = {};
 
         // one request; the state is in place before setUser() lets State.mjs read it
-        const [[user], state] = await Promise.all([
+        const [[user], webclientState] = await Promise.all([
             this.get('User', [session.userId], USER_PROPERTIES),
             // without it components fall back to localStorage
-            this.call('core/Webclient/getState').then(r => r.state, () => ({}))
+            this.call('core/Webclient/getState').catch(() => ({}))
         ]);
 
-        session.neoState = state;
+        session.neoState         = webclientState.state ?? {};
+        session.installedModules = webclientState.installedModules ?? session.installedModules ?? [];
         this.setUser(user);
 
         // another tab of this browser logged in as someone else (shared worker)

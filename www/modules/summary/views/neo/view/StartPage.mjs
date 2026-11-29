@@ -9,7 +9,7 @@ import Portlet        from './Portlet.mjs';
 
 const t = translator('legacy', 'summary');
 
-/** localStorage key (state-…) of the portlets and their columns, like the ExtJS state */
+/** State id of the portlets, their columns and settings, like the ExtJS state */
 const STATE_ID = 'summary-active-portlets';
 
 /** MainPanel.js: the portlets of a new user */
@@ -18,11 +18,27 @@ const DEFAULT = [
     {id: 'portlet-calendar', col: 1}, {id: 'portlet-note', col: 1}
 ];
 
+/** counter of the ids made in this worker, so two additions in one millisecond never share an id */
+let instanceSeq = 0;
+
 /**
- * The start page (legacy summary module, GO.summary.MainPanel): portlets in two columns
- * (one on small screens). Modules register portlets with `portlets` in their registry
- * entry; "Add" lists the ones not on the page. Every portlet can move up, down or to the
- * other column and be removed; the layout is saved per browser (state-summary-active-portlets).
+ * @summary New instance id of a `multiple` portlet type, like classic 'portlet-' + Ext.id() but unique across sessions.
+ * @param {String} type the registry entry id
+ * @returns {String}
+ */
+export function newInstanceId(type) {
+    return `${type}-${Date.now().toString(36)}${(++instanceSeq).toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+/**
+ * @summary The start page (legacy summary module, GO.summary.MainPanel): portlets in two columns.
+ *
+ * Two columns (one on small screens). Modules register portlets with `portlets` in their registry
+ * entry; "Add" lists the ones not on the page and every `multiple` one. Every portlet can move up,
+ * down or to the other column and be removed; the layout is saved per user in State
+ * (summary-active-portlets) as a list of {id, col, portletType, settings}: `id` the instance
+ * (the registry id unless the type is `multiple`), `portletType` the registry id, `settings` the
+ * instance's own settings (classic MainPanel.saveActivePortlets()).
  */
 class StartPage extends Container {
     static config = {
@@ -36,6 +52,10 @@ class StartPage extends Container {
         moduleName: null
     }
 
+    /**
+     * @summary Builds the toolbar and the two columns.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -79,13 +99,16 @@ class StartPage extends Container {
         }]
     }
 
+    /**
+     * @summary Loads the saved layout.
+     */
     onConstructed() {
         super.onConstructed();
         this.load()
     }
 
     /**
-     * Portlets of modules the user has, keyed by id
+     * @summary Portlets of modules the user has, keyed by id.
      * @returns {Map<String, Object>}
      */
     get available() {
@@ -94,10 +117,17 @@ class StartPage extends Container {
             .map(p => [p.id, p]))
     }
 
+    /**
+     * @summary The two column containers.
+     * @returns {Neo.container.Base[]}
+     */
     get columns() {
         return this.getReference('columns').items
     }
 
+    /**
+     * @summary Reads the saved layout and adds its portlets of available types.
+     */
     async load() {
         let me = this;
 
@@ -109,35 +139,58 @@ class StartPage extends Container {
             return
         }
 
-        portlets.filter(p => available.has(p.id)).forEach(p => {
-            me.columns[p.col === 1 ? 1 : 0].add(me.portletConfig(available.get(p.id)))
+        portlets.forEach(p => {
+            const portlet = available.get(p.portletType || p.id);
+
+            portlet && me.columns[p.col === 1 ? 1 : 0].add(me.portletConfig(portlet, p.id, p.settings))
         });
 
         me.updateAddMenu()
     }
 
-    portletConfig(portlet) {
-        return {module: Portlet, portlet, startPage: this, flex: 'none'}
+    /**
+     * @summary Config of one portlet on the page.
+     * @param {Object} portlet the registry entry
+     * @param {String} [instanceId] saved id, the registry id for a type that is not `multiple`
+     * @param {Object|null} [settings] the instance's saved settings
+     * @returns {Object}
+     */
+    portletConfig(portlet, instanceId, settings) {
+        return {
+            module    : Portlet,
+            portlet,
+            instanceId: instanceId || (portlet.multiple ? newInstanceId(portlet.id) : portlet.id),
+            settings  : settings || null,
+            startPage : this,
+            flex      : 'none'
+        }
     }
 
     /**
-     * Ids on the page
+     * @summary Registry ids of the portlets on the page.
      * @returns {Set<String>}
      */
     activeIds() {
         return new Set(this.columns.flatMap(col => col.items.map(item => item.portlet.id)))
     }
 
+    /**
+     * @summary Fills "Add" with the types not on the page and every `multiple` type.
+     */
     updateAddMenu() {
         let me     = this,
             active = me.activeIds(),
-            items  = [...me.available.values()].filter(p => !active.has(p.id));
+            items  = [...me.available.values()].filter(p => p.multiple || !active.has(p.id));
 
         me.getReference('addButton').menu = items.length
             ? items.map(p => ({text: p.title, icon: p.icon || 'widgets', handler: () => me.addPortlet(p)}))
             : [{text: coreT('No items to display'), disabled: true}]
     }
 
+    /**
+     * @summary Adds a portlet of a type to the top of the first column, as GO does.
+     * @param {Object} portlet the registry entry
+     */
     addPortlet(portlet) {
         let me = this;
 
@@ -147,6 +200,7 @@ class StartPage extends Container {
     }
 
     /**
+     * @summary Moves a portlet within its column or to the other one.
      * @param {GO.summary.Portlet} portlet
      * @param {String} direction 'up', 'down' or 'column'
      */
@@ -172,20 +226,35 @@ class StartPage extends Container {
         me.saveState()
     }
 
+    /**
+     * @summary Removes a portlet from the page.
+     * @param {GO.summary.Portlet} portlet
+     */
     removePortlet(portlet) {
         portlet.parent.remove(portlet);
         this.saveState()
     }
 
+    /**
+     * @summary Saves the layout and the settings of every instance, and refreshes "Add".
+     */
     saveState() {
         let me = this;
 
         me.updateAddMenu();
         setState(STATE_ID, {
-            portlets: me.columns.flatMap((col, i) => col.items.map(item => ({id: item.portlet.id, col: i})))
+            portlets: me.columns.flatMap((col, i) => col.items.map(item => ({
+                id         : item.instanceId,
+                col        : i,
+                portletType: item.portlet.id,
+                ...item.settings ? {settings: item.settings} : {}
+            })))
         }, me.windowId)
     }
 
+    /**
+     * @summary Opens the announcements admin and refreshes the announcements portlets after a change.
+     */
     async manageAnnouncements() {
         let me = this;
 
@@ -197,7 +266,7 @@ class StartPage extends Container {
     }
 
     /**
-     * Shell routing: "#summary" has no sub routes
+     * @summary Shell routing: "#summary" has no sub routes.
      */
     route() {}
 }

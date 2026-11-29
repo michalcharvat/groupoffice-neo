@@ -3,10 +3,13 @@ import Container  from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Dialog from '../../form/Dialog.mjs';
 import TextArea   from '../../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField  from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
+import CheckBox   from '../../../node_modules/neo.mjs/src/form/field/CheckBox.mjs';
+import FilesPanel from '../../detail/FilesPanel.mjs';
 import client     from '../../jmap/Client.mjs';
 
 /**
- * @summary Note form with a second card, to try Dialog outside the notes module
+ * @summary Note form with a content card and a GO.detail.FilesPanel card (shown once the note is
+ * saved, upload behind the `canUpload` hook), to try Dialog outside the notes module
  */
 class DemoNoteWindow extends Dialog {
     static config = {
@@ -14,7 +17,29 @@ class DemoNoteWindow extends Dialog {
         entityName: 'Note',
         hasLinks  : true,
         properties: ['id', 'name', 'noteBookId', 'content'],
-        title     : 'FormWindow demo: Note'
+        title     : 'FormWindow demo: Note',
+        /**
+         * The FilesPanel's canUpload refuses (pms: a report in an end status)
+         * @member {Boolean} refuseUpload=false
+         */
+        refuseUpload: false
+    }
+
+    /**
+     * @summary Points the files card to the note once it has an id (on load and after the first save).
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        let me   = this,
+            show = async id => {
+                const [record] = id ? await client.get('Note', [id], ['id', 'filesFolderId', 'permissionLevel']) : [];
+                me.isDestroyed || me.getReference('filesPanel').setEntity(record ? 'Note' : null, record?.id ?? null, record || null)
+            };
+
+        me.on('formReady', ({currentId}) => show(currentId).catch(e => console.error('FormWindow demo files', e)));
+        me.on('save', ({data}) => show(data?.id).catch(e => console.error('FormWindow demo files', e)))
     }
 
     createFormItems() {
@@ -25,10 +50,23 @@ class DemoNoteWindow extends Dialog {
         }]
     }
 
+    /**
+     * @summary Adds the content card and the files card.
+     */
     addCustomFields() {
         this.addCard({
             header: {text: 'Content'},
             items : [{module: TextArea, name: 'content', labelText: 'Content (HTML)', labelPosition: 'inline', flex: 1}]
+        });
+
+        this.addCard({
+            header: {text: 'Files'},
+            items : [{
+                module   : FilesPanel,
+                reference: 'filesPanel',
+                // write permission on the note, unless the demo refuses
+                canUpload: record => !this.refuseUpload && record.permissionLevel >= 30
+            }]
         })
     }
 }
@@ -52,7 +90,12 @@ class FormWindowDemo extends Container {
 
         me.items = [{
             ntype: 'component',
-            text : 'Opens GO.form.Dialog for a Note (id below, empty = new note in the first writable note book). A new note collects links with the link button and creates them after saving; an existing one shows its links.'
+            text : 'Opens GO.form.Dialog for a Note (id below, empty = new note in the first writable note book). A new note collects links with the link button and creates them after saving; an existing one shows its links. The Files tab is GO.detail.FilesPanel: upload is disabled until the note is saved, a name collision asks Yes / Yes to all / No / No to all.'
+        }, {
+            module   : CheckBox,
+            reference: 'refuseUpload',
+            hideLabel: true,
+            valueLabel: 'canUpload refuses (no upload button, no drop zone, a drop is ignored)'
         }, {
             module   : TextField,
             reference: 'noteId',
@@ -69,6 +112,9 @@ class FormWindowDemo extends Container {
         }]
     }
 
+    /**
+     * @summary Opens the demo dialog for the note id entered, or a new note in the first note book.
+     */
     async open() {
         let me = this,
             id = me.getReference('noteId').value;
@@ -80,7 +126,8 @@ class FormWindowDemo extends Container {
             values.noteBookId = list[0]?.id
         }
 
-        const win = Neo.create(DemoNoteWindow, {appName: me.appName, windowId: me.windowId, entityId: id || null, values});
+        const win = Neo.create(DemoNoteWindow, {appName: me.appName, windowId: me.windowId, entityId: id || null, values,
+            refuseUpload: !!me.getReference('refuseUpload').checked});
 
         win.on('save', ({data, isNew}) => {
             me.getReference('log').text = `saved ${isNew ? 'new' : ''} note ${data.id}: ${data.name}`

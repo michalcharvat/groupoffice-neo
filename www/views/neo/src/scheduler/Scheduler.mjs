@@ -152,6 +152,8 @@ class Scheduler extends NeoScheduler {
               events = [];
 
         records.forEach(record => {
+            // shortcut: a local wall Date, so a wall time in the browser's own DST gap sits an hour later; upgrade to an
+            // axis in wall coordinates if a vessel view has to be exact on those nights (docs/neo-core-components.md)
             const resourceId = read(record, map.resourceId),
                   start      = read(record, map.startDate),
                   end        = read(record, map.endDate),

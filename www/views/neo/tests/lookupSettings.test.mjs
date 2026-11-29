@@ -25,6 +25,7 @@ function fakePanel(config = {}) {
               jmapSort    : [{property: 'name', isAscending: true}],
               jmapFilter  : null,
               loadCounter : 0,
+              searchable  : true,
               prepare     : null,
               getReference: name => refs[name],
               refs,

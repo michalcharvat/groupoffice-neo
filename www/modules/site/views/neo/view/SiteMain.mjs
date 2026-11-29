@@ -41,6 +41,10 @@ class SiteMain extends ModulePanel {
      */
     siteLevels = new Map()
 
+    /**
+     * @summary West panel: the site tree with its row menu (nodeMenu())
+     * @returns {Object}
+     */
     createWest() {
         let me = this;
 
@@ -65,8 +69,9 @@ class SiteMain extends ModulePanel {
                 module   : SiteTree,
                 reference: 'tree',
                 flex     : 1,
-                rowMenu  : node => me.nodeMenu(node),
+                nodeMenu : true,
                 listeners: {
+                    menu         : ({node, target}) => me.getReference('tree').showMenu(me.nodeMenu(node), target),
                     load         : ({nodes}) => me.loadSiteLevels(nodes),
                     nodeSelect   : ({node}) => me.onNodeSelect(node),
                     contentToMenu: data => me.contentToMenu(data),
