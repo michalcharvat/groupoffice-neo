@@ -65,3 +65,13 @@
         padding-left: 1.6rem;
     }
 }
+
+// Click-to-copy values (src/clipboard.mjs copyValueHtml()): encrypted custom fields show their value on hover
+.neo-theme-go .go-copy-value {
+    color : var(--fg-secondary-text);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--fg-text);
+    }
+}

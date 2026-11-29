@@ -1,0 +1,4 @@
+// GO.customfields.CustomFieldRelationGrid: the grid reaches the card edges (as GO.detail.HistoryPanel)
+.neo-theme-go .go-cf-relation-grid > .go-detail-card-body {
+    padding: 0;
+}
