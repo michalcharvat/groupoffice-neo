@@ -25,12 +25,13 @@ import {t}                  from '../Translate.mjs';
  * finds in the HTML. flush() waits for running uploads.
  */
 
-/** GOUI default toolbar, minus image, code and source edit */
+/** GOUI default toolbar, minus image, code and source edit, plus the legacy font size and table buttons */
 const DEFAULT_TOOLBAR = [
     'bold', 'italic', 'underline', 'strikeThrough', '-',
+    'decreaseFontSize', 'increaseFontSize', '-',
     'foreColor', 'backColor', '-',
     'insertOrderedList', 'insertUnorderedList', 'indent', 'outdent', '-',
-    'createLink', 'removeFormat'
+    'createLink', 'insertTable', 'removeFormat'
 ];
 
 /** cmd → Material icon + title (titles via t() at render time) */
@@ -39,6 +40,8 @@ const COMMANDS = {
     italic             : {icon: 'format_italic',          title: 'Italic'},
     underline          : {icon: 'format_underlined',      title: 'Underline'},
     strikeThrough      : {icon: 'format_strikethrough',   title: 'Strikethrough'},
+    decreaseFontSize   : {icon: 'text_decrease',          title: 'Decrease font size'},
+    increaseFontSize   : {icon: 'text_increase',          title: 'Increase font size'},
     // dark-ok: the colour applied to the text, shown on the button
     foreColor          : {icon: 'format_color_text',      title: 'Text color', color: '#d32f2f'},
     backColor          : {icon: 'format_color_fill',      title: 'Background color', color: '#ffeb3b'},
@@ -47,6 +50,8 @@ const COMMANDS = {
     indent             : {icon: 'format_indent_increase', title: 'Indent'},
     outdent            : {icon: 'format_indent_decrease', title: 'Outdent'},
     createLink         : {icon: 'link',                   title: 'Create link'},
+    // insert a table, or change the one at the caret
+    insertTable        : {icon: 'table',                  title: 'Table'},
     // imageUpload: a label around a file input, the addon inserts the chosen images
     image              : {icon: 'image',                  title: 'Image'},
     // added by GO.form.HtmlEditorMentionPlugin
@@ -189,10 +194,6 @@ class HtmlEditor extends Field {
     }
 
     /**
-     * Translated texts the addon shows itself
-     * @returns {Object}
-     */
-    /**
      * Enter in the editor's link bar applies the link: it never submits the form (form/submitOnEnter.mjs)
      * @returns {Boolean}
      */
@@ -200,14 +201,31 @@ class HtmlEditor extends Field {
         return true
     }
 
+    /**
+     * @summary Translated texts the addon shows itself.
+     * @returns {Object}
+     */
     getEditorLabels() {
         return {
-            cancel   : t('Cancel'),
-            mention  : t('Mention user'),
-            noResults: t('No results found'),
-            ok       : t('Ok'),
-            unlink   : t('Remove link'),
-            url      : t('URL')
+            alignment  : t('Alignment'),
+            borders    : t('Borders'),
+            cancel     : t('Cancel'),
+            caption    : t('Caption'),
+            cellPadding: t('Cell padding'),
+            cellSpacing: t('Cell spacing'),
+            center     : t('Center'),
+            columns    : t('Columns'),
+            deleteTable: t('Delete table'),
+            left       : t('Left'),
+            mention    : t('Mention user'),
+            noResults  : t('No results found'),
+            ok         : t('Ok'),
+            resize     : t('Resize'),
+            right      : t('Right'),
+            rows       : t('Rows'),
+            table      : t('Table'),
+            unlink     : t('Remove link'),
+            url        : t('URL')
         }
     }
 

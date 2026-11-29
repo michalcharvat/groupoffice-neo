@@ -139,6 +139,77 @@
         background: var(--bg-hover);
     }
 
+    /* link bar row: the link controls or the table bar (main addon buildTableBar()) */
+    .go-htmleditor-linkgroup {
+        display    : flex;
+        flex       : 1;
+        gap        : .8rem;
+        align-items: center;
+        min-width  : 0;
+    }
+
+    .go-htmleditor-linkgroup[hidden],
+    .go-htmleditor-tablebar[hidden],
+    .go-htmleditor-tablebar [hidden] {
+        display: none;
+    }
+
+    .go-htmleditor-tablebar {
+        display    : flex;
+        flex       : 1;
+        flex-wrap  : wrap;
+        gap        : .4rem 1.2rem;
+        align-items: center;
+    }
+
+    .go-htmleditor-tablefield {
+        display    : inline-flex;
+        gap        : .4rem;
+        align-items: center;
+        color      : var(--fg-secondary-text);
+        font-size  : 1.2rem;
+    }
+
+    .go-htmleditor-tableinput {
+        height       : 2.8rem;
+        padding      : 0 .4rem;
+        border       : 1px solid var(--fg-line);
+        border-radius: .4rem;
+        background   : var(--bg-lowest);
+        color        : var(--fg-text);
+        font         : inherit;
+        font-size    : 1.4rem;
+    }
+
+    input[type="number"].go-htmleditor-tableinput {
+        width: 6rem;
+    }
+
+    input[type="checkbox"].go-htmleditor-tableinput {
+        height: auto;
+    }
+
+    .go-htmleditor-tablecaption {
+        width: 16rem;
+    }
+
+    /* tables in the editor: dashed cell edges while editing, so cells without borders can be found */
+    /* nothing wider than the editor: the resize handle stays reachable */
+    .go-htmleditor-editor table,
+    .go-htmleditor-editor img {
+        max-width: 100%;
+    }
+
+    .go-htmleditor-editor table[border="0"] td,
+    .go-htmleditor-editor table[border="0"] th {
+        outline: 1px dashed var(--fg-line);
+    }
+
+    .go-htmleditor-editor td,
+    .go-htmleditor-editor th {
+        min-width: 2rem;
+    }
+
     .go-htmleditor-editor {
         flex      : 1;
         min-height: 8rem;
@@ -167,6 +238,51 @@
     .go-htmleditor.go-readonly .go-htmleditor-linkbar {
         display: none;
     }
+}
+
+// resize frame of an image or table in GO.form.HtmlEditor, appended to body like the
+// suggestions below; only the handle takes the pointer, clicks go through to the editor
+.go-htmleditor-resize {
+    position      : fixed;
+    z-index       : 1200;
+    box-sizing    : border-box;
+    outline       : 2px solid var(--fg-main);
+    pointer-events: none;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.go-htmleditor-resize-handle {
+    position      : absolute;
+    right         : -.6rem;
+    bottom        : -.6rem;
+    width         : 1.2rem;
+    height        : 1.2rem;
+    border        : 2px solid var(--bg-lowest);
+    border-radius : .2rem;
+    background    : var(--fg-main);
+    cursor        : nwse-resize;
+    pointer-events: auto;
+    touch-action  : none;
+
+    &:focus-visible {
+        outline       : 2px solid var(--fg-main);
+        outline-offset: 2px;
+    }
+}
+
+.go-htmleditor-resize-size {
+    position     : absolute;
+    right        : 0;
+    bottom       : calc(100% + .4rem);
+    padding      : .2rem .6rem;
+    border-radius: .4rem;
+    background   : var(--bg-highest);
+    color        : var(--fg-text);
+    font-size    : 1.2rem;
+    white-space  : nowrap;
 }
 
 // "@name" suggestions of HtmlFieldMentionPlugin, like .go-menu (menu/List.scss). Appended to

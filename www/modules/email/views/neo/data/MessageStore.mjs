@@ -1,8 +1,6 @@
 import Model from '../../../../../views/neo/node_modules/neo.mjs/src/data/Model.mjs';
-import Store from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
-import {messageStore} from '../api.mjs';
+import JsonStore from '../../../../../views/neo/src/data/JsonStore.mjs';
 import {unescapeHtml} from '../util.mjs';
-import {setDataAndFireLoad} from '../../../../../views/neo/src/data/setData.mjs';
 
 /**
  * A message row of email/message/store, see MessageStore.toRecord()
@@ -40,40 +38,25 @@ class Message extends Model {
 Neo.setupClass(Message);
 
 /**
- * Store of one mailbox, loaded from the legacy email/message/store (ExtJS EmailClient
- * messagesStore). Like JmapStore with scrollLoad: load() fetches the first page, loadMore()
- * appends the next one (the grid calls it when scrolled to the end).
+ * @summary Store of one mailbox, loaded from the legacy email/message/store (ExtJS EmailClient
+ * messagesStore) as a GO.data.JsonStore: load() fetches the first page, loadMore() appends the
+ * next one (the grid calls it when scrolled to the end).
  *
  * Record ids: the uid, or "<n>_<uid>" when a search over several folders returns messages
  * of more mailboxes (uids are unique per mailbox only).
  *
- * After every load `response` holds the last answer without its results (permission_level,
- * sent, drafts, trash, deleteConfirm, unseen, allUids, …); the `response` event passes it.
+ * `baseParams`: account_id, mailbox, query, unread, flagged, searchIn. After every load `meta`
+ * holds the last answer without its results (permission_level, sent, drafts, trash,
+ * deleteConfirm, unseen, allUids, …); the `meta` event passes it.
  */
-class MessageStore extends Store {
+class MessageStore extends JsonStore {
     static config = {
         className  : 'GO.email.data.MessageStore',
         model      : Message,
-        keyProperty: 'id',
-        remoteSort : true,
-        pageSize   : 50,
-        /**
-         * email/message/store parameters: account_id, mailbox, query, unread, flagged, searchIn
-         * @member {Object} params={}
-         */
-        params: {},
-        /**
-         * Grid field → email/message/store sort
-         * @member {Object} sortMap
-         */
-        sortMap: {internal_udate: 'arrival', udate: 'date', from: 'from', subject: 'subject', size: 'size'}
+        url        : 'email/message/store',
+        defaultSort: {property: 'internal_udate', direction: 'DESC'},
+        sortMap    : {internal_udate: 'arrival', udate: 'date', from: 'from', subject: 'subject', size: 'size'}
     }
-
-    /**
-     * The last response without its results
-     * @member {Object} response={}
-     */
-    response = {}
 
     /**
      * Mailbox name → number, for record ids of searches over more folders
@@ -82,61 +65,45 @@ class MessageStore extends Store {
     mailboxIndex = new Map()
 
     /**
-     * Whether an account and mailbox are set
+     * @summary Whether an account and mailbox are set
      * @returns {Boolean}
      */
-    get hasMailbox() {
-        return !!this.params.account_id && typeof this.params.mailbox === 'string'
+    canLoad() {
+        return !!this.baseParams.account_id && typeof this.baseParams.mailbox === 'string'
     }
 
     /**
-     * Merges parameters (undefined or '' removes one) and loads from the start
-     * @param {Object} params
-     * @returns {Promise<Object[]|null>}
+     * @summary The messages of an answer; a first page numbers the mailboxes of a search again.
+     * @param {Object} response
+     * @param {Boolean} first
+     * @returns {Object[]}
      */
-    setParams(params) {
-        let me = this;
-
-        me.params = {...me.params, ...params};
-
-        Object.keys(me.params).forEach(key => {
-            if (me.params[key] === undefined || me.params[key] === '' || me.params[key] === null) {
-                delete me.params[key]
-            }
-        });
-
-        return me.load()
+    readRecords(response, first) {
+        // only for an accepted answer: after a failed reload the loaded rows keep their numbers
+        first && this.mailboxIndex.clear();
+        return super.readRecords(response, first)
     }
 
     /**
-     * @returns {{sort: String, dir: String}}
-     */
-    getSort() {
-        const sorter = (this.sorters || []).find(s => typeof s.property === 'string');
-
-        return sorter
-            ? {sort: this.sortMap[sorter.property] || 'arrival', dir: sorter.direction === 'ASC' ? 'ASC' : 'DESC'}
-            : {sort: 'arrival', dir: 'DESC'}
-    }
-
-    /**
+     * @summary A message row with its numbers and flags typed and its text decoded.
      * @param {Object} row a result of email/message/store
-     * @param {Boolean} multipleFolders
+     * @param {Object} response
      * @returns {Object}
      */
-    toRecord(row, multipleFolders) {
-        let me      = this,
-            mailbox = row.mailbox ?? me.params.mailbox,
-            uid     = Number(row.uid);
+    toRecord(row, response) {
+        let me       = this,
+            multiple = !!response.multipleFolders,
+            mailbox  = row.mailbox ?? me.baseParams.mailbox,
+            uid      = Number(row.uid);
 
-        if (multipleFolders && !me.mailboxIndex.has(mailbox)) {
+        if (multiple && !me.mailboxIndex.has(mailbox)) {
             me.mailboxIndex.set(mailbox, me.mailboxIndex.size)
         }
 
         return {
-            id             : multipleFolders ? `${me.mailboxIndex.get(mailbox)}_${uid}` : String(uid),
+            id             : multiple ? `${me.mailboxIndex.get(mailbox)}_${uid}` : String(uid),
             uid,
-            account_id     : Number(row.account_id ?? me.params.account_id),
+            account_id     : Number(row.account_id ?? me.baseParams.account_id),
             mailbox,
             mailboxname    : row.mailboxname || mailbox,
             subject        : unescapeHtml(row.subject),
@@ -154,131 +121,6 @@ class MessageStore extends Store {
             deleted        : !!Number(row.deleted || 0),
             has_attachments: !!Number(row.has_attachments || 0),
             labels         : Array.isArray(row.labels) ? row.labels : []
-        }
-    }
-
-    /**
-     * @param {Object} extra parameters of this request only (e.g. action: 'move', delete_keys)
-     * @param {Number} start
-     * @param {Number} limit
-     * @returns {Promise<Object>}
-     * @protected
-     */
-    request(extra, start, limit) {
-        return messageStore({...this.params, ...this.getSort(), start, limit, ...extra})
-    }
-
-    /**
-     * @param {Object} response
-     * @protected
-     */
-    storeResponse(response) {
-        const {results, ...rest} = response;
-
-        this.response = rest;
-        this.fire('response', {response: rest})
-    }
-
-    /**
-     * Whether loadMore() has records to fetch
-     * @returns {Boolean}
-     */
-    hasMore() {
-        return this.isLoaded && this.count < (this.totalCount || 0)
-    }
-
-    /**
-     * Appends the next page
-     * @returns {Promise<Object[]|null>}
-     */
-    async loadMore() {
-        let me = this;
-
-        if (!me.hasMore() || me.isLoading || !me.hasMailbox) {
-            return null
-        }
-
-        let generation = me.loadGeneration,
-            token      = me.loadToken = {};
-
-        me.isLoading = true;
-
-        try {
-            const response = await me.request({}, me.count, me.pageSize);
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return null
-            }
-
-            const multiple = !!response.multipleFolders,
-                  records  = (response.results || []).map(row => me.toRecord(row, multiple));
-
-            me.totalCount = Number(response.total) || 0;
-            me.isLoading  = false;
-            me.storeResponse(response);
-            // new mail moves the pages: skip what is loaded already; a continuation keeps the grid's scroll
-            me.asContinuation(() => me.add(records.filter(record => !me.get(record.id))));
-            me.fire('loadMore', {records});
-            return records
-        } catch (e) {
-            if (generation === me.loadGeneration && !me.isDestroyed) {
-                me.loadToken === token && (me.isLoading = false);
-                me.fire('loadError', {error: e})
-            }
-            throw e
-        }
-    }
-
-    /**
-     * Loads the first page; with `keepCount` as many messages as are loaded now.
-     * `extra` goes with this request only: email/message/store moves and deletes messages
-     * before it lists them (action: 'move', messages, to_mailbox / delete_keys).
-     * @param {Object} [opts]
-     * @param {Boolean} [opts.keepCount]
-     * @param {Object} [opts.extra]
-     * @returns {Promise<Object[]|null>}
-     */
-    async load(opts={}) {
-        let me         = this,
-            limit      = opts.keepCount ? Math.max(me.pageSize, me.count) : me.pageSize,
-            generation = me.loadGeneration = (me.loadGeneration || 0) + 1,
-            token      = me.loadToken = {};
-
-        if (!me.hasMailbox) {
-            me.totalCount = 0;
-            me.isLoaded   = false;
-            me.data       = [];
-            return []
-        }
-
-        me.isLoading = true;
-        me.fire('beforeLoad', {});
-
-        try {
-            const response = await me.request(opts.extra || {}, 0, limit);
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return null
-            }
-
-            const multiple = !!response.multipleFolders;
-
-            me.mailboxIndex.clear();
-            me.totalCount = Number(response.total) || 0;
-            me.isLoading  = false;
-            me.isLoaded   = true;
-            me.storeResponse(response);
-            setDataAndFireLoad(me, (response.results || []).map(row => me.toRecord(row, multiple)), {total: me.chunkingTotal});
-            return me.items
-        } catch (e) {
-            if (generation === me.loadGeneration && !me.isDestroyed) {
-                me.fire('loadError', {error: e})
-            }
-            throw e
-        } finally {
-            if (me.loadToken === token) {
-                me.isLoading = false
-            }
         }
     }
 }

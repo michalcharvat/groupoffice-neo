@@ -21,6 +21,7 @@ import NotificationPanel  from '../../../src/alerts/NotificationPanel.mjs';
 import reminders          from '../../../src/alerts/Reminders.mjs';
 import {notify, notifyError}   from '../../../src/Notify.mjs';
 import {openTab, replaceRoute}  from '../../../src/history.mjs';
+import {showComposer}           from '../../../src/Mail.mjs';
 import {closePopup, openPopup, popupsSupported} from '../../../src/Popup.mjs';
 import {applyTheme}            from '../../../src/Preferences.mjs';
 import {fmt, t} from '../../../src/Translate.mjs';
@@ -49,6 +50,9 @@ const htmlToText = html => decodeEntities(String(html).replace(/<[^>]*>/g, ''));
 
 // the main views of the App worker's windows, in the order they opened (moving a module to another window)
 const mainViews = new Set();
+
+// MainView#welcome() runs in one window at a time: the windows share this worker
+let welcoming = false;
 
 /**
  * @returns {GO.view.MainView[]} the main views of all windows of this App worker
@@ -453,6 +457,15 @@ class MainView extends Container {
                 text   : t('Register'),
                 icon   : 'app_registration',
                 handler: () => me.openLicense()
+            }] : [], ...Neo.config.goSupportLink ? [{
+                // MainLayout "Help": the support link, a URL or an e-mail address
+                text   : t('Help'),
+                icon   : 'help',
+                handler: () => me.openHelp()
+            }] : [], ...!Neo.config.goHideAbout || client.isAdmin ? [{
+                text   : t('About GroupOffice'),
+                icon   : 'info',
+                handler: () => me.openAbout()
             }] : [], ...Neo.config.goWebclientSwitch ? [{
                 // docs/neo-switch.md D2: remembered for this browser (cookie GO_WEBCLIENT)
                 text   : t('Switch to the classic UI'),
@@ -542,6 +555,8 @@ class MainView extends Container {
         // after the boot (a hash set by setRoute() or replaceRoute(), a newer hash), so it stays a moment
         // longer; a route that shows nothing must not leave it for good (startRouting: not part of
         // ready, onHashChange() awaits ready)
+        me.ready.then(() => me.isDestroyed || me.welcome()).catch(() => {});
+
         me.loadingCard && me.ready
             .then(() => me.startRouting)
             .catch(e => e === Neo.isDestroyed || console.error('GO.view.MainView: start', e))
@@ -601,7 +616,7 @@ class MainView extends Container {
     }
 
     /**
-     * Header user menu "My account"
+     * @summary Header user menu "My account": opens the user settings dialog.
      */
     async openUserSettings() {
         let me = this;
@@ -612,6 +627,92 @@ class MainView extends Container {
             me.isDestroyed || Neo.create(UserSettingsDialog, {appName: me.appName, windowId: me.windowId})
         } catch (e) {
             notifyError(me, e)
+        }
+    }
+
+    /**
+     * @summary Avatar menu "Help": opens the support link.
+     *
+     * The configured support link (config.php support_link), the composer
+     * (or mailto:) for an e-mail address, else the URL in a new tab
+     */
+    openHelp() {
+        let me   = this,
+            link = Neo.config.goSupportLink;
+
+        if (/^[^\s@:/]+@[^\s@]+$/.test(link)) {
+            showComposer({appName: me.appName, windowId: me.windowId, to: link})
+        } else if (/^https?:\/\//i.test(link)) {
+            openTab(me.windowId, link).catch(e => notifyError(me, e))
+        }
+    }
+
+    /**
+     * @summary Avatar menu "About": opens GO.dialog.AboutDialog.
+     *
+     * Hidden by config.php hideAbout, except for administrators.
+     */
+    async openAbout() {
+        let me = this;
+
+        try {
+            const {default: AboutDialog} = await import('../../../src/dialog/AboutDialog.mjs');
+
+            me.isDestroyed || Neo.create(AboutDialog, {appName: me.appName, windowId: me.windowId})
+        } catch (e) {
+            notifyError(me, e)
+        }
+    }
+
+    /**
+     * @summary First run (MainLayout welcome()): the first administrator is sent to System settings,
+     * the next time asked whether to generate demo data. Core settings welcomeShown and demoDataAsked.
+     * @protected
+     */
+    async welcome() {
+        let me = this;
+
+        // JMAP ids are strings
+        if (String(client.user?.id) !== '1' || welcoming) {
+            return
+        }
+
+        welcoming = true;
+
+        try {
+            const {list} = await client.queryGet('Module', {filter: {package: 'core', name: 'core'}, properties: ['id', 'settings']}),
+                  core   = list?.[0],
+                  save   = settings => client.set('Module', {update: {[core.id]: {settings}}});
+
+            if (!core || me.isDestroyed) {
+                return
+            }
+
+            const {default: ConfirmDialog} = await import('../../../src/view/ConfirmDialog.mjs'),
+                  dialog = {appName: me.appName, windowId: me.windowId};
+
+            if (!core.settings.welcomeShown) {
+                await ConfirmDialog.alert({...dialog, title: t('Welcome!'),
+                    message: t('Please complete the installation by running through the system settings. Click OK to continue to the system settings dialog.')});
+                await save({welcomeShown: true});
+                me.isDestroyed || me.openSystemSettings()
+            } else if (!core.settings.demoDataAsked) {
+                const yes = await ConfirmDialog.ask({...dialog, title: t('Demo'),
+                    message: t('Do you want to generate some fake demonstration data? This will take about one or two minutes to generate.')});
+
+                await save({demoDataAsked: true});
+
+                if (yes) {
+                    notify(me, t('Loading...'));
+                    await client.call('core/System/demo', {});
+                    notify(me, t('Done'))
+                }
+            }
+        } catch (e) {
+            notifyError(me, e)
+        } finally {
+            // a window opened later reads the saved settings
+            welcoming = false
         }
     }
 

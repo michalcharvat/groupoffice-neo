@@ -6,7 +6,7 @@ import {escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
 import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
 import FilesPanel    from '../../../../../../../views/neo/src/detail/FilesPanel.mjs';
-import HistoryPanel  from '../../../../../../../views/neo/src/detail/HistoryPanel.mjs';
+import DetailPanel   from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import DateField     from '../../../../../../../views/neo/src/form/DateField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import AddLinkButton    from '../../../../../../../views/neo/src/links/AddLinkButton.mjs';
@@ -126,7 +126,9 @@ class ContactDetail extends Container {
                 reference: 'links',
                 flex     : 'none'
             }, {
-                module   : HistoryPanel,
+                // history, or created / modified without the history module (ExtJS addHistory());
+                // read on import, which happens after login
+                module   : DetailPanel.prototype.getCard('history').module,
                 reference: 'history',
                 flex     : 'none',
                 hidden   : true
@@ -201,6 +203,7 @@ class ContactDetail extends Container {
     }
 
     /**
+     * @summary Shows the contact, or empties the detail; points the toolbar and the cards to it.
      * @param {Object|null} contact
      */
     async setContact(contact) {
@@ -225,6 +228,7 @@ class ContactDetail extends Container {
             me.getReference('links').setEntity(contact ? 'Contact' : null, id, contact)
         }
 
+        me.getReference('customFields').editable = level >= LEVEL_WRITE;
         me.getReference('customFields').setEntity(contact ? 'Contact' : null, id);
 
         ['comments', 'files', 'history'].forEach(ref => {

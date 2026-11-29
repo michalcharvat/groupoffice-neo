@@ -9,7 +9,8 @@ import EntityCheckList from '../form/multiselect/Field.mjs';
 import GridPanel            from '../grid/GridPanel.mjs';
 import client          from '../jmap/Client.mjs';
 import ModuleRegistry  from '../ModuleRegistry.mjs';
-import {avatarHtml, escapeHtml} from '../Format.mjs';
+import {escapeHtml} from '../Format.mjs';
+import {principalAvatarHtml} from '../form/PrincipalList.mjs';
 import {notifyError}   from '../Notify.mjs';
 import {fmt, t, translator} from '../Translate.mjs';
 import ConfirmDialog   from './ConfirmDialog.mjs';
@@ -29,6 +30,7 @@ class PrincipalModel extends Model {
             {name: 'id', type: 'String'},
             {name: 'name', type: 'String'},
             {name: 'email', type: 'String'},
+            {name: 'description', type: 'String'},
             {name: 'avatarId'}
         ]
     }
@@ -113,8 +115,10 @@ const SOURCES = {
         entity     : 'Principal',
         model      : PrincipalModel,
         filter     : {entity: 'User'},
-        properties : ['id', 'name', 'email', 'avatarId'],
+        properties : ['id', 'name', 'email', 'description', 'avatarId'],
         emailColumn: {dataField: 'email', renderer: ({value}) => escapeHtml(value || '')},
+        // a user's Principal description is the username
+        extraColumns: [{dataField: 'description', text: t('Username'), width: 130, renderer: ({value}) => escapeHtml(value || '')}],
         toRecipient: userToRecipient
     },
     Contact: {
@@ -139,6 +143,10 @@ const SOURCES = {
  *
  *     Neo.create(RecipientPicker, {appName, windowId, listeners: {select: ({recipients}) => ...}})
  *
+ * `singleSelect` picks one person (no "Add all results", a double click adds the row); `searchText` starts
+ * every tab searched for it (ExtJS go.util.SelectDialog, email UnknownRecipientsDialog). The grids show
+ * their total below the rows.
+ *
  * Recipient: {entity: 'User'|'Contact', id, name, email, avatarId}
  */
 class RecipientPicker extends Window {
@@ -154,7 +162,17 @@ class RecipientPicker extends Window {
          * Tabs: keys of SOURCES
          * @member {String[]} sources=['User', 'Contact', 'ContactList', 'UserList']
          */
-        sources: ['User', 'Contact', 'ContactList', 'UserList']
+        sources: ['User', 'Contact', 'ContactList', 'UserList'],
+        /**
+         * One person at a time
+         * @member {Boolean} singleSelect=false
+         */
+        singleSelect: false,
+        /**
+         * Text the tabs start searched for, '' for none
+         * @member {String} searchText=''
+         */
+        searchText: ''
     }
 
     /**
@@ -165,7 +183,7 @@ class RecipientPicker extends Window {
         super.construct(config);
 
         let me      = this,
-            sources = me.sources.filter(key => SOURCES[key] && (SOURCES[key].available?.() ?? true));
+            sources = me.sources.filter(key => SOURCES[key] && (SOURCES[key].available?.() ?? true) && !(me.singleSelect && SOURCES[key].isList));
 
         me.tabSources = sources;
 
@@ -175,7 +193,7 @@ class RecipientPicker extends Window {
             flex               : 1,
             removeInactiveCards: false,
             items              : sources.map(key => me.createTab(key)),
-            listeners          : {activeIndexChange: () => me.getReference('addAll').hidden = !!SOURCES[me.activeSource]?.isList}
+            listeners          : {activeIndexChange: () => me.getReference('addAll').hidden = me.singleSelect || !!SOURCES[me.activeSource]?.isList}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -183,7 +201,7 @@ class RecipientPicker extends Window {
             items : ['->', {
                 module   : Button,
                 reference: 'addAll',
-                hidden   : !!SOURCES[sources[0]]?.isList,
+                hidden   : me.singleSelect || !!SOURCES[sources[0]]?.isList,
                 text     : t('Add all results'),
                 handler  : () => me.addAll()
             }, {
@@ -208,12 +226,13 @@ class RecipientPicker extends Window {
                 reference  : 'grid-' + key,
                 flex       : 1,
                 rowLines   : source.isList ? 1 : 2, // avatar column
-                multiSelect: true,
+                multiSelect: !me.singleSelect,
+                totalDisplay: true,
                 store      : {
                     module    : JmapStore,
                     entity    : source.entity,
                     model     : source.model,
-                    jmapFilter: {...source.filter},
+                    jmapFilter: {...source.filter, ...me.searchText ? {text: me.searchText} : {}},
                     pageSize  : 100,
                     scrollLoad: true,
                     sorters   : [{property: 'name', direction: 'ASC'}],
@@ -231,21 +250,22 @@ class RecipientPicker extends Window {
                     width    : 56,
                     sortable : false,
                     hideable : false,
-                    renderer : ({record}) => avatarHtml(record.name || '', ['go-avatar-small'])
+                    renderer : ({record}) => principalAvatarHtml(record)
                 }, {
                     dataField: 'name',
                     text     : t('Name'),
                     flex     : 1,
                     hideable : false,
                     renderer : ({value}) => escapeHtml(value || '')
-                }, {
+                }, ...source.extraColumns || [], {
                     text : t('E-mail'),
-                    width: 280,
+                    width: 220,
                     ...source.emailColumn
                 }]
             },
             search = {
                 module   : SearchButton,
+                reference: 'search-' + key,
                 listeners: {search: ({text}) => me.getReference('grid-' + key).store.setFilter({text: text || undefined}).catch(() => {})}
             };
 
@@ -296,9 +316,11 @@ class RecipientPicker extends Window {
                 grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
                 grid.store.on('loadError', ({error}) => notifyError(me, error));
                 grid.store.load().catch(() => {});
-                // classic list panels add the lists on double click
-                SOURCES[key].isList && grid.on('rowDoubleClick', () => me.addSelected())
+                // classic list panels add the lists on double click, a single select picker the person
+                (SOURCES[key].isList || me.singleSelect) && grid.on('rowDoubleClick', () => me.addSelected())
             }
+
+            me.searchText && me.getReference('search-' + key)?.showSearch(me.searchText)
         })
     }
 

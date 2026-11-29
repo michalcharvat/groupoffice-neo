@@ -7,7 +7,7 @@ import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import RecurrenceField  from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {categories, formatDuration, formatTaskDate, PROGRESS, toDate, principalHtml, principals, progressBarHtml, taskLists} from '../util.mjs';
+import {categories, fetchTaskNames, formatDuration, formatTaskDate, PROGRESS, toDate, principalHtml, principals, progressBarHtml, taskLists} from '../util.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
 const t = translator('community', 'tasks');
@@ -126,7 +126,10 @@ class TaskDetail extends Panel {
         me.getReference('bottomBar').hidden        = !task || level < LEVEL_WRITE;
         me.getReference('card').hidden             = !task;
 
-        me.renderTask()
+        me.renderTask();
+
+        // shown outside TasksMain (GO.links.LinkDetailWindow) the name caches may still be empty
+        task && fetchTaskNames([task]).then(loaded => loaded && !me.isDestroyed && me.record === task && me.renderTask()).catch(() => {})
     }
 
     /**
