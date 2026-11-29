@@ -164,6 +164,21 @@ export const principals = new EntityCache('Principal', ['id', 'name', 'avatarId'
              groupings  = new EntityCache('TaskListGrouping', ['id', 'name']);
 
 /**
+ * @summary Loads the names of responsible users, creators, lists and categories of these tasks into the caches.
+ * @param {Object[]} tasks
+ * @returns {Promise<Boolean>} something new was loaded
+ */
+export async function fetchTaskNames(tasks) {
+    const results = await Promise.allSettled([
+        principals.fetch(tasks.flatMap(task => [task.responsibleUserId, task.createdBy, task.modifiedBy])),
+        taskLists.fetch(tasks.map(task => task.tasklistId)),
+        categories.fetch(tasks.flatMap(task => task.categories || []))
+    ]);
+
+    return results.some(result => result.status === 'fulfilled' && result.value)
+}
+
+/**
  * Module rights (Module.php rights(): mayChangeTasklists, mayChangeCategories)
  * @param {String} right
  * @returns {Boolean}

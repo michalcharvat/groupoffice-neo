@@ -4,21 +4,34 @@ import Button    from '../button/Button.mjs';
 import client    from '../jmap/Client.mjs';
 import {escapeHtml, smartDateTime} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
-import {t} from '../Translate.mjs';
+import {fmt, t} from '../Translate.mjs';
 import Window    from '../Window.mjs';
+import {byteLength} from './EditLinkDialog.mjs';
+import EntityGrid from './EntityGrid.mjs';
 import {linkType} from './linkTypes.mjs';
 import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
+
+/** Sort choices of the results (ExtJS go.links.LinkGrid sortable columns): property, label and first direction */
+const SORTS = [
+    {property: 'name', text: 'Name', isAscending: true},
+    {property: 'entityId', text: 'ID', isAscending: true},
+    {property: 'modifiedAt', text: 'Modified at', isAscending: false}
+];
 
 /**
  * @summary Dialog that picks Search records to link
  *
- * Pick items to link, like GOUI SelectSearchWindow / SelectSearchPanel: a search
- * over the core `Search` entity (newest first), click rows to select, "Add" fires
- * `select` with the Search records and closes. It searches while typing from 3 characters
- * or when the field is emptied, and on Enter for any text.
+ * Pick items to link, like GOUI SelectSearchWindow / SelectSearchPanel and ExtJS go.links.CreateLinkWindow:
+ * a search over the core `Search` entity, the link types on the left (GO.links.EntityGrid, none checked: all),
+ * click rows to select, "Add" fires `select` {records, description} and closes. It searches while typing from
+ * 3 characters or when the field is emptied, and on Enter for any text. The sort button orders the results by
+ * name, id or modification date (newest first by default); choosing the current order again reverses it.
  *
- * GOUI's entity type list on the left is not ported: results of all types are
- * shown with their type icon.
+ * `showDescription` adds the "Optional description" field of the new links; `singleSelect` keeps one
+ * selected row (a click replaces it, a double click adds it right away).
+ *
+ * @class GO.links.CreateLinkWindow
+ * @extends GO.Window
  */
 class CreateLinkWindow extends Window {
     static config = {
@@ -27,10 +40,20 @@ class CreateLinkWindow extends Window {
         modal    : true,
         resizable: true,
         title    : t('Add link'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 320px)', top: '12vh', width: '640px'},
+        wrapperStyle: {height: '70vh', left: 'max(2vw, calc(50vw - 420px))', top: '12vh', width: 'min(840px, 96vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },
+        /**
+         * The description field of the new links (passed as `description` with `select`)
+         * @member {Boolean} showDescription=false
+         */
+        showDescription: false,
+        /**
+         * One selected row at a time
+         * @member {Boolean} singleSelect=false
+         */
+        singleSelect: false,
         /**
          * Item that gets the links, excluded from the results: {entity, entityId}
          * @member {Object|null} exclude=null
@@ -50,30 +73,79 @@ class CreateLinkWindow extends Window {
      */
     selected = new Map()
 
+    /**
+     * Sort of the results: {property, isAscending}
+     * @member {Object} sort
+     */
+    sort = {property: 'modifiedAt', isAscending: false}
+
+    /**
+     * Search `entities` filter of the checked link types, empty: all
+     * @member {Object[]} entities=[]
+     */
+    entities = []
+
+    /**
+     * @summary Builds the type list, the search toolbar, the results, the description field and the buttons.
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
         me.items = [{
-            module: Toolbar,
-            cls   : ['go-border-bottom'],
-            flex  : 'none',
+            ntype : 'container',
+            flex  : 1,
+            layout: {ntype: 'hbox', align: 'stretch'},
             items : [{
-                module         : TextField,
-                reference      : 'searchField',
-                flex           : 1,
-                hideLabel      : true,
-                autoComplete   : false,
-                placeholderText: t('Search') + '...',
-                keys           : {Enter: (data, field) => me.search(field.value, true)}
+                module   : EntityGrid,
+                reference: 'entityGrid',
+                cls      : ['go-select-search-types'],
+                flex     : 'none',
+                listeners: {entitiesChange: ({entities}) => {
+                    me.entities = entities;
+                    me.search(me.getReference('searchField').value, true)
+                }}
+            }, {
+                ntype : 'container',
+                flex  : 1,
+                layout: {ntype: 'vbox', align: 'stretch'},
+                items : [{
+                    module: Toolbar,
+                    cls   : ['go-border-bottom'],
+                    flex  : 'none',
+                    items : [{
+                        module         : TextField,
+                        reference      : 'searchField',
+                        flex           : 1,
+                        hideLabel      : true,
+                        autoComplete   : false,
+                        placeholderText: t('Search') + '...',
+                        keys           : {Enter: (data, field) => me.search(field.value, true)}
+                    }, {
+                        module   : Button,
+                        reference: 'sortButton',
+                        icon     : 'sort',
+                        tooltip  : t('Sort'),
+                        menu     : SORTS.map(sort => ({text: t(sort.text), handler: () => me.setSort(sort)}))
+                    }]
+                }, {
+                    ntype    : 'component',
+                    reference: 'results',
+                    cls      : ['go-select-search-results'],
+                    flex     : 1,
+                    html     : ''
+                }, {
+                    module         : TextField,
+                    reference      : 'descriptionField',
+                    cls            : ['go-select-search-description'],
+                    flex           : 'none',
+                    hidden         : !me.showDescription,
+                    hideLabel      : true,
+                    maxLength      : 190,
+                    placeholderText: t('Optional description')
+                }]
             }]
-        }, {
-            ntype    : 'component',
-            reference: 'results',
-            cls      : ['go-select-search-results'],
-            flex     : 1,
-            html     : ''
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -98,6 +170,9 @@ class CreateLinkWindow extends Window {
         }]
     }
 
+    /**
+     * @summary Wires the search, the result clicks and the sort button and lists the latest changes.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -107,9 +182,12 @@ class CreateLinkWindow extends Window {
         me.getReference('searchField').on('change', ({value}) => searchesWhileTyping(value) ? me.search(value) : me.searchGeneration++);
 
         me.getReference('results').addDomListeners({
-            click: me.onResultClick,
-            scope: me
+            click   : me.onResultClick,
+            dblclick: me.onResultDoubleClick,
+            scope   : me
         });
+
+        me.updateSortButton();
 
         me.search('');
         me.timeout(50).then(() => me.getReference('searchField').focus())
@@ -135,8 +213,8 @@ class CreateLinkWindow extends Window {
 
         try {
             const {list} = await client.queryGet('Search', {
-                filter    : text ? {text} : {},
-                sort      : [{property: 'modifiedAt', isAscending: false}],
+                filter    : {...text ? {text} : {}, ...me.entities.length ? {entities: me.entities} : {}},
+                sort      : [{...me.sort}],
                 limit     : 40,
                 properties: ['id', 'name', 'description', 'entity', 'entityId', 'filter', 'modifiedAt']
             });
@@ -177,28 +255,97 @@ class CreateLinkWindow extends Window {
         me.getReference('status').text = me.selected.size ? `${me.selected.size} ${t('selected')}` : ''
     }
 
+    /**
+     * @summary Orders the results by a SORTS entry; the current one again reverses the order.
+     * @param {Object} sort SORTS entry
+     */
+    setSort({property, isAscending}) {
+        let me = this;
+
+        me.sort = {property, isAscending: me.sort.property === property ? !me.sort.isAscending : isAscending};
+        me.updateSortButton();
+        me.search(me.getReference('searchField').value, true)
+    }
+
+    /**
+     * @summary Shows the sort order on the sort button.
+     */
+    updateSortButton() {
+        let me   = this,
+            sort = SORTS.find(s => s.property === me.sort.property);
+
+        me.getReference('sortButton').text = t(sort.text) + (me.sort.isAscending ? ' ↑' : ' ↓')
+    }
+
+    /**
+     * @summary The Search record of a clicked row.
+     * @param {Object[]} path neo DOM event path
+     * @returns {Object|undefined}
+     */
+    recordAt(path) {
+        const index = path.find(node => node.cls?.includes('go-select-search-row'))?.data?.index;
+
+        return this.records[Number(index)]
+    }
+
+    /**
+     * @summary Selects or unselects the clicked row (singleSelect: only that row).
+     * @param {Object} data neo DOM event
+     */
     onResultClick({path}) {
         let me     = this,
-            index  = path.find(node => node.cls?.includes('go-select-search-row'))?.data?.index,
-            record = me.records[Number(index)];
+            record = me.recordAt(path);
 
         if (!record) {
             return
         }
 
-        me.selected.has(record.id) ? me.selected.delete(record.id) : me.selected.set(record.id, record);
+        if (me.selected.has(record.id)) {
+            me.selected.delete(record.id)
+        } else {
+            me.singleSelect && me.selected.clear();
+            me.selected.set(record.id, record)
+        }
+
         me.renderResults()
     }
 
+    /**
+     * @summary singleSelect: a double click adds the row right away.
+     * @param {Object} data neo DOM event
+     */
+    onResultDoubleClick({path}) {
+        let me     = this,
+            record = me.singleSelect && me.recordAt(path);
+
+        if (record) {
+            me.selected.clear();
+            me.selected.set(record.id, record);
+            me.onAdd()
+        }
+    }
+
+    /**
+     * @summary Fires select {records, description} with the selected rows and closes.
+     */
     onAdd() {
-        let me = this;
+        let me          = this,
+            description = me.showDescription ? String(me.getReference('descriptionField').value || '').trim() : '';
 
         if (!me.selected.size) {
             return
         }
 
+        if (byteLength(description) > 190) {
+            me.getReference('status').text = fmt(t('The maximum length for this field is {max}'), {max: 190});
+            return
+        }
+
         try {
-            me.fire('select', {records: [...me.selected.values()]})
+            me.fire('select', {
+                records    : [...me.selected.values()],
+                description
+            })
         } catch (e) {
             notifyError(me, e)
         }
