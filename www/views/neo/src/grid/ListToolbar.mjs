@@ -197,15 +197,18 @@ class ListToolbar extends Container {
     }
 
     /**
-     * @summary The ⋮ items: moreItems() of the export and delete selected items, or both.
+     * @summary The ⋮ items: moreItems() of the export and delete selected items, or both. Both are
+     * disabled while the store has no scope (JmapStore scopeKeys): the export would send the filter without it.
      * @returns {Object[]} menu items
      */
     moreMenuItems() {
-        const me    = this,
-              grid  = me.grid,
-              items = {
-                  export: me.exportFormats ? exportMenuItem(me, {entity: grid.store.entity, store: grid.store, formats: me.exportFormats}) : null,
-                  delete: grid.deleteSelectedMenuItem()
+        const me      = this,
+              grid    = me.grid,
+              noScope = grid.store.hasScope?.() === false,
+              del     = grid.deleteSelectedMenuItem(),
+              items   = {
+                  export: me.exportFormats ? exportMenuItem(me, {entity: grid.store.entity, store: grid.store, formats: me.exportFormats, disabled: noScope}) : null,
+                  delete: noScope ? {...del, disabled: true} : del
               };
 
         return (me.moreItems?.(items) || (items.export ? [items.export, {separator: true}, items.delete] : [items.delete])).filter(Boolean)

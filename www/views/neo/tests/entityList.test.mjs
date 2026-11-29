@@ -37,7 +37,7 @@ function fakeList(config = {}) {
         }
     });
 
-    ['addFor', 'onAdd', 'getGrid'].forEach(name => list[name] = proto[name]);
+    ['addFor', 'onAdd', 'getGrid', 'selectWhenLoaded'].forEach(name => list[name] = proto[name]);
     return list
 }
 
@@ -89,6 +89,25 @@ describe('GO.grid.EntityList', () => {
         assert.equal(list.mayAdd, false);
     });
 
+    it('returns the first container in the order of the ids, not of the answer', async () => {
+        const list = fakeList();
+
+        levels = {1: 50, 2: 50};
+        client.get = async (entity, ids) => [...ids].reverse().map(id => ({id, permissionLevel: levels[id]}));
+        assert.equal(await list.addFor('NoteBook', [1, 2]), '1');
+    });
+
+    it('disables Add instead of hiding it with addDenied disable', async () => {
+        const addButton = {hidden: false, disabled: true},
+              list      = fakeList({addDenied: 'disable', addButton, getReference: name => name === 'addButton' ? addButton : null});
+
+        levels = {1: 50};
+        await list.addFor('NoteBook', 1);
+        assert.deepEqual(addButton, {hidden: false, disabled: false});
+        await list.addFor('NoteBook', null);
+        assert.deepEqual(addButton, {hidden: false, disabled: true});
+    });
+
     it('applies only the latest addFor()', async () => {
         const list = fakeList();
         let release;
@@ -120,6 +139,71 @@ describe('GO.grid.EntityList', () => {
         await list.onAdd();
         assert.deepEqual(list.dialogs, [{values: {noteBookId: '2'}}, {}]);
         assert.notEqual(list.dialogs[0].values, values);
+    });
+
+    describe('selectWhenLoaded', () => {
+        /**
+         * A list over a grid with a store that fires its events by hand
+         */
+        function selectList(state = {}) {
+            const listeners = [],
+                  store     = {
+                      isLoaded : false,
+                      isLoading: false,
+                      scoped   : true,
+                      rows     : {'7': {id: '7'}},
+                      hasScope : () => store.scoped,
+                      get      : id => store.rows[id],
+                      on       : l => listeners.push(l),
+                      un       : l => listeners.splice(listeners.indexOf(l), 1),
+                      fire     : (event, state) => {
+                          Object.assign(store, state);
+                          [...listeners].forEach(l => l[event]?.())
+                      },
+                      listeners,
+                      ...state
+                  },
+                  grid      = {store, selected: [], selectTraitRecords: records => grid.selected.push(...records)};
+
+            return fakeList({getReference: name => name === 'grid' ? grid : null, grid, store})
+        }
+
+        it('selects now when the scoped rows are in', async () => {
+            const list = selectList({isLoaded: true});
+
+            assert.deepEqual(await list.selectWhenLoaded(7), {id: '7'});
+            assert.deepEqual(list.grid.selected, [{id: '7'}]);
+        });
+
+        it('waits for a scoped load that is not running, also after a failed one', async () => {
+            const list    = selectList(),
+                  {store} = list,
+                  result  = list.selectWhenLoaded('7');
+
+            store.fire('load', {isLoaded: true, scoped: false});
+            store.fire('load', {isLoaded: true, scoped: true, isLoading: true});
+            assert.equal(list.grid.selected.length, 0);
+            // a failed load: loadError fires while isLoading is still true, the finally clears it
+            store.fire('loadError');
+            store.isLoading = false;
+            assert.deepEqual(await result, {id: '7'});
+            assert.deepEqual(list.grid.selected, [{id: '7'}]);
+            assert.equal(store.listeners.length, 0);
+        });
+
+        it('a newer call cancels the wait; a row that is not loaded stays unselected', async () => {
+            const list    = selectList(),
+                  {store} = list,
+                  first   = list.selectWhenLoaded('7'),
+                  second  = list.selectWhenLoaded('8');
+
+            assert.equal(await first, null);
+            assert.equal(store.listeners.length, 1);
+            store.fire('loadMore', {isLoaded: true});
+            assert.equal(await second, null);
+            assert.equal(list.grid.selected.length, 0);
+            assert.equal(store.listeners.length, 0);
+        });
     });
 
     describe('loadNames', () => {

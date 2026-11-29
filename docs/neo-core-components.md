@@ -902,8 +902,18 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
 
 - Add is hidden until `mayAdd` is true: the module sets it from its rights, or calls
   `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
-  them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
+  them has `permissionLevel` ≥ create and returns the first such id in the order of `ids` (classic: the first
+  checked container), not of Entity/get's answer (put a non-null id in `addValues`). Only the
   latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
+  `addDenied: 'disable'` disables Add instead of hiding it while `mayAdd` is false (classic portcall); default `'hide'`.
+- ⋮ Export and delete selected are disabled while the store has no scope (`JmapStore.hasScope()` false,
+  i.e. `scopeKeys` without a value): core export reads the store filter as it is. Done in ListToolbar.moreMenuItems(),
+  so own `moreItems` get the disabled items too.
+- `selectWhenLoaded(id)` (deep link / route): selects the row once the rows of the scoped query are in: now when
+  the store is loaded, not loading and scoped, else after the next `load` / `loadMore` / `loadError` that leaves it so
+  (an unscoped load is no answer); through `grid.selectTraitRecords()`, so `selectionChange` fires. A newer call (also
+  with null) and destroy cancel the wait. Resolves the record, or null (not loaded, cancelled). Lifted from amd
+  portcall `PortCallMain.selectRouteRow()`.
 - The list fires `navigate` {record} of the grid. `loadNames` (async (records, {fresh})) runs for the rows a
   loaded store already holds when the list is built and after each full load (`fresh: true`: the rows were
   replaced), and after a load more (`fresh: false`); not for the `load` {postChunkLoad} the add of a load more
@@ -917,7 +927,9 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
 - References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
 - Tests: `tests/entityList.test.mjs`, `tests/gridListWiring.test.mjs` (static columns, failed dialog import). Dev demo:
-  `#dev/core/EntityList` (bookmarks, admin only; a static-columns grid subclass, loadNames calls logged below).
+  `#dev/core/EntityList` (bookmarks, admin only; a static-columns grid subclass, `addDenied: 'disable'`, the store
+  scoped to the first category by a Scope button (⋮ off before it), selectWhenLoaded() of its first bookmark, loadNames
+  calls logged below).
 - Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.
