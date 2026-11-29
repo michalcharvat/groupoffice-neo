@@ -26,8 +26,13 @@ class PrincipalList extends TextList {
         cls      : ['go-principal-list']
     }
 
+    /**
+     * @summary Avatar, the escaped name (or displayRenderer(record)) and the description
+     * @param {Object} record
+     * @returns {String} HTML
+     */
     createItemContent(record) {
-        const name = String(record.name ?? '');
+        const name = String((this.displayRenderer ? this.displayRenderer(record) : record.name) ?? '');
 
         return `${principalAvatarHtml(record)}<span class="go-principal-text"><span class="go-principal-name">${escapeHtml(name)}</span>`
             + (record.description ? `<span class="go-principal-description">${escapeHtml(record.description)}</span>` : '')

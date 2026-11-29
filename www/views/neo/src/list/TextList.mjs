@@ -28,6 +28,9 @@ const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 're
  *
  *     {module: CheckList, emptyText: t('No items found')}
  *
+ * `displayRenderer(record)` returns the plain text of an item instead of its displayField
+ * (GO.form.ComboBox passes its own).
+ *
  * Shared with GO.grid.GridPanel (GO.grid.GridTrait): `showMore` adds a "Show more..." item below the
  * rows while a scrollLoad JmapStore has more (ExtJS showMoreLoader, GO.NavGrid), and the select-all
  * API of GO.grid.SelectAllCheckbox (getSelectedRecords(), selectAllRecords(), clearSelection()).
@@ -70,7 +73,12 @@ class TextList extends List {
          * Material symbol above the emptyText, null for none
          * @member {String|null} emptyIcon_='article'
          */
-        emptyIcon_: 'article'
+        emptyIcon_: 'article',
+        /**
+         * Plain text of an item instead of its displayField: record => String (escaped here)
+         * @member {Function|null} displayRenderer=null
+         */
+        displayRenderer: null
     }
 
     /**
@@ -126,8 +134,15 @@ class TextList extends List {
         return item
     }
 
+    /**
+     * @summary The escaped text of an item: displayRenderer(record), else its displayField
+     * @param {Object} record
+     * @returns {String} HTML
+     */
     createItemContent(record) {
-        return escapeHtml(String(record[this.displayField] ?? ''))
+        const text = this.displayRenderer ? this.displayRenderer(record) : record[this.displayField];
+
+        return escapeHtml(String(text ?? ''))
     }
 
     /**

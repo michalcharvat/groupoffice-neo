@@ -53,12 +53,12 @@ function fakePanel(config = {}) {
 
 describe('GO.detail.Panel', () => {
     const get = client.get,
-          set = client.set,
+          call = client.call,
           ask = ConfirmDialog.ask;
 
     afterEach(() => {
         client.get        = get;
-        client.set        = set;
+        client.call       = call;
         ConfirmDialog.ask = ask;
     });
 
@@ -200,7 +200,10 @@ describe('GO.detail.Panel', () => {
         let answer = false;
 
         ConfirmDialog.ask = async () => answer;
-        client.set        = async (entity, {destroy}) => destroyed.push({entity, destroy});
+        client.call       = async (method, {destroy}) => {
+            destroyed.push({entity: method.replace('/set', ''), destroy});
+            return {destroyed: destroy}
+        };
 
         const panel = fakePanel();
 

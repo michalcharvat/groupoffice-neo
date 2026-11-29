@@ -1,20 +1,14 @@
-import Container       from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import TabContainer    from '../../node_modules/neo.mjs/src/tab/Container.mjs';
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
 import Window          from '../Window.mjs';
 import {t}             from '../Translate.mjs';
-import LookupListPanel from './LookupListPanel.mjs';
+import LookupSettingsPanel from './LookupSettingsPanel.mjs';
 
 /**
  * @summary A module Settings dialog with several lookup lists (the classic amd SettingsDialog with
- * SettingsGridTrait grids): one tab per lookup definition in a left tab bar (as System settings),
- * each a LookupListPanel. The lookup dialogs save right away, so the dialog has only Close. A
- * change in one list reloads the others (they may show names from it).
- *
- * A lookup definition is the config of its LookupListPanel plus:
- * - itemId, tab: tab id and title
- * - panel: a LookupListPanel subclass to use instead (it carries its own config)
+ * SettingsGridTrait grids): a LookupSettingsPanel with a left tab bar (as System settings), one tab
+ * per lookup definition (see LookupSettingsPanel). The lookup dialogs save right away, so the
+ * dialog has only Close.
  *
  *     Neo.create(LookupSettingsDialog, {appName, windowId, title: t('Settings'), lookups: [{
  *         itemId: 'currency', tab: t('Currency'), entity: 'AmdCrewCurrency', dialogTitle: t('Currency'),
@@ -54,19 +48,11 @@ class LookupSettingsDialog extends Window {
         const me = this;
 
         me.items = [{
-            module             : TabContainer,
-            reference          : 'cards',
-            cls                : ['go-settings-cards'],
-            flex               : 1,
-            tabBarPosition     : 'left',
-            removeInactiveCards: false,
-            items              : me.lookups.map(({itemId, tab, panel, ...lookup}) => ({
-                module: Container,
-                cls   : ['go-settings-card'],
-                header: {text: tab},
-                layout: {ntype: 'vbox', align: 'stretch'},
-                items : [{module: panel || LookupListPanel, reference: 'lookup-' + itemId, flex: 1, ...lookup}]
-            }))
+            module        : LookupSettingsPanel,
+            reference     : 'lookups',
+            flex          : 1,
+            tabBarPosition: 'left',
+            lookups       : me.lookups
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -84,7 +70,7 @@ class LookupSettingsDialog extends Window {
      * @returns {GO.systemsettings.LookupListPanel[]}
      */
     get panels() {
-        return this.getReference('cards').getCardContainer().items.map(card => card.items[0])
+        return this.getReference('lookups').panels
     }
 
     /**
@@ -92,13 +78,7 @@ class LookupSettingsDialog extends Window {
      */
     onConstructed() {
         super.onConstructed();
-
-        const panels = this.panels;
-
-        panels.forEach(panel => {
-            panel.on('change', () => panels.forEach(other => other !== panel && !other.isDestroyed && other.load()));
-            panel.load()
-        })
+        this.getReference('lookups').load()
     }
 }
 
