@@ -6,6 +6,27 @@ import Page, {code, output, p} from './Page.mjs';
 
 const COLORS = ['#2a81cb', '#cb2b3e', '#2aad27', '#cb8427', '#9c2bcb'];
 
+/** Tile base of the openportguide weather layers (dev demo only: core holds no third-party URL) */
+const OPENPORTGUIDE = 'https://weather.openportguide.de/tiles/actual/';
+
+/**
+ * Weather overlays as amd/leaflet's map has them (dev demo only; a module passes its own). Names are not translated
+ * here: a module translates them with its own t().
+ * @type {Object[]}
+ */
+const WEATHER = [
+    // RainViewer serves radar up to zoom 7 (enlarged above) and no satellite frames since 2026
+    {name: 'Radar', rainviewer: 'radar', url: 'https://api.rainviewer.com/public/weather-maps.json', opacity: .7, maxNativeZoom: 7,
+        attribution: '<a href="https://www.rainviewer.com/api.html" rel="noopener noreferrer" target="_blank">RainViewer</a>'},
+    ...[0, 6, 12, 24, 36].map(hours => ({name: hours ? `Precipitation in ${hours} h` : 'Precipitation now',
+        url: OPENPORTGUIDE + `precipitation_shaded/${hours}h/{z}/{x}/{y}.png`, opacity: .3})),
+    {name: 'Wind',                    url: OPENPORTGUIDE + 'wind_stream/5/{z}/{x}/{y}.png',             opacity: .3},
+    {name: 'Air temperature',         url: OPENPORTGUIDE + 'air_temperature/5/{z}/{x}/{y}.png',         opacity: .3},
+    {name: 'Surface pressure',        url: OPENPORTGUIDE + 'surface_pressure/5/{z}/{x}/{y}.png',        opacity: .3},
+    {name: 'Precipitation',           url: OPENPORTGUIDE + 'precipitation/5/{z}/{x}/{y}.png',           opacity: .3},
+    {name: 'Significant wave height', url: OPENPORTGUIDE + 'significant_wave_height/5/{z}/{x}/{y}.png', opacity: .3}
+];
+
 /**
  * @summary Markers spread over the North Sea from a seed, so "New markers" shows others.
  * @param {Number} seed
@@ -44,7 +65,7 @@ class MapDemo extends Page {
     pageItems() {
         return [
             p('GO.map.Map draws a Leaflet map (views/neo node_modules, no amd/leaflet) in a main thread addon. Core has no default tile layer; this demo loads tiles from openstreetmap.org and sea marks from openseamap.org directly. Click a marker: markerClick comes back to the worker. Pan, switch to another demo and back: the map opens where you left it.'),
-            p('weather: true adds the weather overlays to the layer control (Radar plays in the time control bottom left; RainViewer and openportguide are only asked once an overlay is on). drawExport: true adds the square button top left: draw a rectangle and that area downloads as map-export.png.'),
+            p('weather: the overlays the module passes (core holds no URL; this demo passes RainViewer and openportguide) go into the layer control; the Radar frames play in the time control bottom left. Nothing is asked before an overlay is on. drawExport: true adds the square button top left: draw a rectangle and that area downloads as map-export.png.'),
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
@@ -70,7 +91,7 @@ class MapDemo extends Page {
                     {name: 'Sea marks', url: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', overlay: true, visible: true, maxZoom: 18}
                 ],
                 markers  : sampleMarkers(1),
-                weather   : true,
+                weather   : WEATHER,
                 drawExport: true,
                 listeners: {markerClick: 'up.onMarkerClick', loadError: 'up.onLoadError'}
             },
@@ -79,7 +100,8 @@ class MapDemo extends Page {
  layers : [{name: 'OpenStreetMap', url: '…/{z}/{x}/{y}.png', attribution: '&copy; …', maxZoom: 19},
            {name: 'Sea marks', url: '…', overlay: true, visible: true}],
  markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
- weather: true,     // weather overlays + time control (third parties, off by default)
+ weather: [{name: t('Radar'), rainviewer: 'radar', url: '…/weather-maps.json', attribution: '…'},
+          {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}],  // the module's URLs; off by default
  drawExport: true,  // rectangle → map-export.png
  listeners: {markerClick: ({id, marker}) => …}}
 
@@ -128,8 +150,8 @@ map.isLoading = 'Loading...';   // mask`)
     onWeather() {
         const map = this.getReference('map');
 
-        map.weather = !map.weather;
-        this.log('weather: ' + map.weather)
+        map.weather = map.weather ? null : WEATHER;
+        this.log('weather: ' + (map.weather ? 'on' : 'off'))
     }
 
     /**

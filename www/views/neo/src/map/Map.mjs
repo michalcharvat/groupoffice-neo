@@ -1,8 +1,8 @@
 import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import client    from '../jmap/Client.mjs';
-import {fmt, t}  from '../Translate.mjs';
+import {t}       from '../Translate.mjs';
 import {notifyError} from '../Notify.mjs';
-import {WEATHER_LAYERS, markerBounds, normalizeLayers, normalizeMarkers} from './mapOptions.mjs';
+import {markerBounds, normalizeLayers, normalizeMarkers, normalizeWeather} from './mapOptions.mjs';
 
 /**
  * @summary A Leaflet map, drawn by the main thread addon src/main/addon/Leaflet.mjs (Leaflet, marker cluster and
@@ -22,10 +22,11 @@ import {WEATHER_LAYERS, markerBounds, normalizeLayers, normalizeMarkers} from '.
  *
  * Options of amd/leaflet's map, off by default because they talk to third parties or add controls:
  *
- *     weather   : true,  // weather overlays in the layer control (RainViewer radar frames,
- *                        // openportguide precipitation, wind, temperature, pressure, waves) and a time control
- *                        // bottom left that plays the radar frames; nothing loads before the user
- *                        // switches an overlay on
+ *     weather   : [      // weather overlays in the layer control; the module passes the URLs (core holds none)
+ *         {name: t('Radar'), rainviewer: 'radar', url: '…/weather-maps.json', attribution: '…', opacity: .7, maxNativeZoom: 7},
+ *         {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}
+ *     ],                  // a `rainviewer` layer (url: its frame list) adds a time control bottom left that plays
+ *                         // its frames; nothing loads before the user switches an overlay on
  *     drawExport: true   // draw control with a rectangle: the drawn area is shown, its tiles loaded and downloaded
  *                        // as map-export.png (mask while it runs; tiles of a server without CORS are left out)
  *
@@ -85,12 +86,13 @@ class LeafletMap extends Component {
          */
         mousePosition_: true,
         /**
-         * Weather overlays (RainViewer, openportguide) and the time control that plays their frames; third party
-         * servers, so off unless the host turns it on
-         * @member {Boolean} weather_=false
+         * Weather overlays [{name, url, attribution, opacity, maxZoom, maxNativeZoom, rainviewer}] (normalizeWeather() in
+         * mapOptions.mjs); a `rainviewer` layer ('radar' or 'satellite', `url` is its frame list) adds the time control
+         * that plays its frames. Third-party servers: the module passes them, core has none
+         * @member {Object[]|null} weather_=null
          * @reactive
          */
-        weather_: false,
+        weather_: null,
         /**
          * Zoom level; follows the user's zooming
          * @member {Number} zoom_=2
@@ -304,6 +306,12 @@ class LeafletMap extends Component {
             {windowId} = me,
             created, sent;
 
+        // the addon replaces the map and sends no `end` for its running export
+        if (me.#exporting) {
+            me.#exporting = false;
+            me.isLoading  = false
+        }
+
         try {
             await Neo.Main.importAddon({name: 'WS/Leaflet', windowId});
             // the map element may still be on its way to the DOM
@@ -326,7 +334,7 @@ class LeafletMap extends Component {
                 markers      : me.getMarkers(),
                 measure      : me.measure,
                 mousePosition: me.mousePosition,
-                weather      : me.weather,
+                weather      : normalizeWeather(me.weather).map(layer => ({...layer, url: me.layerUrl(layer.url)})),
                 drawExport   : me.drawExport,
                 texts        : me.getTexts(),
                 windowId
@@ -395,7 +403,6 @@ class LeafletMap extends Component {
                 cancel     : t('Cancel'),
                 cancelTitle: t('Cancel')
             },
-            weather: Object.fromEntries(WEATHER_LAYERS.map(({key, name, hours}) => [key, fmt(t(name), {hours})])),
             mousePositionEmpty: '',
             measure: {
                 title            : t('Measure'),

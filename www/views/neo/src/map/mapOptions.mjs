@@ -6,32 +6,6 @@
 /** Pin colour of a marker without a valid `color` (Leaflet's blue) */
 export const DEFAULT_COLOR = '#2a81cb';
 
-/** Frame list of the RainViewer radar layer */
-export const RAINVIEWER_URL = 'https://api.rainviewer.com/public/weather-maps.json';
-
-/** Tile base of the openportguide weather layers */
-const OPENPORTGUIDE_URL = 'https://weather.openportguide.de/tiles/actual/';
-
-/**
- * Weather overlays of `weather: true`, as amd/leaflet's map has them (without its satellite layer). The URLs are fixed here (the addon builds the
- * layers from this list, a caller passes no URL); `name` is the English text, `hours` goes into
- * "Precipitation in {hours} h". `rainviewer` layers are time layers: the time control plays their frames.
- * @type {Object[]} {key, name, hours, rainviewer, maxNativeZoom, url, opacity}
- */
-export const WEATHER_LAYERS = [
-    // RainViewer serves radar up to zoom 7 (enlarged above) and no satellite frames since 2026
-    {key: 'radar', name: 'Radar', rainviewer: 'radar', opacity: .7, maxNativeZoom: 7},
-    ...[0, 6, 12, 24, 36].map(hours => ({
-        key: 'precipitationShaded' + hours, name: hours ? 'Precipitation in {hours} h' : 'Precipitation now', hours,
-        url: OPENPORTGUIDE_URL + `precipitation_shaded/${hours}h/{z}/{x}/{y}.png`, opacity: .3
-    })),
-    {key: 'wind',          name: 'Wind',                    url: OPENPORTGUIDE_URL + 'wind_stream/5/{z}/{x}/{y}.png',             opacity: .3},
-    {key: 'airTemperature', name: 'Air temperature',         url: OPENPORTGUIDE_URL + 'air_temperature/5/{z}/{x}/{y}.png',         opacity: .3},
-    {key: 'pressure',      name: 'Surface pressure',        url: OPENPORTGUIDE_URL + 'surface_pressure/5/{z}/{x}/{y}.png',        opacity: .3},
-    {key: 'precipitation', name: 'Precipitation',           url: OPENPORTGUIDE_URL + 'precipitation/5/{z}/{x}/{y}.png',           opacity: .3},
-    {key: 'waveHeight',    name: 'Significant wave height', url: OPENPORTGUIDE_URL + 'significant_wave_height/5/{z}/{x}/{y}.png', opacity: .3}
-];
-
 /** File name of the draw control's export */
 export const EXPORT_FILE_NAME = 'map-export.png';
 
@@ -95,6 +69,24 @@ export function normalizeLayers(layers) {
     bases.forEach(layer => layer.visible = layer === shown);
 
     return result
+}
+
+/** Frame types of a RainViewer frame list */
+const RAINVIEWER_TYPES = ['radar', 'satellite'];
+
+/**
+ * @summary The weather overlays of a map, from the module that turns them on (core holds no third-party URL): checked
+ * like `layers` (normalizeLayers()), always overlays and off until the user switches one on.
+ * @param {Object[]|null} layers [{name, url, attribution, opacity, maxZoom, maxNativeZoom, rainviewer}]; `rainviewer`
+ * ('radar' or 'satellite') makes it a time layer whose `url` is the RainViewer frame list (weather-maps.json)
+ * @returns {Object[]} {name, url, overlay: true, visible: false, options, rainviewer}; rainviewer null for a tile layer
+ */
+export function normalizeWeather(layers) {
+    return (Array.isArray(layers) ? layers : []).flatMap(layer =>
+        normalizeLayers([{...layer, overlay: true, visible: false}]).map(result => ({
+            ...result,
+            rainviewer: RAINVIEWER_TYPES.includes(layer.rainviewer) ? layer.rainviewer : null
+        })))
 }
 
 /**

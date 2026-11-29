@@ -4,14 +4,14 @@
  *
  * GroupOffice changes: the frame list is fetched when the layer is first added to the map, not when it is created
  * (a map with the overlay switched off sends nothing to RainViewer) and again when it is added after 10 minutes, so the
- * frames are not stale; a failed fetch or a missing frame type gives an empty layer; no console logging.
+ * frames are not stale; a failed fetch or a missing frame type gives an empty layer; no console logging; no default
+ * attribution (the module passes it with the frame-list URL); a frame list without an http(s) host or with malformed frames
+ * gives an empty layer or leaves those frames out.
  */
 L.TimeDimension.Layer.Rainviewer = L.TimeDimension.Layer.extend({
 
   initialize: function(endpoint, options={}) {
     
-    options['attribution'] = options['attribution'] || "<a href='https://www.rainviewer.com/api.html' rel='noopener noreferrer' target='_blank'>RainViewer</a>";
-
     L.TimeDimension.Layer.prototype.initialize.call(this, L.tileLayer(''), options);
         this._metadata = {};
         this._frames = {};
@@ -42,7 +42,8 @@ L.TimeDimension.Layer.Rainviewer = L.TimeDimension.Layer.extend({
         }
         if (!this._loaded || Date.now() - this._fetchedAt > 600000) {
             this._fetching = this._fetching || fetchRainviewerMetadata(this._endpoint).then((metadata) => {
-              this._metadata = metadata || {};
+              // only an http(s) tile host; anything else gives an empty layer
+              this._metadata = metadata && /^https?:\/\//i.test(metadata.host) ? metadata : {};
               this._fetchedAt = Date.now();
               this._fetching = null;
               this._frames = {};
@@ -59,11 +60,10 @@ L.TimeDimension.Layer.Rainviewer = L.TimeDimension.Layer.extend({
     _setAvailableTimes() {
       if(this._type == 'radar'){
         let radar = this._metadata['radar'] || {};
-        let times = [...(radar.nowcast || []), ...(radar.past || [])];
-        times.forEach(frame => this._frames[frame.time * 1000] = frame);
+        [radar.nowcast, radar.past].filter(Array.isArray).flat().forEach(this._addFrame, this);
       }else if(this._type == 'satellite'){
-        let times = (this._metadata['satellite'] || {}).infrared || [];
-        times.forEach(frame => this._frames[frame.time * 1000] = frame);
+        let infrared = (this._metadata['satellite'] || {}).infrared;
+        Array.isArray(infrared) && infrared.forEach(this._addFrame, this);
       }
 
       this._availableTimes = L.TimeDimension.Util.sort_and_deduplicate(Object.keys(this._frames).map(time => Number(time)));
@@ -233,6 +233,13 @@ L.TimeDimension.Layer.Rainviewer = L.TimeDimension.Layer.extend({
         return newLayer;
     },
     
+    // a frame of a malformed list is left out
+    _addFrame: function(frame) {
+      if (frame && Number.isFinite(frame.time) && typeof frame.path === 'string') {
+        this._frames[frame.time * 1000] = frame;
+      }
+    },
+
     _createLayerForTime:function(time){
       var options = this.options;
       var url = this._metadata.host;

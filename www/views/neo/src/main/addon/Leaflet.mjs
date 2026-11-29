@@ -1,7 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {EXPORT_FILE_NAME, RAINVIEWER_URL, WEATHER_LAYERS, exportBox, pinSvg} from '../../map/mapOptions.mjs';
+import {EXPORT_FILE_NAME, exportBox, pinSvg} from '../../map/mapOptions.mjs';
 
 /**
  * Scripts in load order, relative to views/neo/: Leaflet, markercluster and leaflet-draw from node_modules
@@ -18,7 +18,7 @@ const SCRIPTS = [
     'lib/leaflet-measure/leaflet.measure.js?v=1',
     'lib/leaflet-timedimension/iso8601.js?v=0.2.1',
     'lib/leaflet-timedimension/leaflet.timedimension.min.js?v=1.1.1',
-    'lib/leaflet-timedimension/rainviewer.js?v=1'
+    'lib/leaflet-timedimension/rainviewer.js?v=3'
 ];
 
 /** Zoom limit of a map whose layers set none (markercluster needs one); Leaflet's tile layer default */
@@ -144,14 +144,15 @@ class Leaflet extends Base {
      * @param {Boolean} data.cluster markers in clusters
      * @param {Boolean} data.mousePosition
      * @param {Boolean} data.measure
-     * @param {Boolean} data.weather weather overlays (WEATHER_LAYERS) and the time control
+     * @param {Object[]} data.weather normalised weather overlays (normalizeWeather()), absolute URLs; a RainViewer one adds
+     * the time control
      * @param {Boolean} data.drawExport draw control whose rectangle exports that part of the map as a PNG
-     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty, weather {key: name},
+     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty,
      * draw {button, start, end, cancel, cancelTitle}
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
     async create({id, baseUrl, center, zoom, layers = [], markers = [], cluster = true, mousePosition = true, measure = true,
-                  weather = false, drawExport = false, texts = {}}) {
+                  weather = [], drawExport = false, texts = {}}) {
         let me    = this,
             token = me.tokens[id] = {},
             L, host, map, entry, maxZoom, base = Object.create(null), overlays = Object.create(null);
@@ -169,7 +170,7 @@ class Leaflet extends Base {
         L       = globalThis.L;
         // markercluster needs a finite zoom limit, also on a map without layers
         maxZoom = Math.max(...layers.map(layer => layer.options.maxZoom ?? DEFAULT_MAX_ZOOM), DEFAULT_MAX_ZOOM);
-        map     = L.map(host, {zoomControl: true, maxZoom, ...(weather ? me.timeDimensionOptions() : {})});
+        map     = L.map(host, {zoomControl: true, maxZoom, ...(weather.some(layer => layer.rainviewer) ? me.timeDimensionOptions() : {})});
         entry   = me.maps[id] = {map, cluster, markerLayer: null, observer: null, frame: 0, exporting: false};
 
         try {
@@ -183,12 +184,10 @@ class Leaflet extends Base {
                 layer.visible && tiles.addTo(map)
             });
 
-            weather && WEATHER_LAYERS.forEach(layer => {
-                const options = {opacity: layer.opacity};
-
-                overlays[escapeHtml(texts.weather?.[layer.key] || layer.name)] = layer.rainviewer ?
-                    L.timeDimension.layer.rainviewer(RAINVIEWER_URL, {...options, type: layer.rainviewer, maxNativeZoom: layer.maxNativeZoom}) :
-                    L.tileLayer(layer.url, options)
+            weather.forEach(layer => {
+                overlays[escapeHtml(layer.name)] = layer.rainviewer ?
+                    L.timeDimension.layer.rainviewer(layer.url, {...layer.options, type: layer.rainviewer}) :
+                    L.tileLayer(layer.url, layer.options)
             });
 
             // hideSingleBase: one base layer alone shows no choice, an overlay always can be switched
@@ -254,12 +253,12 @@ class Leaflet extends Base {
             local = L.drawLocal;
 
         // leaflet-draw reads its texts from one global object when a toolbar or handler is created; the titles are
-        // attributes, the action text and the tooltips innerHTML
-        texts.button      && (local.draw.toolbar.buttons.rectangle = texts.button);
+        // innerHTML (a button title also goes into its screen reader span)
+        texts.button      && (local.draw.toolbar.buttons.rectangle = escapeHtml(texts.button));
         texts.start       && (local.draw.handlers.rectangle.tooltip.start = escapeHtml(texts.start));
         texts.end         && (local.draw.handlers.simpleshape.tooltip.end = escapeHtml(texts.end));
         texts.cancel      && (local.draw.toolbar.actions.text = escapeHtml(texts.cancel));
-        texts.cancelTitle && (local.draw.toolbar.actions.title = texts.cancelTitle);
+        texts.cancelTitle && (local.draw.toolbar.actions.title = escapeHtml(texts.cancelTitle));
 
         map.addControl(new L.Control.Draw({
             draw: {rectangle: {showArea: false}, polyline: false, polygon: false, circle: false, marker: false, circlemarker: false}
@@ -369,7 +368,7 @@ class Leaflet extends Base {
             });
 
         // stable: same order keeps the DOM order
-        items.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
+        items.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
 
         const canvas  = document.createElement('canvas'),
               context = canvas.getContext('2d'),
@@ -397,7 +396,8 @@ class Leaflet extends Base {
     stackOrder(el) {
         const z = node => Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10) || 0;
 
-        return [z(el.closest('.leaflet-pane:not(.leaflet-map-pane)')), z(el.closest('.leaflet-layer'))]
+        // Leaflet stacks marker icons by their own z-index (southern on top)
+        return [z(el.closest('.leaflet-pane:not(.leaflet-map-pane)')), z(el.closest('.leaflet-layer')), z(el)]
     }
 
     /**
