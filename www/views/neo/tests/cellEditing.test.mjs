@@ -77,6 +77,46 @@ describe('GO.data.JmapStore save()', () => {
             store.destroy()
         }
     });
+
+    it('a push load keeps an unsaved edit and runs again after the save', async () => {
+        const {set, queryGet} = client,
+              store = createStore();
+        let loads = 0;
+
+        client.set      = async () => ({updated: {2: null}});
+        client.queryGet = async () => (loads++, {list: [{id: '2', name: 'server', done: true}], total: 1});
+
+        try {
+            store.isLoaded = true;
+            store.get('2').set({name: 'B'});
+            assert.equal(await store.load({push: true}), null);
+            assert.equal(loads, 0);
+            assert.equal(store.get('2').name, 'B');
+            await store.save();
+            await new Promise(resolve => setTimeout(resolve, 10));
+            assert.equal(loads, 1)
+        } finally {
+            Object.assign(client, {set, queryGet});
+            store.destroy()
+        }
+    });
+
+    it('a partly failed save keeps only the changes of the records the server did not update', async () => {
+        const set   = client.set,
+              store = createStore();
+
+        client.set = async () => {throw Object.assign(new Error('nope'), {response: {updated: {1: null}, notUpdated: {2: {}}}})};
+
+        try {
+            store.get('1').set({name: 'A'});
+            store.get('2').set({name: 'B'});
+            await assert.rejects(store.save(), /nope/);
+            assert.deepEqual([...store.changes.keys()], ['2'])
+        } finally {
+            client.set = set;
+            store.destroy()
+        }
+    });
 });
 
 describe('GO.data.JmapStore save() order and reloads', () => {
@@ -246,12 +286,14 @@ describe('GO.grid.CheckColumn', () => {
     });
 
     it('visibleColumns() keeps the check column width and applies the defaults of a typed column', () => {
-        const [check, number] = GridPanel.visibleColumns([
+        const [check, number, byModule] = GridPanel.visibleColumns([
             {type: 'check', dataField: 'done', text: 'Done', width: 60},
-            {type: 'numbercolumn', dataField: 'qty', text: 'Qty', width: 100, editable: true}
+            {type: 'numbercolumn', dataField: 'qty', text: 'Qty', width: 100, editable: true},
+            {module: CheckColumn, dataField: 'ok', text: 'OK', width: 60}
         ], {forceFit: true});
 
         assert.equal(check.flex, undefined);
+        assert.equal(byModule.flex, undefined);
         assert.equal(number.cellAlign, 'right');
         assert.equal(number.editable, true)
     });

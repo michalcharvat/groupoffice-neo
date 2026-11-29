@@ -47,7 +47,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    crew `entityList.mjs` `wireList()` into core).
 4. **Cell editing in GO.grid.GridPanel** (M-L, done 2026-11-29: `GO.grid.CellEditing`, `GO.grid.CheckColumn`, `GO.form.GridField`, `JmapStore.save()`) — `grid/EditorGridPanel.js`, `form/GridField.js`,
    `data/Store.js` (save), legacy `grids/CheckColumn.js`: turn on neo.mjs `cellEditing` (the grid
-   container imports `grid/plugin/CellEditing.mjs` when it is set; unused in GO so far) with GO fields, combo editors, an editable check column and saving changed
+   container imports `grid/plugin/CellEditing.mjs` when it is set; unused in GO before this card) with GO fields, combo editors, an editable check column and saving changed
    records. Consumers: amd catalog items, invoice items, certificates expiry, resthours; sf generator,
    invoices, sqlmanager.
 5. **GO.Relations on JmapStore and GO.detail.Panel** (M, done 2026-11-29: `GO.Relations`) — `Relations.js`, `data/Types.js`,
@@ -555,7 +555,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `grids/RadioColumn.js` | `GO.grid.RadioColumn` | — | not needed | Radio column (email, sync ExtJS); their neo ports solved it locally (SyncBooksField, EmailMain) |
 | `grids/RemoteGridTotals.js` | `GO.grid.RemoteGridTotals` | — | not needed | Server-side totals row, no user (see GroupSummary row for the summary-row gap) |
 | `grids/RowAction.js` | `Ext.ux.grid.RowActions` | `GO.grid.GridPanel.rowMenuColumn()`, `GO.list.ActionTable` actions | done | Per-row action icons/kebab (core NavGrid, apikeys, email, oauth2client, smime, wopi ...) |
-| `grids/RowEditor.js` | `Ext.ux.grid.RowEditor` | — | not needed | Row editing plugin, no user (cell editing gap is on GridPanel.js row) |
+| `grids/RowEditor.js` | `Ext.ux.grid.RowEditor` | — | not needed | Row editing plugin, no user (cell editing: see the GridPanel.js row) |
 | `grids/RowExpander.js` | `GO.grid.RowExpander` | — | not needed | no executable consumer: the sf drivelog hit is a comment (FuelInvoiceWindow.js:19 uses a south panel) |
 | `grids/SimpleSelectList.js` | `GO.grid.SimpleSelectList` | `GO.list.TextList`, `GO.list.ActionTable`, `GO.tools.SystemSettingsTools` | done | Simple clickable list (email, files, summary, core tools) |
 | `links/ExternalLinkHandler.js` | `GO.links.openModelLink` | `src/links/routeLink.mjs` | done | Opens a linked model by route |

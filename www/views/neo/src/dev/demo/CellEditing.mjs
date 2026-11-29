@@ -50,7 +50,7 @@ class CellEditing extends Page {
               card = {cls: ['go-card'], style: {margin: 0}};
 
         return [
-            p(t('cellEditing: true with editable columns. Double click a cell, or select a row and press Enter or F2; Enter or Tab commits, Escape cancels. Row 3 is locked (mayEditCell), the check box of row 4 is disabled (disabledField). Every change fires afterEdit; a JmapStore with trackChanges writes the changes with save().')),
+            p(t('cellEditing: true with editable columns. Double click a cell, or select a row and press Enter or F2; Enter or Tab commits, Escape cancels. Row 3 is locked except its check box (mayEditCell), the check box of row 4 is disabled (disabledField). Every change fires afterEdit; a JmapStore with trackChanges writes the changes with save().')),
             {
                 module     : GridPanel,
                 reference  : 'grid',

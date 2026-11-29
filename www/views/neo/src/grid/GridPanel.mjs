@@ -1062,7 +1062,7 @@ class GridPanel extends GridContainer {
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it
-              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && column.type !== 'check');
+              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && column.type !== 'check' && column.module !== CheckColumn);
 
         if (forceFit) {
             // weights by width, also for a configured flex column (flex 1 next to width 100 would be 1:100)

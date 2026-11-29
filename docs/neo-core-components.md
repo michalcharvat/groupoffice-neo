@@ -1313,6 +1313,10 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
   the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,
   so the last edit is written last; a record a local filter hides is saved too (`allItems`).
+  With `relations`, a relation named as its fk (`customFields.user`, Group `users`: the entity replaces the id) is
+  sent as its id again (`GO.Relations.toIds()`); one the user did not change is sent as the server had it (an
+  unreadable entity resolved to null, a `limit` to its first ids; `relationData` keeps the loaded values), and
+  a partly failed set keeps only the changes of the records the server did not update (`error.response`).
   Opt-in: History and Board set display fields on their records. load() clears them, not neo's `load` event
   (a local sort and an added row fire it too); with `trackChanges` it empties the store first (under `isLoading`: no load event of its own),
   since neo ignores data equal to the last data, edited records or not. A failed save restores its changes only

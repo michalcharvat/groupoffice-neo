@@ -144,6 +144,51 @@ describe('GO.Relations', () => {
         }
     });
 
+    it('toIds() leaves out a relation key the server did not send and matches rows by id', () => {
+        relations.register('RelRows', {customFields: {user: {store: 'Principal', fk: 'user'}}, rows: {owner: {store: 'Principal', fk: 'owner'}}});
+        assert.deepEqual(relations.toIds('RelRows', 'customFields', {qty: 2, user: null}, {raw: {customFields: {qty: 1}}, resolved: {customFields: {qty: 1, user: null}}}),
+            {qty: 2});
+        const raw = {rows: [{id: 1, owner: '8'}, {id: 2, owner: '9'}]}, resolved = {rows: [{id: 1, owner: null}, {id: 2, owner: null}]};
+        assert.deepEqual(relations.toIds('RelRows', 'rows', [{id: 2, owner: null}], {raw, resolved}), [{id: 2, owner: '9'}]);
+        assert.deepEqual(relations.toIds('RelRows', 'rows', [{owner: {id: '3'}}], {raw, resolved}), [{owner: '3'}])
+    });
+
+    it('GO.data.JmapStore save() sends a relation named as its fk as its id again', async () => {
+        const queryGet = client.queryGet,
+              set      = client.set,
+              updates  = [];
+
+        relations.register('RelTest', {customFields: {vessel: {store: 'Principal', fk: 'vesselId'}}});
+        client.queryGet = async () => ({list: [{id: '1', userIds: ['1'], customFields: {user: '2', vesselId: '3', qty: 1}},
+            {id: '2', customFields: {user: '9', qty: 1}}, {id: '3', customFields: {user: '9', qty: 1}}], total: 3});
+        client.set      = async (entity, {update}) => (updates.push(update), {updated: {}});
+
+        try {
+            const store = Neo.create(JmapStore, {entity: 'RelTest', relations: ['customFields.user', 'customFields.vessel'], trackChanges: true,
+                model: {fields: [{name: 'id', type: 'String'}, {name: 'userIds'}, {name: 'customFields'}]}});
+
+            await store.load();
+            assert.equal(store.get('1').customFields.user.name, 'Bob');
+            store.get('1').set({customFields: {...store.get('1').customFields, qty: 2}});
+            // user 9 cannot be read (null): an edit of qty keeps the id, a changed user is sent
+            assert.equal(store.get('2').customFields.user, null);
+            store.get('2').set({customFields: {...store.get('2').customFields, qty: 2}});
+            store.get('3').set({customFields: {...store.get('3').customFields, user: '1'}});
+            await store.save();
+            assert.deepEqual(updates, [{1: {customFields: {user: '2', vesselId: '3', qty: 2}},
+                2: {customFields: {user: '9', qty: 2}}, 3: {customFields: {user: '1', qty: 1}}}]);
+            assert.deepEqual(relations.toIds('Group', 'users', [{id: '1', name: 'Ann'}, '2']), ['1', '2']);
+            // saved: user 1 is the server's now, clearing it again is sent as null
+            store.get('3').set({customFields: {...store.get('3').customFields, user: null}});
+            await store.save();
+            assert.deepEqual(updates[1], {3: {customFields: {user: null, qty: 1}}});
+            store.destroy()
+        } finally {
+            client.queryGet = queryGet;
+            client.set      = set
+        }
+    });
+
     it('GO.detail.Panel shows a host record with its relations on a copy', async () => {
         const shown = [],
               panel = {
