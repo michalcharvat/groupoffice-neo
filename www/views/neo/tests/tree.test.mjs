@@ -240,6 +240,7 @@ describe('GO.tree.TreePanel', () => {
             drop('c', 'b');
             assert.equal(drops.length, 1);
             assert.equal(drops[0].dragNode.id, 'b');
+            assert.equal(drops[0].dragSource.itemId, tree.id + '__b');
             // a1 goes with a
             assert.deepEqual(drops[0].dragNodes.map(node => node.id), ['a', 'b']);
 
