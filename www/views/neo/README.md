@@ -215,6 +215,9 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
 - **Downloads**: use `download(windowId, url)` from `src/download.mjs` (a clicked
   `<a download>` in the main thread). `Neo.Main.redirectTo()` to an attachment URL fires
   beforeunload: neo disconnects the window from the shared worker and the page stops reacting.
+  Content built in the App worker (a JSON export) goes through
+  `downloadContent(windowId, text, fileName, type)`: the addon makes the Blob in the main thread
+  and names the file (`safeFileName()`); a blob URL with the plain `download()` would get no name.
 - **Printing**: `print(component, {title})` from `src/print.mjs` prints a mounted component
   (detail panels: their `scroller`) through the `WS/Print` addon: a hidden iframe with the
   page's style sheets and the ancestors' classes, light colours, full height. Buttons, inputs
