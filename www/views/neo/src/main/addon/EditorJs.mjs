@@ -1,7 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {editorJsSame, isHtmlEmpty} from '../../form/editorJsDoc.mjs';
+import {cleanHtml, editorJsSame, isHtmlEmpty} from '../../form/editorJsDoc.mjs';
 
 /**
  * Library files of sf/editorjs (views/extjs3/scripts.txt), relative to its views/extjs3/, in load order
@@ -47,45 +47,6 @@ const SYNC_DELAY = 300;
 
 /** block data keys whose strings are inline HTML (Editor.js renders them with innerHTML) */
 const HTML_KEYS = new Set(['text', 'caption', 'content', 'title', 'message', 'items']);
-
-/** elements dropped from stored HTML: it comes from other users and must not run code here */
-const UNSAFE_TAGS = 'script,style,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,select,svg,math,template';
-
-/**
- * @summary Removes what could run code from stored inline HTML (other users' answers), keeping
- * formatting, classes and styles (colours of the colour pickers). Text without markup stays as it is.
- * @param {String} html
- * @returns {String}
- */
-function cleanHtml(html) {
-    if (!/<[a-z!/?]/i.test(html)) {
-        return html
-    }
-
-    // DOMParser does not run scripts or load images
-    const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
-
-    doc.body.querySelectorAll(UNSAFE_TAGS).forEach(el => el.remove());
-
-    doc.body.querySelectorAll('*').forEach(el => {
-        [...el.attributes].forEach(({name, value}) => {
-            const url = value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '');
-
-            if (name === 'style') {
-                // formatting only (colour pickers, alignment): nothing that moves the text over the form
-                const kept = [...el.style].filter(prop => /^(color|background-color|text-align|text-decoration(-line|-color)?|font-(weight|style))$/.test(prop))
-                    .map(prop => `${prop}: ${el.style.getPropertyValue(prop)}`).join('; ');
-
-                kept ? el.setAttribute('style', kept) : el.removeAttribute('style')
-            } else if (name.startsWith('on') || (['href', 'src', 'xlink:href', 'action', 'formaction', 'srcset'].includes(name) &&
-                /^[^/?#]*:/.test(url) && !/^(https?:|mailto:|tel:)/i.test(url))) {
-                el.removeAttribute(name)
-            }
-        })
-    });
-
-    return doc.body.innerHTML
-}
 
 /**
  * @summary A copy of block data with its inline HTML cleaned (cleanHtml()); code-like blocks
@@ -626,7 +587,7 @@ class EditorJs extends Base {
         clearTimeout(item.timer);
 
         // the HTML may come from a converted upload: nothing in it may run code here
-        await item.editor.blocks.renderFromHTML(cleanHtml(String(html ?? '')));
+        await item.editor.blocks.renderFromHTML(cleanHtml(String(html ?? ''), true));
 
         // renderFromHTML() resolves before the blocks get their content (next frame): read until two reads agree
         let value = null;

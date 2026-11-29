@@ -104,7 +104,8 @@ class Chips extends ChipsField {
 
         me.chipRenderer ??= async id => {
             const [record] = await client.get(me.entity, [String(id)], me.getProperties());
-            return {text: record?.[me.displayField] ?? '#' + id, color: me.colorField ? record?.[me.colorField] : null}
+            // the id stays in the value, so a save keeps it
+            return {text: record ? record[me.displayField] ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
 
         // Enter / "," : the first entity matching the text; with createNew one of exactly that
@@ -338,7 +339,8 @@ class Chips extends ChipsField {
                       text   : String(record[me.displayField] ?? ''),
                       detail : details[index] || null,
                       icon   : selected.has(me.valueKey(value)) ? 'check_box' : 'check_box_outline_blank',
-                      handler: () => me.toggle(value)
+                      // the search text is used up: a later Enter or flush() must not add its first match
+                      handler: () => { me.inputText = ''; me.toggle(value) }
                   }
               });
 

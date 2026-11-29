@@ -245,6 +245,20 @@ class RecipientCombo extends ChipsField {
         super.onKeyDown(data)
     }
 
+    /**
+     * @summary Before a save: the highlighted suggestion of the typed text is picked, as on Enter.
+     * @returns {Promise<void>}
+     */
+    flush() {
+        let me = this;
+
+        if (me.active > -1 && me.suggestions.length && me.suggestText === me.inputText.trim() && !me.readOnly && !me.disabled) {
+            me.pick(me.active, false)
+        }
+
+        return super.flush()
+    }
+
     onFocusOut() {
         // no lookup after leaving; a click on a suggestion comes after the focus left the input
         clearTimeout(this.suggestTimer);
