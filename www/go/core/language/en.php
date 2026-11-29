@@ -533,4 +533,5 @@ If you did not request a new password please delete this mail.',
   'Don\'t group' => 'Don\'t group',
   'Delete failed' => 'Delete failed',
   'These files were not stored (no permission, or an error):' => 'These files were not stored (no permission, or an error):',
+  'Create \'{text}\'' => 'Create \'{text}\'',
 );
