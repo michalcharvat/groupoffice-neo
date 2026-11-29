@@ -468,6 +468,57 @@ export function cellHtml(field, value, names) {
 }
 
 /**
+ * Inline style of a grid row for a Select value whose option has render mode "row" (ExtJS
+ * Select.rowRenderer(), GridView.getRowCFStyle()), null for none. Colors are hex without '#'.
+ * @param {Object} field GO Field entity
+ * @param {*} value option id
+ * @returns {Object|null} {color, backgroundColor}
+ */
+export function rowStyle(field, value) {
+    if (field?.type !== 'Select' || value === null || value === undefined || value === '') {
+        return null
+    }
+
+    const option = findOption(field.dataType?.options, value),
+          hex    = color => /^[0-9a-f]{3,8}$/i.test(String(color || '')) ? '#' + color : null;
+
+    if (option?.renderMode !== 'row') {
+        return null
+    }
+
+    const style = {},
+          fg    = hex(option.foregroundColor),
+          bg    = hex(option.backgroundColor);
+
+    fg && (style.color = fg);
+    bg && (style.backgroundColor = bg);
+
+    return fg || bg ? style : null
+}
+
+/**
+ * @param {Object[]} options GO select options (tree)
+ * @param {*} id
+ * @returns {Object|null}
+ */
+function findOption(options = [], id) {
+    for (const option of options || []) {
+        // eslint-disable-next-line eqeqeq
+        if (option.id == id) {
+            return option
+        }
+
+        const child = findOption(option.children, id);
+
+        if (child) {
+            return child
+        }
+    }
+
+    return null
+}
+
+/**
  * Form item config of a field, or a read-only display for types without an editor
  * (marked with goCustomField / goReadOnly so the fieldset fills in the value)
  * @param {Object} field

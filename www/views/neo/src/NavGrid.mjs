@@ -1,6 +1,5 @@
 import Container    from '../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar      from '../node_modules/neo.mjs/src/toolbar/Base.mjs';
-import Button       from './button/Button.mjs';
 import SearchButton from './toolbar/SearchButton.mjs';
 import CheckBox     from './component/CheckBox.mjs';
 import client       from './jmap/Client.mjs';
@@ -98,7 +97,7 @@ class NavGrid extends Container {
     seen = new Map()
 
     /**
-     * @summary Builds the toolbar, the check list and the "Show more..." button.
+     * @summary Builds the toolbar and the check list, whose "Show more..." item (showMore) loads the next page.
      * @param {Object} config
      */
     construct(config) {
@@ -132,15 +131,8 @@ class NavGrid extends Container {
             emptyText   : me.emptyText,
             rowMenu     : me.rowMenu,
             store       : me.store,
+            showMore    : true,
             ...me.listConfig
-        }, {
-            module   : Button,
-            reference: 'moreButton',
-            cls      : ['go-nav-check-list-more'],
-            flex     : 'none',
-            text     : t('Show more...'),
-            hidden   : true,
-            handler  : () => me.list.store.loadMore().catch(() => {})
         }]
     }
 
@@ -216,8 +208,7 @@ class NavGrid extends Container {
     }
 
     /**
-     * @summary After a load: checks the loaded rows that were checked, shows "Show more...",
-     * drops checked rows that are gone.
+     * @summary After a load: checks the loaded rows that were checked, drops checked rows that are gone.
      * @protected
      */
     onStoreLoad() {
@@ -232,7 +223,6 @@ class NavGrid extends Container {
         // an Entity/get of an older load must not drop rows this one shows
         me.loadGeneration = (me.loadGeneration || 0) + 1;
         me.syncList();
-        me.getReference('moreButton').hidden = !store.hasMore?.();
         // neo's store fires load per mutation too (clear, then add): check once it settled
         clearTimeout(me.dropTimer);
         me.dropTimer = setTimeout(() => me.dropMissing(), 50)
