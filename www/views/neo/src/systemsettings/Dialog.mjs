@@ -147,14 +147,14 @@ class Dialog extends Window {
             return
         }
 
-        [...core, ...modules].forEach(({itemId, title, icon, iconCls, panel}) => {
+        [...core, ...modules].forEach(({itemId, title, icon, iconCls, panel, config}) => {
             me.itemIds.push(itemId);
             const card = me.cards.add({
                       module: Container,
                       cls   : ['go-settings-card'],
                       header: {module: HeaderButton, text: title, icon, iconCls},
                       layout: {ntype: 'vbox', align: 'stretch'},
-                      items : [{module: panel, flex: 1}]
+                      items : [{module: panel, flex: 1, ...config}]
                   }),
                   cardPanel = card.items[0];
 

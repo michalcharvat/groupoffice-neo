@@ -1,4 +1,5 @@
 import Field          from './Field.mjs';
+import {isLightColor} from '../Format.mjs';
 import {resolveRoute} from '../links/linkTypes.mjs';
 import {t}            from '../Translate.mjs';
 
@@ -8,7 +9,9 @@ import {t}            from '../Translate.mjs';
  *
  * Value: an array. textInputToValue(text) turns typed text into a value (may return a
  * Promise; null/'' rejects it), chipRenderer(value) gives a chip's text (may return a
- * Promise, e.g. an entity name by id).
+ * Promise, e.g. an entity name by id). The renderer may also return `{text, color}`: the chip
+ * then has that background (hex, with or without "#") and black or white text, whichever reads
+ * (Format.isLightColor()).
  *
  *     {module: ChipsField, name: 'tags', labelText: t('Tags')}
  *     {module: ChipsField, name: 'userIds', textInputToValue: async text => findUserId(text),
@@ -24,7 +27,7 @@ class ChipsField extends Field {
         ntype    : 'go-chipsfield',
         baseCls  : ['go-field', 'go-chipsfield'],
         /**
-         * (value) => String | Promise<String>
+         * (value) => String | {text, color} | a Promise of either
          * @member {Function|null} chipRenderer=null
          */
         chipRenderer: null,
@@ -60,6 +63,8 @@ class ChipsField extends Field {
     valueGeneration = 0
     /** JSON of a value → chip text */
     chipTexts = new Map()
+    /** JSON of a value → chip background "#rrggbb" */
+    chipColors = new Map()
 
     /**
      * @summary The text input of the field box.
@@ -108,7 +113,34 @@ class ChipsField extends Field {
     }
 
     /**
-     * Fetches the texts of chips not shown yet (async chipRenderer)
+     * @summary Remembers the text and colour of a chip from what chipRenderer returned.
+     * @param {*} value
+     * @param {String|Object|null} result a text or {text, color}
+     * @protected
+     */
+    setChip(value, result) {
+        const key   = ChipsField.key(value),
+              isObj = result !== null && typeof result === 'object',
+              text  = isObj ? result.text : result,
+              color = isObj ? ChipsField.normalizeColor(result.color) : null;
+
+        this.chipTexts.set(key, String(text ?? value));
+        color ? this.chipColors.set(key, color) : this.chipColors.delete(key)
+    }
+
+    /**
+     * @summary A hex colour as "#rrggbb" (or "#rgb"); anything else is no colour.
+     * @param {*} color e.g. "FF0000", "#f00"
+     * @returns {String|null}
+     */
+    static normalizeColor(color) {
+        const hex = String(color ?? '').trim().replace(/^#/, '');
+
+        return /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex) ? '#' + hex : null
+    }
+
+    /**
+     * @summary Fetches the texts (and colours) of chips not shown yet (async chipRenderer).
      * @protected
      */
     async resolveTexts() {
@@ -129,7 +161,7 @@ class ChipsField extends Field {
             }
 
             // the field may be destroyed meanwhile (its dialog saved and closed)
-            me.isDestroyed || me.chipTexts.set(ChipsField.key(v), String(text ?? v))
+            me.isDestroyed || me.setChip(v, text)
         }));
 
         !me.isDestroyed && me.renderControl()
@@ -157,8 +189,9 @@ class ChipsField extends Field {
 
         return [
             ...(me.value || []).map((v, index) => ({
-                cls : me.chipRoute(v) ? ['go-chip', 'go-chip-link'] : ['go-chip'],
+                cls : ['go-chip', me.chipRoute(v) && 'go-chip-link', me.chipColors.has(ChipsField.key(v)) && 'go-chip-colored'].filter(Boolean),
                 data: {index: String(index)},
+                style: me.chipStyle(v),
                 cn  : [
                     // a button opens a clickable chip from the keyboard too
                     me.chipRoute(v)
@@ -178,6 +211,18 @@ class ChipsField extends Field {
                 ...me.inputFlags()
             }
         ]
+    }
+
+    /**
+     * @summary Background and readable text colour of a coloured chip.
+     * @param {*} value
+     * @returns {Object|null} vdom style
+     * @protected
+     */
+    chipStyle(value) {
+        const color = this.chipColors.get(ChipsField.key(value));
+
+        return color ? {backgroundColor: color, color: isLightColor(color) ? '#000' : '#fff'} : null
     }
 
     /**
@@ -260,11 +305,12 @@ class ChipsField extends Field {
     }
 
     /**
-     * Typed texts → values (textInputToValue)
+     * @summary Typed texts → values (textInputToValue), added as chips.
      * @param {String[]} texts
+     * @param {Function|null} [convert=textInputToValue] (text) => value | Promise<value>
      * @protected
      */
-    async addTexts(texts) {
+    async addTexts(texts, convert = this.textInputToValue) {
         let me         = this,
             generation = me.valueGeneration,
             values     = [];
@@ -273,7 +319,7 @@ class ChipsField extends Field {
             let value;
 
             try {
-                value = me.textInputToValue ? await me.textInputToValue(text) : text
+                value = convert ? await convert.call(me, text) : text
             } catch (e) {
                 value = null
             }

@@ -1,0 +1,300 @@
+import client         from './jmap/Client.mjs';
+import ModuleRegistry from './ModuleRegistry.mjs';
+
+/** pusher-js version the classic client sends (sf/rtm views/pusher.js) */
+const PROTOCOL = 'protocol=7&client=js&version=8.6.0&flash=false';
+
+/**
+ * @summary Real-time channel of sf/rtm (Sockudo, Pusher protocol), the neo counterpart of the classic
+ * sf/rtm Module.js. While sf/rtm is available to the user, the App worker keeps one WebSocket
+ * to the configured host, subscribes the user's channel `private-user.<id>` (signed by
+ * `go/modules/sf/rtm/auth.php` with the session's CSRF token) and hands every message
+ * `[package, module, method, args]` that PHP sends with `\go\modules\sf\rtm\Module::sendMessage()`
+ * to the module's `rtm` key in ModuleRegistry.register():
+ *
+ *     rtm: {
+ *         onRescanComplete: args => notify(...)
+ *     }
+ *
+ * Only modules the user has access to receive messages. The connection is made again after a
+ * drop (with a growing delay), on another user (userChanged) and stops on logout.
+ * One instance per App worker: every main window calls start().
+ */
+class Rtm {
+    /** WebSocket class, replaceable in tests */
+    WebSocket = globalThis.WebSocket
+    /** reconnect delays in ms, the last one repeats */
+    retryDelays = [1000, 2000, 5000, 10000, 30000]
+
+    #socket     = null
+    #settings   = null
+    #userId     = null
+    #off        = []
+    #retries    = 0
+    #retryTimer = null
+    #pingTimer  = null
+    #pongTimer  = null
+    #activity   = 120000
+    /** goes up with every stop(): an earlier start() or socket is dropped */
+    #generation = 0
+
+    /**
+     * @summary Stops on logout and connects again for another user of the shared worker
+     */
+    constructor() {
+        client.on('logout', () => this.stop());
+        client.on('userChanged', () => {
+            this.stop();
+            this.start()
+        })
+    }
+
+    /**
+     * @summary Whether the socket is open and the user's channel is being subscribed
+     * @returns {Boolean}
+     */
+    get connected() {
+        return this.#socket?.readyState === 1
+    }
+
+    /**
+     * @summary Connects for the logged-in user when sf/rtm is available and configured.
+     * Idempotent: does nothing while it runs for the same user.
+     * @returns {Promise<void>}
+     */
+    async start() {
+        let me = this;
+
+        if (!client.user || me.#userId === client.user.id || !ModuleRegistry.isAvailable('sf', 'rtm')) {
+            return
+        }
+
+        me.#userId = client.user.id;
+
+        const generation = me.#generation,
+              settings   = await ModuleRegistry.getSettings('sf', 'rtm').catch(e => {
+                  console.error('RTM: settings', e);
+                  return null
+              });
+
+        if (generation !== me.#generation) {
+            return
+        }
+
+        // a failed query: the next start() (another window, the next login) tries again
+        if (!settings) {
+            me.#userId = null;
+            return
+        }
+
+        if (!settings.appKey || !settings.host) {
+            console.warn('RTM: Sockudo settings not configured');
+            return
+        }
+
+        me.#settings = settings;
+        me.#connect()
+    }
+
+    /**
+     * @summary Closes the connection and cancels a pending reconnect
+     */
+    stop() {
+        let me = this;
+
+        me.#generation++;
+        me.#userId   = null;
+        me.#settings = null;
+        me.#retries  = 0;
+        clearTimeout(me.#retryTimer);
+        me.#clearTimers();
+
+        const socket = me.#socket;
+        me.#socket = null;
+        socket?.close()
+    }
+
+    /**
+     * @summary Hands a message to the `rtm` handler of the module it is for
+     * @param {Array} message [package, module, method, args]
+     * @returns {Boolean} whether a handler took it
+     */
+    dispatch(message) {
+        const [pkg, name, method, args] = Array.isArray(message) ? message : [],
+              module = ModuleRegistry.getModules('rtm').find(m => m.package === pkg && m.name === name),
+              fn     = module?.rtm[method];
+
+        if (typeof fn !== 'function') {
+            this.#settings?.debug && console.log('RTM: no handler for', message);
+            return false
+        }
+
+        try {
+            fn(args)
+        } catch (e) {
+            console.error(`RTM: ${pkg}/${name} ${method}`, e)
+        }
+
+        return true
+    }
+
+    /**
+     * @summary WebSocket URL of the configured host, wss when forced or the page is https (pusher-js useTLS)
+     * @returns {String}
+     */
+    #url() {
+        const s   = this.#settings,
+              tls = s.forceTls || globalThis.location?.protocol === 'https:';
+
+        return `${tls ? 'wss' : 'ws'}://${s.host}:${tls ? s.wssPort : s.wsPort}/app/${encodeURIComponent(s.appKey)}?${PROTOCOL}`
+    }
+
+    /**
+     * @summary Opens the socket; a drop schedules the next attempt
+     */
+    #connect() {
+        let me         = this,
+            generation = me.#generation,
+            socket     = new me.WebSocket(me.#url());
+
+        me.#socket = socket;
+        me.#settings.debug && console.log('RTM: connecting to ' + me.#settings.host + '...');
+
+        // a server that never says connection_established is dropped like a silent one
+        socket.onopen    = () => socket === me.#socket && me.#resetActivity();
+        socket.onmessage = e => generation === me.#generation && socket === me.#socket && me.#onMessage(e.data);
+        socket.onerror   = e => console.error('RTM: connection error', e);
+        socket.onclose   = e => {
+            if (generation !== me.#generation || socket !== me.#socket) {
+                return
+            }
+
+            console.warn('RTM: disconnected', e.code);
+            me.#socket = null;
+            me.#clearTimers();
+
+            // 4000: the server wants TLS, try wss at once; 4001-4099: it refuses this client (wrong key,
+            // over quota…); 4200-4299: reconnect at once; as pusher-js
+            const tlsRequired = e.code === 4000 && !me.#url().startsWith('wss:');
+
+            if (e.code >= 4000 && e.code < 4100 && !tlsRequired) {
+                return
+            }
+
+            tlsRequired && (me.#settings = {...me.#settings, forceTls: true});
+
+            const delay = tlsRequired || (e.code >= 4200 && e.code < 4300) ? 0 : me.retryDelays[Math.min(me.#retries, me.retryDelays.length - 1)];
+
+            me.#retries++;
+            me.#retryTimer = setTimeout(() => generation === me.#generation && me.#connect(), delay)
+        }
+    }
+
+    /**
+     * @summary Sends a Pusher event when the socket is open
+     * @param {String} event
+     * @param {Object} [data]
+     */
+    #send(event, data = {}) {
+        this.#socket?.readyState === 1 && this.#socket.send(JSON.stringify({event, data}))
+    }
+
+    /**
+     * @summary Handles a Pusher frame: connection, ping, errors and the user channel's messages
+     * @param {String} raw
+     * @returns {Promise<void>}
+     */
+    async #onMessage(raw) {
+        let me = this,
+            message, data;
+
+        try {
+            message = JSON.parse(raw);
+            data    = typeof message.data === 'string' ? JSON.parse(message.data) : message.data
+        } catch (e) {
+            console.warn('RTM: unreadable message', raw);
+            return
+        }
+
+        me.#resetActivity();
+        me.#settings.debug && console.log(`RTM: [${message.channel || 'connection'}] [${message.event}]`, data);
+
+        switch (message.event) {
+            case 'pusher:connection_established':
+                me.#retries  = 0;
+                // the lower of the server's (seconds) and the setting's (ms) timeout, as pusher-js
+                me.#activity = Math.min((data.activity_timeout || 120) * 1000, me.#settings.activityTimeout || 30000);
+                me.#resetActivity();
+                await me.#subscribe(data.socket_id);
+                break;
+            case 'pusher:ping':
+                me.#send('pusher:pong');
+                break;
+            case 'pusher:error':
+                console.error('RTM: error', data);
+                break;
+            case 'pusher_internal:subscription_succeeded':
+                console.log('RTM: subscribed to ' + message.channel);
+                break;
+            case 'message':
+                // the session already belongs to another user before userChanged stops this socket
+                message.channel === 'private-user.' + me.#userId && String(client.session?.userId) === String(me.#userId) && me.dispatch(data)
+        }
+    }
+
+    /**
+     * @summary Signs the user channel for this socket through sf/rtm auth.php and subscribes it
+     * @param {String} socketId
+     * @returns {Promise<void>}
+     */
+    async #subscribe(socketId) {
+        let me      = this,
+            socket  = me.#socket,
+            channel = 'private-user.' + me.#userId;
+
+        try {
+            const response = await fetch(client.baseUrl + 'go/modules/sf/rtm/auth.php', {
+                method     : 'POST',
+                credentials: 'same-origin',
+                headers    : {'X-CSRF-Token': client.csrfToken || ''},
+                body       : new URLSearchParams({socket_id: socketId, channel_name: channel})
+            });
+
+            if (!response.ok) {
+                throw new Error(response.status + ' ' + response.statusText)
+            }
+
+            const {auth} = await response.json();
+
+            // a signature is only valid for the socket it was asked for
+            socket === me.#socket && me.#send('pusher:subscribe', {channel, auth})
+        } catch (e) {
+            console.error('RTM: subscription failed', e);
+            // reconnect (with the growing delay) rather than stay connected without the channel
+            socket === me.#socket && socket.close()
+        }
+    }
+
+    /**
+     * @summary Pings after a quiet activity timeout; no answer within the pong timeout drops the socket
+     */
+    #resetActivity() {
+        let me = this;
+
+        me.#clearTimers();
+        me.#pingTimer = setTimeout(() => {
+            me.#send('pusher:ping');
+            me.#pongTimer = setTimeout(() => me.#socket?.close(), me.#settings?.pongTimeout || 10000)
+        }, me.#activity)
+    }
+
+    /**
+     * @summary Cancels the ping and pong timers
+     */
+    #clearTimers() {
+        clearTimeout(this.#pingTimer);
+        clearTimeout(this.#pongTimer)
+    }
+}
+
+export default new Rtm();

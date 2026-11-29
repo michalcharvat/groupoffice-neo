@@ -61,6 +61,16 @@
         }
     }
 
+    // background and text colour inline (chipStyle()): the remove icon follows the text
+    .go-chip-colored .go-chip-remove {
+        color  : inherit;
+        opacity: .8;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+
     .go-chips-input {
         flex     : 1 1 8rem;
         padding  : .6rem .4rem;

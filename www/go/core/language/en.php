@@ -536,4 +536,5 @@ If you did not request a new password please delete this mail.',
   'Measure' => 'Measure',
   'Distance measurement' => 'Distance measurement',
   'Area measurement' => 'Area measurement',
+  'Create \'{text}\'' => 'Create \'{text}\'',
 );

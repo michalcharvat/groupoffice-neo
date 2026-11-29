@@ -131,7 +131,7 @@ class UserSettingsDialog extends Dialog {
     }
 
     /**
-     * Fixed cards, custom field tabs and the modules' cards, all before the form loads
+     * @summary Fixed cards, custom field tabs and the modules' cards, all before the form loads
      * @returns {Promise<void>}
      */
     async addCustomFields() {
@@ -163,7 +163,7 @@ class UserSettingsDialog extends Dialog {
             return
         }
 
-        panels.forEach(({panel, title, icon, iconCls}) => me.addCard({module: panel, header: {module: HeaderButton, text: title, icon, iconCls}}))
+        panels.forEach(({panel, config, title, icon, iconCls}) => me.addCard({module: panel, ...config, header: {module: HeaderButton, text: title, icon, iconCls}}))
     }
 
     async submit() {

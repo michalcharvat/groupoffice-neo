@@ -63,6 +63,18 @@ describe('GO.tree.TreePanel', () => {
         assert.equal(fired[0].target, 'icon-1');
     });
 
+    it('aims the context menu at the nearest node with an id, not at id-less label markup', async () => {
+        tree = create(() => [{id: 'a', text: 'A', children: []}], {nodeMenu: () => true});
+        await tree.reload();
+
+        const fired = [];
+        tree.on('menu', data => fired.push(data));
+        tree.onContextMenu({path: [{cls: [], tagName: 'b'}, {id: tree.id + '__a', cls: [tree.itemCls]}]});
+
+        assert.equal(fired.length, 1);
+        assert.equal(fired[0].target, tree.id + '__a');
+    });
+
     it('openPath() loads lazy levels down the path and selects the last node', async () => {
         const asked = [];
 
@@ -240,6 +252,7 @@ describe('GO.tree.TreePanel', () => {
             drop('c', 'b');
             assert.equal(drops.length, 1);
             assert.equal(drops[0].dragNode.id, 'b');
+            assert.equal(drops[0].dragSource.itemId, tree.id + '__b');
             // a1 goes with a
             assert.deepEqual(drops[0].dragNodes.map(node => node.id), ['a', 'b']);
 

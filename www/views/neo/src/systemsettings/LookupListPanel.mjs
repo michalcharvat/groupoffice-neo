@@ -1,5 +1,7 @@
 import TextField       from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
+import {parseQuery}    from '../filter/filterTypes.mjs';
+import {QUERY_FILTERS} from '../grid/ListToolbar.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import client          from '../jmap/Client.mjs';
 import {notifyError}   from '../Notify.mjs';
@@ -8,14 +10,14 @@ import EntityListPanel from './EntityListPanel.mjs';
 import LookupDialog    from './LookupDialog.mjs';
 
 /**
- * @summary The JMAP filter of a search text: `{text}` (the classic tbsearch), null when empty.
+ * @summary The JMAP filter of a search text through the tbsearch filters (GO's "name: value"
+ * syntax, parseQuery() as in GO.grid.ListToolbar): `{text}` for a plain search, null when empty.
  * @param {String|null|undefined} query
+ * @param {Object[]} [filters=QUERY_FILTERS] filter definitions (see filter/filterTypes.mjs)
  * @returns {Object|null}
  */
-export function lookupFilter(query) {
-    const text = (query || '').trim();
-
-    return text ? {text} : null
+export function lookupFilter(query, filters=QUERY_FILTERS) {
+    return parseQuery(query, filters) || null
 }
 
 /**
@@ -38,7 +40,7 @@ export function mayDeleteLookup(record) {
 
 /**
  * @summary One lookup list of a LookupSettingsDialog (the classic Status / Type / Category grids of a
- * module Settings dialog): a JMAP entity in a GO.list.ActionTable with search (filter `text`), add,
+ * module Settings dialog): a JMAP entity in a GO.list.ActionTable with search (`searchFilters`), add,
  * edit and delete. Configured by a lookup definition; the dialog is a LookupDialog with the
  * definition's fields. Edit and delete follow the record's `permissionLevel`, so `properties` must
  * contain it. Fires `change {entity}` after a save or delete.
@@ -51,6 +53,11 @@ class LookupListPanel extends EntityListPanel {
         className: 'GO.systemsettings.LookupListPanel',
         baseCls  : ['go-entity-list-panel', 'go-lookup-list-panel', 'neo-container'],
         jmapSort : [{property: 'name', isAscending: true}],
+        /**
+         * The tbsearch filters of the search box ("name: value"), e.g. adding {name: 'name', type: 'string', title}
+         * @member {Object[]} searchFilters=QUERY_FILTERS
+         */
+        searchFilters: QUERY_FILTERS,
         /**
          * Title of the dialog
          * @member {String|null} dialogTitle=null
@@ -118,7 +125,7 @@ class LookupListPanel extends EntityListPanel {
     async load() {
         const me      = this,
               counter = ++me.loadCounter,
-              search  = lookupFilter(me.getReference('search')?.value),
+              search  = lookupFilter(me.getReference('search')?.value, me.searchFilters),
               // AND keeps both: a compound jmapFilter or its own text would swallow a merged key
               filter  = me.jmapFilter && search ? {operator: 'AND', conditions: [me.jmapFilter, search]} : me.jmapFilter || search || undefined;
 

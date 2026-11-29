@@ -65,8 +65,9 @@ const SAVE_DELAY = 500;
  *     }}
  *
  * `dragNode` is the dragged node of this tree, or null for rows of another component of the
- * same `dragGroup` (then `source` is the {rootId, itemId, recordId} of WS/DragDrop). A node
- * can't be dropped into itself or its own subtree.
+ * same `dragGroup` (then `dragSource` is the {rootId, itemId, recordId} of WS/DragDrop; not
+ * `source`, which neo's fire() overwrites with the tree's id). A node can't be dropped into
+ * itself or its own subtree.
  *
  * Multi-selection (`multiSelect`, GO.tree.SelectionModel): Ctrl / Cmd + click toggles a node,
  * Shift + click adds one; `selectionChange` {nodes} fires on every change, getSelectedNodes()
@@ -446,7 +447,7 @@ class TreePanel extends List {
             return
         }
 
-        me.fire('drop', {dragNode, dragNodes, node, position, source: event.source, files: event.files, copy: event.copy})
+        me.fire('drop', {dragNode, dragNodes, node, position, dragSource: event.source, files: event.files, copy: event.copy})
     }
 
     /**
@@ -1246,7 +1247,7 @@ class TreePanel extends List {
     onContextMenu(data) {
         const node = this.nodeFromPath(data.path || []);
 
-        node && this.hasNodeMenu(node) && this.fire('menu', {node, target: data.path[0]?.id})
+        node && this.hasNodeMenu(node) && this.fire('menu', {node, target: data.path?.find(item => item.id)?.id})
     }
 
     /**
