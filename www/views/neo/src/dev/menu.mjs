@@ -49,6 +49,7 @@ export default [
     {id: 'patching', text: 'Patching', level: 1, status: 'done', demo: 'Patching',  neo: 'neo class overwrites (Neo.overwrites)', goui: 'Patching.ts'},
     {id: 'table',    text: 'Table',    level: 1, status: 'done', demo: 'Table',  neo: 'GO.grid.GridPanel',                goui: 'Table.ts'},
     {id: 'table/MultiSelect', text: 'Multi select', level: 2, status: 'done', demo: 'MultiSelect', neo: 'GO.grid.GridPanel multiSelect, GO.grid.RowSelectionModel, MultiSelectToolbar', goui: 'table/MultiSelectToolbar.ts, RowSelect.ts'},
+    {id: 'table/CellEditing', text: 'Cell editing', level: 2, status: 'done', demo: 'CellEditing', neo: 'GO.grid.GridPanel cellEditing, GO.grid.CellEditing, GO.grid.CheckColumn, GO.form.GridField', goui: 'none (ExtJS go.grid.EditorGridPanel, go.form.GridField)'},
     {id: 'tooltip',  text: 'Tooltip',  level: 1, status: 'done', demo: 'Tooltip',  neo: 'neo tooltip/Base',            goui: 'TooltipPage.ts'},
     {id: 'tree',     text: 'Tree',     level: 1, status: 'done', demo: 'Tree', neo: 'GO.tree.TreePanel', goui: 'Tree.ts'},
     {id: 'window',   text: 'Window',   level: 1, status: 'done', demo: 'Window',  neo: 'GO.Window, ConfirmDialog', goui: 'Window.ts'},

@@ -1213,3 +1213,44 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
   "row", hex colors only (admin input goes into a style). The row hook (`groupBody()`/`groupRow()`) is installed
   with `groupBy`, `enableGrouping` or `customFieldsEntity`; the style is merged into neo's row style (position).
 - Tests: `tests/gridTrait.test.mjs`; Dev demo Table (total, select-all box, group by menu, state, navigate log).
+
+## Cell editing in GO.grid.GridPanel (2026-11-29)
+
+ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and legacy `GO.grid.CheckColumn`.
+
+- `cellEditing: true` on a `GO.grid.GridPanel` creates `GO.grid.CellEditing` (`src/grid/CellEditing.mjs`, a subclass
+  of neo's `grid/plugin/CellEditing.mjs`, imported lazily like neo does). GridPanel overrides `afterSetCellEditing()`
+  for that; the subclass keeps neo's ntype, so neo's Row finds it as `grid-cell-editing`. A column opts in with
+  `editable: true`; `editor` is its field config (neo TextField without one): `NumberField`, `GO.form.ComboBox`,
+  `GO.form.LocalCombo`, any neo field. Double click, Enter or F2 edits; Enter / Tab commit, Escape cancels.
+- `mayEditCell: (record, dataField) => Boolean` on the grid refuses a cell (ExtJS beforeedit); the check column asks
+  it too. After a commit that changed the value the grid fires `afterEdit {record, dataField, value, oldValue,
+  editorValue}` (ExtJS afteredit). The editor commits `getSubmitValue()` (a combo's id); `editorValue` is the
+  editor's `value` (a combo's entity), read before neo destroys the editor, so a listener can copy its name into
+  the field a renderer shows.
+- With `cellEditing` GridPanel fires no `enterKey` (Enter edits the cell), and with `entityActions` a double click
+  on an editable cell edits it instead of opening the dialog (`isEditableCellEvent()`).
+- `GO.grid.CheckColumn` (`type: 'check'`): a click in the cell toggles the boolean and fires `afterEdit`; no
+  `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
+  removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
+  the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
+  `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
+  the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,
+  so the last edit is written last; a record a local filter hides is saved too (`allItems`).
+  Opt-in: History and Board set display fields on their records. load() clears them, not neo's `load` event
+  (a local sort and an added row fire it too); with `trackChanges` it empties the store first (under `isLoading`: no load event of its own),
+  since neo ignores data equal to the last data, edited records or not. A failed save restores its changes only
+  when no load or lost scope dropped them meanwhile (`dropChanges()`). A push reload waits while changes are unsaved or a save runs (`pushReload()`,
+  reloads once the save is done), and drops its answer when a record was edited while it ran
+  (`load({push: true})`, then waits like that again). `emptyScope()` drops the changes with the records. Keys stay native (an untyped id
+  keeps a number). Added or removed
+  records are not created or destroyed: an editor grid of new rows is a `GO.form.GridField` of the dialog.
+- `GO.form.GridField` (`src/form/GridField.mjs`): a container field (`isContainerField`, nestedFields.mjs) with a
+  GridPanel over a plain store (generated row key `goRowKey`, stripped from the value), "+" adds `newRow` and edits
+  its first editable cell, a bin column removes a row. Value: the rows with `fields` (default the columns'
+  dataFields), in row order: its columns don't sort. An open edit is not in `getSubmitValue()`: it commits when
+  the focus leaves it, and `validate()` commits it (an invalid draft makes the field invalid). `reset([])` goes
+  through `setDataAndFireLoad()`: neo skips `store.data = []` after rows were added. `destroy()` destroys the
+  store the grid created (`ownStore`), not a store instance passed in `gridConfig`.
+- Tests: `tests/cellEditing.test.mjs`; Dev demo `table/CellEditing`.

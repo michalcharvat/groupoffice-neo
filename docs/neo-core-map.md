@@ -45,7 +45,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
 3. **Default entity list** (S-M, done 2026-11-29: `GO.grid.EntityList`) — `grid/GridPanel.js`, `modules/ModulePanel.js`: GridPanel +
    ListToolbar + Add button by create permission + export in one class a module drops in (lift amd
    crew `entityList.mjs` `wireList()` into core).
-4. **Cell editing in GO.grid.GridPanel** (M-L) — `grid/EditorGridPanel.js`, `form/GridField.js`,
+4. **Cell editing in GO.grid.GridPanel** (M-L, done 2026-11-29: `GO.grid.CellEditing`, `GO.grid.CheckColumn`, `GO.form.GridField`, `JmapStore.save()`) — `grid/EditorGridPanel.js`, `form/GridField.js`,
    `data/Store.js` (save), legacy `grids/CheckColumn.js`: turn on neo.mjs `cellEditing` (the grid
    container imports `grid/plugin/CellEditing.mjs` when it is set; unused in GO so far) with GO fields, combo editors, an editable check column and saving changed
    records. Consumers: amd catalog items, invoice items, certificates expiry, resthours; sf generator,
@@ -123,7 +123,7 @@ Name clash to settle first: legacy `GO.grid.GridPanel`, `GO.form.ComboBox`, `GO.
 the GOUI ListField and a future localized NumberField. The neo classes keep the `go.*` meaning; a
 module ported from a legacy class reads its row here.
 
-Cell editing (`grids/CheckColumn.js`, EditorGridPanel) is core card 4.
+Cell editing (`grids/CheckColumn.js`, EditorGridPanel) is done (core card 4): `GO.grid.CheckColumn`, `cellEditing` on `GO.grid.GridPanel`.
 
 ### amd `libs/views/extjs3`
 
@@ -239,7 +239,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `data/FilterTrait.js` | `go.data.FilterTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | setFilter() merges named conditions, getJmapFilter() ANDs group values (JmapStore.mjs:104-148) |
 | `data/GroupingStore.js` | `go.data.GroupingStore` | — | not needed | Grouping is groupBy on GO.grid.GridPanel / groupField on GO.list.TextList plus the store's first sorter |
 | `data/JmapProxy.js` | `go.data.JmapProxy` | — | not needed | ExtJS proxy plumbing: client.call() and JmapStore do it |
-| `data/Store.js` | `go.data.Store` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | remote sort, filter, paging, push reload, scopeKeys; Store.save() of changed records (editor grids) has no counterpart, see grid/EditorGridPanel |
+| `data/Store.js` | `go.data.Store` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | remote sort, filter, paging, push reload, scopeKeys; `trackChanges` + `save()` write changed fields with Entity/set update (editor grids); no create/destroy of added or removed records |
 | `data/StoreTrait.js` | `go.data.StoreTrait` | `GO.data.JmapStore` (`src/data/JmapStore.mjs`) | done | push watch (`watch`), custom fields via GridPanel customFieldsEntity; relation watching belongs to data/Types row |
 | `data/Types.js` | `Ext.data.Types.RELATION`, `Ext.data.Types.PROMISE` | — | missing | No relation/promise model fields: modules fetch related names themselves (customfields loadNames); would be a `relations` config on GO.data.JmapStore (src/data/JmapStore.mjs) that gets related entities after Entity/get |
 | `defaultpermissions/DefaultPermissionsPanel.js` | `go.defaultpermissions.DefaultPermissionsPanel` | `GO.defaultpermissions.DefaultPermissionsPanel` (`src/defaultpermissions/DefaultPermissionsPanel.mjs`) | done | Entity list with intro text, opens ShareWindow |
@@ -291,7 +291,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/FileField.js` | `go.form.FileField` | `GO.form.BlobField`, `GO.form.ImageField` (`src/form/`) | done | Upload field of system settings |
 | `form/FormContainer.js` | `go.form.FormContainer` | `GO.form.FormContainer` (`src/form/FormContainer.mjs`) | done | |
 | `form/FormGroup.js` | `go.form.FormGroup`, `go.form.FormGroupItemContainer` | `GO.form.FormGroup` (`src/form/FormGroup.mjs`) | done | Rows per value, drag sort |
-| `form/GridField.js` | `go.form.GridField` | `GO.form.FormGroup` (`src/form/FormGroup.mjs`) | partial | Editable grid as form field; FormGroup rows of fields replace it, no cell-editing grid; used by imapauthenticator and ldapauthenticator |
+| `form/GridField.js` | `go.form.GridField` | `GO.form.GridField` (`src/form/GridField.mjs`) | done | Editable grid as one form field (array of rows), add / remove rows; no `mapKey`, no `hint`; imapauthenticator and ldapauthenticator use GO.form.FormGroup rows instead |
 | `form/HtmlEditor.js` | `go.form.HtmlEditor` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`) | partial | |; inherits the legacy editor: table and image resize plugins, font size (font family off by default) missing, see legacy form/HtmlEditor.js; amd pms JobDialog uses it |
 | `form/HtmlEditorPlugins.js` | `go.form.HtmlEditor.emojiPlugin` | — | missing | Emoji menu button in the editor toolbar; used by the legacy views/Extjs3 (e-mail composer); would be an option of GO.form.HtmlEditor |
 | `form/ImageField.js` | `go.form.ImageField` | `GO.form.ImageField` (`src/form/ImageField.mjs`) | done | |
@@ -314,7 +314,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `form/multiselect/Window.js` | `go.form.multiselect.Window` | `GO.form.multiselect.Window` (`src/form/multiselect/Window.mjs`) | partial | ask() resolves the checked ids; returns string ids, no object values (see multiselect/Field) |
 | `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `Format.mjs` (`src/Format.mjs`: formatDate, smartDateTime, avatarHtml, fileSize) | partial | No shared check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode renderers; modules write their own |
 | `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | — (neo.mjs `grid/column/Currency.mjs` for Valuta) | missing | No GO date/number columns in user format; GO.grid.DateColumn (src/grid/DateColumn.mjs); used by amd/invoices |
-| `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.list.ActionTable` (`src/list/ActionTable.mjs`) | partial | ActionTable covers core check-column lists (groups, permissions, settings); no cell editing in GO.grid.GridPanel (neo.mjs ships grid/plugin/CellEditing.mjs, unused in neo src); needed by catalog items, invoice items, certificates expiry, resthours, sf generator/invoices/sqlmanager |
+| `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.grid.GridPanel` `cellEditing: true` + `GO.grid.CellEditing` (`src/grid/CellEditing.mjs`) | done | neo's cell editing with GO fields and combo editors as `editor`; `mayEditCell` (beforeedit), `afterEdit` event (afteredit); ActionTable still covers the core check-column lists (groups, permissions, settings) |
 | `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet |
 | `grid/GridTrait.js` | `go.grid.GridTrait` | `GO.grid.GridTrait` mixin (`src/grid/GridTrait.mjs`) in `GO.grid.GridPanel` and `GO.list.TextList` / `CheckList` (so `GO.NavGrid`), plus `GO.grid.ListToolbar`, `GO.grid.MultiSelectToolbar` | done | total count (`totalDisplay`), Show more (`showMore`: grid footer button, list item), next row after delete + `navigate`, `navigate` when the arrow keys rest (`navigateOnRowClick`; GO.grid.RowSelectionModel arrows move a single selection), select-all API; GridPanel: group by from the header menu (`enableGrouping`), sort, column order (header drag) and group in the GOUI state, custom field columns, deleteKey/enterKey, ctrl+A not ported (neo's selection model owns the keys) |
 | `grid/GridView.js` | `go.grid.GridView` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`) | done | Row ⋮ via rowMenuColumn(); "N items" with `totalDisplay` (footer bar, not the header corner); row color of a custom field select option with render mode "row" (`customfields/types.mjs` rowStyle()); render mode "cell" (colored cell) not ported |
@@ -543,10 +543,10 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/UploadPCForm.js` | `GO.UploadPCForm` | `GO.component.UploadButton` | not needed | Upload from PC form, no user |
 | `form/XCheckbox.js` | `Ext.ux.form.XCheckbox (xcheckbox)` | `GO.form.BoolCheckBox` (`src/form/BoolCheckBox.mjs`), neo.mjs Switch | done | Checkbox that submits true/false; widely used (core, email, files, amd); neo BoolCheckBox |
 | `goui.js` | `GOUI loader` | — | not needed | Loads GOUI CSS/scripts into the ExtJS client; neo does not host GOUI |
-| `grids/CheckColumn.js` | `GO.grid.CheckColumn` | `GO.list.ActionTable` checkbox column, custom renderer | partial | Editable checkbox column (email, multi_instance, summary, tasks, core groups/SharePanel, amd catalog, sf/sqlmanager); no generic GO check column in GO.grid.GridPanel |
+| `grids/CheckColumn.js` | `GO.grid.CheckColumn` | `GO.grid.CheckColumn` (`src/grid/CheckColumn.mjs`, `type: 'check'`) | done | A click toggles the boolean, fires `afterEdit`; `disabledField`, `readOnly`, the grid's `mayEditCell`; no `checkboxClickOnly` (the whole cell toggles) |
 | `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `src/Format.mjs`, `src/grid/Column.mjs` | partial | Common renderers (dates, bytes, colors) → Format functions in column renderers; missing: yes/no (coloured), expired date, country label, truncated text with tooltip renderers (zpushadmin DevicesGrid uses them); GO.grid.Column only escapes |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
-| `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: no cell editing (neo.mjs grid/plugin/CellEditing unused; amd catalog items, invoice items, certificates expiry, resthours need it); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
+| `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: `cellEditing: true` (GO.grid.CellEditing); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
 | `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |
 | `grids/IconColumn.js` | `GO.grid.IconColumn` | `src/grid/Column.mjs` renderer | not needed | Icon column, no user |
 | `grids/LiveGridPanel.js` | `GO.grid.LiveGridPanel` | `GO.grid.GridPanel` (buffered) | not needed | Legacy live grid, no user; neo grid is buffered |

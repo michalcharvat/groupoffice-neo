@@ -1,0 +1,15 @@
+@use "../../../../go/go";
+
+// GO.grid.CheckColumn: a check box icon a click toggles
+.neo-theme-go {
+    .go-grid .go-check-column {
+        cursor: pointer;
+        font-size: 20px;
+        line-height: 1;
+        vertical-align: middle;
+    }
+    .go-grid .go-check-column.go-disabled {
+        cursor: default;
+        opacity: .38;
+    }
+}

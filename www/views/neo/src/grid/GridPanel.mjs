@@ -13,6 +13,7 @@ import {notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {selectRow}   from './selectRow.mjs';
+import CheckColumn   from './CheckColumn.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
 import {createColumns as createCustomFieldColumns, loadNames as loadCustomFieldNames} from '../customfields/gridColumns.mjs';
@@ -106,6 +107,10 @@ import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
  * `autoExpandColumn: 'name'` (ExtJS) picks that column instead, `forceFit: true` (ExtJS
  * viewConfig.forceFit) lets every text column flex by its width. Icon columns (no text) keep theirs.
  *
+ * Cell editing (ExtJS EditorGridPanel): `cellEditing: true`, columns with `editable: true` and an `editor` field
+ * config, `mayEditCell(record, dataField)` and the `afterEdit` event (GO.grid.CellEditing); `type: 'check'` columns
+ * toggle on a click (GO.grid.CheckColumn). With cellEditing Enter edits the cell (no `enterKey`).
+ *
  * Overflow tooltips (GOUI Table overflowTooltip): a cell or header whose text is cut off shows the
  * full text as its title on hover (main thread addon WS/OverflowTooltip); a renderer's title wins.
  * @class GO.grid.GridPanel
@@ -113,11 +118,12 @@ import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
  */
 class GridPanel extends GridContainer {
     /**
-     * neo's column types; the plain `column` and `tree` escape the value (GO.grid.Column, GO.grid.TreeColumn)
+     * neo's column types; the plain `column` and `tree` escape the value (GO.grid.Column, GO.grid.TreeColumn),
+     * `check` is a check box a click toggles (GO.grid.CheckColumn)
      * @member {Object} columnTypes
      * @static
      */
-    static columnTypes = {...GridContainer.columnTypes, column: Column, tree: TreeColumn}
+    static columnTypes = {...GridContainer.columnTypes, check: CheckColumn, column: Column, tree: TreeColumn}
 
     static config = {
         className: 'GO.grid.GridPanel',
@@ -211,7 +217,12 @@ class GridPanel extends GridContainer {
          * Show a failed load of the store (its `loadError`) as an error notification
          * @member {Boolean} notifyLoadError=false
          */
-        notifyLoadError: false
+        notifyLoadError: false,
+        /**
+         * Cell editing (GO.grid.CellEditing): (record, dataField) => false refuses that cell (ExtJS beforeedit)
+         * @member {Function|null} mayEditCell=null
+         */
+        mayEditCell: null
     }
 
     /**
@@ -590,6 +601,34 @@ class GridPanel extends GridContainer {
         super.afterSetWindowId(value, oldValue);
 
         value && Neo.Main.importAddon({name: 'WS/OverflowTooltip', windowId: value}).catch(e => console.error('Overflow tooltips', e))
+    }
+
+    /**
+     * @summary `cellEditing: true` creates GO.grid.CellEditing instead of neo's plugin; after that it
+     * enables or disables the plugin, like neo's grid.Container.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetCellEditing(value, oldValue) {
+        let me     = this,
+            plugin = me.getPlugin('grid-cell-editing');
+
+        if (plugin) {
+            oldValue !== undefined && (plugin.disabled = !value)
+        } else if (value && !me.cellEditingReady) {
+            me.cellEditingReady = import('./CellEditing.mjs').then(module => {
+                if (me.isDestroyed) {
+                    return null
+                }
+
+                me.plugins = [...(me.plugins || []), {module: module.default, appName: me.appName, disabled: !me.cellEditing}];
+                // rows may have rendered without the plugin
+                me.repaintCells();
+
+                return me.getPlugin('grid-cell-editing')
+            })
+        }
     }
 
     /**
@@ -1016,9 +1055,9 @@ class GridPanel extends GridContainer {
         const shown   = columns.filter(column => !column.hidden),
               visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) => ({...column})),
               flexing = column => column.flex && column.flex !== 'none',
-              // a column of icons (row ⋮, check box) has no header text and keeps its width, a
+              // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it
-              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized);
+              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && column.type !== 'check');
 
         if (forceFit) {
             // weights by width, also for a configured flex column (flex 1 next to width 100 would be 1:100)
@@ -1166,7 +1205,8 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Delete / ctrl+Backspace → `deleteKey`, Enter → `enterKey` (not while typing in a field).
+     * @summary Delete / ctrl+Backspace → `deleteKey`, Enter → `enterKey` (not while typing in a field, Enter
+     * not with cellEditing: it edits the selected cell).
      * `deleteKey` also gets `ctrlKey`: ctrl (or cmd) + Delete, e.g. delete instead of trash
      * @param {Object} data neo DOM event
      * @protected
@@ -1176,7 +1216,8 @@ class GridPanel extends GridContainer {
         const editable = (data.path || [data.target]).some(node =>
             ['input', 'textarea', 'select'].includes(node?.tagName) || node?.isContentEditable);
 
-        if (editable) {
+        // Enter edits the selected cell (GO.grid.CellEditing)
+        if (editable || (data.key === 'Enter' && this.cellEditing)) {
             return
         }
 
@@ -1758,7 +1799,9 @@ class GridPanel extends GridContainer {
     initEntityActions() {
         const me = this;
 
-        me.on('rowDoubleClick', ({record}) => record && me.canEdit(record) && me.openDialog({entityId: record.id}));
+        // a double click on an editable cell edits the cell
+        me.on('rowDoubleClick', ({data, record}) => record && me.canEdit(record) && !me.isEditableCellEvent(data) &&
+            me.openDialog({entityId: record.id}));
         me.on('enterKey', ({records}) => records.length === 1 && me.canEdit(records[0]) && me.openDialog({entityId: records[0].id}));
         me.on('deleteKey', ({records}) => me.deleteRecords(records));
 
@@ -1768,6 +1811,22 @@ class GridPanel extends GridContainer {
             {contextmenu: me.onRowMenuEvent, scope: me},
             {click: me.onRowMenuEvent, delegate: '.go-row-menu', scope: me}
         ])
+    }
+
+    /**
+     * @summary Whether a DOM event happened on a cell that cell editing would edit.
+     * @param {Object} data neo DOM event
+     * @returns {Boolean}
+     * @protected
+     */
+    isEditableCellEvent(data) {
+        if (!this.cellEditing) {
+            return false
+        }
+
+        const field = data?.path?.find(node => node.data?.field)?.data.field;
+
+        return !!(field && this.columns?.get?.(field)?.editable)
     }
 
     /**
