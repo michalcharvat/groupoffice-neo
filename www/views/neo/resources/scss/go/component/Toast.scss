@@ -7,6 +7,12 @@
     .neo-toast-br {
         top: auto;
     }
+
+    // messages put one reason per line (Client.describeSetError(), BatchEditDialog refusals)
+    .neo-toast-msg {
+        overflow-wrap: anywhere;
+        white-space  : pre-line;
+    }
 }
 
 // neo's toast colours are light-only literals: GO tokens give them a dark value (body.dark)
