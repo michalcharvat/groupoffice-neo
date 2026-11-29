@@ -36,7 +36,9 @@ describe('GO.Format numbers (go.util.Format)', () => {
 
     it('valuta() puts the currency before the number', () => {
         assert.equal(Format.valuta(1500), '€ 1.500,00');
-        assert.equal(Format.valuta(3, 0), '€ 3')
+        assert.equal(Format.valuta(3, 0), '€ 3');
+        assert.equal(Format.valuta(null), '');
+        assert.equal(Format.valuta('N/A'), '')
     });
 
     it('duration(), timeRemaining() and minutes()', () => {
@@ -164,7 +166,10 @@ describe('GO.grid.DateColumn / NumberColumn / ValutaColumn', () => {
         assert.ok(proto.cellRenderer({column: {shortDate: true}, value: '2026-03-04T10:05:00'}).startsWith('<span title="04-03-2026 10:05">'));
         assert.equal(proto.cellRenderer({column: {}, value: null}), '');
         assert.equal(NumberColumn.prototype.cellRenderer({column: {decimals: 1}, value: 1234.56}), '1.234,6');
-        assert.equal(ValutaColumn.prototype.cellRenderer({column: {decimals: 2}, value: 5}), '$ 5,00')
+        assert.equal(ValutaColumn.prototype.cellRenderer({column: {decimals: 2}, value: 5}), '$ 5,00');
+        // not a number: the escaped text, never a bare currency
+        assert.equal(NumberColumn.prototype.cellRenderer({column: {}, value: 'N/A'}), 'N/A');
+        assert.equal(ValutaColumn.prototype.cellRenderer({column: {}, value: '<b>'}), '&lt;b&gt;')
     });
 
     it('visibleColumns() puts the header defaults under the config', () => {
