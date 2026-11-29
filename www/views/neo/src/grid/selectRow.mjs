@@ -9,9 +9,11 @@
  *
  * @param {Neo.grid.Container} grid
  * @param {String|Number} recordId
+ * @param {Function} [onSelected] called once the row got selected (not when it was gone or the user
+ * picked another row first), e.g. to fire selectionChange
  * @returns {Promise<void>}
  */
-export async function selectRow(grid, recordId) {
+export async function selectRow(grid, recordId, onSelected) {
     // the store's own key: a deep link passes the id as a string, the grid selects numbers
     const found = grid.store.get(recordId);
     found && (recordId = grid.view.getRecordId(found));
@@ -33,6 +35,7 @@ export async function selectRow(grid, recordId) {
     // only this row, also in a multi select grid (GO.grid.RowSelectionModel)
     [...sm.selectedRows].forEach(id => id !== recordId && sm.deselectRow(id));
     sm.isSelectedRow(recordId) || sm.selectRow(recordId);
+    onSelected?.();
 
     for (let attempt = 0; attempt < 10; attempt++) {
         await grid.timeout(300);

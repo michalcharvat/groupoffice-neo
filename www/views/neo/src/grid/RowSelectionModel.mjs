@@ -3,7 +3,7 @@ import RowModel from '../../node_modules/neo.mjs/src/selection/grid/RowModel.mjs
 /**
  * @summary GOUI RowSelect with multiSelect: a click selects only that row (and keeps it
  * selected, neo would toggle it), ctrl/⌘ + click toggles a row, shift + click selects
- * the range from the last clicked row.
+ * the range from the last clicked row, the arrow keys move a single selection.
  *
  * GO.grid.GridPanel uses it with `multiSelect: true`. selectionChange also carries `record`,
  * the row clicked last (the one a detail panel shows).
@@ -92,6 +92,39 @@ class RowSelectionModel extends RowModel {
         });
 
         me.lastRecord = null
+    }
+
+    /**
+     * @summary Arrow keys move the selection to the row before / after the last selected one, as in
+     * ExtJS; neo's multi select model would add that row to the selection.
+     * @param {Number} step
+     */
+    onNavKeyRow(step) {
+        let me      = this,
+            {view}  = me,
+            {store} = view,
+            count   = store.getCount();
+
+        if (!count) {
+            return
+        }
+
+        const fromId = me.anchorId ?? me.selectedRows.at(-1),
+              from   = fromId != null ? store.get(fromId) : null,
+              index  = from ? store.indexOf(from) : -1,
+              next   = index < 0 ? 0 : ((index + step) % count + count) % count,
+              record = store.getAt(next);
+
+        if (!record || me.hasAnnotations(record)) {
+            return super.onNavKeyRow(step)
+        }
+
+        const id = view.getRecordId(record);
+
+        me.anchorId = id;
+        me.setSelection([id], record);
+        view.scrollByRows(Math.max(index, 0), step);
+        view.fire('select', {record})
     }
 
     /**

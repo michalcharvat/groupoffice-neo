@@ -9,6 +9,7 @@ import Button        from '../../../src/button/Button.mjs';
 import client        from '../../../src/jmap/Client.mjs';
 import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
 import {submitOnEnter} from '../../../src/form/submitOnEnter.mjs';
+import {sanitizeHtml} from '../../../src/Format.mjs';
 import {fmt, t} from '../../../src/Translate.mjs';
 
 /**
@@ -20,8 +21,15 @@ import {fmt, t} from '../../../src/Translate.mjs';
  *
  * A user with secondary authenticators (2FA) gets a loginToken instead of a session: each
  * pending authenticator shows the card its module registered (ModuleRegistry `loginPanels`,
- * GO.login.AuthenticatorPanel) until api/auth.php answers with the session.
+ * GO.login.AuthenticatorPanel) until api/auth.php answers with the session. Core's own steps
+ * (CORE_LOGIN_PANELS) need no module.
+ *
+ * The login message of System settings (Neo.config.goLoginMessage) shows below the window.
  */
+const CORE_LOGIN_PANELS = {
+    forcepasswordchange: () => import('../../../src/login/ForcePasswordChangePanel.mjs')
+};
+
 class LoginView extends Container {
     static config = {
         className: 'GO.view.LoginView',
@@ -218,6 +226,13 @@ class LoginView extends Container {
                 }]
             }]
         }, {
+            // go.login.LoginPanel "motd", HTML of an admin
+            ntype : 'component',
+            cls   : ['go-login-motd'],
+            flex  : 'none',
+            hidden: !Neo.config.goLoginMessage,
+            html  : sanitizeHtml(Neo.config.goLoginMessage || '')
+        }, {
             ntype: 'component',
             cls  : ['go-login-powered'],
             html : 'Powered by GroupOffice<br><a target="_blank" rel="noopener" href="https://www.group-office.com">https://www.group-office.com</a>'
@@ -243,6 +258,9 @@ class LoginView extends Container {
         }
     }
 
+    /**
+     * @summary Logs in with the username form: the session, or the first pending authenticator's card.
+     */
     async onLogin() {
         let me     = this,
             form   = me.getReference('loginForm'),
@@ -258,16 +276,20 @@ class LoginView extends Container {
         me.showError(null);
 
         me.rememberLogin = !!rememberLogin;
+        // the forcepasswordchange step sends it again (go.AuthenticationManager.password)
+        me.password      = password;
 
         try {
             const result = await client.login(username, password, !!rememberLogin);
 
             if (result.loginToken) {
                 await me.showAuthenticator(result)
-            } else if (!result.success) {
-                me.showError(result.message)
+            } else {
+                me.password = null;
+                result.success || me.showError(result.message)
             }
         } catch (e) {
+            me.password = null;
             me.showError(e.message)
         } finally {
             button.disabled = false
@@ -286,13 +308,21 @@ class LoginView extends Container {
     rememberLogin = false
 
     /**
+     * Password of the running login, kept while authenticators are pending
+     * @member {String|null} password=null
+     */
+    password = null
+
+    /**
      * Authenticator id → its card (GO.login.AuthenticatorPanel)
      * @member {Object} authenticatorCards={}
      */
     authenticatorCards = {}
 
     /**
-     * The card of the first pending authenticator (go.AuthenticationManager)
+     * @summary Shows the card of the first pending authenticator (go.AuthenticationManager).
+     *
+     * Core's own cards (CORE_LOGIN_PANELS) are found without a module.
      * @param {Object} result client.login()/authenticate(): loginToken, authenticators, errors
      */
     async showAuthenticator({loginToken, authenticators, errors}) {
@@ -303,7 +333,7 @@ class LoginView extends Container {
         me.loginToken = loginToken;
 
         if (!card) {
-            const load = ModuleRegistry.getLoginPanel(id);
+            const load = ModuleRegistry.getLoginPanel(id) || CORE_LOGIN_PANELS[id];
 
             if (!load) {
                 me.showLoginCard();
@@ -331,7 +361,7 @@ class LoginView extends Container {
     }
 
     /**
-     * Sends a card's data (api/auth.php with the loginToken)
+     * @summary Sends a card's data (api/auth.php with the loginToken).
      * @param {GO.login.AuthenticatorPanel} panel
      */
     async onAuthenticatorNext(panel) {
@@ -342,6 +372,9 @@ class LoginView extends Container {
             return
         }
 
+        // go\core\auth\ForcePasswordChange checks the new password against the one of the login
+        panel.authenticatorId === 'forcepasswordchange' && (data.currentPassword = me.password);
+
         panel.setBusy(true);
         panel.showError(null);
 
@@ -349,7 +382,9 @@ class LoginView extends Container {
             const result = await client.authenticate(me.loginToken, {[panel.authenticatorId]: data}, me.rememberLogin);
 
             if (result.success) {
-                me.loginToken = null
+                me.loginToken = null;
+                me.password   = null;
+                me.clearAuthenticatorCards()
             } else if (result.errors?.[panel.authenticatorId]) {
                 await panel.setErrors(result.errors[panel.authenticatorId])
             } else if (result.loginToken && result.authenticators?.length) {
@@ -561,10 +596,23 @@ class LoginView extends Container {
         el.toggleCls('go-login-error', isError)
     }
 
+    /**
+     * @summary Empties the authenticator cards, so no typed (new) password stays in a hidden form.
+     */
+    clearAuthenticatorCards() {
+        Object.values(this.authenticatorCards).forEach(card => card.isDestroyed || card.clear())
+    }
+
+    /**
+     * @summary Back to an empty login form, the running login forgotten.
+     * @param {String} [message] error to show
+     */
     reset(message) {
         let me = this;
 
         me.loginToken = null;
+        me.password   = null;
+        me.clearAuthenticatorCards();
 
         me.showLoginCard();
         me.getReference('loginForm').reset({username: '', password: ''});

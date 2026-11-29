@@ -1,10 +1,15 @@
 import List         from '../../node_modules/neo.mjs/src/list/Base.mjs';
 import {escapeHtml} from '../Format.mjs';
+import GridTrait    from '../grid/GridTrait.mjs';
+import {t}          from '../Translate.mjs';
 
 // members of neo's records (data/RecordFactory.mjs): a field of that name would replace them
 const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 'reset', 'notifyChange', 'isModified', 'isModifiedField', 'isRecord', 'version', 'toJSON'];
 
 /**
+ * @summary neo's List with escaped text, group headers, an empty state and GO.grid.GridTrait
+ * (Show more, select-all API).
+ *
  * neo's List renders displayField as HTML. GO data (note book names etc.) is
  * text: escape it. Use as List, or in a ComboBox as listConfig: {module: TextList}.
  *
@@ -22,10 +27,24 @@ const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 're
  * Off by default: a TextList is also the drop-down of combo boxes.
  *
  *     {module: CheckList, emptyText: t('No items found')}
+ *
+ * Shared with GO.grid.GridPanel (GO.grid.GridTrait): `showMore` adds a "Show more..." item below the
+ * rows while a scrollLoad JmapStore has more (ExtJS showMoreLoader, GO.NavGrid), and the select-all
+ * API of GO.grid.SelectAllCheckbox (getSelectedRecords(), selectAllRecords(), clearSelection()).
  */
 class TextList extends List {
     static config = {
         className: 'GO.list.TextList',
+        /**
+         * Store and selection behaviour shared with GO.grid.GridPanel
+         * @member {Neo.core.Base[]} mixins=[GridTrait]
+         */
+        mixins: [GridTrait],
+        /**
+         * A "Show more..." item below the rows while the store has more to load (JmapStore scrollLoad)
+         * @member {Boolean} showMore=false
+         */
+        showMore: false,
         /**
          * Field whose value starts a new group, null for no headers
          * @member {String|null} groupField=null
@@ -127,7 +146,8 @@ class TextList extends List {
     }
 
     /**
-     * neo's createItems() plus group headers (groupField) and the empty state (emptyText)
+     * @summary neo's createItems() plus group headers (groupField), the empty state (emptyText)
+     * and "Show more..." (showMore)
      * @param {Boolean} silent=false
      */
     createItems(silent=false) {
@@ -140,6 +160,7 @@ class TextList extends List {
 
         me.groupField ? me.createGroupedItems() : super.createItems(true);
         me.addEmptyItem();
+        me.addShowMoreItem();
 
         !silent && me.promiseUpdate().then(() => {
             me.fire('createItems')
@@ -153,8 +174,8 @@ class TextList extends List {
     emptyLoadFailed = false
 
     /**
-     * neo renders a new store's records only when it has some: the items of the old store or
-     * the empty state would stay
+     * @summary Binds a new store; neo renders its records only when it has some, so the items of
+     * the old store or the empty state would stay
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
      * @protected
@@ -163,6 +184,9 @@ class TextList extends List {
         let me = this;
 
         super.afterSetStore(value, oldValue);
+
+        // a store set later; the first one is bound in onConstructed()
+        me.traitListeners && me.bindTraitStore(value);
 
         oldValue?.un('loadError', me.onEmptyLoadError, me);
         value?.on('loadError', me.onEmptyLoadError, me);
@@ -241,6 +265,102 @@ class TextList extends List {
      * Items with a header item above the first item of each group (vdom only, no update)
      * @protected
      */
+    /**
+     * @summary The "Show more..." item (showMore): a button, so the keyboard reaches it; not a list
+     * item, so selection and arrow keys skip it.
+     * @protected
+     */
+    addShowMoreItem() {
+        const me   = this,
+              show = me.hasMoreRecords();
+
+        me.traitMoreShown = show;
+
+        show && me.getVdomRoot().cn.push({
+            tag : 'li',
+            id  : `${me.id}__more`,
+            cls : ['go-list-more'],
+            role: 'presentation',
+            cn  : [{tag: 'button', type: 'button', cls: ['go-list-more-button'], text: t('Show more...')}]
+        })
+    }
+
+    /**
+     * @summary Renders the items again when the Show more item comes or goes (GO.grid.GridTrait).
+     * @protected
+     */
+    updateTraitDisplay() {
+        const me = this;
+
+        me.showMore && me.hasMoreRecords() !== !!me.traitMoreShown && me.createItems()
+    }
+
+    /**
+     * @summary A click on "Show more..." loads the next page.
+     * @param {Object} data
+     */
+    onClick(data) {
+        if (data.path.some(node => node.cls?.includes('go-list-more'))) {
+            this.showMoreRecords();
+            return
+        }
+
+        super.onClick(data)
+    }
+
+    /**
+     * @summary Binds the store to the shared list behaviour (GO.grid.GridTrait).
+     */
+    onConstructed() {
+        super.onConstructed();
+        this.initGridTrait()
+    }
+
+    /**
+     * @summary Removes the store listeners of GO.grid.GridTrait.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        this.destroyGridTrait();
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary The selection model, which fires `selectionChange` (GO.grid.GridTrait).
+     * @returns {Neo.selection.Model|null}
+     */
+    getTraitSelectionModel() {
+        return this.selectionModel || null
+    }
+
+    /**
+     * @summary The selected records, in store order.
+     * @returns {Object[]}
+     */
+    getSelectedRecords() {
+        const me  = this,
+              ids = new Set((me.selectionModel?.getSelection?.() || []).map(itemId => String(me.getItemRecordId(itemId))));
+
+        return (me.store?.items || []).filter(record => ids.has(String(me.getRecordId(record))))
+    }
+
+    /**
+     * @summary Selects exactly these records (GO.grid.GridTrait).
+     * @param {Object[]} records
+     * @param {Function} [onSelected] called once they are selected
+     */
+    selectTraitRecords(records, onSelected) {
+        const sm = this.selectionModel;
+
+        if (!sm) {
+            return
+        }
+
+        sm.deselectAll?.();
+        records.length && sm.select(sm.singleSelect ? records.slice(0, 1) : records);
+        onSelected?.()
+    }
+
     createGroupedItems() {
         let me       = this,
             vdom     = me.getVdomRoot(),

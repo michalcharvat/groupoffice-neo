@@ -16,25 +16,40 @@ const proto = Grid.prototype;
 /**
  * A stand-in for a grid over a JmapStore: the entity action methods of GO.grid.GridPanel on it
  */
-function fakeGrid(entityActions, selected = []) {
+function fakeGrid(entityActions, selected = [], items = []) {
     const grid = {
         appName      : 'test',
         windowId     : 1,
         entityActions,
+        navigateOnRowClick: true,
         reloads      : 0,
         cleared      : 0,
-        store        : {entity: 'Group'},
+        selectedAfter: null,
+        fired        : [],
+        // the reload leaves the rows that were not deleted
+        store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id))},
         view         : {selectionModel: {clear: () => grid.cleared++}},
         getSelectedRecords: () => selected,
-        reloadEntities    : () => grid.reloads++
+        selectTraitRecords: (records, onSelected) => {
+            grid.selectedAfter = records;
+            onSelected?.()
+        },
+        fire              : (name, data) => grid.fired.push([name, data]),
+        reloadEntities    : async () => {
+            grid.reloads++;
+            grid.store.items = grid.store.items.filter(r => !destroyed.some(d => d.destroy.includes(r.id)))
+        }
     };
 
-    ['canEdit', 'canDelete', 'deleteRecords', 'deleteSelectedMenuItem', 'recordsWith'].forEach(name => grid[name] = proto[name]);
+    ['canEdit', 'canDelete', 'deleteRecords', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete'].forEach(name => grid[name] = proto[name]);
     return grid
 }
 
+// module level: the fake grid's reload drops the destroyed rows
+let destroyed = [];
+
 describe('GO.grid.GridPanel entity actions', () => {
-    let asked, destroyed, answer, setError;
+    let asked, answer, setError;
     const ask = ConfirmDialog.ask,
           set = client.set;
 
@@ -93,6 +108,28 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.match(asked[0].message, /'A'/);
         assert.equal(grid.reloads, 1);
         assert.equal(grid.cleared, 1);
+    });
+
+    it('selects the row after the deleted selected rows and fires navigate with it', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}, {id: 4}],
+              grid = fakeGrid({}, [rows[1], rows[2]], rows);
+
+        assert.equal(await grid.deleteRecords([rows[1], rows[2]]), true);
+        assert.deepEqual(grid.selectedAfter, [rows[3]]);
+        assert.deepEqual(grid.fired, [['navigate', {record: rows[3], afterDelete: true}]]);
+    });
+
+    it('selects the row before when the last rows were deleted, nothing when none was selected', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[2]], rows);
+
+        await grid.deleteRecords([rows[2]]);
+        assert.deepEqual(grid.selectedAfter, [rows[1]]);
+
+        const other = fakeGrid({}, [], [{id: 1}, {id: 2}]);
+
+        await other.deleteRecords([other.store.items[0]]);
+        assert.equal(other.selectedAfter, null);
     });
 
     it('asks nothing when no row may be deleted, and nothing happens on "no"', async () => {

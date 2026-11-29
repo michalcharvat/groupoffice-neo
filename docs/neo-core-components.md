@@ -18,15 +18,15 @@ the className is the ExtJS name with `GO.` for `go.`, and the file mirrors `go/c
 counterpart (Board, Scheduler, FilePreview, TextList, CheckList ...) keeps its name. Where the neo class
 behaves differently, its docblock says so. All `GO.form.field.*` are now `GO.form.*` (`src/form/`; except `GO.PrincipalCombo` and `GO.groups.GroupCombo`, see the table) and
 `GO.link.*` are `GO.links.*` (`src/links/`); their other names stayed. Theme files follow the className
-(`resources/scss/src/apps/go/form/Dialog.scss`). The old paths are one-line `@deprecated` re-exports
-until the amd and sf neo code has switched. Older docs (the port journals) still use the earlier names.
+(`resources/scss/src/apps/go/form/Dialog.scss`). The old paths are gone (their one-line re-exports were removed
+once amd and sf neo had switched, 2026-11-29). Older docs (the port journals) still use the earlier names.
 
 CSS classes and ntypes that carried an old name follow the new one (`go-main-3-col` → `go-module-panel`,
 `go-htmlfield*` → `go-htmleditor*`, `go-jmapcombo` → `go-combobox`, `go-autocompletechips` → `go-chips`,
 `go-entitychecklist*` → `go-multiselect-field*`, `go-global-search*` → `go-search-field*`, `go-detail-lines-*` →
-`go-detail-property-list*`, ...). Four stay for now because amd and sf neo set them in their own `cls`:
-`go-form-window`, `go-arrayfield`, `go-nav-check-list`, `go-containerfield`; rename them together with
-those repositories' switch to the new paths.
+`go-detail-property-list*`, ...). Four keep the old name because amd and sf neo set them in their own `cls`:
+`go-form-window`, `go-arrayfield`, `go-nav-check-list`, `go-containerfield`; renaming them is separate work
+across core, amd and sf (the import paths already switched).
 
 | Now | Before |
 |---|---|
@@ -109,9 +109,9 @@ those repositories' switch to the new paths.
 | Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
 | Paginator | toolbar/Paging | neo (Notes uses infinite scroll) |
 | List, ListPicker | list/Base | GO.neo (`TextList`, `CheckList`; empty state with `emptyText` / `emptyIcon`, off by default because a TextList is also the combo drop-down) |
-| NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.NavGrid`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
-| Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.GridPanel`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`grid/GridPanel.scss`) |
-| SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.GridPanel` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes) |
+| NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.NavGrid`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." (the CheckList's `showMore` item, GO.grid.GridTrait) while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
+| Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.GridPanel`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; GridTrait (see the section): `totalDisplay`, `showMore`, `enableGrouping`, sort / column order / group in the state, `navigate` on the arrow keys, the next row after a delete, custom field row colors; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`grid/GridPanel.scss`) |
+| SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.GridPanel` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes; `GO.grid.SelectAllCheckbox` (ExtJS go.grid.SelectAllCheckbox) for a multiSelect grid or a CheckList, see "GridTrait") |
 | Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Avatar | – | partial (`Format.avatarHtml`, HTML only) |
@@ -176,7 +176,7 @@ still inside the field: the first Tab lands there).
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
 | PDF page export: range, thumbnails, print, download, save, e-mail (ExtJS amd/libs `PdfPageExportDialog`; GOUI has none) | GO.neo (`GO.pdf.PdfPageExportDialog`, see "GO.pdf.PdfPageExportDialog" below; demo `#dev/core/PdfViewer`; users: dms document detail, later invoices) |
 | File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview`, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
-| auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`) |
+| auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`; core's own steps in its `CORE_LOGIN_PANELS`: `forcepasswordchange` → `GO.login.ForcePasswordChangePanel` (LoginView adds the login's password as `currentPassword` when it sends that step and empties all cards on success and cancel); the System settings login message (`Neo.config.goLoginMessage` from `webclient/Neo.php`, through `sanitizeHtml()`) below the window. Authentication domains: `client.reloadAuthDomains()` reads `session.auth.domains` again and fires `authDomains`, an `EntityListPanel` with `authDomains: true` (IMAP, LDAP servers) calls it after each load, save and delete, `GO.systemsettings.AuthenticationPanel` shows or hides its default domain with it; tests `tests/loginAndAuthDomains.test.mjs`) |
 | Main area (GOUI/ExtJS card per module) | GO.neo `apps/go/view/MainView.mjs`: one card per module. Modules extend it through `mainViewExtension` (extra cards, top-bar items, routes, claimed module views; `docs/neo-small-modules.md`, "Main view extensions"). The module sf/workspaces (sf-mono, off by default) adds workspace tabs next to the module tabs, each a dock (`GO.workspaces.Workspace` over neo's dock; panels side by side, drag from the top bar, maximize, saved per user and screen profile; `docs/neo-workspace.md`) |
 | MainThreeColumnPanel, TableTitle | GO.neo |
 | DetailPanel | GO.neo (`GO.detail.Panel`: toolbar, standard cards, `load(id)`, see "Entity detail" below; `detail/Card` + panels, `GO.detail.PropertyList` for label / value lines); `Card` `capability` hides a card without module access (history, comments, files) |
@@ -847,6 +847,33 @@ amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd ne
 which are core Grid options now (section above): a crew follow-up drops them; `showAddFor()` and
 `loadNames` stay in crew.
 
+## Default entity list: GO.grid.EntityList (2026-11-29)
+
+`src/grid/EntityList.mjs` is the list a module drops in: GO.grid.ListToolbar (start items, search,
+Add, end items, ⋮ export (JSON by default; `toolbar.exportFormats` for entities with xlsx/csv converters) + delete selected, the multi select toolbar) over a
+GO.grid.GridPanel (multiSelect, navigateOnRowClick, notifyLoadError) of a JmapStore (pageSize 50,
+scrollLoad, autoSort off), bound in onConstructed(). Lifted from amd crew `entityList.mjs`
+(`listItems()`, `wireList()`, `showAddFor()`). No ExtJS counterpart (ExtJS modules combine
+go.grid.GridPanel with their own tbar), so it keeps its own name.
+
+    {module: EntityList, reference: 'list', toolbar: {searchFilters, exportFormats: ['csv']},
+     tbarStart: [...], tbarEnd: [...], loadNames, onNamesChange,
+     grid: {stateId, entityActions: {dialog, displayField}, store: {entity, model, properties}, columns}}
+
+- Add is hidden until `mayAdd` is true: the module sets it from its rights, or calls
+  `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
+  them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
+  latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
+- The list fires `navigate` {record} of the grid. `loadNames` (async (records)) runs after each load
+  and load more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again.
+- A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
+  `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
+- Tests: `tests/entityList.test.mjs`. Dev demo: `#dev/core/EntityList` (bookmarks, admin only).
+- Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
+  EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
+  the ListToolbar section above.
+
 ## Entity detail: GO.detail.Panel (2026-11-28)
 
 `src/detail/Panel.mjs`, the right pane of an entity (GOUI `DetailPanel`, ExtJS `go.detail.Panel`).
@@ -1166,3 +1193,43 @@ chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
 - Module addons only work in the dev build (D7); the first real user is amd/buoys.
 
+## GridTrait: shared grid and list behaviour (2026-11-29)
+
+`GO.grid.GridTrait` (`src/grid/GridTrait.mjs`, ExtJS go.grid.GridTrait) is a neo mixin
+(`mixins: [GridTrait]`) of `GO.grid.GridPanel` and `GO.list.TextList` (so `CheckList` and `GO.NavGrid`'s
+list). It holds what does not depend on how rows render: total count, "Show more...", the record that
+takes the place of deleted ones (`nextRecordAfter()`, `selectNextAfterDelete()`), `navigate` 300ms after the
+arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clearSelection()`,
+`allRecordsSelected()`). Each host supplies `getSelectedRecords()`, `getTraitSelectionModel()`,
+`selectTraitRecords(records)` and `updateTraitDisplay()` and calls `initGridTrait()` / `destroyGridTrait()`.
+
+- neo's `applyMixins()` copies the mixin's methods over the host's own methods of the same name: names in
+  the mixin are specific (`*Trait*`, `*Records`), never a name a host or neo already has.
+- GridPanel renders `totalDisplay` ("N items") and `showMore` in neo's grid `footerToolbar` (`go-grid-footer`,
+  height = one row, counted by `fitToRows()`); TextList renders `showMore` as an `li.go-list-more` with a button
+  (not a list item: selection and arrows skip it). A plain store keeps `totalCount` 0: the total is
+  `max(totalCount, count)`.
+- `deleteRecords()` remembers the next record before the delete, reloads, selects it with `selectRow()` and fires
+  `navigate` {record, afterDelete: true} (`navigateOnRowClick`). Only when a deleted row was selected.
+- `GO.grid.RowSelectionModel` (multiSelect) overrides `onNavKeyRow()`: neo's multi select model adds the next row
+  on an arrow key; GO moves a single selection like ExtJS, so `navigate` works in multiSelect grids too.
+- State (GOUI Table format): `columnSort` (column keys), `sort` as JMAP `{property, isAscending}` (server names via
+  `serverSortProperties`, mapped back on restore), and GO's own `groupBy` with `enableGrouping`. The stored sort is
+  applied unless the user sorted already (`sortTouched`); header arrows follow through `syncSortCss()`, which sets
+  the button classes without `isSorted` (its afterSet fires `sort` and would sort again).
+  `saveColumnState()` awaits the running restore (`stateRestoring`): a sort or resize during startup is merged
+  into the stored state instead of saving the defaults over it. A restore whose `stateId` changed while it read
+  the storage applies nothing; `switchState()` returns to the configured sort and groupBy (`defaultSort`,
+  `defaultGroupBy`) when the new state has none.
+- A header drag (neo SortZone) moves neo's columns silently; GridPanel hooks `refreshRegionColumns()` (called after
+  the move) to take the order into `allColumns` and the state. Without it a later hide/show reset the order.
+- `enableGrouping` turns on `contentSizedRows` at construction (group bands need it); `setGroupBy(field|null)`
+  puts the group sorter first. A group picked from the header menu renders with that column's renderer; dotted
+  fields (`customFields.x`) are read by path (`GridPanel.fieldValue()`); icon columns (no text) and columns with
+  `sortable: false` offer no grouping.
+- `selectTraitRecords(records, onSelected)` fires `selectionChange` (one row through `selectRow(grid, id,
+  onSelected)`); `navigate` after a delete fires from `onSelected`, so its listener sees the new selection.
+- Custom field row color: `customfields/types.mjs` `rowStyle(field, value)` for Select options with render mode
+  "row", hex colors only (admin input goes into a style). The row hook (`groupBody()`/`groupRow()`) is installed
+  with `groupBy`, `enableGrouping` or `customFieldsEntity`; the style is merged into neo's row style (position).
+- Tests: `tests/gridTrait.test.mjs`; Dev demo Table (total, select-all box, group by menu, state, navigate log).
