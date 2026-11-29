@@ -2,6 +2,8 @@ import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
 import Window, {headerTools} from '../Window.mjs';
+import client    from '../jmap/Client.mjs';
+import {decodeEntities} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
 
 /**
@@ -12,6 +14,7 @@ import {fmt, t} from '../Translate.mjs';
  *
  *     const overwrite = await OverwriteDialog.ask({appName, windowId, file: 'a.txt'})          // null: cancelled
  *     const overwrite = await OverwriteDialog.ask({appName, windowId, file, failed: ['b.txt']})
+ *     await OverwriteDialog.storeInFolder(blobs, folderId, this)                                  // asks per collision
  */
 class OverwriteDialog extends Window {
     static config = {
@@ -107,6 +110,63 @@ class OverwriteDialog extends Window {
             const dialog = Neo.create(OverwriteDialog, config);
             dialog.on('close', () => resolve(dialog.answer))
         })
+    }
+
+    /**
+     * @summary Stores uploaded blobs in a legacy files folder (files/folder/processUploadQueue) one
+     * blob at a time and asks on every name collision, so an answer applies to that file only
+     * ("Yes to all" / "No to all" to the rest). Cancel leaves the rest unstored.
+     * @param {Object[]} blobs uploader.uploadMany() results: {id|blobId, name, [subfolder]}
+     * @param {String|Number} folderId destination folder
+     * @param {Neo.component.Base} owner gives appName and windowId of the dialog; nothing more is asked once it is destroyed
+     * @param {Function} [active] () => Boolean: once false (or the owner is destroyed) nothing is asked
+     *     and a pending answer is dropped: the rest goes on as "No to all", files without a collision
+     *     are still stored (e.g. the owner shows another entity now)
+     * @returns {Promise<Boolean>} false when the user cancelled
+     */
+    static async storeInFolder(blobs, folderId, owner, active = () => true) {
+        const asking = () => !owner.isDestroyed && active();
+
+        let all = null; // 'yestoall' / 'notoall'
+
+        for (const blob of blobs) {
+            let overwrite = all || 'ask';
+
+            for (;;) {
+                const response = await client.legacy('files/folder/processUploadQueue', {
+                    upload               : 1,
+                    destination_folder_id: folderId,
+                    overwrite,
+                    blobs                : JSON.stringify([{id: blob.id || blob.blobId, name: blob.name, subfolder: blob.subfolder}])
+                });
+
+                if (!response.fileExists || overwrite !== 'ask') {
+                    break
+                }
+
+                // with its folder path: two "report.pdf" of a folder upload are told apart
+                const file   = [...blob.subfolder || [], decodeEntities(response.fileExists)].join('/'),
+                      answer = asking() ? await OverwriteDialog.ask({appName: owner.appName, windowId: owner.windowId, file}) : null;
+
+                if (!asking()) {
+                    all = 'notoall';
+                    break
+                }
+
+                if (!answer) {
+                    return false
+                }
+
+                overwrite = answer;
+                answer.endsWith('toall') && (all = answer);
+
+                if (answer === 'no' || answer === 'notoall') {
+                    break
+                }
+            }
+        }
+
+        return true
     }
 }
 

@@ -1743,41 +1743,8 @@ class FilesMain extends ModulePanel {
             return
         }
 
-        let all = null; // 'yestoall' / 'notoall'
-
         try {
-            for (const blob of blobs) {
-                let overwrite = all || 'ask';
-
-                for (;;) {
-                    const response = await client.legacy('files/folder/processUploadQueue', {
-                        upload               : 1,
-                        destination_folder_id: destId,
-                        overwrite,
-                        blobs                : JSON.stringify([{id: blob.id || blob.blobId, name: blob.name, subfolder: blob.subfolder}])
-                    });
-
-                    if (!response.fileExists || overwrite !== 'ask') {
-                        break
-                    }
-
-                    // with its folder path: two "report.pdf" of a folder upload are told apart
-                    const file   = [...blob.subfolder || [], decodeEntities(response.fileExists)].join('/'),
-                          answer = await OverwriteDialog.ask({appName: me.appName, windowId: me.windowId, file});
-
-                    if (!answer || me.isDestroyed) {
-                        // cancelled: the rest is not stored
-                        return
-                    }
-
-                    overwrite = answer;
-                    answer.endsWith('toall') && (all = answer);
-
-                    if (answer === 'no' || answer === 'notoall') {
-                        break
-                    }
-                }
-            }
+            await OverwriteDialog.storeInFolder(blobs, destId, me)
         } catch (e) {
             me.showError(e)
         } finally {
