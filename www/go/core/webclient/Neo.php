@@ -377,6 +377,8 @@ class Neo {
 			'goHolidaySets' => \go\core\model\Holiday::getHolidaySets(),
 			'goLostPasswordUrl' => go()->getSettings()->lostPasswordURL ?: null,
 			'goLogoutWhenInactive' => intval(go()->getSettings()->logoutWhenInactive),
+			// login screen message (go.login.LoginPanel motd, GO.settings.config.login_message), HTML of an admin
+			'goLoginMessage' => go()->getSettings()->loginMessageEnabled ? (go()->getSettings()->loginMessage ?: null) : null,
 			// seconds between popup reminder checks (GO.Checker, src/alerts/Reminders.mjs)
 			'goCheckerInterval' => intval(GO::config()->checker_interval),
 			// login screen "Sign in with ..." buttons of modules (views/neo/login.php)
