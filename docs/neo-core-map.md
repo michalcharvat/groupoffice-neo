@@ -127,9 +127,8 @@ Cell editing (`grids/CheckColumn.js`, EditorGridPanel) is core card 4.
 
 ### amd `libs/views/extjs3`
 
-1. **TreePanel checked state (TreeStateTrait parity)** (M) — `TreeStateTrait.js`: neo `GO.tree.TreePanel`
-   `stateId` restores expanded and selected nodes, but not checked ids for lazily loaded nodes, check
-   cascade to children / ancestors, the solo node, or the refresh of both parents after a move.
+1. ~~**TreePanel checked state (TreeStateTrait parity)**~~ — done: `GO.tree.TreePanel` `stateId` saves
+   `checkedIds` (lazy nodes born checked), `checkCascade`, `soloNode()`, `reloadBranches()`.
    Consumers: amdmaps LocationTree, pms ComponentTree.
 
 Tesseract (`lib/tesseract/*`) needs no card: crew OCR is a server job in classic and neo; a browser
@@ -631,7 +630,7 @@ Paths are relative to the amd repository (`groupoffice26-neo-amd`).
 | `libs/views/extjs3/Module.js` | `go.modules.amd.libs (pdf.js loader)` | `GO.main.addon.PdfJs` (`src/main/addon/PdfJs.mjs`) | done | pdf.js script tag; moved to neo core |
 | `libs/views/extjs3/PdfPageExportDialog.js` | `go.modules.amd.libs.PdfPageExportDialog, parsePageRange` | `GO.pdf.PdfPageExportDialog` (`src/pdf/PdfPageExportDialog.mjs`) | done | Moved to neo core (pdfPages.mjs parses ranges) |
 | `libs/views/extjs3/PdfViewPanel.js` | `go.modules.amd.libs.PdfViewPanel` | `GO.pdf.PdfViewer` (`src/pdf/PdfViewer.mjs`) | done | Moved to neo core |
-| `libs/views/extjs3/TreeStateTrait.js` | `go.modules.amd.libs.TreeStateTrait` | `GO.tree.TreePanel` stateId (`src/tree/TreePanel.mjs`) | partial | neo saves expanded ids + selected node, reveals deep nodes; missing persisted checkedIds born checked on lazy load, check cascade to children/ancestors, solo node, stale-parent refresh on entity changes; also: refresh of both parents after a move (ExtJS :1369, :1435) |
+| `libs/views/extjs3/TreeStateTrait.js` | `go.modules.amd.libs.TreeStateTrait` | `GO.tree.TreePanel` stateId (`src/tree/TreePanel.mjs`) | done | stateId saves expanded ids, selected node and checkedIds (also of nodes not loaded; a lazy node is born with its saved check), `getCheckedIds()`; `checkCascade`: subtree + ancestors (syncAncestorChecks), born checked under a checked node, an uncheck drops saved ids under it via parentProvider, one checkChange per gesture; `soloNode(id)`; `reloadBranches(ids)` reloads the old and new parent after a move (outer branch once). No stale-parent refetch: neo keeps no entity cache. Not taken: applyEntityChecks (headers are checked nodes themselves), applyEntityChanges (each consumer maps its changes, pms `applyTreeChanges()`) |
 | `libs/views/extjs3/lib/luxon.js` | `luxon (vendor)` | `src/DateUtil.mjs` | not needed | Vendor date lib for amd diary/portcall ExtJS; neo uses Intl via DateUtil |
 | `libs/views/extjs3/lib/luxon.min.js` | `luxon (vendor, empty file)` | — | not needed | minified luxon on one line (81 KB); vendor date lib, neo uses Intl via DateUtil |
 | `libs/views/extjs3/lib/mammoth.browser.min.js` | `mammoth (vendor)` | `GO.main.addon.Mammoth` (`src/main/addon/Mammoth.mjs`) | done | docx preview; neo core ships mammoth in views/neo/lib |
