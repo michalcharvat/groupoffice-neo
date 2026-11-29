@@ -1,8 +1,9 @@
 import HtmlEditor     from '../form/HtmlEditor.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
+import LanguageCombo from '../form/LanguageCombo.mjs';
 import {t}           from '../Translate.mjs';
 import SettingsPanel from './Panel.mjs';
-import {checkField, hint, selectField, textField} from './fields.mjs';
+import {checkField, hint, textField} from './fields.mjs';
 
 /**
  * "General" card of System settings (go.systemsettings.GeneralPanel): title, default
@@ -24,7 +25,7 @@ class GeneralPanel extends SettingsPanel {
             fieldset(t('General'), [
                 textField('title', t('Title')),
                 hint(t('Used as page title and sender name for notifications')),
-                selectField('language', t('Language'), Neo.config.goLanguages || [], {editable: true}),
+                {module: LanguageCombo, name: 'settings.language'},
                 hint(t('The language is automatically detected from the browser. If the language is not available then this language will be used.')),
                 textField('URL', t('URL')),
                 hint(t('The full URL to GroupOffice.'))

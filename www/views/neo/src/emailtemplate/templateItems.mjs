@@ -1,8 +1,7 @@
 import TextField        from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import HtmlEditor        from '../form/HtmlEditor.mjs';
-import LocalCombo       from '../form/LocalCombo.mjs';
-import TextList         from '../list/TextList.mjs';
+import LanguageCombo    from '../form/LanguageCombo.mjs';
 import client           from '../jmap/Client.mjs';
 import {t}              from '../Translate.mjs';
 
@@ -37,19 +36,7 @@ export function emailTemplateItems({noName = false, hideLanguage = false, prefix
             required     : true,
             flex         : 'none'
         }],
-        ...hideLanguage ? [] : [{
-            module       : LocalCombo,
-            name         : prefix + 'language',
-            labelText    : t('Language'),
-            labelPosition: 'inline',
-            flex         : 'none',
-            width        : null,
-            displayField : 'name',
-            valueField   : 'id',
-            editable     : true,
-            listConfig   : {module: TextList},
-            store        : {keyProperty: 'id', data: (Neo.config.goLanguages || []).map(([id, name]) => ({id, name}))}
-        }],
+        ...hideLanguage ? [] : [{module: LanguageCombo, name: prefix + 'language', flex: 'none'}],
         {
             module       : TextField,
             name         : prefix + 'subject',

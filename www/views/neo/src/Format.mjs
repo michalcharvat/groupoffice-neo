@@ -17,8 +17,66 @@ const monthName = i => lookup('full_months')?.[i + 1] || MONTHS[i],
  * The user's formats; the JMAP client sets them after login
  */
 export const userFormat = {
-    dateFormat: 'd-m-Y',
-    timeFormat: 'G:i'
+    dateFormat        : 'd-m-Y',
+    timeFormat        : 'G:i',
+    decimalSeparator  : '.',
+    thousandsSeparator: ',',
+    firstWeekday      : 1
+}
+
+/**
+ * A number in the user's decimal and thousand separators (legacy GO.util.numberFormat)
+ * @param {Number|String|null} value
+ * @param {Number} [decimals=2] fixed decimals
+ * @returns {String} '' for null or not a number
+ */
+export function formatNumber(value, decimals=2) {
+    const number = value === null || value === undefined || value === '' ? NaN : Number(value);
+
+    if (!isFinite(number)) {
+        return ''
+    }
+
+    const [int, frac] = Math.abs(number).toFixed(decimals).split('.'),
+          sign        = number < 0 && /[1-9]/.test(int + (frac || '')) ? '-' : '';
+
+    return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) + (frac ? userFormat.decimalSeparator + frac : '')
+}
+
+/**
+ * Text in the user's separators → number (legacy GO.util.unlocalizeNumber). A '.' is taken
+ * as the decimal point too when it cannot be a thousand separator, so "1.5" works for a
+ * user with decimal ",".
+ * @param {String|Number|null} text
+ * @returns {Number|null} null for empty or not a number
+ */
+export function parseNumber(text) {
+    if (typeof text === 'number') {
+        return isFinite(text) ? text : null
+    }
+
+    let value = String(text ?? '').trim().replace(/\s/g, '');
+
+    if (!value) {
+        return null
+    }
+
+    const {decimalSeparator: dec, thousandsSeparator: thousands} = userFormat;
+
+    if (thousands && (thousands !== '.' || value.includes(dec) || /\.\d{3}(\D|$)/.test(value))) {
+        const int = value.split(dec)[0];
+
+        // "12,34" with thousands ",": a typo, not 1234
+        if (int.includes(thousands) && !new RegExp('^[-+]?\\d{1,3}(' + thousands.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d{3})+$').test(int)) {
+            return null
+        }
+
+        value = value.split(thousands).join('')
+    }
+
+    value = value.replace(dec, '.');
+
+    return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : null
 }
 
 const pad = n => String(n).padStart(2, '0');

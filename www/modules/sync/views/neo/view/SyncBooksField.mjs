@@ -12,12 +12,7 @@ import {t}             from '../../../../../views/neo/src/Translate.mjs';
 class SyncBooksField extends EntityCheckList {
     static config = {
         className: 'GO.sync.view.SyncBooksField',
-        cls      : ['go-sync-books'],
-        /**
-         * Property of a value item that holds the book id
-         * @member {String|null} idField=null
-         */
-        idField: null
+        cls      : ['go-sync-books']
     }
 
     /**
