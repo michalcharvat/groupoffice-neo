@@ -11,6 +11,25 @@ const {resolveTimeZone, setUserTimeZone, toIsoAt, toIsoLocal, toUserTime} = awai
       {default: DateTimeField}                  = await import('../src/form/DateTimeField.mjs'),
       {default: Scheduler}                      = await import('../src/scheduler/Scheduler.mjs');
 
+// other test files stub Neo.getComponent, also before this file loads: a Scheduler instance needs neo's own
+const getComponent = id => Neo.manager.Component.get(id);
+
+// a read-only Scheduler with one vessel row; release() destroys it (neo's getComponent until then)
+const scheduler = config => {
+    const stub = Neo.getComponent;
+
+    Neo.getComponent = getComponent;
+
+    const s = Neo.create(Scheduler, {appName: 'test', readOnly: true, resources: [{id: 'v', name: 'Vessel'}], events: [], ...config});
+
+    s.release = () => {
+        s.destroy();
+        Neo.getComponent = stub
+    };
+
+    return s
+};
+
 const field = config => Neo.create(DateTimeField, {appName: 'test', name: 'eta', ...config}),
       hi    = date => [date.getHours(), date.getMinutes()];
 
@@ -131,13 +150,21 @@ describe('a given time zone (DateTimeField, Format, Scheduler)', () => {
         }
     });
 
-    it('Scheduler: events and bands in a given zone', () => {
-        const [event] = Scheduler.normalizeEvents([{id: 1, resourceId: 'v', startDate: '2026-06-15T08:00:00Z', endDate: '2026-06-15T09:00:00Z'}], {}, 'Asia/Singapore'),
-              [band]  = Scheduler.mapBackgrounds([{resourceId: 'v', startDate: '2026-06-15T08:00:00Z', endDate: '2026-06-15T09:00:00Z'}], [{id: 'v'}], 'Asia/Singapore').get('v');
+    it('Scheduler: events and bands are instants, the axis calendar is in the given zone', () => {
+        const [event] = Scheduler.normalizeEvents([{id: 1, resourceId: 'v', startDate: '2026-06-15T08:00:00Z', endDate: '2026-06-15T09:00:00Z'}]),
+              [band]  = Scheduler.mapBackgrounds([{resourceId: 'v', startDate: '2026-06-15T08:00:00Z', endDate: '2026-06-15T09:00:00Z'}], [{id: 'v'}]).get('v'),
+              s       = scheduler({timeZone: 'Asia/Singapore', timeAxis: {start: new Date(2026, 5, 15), end: new Date(2026, 5, 16)}});
 
-        assert.deepEqual(hi(event.startDate), [16, 0]);
-        assert.deepEqual(hi(band.endDate), [17, 0]);
-        assert.deepEqual(hi(toUserTime('2026-06-15T08:00:00Z')), [10, 0]);
+        try {
+            assert.equal(+event.startDate, Date.parse('2026-06-15T08:00:00Z'));
+            assert.equal(+band.endDate, Date.parse('2026-06-15T09:00:00Z'));
+            // the range is a wall time in Singapore
+            assert.equal(s.timeAxis.timeZone, 'Asia/Singapore');
+            assert.equal(+s.timeAxis.start, Date.parse('2026-06-14T16:00:00Z'));
+            assert.deepEqual(hi(toUserTime('2026-06-15T08:00:00Z')), [10, 0]);
+        } finally {
+            s.release()
+        }
     });
 });
 
@@ -222,6 +249,72 @@ describe('a wall time in the browser\'s own DST gap or fold', () => {
         assert.equal(f.value, '2026-10-25T02:30:00+01:00');
         f.onInputChange({target: {cls: ['go-field-input', 'go-datetime-date']}, value: '2026-10-25'});
         assert.equal(f.value, '2026-10-25T02:30:00+01:00');
+    });
+
+    it('Scheduler: the hours of those nights are one hour wide on a UTC vessel\'s axis', () => {
+        const s = scheduler({
+            timeZone: 'UTC',
+            events  : [
+                {id: 1, resourceId: 'v', startDate: '2026-03-29T02:00:00Z', endDate: '2026-03-29T03:00:00Z'},
+                {id: 2, resourceId: 'v', startDate: '2026-10-25T02:00:00Z', endDate: '2026-10-25T03:00:00Z'}
+            ],
+            // wall-time Dates, as callers pass them
+            timeAxis: {start: new Date(2026, 2, 28), end: new Date(2026, 9, 27), pxPerMinute: 1, tickUnit: 'day'}
+        });
+
+        try {
+            const axis  = s.timeAxis,
+                  width = id => axis.dateToOffset(s.eventStore.get(id).endDate) - axis.dateToOffset(s.eventStore.get(id).startDate);
+
+            assert.equal(+axis.start, Date.UTC(2026, 2, 28));
+            assert.equal(width('1'), 60);
+            assert.equal(width('2'), 60);
+
+            // a slot click gives a wall-time Date of the zone (in the browser's fold: the first 02:30)
+            const x    = axis.dateToX(new Date(Date.UTC(2026, 9, 25, 2, 30))),
+                  slot = s.getSlotTarget({clientX: 100 + x, path: [{cls: ['neo-timeline-track'], rect: {left: 100}}, {cls: ['neo-grid-row'], id: 'r', data: {recordId: 'v'}}]});
+            assert.deepEqual(hi(slot.date), [2, 30]);
+
+            // a set now is a wall time of the zone
+            axis.now = new Date(2026, 5, 1, 12);
+            assert.equal(axis.getNowOffset(), (Date.UTC(2026, 5, 1, 12) - Date.UTC(2026, 2, 28)) / 60000);
+
+            // another zone keeps the wall time of the range and of now
+            s.timeZone = 'Asia/Singapore';
+            assert.equal(+axis.start, Date.parse('2026-03-27T16:00:00Z'));
+            assert.equal(+axis.now, Date.parse('2026-06-01T04:00:00Z'));
+
+            // also a wall time in the browser's lost hour
+            s.timeZone = 'UTC';
+            axis.setInstants({start: new Date(Date.UTC(2026, 2, 29, 2, 30))});
+            s.timeZone = 'Asia/Singapore';
+            assert.equal(+axis.start, Date.parse('2026-03-28T18:30:00Z'));
+
+            // a day key is midnight in the axis zone, not the browser's
+            axis.start = '2026-03-29';
+            assert.equal(+axis.start, Date.parse('2026-03-28T16:00:00Z'));
+        } finally {
+            s.release()
+        }
+    });
+
+    it('Scheduler: the zone\'s own repeated hour keeps both halves', () => {
+        // 02:45 CEST - 02:15 CET: half an hour, though its wall times run backwards
+        const s = scheduler({
+            timeZone: 'Europe/Amsterdam',
+            events  : [{id: 1, resourceId: 'v', startDate: '2026-10-25T00:45:00Z', endDate: '2026-10-25T01:15:00Z'}],
+            timeAxis: {start: new Date(2026, 9, 25), end: new Date(2026, 9, 26), pxPerMinute: 1, tickUnit: 'hour'}
+        });
+
+        try {
+            const event = s.eventStore.get('1');
+
+            assert.equal(s.timeAxis.dateToOffset(event.endDate) - s.timeAxis.dateToOffset(event.startDate), 30);
+            // the day has 25 hours
+            assert.equal(s.timeAxis.totalSize, 25 * 60);
+        } finally {
+            s.release()
+        }
     });
 
     it('takes defaultTime with seconds and rolls 24:00 over', () => {

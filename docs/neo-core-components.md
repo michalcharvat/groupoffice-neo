@@ -460,7 +460,7 @@ the resources and field mappings. First user: amd/crew Crew Planning (`docs/neo-
 | `eventFields` | `{startDate, endDate, resourceId, title, cls}`: each a field name of the source record or a function `record => value`; defaults are the same names. A record without `id` or resource, or ending before it starts, is left out. Dates are instants (ISO with offset or Z, Date, ms) and are shown in the user's time zone (`DateUtil.toUserTime()`) |
 | `readOnly` | true: no drag, no resize handles, no EventEditor, no keyboard moves (neo's ArrowLeft / ArrowRight on a focused bar ignore `editable` and `barDraggable`, the wrapper blocks them) and `moveEvent()` returns null. Switching it off again turns drag, resize and the editor on; false at construction leaves neo's `barDraggable`, `resizableBars` and `editable` as passed |
 | `eventRenderer(record, descriptor)` | `{html, cls}` merged into neo's bar node: `html` replaces the label (escape it yourself), `cls` (string or array) is added. A string (also `''`) sets the label text. Don't pass neo's own `barRenderer`: the wrapper sets it to run `eventRenderer` (neo's returned object would replace the whole bar node) |
-| `timeAxis` | neo's `Neo.timeline.TimeAxis` config (`start`, `end`, `tickUnit`, `pxPerMinute` …) in wall time of the user's zone. `start` and `end` are the range; start it on the 1st of a month for month ticks (they are anchored to `start`) |
+| `timeAxis` | neo's `Neo.timeline.TimeAxis` config (`start`, `end`, `tickUnit`, `pxPerMinute` …) in wall time of the user's zone (or `timeZone`); it becomes a `GO.scheduler.TimeAxis` in that zone (see below; its own `timeZone` is overruled) unless it names a `module`. `start` and `end` are the range; start it on the 1st of a month for month ticks (they are anchored to `start`) |
 | `timeZone` | IANA zone of the bars, bands, axis range and `slotClick` dates instead of the user's (diary: one vessel's day in its own zone); an unknown name falls back to the user's with a console warning. Changing it re-shows the bars. See "Time zones other than the user's" |
 | `backgrounds` | `[{resourceId, startDate, endDate, cls, inherit}]`: bands behind the bars of a row, rendered by `GO.scheduler.TimelineColumn` next to neo's non-working bands. Dates are instants like the events; a band ending before it starts is left out. `inherit: true` paints the row and every descendant (crew: a port call on the vessel row and its rank rows; the company row gets none). `cls` (string or array) is added to `go-scheduler-background` (default colour: primary at 14 %). Bands are at least 2 px wide (a 30-minute crew change line stays visible) and take no pointer events, so a click on a band is a slot click |
 | `zoom` | a preset applied at construction and on change: neo's `hour`, `day`, `week` plus `month` (day ticks, month header), `quarter` (week ticks, month header) and `year` (month ticks, a header per 3 months counted from the axis start month, so calendar quarters only when the range starts in January, April, July or October). `zoomTo(presetOrConfig)` takes the same names or a neo axis config; presets are in `Scheduler.zoomPresets`. Header labels use neo's formatters in the user's GO language (`Translate.language()`, also passed to neo's header, which otherwise keeps `Neo.config.locale`); `timelineColumnConfig: {locale}` overrides it |
@@ -477,6 +477,22 @@ Events:
   for the instant), not snapped. `getSlotTarget(data)` does the bar / row / x → date part (`TimeAxis.xToDate()` of
   `clientX` minus the track's left edge).
 - `rangeChange {start, end}`: the axis grew (`growRange`); wall-time Dates. Load the events of the new window here.
+
+The axis runs on instants with its calendar in the shown zone (`src/scheduler/TimeAxis.mjs`, 2026-11-29): neo's
+`TimeAxis` `timeZone` is set to `timeZone` (or the user's; `DateUtil.effectiveTimeZone()`), so the axis is linear in
+real time and neo draws ticks, labels, days and the now line in that zone. The browser's own DST nights no longer
+drop or double an hour (a UTC vessel in an Amsterdam browser keeps its 02:00 hour on 2026-03-29); the shown zone's
+own nights have 23 and 25 hours. Bars and bands are the source instants. The Scheduler's own API stays on wall-time
+Dates of the zone: `timeAxis` `start` / `end` / `now` (also set later on the instance:
+`scheduler.timeAxis.set({start, end})`, `timeAxis.now = …`), `scrollToDate()`, `slotClick` and `rangeChange`. A
+text there is read by neo: a day key (`'2026-11-01'`) is midnight in the zone, an ISO text its instant.
+Read back from the axis (`timeAxis.start`, `offsetToDate()`, `xToDate()`), from the `eventStore` and from neo's
+`eventChange` (drag, resize, editor), dates are instants (`toUserTime(date, timeZone)` for the wall time); pass
+instants to the axis with `timeAxis.setInstants({start, end})`. Changing `timeZone` keeps the wall time of the
+range and of `now`. An axis instance or a config with its own `module` is the caller's and takes instants.
+Follow-up: amd/crew `zoomBy()` passes `axis.offsetToDate()` (an instant) to `scrollToDate()` (a wall time), so the
+middle moves by the difference between the user's and the browser's offset (0 when they are the same zone); it
+wants `toUserTime()` there.
 
 Interaction permissions are the caller's: pass `readOnly: true` when the user may not change the events.
 
@@ -533,18 +549,15 @@ warning) is the user's zone:
   field's zone.
 - `Format.formatDateTime(value, timeZone)`, `formatUserDateTime(value, timeZone)`: the classic
   `go.modules.amd.diary.helpers.formatDateTime(value, vesselTimeZone)`, for grid columns and detail cards.
-- `GO.scheduler.Scheduler` `timeZone` (see its table). Not covered: neo's now line of the `TimeAxis` reads the
-  browser clock (also without `timeZone`).
+- `GO.scheduler.Scheduler` `timeZone` (see its table); its now line follows it.
 - The browser's own DST gap and fold (2026-11-29): a local Date cannot hold 02:30 on the spring-forward night of
   the browser's zone, so a wall-time Date of another zone collapses there (UTC 02:30 and 03:30 both become 03:30 in
   an Amsterdam browser). Code that keeps a value works on text instead: DateTimeField takes its time input from the
   value text and composes through `wallTextToIso(text, timeZone)`, min/max compare the instants, `toIsoAt()` and
   `Format.formatDateTime()` / `formatUserDateTime()` read the wall time from UTC fields. Still on local Dates (API):
-  `toUserTime()`, `getValueAsDate()`, `formatDate()` of a Date, and `GO.scheduler.Scheduler`: its bars and the
-  diary's `timeAxis` start/end/now are local wall Dates and neo's axis places them by local ms, so on those two
-  nights the browser's lost hour is missing from the axis (bars in it sit an hour later) and its repeated hour is
-  twice as wide. Fixing that means an axis in wall coordinates (neo `TimeAxis` `timeZone: 'UTC'` fed with UTC-field
-  Dates, converted for `timeAxis` start/end/now, slotClick and drag). Tests: `tests/timeZone.test.mjs` sets
+  `toUserTime()`, `getValueAsDate()`, `formatDate()` of a Date, and the Scheduler's public dates (`timeAxis`
+  start/end/now, `slotClick`, `rangeChange`): a slot click in the browser's lost hour gives the hour after. The
+  Scheduler's bars and bands are exact: its axis runs on instants (see "GO.scheduler.Scheduler"). Tests: `tests/timeZone.test.mjs` sets
   `process.env.TZ` at runtime (Node applies it to Date).
 
 ## neo user settings (2026-11-27)
