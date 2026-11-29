@@ -944,7 +944,7 @@ class NoteDetail extends Panel {
   detail; moved from amd/crew.
 - Extras (demo `#dev/detailextras`, tests `tests/detailExtras.test.mjs`): `scrollToTop: true` adds
   `GO.detail.ScrollToTopButton` to the toolbar; card `createModify` (`GO.detail.CreateModifyPanel`, "Info":
-  created / modified by and at) also replaces `history` for users without the history module; an item of the
+  created / modified by and at, users from the default GO.Relations `creator` / `modifier`) also replaces `history` for users without the history module (a hand-built detail takes `getCard('history').module`, as ContactDetail); an item of the
   body or a card with `addMenuItems` (array, or a function of the record) adds them to the "Add link" menu
   (`getAddMenuItems()`); `GO.detail.ReadMore` cuts long text at 40rem behind a "More" button. The custom
   field cards get an edit tool (`GO.customfields.EditFieldSetDialog`, one set) when the host sets

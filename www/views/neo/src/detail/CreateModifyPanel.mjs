@@ -1,4 +1,4 @@
-import client from '../jmap/Client.mjs';
+import relations from '../Relations.mjs';
 import {escapeHtml, formatUserDateTime} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 import {cellsHtml} from './cells.mjs';
@@ -10,7 +10,7 @@ import PropertyList from './PropertyList.mjs';
  *
  * Reads `createdBy` / `modifiedBy` (also `ownedBy`, legacy `user_id` / `muser_id`) and `createdAt` /
  * `modifiedAt` (legacy formatted `ctime` / `mtime`) of the record; the users' names and avatars
- * come from Principal. GO.detail.Panel adds it as the `createModify` card, and shows it instead of
+ * come from Principal (the default creator / modifier of GO.Relations). GO.detail.Panel adds it as the `createModify` card, and shows it instead of
  * the `history` card for users without the history module (ExtJS go.detail.Panel.addHistory()).
  *
  *     {module: CreateModifyPanel, reference: 'info'}
@@ -58,33 +58,25 @@ class CreateModifyPanel extends PropertyList {
             return
         }
 
-        const ids        = [...new Set([createdBy, modifiedBy].filter(Boolean).map(String))],
-              principals = {};
+        // the default creator / modifier relations (Principal), as HistoryPanel and CommentsPanel
+        const users  = {createdBy, modifiedBy},
+              render = () => me.setHtml(cellsHtml([
+                  cell(t('Created'), createdBy, users.creator, createdAt),
+                  cell(t('Modified'), modifiedBy, users.modifier, modifiedAt)
+              ])),
+              cell   = (label, userId, user, date) => ['s6 pad', label, {
+                  html: (userId ? creatorHtml({creator: user, createdBy: userId}) : '')
+                      + `<span class="go-create-modify-date">${escapeHtml(date)}</span>`
+              }];
 
-        try {
-            ids.length && (await client.get('Principal', ids, ['id', 'name', 'avatarId']))
-                .forEach(p => principals[String(p.id)] = p)
-        } catch (e) {
-            console.warn('CreateModifyPanel: cannot load users', e)
+        // this record's dates at once, so the users of the previous record never show with it
+        render();
+
+        await relations.get('', [users], ['creator', 'modifier']);
+
+        if (!me.isDestroyed && generation === me.generation) {
+            render()
         }
-
-        if (me.isDestroyed || generation !== me.generation) {
-            return
-        }
-
-        const cell = (label, userId, date) => {
-            const p = userId ? principals[String(userId)] : null;
-
-            return ['s6 pad', label, {
-                html: (userId ? creatorHtml({creatorName: p?.name || '', createdBy: userId, avatarId: p?.avatarId || ''}) : '')
-                    + `<span class="go-create-modify-date">${escapeHtml(date)}</span>`
-            }]
-        };
-
-        me.setHtml(cellsHtml([
-            cell(t('Created'), createdBy, createdAt),
-            cell(t('Modified'), modifiedBy, modifiedAt)
-        ]))
     }
 }
 
