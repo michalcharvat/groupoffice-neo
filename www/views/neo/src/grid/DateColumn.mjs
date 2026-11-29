@@ -1,5 +1,5 @@
 import Column from './Column.mjs';
-import {escapeHtml, formatDate, formatUserDateTime, number, smartDateTime, userFormat, valuta} from '../Format.mjs';
+import {escapeHtml, formatDate, formatNumber, formatUserDateTime, smartDateTime, userFormat, valuta} from '../Format.mjs';
 import {parseYmd} from '../DateUtil.mjs';
 
 /**
@@ -95,7 +95,7 @@ class NumberColumn extends Column {
      * @returns {String}
      */
     cellRenderer({column, value}) {
-        return value == null || value === '' ? '' : escapeHtml(number(value, column.decimals))
+        return value == null || value === '' ? '' : escapeHtml(formatNumber(value, column.decimals))
     }
 }
 

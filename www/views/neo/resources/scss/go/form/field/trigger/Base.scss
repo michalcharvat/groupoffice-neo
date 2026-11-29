@@ -55,6 +55,17 @@
         font-size: 2rem;
     }
 
+    // GO.form.PasswordGeneratorField, GO.form.PasteButtonField (ExtJS ic-refresh, ic-content-paste)
+    .neo-input-wrapper .neo-field-trigger.fa-rotate::before {
+        content  : 'refresh';
+        font-size: 2rem;
+    }
+
+    .neo-input-wrapper .neo-field-trigger.fa-paste::before {
+        content  : 'content_paste';
+        font-size: 2rem;
+    }
+
     .neo-input-wrapper .neo-field-trigger.fa-search::before,
     .neo-input-wrapper .neo-field-trigger.fa-magnifying-glass::before {
         content: 'search';

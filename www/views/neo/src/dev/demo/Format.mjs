@@ -2,7 +2,7 @@ import GridPanel       from '../../grid/GridPanel.mjs';
 import ColumnRenderers from '../../grid/ColumnRenderers.mjs';
 import Store           from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Page, {code, h3, p} from './Page.mjs';
-import {age, duration, number, textToHtml, timeRemaining, userFormat, valuta} from '../../Format.mjs';
+import {age, duration, formatNumber, textToHtml, timeRemaining, userFormat, valuta} from '../../Format.mjs';
 import {t} from '../../Translate.mjs';
 
 const now  = Date.now(),
@@ -33,7 +33,7 @@ class FormatDemo extends Page {
             p(t('Numbers, amounts and dates follow the user\'s settings (My account → Look & feel).')),
             code([
                 `userFormat      ${JSON.stringify(userFormat)}`,
-                `number(1234567.891)  ${number(1234567.891)}`,
+                `formatNumber(1234567.891)  ${formatNumber(1234567.891)}`,
                 `valuta(1500)         ${valuta(1500)}`,
                 `duration(5400)       ${duration(5400)}`,
                 `timeRemaining(3900)  ${timeRemaining(3900)}`,

@@ -38,6 +38,7 @@ export default [
     {id: 'form/ListField',       text: 'ListField',          level: 2, status: 'done', demo: 'ListField', neo: 'GO.form.ListField', goui: 'goui/script/component/form/ListField.ts'},
     {id: 'form/MapField',        text: 'MapField',           level: 2, status: 'done', demo: 'MapField', neo: 'GO.form.MapField', goui: 'form/MapFieldPage.ts'},
     {id: 'form/NumberField',     text: 'NumberField',        level: 2, status: 'done', demo: 'NumberField',  neo: 'neo form/field/Number',   goui: 'form/NumberFieldPage.ts'},
+    {id: 'form/SmallFields',     text: 'Small fields',       level: 2, status: 'done', demo: 'SmallFields', neo: 'GO.form.NumberField, DateField, TimeField, RadioGroup, CheckboxGroup, Switch, LanguageCombo, PasswordGeneratorField, PasteButtonField', goui: 'classic: go/core/views/extjs3/form/*'},
     {id: 'form/Select',          text: 'Select fields',      level: 2, status: 'done', demo: 'JmapCombo', neo: 'GO.form.ComboBox, PrincipalCombo, GroupCombo', goui: 'form/SelectPage.ts'},
     {id: 'form/TextField',       text: 'TextField',          level: 2, status: 'done', demo: 'TextField',  neo: 'neo form/field/Text, TextArea', goui: 'form/TextFieldPage.ts'},
 
@@ -45,7 +46,7 @@ export default [
     {id: 'detailgrid', text: 'Detail grid (s1-s12, pad)', level: 1, status: 'done', demo: 'DetailGrid', neo: 'theme: go/shared/_detail-grid.scss', goui: 'classic Paper _go-style.scss .go-detail-view'},
     {id: 'descriptionlist', text: 'DescriptionList', level: 1, status: 'done', demo: 'DescriptionList', neo: 'GO.component.DescriptionList', goui: 'DescriptionList.ts'},
     {id: 'format',   text: 'Format',   level: 1, status: 'done', demo: 'Format', neo: 'Format.mjs number/valuta/duration/textToHtml, GO.grid.DateColumn, GO.grid.ColumnRenderers', goui: 'Format.ts'},
-    {id: 'list',     text: 'List',     level: 1, status: 'done', demo: 'List',  neo: 'GO.list.TextList, CheckList, NavCheckList', goui: 'List.ts'},
+    {id: 'list',     text: 'List',     level: 1, status: 'done', demo: 'List',  neo: 'GO.list.TextList, CheckList, NavCheckList, GO.NavMenu', goui: 'List.ts'},
     {id: 'panel',    text: 'Panel',    level: 1, status: 'done', demo: 'Panel',  neo: 'neo container/Panel',         goui: 'Panel.ts'},
     {id: 'patching', text: 'Patching', level: 1, status: 'done', demo: 'Patching',  neo: 'neo class overwrites (Neo.overwrites)', goui: 'Patching.ts'},
     {id: 'table',    text: 'Table',    level: 1, status: 'done', demo: 'Table',  neo: 'GO.grid.GridPanel',                goui: 'Table.ts'},

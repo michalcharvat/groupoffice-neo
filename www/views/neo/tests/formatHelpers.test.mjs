@@ -21,17 +21,17 @@ describe('GO.Format numbers (go.util.Format)', () => {
     beforeEach(() => Object.assign(userFormat, {decimalSeparator: ',', thousandsSeparator: '.', currency: '€'}));
     after(() => Object.assign(userFormat, saved));
 
-    it('number() uses the user separators and decimals', () => {
-        assert.equal(Format.number(1234567.891), '1.234.567,89');
-        assert.equal(Format.number('1234.5', 0), '1.235');
-        assert.equal(Format.number(-1234.5, 1), '-1.234,5');
-        assert.equal(Format.number(-0.001), '0,00');
-        assert.equal(Format.number(999), '999,00');
-        assert.equal(Format.number('abc'), 'abc');
-        assert.equal(Format.number(null), null);
+    it('formatNumber() uses the user separators and decimals', () => {
+        assert.equal(Format.formatNumber(1234567.891), '1.234.567,89');
+        assert.equal(Format.formatNumber('1234.5', 0), '1.235');
+        assert.equal(Format.formatNumber(-1234.5, 1), '-1.234,5');
+        assert.equal(Format.formatNumber(-0.001), '0,00');
+        assert.equal(Format.formatNumber(999), '999,00');
+        assert.equal(Format.formatNumber('abc'), '');
+        assert.equal(Format.formatNumber(null), '');
         userFormat.thousandsSeparator = '';
         userFormat.decimalSeparator   = '.';
-        assert.equal(Format.number(1234.5), '1234.50')
+        assert.equal(Format.formatNumber(1234.5), '1234.50')
     });
 
     it('valuta() puts the currency before the number', () => {

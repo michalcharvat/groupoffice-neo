@@ -1,7 +1,8 @@
 import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 
 /**
- * @summary Main thread side of src/clipboard.mjs: writes text to the clipboard, which the App worker cannot reach.
+ * @summary Main thread side of src/clipboard.mjs: writes text to and reads text from the clipboard, which the App
+ * worker cannot reach.
  * Not named Clipboard: Neo.Main keys its addons by class name and neo has a Neo.main.addon.Clipboard.
  *
  * Loaded per window: await Neo.Main.importAddon({name: 'WS/ClipboardWriter', windowId})
@@ -14,7 +15,24 @@ class ClipboardWriter extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['writeText']
+            app: ['readText', 'writeText']
+        }
+    }
+
+    /**
+     * @summary Reads the clipboard text with the Clipboard API (needs a secure page and the user's permission).
+     * @returns {Promise<Object>} {text}, or {error: 'unsupported'} / {error: 'denied'}
+     */
+    async readText() {
+        if (!navigator.clipboard?.readText) {
+            return {error: 'unsupported'}
+        }
+
+        try {
+            return {text: await navigator.clipboard.readText()}
+        } catch (e) {
+            console.error(e);
+            return {error: 'denied'}
         }
     }
 

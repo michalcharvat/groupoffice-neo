@@ -1,20 +1,16 @@
-import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import NavMenu      from '../../../../../../../views/neo/src/NavMenu.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'tasks');
 
 /**
- * GOUI ScheduleFilter: today, due in seven days, all, unscheduled, scheduled; one is
+ * @summary GOUI ScheduleFilter: today, due in seven days, all, unscheduled, scheduled; one is
  * selected. FILTERS gives the Task/query condition per id.
  */
-class ScheduleList extends TextList {
+class ScheduleList extends NavMenu {
     static config = {
-        className    : 'GO.tasks.ScheduleList',
-        baseCls      : ['go-tasks-schedule', 'neo-list'],
-        displayField : 'name',
-        useInternalId: false,
-        store        : {
+        className: 'GO.tasks.ScheduleList',
+        store    : {
             keyProperty: 'id',
             model      : {fields: [{name: 'id'}, {name: 'name'}, {name: 'icon'}, {name: 'color'}]},
             data       : [
@@ -36,13 +32,6 @@ class ScheduleList extends TextList {
         all        : null,
         unscheduled: {scheduled: false},
         scheduled  : {scheduled: true}
-    }
-
-    createItemContent(record) {
-        return [
-            {tag: 'i', cls: ['go-icon', 'go-tasks-schedule-icon', 'go-tasks-' + record.color], text: record.icon},
-            {tag: 'span', html: escapeHtml(record.name)}
-        ]
     }
 }
 

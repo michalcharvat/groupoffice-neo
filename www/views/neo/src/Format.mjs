@@ -19,10 +19,67 @@ const monthName = i => lookup('full_months')?.[i + 1] || MONTHS[i],
 export const userFormat = {
     dateFormat        : 'd-m-Y',
     timeFormat        : 'G:i',
-    decimalSeparator  : ',',
-    thousandsSeparator: '.',
+    decimalSeparator  : '.',
+    thousandsSeparator: ',',
+    firstWeekday      : 1,
     currency          : '€',
     shortDateInList   : true
+}
+
+/**
+ * A number in the user's decimal and thousand separators (legacy GO.util.numberFormat,
+ * go.util.Format.number()). 1234.5 → "1.234,50" for decimal ",".
+ * @param {Number|String|null} value
+ * @param {Number} [decimals=2] fixed decimals
+ * @returns {String} '' for null or not a number
+ */
+export function formatNumber(value, decimals=2) {
+    const number = value === null || value === undefined || value === '' ? NaN : Number(value);
+
+    if (!isFinite(number)) {
+        return ''
+    }
+
+    const [int, frac] = Math.abs(number).toFixed(decimals).split('.'),
+          sign        = number < 0 && /[1-9]/.test(int + (frac || '')) ? '-' : '';
+
+    return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) + (frac ? userFormat.decimalSeparator + frac : '')
+}
+
+/**
+ * Text in the user's separators → number (legacy GO.util.unlocalizeNumber). A '.' is taken
+ * as the decimal point too when it cannot be a thousand separator, so "1.5" works for a
+ * user with decimal ",".
+ * @param {String|Number|null} text
+ * @returns {Number|null} null for empty or not a number
+ */
+export function parseNumber(text) {
+    if (typeof text === 'number') {
+        return isFinite(text) ? text : null
+    }
+
+    let value = String(text ?? '').trim().replace(/\s/g, '');
+
+    if (!value) {
+        return null
+    }
+
+    const {decimalSeparator: dec, thousandsSeparator: thousands} = userFormat;
+
+    if (thousands && (thousands !== '.' || value.includes(dec) || /\.\d{3}(\D|$)/.test(value))) {
+        const int = value.split(dec)[0];
+
+        // "12,34" with thousands ",": a typo, not 1234
+        if (int.includes(thousands) && !new RegExp('^[-+]?\\d{1,3}(' + thousands.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d{3})+$').test(int)) {
+            return null
+        }
+
+        value = value.split(thousands).join('')
+    }
+
+    value = value.replace(dec, '.');
+
+    return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : null
 }
 
 const pad = n => String(n).padStart(2, '0');
@@ -333,35 +390,13 @@ export function sanitizeHtml(html) {
 }
 
 /**
- * go.util.Format.number(): the number with the user's decimal and thousands separators.
- * 1234.5 → "1.234,50"; a value that is no number comes back as it is.
- * @param {Number|String} value
- * @param {Number} [decimals=2]
- * @returns {String|*}
- */
-export function number(value, decimals=2) {
-    const n = Number(value);
-
-    if (value === null || value === '' || isNaN(n)) {
-        return value
-    }
-
-    const [int, fraction] = Math.abs(n).toFixed(decimals).split('.'),
-          grouped         = int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator),
-          text            = fraction ? grouped + userFormat.decimalSeparator + fraction : grouped;
-
-    // -0.001 rounds to "0,00": no minus
-    return n < 0 && /[1-9]/.test(int + (fraction || '')) ? '-' + text : text
-}
-
-/**
  * go.util.Format.valuta(): the user's currency and the number, joined by a no-break space (plain text)
  * @param {Number|String} amount
  * @param {Number} [decimals=2]
  * @returns {String}
  */
 export function valuta(amount, decimals=2) {
-    return userFormat.currency + '\u00a0' + number(amount, decimals)
+    return userFormat.currency + '\u00a0' + formatNumber(amount, decimals)
 }
 
 /**

@@ -3,6 +3,7 @@ import JmapStore from '../../data/JmapStore.mjs';
 import GroupModel from '../../model/Group.mjs';
 import CheckList from '../../list/CheckList.mjs';
 import NavGrid from '../../NavGrid.mjs';
+import NavMenu from '../../NavMenu.mjs';
 import TextList  from '../../list/TextList.mjs';
 import Page, {h3, output, p, pageOf} from './Page.mjs';
 import {escapeHtml} from '../../Format.mjs';
@@ -111,6 +112,18 @@ class List extends Page {
                     jmapSort  : [{property: 'name', isAscending: true}]
                 }
             },
+            h3(t('Navigation menu')),
+            p(t('GO.NavMenu: the views of a module in its west panel (classic go.NavMenu), one selected; an icon in a colour, the name and a badge.')),
+            {
+                module   : NavMenu,
+                reference: 'navMenu',
+                ...card,
+                store    : {keyProperty: 'id', data: [
+                    {id: 'all',     name: t('All'),     icon: 'select_all', color: 'blue'},
+                    {id: 'starred', name: t('Starred'), icon: 'star',       color: 'orange'},
+                    {id: 'failed',  name: t('Failed'),  icon: 'error',      color: 'red', badge: 3}
+                ]}
+            },
             h3(t('Empty state')),
             {
                 module      : TextList,
@@ -134,7 +147,8 @@ class List extends Page {
         me.getReference('grouped').on('itemClick', ({record}) => me.log(`itemClick: ${record.name}`));
         const checks = me.getReference('checks');
         checks.selectionModel.on('selectionChange', () => me.log(`checked ids: ${JSON.stringify(checks.getCheckedIds())}`));
-        me.getReference('nav').on('selectionChange', ({ids}) => me.log(`nav selectionChange: ${JSON.stringify(ids)}`))
+        me.getReference('nav').on('selectionChange', ({ids}) => me.log(`nav selectionChange: ${JSON.stringify(ids)}`));
+        me.getReference('navMenu').on('itemClick', ({record}) => me.log(`navMenu itemClick: ${record.id}`))
     }
 }
 
