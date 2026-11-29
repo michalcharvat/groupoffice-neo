@@ -144,8 +144,8 @@ The merge usually brings database updates and a new `www/version.php`. Don't upg
   data folder, and for PHPUnit `tests/` at `/usr/local/share/src/tests`, `www/` at `/usr/local/share/src/www` and
   `rendered/tests-config.go26.php` (from `~/Projects/go-docker`) over `tests/config.php`. Claim the cloned
   database, the container and `db26:groupoffice_phpunit` on the board: in the `install` and `upgrade` modes (the
-  default run) `tests/bootstrap.php` drops and creates `groupoffice_phpunit`, whatever `db_name` the test config
-  has, so a run breaks another task's run. Copy `passwordHashCost = 4` from `tests/config.php` into the test
+  default run) `tests/bootstrap.php` drops and creates the test config's `db_name` (it must start with
+  `groupoffice_phpunit`, see `docs/neo-testing.md`), so a run on a shared name breaks another task's run. Copy `passwordHashCost = 4` from `tests/config.php` into the test
   config, or the three password hash cost tests fail.
 - In the container: `composer install` in `/var/www/html`, then `php cli.php core/System/upgrade` as `www-data`.
   Its last step clears the cache through the URL of the cloned database (localhost:8026), which the container
