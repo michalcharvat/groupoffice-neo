@@ -7,7 +7,7 @@ use go\core\jmap\exception\InvalidArguments;
 /**
  * Component state of the neo client per user (grid columns, panel sizes, ...), so it follows the user to
  * another browser like the classic client's GO.state.HttpProvider (table go_state). neo keeps its own table
- * neo_state (docs/neo-upstream-sync.md); the session returns it in 'neoState'.
+ * neo_state (docs/neo-upstream-sync.md); core/Webclient/getState returns it.
  *
  * Values are the JSON text the client stores, the server does not read them.
  */
@@ -24,7 +24,7 @@ final class ClientState {
 	/** At most this many names per user */
 	public const MAX_PER_USER = 1000;
 
-	/** At most this many bytes of values per user: the session carries them all */
+	/** At most this many bytes of values per user: getState() returns them all at every session load */
 	public const MAX_TOTAL_BYTES = 2097152;
 
 	/** A state id of the client (src/State.mjs SERVER_ID) */

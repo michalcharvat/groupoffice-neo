@@ -10,7 +10,6 @@ use go\core\model\Module;
 use go\core\model\Token;
 use go\core\auth\State as AbstractState;
 use go\core\model\User;
-use go\core\webclient\neo\ClientState;
 use stdClass;
 
 class State extends AbstractState {
@@ -292,8 +291,6 @@ class State extends AbstractState {
 
 		//todo optimize
 		$response['state'] = OldState::model()->getFullClientState($this->getUserId());
-		// the neo client's own component state (src/State.mjs)
-		$response['neoState'] = ClientState::get($this->getUserId());
 
 		$response['CSRFToken'] = $this->getToken()->CSRFToken;
 		// The client of the old framework sends it with its requests. {@see Token::getLegacySecurityToken()}
