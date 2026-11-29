@@ -567,7 +567,7 @@ class MainView extends Container {
             }));
 
         // notifications: core alerts and popup reminders of the user, desktop notifications through this window
-        notificationCenter.attach(me.windowId);
+        notificationCenter.attach(me.windowId, () => me.showNotifications());
         me.removeNotificationListener = notificationCenter.onChange(({messages}) => me.updateNotificationButton(messages));
         me.updateNotificationButton(notificationCenter.messages, false);
         alerts.start();
@@ -613,6 +613,17 @@ class MainView extends Container {
 
         me.getReference('notificationButton').removeCls('go-unseen');
         me.getReference('notifications').toggle()
+    }
+
+    /**
+     * Opens the notification area, notificationCenter.show() (go.Notifier.showNotifications())
+     */
+    showNotifications() {
+        let me    = this,
+            panel = me.getReference('notifications');
+
+        me.getReference('notificationButton').removeCls('go-unseen');
+        panel.hidden && panel.open()
     }
 
     /**
