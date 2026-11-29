@@ -23,6 +23,8 @@ import client from './jmap/Client.mjs';
  *     userSettings: {title: 'Notes', iconCls: 'fa fa-sticky-note', panel: () => import('./view/SettingsPanel.mjs')},
  *     // optional card(s) in System settings (src/systemsettings/Dialog.mjs)
  *     systemSettings: {title: 'Notes', iconCls: 'fa fa-sticky-note', panel: () => import('./view/SystemSettingsPanel.mjs')},
+ *     // or tabs of lookup lists (core LookupSettingsPanel) instead of a panel: async () => lookup definitions
+ *     // systemSettings: {title: 'Ports', lookups: () => import('./view/settingsLookups.mjs').then(m => m.lookups())},
  *     // optional login step per authenticator id (2FA, GO go.AuthenticationManager.register()),
  *     // see apps/go/view/LoginView.mjs; available before login (no capability check)
  *     loginPanels: {otpauthenticator: () => import('./view/OtpLoginPanel.mjs')},
@@ -267,16 +269,19 @@ class ModuleRegistry {
                 icon   : settings.icon || null,
                 iconCls: settings.iconCls || (settings.icon ? null : m.iconCls) || null,
                 itemId : settings.itemId || `${m.package}-${m.name}` + (i ? '-' + i : ''),
-                load   : settings.panel
+                load   : settings.lookups
+                    ? () => Promise.all([import('./systemsettings/LookupSettingsPanel.mjs'), settings.lookups()])
+                        .then(([mod, lookups]) => ({default: mod.default, config: {lookups}}))
+                    : settings.panel
             }))
         );
 
-        const classes = await Promise.all(entries.map(entry => entry.load().then(mod => mod.default).catch(e => {
+        const loaded = await Promise.all(entries.map(entry => entry.load().then(({default: panel, config}) => ({panel, config})).catch(e => {
             console.error(`${key} of ${entry.module.name}`, e);
             return null
         })));
 
-        return entries.map(({load, ...entry}, i) => ({...entry, panel: classes[i]})).filter(entry => entry.panel)
+        return entries.map(({load, ...entry}, i) => ({...entry, ...loaded[i]})).filter(entry => entry.panel)
     }
 
     /**

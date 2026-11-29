@@ -1,0 +1,12 @@
+// GO.systemsettings.LookupSettingsPanel: the lists scroll inside their tab (as System settings)
+.neo-theme-go {
+    .go-lookup-settings-panel .go-settings-card {
+        min-height: 0;
+        overflow  : hidden;
+    }
+
+    .go-lookup-settings-panel > .neo-tab-container,
+    .go-lookup-settings-panel > .neo-tab-container > .neo-tab-body-container {
+        min-height: 0;
+    }
+}
