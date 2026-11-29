@@ -64,6 +64,9 @@ import client from './jmap/Client.mjs';
  *     mainViewExtension: () => import('./Extension.mjs'),
  *     // optional: panels of the OAuth consent dialog per scope (src/view/OAuthConsentDialog.mjs)
  *     oauthConsentPanels: {mcp: async details => ({component: {module: Panel}, getData: () => ({}), validate: () => true})},
+ *     // optional: handlers of sf/rtm real-time messages [package, module, method, args] that PHP sends
+ *     // with \go\modules\sf\rtm\Module::sendMessage() (src/Rtm.mjs), called with args
+ *     rtm: {onRescanComplete: args => {}},
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)
