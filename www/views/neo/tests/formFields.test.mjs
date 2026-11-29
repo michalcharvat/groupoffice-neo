@@ -26,11 +26,14 @@ describe('AutocompleteChips.showMenu()', () => {
             inputText      : '',
             displayField   : 'name',
             chipTexts      : new Map(),
+            chipColors     : new Map(),
             value          : [],
             query          : async () => [{id: 1, name: 'Intermesh'}, {id: 2, name: 'Smartflows'}],
             closeMenu() {},
             valueKey       : AutocompleteChips.prototype.valueKey,
-            recordToValue  : AutocompleteChips.prototype.recordToValue
+            recordToValue  : AutocompleteChips.prototype.recordToValue,
+            rememberRecord : AutocompleteChips.prototype.rememberRecord,
+            setChip        : AutocompleteChips.prototype.setChip
         }
     }
 

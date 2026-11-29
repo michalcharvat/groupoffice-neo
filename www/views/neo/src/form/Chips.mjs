@@ -1,18 +1,32 @@
 import ChipsField from './ChipsField.mjs';
 import MenuList   from '../menu/List.mjs';
 import client     from '../jmap/Client.mjs';
-import {t}        from '../Translate.mjs';
+import {fmt, t}   from '../Translate.mjs';
+import {notifyError} from '../Notify.mjs';
 
 /**
  * @summary GOUI AutocompleteChips over a JMAP entity: the value is an array of entity ids shown
  * as chips with their names. The ▾ button lists the entities (filtered by the typed
- * text) in a menu; a click adds or removes one. Enter adds the first match of the text.
+ * text) in a menu (also ArrowDown in the input); a click adds or removes one. Enter adds the
+ * first match of the text.
  *
  * Named after ExtJS go.form.Chips; it works like GOUI AutocompleteChips.
  *
  *     {module: Chips, name: 'categories', entity: 'TaskCategory', labelText: t('Categories')}
  *
  * setJmapFilter() changes the offered entities (e.g. the categories of the chosen list).
+ *
+ * colorField colours each chip by a property of its entity (ChipsField `{text, color}`).
+ *
+ * createNew (classic ComboBox allowNew): the menu offers "Create '…'" for any typed text, also
+ * when entries match; Enter creates unless an entry has exactly that name. It is called when
+ * the user picks it, so it reads the host's current values (e.g. the chosen company):
+ *
+ *     {module: Chips, name: 'tagIds', entity: 'Tag', colorField: 'color',
+ *      createNew: async text => {
+ *          const {created} = await client.set('Tag', {create: {n: {name: text, companyId: me.companyId}}});
+ *          return created.n.id
+ *      }}
  */
 class Chips extends ChipsField {
     static config = {
@@ -59,7 +73,18 @@ class Chips extends ChipsField {
          * organization so equal names can be told apart; null: none
          * @member {Function|null} recordDetails=null
          */
-        recordDetails: null
+        recordDetails: null,
+        /**
+         * Entity property with the chip background (hex), null: plain chips
+         * @member {String|null} colorField=null
+         */
+        colorField: null,
+        /**
+         * async (text, field) => id (or value) of a new entity named text, null: no create;
+         * returning null creates nothing
+         * @member {Function|null} createNew=null
+         */
+        createNew: null
     }
 
     /** @member {GO.menu.List|null} menu=null */
@@ -78,23 +103,96 @@ class Chips extends ChipsField {
         me.chipEntity ??= id => id !== null && typeof id !== 'object' ? {entity: me.entity, id} : null;
 
         me.chipRenderer ??= async id => {
-            const [record] = await client.get(me.entity, [String(id)], me.properties || ['id', me.displayField]);
-            return record?.[me.displayField] ?? '#' + id
+            const [record] = await client.get(me.entity, [String(id)], me.getProperties());
+            return {text: record?.[me.displayField] ?? '#' + id, color: me.colorField ? record?.[me.colorField] : null}
         };
 
-        // Enter / "," : the first entity matching the text
+        // Enter / "," : the first entity matching the text; with createNew one of exactly that
+        // name, else a new one
         me.textInputToValue ??= async text => {
-            const records = await me.query(text, 1);
+            const generation = me.valueGeneration,
+                  records    = await me.query(text, me.createNew ? me.limit : 1),
+                  lower      = text.toLowerCase(),
+                  record  = me.createNew
+                      ? records.find(r => String(r[me.displayField] ?? '').toLowerCase() === lower)
+                      : records[0];
 
-            if (!records[0]) {
-                return null
+            if (!record) {
+                // shortcut: an exact match beyond the first `limit` hits is not seen and gets created again
+                // a reset or load meanwhile drops the text: create nothing for it
+                return me.createNew && generation === me.valueGeneration ? me.createEntity(text) : null
             }
 
-            const value = me.recordToValue(records[0]);
-
-            me.chipTexts.set(ChipsField.key(value), String(records[0][me.displayField] ?? ''));
-            return value
+            return me.rememberRecord(record)
         }
+    }
+
+    /**
+     * @summary Entity/get and query properties: the configured ones, else id, displayField and colorField.
+     * @returns {String[]}
+     * @protected
+     */
+    getProperties() {
+        let me = this;
+
+        return [...new Set([...(me.properties || ['id', me.displayField]), me.colorField].filter(Boolean))]
+    }
+
+    /** lower-case text → pending createNew(): Enter and the menu entry create it once */
+    pendingCreates = new Map()
+
+    /**
+     * @summary Keeps the chip text and colour of a fetched entity, so its chip needs no Entity/get.
+     * @param {Object} record
+     * @returns {*} its value
+     * @protected
+     */
+    rememberRecord(record) {
+        let me    = this,
+            value = me.recordToValue(record);
+
+        me.setChip(value, {text: record[me.displayField] ?? '', color: me.colorField ? record[me.colorField] : null});
+        return value
+    }
+
+    /**
+     * @summary Creates an entity from the typed text (createNew); the user sees why it failed.
+     * @param {String} text
+     * @returns {Promise<*>} its value, null when nothing was created
+     * @protected
+     */
+    createEntity(text) {
+        let me  = this,
+            key = text.toLowerCase();
+
+        if (!me.pendingCreates.has(key)) {
+            me.pendingCreates.set(key, (async () => {
+                try {
+                    return (await me.createNew(text, me)) ?? null
+                } catch (e) {
+                    me.isDestroyed || notifyError(me, e);
+                    return null
+                } finally {
+                    me.pendingCreates.delete(key)
+                }
+            })())
+        }
+
+        return me.pendingCreates.get(key)
+    }
+
+    /**
+     * @summary The "Create '…'" menu entry: creates the entity and adds its chip.
+     * @param {String} text
+     * @protected
+     */
+    async createFromMenu(text) {
+        let me = this;
+
+        me.inputText = '';
+        // back to the input now: after a slow create the user may have moved on
+        me.focus(me.id + '__input');
+        await me.addTexts([text], () => me.createEntity(text))
     }
 
     /**
@@ -134,6 +232,7 @@ class Chips extends ChipsField {
     }
 
     /**
+     * @summary Entity/query + get of the entities matching a text, within jmapFilter.
      * @param {String} text
      * @param {Number} limit
      * @returns {Promise<Object[]>}
@@ -149,7 +248,7 @@ class Chips extends ChipsField {
             filter,
             sort      : me.jmapSort,
             limit,
-            properties: me.properties || ['id', me.displayField]
+            properties: me.getProperties()
         });
 
         return list
@@ -172,6 +271,22 @@ class Chips extends ChipsField {
         return control
     }
 
+    /**
+     * @summary ArrowDown in the input opens the menu: it takes the focus, so the arrow keys,
+     * Enter and Escape work in it.
+     * @param {Object} data
+     */
+    onKeyDown(data) {
+        let me = this;
+
+        if (data.key === 'ArrowDown' && !me.readOnly && !me.disabled) {
+            me.showMenu();
+            return
+        }
+
+        super.onKeyDown(data)
+    }
+
     onBoxClick(data) {
         if (data.path.some(node => node.cls?.includes('go-chips-trigger'))) {
             this.showMenu();
@@ -187,6 +302,7 @@ class Chips extends ChipsField {
     async showMenu() {
         let me         = this,
             generation = ++me.queryGeneration,
+            text       = me.inputText.trim(),
             records, details;
 
         if (me.readOnly || me.disabled) {
@@ -194,7 +310,7 @@ class Chips extends ChipsField {
         }
 
         try {
-            records = await me.query(me.inputText.trim(), me.limit)
+            records = await me.query(text, me.limit)
         } catch (e) {
             console.error('AutocompleteChips', e);
             return
@@ -216,13 +332,10 @@ class Chips extends ChipsField {
 
         const selected = new Set((me.value || []).map(v => me.valueKey(v))),
               items    = records.map((record, index) => {
-                  const text  = String(record[me.displayField] ?? ''),
-                        value = me.recordToValue(record);
-
-                  me.chipTexts.set(ChipsField.key(value), text);
+                  const value = me.rememberRecord(record);
 
                   return {
-                      text,
+                      text   : String(record[me.displayField] ?? ''),
                       detail : details[index] || null,
                       icon   : selected.has(me.valueKey(value)) ? 'check_box' : 'check_box_outline_blank',
                       handler: () => me.toggle(value)
@@ -234,7 +347,11 @@ class Chips extends ChipsField {
             windowId: me.windowId,
             target  : me.id,
             align   : {edgeAlign: 't0-b0'},
-            items   : items.length ? items : [{text: t('No items to display'), disabled: true}]
+            items   : [
+                // first, so Enter on the opened menu creates it
+                ...me.createNew && text ? [{text: fmt(t("Create '{text}'"), {text}), icon: 'add', handler: () => me.createFromMenu(text)}] : [],
+                ...items.length || (me.createNew && text) ? items : [{text: t('No items to display'), disabled: true}]
+            ]
         })
     }
 
