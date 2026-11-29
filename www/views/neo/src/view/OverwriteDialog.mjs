@@ -1,20 +1,22 @@
-import Toolbar from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import Button  from '../../../../../views/neo/src/button/Button.mjs';
-import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
-import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
-
-const t = translator('legacy', 'files');
+import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
+import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button    from '../button/Button.mjs';
+import Window, {headerTools} from '../Window.mjs';
+import {fmt, t} from '../Translate.mjs';
 
 /**
  * @summary "Do you wish to overwrite the file '{file}'?" with Yes / Yes to all / No / No to all
- * (ExtJS FileBrowser.sendOverwrite()). The answer is the legacy `overwrite` parameter.
+ * (ExtJS files FileBrowser.sendOverwrite(), dms MainPanel). The answer is the legacy `overwrite`
+ * parameter of an upload queue (files/folder/processUploadQueue). `failed` lists the files the
+ * server did not store so far (dms `response.failed`: no permission or an error).
  *
- *     const overwrite = await OverwriteDialog.ask({appName, windowId, file: 'a.txt'}) // null: cancelled
+ *     const overwrite = await OverwriteDialog.ask({appName, windowId, file: 'a.txt'})          // null: cancelled
+ *     const overwrite = await OverwriteDialog.ask({appName, windowId, file, failed: ['b.txt']})
  */
 class OverwriteDialog extends Window {
     static config = {
-        className: 'GO.files.view.OverwriteDialog',
-        cls      : ['go-confirm-dialog'],
+        className: 'GO.view.OverwriteDialog',
+        cls      : ['go-confirm-dialog', 'go-overwrite-dialog'],
         modal    : true,
         headerConfig: headerTools('close'),
         resizable: false,
@@ -24,9 +26,15 @@ class OverwriteDialog extends Window {
             layout: {ntype: 'vbox', align: 'stretch'}
         },
         /**
+         * Name of the file that exists
          * @member {String} file=''
          */
-        file: ''
+        file: '',
+        /**
+         * Names of the files that were not stored, shown below the question
+         * @member {String[]} failed=[]
+         */
+        failed: []
     }
 
     /**
@@ -35,6 +43,10 @@ class OverwriteDialog extends Window {
      */
     answer = null
 
+    /**
+     * @summary Builds the question, the list of files not stored and the answer buttons.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -48,7 +60,16 @@ class OverwriteDialog extends Window {
             ntype: 'component',
             cls  : ['go-confirm-message'],
             text : fmt(t("Do you wish to overwrite the file '{file}'?"), {file: me.file})
-        }, {
+        }, ...me.failed?.length ? [{
+            module   : Component,
+            reference: 'failed',
+            cls      : ['go-overwrite-failed'],
+            vdom     : {cn: [
+                {tag: 'p', text: t('These files were not stored (no permission, or an error):')},
+                // text, not html: file names are user input
+                {tag: 'ul', cn: me.failed.map(name => ({tag: 'li', text: String(name)}))}
+            ]}
+        }] : [], {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
             items : [{
@@ -77,7 +98,8 @@ class OverwriteDialog extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, file
+     * @summary Opens the dialog and resolves with the answer when it closes.
+     * @param {Object} config appName, windowId, file, [failed]
      * @returns {Promise<String|null>}
      */
     static ask(config) {

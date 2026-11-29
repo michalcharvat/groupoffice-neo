@@ -1,0 +1,17 @@
+// GO.view.OverwriteDialog: the files that were not stored, below the question
+.neo-theme-go .go-overwrite-dialog {
+    .go-overwrite-failed {
+        max-height: 30vh;
+        overflow  : auto;
+        padding   : 0 1.6rem;
+
+        p {
+            margin: 0;
+        }
+
+        ul {
+            margin : .4rem 0 0;
+            padding-left: 2rem;
+        }
+    }
+}
