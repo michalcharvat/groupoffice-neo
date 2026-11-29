@@ -66,12 +66,14 @@ export async function applyTheme({theme, colorScheme}, windowIds = Object.keys(N
 }
 
 /**
- * Removes the stored component state (grid columns, panel widths) of this origin
+ * @summary Removes the stored component state (grid columns, panel widths) of this origin; of the
+ * per-user copies only those of userId.
  * @param {String} windowId
+ * @param {Number} [userId]
  * @returns {Promise<Number>} removed entries
  */
-export async function clearState(windowId) {
-    return (await load(windowId)).clearState({windowId})
+export async function clearState(windowId, userId) {
+    return (await load(windowId)).clearState({userId, windowId})
 }
 
 /**

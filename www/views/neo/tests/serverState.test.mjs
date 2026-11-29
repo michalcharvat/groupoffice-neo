@@ -11,7 +11,7 @@ const {default: client}                                      = await import('../
       {default: TabbedFormDialog}                            = await import('../src/dialog/TabbedFormDialog.mjs');
 
 describe('State on the server (GO.state.HttpProvider)', () => {
-    let stored, calls, getAddon, call, session, user, fail;
+    let stored, calls, storageCalls, getAddon, call, session, user, fail;
 
     before(() => {
         const app = Neo.ns('Neo.worker.App', true);
@@ -21,8 +21,8 @@ describe('State on the server (GO.state.HttpProvider)', () => {
         session      = client.session;
         user         = client.user;
         app.getAddon = async () => ({
-            readLocalStorageItem  : async ({key}) => ({value: stored[key] ?? null}),
-            updateLocalStorageItem: async ({key, value}) => {stored[key] = value}
+            readLocalStorageItem  : async ({key}) => (storageCalls++, {value: stored[key] ?? null}),
+            updateLocalStorageItem: async ({key, value}) => {storageCalls++; stored[key] = value}
         });
         client.call = async (method, args) => {
             calls.push({method, args});
@@ -44,14 +44,15 @@ describe('State on the server (GO.state.HttpProvider)', () => {
     beforeEach(() => {
         stored = {};
         calls  = [];
+        storageCalls = 0;
         fail   = 0;
         client.session = {userId: 2, neoState: []};
         client.user    = {id: 2}
     });
 
     it('prefers the session copy and falls back to localStorage', async () => {
-        stored['state-a'] = '{"local":1}';
-        stored['state-b'] = '{"local":2}';
+        stored['state-user-2-a'] = '{"local":1}';
+        stored['state-user-2-b'] = '{"local":2}';
         client.session.neoState = {a: '{"server":1}'};
 
         assert.deepEqual(await getState('a', 'w'), {server: 1});
@@ -64,13 +65,54 @@ describe('State on the server (GO.state.HttpProvider)', () => {
         await setState('go-module-tabs-last-2', {tabs: []}, 'w');
         await setState('bad name', {x: 1}, 'w');
 
-        assert.equal(stored['state-grid'], '{"w":2}');
+        assert.equal(stored['state-user-2-grid'], '{"w":2}');
+        assert.equal(stored['state-go-module-tabs-last-2'], '{"tabs":[]}');
         assert.equal(stored['state-bad name'], '{"x":1}');
         assert.deepEqual(client.session.neoState, {grid: '{"w":2}'}, 'a new window reads the session copy');
 
         await flushServerState();
         assert.deepEqual(calls, [{method: 'core/Webclient/saveState', args: {state: {grid: '{"w":2}'}}}],
             'local-only and invalid names stay in this browser');
+    });
+
+    it('another login in the same browser does not read the local copy', async () => {
+        stored['state-grid'] = '{"goui":1}';
+        await setState('grid', {w: 1}, 'w');
+        client.session = {userId: 3, neoState: {}};
+        client.user    = {id: 3};
+
+        assert.deepEqual(await getState('grid', 'w'), {}, 'nor the per-browser GOUI key');
+        client.session = null;
+        assert.deepEqual(await getState('grid', 'w'), {goui: 1}, 'without a user: the GOUI key');
+    });
+
+    it('reads and writes nothing while the worker switches accounts', async () => {
+        stored['state-grid'] = '{"goui":1}';
+        client.user = null;
+
+        assert.deepEqual(await getState('grid', 'w'), {});
+        await setState('grid', {w: 1}, 'w');
+        assert.equal(storageCalls, 0);
+        assert.deepEqual(calls, []);
+    });
+
+    it('reset keeps the per-user copies of other users', async () => {
+        const {default: Preferences} = await import('../src/main/addon/Preferences.mjs'),
+              keys = ['state-a', 'state-user-2-a', 'state-user-3-a', 'other'],
+              data = Object.fromEntries(keys.map(k => [k, '1'])),
+              orig = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+
+        Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: Object.assign(Object.create({
+            removeItem: k => delete data[k]
+        }), data)});
+
+        try {
+            // own enumerable keys of the stub are the stored items
+            Preferences.prototype.clearState.call({}, {userId: 2});
+            assert.deepEqual(Object.keys(data), ['state-user-3-a', 'other']);
+        } finally {
+            orig ? Object.defineProperty(globalThis, 'localStorage', orig) : delete globalThis.localStorage
+        }
     });
 
     it('never sends a previous account\'s state', async () => {
@@ -201,6 +243,45 @@ describe('GO.dialog.TabbedFormDialog formControllerUrl', () => {
             assert.deepEqual(created.values, {a: 1}, 'a new record is not loaded');
         } finally {
             Neo.create = create
+        }
+    });
+
+});
+
+describe('Client session: installed modules', () => {
+    it('restoreSession() takes installedModules from core/Webclient/getState before login fires', async () => {
+        const fetch = globalThis.fetch,
+              get   = client.get,
+              call  = client.call,
+              session = client.session,
+              user  = client.user;
+        let atLogin;
+
+        globalThis.fetch = async () => ({ok: true, status: 200, json: async () => ({userId: 2, capabilities: {}})});
+        client.get       = async () => [{id: 2}];
+        client.call      = async () => ({state: {a: '1'}, installedModules: ['go:sf:editorjs']});
+        const off        = client.on('login', () => {atLogin = client.session.installedModules});
+
+        try {
+            await client.restoreSession();
+            assert.deepEqual(atLogin, ['go:sf:editorjs']);
+            assert.deepEqual(client.session.neoState, {a: '1'});
+
+            client.call = async () => {throw new Error('offline')};
+            await client.restoreSession();
+            assert.deepEqual(client.session.installedModules, ['go:sf:editorjs'], 'the same user keeps the old copy');
+
+            globalThis.fetch = async () => ({ok: true, status: 200, json: async () => ({userId: 3, capabilities: {}})});
+            client.get       = async () => [{id: 3}];
+            await client.restoreSession();
+            assert.deepEqual(client.session.installedModules, [], 'another user does not get the old copy');
+        } finally {
+            off();
+            globalThis.fetch = fetch;
+            client.get       = get;
+            client.call      = call;
+            client.session   = session;
+            client.user      = user
         }
     });
 });

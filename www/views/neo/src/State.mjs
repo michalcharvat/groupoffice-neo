@@ -1,12 +1,15 @@
 import client from './jmap/Client.mjs';
 
 /**
- * Component state in the browser's localStorage, compatible with GOUI's State
- * (key "state-<id>", JSON): GOUI and neo share e.g. panel widths on one origin.
+ * Component state in the browser's localStorage, as JSON under GOUI's key "state-<id>"
+ * when no user is logged in and for names that stay in this browser.
  *
  * Like the classic GO.state.HttpProvider the state also follows the user to another browser: setState()
  * sends it to the server (core/Webclient/saveState, table neo_state) after SERVER_DELAY, the client
  * reads it with the session into `session.neoState` (core/Webclient/getState), and getState() prefers that copy over localStorage.
+ *
+ * The local copy of a state that goes to the server is per user ("state-user-<userId>-<id>"), so another
+ * login in the same browser never reads it.
  *
  * The App worker has no localStorage: it goes through neo's LocalStorage main thread addon.
  */
@@ -36,6 +39,14 @@ function currentUserId() {
     const id = client.session?.userId;
 
     return id && client.user?.id === id ? id : null
+}
+
+/**
+ * @summary A session without its user: the shared worker is switching accounts (logged out: no session).
+ * @returns {Boolean}
+ */
+function switching() {
+    return !!client.session && !currentUserId()
 }
 
 /**
@@ -139,19 +150,36 @@ export async function resetServerState() {
     }
 }
 
+/**
+ * @summary The localStorage key of a state: per user for a state the server keeps per user
+ * @param {String} id
+ * @param {Number|null} userId
+ * @returns {String}
+ */
+function localKey(id, userId) {
+    return userId && onServer(id) ? `${prefix}user-${userId}-${id}` : prefix + id
+}
+
 async function storage(windowId) {
     return Neo.worker.App.getAddon('LocalStorage', windowId)
 }
 
 /**
+ * @summary Reads a component state of the logged-in user.
  * @param {String} id
  * @param {String} windowId
  * @returns {Promise<Object>} the server copy, else the local one; {} when nothing is stored
  */
 export async function getState(id, windowId) {
-    const userId = currentUserId(),
-          server = !userId || !onServer(id) ? undefined :
-              pendingUser === userId && id in pending ? pending[id] : serverValues(client.session)[id];
+    const userId = currentUserId();
+
+    // switching accounts: neither account's state is certain
+    if (switching()) {
+        return {}
+    }
+
+    const server = !userId || !onServer(id) ? undefined :
+        pendingUser === userId && id in pending ? pending[id] : serverValues(client.session)[id];
 
     if (typeof server === 'string') {
         try {
@@ -162,7 +190,7 @@ export async function getState(id, windowId) {
     }
 
     try {
-        const {value} = await (await storage(windowId)).readLocalStorageItem({key: prefix + id, windowId});
+        const {value} = await (await storage(windowId)).readLocalStorageItem({key: localKey(id, userId), windowId});
 
         return value ? JSON.parse(value) : {}
     } catch (e) {
@@ -172,6 +200,7 @@ export async function getState(id, windowId) {
 }
 
 /**
+ * @summary Stores a component state locally and, per user, on the server.
  * @param {String} id
  * @param {Object} state
  * @param {String} windowId
@@ -179,6 +208,10 @@ export async function getState(id, windowId) {
 export async function setState(id, state, windowId) {
     const value  = JSON.stringify(state),
           userId = currentUserId();
+
+    if (switching()) {
+        return
+    }
 
     if (userId && onServer(id)) {
         // too long for the server: its older copy goes, the local one counts
@@ -200,7 +233,7 @@ export async function setState(id, state, windowId) {
     }
 
     try {
-        await (await storage(windowId)).updateLocalStorageItem({key: prefix + id, value, windowId})
+        await (await storage(windowId)).updateLocalStorageItem({key: localKey(id, userId), value, windowId})
     } catch (e) {
         console.warn('Could not save state', id, e)
     }

@@ -9,7 +9,8 @@
  * fromUserTime() a wall time back into the instant, userNow() is the current wall time.
  * Like GOUI's DateTime this is a JS Date in the browser's zone: a wall time inside the
  * browser's own DST gap moves an hour, and a repeated DST hour of the user's (or a given)
- * zone maps to its first occurrence.
+ * zone maps to its first occurrence. Code that must keep such a wall time (a form value)
+ * works on text instead: toIsoAt() for an instant, wallTextToIso() for a wall time.
  */
 
 const pad = n => String(n).padStart(2, '0');
@@ -113,8 +114,17 @@ export function fromUserTime(date, timeZone=null) {
         return new Date(date)
     }
 
+    return fromWallMs(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()), zone)
+}
+
+/**
+ * A wall time in a zone → the instant
+ * @param {Number} wall the wall time's fields as UTC ms (Date.UTC(y, m, d, h, i, s))
+ * @param {String} zone IANA name
+ * @returns {Date}
+ */
+function fromWallMs(wall, zone) {
     const day    = 86400000,
-          wall   = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()),
           // with the offsets of the day before and after: a repeated hour has two matches (the first wins), a skipped one none
           first  = wall - tzOffset(wall - day, zone),
           second = wall - tzOffset(wall + day, zone);
@@ -188,12 +198,13 @@ export function addMonths(date, months) {
     return d
 }
 
-const iso = (wall, offset) => {
-    const sign = offset >= 0 ? '+' : '-',
-          abs  = Math.abs(offset);
+// "+02:00" of an offset in minutes
+const offsetText = offset => `${offset >= 0 ? '+' : '-'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 
-    return `${toYmd(wall)}T${toHi(wall)}:${pad(wall.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
-};
+const iso = (wall, offset) => `${toYmd(wall)}T${toHi(wall)}:${pad(wall.getSeconds())}${offsetText(offset)}`;
+
+// "Y-m-dTH:i:s" of wall ms (a wall time as UTC fields): no local Date, so no DST gap of the browser
+const isoWall = wallMs => new Date(wallMs).toISOString().substring(0, 19);
 
 /**
  * ISO 8601 of an instant in a zone, with that zone's offset at the instant
@@ -205,7 +216,49 @@ export function toIsoAt(instant, timeZone=null) {
     const zone = zoneOf(timeZone),
           ms   = +instant;
 
-    return zone ? iso(toUserTime(ms, zone), Math.round(tzOffset(ms, zone) / 60000)) : toIsoLocal(new Date(ms))
+    if (!zone) {
+        return toIsoLocal(new Date(ms))
+    }
+
+    const offset = tzOffset(ms, zone);
+
+    return isoWall(ms + offset) + offsetText(Math.round(offset / 60000))
+}
+
+/**
+ * Checks a wall time text and rolls it over like Date does ("24:00" is the next day), without a local Date
+ * @param {String} text "Y-m-d H:i[:s]" or "Y-m-dTH:i[:s]"
+ * @returns {String|null} "Y-m-dTH:i:s"; null: not a date and time
+ */
+export function normalizeWallText(text) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(text ?? ''));
+
+    if (!m) {
+        return null
+    }
+
+    const [y, mo, d, h, i, s] = m.slice(1).map(v => Number(v ?? 0));
+
+    return isoWall(Date.UTC(y, mo - 1, d, h, i, s))
+}
+
+/**
+ * ISO 8601 of a wall time given as text, with the offset of the zone at that wall time. Unlike toIsoLocal() it
+ * takes no Date, so a wall time in the browser's own DST gap stays as it is.
+ * @param {String} text "Y-m-d H:i[:s]" or "Y-m-dTH:i[:s]"
+ * @param {String|null} [timeZone] IANA name; null: the user's
+ * @returns {String|null} null: not a date and time
+ */
+export function wallTextToIso(text, timeZone=null) {
+    const wall = normalizeWallText(text),
+          zone = zoneOf(timeZone);
+
+    if (!wall) {
+        return null
+    }
+
+    // the user's zone is the browser's: a skipped wall time moves forward, as in toIsoLocal()
+    return zone ? toIsoAt(fromWallMs(Date.parse(wall + 'Z'), zone), zone) : toIsoLocal(new Date(wall))
 }
 
 /**
