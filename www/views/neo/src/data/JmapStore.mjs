@@ -85,6 +85,13 @@ class JmapStore extends Store {
          */
         serverSortProperties: null,
         /**
+         * Appended to a non-empty sort of a paged store (pageSize) unless the sort holds it, so rows
+         * with equal sort values keep one order across pages. null for entities whose table has no
+         * id column (e.g. Token, OauthAccessToken) or a CalendarEvent store sorted by start only, or their own unique column
+         * @member {String|null} sortTieBreaker='id'
+         */
+        sortTieBreaker: 'id',
+        /**
          * Filter keys of which one must hold a value, else nothing is queried (see the class docs)
          * @member {String[]|null} scopeKeys=null
          */
@@ -401,16 +408,24 @@ class JmapStore extends Store {
     }
 
     /**
-     * @summary Sort of the last grid header click mapped through serverSortProperties, else jmapSort unchanged.
+     * @summary Sort of the last grid header click mapped through serverSortProperties, else jmapSort; paged stores get sortTieBreaker appended.
      * @returns {Object[]}
      */
     getJmapSort() {
         const sorters = (this.sorters || []).filter(s => typeof s.property === 'string'),
               map     = this.serverSortProperties || {};
 
-        return sorters.length
-            ? sorters.map(s => ({property: map[s.property] || s.property, isAscending: s.direction !== 'DESC'}))
-            : this.jmapSort
+        const sort = sorters.length
+                ? sorters.map(s => ({property: map[s.property] || s.property, isAscending: s.direction !== 'DESC'}))
+                : this.jmapSort,
+              tie  = this.sortTieBreaker;
+
+        // an empty sort keeps the server's defaultSort, which a lone id would replace
+        if (!this.pageSize || !tie || !sort?.length || sort.some(s => s.property === tie)) {
+            return sort
+        }
+
+        return [...sort, {property: tie, isAscending: sort[sort.length - 1].isAscending !== false}]
     }
 
     /**

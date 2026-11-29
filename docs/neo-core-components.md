@@ -1467,6 +1467,7 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
   removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
   the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `sortTieBreaker` (`'id'`): `getJmapSort()` appends it to a non-empty sort of a paged store (`pageSize`; direction of the last sorter) unless the sort holds it, so rows with equal sort values don't repeat or vanish between pages. An empty sort stays empty (server `defaultSort()`); the grid state saves only the user's sorters. Set `null` for entities without an `id` column (`Token`, `OauthAccessToken`, `VesselAisLastPosition`, `VesselAisNavStatus`, `AsteriskChannel`) or give their own unique column; also `null` for a paged `CalendarEvent` store sorted by `start` (its controller allows only a `start` sort for free/busy events and `expandRecurrences`). Classic `go.data.Store` sends no tie-breaker.
 - `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
   `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
   the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,
