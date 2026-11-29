@@ -383,13 +383,14 @@ class Client {
     }
 
     /**
-     * Calls a legacy controller action (GO.request in the ExtJS client)
+     * @summary Calls a legacy controller action (GO.request in the ExtJS client)
      * @param {String} route e.g. "files/folder/list"
      * @param {Object} params form parameters
      * @param {Object} [options]
      * @param {String} [options.method='POST'] 'GET' for actions that save on POST and load on GET
      *     (the AbstractModelController update/create forms, e.g. core/cron/update)
-     * @returns {Promise<Object>} the JSON response; success: false becomes an exception
+     * @returns {Promise<Object>} the JSON response; success: false becomes an exception with the
+     *     response as `error.response`
      */
     async legacy(route, params={}, {method='POST'}={}) {
         const response = await this.#legacyFetch(route, params, method);
@@ -403,7 +404,8 @@ class Client {
         }
 
         if (!response.ok || data.success === false) {
-            throw new Error(data.feedback || data.message || `${route} failed`)
+            // the response goes along, e.g. for its validationErrors
+            throw Object.assign(new Error(data.feedback || data.message || `${route} failed`), {response: data})
         }
 
         return data

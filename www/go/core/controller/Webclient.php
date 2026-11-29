@@ -6,6 +6,7 @@ use go\core\Controller;
 use go\core\exception\Forbidden;
 use go\core\jmap\exception\InvalidArguments;
 use go\core\webclient\Neo;
+use go\core\webclient\neo\ClientState;
 use go\core\webclient\OpenModules;
 use go\core\webclient\Webclient as WebclientChooser;
 
@@ -69,5 +70,31 @@ class Webclient extends Controller {
 		OpenModules::save($modules);
 
 		return ['modules' => $modules];
+	}
+
+	/**
+	 * Store component state of the logged-in user's neo client (grid columns, panel sizes, ...), which the
+	 * session returns in 'neoState' (src/State.mjs)
+	 *
+	 * @apiPermission Module access: any logged-in user may store the client state of their own account; only rows of the current user in neo_state are written or removed, names and value sizes are validated and their number limited, and the server never interprets the values.
+	 * @param array $params ['state' => [name => string|null], 'reset' => bool] reset removes all state first
+	 * @return array ['state' => [name => string|null]]
+	 * @throws InvalidArguments
+	 */
+	public function saveState(array $params): array
+	{
+		$values = ClientState::validate($params['state'] ?? null);
+		$reset = $params['reset'] ?? false;
+		if (!is_bool($reset)) {
+			throw new InvalidArguments("'reset' must be true or false");
+		}
+		$userId = go()->getAuthState()->getUserId();
+
+		if ($reset) {
+			ClientState::reset($userId);
+		}
+		ClientState::save($userId, $values);
+
+		return ['state' => $values];
 	}
 }

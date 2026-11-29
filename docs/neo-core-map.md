@@ -115,9 +115,10 @@ classes inside the module, so 155 rows are "not needed".
 4. **Done 2026-11-29.** **Shell leftovers: About, Help, first-run welcome** (S) — `MainLayout.js`, `windows/AboutDialog.js`,
    `common.js` GO.openHelp. Avatar menu Help (config `support_link`: composer or new tab) and About
    (`GO.dialog.AboutDialog`, hidden by `hideAbout` except for admins), `MainView.welcome()`; GO.openHelp not needed.
-5. **Smaller legacy gaps** (M, split when picked) — `state/HttpProvider.js` (server-side state; neo
-   State is localStorage only), `windows/TabbedFormDialog.js` (controller load / submit),
-   `form/SelectCountry.js` (a core country field; addressbook has its own LocalCombo).
+5. **Done 2026-11-29.** **Smaller legacy gaps** (M) — `state/HttpProvider.js` (State.mjs also on the server:
+   table `neo_state`, `core/Webclient/saveState`, session `neoState`), `windows/TabbedFormDialog.js`
+   (`formControllerUrl` load / submit, zpushadmin DeviceDialog uses it), `form/SelectCountry.js`
+   (`GO.form.SelectCountry`, addressbook addresses use it).
 
 Name clash to settle first: legacy `GO.grid.GridPanel`, `GO.form.ComboBox`, `GO.form.ListField` and
 `GO.form.NumberField` have the same names as the neo ports of `go.grid.GridPanel`, `go.form.ComboBox`,
@@ -429,7 +430,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `DialogListeners.js` | `GO.DialogListeners` | — | not needed | Legacy dialog listener registry, no user |
 | `Export.js` | `GO.ExportQueryDialog` | `exportEntities()` (`src/export/exportEntities.mjs`) | not needed | Legacy export-query dialog, no user; replaced by JMAP Entity/export |
 | `JsonMenu.js` | `GO.menu.JsonMenu` | — | not needed | Menu loaded from a legacy URL; only legacy email ExtJS uses it, email neo port builds its own menus |
-| `MainLayout.js` | `GO.MainLayout` | `apps/go/view/MainView.mjs` | partial | Shell, module tabs, search, user menu (Help = `support_link`, About), notifications, routing, system settings, first-run welcome + demo-data prompt (`MainView.welcome()`, `tests/welcome.test.mjs`) done; state via HttpProvider not server-side |
+| `MainLayout.js` | `GO.MainLayout` | `apps/go/view/MainView.mjs` | partial | Shell, module tabs, search, user menu (Help = `support_link`, About), notifications, routing, system settings, first-run welcome + demo-data prompt (`MainView.welcome()`, `tests/welcome.test.mjs`) done; state on the server like HttpProvider (`src/State.mjs`, 2026-11-29) |
 | `ModuleManager.js` | `GO.ModuleManager (GO.moduleManager)` | `src/ModuleRegistry.mjs` | done | Legacy module registry (used by 13 legacy modules' ExtJS); neo modules register via ModuleRegistry.register |
 | `NewMenuButton.js` | `GO.NewMenuButton, GO.NewMenuItem` | `MainView.quickAdd()` (`apps/go/view/MainView.mjs`) | not needed | Legacy "New" menu with link dialog, no user; neo top bar Add + quickAdd hook |
 | `RecordsContextMenu.js` | `GO.menu.RecordsContextMenu` | — (`GO.grid.GridPanel` rowMenuItems) | not needed | Legacy record context menu, only legacy email ExtJS; neo grid entityActions row menu |
@@ -531,7 +532,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `form/NumberField.js` | `GO.form.NumberField` | `GO.form.NumberField` (`src/form/NumberField.mjs`) | done | User decimal/thousand separators, fixed decimals, multiplier (see go.form.NumberField). Used by sieve and amd invoices, pms, printers, tanks, stabilityvalidator |
 | `form/PlainField.js` | `GO.form.PlainField` | `GO.component.DescriptionList` / read-only field (`src/form/textReadOnly.mjs`) | done | Read-only value in a form (email, files, core AccountSettings, RecurrenceFieldset) |
 | `form/SearchField.js` | `GO.form.SearchField` | `GO.toolbar.SearchButton` (`src/toolbar/SearchButton.mjs`) | done | Toolbar search over a store (email, files, smime, zpushadmin ExtJS); neo SearchButton / searchWhileTyping |
-| `form/SelectCountry.js` | `GO.form.SelectCountry` | `GO.form.AutocompleteField` with countries (addressbook neo `fields.mjs`) | partial | Country combo; addressbook neo has its own country list, no shared core GO.form.SelectCountry (`src/form/SelectCountry.mjs`); addressbook uses GO.form.LocalCombo with translated ISO options (views/neo/view/fields.mjs); neo.mjs Neo.form.field.Country stores the name |
+| `form/SelectCountry.js` | `GO.form.SelectCountry` | `GO.form.SelectCountry` (`src/form/SelectCountry.mjs`) | done | Country combo, value the ISO code, options the core translation 'countries' sorted by name, typing filters (2026-11-29); addressbook addresses use it; Dev demo Small fields |
 | `form/SelectGroup.js` | `GO.form.SelectGroup` | `GO.groups.GroupCombo` (`src/groups/GroupCombo.mjs`) | done | Group combo over legacy store, no user; neo GroupCombo over JMAP |
 | `form/SelectPriority.js` | `GO.form.SelectPriority` | `GO.form.LocalCombo` / `GO.form.SelectField` | not needed | Fixed low/normal/high combo, no user |
 | `form/SelectUser.js` | `GO.form.SelectUser` | `GO.PrincipalCombo` (`src/PrincipalCombo.mjs`) | done | User combo (email ExtJS); neo PrincipalCombo |
@@ -600,7 +601,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `query/QueryPanel.js` | `GO.query.QueryPanel` | `GO.filter.FilterPanel` | not needed | Legacy advanced query, no user |
 | `query/SavedQueryDialog.js` | `GO.query.SavedQueryDialog` | `GO.filter.FilterDialog` | not needed | Legacy saved queries, no user |
 | `query/SavedQueryGrid.js` | `GO.query.SavedQueryGrid` | `GO.filter.FilterPanel` | not needed | Legacy saved queries, no user |
-| `state/HttpProvider.js` | `GO.state.HttpProvider` | `src/State.mjs` | partial | Legacy stores component state per user on the server; neo State is localStorage only (state does not follow the user to another browser) |
+| `state/HttpProvider.js` | `GO.state.HttpProvider` | `src/State.mjs` | done | setState() writes localStorage and, 2 s later and batched, the server (`core/Webclient/saveState`, own table `neo_state`, not `go_state`); the session returns it in `neoState` and getState() prefers it, so state follows the user to another browser; Reset windows and grids clears it too (2026-11-29, `tests/serverState.test.mjs`, `ClientStateTest`) |
 | `vendor/chart.js` | `Chart.js 4.4.0 (vendor)` | `GO.chart.Chart` (`src/chart/Chart.mjs`, CanvasJS) | not needed | Vendor lib for go.chart.ChartComponent; neo charts use CanvasJS from sf/canvasjs |
 | `vendor/promise-polyfill.js` | `Promise polyfill` | — | not needed | Polyfill; neo targets modern browsers |
 | `vendor/purify.min.js` | `DOMPurify (vendor)` | `sanitizeHtml()` (`src/Format.mjs`) | not needed | Vendor sanitizer; neo has its own allowlist sanitizer in the worker |
@@ -617,7 +618,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `windows/SelectGroups.js` | `GO.dialog.SelectGroups` | `GO.form.multiselect.Window` (entity Group) | done | Pick groups (reminders ExtJS) |
 | `windows/SelectUsers.js` | `GO.dialog.SelectUsers` | `GO.form.multiselect.Window` (entity User), `GO.PrincipalCombo` | done | Pick users (reminders ExtJS) |
 | `windows/SummaryDialog.js` | `GO.dialog.SummaryDialog` | — | not needed | Legacy summary, no user |
-| `windows/TabbedFormDialog.js` | `GO.dialog.TabbedFormDialog` | `GO.dialog.TabbedFormDialog` (`src/dialog/TabbedFormDialog.mjs`) | partial | neo one has cards, validation, discard; caller loads the record and a subclass saves (no formControllerUrl load/submit, no apply button, no PermissionsPanel tab); used by email, files, reminders, sieve, site, summary, zpushadmin |
+| `windows/TabbedFormDialog.js` | `GO.dialog.TabbedFormDialog` | `GO.dialog.TabbedFormDialog` (`src/dialog/TabbedFormDialog.mjs`) | partial | Cards, validation, discard; `formControllerUrl`: `open({remoteModelId})` loads `<url>/load`, Save posts the changed values + id to `<url>/submit` and marks `validationErrors` (2026-11-29, zpushadmin DeviceDialog); otherwise the caller loads and a subclass saves; no apply button, no PermissionsPanel tab; used by email, files, reminders, sieve, site, summary, zpushadmin |
 | `windows/Window.js` | `GO.Window (legacy)` | `GO.Window` (`src/Window.mjs`) | partial | Same name; window with state, popout, maximize (email, files, sieve, site, smime, amd invoices, sf/tours); missing: remembered window size per stateId (email MessageDialog), see core card 13 |
 
 ## amd `libs/views/extjs3`
