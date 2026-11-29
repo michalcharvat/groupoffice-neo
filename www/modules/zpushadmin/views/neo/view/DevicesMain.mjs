@@ -310,6 +310,7 @@ class DevicesMain extends Container {
     }
 
     /**
+     * @summary Opens the device dialog of a device
      * @param {String|Number} id
      */
     async edit(id) {
@@ -320,7 +321,7 @@ class DevicesMain extends Container {
         }
 
         try {
-            const dialog = await DeviceDialog.open({appName: me.appName, windowId: me.windowId, id});
+            const dialog = await DeviceDialog.open({appName: me.appName, windowId: me.windowId, remoteModelId: id});
 
             dialog.on('save', async () => {
                 await me.load();

@@ -5,6 +5,7 @@ import NumberField            from '../../form/NumberField.mjs';
 import PasswordGeneratorField from '../../form/PasswordGeneratorField.mjs';
 import PasteButtonField       from '../../form/PasteButtonField.mjs';
 import RadioGroup             from '../../form/RadioGroup.mjs';
+import SelectCountry          from '../../form/SelectCountry.mjs';
 import Switch                 from '../../form/Switch.mjs';
 import TimeField              from '../../form/TimeField.mjs';
 import FormDemo               from './FormDemo.mjs';
@@ -43,6 +44,7 @@ class SmallFieldsDemo extends FormDemo {
             ]},
             {module: Switch, name: 'enabled', valueLabel: 'Enabled', flex: 'none'},
             {module: LanguageCombo},
+            {module: SelectCountry},
             {module: PasswordGeneratorField, labelText: 'Password', ...inline},
             {module: PasteButtonField, name: 'code', labelText: 'Code', ...inline}
         ],
