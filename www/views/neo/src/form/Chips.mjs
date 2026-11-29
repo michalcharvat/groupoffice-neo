@@ -104,7 +104,8 @@ class Chips extends ChipsField {
 
         me.chipRenderer ??= async id => {
             const [record] = await client.get(me.entity, [String(id)], me.getProperties());
-            return {text: record?.[me.displayField] ?? '#' + id, color: me.colorField ? record?.[me.colorField] : null}
+            // the id stays in the value, so a save keeps it
+            return {text: record ? record[me.displayField] ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
 
         // Enter / "," : the first entity matching the text; with createNew one of exactly that
