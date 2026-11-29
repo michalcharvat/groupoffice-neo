@@ -9,6 +9,7 @@ import PrincipalCombo from '../PrincipalCombo.mjs';
 import TextList      from '../list/TextList.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
+import {copyValueHtml} from '../clipboard.mjs';
 import client        from '../jmap/Client.mjs';
 import {decodeEntities, escapeHtml, formatDate, formatNumber as userNumber, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
@@ -156,6 +157,7 @@ async function contactLinksHtml(ids) {
 
 const text = v => v === null || v === undefined || v === '' ? null : escapeHtml(String(v));
 
+// go.util.Format.number(): the user's separators (ExtJS type/Number.js renderDetailView())
 function formatNumber(value, decimals) {
     if (value === null || value === undefined || value === '') {
         return null
@@ -266,7 +268,8 @@ const TYPES = {
     },
     EncryptedText: {
         formField : f => ({...baseConfig(f), module: TextField}),
-        detailHtml: (f, v) => text(v)
+        // hidden until pointed at, copied on click (copyOnClick() of the detail card and the grid)
+        detailHtml: (f, v) => text(v) === null ? null : copyValueHtml(String(v), t('Point to view value'))
     },
     Number: {
         // the user's number format with the field's decimals (ExtJS go.form.NumberField)
@@ -278,7 +281,8 @@ const TYPES = {
         // calculated by the server: shown, never submitted
         formField : () => null,
         readOnly  : true,
-        detailHtml: (f, v) => Number(v) > 0 ? formatNumber(v, decimalsOf(f)) : null,
+        // ExtJS FunctionField extends Number: zero and negative results are shown too
+        detailHtml: (f, v) => formatNumber(v, decimalsOf(f)),
         // GOUI numbercolumn: zero and negative results too
         cellHtml  : (f, v) => formatNumber(v, decimalsOf(f)),
         column    : {cellAlign: 'right', width: 120}

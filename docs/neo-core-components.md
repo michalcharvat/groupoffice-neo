@@ -182,7 +182,7 @@ still inside the field: the first Tab lands there).
 | MainThreeColumnPanel, TableTitle | GO.neo |
 | DetailPanel | GO.neo (`GO.detail.Panel`: toolbar, standard cards, `load(id)`, see "Entity detail" below; `detail/Card` + panels, `GO.detail.PropertyList` for label / value lines); `Card` `capability` hides a card without module access (history, comments, files) |
 | Comments, Files (legacy files), History | GO.neo (`CommentsPanel`, `FilesPanel`, `HistoryPanel` + `HistoryDetailDialog`). `FilesPanel` takes files dropped from the desktop; with the files module's neo UI a click opens the file with the user's file handler (ModuleRegistry hook `openFile`) and "Browse files" opens the entity's folder in `#files/folder/<id>` |
-| FilterPanel (saved EntityFilters) | GO.neo (`FilterPanel`, `FilterDialog`; value editors per filter `type` in `filter/filterTypes.mjs`: string/number/date, `select` {options}, `user`, `group`, `entity` {entity, jmapFilter}, `link`; the entity's custom fields are added as filters. `searchFilter(text, filters, entity)` gives a toolbar search GO's `name:value` syntax, ExtJS go.util.Filters.parseQueryString; "Input field" = EntityFilter type variable, `VariableFilterDialog` + a chips field per filter in the panel, values ORed, ExtJS go.filter.VariableFilterPanel; no permissions tab, like the neo FilterDialog) |
+| FilterPanel (saved EntityFilters) | GO.neo (`FilterPanel`, `FilterDialog`; value editors per filter `type` in `filter/filterTypes.mjs`: `string` (contains / equals / starts with / ends with; the `text` filter plain), `number` (= > >= < <=), `date` (before / after today plus N days / months / years, before / after / on a date, empty), `select` {options}, `user`, `group`, `entity` {entity, jmapFilter}, `link`; a saved value an editor can't show is kept unchanged; the entity's custom fields are added as filters. Conditions are a `GO.filter.FieldSet`: All / At least one / None (AND / OR / NOT), rows, sub groups edited in `GO.filter.SubConditionsDialog`. A Permissions card (SharePanel) in FilterDialog and VariableFilterDialog. `searchFilter(text, filters, entity)` gives a toolbar search GO's `name:value` syntax, ExtJS go.util.Filters.parseQueryString; "Input field" = EntityFilter type variable, `VariableFilterDialog` + a chips field per filter in the panel (a date filter: one GO.form.DateRangeField range), values ORed, ExtJS go.filter.VariableFilterPanel; dependent input fields: an `entity` filter with `scopeFilter: 'vesselId'` offers the entities of `filterPanel.setScope({vesselId})`, which clears all input fields (ExtJS amd pms stateFilter / resetFilters()); tests `tests/filterDialog.test.mjs`) |
 | Global search | GO.neo (`SearchField`) |
 | App launcher (main menu; ExtJS 6.8 `MainLayout.js` startMenu, Paper `#startMenu`) | GO.neo (`view/AppLauncher.mjs` + `AppLauncher.scss`): full-screen overlay (blur + dark backdrop, solid without blur on phones, 3-4 columns), logo of System settings → Appearance (`Neo::brandingCss()` `.go-app-launcher-logo`), search over module name + title (focused on open, not on touch devices; Enter opens the first match), tiles with the `core/moduleIcon` blob (`moduleIconUrl()`, `mtime` = session `cacheClearedAt`), counts of `Badges.mjs` (`setBadge()`), classic-only apps (D3) marked, open in a new tab; arrow keys / Home / End over the grid, ArrowUp from the first row back to the search, Escape or a click outside closes and returns focus to the button. Events `open` {name, app}, and with Shift `openBeside` {name, app, preventDefault()} for the planned dock workspace (no listener yet: opens as usual). My account → Look & feel "Main menu": launcher (default) or the old list, per user in this browser's localStorage (`getMainMenuMode()` / `setMainMenuMode()`, State key `neo-main-menu-<userId>`, stored when My account is saved, not on cancel, and not with User/set). 6.8's sub-menu modules (`inSubmenu`) are tiles with the rest, as in 6.8; neo has no sub-menus. The default logo of launcher and header, `views/neo/resources/images/logo-white.svg`, is the classic Paper artwork (outlined paths, no text) and reads "Group Office"; writing "GroupOffice" needs new artwork from Intermesh, or a logo uploaded in System settings → Appearance. The header's tooltip is the `title` setting (default "GroupOffice"). Dev demo `#dev/core/AppLauncher` |
 | FormWindow (entity dialog: load, save, validation, links, custom fields) | GO.neo (`form/Dialog.mjs`; `dialog/TabbedFormDialog.mjs` for a record of a legacy controller: caller passes `values`, subclass implements `save(modified, values)`) |
@@ -190,6 +190,8 @@ still inside the field: the first Tab lands there).
 | links/ (LinkBrowser, CreateLinkButton/Field, LinkDetail, SelectSearch) | GO.neo (`src/link/`: browse/add links on saved entities; `CreateLinkButton`/`CreateLinkField` collect links for a new entity, FormWindow `hasLinks` creates them after the first save, `addLinkOnSave()`; `AddLinkButton` menu lists "new item" entries modules register as ModuleRegistry `linkWindows` (ExtJS `linkWindow`), each a `linkWindow.mjs` that opens the dialog without the module's main view; `LinkCards` in the detail views holds the generic `LinkDetail` plus the cards modules register as `linkDetailCards` (ExtJS/GOUI `linkDetailCards`, e.g. `GO.links.DetailPanel` with Link filters), whose entities `LinkDetail` leaves out; `CreateLinkWindow` and `LinkBrowser` have the link type list `GO.links.EntityGrid` (also in the header `SearchField`), `CreateLinkWindow` a sort button, `showDescription` and `singleSelect`; `EditLinkDialog.edit()` edits a link's description from the LinkBrowser rows; `LinkDetailWindow.open()` shows an entity's detail outside its module from the GO.detail.Panel the module registers as ModuleRegistry `detailViews`, ExtJS `linkDetail`; demo `#dev/core/Links`) |
 | customfields/ (FormFieldset, DetailFieldset, Types, admin) | GO.neo (`src/customfields/`) |
 | permissions/SharePanel (ACL) | GO.neo (`permissions/SharePanel.mjs`; `setAclId(aclId, value)` for a legacy ACL without a JMAP entity, e.g. a files folder; `readOnly` without manage permission; the people button of a row opens `groups/GroupMemberWindow.mjs` with all members, ExtJS `go.groups.GroupMemberWindow`) |
+| alert() / confirm() | GO.neo (`view/ConfirmDialog.mjs`: `ConfirmDialog.ask({title, message})` yes/no, `ConfirmDialog.alert({title, message})` OK only; message is HTML) |
+| AboutDialog | GO.neo (`dialog/AboutDialog.mjs`, `GO.dialog.AboutDialog`: avatar menu About, legacy `core/about`) |
 | prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled) |
 | Drag and drop (native) | GO.neo (`component/dragDrop.mjs` `enableDragDrop(component, {drag, drop, handle, group, files, position, horizontal, onHover, onDrop})` + addon `WS/DragDrop`: rows and tree nodes onto, before or after drop targets of the same group (nested drop roots: the nearest of the drag's group), `handle`: an item drags only from a descendant matching it, desktop files; the worker gets a `goDrop` DOM event with `position`, `goDragHover` after a second on a target; a target with class `go-no-drop` refuses drops and isn't highlighted: `TextList`/`CheckList` `noDrop: record => …`, tree nodes `cls: ['go-no-drop']`, e.g. note books, task lists and address books the user can't write to) |
 | RecurrenceField, RecurrencePicker | GO.neo (`GO.form.RecurrenceField`: presets menu + "Customize" dialog) |
@@ -875,6 +877,30 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.
 
+## Text formatting helpers (2026-11-29)
+
+The user's number formats sit in `userFormat` (`src/Format.mjs`) next to the date formats: `decimalSeparator`,
+`thousandsSeparator`, `firstWeekday`, `currency`, `shortDateInList`. `client.setUser()` copies them from the User (they are in
+`USER_PROPERTIES`); an empty thousands separator is kept.
+
+- `src/Format.mjs` (go.util.Format, go.util.textToHtml): the one number formatter is `formatNumber(value, decimals=2)`
+  ("1.234,50"; '' for null or not a number; `parseNumber()` reads it back), `valuta(amount, decimals)` (currency + no-break space + number, plain text:
+  escape it in HTML), `duration(seconds, padHours, showSeconds)`, `durationSplit()`, `timeRemaining()`,
+  `minutes("2:04")`, `age("Y-m-d")`, `textToHtml(text)` (escaped, URLs / e-mail addresses as
+  `a.normal-link` in a new tab, `<br>`; a small regex in place of the vendor Autolinker).
+- `src/util/Object.mjs` (go.util.Object): `applyPath(obj, 'a.list[].b', v)`, `fetchPath(obj, 'a.list[1].b')`.
+- `src/util/QuoteStripper.mjs` (go.util.QuoteStripper): `new QuoteStripper(html).getBodyWithoutQuote() / getQuote()`.
+- `src/grid/DateColumn.mjs`: GO.grid.GridPanel column types with the ExtJS xtypes, `{type: 'datecolumn', dateOnly,
+  shortDate}`, `{type: 'numbercolumn', decimals}`, `{type: 'valutacolumn', decimals}`. A column class's static
+  `columnDefaults(config)` goes under the config in `GridPanel.visibleColumns()`, so the header button gets the
+  right alignment and the width too (a column's own `cellAlign` / `width` wins).
+- `src/grid/ColumnRenderers.mjs` (go.grid.ColumnRenderers and the legacy GO.grid.ColumnRenderers):
+  `{renderer: ColumnRenderers.coloredYesNo}`; `Text` reads `maxLength`, `cutWholeWords`, `showTooltip` from its
+  column. Colours are the classes `go-yes` / `go-no` / `go-other` (GridPanel.scss).
+- Custom field Number and FunctionField show detail values and cells with `formatNumber()`; FunctionField shows zero
+  and negative results in the detail too, like ExtJS.
+- Tests: `tests/formatHelpers.test.mjs`. Dev demo: `#dev/format` (admin only).
+
 ## Entity detail: GO.detail.Panel (2026-11-28)
 
 `src/detail/Panel.mjs`, the right pane of an entity (GOUI `DetailPanel`, ExtJS `go.detail.Panel`).
@@ -918,6 +944,16 @@ class NoteDetail extends Panel {
 - `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`): a collapsible card of label / value lines
   (`setLines([[label, value|{html}]])`, null hides it) or trusted HTML (`setHtml()`), filled by its
   detail; moved from amd/crew.
+- Extras (demo `#dev/detailextras`, tests `tests/detailExtras.test.mjs`): `scrollToTop: true` adds
+  `GO.detail.ScrollToTopButton` to the toolbar; card `createModify` (`GO.detail.CreateModifyPanel`, "Info":
+  created / modified by and at, users from the default GO.Relations `creator` / `modifier`) also replaces `history` for users without the history module (a hand-built detail takes `getCard('history').module`, as ContactDetail); an item of the
+  body or a card with `addMenuItems` (array, or a function of the record) adds them to the "Add link" menu
+  (`getAddMenuItems()`); `GO.detail.ReadMore` cuts long text at 40rem behind a "More" button. The custom
+  field cards get an edit tool (`GO.customfields.EditFieldSetDialog`, one set) when the host sets
+  `editable` on DetailFieldsets (the Panel does by `canEdit()`), and DetailFieldsets adds a
+  `GO.customfields.CustomFieldRelationGrid` per custom field pointing at the entity with "Show information
+  panel". Encrypted custom fields render `clipboard.mjs` `copyValueHtml()`: value on hover, click copies
+  (`copyOnClick(component)` on the detail and the grid body).
 - Tests: `tests/detailPanel.test.mjs`.
 - Classic 12-column grid: detail markup keeps the classic `<p class="s6 pad"><label>Term</label>value</p>`
   (`s1`–`s12` = 8.33 %–100 % wide, floated, padding `0 dp(16) dp(8)`; `pad` = dp(16) left/right;
@@ -999,7 +1035,7 @@ in the shape of its ExtJS Module.js, from its `Index.mjs`:
 8. ~~**E-mail client**~~ — done: `www/modules/email/views/neo` + sieve, smime, emailfavorites, core `src/Mail.mjs`. Files ↔ e-mail (Email files, Email download link, Save to personal folder) done too; see `docs/neo-email-module.md` → Status.
 9. Gaps found by the Dev demos of the GOUI docs pages (2026-11-24, `src/dev/demo/`):
    - Window: no `alert()` / `error()` dialog like GOUI `Window.alert()` / `Window.error()`
-     (there are `ConfirmDialog.ask()`, `TextPrompt.ask()`, `notifyError()`); no collapsible
+     (there are `ConfirmDialog.ask()` / `alert()`, `TextPrompt.ask()`, `notifyError()`); no collapsible
      window (GOUI `collapsible`).
    - Form fields: no GOUI radio types button / list (`GO.form.RadioGroup` is the box type);
      no GOUI checkbox type "button" outside `CheckboxGroup`; text fields have no leading `icon`,
@@ -1264,3 +1300,48 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
   "row", hex colors only (admin input goes into a style). The row hook (`groupBody()`/`groupRow()`) is installed
   with `groupBy`, `enableGrouping` or `customFieldsEntity`; the style is merged into neo's row style (position).
 - Tests: `tests/gridTrait.test.mjs`; Dev demo Table (total, select-all box, group by menu, state, navigate log).
+
+## Cell editing in GO.grid.GridPanel (2026-11-29)
+
+ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and legacy `GO.grid.CheckColumn`.
+
+- `cellEditing: true` on a `GO.grid.GridPanel` creates `GO.grid.CellEditing` (`src/grid/CellEditing.mjs`, a subclass
+  of neo's `grid/plugin/CellEditing.mjs`, imported lazily like neo does). GridPanel overrides `afterSetCellEditing()`
+  for that; the subclass keeps neo's ntype, so neo's Row finds it as `grid-cell-editing`. A column opts in with
+  `editable: true`; `editor` is its field config (neo TextField without one): `NumberField`, `GO.form.ComboBox`,
+  `GO.form.LocalCombo`, any neo field. Double click, Enter or F2 edits; Enter / Tab commit, Escape cancels.
+- `mayEditCell: (record, dataField) => Boolean` on the grid refuses a cell (ExtJS beforeedit); the check column asks
+  it too. After a commit that changed the value the grid fires `afterEdit {record, dataField, value, oldValue,
+  editorValue}` (ExtJS afteredit). The editor commits `getSubmitValue()` (a combo's id); `editorValue` is the
+  editor's `value` (a combo's entity), read before neo destroys the editor, so a listener can copy its name into
+  the field a renderer shows.
+- With `cellEditing` GridPanel fires no `enterKey` (Enter edits the cell), and with `entityActions` a double click
+  on an editable cell edits it instead of opening the dialog (`isEditableCellEvent()`).
+- `GO.grid.CheckColumn` (`type: 'check'`): a click in the cell toggles the boolean and fires `afterEdit`; no
+  `cellEditing` needed. `disabledField` (default `disabled`), `readOnly`. It listens to the grid's `cellClick` and
+  removes the listener in `destroy()` (GridPanel recreates columns when they are shown or hidden). It never gets
+  the auto-fill flex (`visibleColumns()`), though it has a header text.
+- `GO.data.JmapStore` `trackChanges: true` remembers the top level fields `record.set()` changed (store
+  `recordChange`, calculated model fields left out); `save()` sends them as Entity/set `update`, keeps them when
+  the call fails, `hasChanges()`. Saves run one after the other: a save collects the changes when its turn comes,
+  so the last edit is written last; a record a local filter hides is saved too (`allItems`).
+  With `relations`, a relation named as its fk (`customFields.user`, Group `users`: the entity replaces the id) is
+  sent as its id again (`GO.Relations.toIds()`); one the user did not change is sent as the server had it (an
+  unreadable entity resolved to null, a `limit` to its first ids; `relationData` keeps the loaded values), and
+  a partly failed set keeps only the changes of the records the server did not update (`error.response`).
+  Opt-in: History and Board set display fields on their records. load() clears them, not neo's `load` event
+  (a local sort and an added row fire it too); with `trackChanges` it empties the store first (under `isLoading`: no load event of its own),
+  since neo ignores data equal to the last data, edited records or not. A failed save restores its changes only
+  when no load or lost scope dropped them meanwhile (`dropChanges()`). A push reload waits while changes are unsaved or a save runs (`pushReload()`,
+  reloads once the save is done), and drops its answer when a record was edited while it ran
+  (`load({push: true})`, then waits like that again). `emptyScope()` drops the changes with the records. Keys stay native (an untyped id
+  keeps a number). Added or removed
+  records are not created or destroyed: an editor grid of new rows is a `GO.form.GridField` of the dialog.
+- `GO.form.GridField` (`src/form/GridField.mjs`): a container field (`isContainerField`, nestedFields.mjs) with a
+  GridPanel over a plain store (generated row key `goRowKey`, stripped from the value), "+" adds `newRow` and edits
+  its first editable cell, a bin column removes a row. Value: the rows with `fields` (default the columns'
+  dataFields), in row order: its columns don't sort. An open edit is not in `getSubmitValue()`: it commits when
+  the focus leaves it, and `validate()` commits it (an invalid draft makes the field invalid). `reset([])` goes
+  through `setDataAndFireLoad()`: neo skips `store.data = []` after rows were added. `destroy()` destroys the
+  store the grid created (`ownStore`), not a store instance passed in `gridConfig`.
+- Tests: `tests/cellEditing.test.mjs`; Dev demo `table/CellEditing`.

@@ -47,6 +47,20 @@ class Relations {
     }
 
     /**
+     * @summary A property value for Entity/set: the entities of relations named as their fk (get() put them in
+     * place of the ids) back as ids, nested relations of another name left out. With `loaded`, such a value equal to
+     * the loaded one is sent as the server had it (an unreadable entity resolved to null, a `limit` to its first ids).
+     * @param {String} entity e.g. 'Note'
+     * @param {String} name top level property, e.g. 'customFields'
+     * @param {*} value
+     * @param {Object} [loaded] {raw, resolved}: the record's JMAP data before and after get()
+     * @returns {*}
+     */
+    toIds(entity, name, value, loaded) {
+        return toIds(value, (this.#entities.get(entity) || {})[name], name, loaded?.raw?.[name], loaded?.resolved?.[name])
+    }
+
+    /**
      * @summary A relation of an entity by name or path (ExtJS Entity.findRelation()).
      * @param {String} entity
      * @param {String} path e.g. 'creator', 'customFields.user'
@@ -152,6 +166,49 @@ function keys(key, limit) {
         .filter(id => id !== null && id !== undefined && id !== '').map(String);
 
     return limit ? ids.slice(0, limit) : ids
+}
+
+/**
+ * @param {*} value
+ * @param {Object} [node] relation ({store, fk}) or nested relations of value
+ * @param {String} name the property holding value
+ * @param {*} [raw] the loaded value before get()
+ * @param {*} [resolved] the loaded value after get()
+ * @returns {*} value with resolved entities as ids (see Relations.toIds())
+ */
+function toIds(value, node, name, raw, resolved) {
+    const id = item => item && typeof item === 'object' ? item.id : item;
+
+    if (node?.store && node.fk === name) {
+        // unchanged since the load: as the server had it, undefined (left out) when it had no such key
+        if (resolved !== undefined && JSON.stringify(value) === JSON.stringify(resolved)) {
+            return raw
+        }
+
+        return Array.isArray(value) ? value.map(id) : id(value)
+    }
+
+    if (!node || node.store || !value || typeof value !== 'object') {
+        return value
+    }
+
+    if (Array.isArray(value)) {
+        const index = (item, i) => !Array.isArray(resolved) ? -1
+            : item?.id !== undefined && item.id !== null ? resolved.findIndex(row => row?.id === item.id)
+            // a row without an id (new) is no loaded row; rows without ids match by position while none was added or removed
+            : item && typeof item === 'object' && 'id' in item || resolved.length !== value.length ? -1 : i;
+
+        return value.map((item, i) => {
+            const j = index(item, i);
+
+            return j < 0 ? toIds(item, node, name) : toIds(item, node, name, raw?.[j], resolved[j])
+        })
+    }
+
+    return Object.fromEntries(Object.entries(value)
+        .filter(([key]) => !node[key]?.store || node[key].fk === key)
+        .map(([key, item]) => [key, toIds(item, node[key], key, raw?.[key], resolved?.[key])])
+        .filter(([, item]) => item !== undefined))
 }
 
 /**

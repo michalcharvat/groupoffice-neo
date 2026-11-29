@@ -23,6 +23,15 @@ import {setDataAndFireLoad} from './setData.mjs';
  * fields of `type: 'relation'`); a change of a related entity reloads the page as well:
  *
  *     Neo.create(JmapStore, {entity: 'LogEntry', relations: ['creator']})  // record.creator.name
+ *
+ * Editing (ExtJS go.data.Store.save()): with `trackChanges` the store remembers the fields changed by
+ * record.set() since the last load (an editing grid, GO.grid.CheckColumn); save() writes them with
+ * Entity/set update. A push reload waits while changes are unsaved, so it can't throw them away. Off by
+ * default: views set display fields on their records (names of creators) that are no changes.
+ * With `relations`, related entities put in place of their ids are sent as ids again (GO.Relations.toIds()).
+ *
+ *     store: {module: JmapStore, entity: 'Unit', trackChanges: true, …}
+ *     grid.on('afterEdit', () => store.save().catch(e => notifyError(e)))
  */
 class JmapStore extends Store {
     static config = {
@@ -84,11 +93,53 @@ class JmapStore extends Store {
          * Relations of the entity to resolve on the records (GO.Relations), e.g. ['creator', {name: 'users', limit: 5}]
          * @member {Array<String|Object>|null} relations=null
          */
-        relations: null
+        relations: null,
+        /**
+         * Remember the fields record.set() changes, for save() (see the class docs)
+         * @member {Boolean} trackChanges=false
+         */
+        trackChanges: false
     }
 
     /**
-     * @summary Follows server changes of the entity, `watch` and the related entities.
+     * Fields changed since the last load(): record id → Set of top level field names
+     * @member {Map<String, Set<String>>} changes
+     */
+    changes = new Map()
+
+    /**
+     * Counts tracked record changes: a push reload started before one drops its answer
+     * @member {Number} changeCount=0
+     */
+    changeCount = 0
+
+    /**
+     * Counts dropChanges(): a failed save restores its changes only when none happened meanwhile
+     * @member {Number} dropCount=0
+     */
+    dropCount = 0
+
+    /**
+     * A push reload was skipped while changes were unsaved or a save ran
+     * @member {Boolean} pushPending=false
+     */
+    pushPending = false
+
+    /**
+     * trackChanges with relations: record id → {raw, resolved} copies of its JMAP data before and after GO.Relations
+     * put the related entities on it, so save() sends a relation value the user did not change as the server had it
+     * @member {Map<String, Object>} relationData
+     */
+    relationData = new Map()
+
+    /**
+     * The running save(): the next one waits for it
+     * @member {Promise|null} saving=null
+     */
+    saving = null
+
+    /**
+     * @summary Follows server changes of the entity, `watch` and the related entities, and tracks record changes (trackChanges).
      * @param {Object} config
      */
     construct(config) {
@@ -99,10 +150,11 @@ class JmapStore extends Store {
 
         client.watch(watch);
 
+        me.on('recordChange', me.onTrackedRecordChange, me);
+
         me.removeStateListener = client.on('stateChange', ({changed}) => {
             if (me.isLoaded && changed.some(e => watch.includes(e))) {
-                // failures fire loadError; keep what was scrolled into view
-                me.load({keepCount: true}).catch(() => {})
+                me.pushReload()
             }
         })
     }
@@ -110,6 +162,141 @@ class JmapStore extends Store {
     destroy(...args) {
         this.removeStateListener?.();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Remembers the fields a record.set() changed, for save().
+     * @param {Object} data
+     * @param {Object[]} data.fields {name, oldValue, value}
+     * @param {Object} data.record
+     * @protected
+     */
+    onTrackedRecordChange({fields, record}) {
+        let me = this;
+
+        // a dotted field (customFields.x) is sent as its whole top level property; a calculated one is no property
+        const names = (fields || []).filter(({name}) => !me.model?.getField?.(name)?.calculate).map(({name}) => name.split('.')[0]);
+
+        if (!me.trackChanges || !names.length) {
+            return
+        }
+
+        // the native key: an untyped id field keeps a number
+        const id = record[me.getKeyProperty()];
+
+        me.changeCount++;
+        me.changes.has(id) || me.changes.set(id, new Set());
+        names.forEach(name => me.changes.get(id).add(name))
+    }
+
+    /**
+     * @summary Forgets the changes: the records they were made on are replaced (load(), emptyScope()).
+     * @protected
+     */
+    dropChanges() {
+        this.changes.clear();
+        this.dropCount++
+    }
+
+    /**
+     * @summary Reloads after a server change, unless changes are unsaved or a save runs: then once the save is done
+     * and nothing is left to save.
+     * @protected
+     */
+    pushReload() {
+        let me = this;
+
+        if (me.changes.size || me.saving) {
+            me.pushPending = true;
+            return
+        }
+
+        me.pushPending = false;
+        // failures fire loadError; keep what was scrolled into view
+        me.load({keepCount: true, push: true}).catch(() => {})
+    }
+
+    /**
+     * @summary Whether record.set() changed records that save() hasn't written yet.
+     * @returns {Boolean}
+     */
+    hasChanges() {
+        return this.changes.size > 0
+    }
+
+    /**
+     * @summary Writes the changed fields of the changed records with Entity/set update (ExtJS go.data.Store.save()).
+     * A failed save keeps the changes for the next one; a save waits for the running one, so the last edit wins.
+     * @returns {Promise<Object|null>} the set response, null without changes
+     */
+    save() {
+        const run = (this.saving || Promise.resolve()).catch(() => {}).then(() => this.saveChanges());
+
+        this.saving = run;
+        run.finally(() => {
+            if (this.saving === run) {
+                this.saving = null;
+                // a server change skipped while saving
+                this.pushPending && !this.isDestroyed && this.isLoaded && this.pushReload()
+            }
+        }).catch(() => {});
+
+        return run
+    }
+
+    /**
+     * @summary Sends the changes save() collected (one Entity/set at a time).
+     * @returns {Promise<Object|null>}
+     * @protected
+     */
+    async saveChanges() {
+        let me      = this,
+            dropped = me.dropCount,
+            pending = new Map(me.changes),
+            update  = {},
+            shown   = {};
+
+        pending.forEach((fields, id) => {
+            // also a record a local filter hides
+            const record = me.allItems?.get(id) || me.get(id),
+                  loaded = me.relationData.get(String(id));
+
+            if (record) {
+                update[id] = Object.fromEntries([...fields].map(name => [name, relations.toIds(me.entity, name, record.get(name), loaded)]));
+                loaded && (shown[id] = {loaded, values: structuredClone(Object.fromEntries([...fields].map(name => [name, record.get(name)])))})
+            }
+        });
+
+        // the saved values are the server's now: the next save compares with them
+        const saved = ids => ids.forEach(id => {
+            const loaded = me.relationData.get(String(id));
+
+            // not when a load replaced the data meanwhile
+            if (loaded && loaded === shown[id]?.loaded) {
+                Object.assign(loaded.raw, structuredClone(update[id]));
+                Object.assign(loaded.resolved, shown[id].values)
+            }
+        });
+
+        me.changes.clear();
+
+        if (!Object.keys(update).length) {
+            return null
+        }
+
+        try {
+            const response = await client.set(me.entity, {update});
+
+            saved(Object.keys(update));
+            return response
+        } catch (e) {
+            saved(Object.keys(e.response?.updated || {}));
+            // changed again meanwhile: keep both; not when a load or a lost scope dropped the edited records, nor the
+            // records the server updated (a partly failed set)
+            dropped === me.dropCount && pending.forEach((fields, id) => e.response?.updated && Object.hasOwn(e.response.updated, id) ||
+                me.changes.set(id, new Set([...fields, ...(me.changes.get(id) || [])])));
+            throw e
+        }
     }
 
     /**
@@ -253,6 +440,7 @@ class JmapStore extends Store {
         me.loadToken  = {};
         me.isLoading  = false;
         me.totalCount = 0;
+        me.dropChanges();
         setDataAndFireLoad(me, []);
         // after the data: neo's afterSetData() sets isLoaded
         me.isLoaded   = false
@@ -261,19 +449,28 @@ class JmapStore extends Store {
     /**
      * @summary Puts the related entities of `relations` on loaded records (GO.Relations.get()).
      * @param {Object[]} list JMAP data
-     * @returns {Promise<void>}
+     * @returns {Promise<Map<String, Object>>} trackChanges: the data for relationData
      * @protected
      */
     async resolveRelations(list) {
-        this.relations?.length && list.length && await relations.get(this.entity, list, this.relations)
+        const data = new Map();
+
+        if (this.relations?.length && list.length) {
+            const raw = this.trackChanges && structuredClone(list);
+
+            await relations.get(this.entity, list, this.relations);
+            raw && list.forEach((item, i) => data.set(String(item.id), {raw: raw[i], resolved: structuredClone(item)}))
+        }
+
+        return data
     }
 
     /**
-     * Whether loadMore() has records to fetch
+     * @summary Whether loadMore() has records to fetch (records a local filter hides count as loaded).
      * @returns {Boolean}
      */
     hasMore() {
-        return this.scrollLoad && this.isLoaded && this.count < (this.totalCount || 0)
+        return this.scrollLoad && this.isLoaded && (this.allItems || this).count < (this.totalCount || 0)
     }
 
     /**
@@ -288,7 +485,8 @@ class JmapStore extends Store {
         }
 
         let generation = me.loadGeneration,
-            position   = me.count,
+            // a local filter hides loaded records: they count too
+            position   = (me.allItems || me).count,
             token      = me.loadToken = {};
 
         me.isLoading = true;
@@ -303,18 +501,22 @@ class JmapStore extends Store {
                 queryArgs : me.queryArgs
             });
 
-            await me.resolveRelations(list);
+            const data = await me.resolveRelations(list);
 
             // a load() (filter, sort, push) replaced the records meanwhile; it owns isLoading
             if (me.isDestroyed || generation !== me.loadGeneration) {
                 return null
             }
 
+            // the query may overlap after a change on the server: the loaded records stay
+            const added = list.filter(record => !(me.allItems || me).get(record.id));
+
+            added.forEach(record => data.has(String(record.id)) && me.relationData.set(String(record.id), data.get(String(record.id))));
             me.totalCount = total;
             // before add(): the grid asks for more (scrollEdge) while it renders the new rows
             me.isLoading  = false;
-            // the query may overlap after a change on the server; a continuation keeps the grid's scroll
-            me.asContinuation(() => me.add(list.filter(record => !me.get(record.id))));
+            // a continuation keeps the grid's scroll
+            me.asContinuation(() => me.add(added));
             me.fire('loadMore', {records: list});
             return list
         } catch (e) {
@@ -330,6 +532,7 @@ class JmapStore extends Store {
      * @summary Loads the current page; without a scope (scopeKeys) empties the store instead.
      * @param {Object} opts
      * @param {Boolean} [opts.keepCount] scrollLoad: reload as many records as are loaded now
+     * @param {Boolean} [opts.push] a push reload: dropped when a tracked record changed meanwhile
      * @returns {Promise<Object[]|null>}
      */
     async load(opts={}) {
@@ -338,7 +541,14 @@ class JmapStore extends Store {
             return []
         }
 
+        // a push load must not replace unsaved or saving edits: pushReload() runs it again after the save
+        if (opts.push && (this.changes.size || this.saving)) {
+            this.pushReload();
+            return null
+        }
+
         let me         = this,
+            changes    = me.changeCount,
             scrollLoad = me.scrollLoad,
             pageSize   = scrollLoad && opts.keepCount ? Math.max(me.pageSize, me.count) : me.pageSize,
             position   = pageSize && !scrollLoad ? (me.currentPage - 1) * pageSize : 0,
@@ -359,10 +569,16 @@ class JmapStore extends Store {
                 queryArgs : me.queryArgs
             });
 
-            await me.resolveRelations(list);
+            const data = await me.resolveRelations(list);
 
             // destroyed, or a newer load (paging, search, push) was started meanwhile
             if (me.isDestroyed || generation !== me.loadGeneration) {
+                return null
+            }
+
+            // a push reload must not throw away an edit made while it ran: it runs again after the save
+            if (opts.push && me.changeCount !== changes) {
+                me.pushReload();
                 return null
             }
 
@@ -376,6 +592,21 @@ class JmapStore extends Store {
             me.totalCount = total;
             me.isLoading  = false;
             me.isLoaded   = true;
+            // the server's records replace the edited ones (not on neo's load event: sorting and adding fire it too).
+            // neo ignores data equal to the last data it got, edited records or not: empty the store first, as
+            // part of the load: isLoading holds back neo's load event of the removal, not its mutate event
+            if (me.trackChanges) {
+                me.isLoading = true;
+
+                try {
+                    me.clear()
+                } finally {
+                    me.isLoading = false
+                }
+            }
+
+            me.dropChanges();
+            me.relationData = data;
             // fires the load event, also for an empty list or records equal to the old ones
             setDataAndFireLoad(me, list);
             return me.items

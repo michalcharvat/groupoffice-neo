@@ -27,7 +27,13 @@ class AddLinkButton extends Button {
         className: 'GO.links.AddLinkButton',
         icon     : 'add_link',
         tooltip  : t('Add link'),
-        disabled : true
+        disabled : true,
+        /**
+         * Extra menu items below the new item types ({text, icon, handler}), asked for on each click;
+         * GO.detail.Panel passes the `addMenuItems` of its cards (GO.detail.Panel#getAddMenuItems())
+         * @member {Function|null} getMenuItems=null
+         */
+        getMenuItems: null
     }
 
     /**
@@ -69,6 +75,9 @@ class AddLinkButton extends Button {
             .sort((a, b) => String(a.title).localeCompare(String(b.title)))
     }
 
+    /**
+     * @summary Opens the menu of "Existing item" and the new items, or the search dialog when there are none.
+     */
     onClick() {
         let me = this;
 
@@ -78,7 +87,8 @@ class AddLinkButton extends Button {
 
         const items = [
             ...AddLinkButton.mayEmail() ? [{text: t('E-mail'), icon: 'email', handler: () => me.composeEmail()}] : [],
-            ...AddLinkButton.getLinkWindows().map(l => ({text: l.title, icon: l.icon || 'add', handler: () => me.openLinkWindow(l)}))
+            ...AddLinkButton.getLinkWindows().map(l => ({text: l.title, icon: l.icon || 'add', handler: () => me.openLinkWindow(l)})),
+            ...me.getMenuItems?.() || []
         ];
 
         if (!items.length) {

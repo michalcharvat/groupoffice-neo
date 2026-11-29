@@ -28,6 +28,16 @@
             &.neo-center { text-align: center; }
             &.neo-right  { text-align: right; }
         }
+
+        // a right aligned cell with an element (GO.grid.DateColumn's short date with its title)
+        &.neo-right:has(> *) {
+            justify-content: flex-end;
+        }
+
+        // GO.grid.ColumnRenderers: coloredYesNo, dateExpired
+        .go-yes   { color: var(--c-success, #2e7d32); }
+        .go-no    { color: var(--c-danger, #c62828); }
+        .go-other { color: var(--c-primary, #1565c0); }
     }
 
     .neo-grid-header-button {
