@@ -107,7 +107,7 @@ classes inside the module, so 155 rows are "not needed".
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
    files FolderStore, zpushadmin and the cron grid each build one on `client.legacy()`; amd catalog,
    certificates, crew and invoices use GO.data.JsonStore in classic.
-2. **Grid summary row** (M) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
+2. **Grid summary row** (M, done 2026-11-29: `GO.grid.GridPanel` `groupSummary` / `gridSummary`) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    together with the group totals of core card 2.
 3. **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
    `plugins/HtmlEditorTablePlugin.js`, `plugins/HtmlEditorImageResize.js`, font size; core
@@ -547,7 +547,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | the same object as go.grid.ColumnRenderers (this one is its subset): yesNo, coloredYesNo, dateExpired, countryCode, Text |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
 | `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: `cellEditing: true` (GO.grid.CellEditing); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
-| `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |
+| `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | `GO.grid.GridPanel` `groupSummary` / `gridSummary` (`src/grid/GridPanel.mjs`) | done | Subtotal per group and total line from column `summaryType` / `summaryRenderer`; the total scrolls with the rows (not pinned like ExtJS); used by amd catalog, tanks |
 | `grids/IconColumn.js` | `GO.grid.IconColumn` | `src/grid/Column.mjs` renderer | not needed | Icon column, no user |
 | `grids/LiveGridPanel.js` | `GO.grid.LiveGridPanel` | `GO.grid.GridPanel` (buffered) | not needed | Legacy live grid, no user; neo grid is buffered |
 | `grids/ModulePermissionsGrid.js` | `GO.grid.ModulePermissionsGrid` | `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | not needed | Legacy module permission grid, no user |

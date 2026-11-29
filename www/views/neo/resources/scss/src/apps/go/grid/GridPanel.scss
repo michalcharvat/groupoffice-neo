@@ -91,6 +91,45 @@
         height: calc(100% - #{go.dp(40)});
         top   : go.dp(40);
     }
+
+    // summary lines (groupSummary, gridSummary): bands below the cells of the row that ends a
+    // group or the grid, one cell per column at the column's place
+    .go-grid-summary {
+        bottom  : 0;
+        left    : 0;
+        position: absolute;
+        right   : 0;
+    }
+
+    .go-grid-summary-line {
+        border-top: 1px solid var(--fg-line);
+        box-sizing: border-box;
+        font-weight: 500;
+        height    : go.dp(40);
+        position  : relative;
+    }
+
+    .go-grid-summary-cell {
+        align-content: center;
+        bottom       : 0;
+        box-sizing   : border-box;
+        overflow     : hidden;
+        padding      : 0 go.dp(8);
+        position     : absolute;
+        text-overflow: ellipsis;
+        top          : 0;
+        white-space  : nowrap;
+
+        &:first-child     { padding-left: go.dp(16); }
+        &.neo-last-column { padding-right: go.dp(16); }
+        &.neo-center      { text-align: center; }
+        &.neo-right       { text-align: right; }
+    }
+
+    &.go-grid-summary-1 .neo-grid-cell { height: calc(100% - #{go.dp(40)}); }
+    &.go-grid-summary-2 .neo-grid-cell { height: calc(100% - #{go.dp(80)}); }
+    &.go-grid-group-start.go-grid-summary-1 .neo-grid-cell { height: calc(100% - #{go.dp(80)}); }
+    &.go-grid-group-start.go-grid-summary-2 .neo-grid-cell { height: calc(100% - #{go.dp(120)}); }
 }
 
 // empty state (emptyText, GOUI .goui-empty-state): icon and text below the 30px header

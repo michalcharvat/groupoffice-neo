@@ -361,7 +361,10 @@ was below 0.1 % of its pixels after the fixes.
   (`createRowPool`, `isEditorEvent`) and Row (`createVdom`, which appends the header band as the
   row's last child). Check these against Body.mjs / Row.mjs after a bump. 14's silent
   `createVdom(true)` marks the body dirty (`hasSilentVdomChanges`); the wrapper restores the flag
-  when it updates the row itself.
+  when it updates the row itself. Summary lines (`groupSummary`, `gridSummary`) are bands the same way: the
+  row that ends a group or the grid grows by one line per summary, and `decorateSummaryRow()` copies the
+  `left` / `width` of the row's rendered cells (`data.field`) into the summary cells, so the line follows
+  column moves, widths and horizontal buffering.
 - `src/grid/GridPanel.mjs` empty state: neo's grid container builds its vdom children from its items
   (ARIA wrapper, scrollbars), so the empty state is no child node but `::before` (icon) and
   `::after` (text) of the root, from its `data-empty-icon` / `data-empty-text` attributes
@@ -1345,3 +1348,21 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   through `setDataAndFireLoad()`: neo skips `store.data = []` after rows were added. `destroy()` destroys the
   store the grid created (`ownStore`), not a store instance passed in `gridConfig`.
 - Tests: `tests/cellEditing.test.mjs`; Dev demo `table/CellEditing`.
+
+## Summary lines in GO.grid.GridPanel (2026-11-29)
+
+ExtJS `Ext.grid.GroupSummary` / `Ext.grid.GridSummary` (legacy `grids/GroupSummary.js`; amd catalog grids,
+amd tanks section subtotals).
+
+- `groupSummary: true`: a subtotal line below the last row of each group, while the grid is grouped
+  (`groupBy` and the store's first sorter). `gridSummary: true`: a total line below the last row.
+- A column takes part with `summaryType` (`'sum'`, `'count'`, `'min'`, `'max'`, `'average'` from
+  `GridPanel.summaryTypes`, or a function `(value, record, dataField, data) => value` like ExtJS
+  `GridSummary.Calculations`; it may keep own keys in `data`) and/or `summaryRenderer`
+  (`({value, data, records, type: 'group'|'grid', column}) => HTML`). Without a renderer a number shows in the
+  user's format, other values escaped. Empty values ('' / null / not a number) are skipped by the built-ins.
+- Values cover the loaded records (a `scrollLoad` store: the pages loaded so far) and follow loads, filters
+  and record changes (cell editing).
+- Limit: the total is a band of the last row, so it scrolls with the rows; ExtJS GridSummary pinned it below
+  them. Pin it in a footer if a long grid needs the total always in view.
+- Tests: `tests/gridSummary.test.mjs`; Dev demo `table` ("Totals").
