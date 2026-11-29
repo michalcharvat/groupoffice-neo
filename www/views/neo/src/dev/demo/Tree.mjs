@@ -26,8 +26,8 @@ const ALL = [
  * @summary Dev demo of GO.tree.TreePanel: children loaded on expand (a fake provider with a delay),
  * checkboxes, an expanded node, leaves, badges, a row menu, "Show more..." paging (Big
  * folder, 5 per page), openPath(), multi-selection (Ctrl / Cmd, Shift), a drag of several
- * nodes, the search with hits in place and the saved shape (stateId: expand, select, reload the
- * page; revealNode() through parentProvider).
+ * nodes, the search with hits in place and the saved shape (stateId: expand, select, check, reload
+ * the page; revealNode() through parentProvider), check cascade (checkCascade) and soloNode().
  * @class GO.dev.demo.Tree
  * @extends Neo.container.Base
  */
@@ -55,6 +55,7 @@ class TreeDemo extends Container {
                 dragNodes   : true,
                 dropOn      : true,
                 stateId     : 'dev-demo-tree',
+                checkCascade: true,
                 parentProvider: id => ALL.find(node => node.id === id)?.parentId,
                 // the hits and their ancestors, flat (as a server's treeSearch filter)
                 searchProvider: async query => {
@@ -130,11 +131,16 @@ class TreeDemo extends Container {
             }, {
                 module : Button,
                 ui     : 'secondary',
-                text   : 'getChecked()',
+                text   : 'getCheckedIds()',
                 handler: data => {
                     const demo = data.component.up({className: 'GO.dev.demo.Tree'});
-                    demo.log('checked: ' + demo.getReference('tree').getChecked().map(n => n.text).join(', '))
+                    demo.log('checked: ' + demo.getReference('tree').getCheckedIds().join(', '))
                 }
+            }, {
+                module : Button,
+                ui     : 'secondary',
+                text   : "soloNode('europe')",
+                handler: data => data.component.up({className: 'GO.dev.demo.Tree'}).getReference('tree').soloNode('europe')
             }, {
                 module   : Component,
                 reference: 'output',
