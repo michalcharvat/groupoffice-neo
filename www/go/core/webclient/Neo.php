@@ -392,6 +392,9 @@ class Neo {
 			'goDebug' => !empty(go()->getConfig()['debug']),
 			// avatar menu "Switch to the classic UI" (docs/neo-switch.md D2)
 			'goWebclientSwitch' => Webclient::switchAllowed(),
+			// avatar menu "Help" (URL or e-mail address, none when empty) and "About" (MainLayout.js)
+			'goSupportLink' => GO::config()->support_link ?: null,
+			'goHideAbout' => !empty(GO::config()->hideAbout),
 			// shared worker name suffix, passed on to popups (src/Popup.mjs)
 			'goBuild' => $build
 		];
