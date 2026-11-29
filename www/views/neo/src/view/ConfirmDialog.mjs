@@ -4,9 +4,10 @@ import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * @summary Yes/no question, or a message with OK (alert()).
+ * @summary Yes/no question, a question with named choices (choose()), or a message with OK (alert()).
  *
  * const ok = await ConfirmDialog.ask({appName, windowId, message: 'Delete?'})
+ * const id = await ConfirmDialog.choose({appName, windowId, message, buttons: [{id: 'all', text: t('All')}, ...]})
  * await ConfirmDialog.alert({appName, windowId, title, message})
  */
 class ConfirmDialog extends Window {
@@ -31,10 +32,19 @@ class ConfirmDialog extends Window {
          * Only an OK button (alert())
          * @member {Boolean} okOnly=false
          */
-        okOnly: false
+        okOnly: false,
+        /**
+         * Named choices, left to right: [{id, text, cls, ui}] (choose()), e.g. ui: 'primary' on the main one; a Cancel button gets id: null
+         * @member {Object[]|null} buttons=null
+         */
+        buttons: null
     }
 
-    answer = false
+    /**
+     * id of the clicked button, null when closed without one
+     * @member {*} answer=null
+     */
+    answer = null
 
     /**
      * @summary Builds the message and the buttons.
@@ -52,20 +62,40 @@ class ConfirmDialog extends Window {
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
-            items : ['->', ...me.okOnly ? [] : [{
+            items : ['->', ...me.getButtons().map(({id, ...button}) => ({
                 module : Button,
-                text   : t('No'),
-                handler: () => me.close()
-            }], {
-                module : Button,
-                ui     : 'primary',
-                text   : me.okOnly ? t('Ok') : t('Yes'),
+                ...button,
                 handler: () => {
-                    me.answer = true;
+                    me.answer = id;
                     me.close()
                 }
-            }]
+            }))]
         }]
+    }
+
+    /**
+     * @summary The buttons to show: the buttons config, or No/Yes, or OK alone.
+     * @returns {Object[]} [{id, text, cls, ui}]
+     */
+    getButtons() {
+        const me = this;
+
+        return me.buttons || [
+            ...me.okOnly ? [] : [{id: false, text: t('No')}],
+            {id: true, text: me.okOnly ? t('Ok') : t('Yes'), ui: 'primary'}
+        ]
+    }
+
+    /**
+     * @summary Asks a question with named choices.
+     * @param {Object} config appName, windowId, title, message, buttons [{id, text, cls, ui}]
+     * @returns {Promise<*>} id of the chosen button, null on Cancel or close
+     */
+    static choose(config) {
+        return new Promise(resolve => {
+            const dialog = Neo.create(ConfirmDialog, config);
+            dialog.on('close', () => resolve(dialog.answer))
+        })
     }
 
     /**
@@ -74,10 +104,7 @@ class ConfirmDialog extends Window {
      * @returns {Promise<Boolean>} true on Yes
      */
     static ask(config) {
-        return new Promise(resolve => {
-            const dialog = Neo.create(ConfirmDialog, config);
-            dialog.on('close', () => resolve(dialog.answer))
-        })
+        return ConfirmDialog.choose({...config, buttons: null}).then(answer => answer === true)
     }
 
     /**

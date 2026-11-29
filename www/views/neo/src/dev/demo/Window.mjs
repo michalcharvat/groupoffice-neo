@@ -98,7 +98,7 @@ class Window extends Page {
                 ]
             },
             h3(t('Questions')),
-            p(t('ConfirmDialog.ask() and TextPrompt.ask() return a promise with the answer (null / false when cancelled). Errors are shown with notifyError(), which also logs them to the console.')),
+            p(t('ConfirmDialog.ask(), ConfirmDialog.choose() and TextPrompt.ask() return a promise with the answer (null / false when cancelled). Errors are shown with notifyError(), which also logs them to the console.')),
             {
                 module: Toolbar,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
@@ -111,6 +111,14 @@ class Window extends Page {
                     button(t('Confirm'), async () => {
                         const ok = await ConfirmDialog.ask({appName: me.appName, windowId: me.windowId, message: t('Are you sure you want to do this?')});
                         me.log(`confirm: ${ok}`)
+                    }),
+                    button(t('Choose'), async () => {
+                        const id = await ConfirmDialog.choose({appName: me.appName, windowId: me.windowId, title: t('Delete'), message: t('This report is part of a batch. Delete all reports of the batch?'), buttons: [
+                            {id: 'all', text: t('All reports'), ui: 'primary'},
+                            {id: 'one', text: t('Only this one')},
+                            {id: null,  text: t('Cancel')}
+                        ]});
+                        me.log(`choose: ${id}`)
                     }),
                     // notifyError() also logs the error to the console: the demo shows only the toast
                     button(t('Error'), () => notify(me, t('Something went wrong (demo error)'), {title: t('Error'), iconCls: 'fa fa-triangle-exclamation', closable: true}))
