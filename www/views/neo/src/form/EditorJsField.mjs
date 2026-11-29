@@ -1,5 +1,6 @@
 import Field             from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client            from '../jmap/Client.mjs';
+import ModuleRegistry    from '../ModuleRegistry.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}     from '../Notify.mjs';
 import {sanitizeHtml}    from '../Format.mjs';
@@ -12,9 +13,6 @@ const tEditor = translator('sf', 'editorjs');
 /** Main thread addon, src/main/addon/EditorJs.mjs */
 const ADDON = 'WS/EditorJs';
 
-/** Capability of sf/editorjs: the library and its tools are its files */
-const CAPABILITY = 'go:sf:editorjs';
-
 /**
  * @summary Block editor (Editor.js) of sf/editorjs, the classic `editorjsfield`. The value is the
  * Editor.js document `{time, blocks, version}`, null when empty.
@@ -25,8 +23,8 @@ const CAPABILITY = 'go:sf:editorjs';
  * Images are uploaded here, with the user's session, as blobs (`download.php?blob=`): the server
  * keeps the blobs it finds in the document (sf/editorjs EditorTrait).
  *
- * Without sf/editorjs, or when its library does not load, the field shows the document as
- * read-only text and keeps the value as it is. setValueFromHtml() turns HTML into blocks (a
+ * Without sf/editorjs installed (a right in it is not needed, as in classic), or when its library
+ * does not load, the field shows the document as read-only text and keeps the value as it is. setValueFromHtml() turns HTML into blocks (a
  * converted .docx) as a change of the user.
  *
  *     {module: EditorJsField, name: 'content', labelText: t('Content'), required: true, placeholder: t('Describe the step')}
@@ -391,7 +389,8 @@ class EditorJsField extends Field {
             return
         }
 
-        if (!client.hasCapability(CAPABILITY)) {
+        // installed is enough, as in classic: the library is static files, uploads go to the core
+        if (!ModuleRegistry.isInstalled('sf', 'editorjs')) {
             me.useFallback();
             return
         }

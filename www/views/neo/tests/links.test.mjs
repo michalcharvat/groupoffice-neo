@@ -59,6 +59,14 @@ describe('links: types, detail views, create and render', () => {
         assert.equal(ModuleRegistry.userRights('test', 'other'), null)
     });
 
+    it('ModuleRegistry.isInstalled() reads installedModules, also without a right in the module', () => {
+        client.session = {capabilities: {}, installedModules: ['go:sf:editorjs']};
+
+        assert.equal(ModuleRegistry.isInstalled('sf', 'editorjs'), true);
+        assert.equal(ModuleRegistry.isAvailable('sf', 'editorjs'), false);
+        assert.equal(ModuleRegistry.isInstalled('sf', 'other'), false)
+    });
+
     it('a module custom field type renders through getType() and gives its filter', () => {
         const field = {type: 'LinkTestField', databaseName: 'port', name: 'Port'};
 

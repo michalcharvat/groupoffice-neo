@@ -204,3 +204,40 @@ describe('ChipsField.addTexts()', () => {
         assert.deepEqual(field.value, ['A']);
     });
 });
+
+describe('ChipsField.flush()', () => {
+    it('turns the typed text into a chip and waits for the conversion', async () => {
+        let release;
+        const field = Neo.create(ChipsField, {appName: 'test', textInputToValue: text => new Promise(r => release = () => r(text.toUpperCase()))});
+
+        field.inputText = 'tag';
+        const flushed = field.flush();
+
+        await new Promise(r => setTimeout(r));
+        assert.deepEqual(field.value, []);
+        release();
+        await flushed;
+        assert.deepEqual(field.value, ['TAG']);
+        assert.equal(field.inputText, '');
+        assert.equal(field.pendingAdds.size, 0);
+    });
+
+    it('leaves the text of a read-only field alone', async () => {
+        const field = Neo.create(ChipsField, {appName: 'test', readOnly: true});
+
+        field.inputText = 'tag';
+        await field.flush();
+        assert.deepEqual(field.value, []);
+    });
+});
+
+describe('ChipsField.flush() after a reset', () => {
+    it('does not wait for a conversion the reset dropped', async () => {
+        const field = Neo.create(ChipsField, {appName: 'test', textInputToValue: () => new Promise(() => {})});
+
+        field.addTexts(['stalled']);
+        field.reset([]);
+        await field.flush();
+        assert.deepEqual(field.value, []);
+    });
+});
