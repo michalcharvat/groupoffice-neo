@@ -65,6 +65,8 @@ class ChipsField extends Field {
     chipTexts = new Map()
     /** JSON of a value → chip background "#rrggbb" */
     chipColors = new Map()
+    /** addTexts() runs (async textInputToValue); flush() waits for them */
+    pendingAdds = new Set()
 
     /**
      * @summary The text input of the field box.
@@ -308,9 +310,44 @@ class ChipsField extends Field {
      * @summary Typed texts → values (textInputToValue), added as chips.
      * @param {String[]} texts
      * @param {Function|null} [convert=textInputToValue] (text) => value | Promise<value>
+     * @returns {Promise<void>}
      * @protected
      */
-    async addTexts(texts, convert = this.textInputToValue) {
+    addTexts(texts, convert = this.textInputToValue) {
+        const run = this.convertTexts(texts, convert);
+
+        const done = () => this.pendingAdds.delete(run);
+
+        this.pendingAdds.add(run);
+        // then(done, done): a rejection stays the caller's, the cleanup promise never rejects
+        run.then(done, done);
+        return run
+    }
+
+    /**
+     * @summary Before a save (Dialog.flushFields()): typed text not yet confirmed becomes a chip,
+     * as on Enter, and the conversions still running finish.
+     * @returns {Promise<void>}
+     */
+    async flush() {
+        let me = this;
+
+        if (me.inputText.trim() && !me.readOnly && !me.disabled) {
+            const text = me.inputText;
+
+            me.inputText = '';
+            me.addTexts([text])
+        }
+
+        await Promise.all(me.pendingAdds)
+    }
+
+    /**
+     * @param {String[]} texts
+     * @param {Function|null} convert
+     * @protected
+     */
+    async convertTexts(texts, convert) {
         let me         = this,
             generation = me.valueGeneration,
             values     = [];
@@ -349,13 +386,18 @@ class ChipsField extends Field {
 
     reset(value = []) {
         this.valueGeneration++;
+        // a dropped conversion must not hold up the save of the new value
+        this.pendingAdds.clear();
         this.inputText = '';
         super.reset(value)
     }
 
     set(values, ...args) {
         // setValues() → set({value}): a value from outside replaces pending typed chips
-        values && Object.hasOwn(values, 'value') && this.valueGeneration++;
+        if (values && Object.hasOwn(values, 'value')) {
+            this.valueGeneration++;
+            this.pendingAdds.clear()
+        }
         return super.set(values, ...args)
     }
 }

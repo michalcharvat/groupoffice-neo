@@ -2,6 +2,7 @@ import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import HiddenField    from '../../node_modules/neo.mjs/src/form/field/Hidden.mjs';
 import TextField      from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button         from '../button/Button.mjs';
+import client         from '../jmap/Client.mjs';
 import BoolCheckBox   from '../form/BoolCheckBox.mjs';
 import LocalCombo     from '../form/LocalCombo.mjs';
 import LanguageCombo  from '../form/LanguageCombo.mjs';
@@ -261,10 +262,13 @@ class LookAndFeelPanel extends Container {
             message : t('Are you sure you want to reset all grid columns, windows, panel sizes etc. to the factory defaults?')
         });
 
-        if (ok && !me.isDestroyed) {
+        // the user who confirmed, even when another tab switches accounts meanwhile
+        const userId = client.user?.id;
+
+        if (ok && !me.isDestroyed && userId === client.session?.userId) {
             // the copy that follows the user to other browsers too (first: before anything else is awaited)
             await resetServerState().catch(e => console.warn('Server state not reset', e));
-            await clearState(me.windowId);
+            await clearState(me.windowId, userId);
             Neo.Main.reloadWindow({windowId: me.windowId})
         }
     }

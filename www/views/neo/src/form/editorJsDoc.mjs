@@ -304,3 +304,48 @@ export function editorJsToHtml(doc, sanitize) {
 
     return html ? `<div class="go-ejs">${html}</div>` : null
 }
+
+/** elements dropped from stored HTML: it comes from other users and must not run code here */
+const UNSAFE_TAGS = 'script,style,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,select,svg,math,template';
+
+/** inline raster images of converted uploads (mammoth's docx images, as Format.mjs SAFE_IMG); no SVG */
+const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]*$/i;
+
+/**
+ * @summary Removes what could run code from stored inline HTML (other users' answers), keeping
+ * formatting, classes and styles (colours of the colour pickers). Text without markup stays as it is.
+ * @param {String} html
+ * @param {Boolean} dataImages keep base64 raster data: URLs on img[src] (setHtml(): the image tool
+ * pastes them through sf/editorjs Editor/uploadFromUrl, which stores them as blobs)
+ * @returns {String}
+ */
+export function cleanHtml(html, dataImages = false) {
+    if (!/<[a-z!/?]/i.test(html)) {
+        return html
+    }
+
+    // DOMParser does not run scripts or load images
+    const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+
+    doc.body.querySelectorAll(UNSAFE_TAGS).forEach(el => el.remove());
+
+    doc.body.querySelectorAll('*').forEach(el => {
+        [...el.attributes].forEach(({name, value}) => {
+            const url = value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '');
+
+            if (name === 'style') {
+                // formatting only (colour pickers, alignment): nothing that moves the text over the form
+                const kept = [...el.style].filter(prop => /^(color|background-color|text-align|text-decoration(-line|-color)?|font-(weight|style))$/.test(prop))
+                    .map(prop => `${prop}: ${el.style.getPropertyValue(prop)}`).join('; ');
+
+                kept ? el.setAttribute('style', kept) : el.removeAttribute('style')
+            } else if (name.startsWith('on') || (['href', 'src', 'xlink:href', 'action', 'formaction', 'srcset'].includes(name) &&
+                /^[^/?#]*:/.test(url) && !/^(https?:|mailto:|tel:)/i.test(url) &&
+                !(dataImages && name === 'src' && el.tagName === 'IMG' && DATA_IMAGE.test(value)))) {
+                el.removeAttribute(name)
+            }
+        })
+    });
+
+    return doc.body.innerHTML
+}
