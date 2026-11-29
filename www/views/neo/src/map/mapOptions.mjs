@@ -1,0 +1,104 @@
+/**
+ * DOM-free helpers of GO.map.Map and its main thread addon (src/main/addon/Leaflet.mjs): they check the layers and
+ * markers a caller passes, so the addon only gets values it can hand to Leaflet as they are.
+ */
+
+/** Pin colour of a marker without a valid `color` (Leaflet's blue) */
+export const DEFAULT_COLOR = '#2a81cb';
+
+/** Tile layer options passed on to Leaflet as they are */
+const LAYER_OPTIONS = ['attribution', 'maxZoom', 'maxNativeZoom', 'minZoom', 'opacity', 'subdomains'];
+
+/**
+ * @summary A marker colour as `#rrggbb`: accepts `#rgb`, `#rrggbb` and the classic six digits without `#`.
+ * @param {String|null|undefined} color
+ * @returns {String|null} null when it is not a hex colour
+ */
+export function markerColor(color) {
+    let hex = String(color ?? '').trim().replace(/^#/, '');
+
+    if (/^[0-9a-f]{3}$/i.test(hex)) {
+        hex = hex.replace(/./g, c => c + c)
+    }
+
+    return /^[0-9a-f]{6}$/i.test(hex) ? '#' + hex.toLowerCase() : null
+}
+
+/**
+ * @summary The tile layers a map can show: each needs a name and an http(s) or relative URL template.
+ * @param {Object[]|null} layers [{name, url, attribution, overlay, visible, maxZoom, maxNativeZoom, minZoom, opacity, subdomains}]
+ * @returns {Object[]} {name, url, overlay, visible, options}; the first base layer is visible
+ */
+export function normalizeLayers(layers) {
+    const result = (Array.isArray(layers) ? layers : []).filter(layer =>
+        layer && typeof layer.name === 'string' && layer.name &&
+        // no javascript: or data: templates; a relative URL has no scheme
+        typeof layer.url === 'string' && /^(https?:\/\/|\/\/|[^:]*$)/i.test(layer.url)
+    ).map(layer => {
+        const options = {};
+
+        LAYER_OPTIONS.forEach(key => layer[key] !== undefined && layer[key] !== null && (options[key] = layer[key]));
+
+        return {name: layer.name, url: layer.url, overlay: !!layer.overlay, visible: !!layer.visible, options}
+    });
+
+    // one base layer shows: the first one asked for, else the first one
+    const bases = result.filter(layer => !layer.overlay),
+          shown = bases.find(layer => layer.visible) || bases[0];
+
+    bases.forEach(layer => layer.visible = layer === shown);
+
+    return result
+}
+
+/**
+ * @summary The markers a map can show: a finite latitude in -90…90 and longitude in -180…180; ids as strings.
+ * @param {Object[]|null} markers [{id, lat, lng, title, tooltipHtml, color}]
+ * @returns {Object[]} {id, lat, lng, title, tooltipHtml, color}; color as `#rrggbb`
+ */
+export function normalizeMarkers(markers) {
+    return (Array.isArray(markers) ? markers : []).filter(marker => {
+        const lat = Number(marker?.lat),
+              lng = Number(marker?.lng);
+
+        // null and '' are no position (Number() would make them 0)
+        return marker?.lat !== null && marker?.lat !== '' && marker?.lng !== null && marker?.lng !== '' &&
+            Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+    }).map((marker, index) => ({
+        id         : String(marker.id ?? index),
+        lat        : Number(marker.lat),
+        lng        : Number(marker.lng),
+        title      : marker.title == null ? '' : String(marker.title),
+        tooltipHtml: marker.tooltipHtml == null ? '' : String(marker.tooltipHtml),
+        color      : markerColor(marker.color) || DEFAULT_COLOR
+    }))
+}
+
+/**
+ * @summary The box around the markers.
+ * @param {Object[]} markers normalised markers
+ * @returns {Number[][]|null} [[south, west], [north, east]], null without markers
+ */
+export function markerBounds(markers) {
+    if (!markers?.length) {
+        return null
+    }
+
+    // one pass: spreading a large list into Math.min() overflows the call stack
+    return markers.reduce(([[s, w], [n, e]], {lat, lng}) =>
+        [[Math.min(s, lat), Math.min(w, lng)], [Math.max(n, lat), Math.max(e, lng)]],
+        [[Infinity, Infinity], [-Infinity, -Infinity]])
+}
+
+/**
+ * @summary SVG of a map pin in a colour, for an L.divIcon (25 × 41 like Leaflet's own marker).
+ * @param {String} color `#rrggbb` (from markerColor())
+ * @returns {String}
+ */
+export function pinSvg(color) {
+    const fill = markerColor(color) || DEFAULT_COLOR;
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41" aria-hidden="true">' +
+        `<path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="${fill}" stroke="rgba(0,0,0,.35)"/>` +
+        '<circle cx="12.5" cy="12.5" r="4.5" fill="#fff"/></svg>'
+}

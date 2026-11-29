@@ -19,11 +19,11 @@
 //    minified with Terser, with the options of neo's dist/esm build (exports keep their names);
 // 2. the theme CSS (dist/development) minified with cssnano, without source maps, and only
 //    the themes GO loads (theme-go and the structural src sheets);
-// 3. node_modules without the build tools, neo.mjs, pdf.js and CodeMirror trimmed to what the
-//    page loads (neo.mjs/src, pdf.js build and data folders, CodeMirror lib, addon, mode and theme).
+// 3. node_modules without the build tools, neo.mjs, pdf.js, CodeMirror and Leaflet trimmed to what the
+//    page loads (neo.mjs/src, pdf.js build and data folders, CodeMirror lib, addon, mode and theme, Leaflet dist).
 //
 // views/neo/lib (vendored, already minified libraries the main thread loads as classic scripts: SheetJS and mammoth
-// for GO.main.addon.SheetJs and Mammoth) is not touched by this script, build/build.sh or scripts/strip-classic.sh:
+// for GO.main.addon.SheetJs and Mammoth, the Leaflet measure plugin for GO.main.addon.Leaflet) is not touched by this script, build/build.sh or scripts/strip-classic.sh:
 // it ships as is.
 import fs           from 'node:fs';
 import path         from 'node:path';
@@ -195,7 +195,10 @@ function trimPackages() {
               // GO.main.addon.PdfJs: the library, its worker and the data it fetches
               'pdfjs-dist'                   : ['build', 'cmaps', 'iccs', 'standard_fonts', 'wasm', 'package.json', 'LICENSE'],
               // GO.main.addon.CodeMirror: the library, its addons, modes loaded on demand and themes
-              'codemirror'                   : ['lib', 'addon', 'mode', 'theme', 'package.json', 'LICENSE']
+              'codemirror'                   : ['lib', 'addon', 'mode', 'theme', 'package.json', 'LICENSE'],
+              // GO.main.addon.Leaflet: the library and its marker cluster plugin
+              'leaflet'                      : ['dist', 'package.json', 'LICENSE'],
+              'leaflet.markercluster'        : ['dist', 'package.json', 'MIT-LICENCE.txt']
           };
 
     for (const name of runtime) {
