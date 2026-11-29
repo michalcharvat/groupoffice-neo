@@ -1,10 +1,11 @@
 import NeoScheduler  from '../../node_modules/neo.mjs/src/scheduler/Container.mjs';
 import TreeStore     from '../../node_modules/neo.mjs/src/data/TreeStore.mjs';
-import {resolveTimeZone, toUserTime} from '../DateUtil.mjs';
+import {effectiveTimeZone, fromUserTime, resolveTimeZone, toUserTime} from '../DateUtil.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
 import {language, t} from '../Translate.mjs';
 import {isDescriptor} from '../../node_modules/neo.mjs/src/core/ConfigSymbols.mjs';
 import ResourceModel from './ResourceModel.mjs';
+import TimeAxis from './TimeAxis.mjs';
 import TimelineColumn from './TimelineColumn.mjs';
 import Column from '../grid/Column.mjs';
 import TreeColumn from '../grid/TreeColumn.mjs';
@@ -32,12 +33,24 @@ const userLocale = () => {
 const dayMinutes = 1440;
 
 /**
+ * @summary A source date (Date, ms or ISO text with an offset) as a Date.
+ * @param {Date|Number|String|null} value
+ * @returns {Date|null} null: empty or not a date
+ */
+const instant = value => {
+    const date = value == null || value === '' ? null : new Date(value);
+
+    return date && !isNaN(+date) ? date : null
+};
+
+/**
  * @summary Resource-by-time scheduler over GO data: tree resources, events from a JMAP store or an array, a
  * read-only mode that also stops keyboard moves.
  * @description Generic: the caller passes the resources and how its records map to events
  * (docs/neo-core-components.md, "GO.scheduler.Scheduler"). The resources are projected into a neo TreeStore, the
  * events into a `Neo.timeline.store.Events`, because neo's lookup reads the literal fields `resourceId`, `startDate`
- * and `endDate`. Dates show in the user's time zone, or in `timeZone` when set.
+ * and `endDate`. Dates show in the user's time zone, or in `timeZone` when set. The axis and the event store work on
+ * instants with the axis calendar in that zone (GO.scheduler.TimeAxis); the public API takes and gives wall-time Dates.
  * @class GO.scheduler.Scheduler
  * @extends Neo.scheduler.Container
  */
@@ -140,28 +153,27 @@ class Scheduler extends NeoScheduler {
     /** True while a grown range scrolls back to its date */
     #growing = false
 
+    /** True while neo's zoomTo() runs: its scrollToDate() passes an instant */
+    #zooming = false
+
     /**
      * @summary Normalises source records into neo event data: {id, resourceId, startDate, endDate, title, cls}.
      * @param {Object[]} records source records (neo records or plain objects)
      * @param {Object} fields mapping, see eventFields
-     * @param {String|null} [timeZone] IANA name; null: the user's
-     * @returns {Object[]} events with an id, a resource and a valid range; dates as the wall time in timeZone
+     * @returns {Object[]} events with an id, a resource and a valid range; dates as instants
      */
-    static normalizeEvents(records, fields={}, timeZone=null) {
+    static normalizeEvents(records, fields={}) {
         const map = {startDate: 'startDate', endDate: 'endDate', resourceId: 'resourceId', title: 'title', cls: 'cls', ...fields},
               events = [];
 
         records.forEach(record => {
-            // shortcut: a local wall Date, so a wall time in the browser's own DST gap sits an hour later; upgrade to an
-            // axis in wall coordinates if a vessel view has to be exact on those nights (docs/neo-core-components.md)
             const resourceId = read(record, map.resourceId),
                   start      = read(record, map.startDate),
                   end        = read(record, map.endDate),
-                  startDate  = toUserTime(start, timeZone),
-                  endDate    = toUserTime(end, timeZone);
+                  startDate  = instant(start),
+                  endDate    = instant(end);
 
-            // the range is checked on the instants: wall times go backwards when the clock is turned back
-            if (record.id == null || resourceId == null || !startDate || !endDate || +new Date(end) < +new Date(start)) {
+            if (record.id == null || resourceId == null || !startDate || !endDate || +endDate < +startDate) {
                 return
             }
 
@@ -227,10 +239,9 @@ class Scheduler extends NeoScheduler {
      * @summary Groups the background bands by the row they paint: inherit adds each descendant of the resource.
      * @param {Object[]} backgrounds [{resourceId, startDate, endDate, cls, inherit}], dates as instants
      * @param {Object[]} resources [{id, parentId}]
-     * @param {String|null} [timeZone] IANA name; null: the user's
-     * @returns {Map<String, Object[]>} resource id => [{startDate, endDate, cls: String[]}] in the wall time of timeZone
+     * @returns {Map<String, Object[]>} resource id => [{startDate, endDate, cls: String[]}], dates as instants
      */
-    static mapBackgrounds(backgrounds, resources, timeZone=null) {
+    static mapBackgrounds(backgrounds, resources) {
         const children = new Map(),
               rows     = new Map(),
               add      = (id, band) => rows.has(id) ? rows.get(id).push(band) : rows.set(id, [band]);
@@ -241,11 +252,10 @@ class Scheduler extends NeoScheduler {
         });
 
         backgrounds.forEach(bg => {
-            const startDate = toUserTime(bg.startDate, timeZone),
-                  endDate   = toUserTime(bg.endDate, timeZone);
+            const startDate = instant(bg.startDate),
+                  endDate   = instant(bg.endDate);
 
-            // the range is checked on the instants: wall times go backwards when the clock is turned back
-            if (bg.resourceId == null || !startDate || !endDate || +new Date(bg.endDate) < +new Date(bg.startDate)) {
+            if (bg.resourceId == null || !startDate || !endDate || +endDate < +startDate) {
                 return
             }
 
@@ -281,7 +291,7 @@ class Scheduler extends NeoScheduler {
     /**
      * @summary The range the axis grows to so that it contains date, in whole months plus one to scroll in.
      * @param {Neo.timeline.TimeAxis} axis
-     * @param {Date} date wall time
+     * @param {Date} date an instant
      * @returns {{start: Date, end: Date}|null} null: date is already inside
      */
     static rangeIncluding(axis, date) {
@@ -354,6 +364,18 @@ class Scheduler extends NeoScheduler {
     }
 
     /**
+     * @summary A timeAxis config becomes a GO.scheduler.TimeAxis in the zone of timeZone (its own timeZone is
+     * overruled); an axis instance or a config naming a class is the caller's, and must take instants.
+     * @param {Neo.timeline.TimeAxis|Object|null} value
+     * @returns {Neo.timeline.TimeAxis|null}
+     */
+    beforeSetTimeAxis(value) {
+        const plain = Neo.typeOf(value) === 'Object' && !value.module && !value.className && !value.ntype;
+
+        return super.beforeSetTimeAxis(plain ? {module: TimeAxis, ...value, timeZone: effectiveTimeZone(this.timeZone)} : value)
+    }
+
+    /**
      * @summary Regroups the background bands and repaints the rows.
      * @param {Object[]} value
      * @param {Object[]} oldValue
@@ -372,15 +394,12 @@ class Scheduler extends NeoScheduler {
     }
 
     /**
-     * @summary Shows the bars and bands in the new zone.
+     * @summary Shows the axis in the new zone; its range keeps its wall time, the bars their instants.
      * @param {String|null} value
      * @param {String|null} oldValue
      */
     afterSetTimeZone(value, oldValue) {
-        if (this.#built) {
-            this.updateBackgrounds();
-            this.rebuildEvents()
-        }
+        this.timeAxis && (this.timeAxis.timeZone = effectiveTimeZone(value))
     }
 
     /**
@@ -462,14 +481,14 @@ class Scheduler extends NeoScheduler {
      * @summary Regroups the background bands by row and repaints the mounted rows.
      */
     updateBackgrounds() {
-        this.#rowBackgrounds = Scheduler.mapBackgrounds(this.backgrounds || [], this.resources || [], this.timeZone);
+        this.#rowBackgrounds = Scheduler.mapBackgrounds(this.backgrounds || [], this.resources || []);
         this.timelineColumn?.refreshMountedRows()
     }
 
     /**
      * @summary The bookable resource and the date under a click on the empty track (not a bar).
      * @param {Object} data click data: path with the nodes' rects, clientX
-     * @returns {{resource: Neo.data.Record, date: Date}|null} date as the wall time in timeZone; null on a bar, a
+     * @returns {{resource: Neo.data.Record, date: Date}|null} date as the local wall time in timeZone; null on a bar, a
      * grouping row or without a position
      */
     getSlotTarget(data) {
@@ -484,7 +503,7 @@ class Scheduler extends NeoScheduler {
             return null
         }
 
-        return {resource, date: me.timeAxis.xToDate(data.clientX - left)}
+        return {resource, date: toUserTime(me.timeAxis.xToDate(data.clientX - left), me.timeZone)}
     }
 
     /**
@@ -516,8 +535,8 @@ class Scheduler extends NeoScheduler {
 
     /**
      * @summary Sets a new axis range, fires rangeChange and scrolls date back to the left edge.
-     * @param {{start: Date, end: Date}} range
-     * @param {Date|null} date
+     * @param {{start: Date, end: Date}} range instants
+     * @param {Date|null} date an instant
      */
     async applyRange(range, date) {
         let me = this;
@@ -525,14 +544,15 @@ class Scheduler extends NeoScheduler {
         me.#growing = true;
 
         try {
-            me.timeAxis.set(range);
+            // an axis of the caller's own class takes instants as they are
+            me.timeAxis.setInstants ? me.timeAxis.setInstants(range) : me.timeAxis.set(range);
             date && await super.scrollToDate(date)
         } finally {
             me.#growing = false
         }
 
         // after the scroll back: a listener's own scrollToDate() is not undone
-        me.fire('rangeChange', {start: me.timeAxis.start, end: me.timeAxis.end})
+        me.fire('rangeChange', {start: toUserTime(me.timeAxis.start, me.timeZone), end: toUserTime(me.timeAxis.end, me.timeZone)})
     }
 
     /**
@@ -541,28 +561,45 @@ class Scheduler extends NeoScheduler {
      * @returns {Neo.timeline.TimeAxis|null}
      */
     zoomTo(presetOrConfig) {
-        const column = this.mounted && this.timelineColumn,
-              before = this.timeAxis,
+        const me     = this,
+              column = me.mounted && me.timelineColumn,
+              before = me.timeAxis,
               // read before the scale changes, as neo's zoomTo() does
               edge   = column && before ? before.offsetToDate(Math.max(0, column.scrollLeft - column.axisLeft)) : null,
-              axis   = super.zoomTo(presetOrConfig);
+              axis   = me.#zoom(presetOrConfig);
 
         // zooming out can leave the whole range in view, without a scrollbar that would grow it
-        edge && this.onTimelineScroll(column, edge);
+        edge && me.onTimelineScroll(column, edge);
 
         return axis
     }
 
     /**
+     * @summary neo's zoomTo(), whose own scrollToDate() call passes an instant.
+     * @param {String|Object} presetOrConfig
+     * @returns {Neo.timeline.TimeAxis|null}
+     */
+    #zoom(presetOrConfig) {
+        this.#zooming = true;
+
+        try {
+            return super.zoomTo(presetOrConfig)
+        } finally {
+            this.#zooming = false
+        }
+    }
+
+    /**
      * @summary Scrolls date to the visible left edge; with growRange the axis first grows to contain it.
-     * @param {Date} date wall time
+     * @param {Date} date wall time in timeZone
      * @returns {Promise<void>}
      */
     async scrollToDate(date) {
-        const me    = this,
-              range = me.growRange && me.timeAxis ? Scheduler.rangeIncluding(me.timeAxis, date) : null;
+        const me      = this,
+              instant = me.#zooming ? date : fromUserTime(date, me.timeZone),
+              range   = me.growRange && me.timeAxis ? Scheduler.rangeIncluding(me.timeAxis, instant) : null;
 
-        return range ? me.applyRange(range, date) : super.scrollToDate(date)
+        return range ? me.applyRange(range, instant) : super.scrollToDate(instant)
     }
 
     /**
@@ -633,7 +670,7 @@ class Scheduler extends NeoScheduler {
         }
 
         me.sourceRecords = new Map(records.map(record => [String(record.id), record]));
-        setDataAndFireLoad(me.eventStore, Scheduler.normalizeEvents(records, me.eventFields, me.timeZone))
+        setDataAndFireLoad(me.eventStore, Scheduler.normalizeEvents(records, me.eventFields))
     }
 }
 

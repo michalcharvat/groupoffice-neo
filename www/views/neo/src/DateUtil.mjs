@@ -56,6 +56,13 @@ export function resolveTimeZone(timeZone) {
 /** A zone argument of the helpers below: a valid name, else the user's zone */
 const zoneOf = timeZone => (timeZone && resolveTimeZone(timeZone)) || userTimeZone;
 
+/**
+ * The zone a wall time is in
+ * @param {String|null} [timeZone] IANA name; null or unknown: the user's
+ * @returns {String|null} the canonical name; null: the browser's own zone
+ */
+export const effectiveTimeZone = timeZone => zoneOf(timeZone);
+
 const offsetFormats = {};
 
 /**
