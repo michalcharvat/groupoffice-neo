@@ -1,10 +1,143 @@
+import client from './jmap/Client.mjs';
+
 /**
  * Component state in the browser's localStorage, compatible with GOUI's State
  * (key "state-<id>", JSON): GOUI and neo share e.g. panel widths on one origin.
  *
+ * Like the classic GO.state.HttpProvider the state also follows the user to another browser: setState()
+ * sends it to the server (core/Webclient/saveState, table neo_state) after SERVER_DELAY, the session
+ * returns it in `neoState`, and getState() prefers that copy over localStorage.
+ *
  * The App worker has no localStorage: it goes through neo's LocalStorage main thread addon.
  */
-const prefix = 'state-';
+const prefix = 'state-',
+      SERVER_DELAY = 2000,
+      // names the server takes (ClientState::NAME_PATTERN, MAX_VALUE_BYTES, MAX_PER_CALL)
+      SERVER_ID = /^[A-Za-z0-9_.:\/-]{1,190}$/,
+      SERVER_MAX_BYTES = 65535,
+      SERVER_MAX_PER_CALL = 100,
+      // per-browser markers: the module tabs (moduleTabs.mjs LAST_STATE, own server copy) and the
+      // sf/workspaces tabs a window had last
+      LOCAL_ONLY = ['go-module-tabs-last-', 'go-workspaces-last-'];
+
+// name → JSON text, or null to remove the server copy; of pendingUser
+let pending     = Object.create(null),
+    pendingUser = null,
+    timer       = null,
+    // one request at a time, so an older value never overwrites a newer one
+    sending     = Promise.resolve();
+
+/**
+ * The logged-in user, null while the shared worker switches accounts (the session of the next
+ * account is there before its user): state is never stored for the wrong account
+ * @returns {Number|null}
+ */
+function currentUserId() {
+    const id = client.session?.userId;
+
+    return id && client.user?.id === id ? id : null
+}
+
+/**
+ * The session's copy of the server state (PHP sends [] for none)
+ * @param {Object|null} session
+ * @returns {Object|null} name → JSON text
+ */
+function serverValues(session) {
+    if (!session) {
+        return null
+    }
+
+    if (!session.neoState || Array.isArray(session.neoState)) {
+        session.neoState = {}
+    }
+
+    return session.neoState
+}
+
+/**
+ * @param {String} id
+ * @returns {Boolean}
+ */
+function onServer(id) {
+    return SERVER_ID.test(id) && id !== '__proto__' && !LOCAL_ONLY.some(p => id.startsWith(p))
+}
+
+/**
+ * Sends the queued state now, after the request on its way. A batch that fails is queued again
+ * (unless a newer value came) and goes with the next change.
+ * @returns {Promise<void>}
+ */
+export function flushServerState() {
+    const values = pending,
+          userId = pendingUser,
+          names  = Object.keys(values);
+
+    clearTimeout(timer);
+    timer   = null;
+    pending = Object.create(null);
+
+    if (names.length) {
+        sending = sending.then(async () => {
+            for (let i = 0; i < names.length; i += SERVER_MAX_PER_CALL) {
+                // another account meanwhile: never store this user's state as theirs
+                if (currentUserId() !== userId) {
+                    return
+                }
+
+                const chunk = names.slice(i, i + SERVER_MAX_PER_CALL);
+
+                try {
+                    await client.call('core/Webclient/saveState', {state: Object.fromEntries(chunk.map(name => [name, values[name]]))});
+
+                    // a window opened meanwhile has a session copy without these
+                    const copy = currentUserId() === userId ? serverValues(client.session) : null;
+
+                    copy && chunk.forEach(name => {
+                        if (name in pending) {
+                            return
+                        }
+
+                        if (values[name] === null) {
+                            delete copy[name]
+                        } else {
+                            copy[name] = values[name]
+                        }
+                    })
+                } catch (e) {
+                    console.warn('State not stored on the server', e);
+                    pendingUser === userId && chunk.forEach(name => {
+                        name in pending || (pending[name] = values[name])
+                    })
+                }
+            }
+        }).catch(e => console.warn('State not stored on the server', e))
+    }
+
+    return sending
+}
+
+/**
+ * Removes all server state of the user ("Reset windows and grids"; localStorage: Preferences.clearState())
+ * @returns {Promise<void>}
+ */
+export async function resetServerState() {
+    const userId = currentUserId();
+
+    clearTimeout(timer);
+    timer   = null;
+    pending = Object.create(null);
+
+    if (userId) {
+        client.session.neoState = {};
+
+        const run = sending.then(() => currentUserId() === userId && client.call('core/Webclient/saveState', {reset: true}));
+
+        // a failed reset must not stop later saves
+        sending = run.catch(() => {});
+        await run
+    }
+}
 
 async function storage(windowId) {
     return Neo.worker.App.getAddon('LocalStorage', windowId)
@@ -13,9 +146,21 @@ async function storage(windowId) {
 /**
  * @param {String} id
  * @param {String} windowId
- * @returns {Promise<Object>} {} when nothing is stored
+ * @returns {Promise<Object>} the server copy, else the local one; {} when nothing is stored
  */
 export async function getState(id, windowId) {
+    const userId = currentUserId(),
+          server = !userId || !onServer(id) ? undefined :
+              pendingUser === userId && id in pending ? pending[id] : serverValues(client.session)[id];
+
+    if (typeof server === 'string') {
+        try {
+            return JSON.parse(server)
+        } catch (e) {
+            // invalid JSON: the local copy
+        }
+    }
+
     try {
         const {value} = await (await storage(windowId)).readLocalStorageItem({key: prefix + id, windowId});
 
@@ -32,8 +177,30 @@ export async function getState(id, windowId) {
  * @param {String} windowId
  */
 export async function setState(id, state, windowId) {
+    const value  = JSON.stringify(state),
+          userId = currentUserId();
+
+    if (userId && onServer(id)) {
+        // too long for the server: its older copy goes, the local one counts
+        const fits = new TextEncoder().encode(value).length <= SERVER_MAX_BYTES;
+
+        // a state of the previous account is not sent
+        pendingUser !== userId && (pending = Object.create(null));
+        pendingUser = userId;
+        pending[id] = fits ? value : null;
+
+        if (fits) {
+            serverValues(client.session)[id] = value
+        } else {
+            delete serverValues(client.session)[id]
+        }
+
+        clearTimeout(timer);
+        timer = setTimeout(flushServerState, SERVER_DELAY)
+    }
+
     try {
-        await (await storage(windowId)).updateLocalStorageItem({key: prefix + id, value: JSON.stringify(state), windowId})
+        await (await storage(windowId)).updateLocalStorageItem({key: prefix + id, value, windowId})
     } catch (e) {
         console.warn('Could not save state', id, e)
     }

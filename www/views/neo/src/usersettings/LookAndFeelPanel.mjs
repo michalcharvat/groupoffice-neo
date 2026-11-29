@@ -11,6 +11,7 @@ import ModuleRegistry from '../ModuleRegistry.mjs';
 import {getMainMenuMode, setMainMenuMode} from '../view/AppLauncher.mjs';
 import ConfirmDialog  from '../view/ConfirmDialog.mjs';
 import {applyTheme, clearState} from '../Preferences.mjs';
+import {resetServerState}       from '../State.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -247,8 +248,8 @@ class LookAndFeelPanel extends Container {
     }
 
     /**
-     * "Reset windows and grids": GO's per-user grid columns, panel sizes etc.
-     * live in this browser's localStorage
+     * @summary "Reset windows and grids": GO's per-user grid columns, panel sizes etc.
+     * in this browser's localStorage and on the server (src/State.mjs)
      * @protected
      */
     async resetState() {
@@ -261,6 +262,8 @@ class LookAndFeelPanel extends Container {
         });
 
         if (ok && !me.isDestroyed) {
+            // the copy that follows the user to other browsers too (first: before anything else is awaited)
+            await resetServerState().catch(e => console.warn('Server state not reset', e));
             await clearState(me.windowId);
             Neo.Main.reloadWindow({windowId: me.windowId})
         }
