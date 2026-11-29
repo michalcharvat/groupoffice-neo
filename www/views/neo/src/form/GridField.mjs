@@ -1,8 +1,13 @@
 import Button           from '../button/Button.mjs';
 import ComponentManager from '../../node_modules/neo.mjs/src/manager/Component.mjs';
 import Container        from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import Toolbar          from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import {dropIndex, enableDragDrop} from '../component/dragDrop.mjs';
+import {confirmDelete}  from '../data/destroyEntities.mjs';
 import GridPanel        from '../grid/GridPanel.mjs';
 import {escapeHtml}     from '../Format.mjs';
+import MenuList         from '../menu/List.mjs';
+import {notifyError}    from '../Notify.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
 import {t}              from '../Translate.mjs';
 import './nestedFields.mjs';
@@ -27,6 +32,16 @@ const ROW_KEY = 'goRowKey';
  *          {type: 'check', dataField: 'required', text: t('Required')}
  *      ]}
  *     // form value: {expiryDates: [{name: '…', months: 12, required: false}, …]}
+ *
+ * Rows edited in a dialog (ExtJS crew VoyageContractGrid pattern): with `rowDialog` the Add button sits in a
+ * toolbar above the grid, a double click or the row ⋮ Edit opens the dialog, ⋮ Delete asks first (by
+ * `displayField`). `rowDialog` is a dialog class, created with {appName, windowId, row, isNew, onSubmit}, or a
+ * function called with that object. The dialog calls `onSubmit(values)` on each Apply / Save: the first call of
+ * a new row adds it, the next ones update it; after the rows were replaced (reset, a new value) it is ignored. A function may instead return a Promise of the values (null:
+ * cancelled). `sortable: true` lets the user drag rows before or after another.
+ *
+ *     {module: GridField, name: 'items', rowDialog: ItemDialog, sortable: true, columns: [...]}
+ *     // ItemDialog: `row` holds the values, Apply calls this.onSubmit(values), Save also closes
  *
  * Where each row needs fields of its own (labels, several lines), GO.form.FormGroup is the better fit.
  * @class GO.form.GridField
@@ -60,6 +75,21 @@ class GridField extends Container {
          */
         gridConfig: null,
         /**
+         * Dialog of a row: a class, or ({row, isNew, onSubmit, field}) => dialog | Promise<values|null>
+         * @member {Function|null} rowDialog=null
+         */
+        rowDialog: null,
+        /**
+         * Field naming a row in the delete question (rowDialog)
+         * @member {String} displayField='name'
+         */
+        displayField: 'name',
+        /**
+         * Rows are dragged before or after another
+         * @member {Boolean} sortable=false
+         */
+        sortable: false,
+        /**
          * Text shown without rows
          * @member {String} emptyText=t('Empty')
          */
@@ -80,6 +110,10 @@ class GridField extends Container {
     ownStore = null
     /** {value, reset} set before the grid existed */
     pendingValue = null
+    /** open row dialogs: they close with the field */
+    dialogs = new Set()
+    /** counts value replacements: a dialog opened before one no longer writes */
+    valueGeneration = 0
 
     /**
      * @summary Creates the grid and the add button, wires the row removal and the change events.
@@ -87,14 +121,27 @@ class GridField extends Container {
     onConstructed() {
         super.onConstructed();
 
-        let me     = this,
-            fields = me.getFieldNames(),
+        let me       = this,
+            fields   = me.getFieldNames(),
+            inDialog = !!me.rowDialog,
             grid;
 
-        me.add([{
+        me.add([...inDialog ? [{
+            module: Toolbar,
+            flex  : 'none',
+            cls   : ['go-bg-mid', 'go-border-bottom'],
+            items : ['->', {
+                module : Button,
+                icon   : 'add',
+                ui     : 'primary',
+                tooltip: t('Add'),
+                handler: () => me.openRowDialog(null)
+            }]
+        }] : [], {
             module     : GridPanel,
             reference  : 'grid',
-            cellEditing: true,
+            // a double click opens the row dialog, it does not edit the cell
+            cellEditing: !inDialog,
             emptyText  : me.emptyText,
             emptyIcon  : null,
             flex       : 'none',
@@ -103,9 +150,15 @@ class GridField extends Container {
                 model      : {keyProperty: ROW_KEY, fields: [{name: ROW_KEY, type: 'String'}, ...fields.map(name => ({name}))]},
                 data       : []
             },
+            // the row elements carry the row key (data-record-id): the drop finds the rows by it
+            ...me.sortable ? {useInternalId: false} : null,
             ...me.gridConfig,
             // the value keeps the order of the rows: no header sort
-            columns: [...me.columns.map(column => ({sortable: false, ...column})), {
+            columns: [...me.columns.map(column => ({sortable: false, ...column})), inDialog ? {
+                ...GridPanel.rowMenuColumn(),
+                // no id by record.id: form rows have none
+                renderer: () => `<i class="go-icon go-row-menu" title="${escapeHtml(t('More options'))}">more_vert</i>`
+            } : {
                 dataField: ROW_KEY,
                 text     : '',
                 width    : 48,
@@ -113,7 +166,7 @@ class GridField extends Container {
                 sortable : false,
                 renderer : () => `<i class="go-icon go-gridfield-remove" title="${escapeHtml(t('Delete'))}">delete</i>`
             }]
-        }, {
+        }, ...inDialog ? [] : [{
             module   : Button,
             reference: 'addButton',
             cls      : ['go-gridfield-add'],
@@ -121,13 +174,26 @@ class GridField extends Container {
             icon     : 'add',
             tooltip  : t('Add'),
             handler  : () => me.addRow()
-        }]);
+        }]]);
 
         grid = me.getGrid();
         // a store instance in gridConfig is borrowed; a config or class made the grid create one
         me.ownStore = Neo.typeOf(me.gridConfig?.store) === 'NeoInstance' ? null : grid.store;
 
-        grid.on('cellClick', ({dataField, record}) => dataField === ROW_KEY && record && me.removeRow(record));
+        grid.on('cellClick', ({data, dataField, record}) => {
+            if (!record) {
+                return
+            }
+
+            if (inDialog && dataField === 'rowMenu') {
+                const cell = data.path.find(node => node.cls?.includes('neo-grid-cell'));
+                me.showRowMenu(record, cell?.id || data.currentTarget)
+            } else if (!inDialog && dataField === ROW_KEY) {
+                me.removeRow(record)
+            }
+        });
+        inDialog && grid.on('rowDoubleClick', ({record}) => record && me.openRowDialog(record));
+        me.sortable && me.enableRowDrag();
         grid.store.on({
             mutate      : me.onRowsChange,
             recordChange: me.onRowsChange,
@@ -192,6 +258,164 @@ class GridField extends Container {
     }
 
     /**
+     * @summary Rows dragged before or after another change their order.
+     * @protected
+     */
+    async enableRowDrag() {
+        const grid = this.getGrid();
+
+        try {
+            await grid.mountedPromise;
+
+            grid.isDestroyed || await enableDragDrop(grid, {
+                drag    : '.neo-grid-row',
+                drop    : '.neo-grid-row',
+                group   : this.id,
+                position: 'between',
+                onDrop  : ({source, targetRecordId, position}) => this.moveRow(source?.recordId, targetRecordId, position)
+            })
+        } catch (e) {
+            console.error('GridField row drag and drop', e)
+        }
+    }
+
+    /**
+     * @summary Moves a row before or after another (a drop), as a change of the user.
+     * @param {String|null} key row key of the moved row
+     * @param {String|null} targetKey row key of the row it was dropped on
+     * @param {String} position before or after
+     */
+    moveRow(key, targetKey, position) {
+        const me      = this,
+              store   = me.getGrid()?.store,
+              rows    = store ? store.items.map(record => ({[ROW_KEY]: record[ROW_KEY], ...me.rowValues(record)})) : [],
+              indexOf = k => k == null ? -1 : rows.findIndex(row => row[ROW_KEY] === String(k)),
+              from    = indexOf(key),
+              target  = indexOf(targetKey),
+              to      = from < 0 || target < 0 ? -1 : dropIndex(from, target, position);
+
+        if (to < 0 || to === from) {
+            return
+        }
+
+        rows.splice(to, 0, rows.splice(from, 1)[0]);
+        me.suspendChange = true;
+        setDataAndFireLoad(store, rows);
+        me.suspendChange = false;
+        me.onRowsChange()
+    }
+
+    /**
+     * @summary Opens `rowDialog` for a row, or for a new one (record null). Each onSubmit(values) of the
+     * dialog adds the row (the first one of a new row, or when the row was removed meanwhile) or updates it.
+     * @param {Object|null} record
+     * @returns {*} what the dialog class or function returned
+     */
+    openRowDialog(record) {
+        let me     = this,
+            dialog = me.rowDialog,
+            key    = record ? record[ROW_KEY] : null,
+            generation = me.valueGeneration,
+            result;
+
+        if (!dialog) {
+            return null
+        }
+
+        const onSubmit = values => {
+            // the rows were replaced (another entity loaded): the dialog's row is not among them
+            if (!values || me.isDestroyed || generation !== me.valueGeneration) {
+                return
+            }
+
+            const existing = key != null && me.getGrid().store.get(key);
+
+            if (existing) {
+                const fields = me.getFieldNames();
+                existing.set(Object.fromEntries(Object.entries(values).filter(([name]) => fields.includes(name))))
+            } else {
+                key = me.addRow(values)[ROW_KEY]
+            }
+        };
+
+        // a copy: a cancelled dialog leaves the row and newRow as they were
+        const config = {appName: me.appName, windowId: me.windowId, row: Neo.clone(record ? me.rowValues(record) : me.newRow, true),
+            isNew: !record, onSubmit};
+
+        try {
+            result = dialog.isClass ? Neo.create(dialog, config) : dialog({...config, field: me});
+        } catch (e) {
+            notifyError(me, e);
+            return null
+        }
+
+        if (typeof result?.then === 'function') {
+            result.then(onSubmit, e => me.isDestroyed || notifyError(me, e))
+        } else if (typeof result?.close === 'function') {
+            me.dialogs.forEach(d => d.isDestroyed && me.dialogs.delete(d));
+            me.dialogs.add(result)
+        }
+
+        return result
+    }
+
+    /**
+     * @summary The ⋮ of a row (rowDialog): Edit, Delete.
+     * @param {Object} record
+     * @param {String} target DOM id the menu aligns to
+     */
+    showRowMenu(record, target) {
+        const me = this;
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target,
+            items   : [{
+                text   : t('Edit'),
+                icon   : 'edit',
+                handler: () => me.openRowDialog(record)
+            }, {separator: true}, {
+                text   : t('Delete'),
+                icon   : 'delete',
+                handler: () => me.deleteRow(record)
+            }]
+        })
+    }
+
+    /**
+     * @summary Removes a row after "Confirm delete" (the wording of destroyEntities()).
+     * @param {Object} record
+     * @returns {Promise<Boolean>} true when removed
+     */
+    async deleteRow(record) {
+        const me = this;
+
+        if (!await confirmDelete(me, [me.rowValues(record)], {displayField: me.displayField}) || me.isDestroyed || record.isDestroyed) {
+            return false
+        }
+
+        const store = me.getGrid().store;
+
+        // the dialog was open while the rows were replaced: that row is gone
+        if (!store.get(record[ROW_KEY])) {
+            return false
+        }
+
+        me.removeRow(record);
+        return true
+    }
+
+    /**
+     * @summary A row's values with the fields of getFieldNames().
+     * @param {Object} record
+     * @returns {Object}
+     */
+    rowValues(record) {
+        return Object.fromEntries(this.getFieldNames().map(name => [name, record.get(name) ?? null]))
+    }
+
+    /**
      * @summary Records of rows: the row values with a generated key.
      * @param {Object[]} rows
      * @returns {Object[]}
@@ -212,7 +436,8 @@ class GridField extends Container {
             [record] = grid.store.add(me.toRecords([{...me.newRow, ...values}]), true),
             column   = grid.columns.items.find(item => item.editable);
 
-        column && grid.cellEditingReady?.then(plugin => plugin && !plugin.isDestroyed && plugin.editInSight(record, column.dataField));
+        // a row of the row dialog is not edited in its cells
+        column && !me.rowDialog && grid.cellEditingReady?.then(plugin => plugin && !plugin.isDestroyed && plugin.editInSight(record, column.dataField));
 
         return record
     }
@@ -236,14 +461,13 @@ class GridField extends Container {
      * @returns {Object[]}
      */
     getSubmitValue() {
-        const grid   = this.getGrid(),
-              fields = this.getFieldNames();
+        const grid = this.getGrid();
 
         if (!grid) {
             return this.pendingValue?.value || []
         }
 
-        return grid.store.items.map(record => Object.fromEntries(fields.map(name => [name, record.get(name) ?? null])))
+        return grid.store.items.map(record => this.rowValues(record))
     }
 
     /**
@@ -285,6 +509,7 @@ class GridField extends Container {
             return
         }
 
+        me.valueGeneration++;
         me.suspendChange = true;
         grid.getPlugin('grid-cell-editing')?.cancelEdit();
         // also an equal array: neo skips `store.data = []` after rows were added
@@ -364,12 +589,14 @@ class GridField extends Container {
     }
 
     /**
-     * @summary Destroys the store the grid created for the rows (neo's grid only lets go of it), not a store
-     * instance `gridConfig` passed in.
+     * @summary Closes the open row dialogs, destroys the store the grid created for the rows (neo's grid only
+     * lets go of it), not a store instance `gridConfig` passed in.
      * @param {...*} args
      */
     destroy(...args) {
         const store = this.ownStore;
+
+        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
 
         super.destroy(...args);
         store && !store.isDestroyed && store.destroy()
