@@ -531,4 +531,5 @@ If you did not request a new password please delete this mail.',
   '{count} items' => '{count} items',
   'Group by this field' => 'Group by this field',
   'Don\'t group' => 'Don\'t group',
+  'Delete failed' => 'Delete failed',
 );

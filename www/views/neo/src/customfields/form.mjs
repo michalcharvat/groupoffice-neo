@@ -3,19 +3,6 @@ import customFields from './customFields.mjs';
 import FormFieldSet from './FormFieldSet.mjs';
 
 /**
- * Adds the custom field sets of formWindow.entityName to a GO.form.Dialog
- * (GOUI FormWindow.addCustomFields()): fieldsets with isTab get a card of their own,
- * the others go below the general fields. Loads `customFields` with the entity.
- *
- * Fieldsets follow their filter: shown only while the entity values match (e.g.
- * noteBookId), checked on load and when a filtered property changes. Fields with a
- * condition (relatedFieldCondition) become required or hidden while it matches,
- * checked on load and when a field the condition reads changes.
- *
- * @param {GO.form.Dialog} win
- * @returns {Promise<void>} resolves once the fields exist (before the form loads)
- */
-/**
  * Field sets that are not added by a parent (parentFieldSetId): those without a
  * readable parent, and in a parent cycle the first set of the cycle, so no set is lost
  * (FormFieldSet stops nesting at a set it already contains)
@@ -45,7 +32,25 @@ export function topLevelFieldSets(fieldSets) {
     })
 }
 
-export async function addCustomFieldsTo(win) {
+/**
+ * @summary Adds the custom field sets of formWindow.entityName to a GO.form.Dialog
+ * (GOUI FormWindow.addCustomFields()): fieldsets with isTab get a card of their own,
+ * the others go below the general fields. Loads `customFields` with the entity.
+ *
+ * Fieldsets follow their filter: shown only while the entity values match (e.g.
+ * noteBookId), checked on load and when a filtered property changes. Fields with a
+ * condition (relatedFieldCondition) become required or hidden while it matches,
+ * checked on load and when a field the condition reads changes.
+ *
+ * With `fieldSetId` only that set is shown, in the general tab without its legend
+ * (GO.customfields.EditFieldSetDialog edits one set from the detail).
+ *
+ * @param {GO.form.Dialog} win
+ * @param {Object} [options]
+ * @param {String|Number|null} [options.fieldSetId=null] only this set
+ * @returns {Promise<void>} resolves once the fields exist (before the form loads)
+ */
+export async function addCustomFieldsTo(win, {fieldSetId = null} = {}) {
     const entity = win.entityName;
 
     if (!entity) {
@@ -59,7 +64,8 @@ export async function addCustomFieldsTo(win) {
         return
     }
 
-    const fieldSets = customFields.getFieldSets(entity);
+    const fieldSets = customFields.getFieldSets(entity)
+        .filter(fs => fieldSetId == null || String(fs.id) === String(fieldSetId));
 
     if (!fieldSets.length || win.isDestroyed) {
         return
@@ -89,9 +95,13 @@ export async function addCustomFieldsTo(win) {
         })
     }
 
-    const topLevel = topLevelFieldSets(fieldSets);
+    const topLevel = fieldSetId == null ? topLevelFieldSets(fieldSets) : fieldSets;
 
     const fieldsets = topLevel.map(fieldSet => {
+        if (fieldSetId != null) {
+            return {fieldset: win.generalTab.add({module: FormFieldSet, fieldSet, isCard: true, flex: 'none'}), card: null}
+        }
+
         if (fieldSet.isTab) {
             const card = win.addCard({
                 header: {text: fieldSet.name},

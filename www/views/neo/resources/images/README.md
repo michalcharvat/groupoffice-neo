@@ -8,6 +8,7 @@ section 8). Source: `www/views/Extjs3/themes/Paper/`, commit
 | File | Copied from | Used by |
 |---|---|---|
 | `logo-white.svg` | `img/logo-white.svg` | neo header, login, app launcher; standalone pages |
+| `logo-blue.svg` | `img/logo-blue.svg` | About dialog (`src/dialog/AboutDialog.mjs`) |
 | `default-app-icon.svg` | `img/default-app-icon.svg` | `App::downloadModuleIcon()` for modules without an icon |
 | `reminder.png` | `img/notify/reminder.png` | desktop notifications (`src/alerts/NotificationCenter.mjs`) |
 | `filetype/*.svg` | `img/filetype/` | file icons of `index.php?r=core/thumb` (`CoreController::actionThumb()`) |

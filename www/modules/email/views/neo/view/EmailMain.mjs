@@ -388,6 +388,9 @@ class EmailMain extends ModulePanel {
         return dialog
     }
 
+    /**
+     * @summary Wires the tree, grid, store and message panel.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -425,7 +428,7 @@ class EmailMain extends ModulePanel {
                 return
             }
 
-            const response = grid.store.response;
+            const response = grid.store.meta;
 
             (response.drafts || response.sent) && !me.multipleFolders
                 ? compose({appName: me.appName, windowId: me.windowId, accountId: record.account_id,
@@ -438,11 +441,10 @@ class EmailMain extends ModulePanel {
 
         me.enableMessageDragDrop();
 
-        store.on('response', ({response}) => me.onStoreResponse(response));
+        store.on('meta', ({meta}) => me.onStoreResponse(meta));
         store.on('load', me.onMessagesLoad, me);
         store.on('loadMore', me.updateCount, me);
         store.on('loadError', ({error}) => me.showError(error));
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
 
         panel.getReference('toolbar').insert(0, me.showCenterButton());
         panel.on('load', ({message}) => me.onMessageLoaded(message));
@@ -567,7 +569,7 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Shows the messages of a folder
+     * @summary Shows the messages of a folder
      * @param {Number} accountId
      * @param {String} mailbox
      * @param {Object} [opts]
@@ -594,7 +596,7 @@ class EmailMain extends ModulePanel {
             me.getReference('messagePanel').reset();
             // no actions on the old folder's rows while (or when failing) to load the new one
             me.permissionLevel = 0;
-            store.response     = {};
+            store.meta         = {};
             store.totalCount   = 0;
             me.clearingStore   = true;
             store.data         = [];
@@ -609,7 +611,7 @@ class EmailMain extends ModulePanel {
         fromRoute || !me.moduleName || Neo.Main.setRoute({value: `${me.moduleName}/${routePath(accountId, mailbox)}`, windowId: me.windowId});
 
         // a search in another folder is not kept, filters are (ExtJS)
-        store.params = {...store.params, account_id: accountId, mailbox};
+        store.baseParams = {...store.baseParams, account_id: accountId, mailbox};
         me.applySearchParams();
 
         await store.load().catch(() => {}) // loadError shows it
@@ -623,12 +625,12 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Search and filter parameters of the store (no load)
+     * @summary Search and filter parameters of the store (no load)
      */
     applySearchParams() {
         let me     = this,
             store  = me.getReference('grid').store,
-            params = {...store.params},
+            params = {...store.baseParams},
             text   = imapText(me.searchText);
 
         delete params.query;
@@ -643,7 +645,7 @@ class EmailMain extends ModulePanel {
         }
 
         Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
-        store.params = params
+        store.baseParams = params
     }
 
     onSearch(text) {
@@ -722,28 +724,28 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Show unread / flagged messages only (ExtJS showUnreadButton, "Show flagged")
+     * @summary Show unread / flagged messages only (ExtJS showUnreadButton, "Show flagged")
      * @param {'unread'|'flagged'} name
      */
     toggleFilter(name) {
         let me     = this,
             store  = me.getReference('grid').store,
-            on     = !store.params[name],
+            on     = !store.baseParams[name],
             button = me.getReference(name + 'Button');
 
-        button.pressed = on;
-        store.params   = {...store.params, [name]: on ? 1 : undefined};
-        on || delete store.params[name];
+        button.pressed   = on;
+        store.baseParams = {...store.baseParams, [name]: on ? 1 : undefined};
+        on || delete store.baseParams[name];
         me.reload()
     }
 
     /**
-     * Reloads the messages, keeping what is scrolled into view
+     * @summary Reloads the messages, keeping what is scrolled into view
      * @param {Object} [extra] parameters of this request (move, delete)
      * @returns {Promise<Object[]|null>}
      */
     reload(extra=null) {
-        return this.getReference('grid').store.load({keepCount: true, extra}).catch(() => null)
+        return this.getReference('grid').store.load({keepCount: true, params: extra || {}}).catch(() => null)
     }
 
     /**
@@ -758,6 +760,7 @@ class EmailMain extends ModulePanel {
     }
 
     /**
+     * @summary Follows the mailbox data of a store answer: unseen counts, columns, permission.
      * @param {Object} response email/message/store without results
      */
     onStoreResponse(response) {
@@ -784,7 +787,7 @@ class EmailMain extends ModulePanel {
         }
 
         me.permissionLevel = Number(response.permission_level) || 0;
-        me.getReference('composeButton').disabled = !store.params.account_id;
+        me.getReference('composeButton').disabled = !store.baseParams.account_id;
         me.updateButtons()
     }
 
@@ -1047,7 +1050,7 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Moves to the trash, or deletes (in the trash or without one) after asking (ExtJS deleteSelected())
+     * @summary Moves to the trash, or deletes (in the trash or without one) after asking (ExtJS deleteSelected())
      * @param {Object[]} records
      */
     async deleteMessages(records) {
@@ -1058,7 +1061,7 @@ class EmailMain extends ModulePanel {
             return
         }
 
-        if (store.response.deleteConfirm) {
+        if (store.meta.deleteConfirm) {
             const confirmed = await ConfirmDialog.ask({
                 appName : me.appName,
                 windowId: me.windowId,

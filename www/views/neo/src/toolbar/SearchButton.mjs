@@ -67,6 +67,19 @@ class SearchButton extends Button {
         me.timeout(50).then(() => me.overlay.items[1].focus())
     }
 
+    /**
+     * @summary Opens the field with a text the list is already filtered by (no 'search' fires).
+     * @param {String} text
+     */
+    showSearch(text) {
+        let me = this;
+
+        me.lastText = text;
+        me.open();
+        me.overlay.items[1].value = text;
+        me.toggleCls('go-search-active', !!text)
+    }
+
     close() {
         let me = this;
 

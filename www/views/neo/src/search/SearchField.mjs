@@ -2,6 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button    from '../button/Button.mjs';
 import client    from '../jmap/Client.mjs';
+import EntityGrid from '../links/EntityGrid.mjs';
 import {escapeHtml, smartDateTime} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
@@ -9,7 +10,8 @@ import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
 /**
  * @summary Header search over the core Search entity
  *
- * Named after ExtJS go.search.SearchField; unlike it, the results panel (go.search.Panel) is part of this class.
+ * Named after ExtJS go.search.SearchField; unlike it, the results panel (go.search.Panel) is part of this class:
+ * the link types on its left (GO.links.EntityGrid, none checked: all) narrow the server's results.
  *
  * GO's header search (go.search.SearchField in the ExtJS shell): a field over the whole
  * top bar, results of the core "Search" entity in a panel below it. It searches while typing
@@ -65,11 +67,23 @@ class SearchField extends Container {
                 }]
             }]
         }, {
-            ntype    : 'component',
-            reference: 'results',
-            cls      : ['go-search-field-results'],
+            ntype    : 'container',
+            reference: 'resultsPanel',
+            cls      : ['go-search-field-panel'],
             hidden   : true,
-            html     : ''
+            layout   : {ntype: 'hbox', align: 'stretch'},
+            items    : [{
+                module   : EntityGrid,
+                reference: 'entityGrid',
+                cls      : ['go-search-field-types'],
+                flex     : 'none'
+            }, {
+                ntype    : 'component',
+                reference: 'results',
+                cls      : ['go-search-field-results'],
+                flex     : 1,
+                html     : ''
+            }]
         }]
     }
 
@@ -79,6 +93,9 @@ class SearchField extends Container {
      */
     records = []
 
+    /**
+     * @summary Wires the field, the close button, the type list and the result clicks.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -86,6 +103,7 @@ class SearchField extends Container {
 
         me.getReference('closeButton').handler = () => me.close();
         me.getReference('field').on('change', ({value}) => me.onSearch(value));
+        me.getReference('entityGrid').on('entitiesChange', () => me.onSearch(me.getReference('field').value, true));
 
         me.getReference('results').addDomListeners([{
             click: me.onResultClick,
@@ -122,6 +140,8 @@ class SearchField extends Container {
 
         text = String(text || '').trim();
 
+        const entities = me.getReference('entityGrid').getEntities();
+
         // typing fewer than 3 characters only clears the results
         if (!now && (!text || !searchesWhileTyping(text))) {
             me.showResults(null);
@@ -136,15 +156,15 @@ class SearchField extends Container {
             }
         }
 
-        // the extensions' results never hold up or break the server's
-        const extra = Promise.resolve(text && me.extraResults?.(text)).catch(e => {
+        // the extensions' results never hold up or break the server's; they have no link type, a type filter drops them
+        const extra = Promise.resolve(text && !entities.length && me.extraResults?.(text)).catch(e => {
             console.warn('GlobalSearch: extraResults', e);
             return []
         });
 
         try {
             const [{list}, own] = await Promise.all([client.queryGet('Search', {
-                filter    : text ? {text} : {},
+                filter    : {...text ? {text} : {}, ...entities.length ? {entities} : {}},
                 sort      : [{property: 'modifiedAt', isAscending: false}],
                 limit     : 20,
                 properties: ['id', 'name', 'description', 'entity', 'entityId', 'modifiedAt']
@@ -157,21 +177,23 @@ class SearchField extends Container {
     }
 
     /**
+     * @summary Shows the results, an error, or hides the panel (list null).
      * @param {Object[]|null} list
      * @param {String} [error]
      */
     showResults(list, error) {
         let me      = this,
-            results = me.getReference('results');
+            results = me.getReference('results'),
+            panel   = me.getReference('resultsPanel');
 
         me.records = list || [];
 
         if (!list && !error) {
-            results.hidden = true;
+            panel.hidden = true;
             return
         }
 
-        results.hidden = false;
+        panel.hidden = false;
 
         if (error) {
             results.html = `<div class="go-empty">${escapeHtml(error)}</div>`;

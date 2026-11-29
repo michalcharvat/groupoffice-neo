@@ -381,7 +381,6 @@ class FilesMain extends ModulePanel {
             const sm = grid.view.selectionModel;
             record && sm.selectedRows.length === 1 && sm.isSelectedRow(record.type_id) && me.activatePanel('east')
         });
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
 
         store.on('meta', me.onFolderMeta, me);
         store.on('load', me.onFolderLoad, me);
@@ -393,7 +392,6 @@ class FilesMain extends ModulePanel {
         const trashGrid = me.getReference('trashGrid');
         trashGrid.store.on('load', () => me.onTrashLoad());
         trashGrid.store.on('loadError', ({error}) => me.showError(error));
-        trashGrid.body.on('scrollEdge', () => trashGrid.store.loadMore().catch(() => {}));
         trashGrid.view.selectionModel.on('selectionChange', () => me.updateButtons());
         // ExtJS TrashGrid (GO.grid.GridPanel): Delete deletes the selection permanently
         trashGrid.on('deleteKey', ({records}) => me.deleteFromTrash(records));

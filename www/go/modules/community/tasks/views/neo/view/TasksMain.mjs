@@ -25,7 +25,7 @@ import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskModel     from '../model/Task.mjs';
 import TaskListModel from '../model/TaskList.mjs';
-import {categories, dateState, formatDuration, formatTaskDate, hasRight, principalHtml, principals, progressBarHtml,
+import {categories, dateState, fetchTaskNames, formatDuration, formatTaskDate, hasRight, principalHtml, principals, progressBarHtml,
         progressHtml, progressOptions, taskLists} from '../util.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
 import ContinueTaskDialog from './ContinueTaskDialog.mjs';
@@ -1067,18 +1067,12 @@ class TasksMain extends ModulePanel {
     }
 
     /**
-     * Names of responsible users, creators, lists and categories of these tasks
+     * @summary Names of responsible users, creators, lists and categories of these tasks (fetchTaskNames())
      * @param {Object[]} tasks
      * @returns {Promise<Boolean>} something new was loaded
      */
-    async fetchNames(tasks) {
-        const results = await Promise.allSettled([
-            principals.fetch(tasks.flatMap(task => [task.responsibleUserId, task.createdBy, task.modifiedBy])),
-            taskLists.fetch(tasks.map(task => task.tasklistId)),
-            categories.fetch(tasks.flatMap(task => task.categories || []))
-        ]);
-
-        return results.some(result => result.status === 'fulfilled' && result.value)
+    fetchNames(tasks) {
+        return fetchTaskNames(tasks)
     }
 
     /**
