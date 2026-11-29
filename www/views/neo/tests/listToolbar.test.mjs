@@ -30,6 +30,7 @@ function fakeToolbar(config = {}, selected = []) {
         searchFilters: QUERY_FILTERS,
         exportFormats: null,
         moreItems    : null,
+        applySearch  : null,
         grid,
         filters,
         deleteButton,
@@ -67,6 +68,20 @@ describe('GO.grid.ListToolbar', () => {
 
         await Promise.all([first, second]);
         assert.deepEqual(toolbar.filters, [{text: 'ab', search: undefined}]);
+    });
+
+    it('hands the search filter to applySearch instead of the store', async () => {
+        const applied = [],
+              toolbar = fakeToolbar({applySearch: async filter => applied.push(filter)});
+
+        await toolbar.search('piet');
+        assert.deepEqual(applied, [{text: 'piet', search: undefined}]);
+        assert.deepEqual(toolbar.filters, []);
+    });
+
+    it('survives an applySearch that throws or returns nothing', async () => {
+        await fakeToolbar({applySearch: () => { throw new Error('x') }}).search('a');
+        await fakeToolbar({applySearch: () => undefined}).search('a');
     });
 
     it('offers delete selected in the ⋮, after the export when there is one', () => {

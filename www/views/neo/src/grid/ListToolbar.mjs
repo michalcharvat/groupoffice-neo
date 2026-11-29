@@ -74,6 +74,13 @@ class ListToolbar extends Container {
          */
         searchFilters: QUERY_FILTERS,
         /**
+         * Applies the search filter instead of store.setFilter(): filter => Promise (a list with its
+         * own filter rules, e.g. no query without a folder), null: store.setFilter(). Only the latest
+         * search calls it; the ordering of its own async work is up to it
+         * @member {Function|null} applySearch=null
+         */
+        applySearch: null,
+        /**
          * Export formats of the ⋮ "Export" (what the grid shows), null: no export
          * @member {String[]|null} exportFormats=null
          */
@@ -178,7 +185,8 @@ class ListToolbar extends Container {
     }
 
     /**
-     * @summary Sets the store filter of the search text (searchFilters); only the latest search counts.
+     * @summary Sets the store filter of the search text (searchFilters), through applySearch when
+     * set; only the latest search counts.
      * @param {String} text
      * @returns {Promise<void>}
      */
@@ -193,7 +201,13 @@ class ListToolbar extends Container {
 
         const filter = await searchFilter(text, me.searchFilters, store.entity);
 
-        gen !== me.searchGen || me.isDestroyed || me.grid?.store !== store || store.isDestroyed || await store.setFilter(filter).catch(() => {})
+        if (gen !== me.searchGen || me.isDestroyed || me.grid?.store !== store || store.isDestroyed) {
+            return
+        }
+
+        try {
+            await (me.applySearch ? me.applySearch(filter) : store.setFilter(filter))
+        } catch (e) {}
     }
 
     /**
