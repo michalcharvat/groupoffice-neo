@@ -78,7 +78,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
    entities get a generic icon) and their "Has links to" filter options (`links/EntityCombo.js`,
    `links/FilterLinkEntityCombo.js`); runtime custom field types of a module
    (`customfields/CustomFields.js`, e.g. amd ports' Port field); `get(package, name).settings / userRights`.
-10. **GO.NavMenu** (S) — `NavMenu.js`: lift addressbook `NavList.mjs` into `src/NavMenu.mjs`, switch
+10. **GO.NavMenu** (S, done 2026-11-29) — `NavMenu.js`: lift addressbook `NavList.mjs` into `src/NavMenu.mjs`, switch
     addressbook and tasks to it; 12 amd/sf files use go.NavMenu.
 11. **Filter dialog parity** (M) — `filter/*`: choosing AND / OR / NOT (an existing OR / NOT survives
     editing already) and editing nested groups, operator combos per type, the share card (ExtJS
@@ -155,7 +155,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `Module.js` | core `go.Modules.register` (entities, customFieldTypes), header search, `go.util.search`, Ctrl+P | `apps/go/view/MainView.mjs`, `GO.search.SearchField` (`src/search/SearchField.mjs`) | partial | header search done; Ctrl/Cmd+P printing the active module panel not found (HotKeys addon exists); page-wide file drop guard not found |
 | `Modules.js` | `go.Modules` | function module (`src/ModuleRegistry.mjs`, `client.hasCapability`) | partial | register/getAvailable done; no helper for go.Modules.get(pkg,name).settings / userRights / isAvailable(pkg,name,level,user) - code reads session capabilities ad hoc (systemsettings/cards.mjs mayManage) |
 | `NavGrid.js` | `go.NavGrid` | `GO.NavGrid` (`src/NavGrid.mjs`) | done | select all, search, rowMenu (ExtJS moreMenu), Show more (the CheckList's `showMore` item, GO.grid.GridTrait), checked ids survive reloads |
-| `NavMenu.js` | `go.NavMenu` | — | missing | single-select icon list for west views (tasks, addressbook, 12 amd/sf files); addressbook NavList.mjs and tasks ScheduleList.mjs each built their own; would be `GO.NavMenu` (`src/NavMenu.mjs`) |
+| `NavMenu.js` | `go.NavMenu` | `GO.NavMenu` (`src/NavMenu.mjs`) | done | single-select icon list for west views: icon in a hue (`color`), name, `badge`; the view is the record id (ExtJS `inputValue`). Addressbook uses it, tasks `ScheduleList` extends it; 12 amd/sf files use go.NavMenu |
 | `Notifier.js` | `go.Notifier` | function module (`src/alerts/NotificationCenter.mjs`, `src/Notify.mjs`, `src/Badges.mjs`) | done | messages with progress/persistent/snooze/desktop notification; toasts via notify(); no addStatusIcon/toggleIcon API - counts go to Badges on module tabs |
 | `PasswordPrompt.js` | `go.PasswordPrompt` | `GO.PasswordPrompt` (`src/PasswordPrompt.mjs`) | done | PasswordPrompt.ask() resolves password or null |
 | `PrincipalCombo.js` | `go.PrincipalCombo`, `go.PrincipalComboReset` | `GO.PrincipalCombo` (`src/PrincipalCombo.mjs`) | done | avatar trigger; reset variant via clearable combo |

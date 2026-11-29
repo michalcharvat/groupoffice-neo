@@ -29,7 +29,7 @@ import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
 import ContactDetail     from './ContactDetail.mjs';
 import GroupDialog       from './GroupDialog.mjs';
-import NavList           from './NavList.mjs';
+import NavMenu           from '../../../../../../../views/neo/src/NavMenu.mjs';
 
 // GOUI loads 20 per scroll step; 40 fills a tall screen in one request
 const PAGE_SIZE = 40;
@@ -163,7 +163,7 @@ class AddressBookMain extends ModulePanel {
                 flex  : 'none',
                 items : ['->', this.hideWestButton()]
             }, {
-                module      : NavList,
+                module      : NavMenu,
                 reference   : 'navList',
                 flex        : 'none',
                 store       : {
