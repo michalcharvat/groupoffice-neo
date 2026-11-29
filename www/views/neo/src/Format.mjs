@@ -3,7 +3,7 @@
  * (User.dateFormat / timeFormat, PHP date() letters) like GOUI's Format.
  */
 import {lookup, t} from './Translate.mjs';
-import {parseYmd, toUserTime, userNow} from './DateUtil.mjs';
+import {parseYmd, toIsoAt, toUserTime, userNow} from './DateUtil.mjs';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       DAYS   = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -152,6 +152,41 @@ function toDate(value, timeZone=null) {
     return toUserTime(value, timeZone)
 }
 
+/**
+ * Like toDate(), but an instant comes back as a Date-like whose getters read the UTC fields of its wall time: a
+ * local Date cannot hold a wall time in the browser's own DST gap (see DateUtil.mjs)
+ * @param {String|Number|Date|null} value see toDate()
+ * @param {String|null} [timeZone]
+ * @returns {Date|Object|null} getFullYear(), getMonth(), getDate(), getDay(), getHours(), getMinutes(), getSeconds()
+ */
+function toWall(value, timeZone=null) {
+    if (!value) {
+        return null
+    }
+
+    const ms = typeof value === 'number' ? value
+        : typeof value === 'string' && /(Z|[+-]\d{2}:?\d{2})$/i.test(value.trim()) ? Date.parse(value) : null;
+
+    // a floating "Y-m-d H:i[:s]" is shown as it is
+    const floating = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(value.trim());
+
+    if (!floating && (ms === null || isNaN(ms))) {
+        return ms === null ? toDate(value, timeZone) : null
+    }
+
+    const w = new Date((floating ? value.trim().replace(' ', 'T') : toIsoAt(ms, timeZone).substring(0, 19)) + 'Z');
+
+    if (isNaN(w)) {
+        return null
+    }
+
+    return {
+        getFullYear: () => w.getUTCFullYear(), getMonth  : () => w.getUTCMonth(),   getDate   : () => w.getUTCDate(),
+        getDay     : () => w.getUTCDay(),      getHours  : () => w.getUTCHours(),   getMinutes: () => w.getUTCMinutes(),
+        getSeconds : () => w.getUTCSeconds()
+    }
+}
+
 // formats the wall time from toDate() as UTC: shows its fields as they are
 const dateTime = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 
@@ -162,7 +197,7 @@ const dateTime = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeSt
  * @returns {String}
  */
 export function formatDateTime(value, timeZone=null) {
-    const date = toDate(value, timeZone);
+    const date = toWall(value, timeZone);
     return date ? dateTime.format(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes())) : ''
 }
 
@@ -173,7 +208,7 @@ export function formatDateTime(value, timeZone=null) {
  * @returns {String}
  */
 export function formatUserDateTime(value, timeZone=null) {
-    const date = toDate(value, timeZone);
+    const date = toWall(value, timeZone);
     return date ? formatDate(date, userFormat.dateFormat + ' ' + userFormat.timeFormat) : ''
 }
 

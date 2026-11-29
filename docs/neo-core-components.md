@@ -531,6 +531,17 @@ warning) is the user's zone:
   `go.modules.amd.diary.helpers.formatDateTime(value, vesselTimeZone)`, for grid columns and detail cards.
 - `GO.scheduler.Scheduler` `timeZone` (see its table). Not covered: neo's now line of the `TimeAxis` reads the
   browser clock (also without `timeZone`).
+- The browser's own DST gap and fold (2026-11-29): a local Date cannot hold 02:30 on the spring-forward night of
+  the browser's zone, so a wall-time Date of another zone collapses there (UTC 02:30 and 03:30 both become 03:30 in
+  an Amsterdam browser). Code that keeps a value works on text instead: DateTimeField takes its time input from the
+  value text and composes through `wallTextToIso(text, timeZone)`, min/max compare the instants, `toIsoAt()` and
+  `Format.formatDateTime()` / `formatUserDateTime()` read the wall time from UTC fields. Still on local Dates (API):
+  `toUserTime()`, `getValueAsDate()`, `formatDate()` of a Date, and `GO.scheduler.Scheduler`: its bars and the
+  diary's `timeAxis` start/end/now are local wall Dates and neo's axis places them by local ms, so on those two
+  nights the browser's lost hour is missing from the axis (bars in it sit an hour later) and its repeated hour is
+  twice as wide. Fixing that means an axis in wall coordinates (neo `TimeAxis` `timeZone: 'UTC'` fed with UTC-field
+  Dates, converted for `timeAxis` start/end/now, slotClick and drag). Tests: `tests/timeZone.test.mjs` sets
+  `process.env.TZ` at runtime (Node applies it to Date).
 
 ## neo user settings (2026-11-27)
 
