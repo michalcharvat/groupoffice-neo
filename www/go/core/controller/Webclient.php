@@ -73,8 +73,21 @@ class Webclient extends Controller {
 	}
 
 	/**
-	 * Store component state of the logged-in user's neo client (grid columns, panel sizes, ...), which the
-	 * session returns in 'neoState' (src/State.mjs)
+	 * Component state of the logged-in user's neo client (grid columns, panel sizes, ...); the client reads it
+	 * with the session (src/jmap/Client.mjs) into session.neoState (src/State.mjs)
+	 *
+	 * @apiPermission Module access: any logged-in user may read the client state of their own account; only rows of the current user in neo_state are read.
+	 * @apiReadOnly
+	 * @return array ['state' => [name => string]]
+	 */
+	public function getState(): array
+	{
+		return ['state' => (object) ClientState::get(go()->getAuthState()->getUserId())];
+	}
+
+	/**
+	 * Store component state of the logged-in user's neo client (grid columns, panel sizes, ...), which
+	 * getState() returns
 	 *
 	 * @apiPermission Module access: any logged-in user may store the client state of their own account; only rows of the current user in neo_state are written or removed, names and value sizes are validated and their number limited, and the server never interprets the values.
 	 * @param array $params ['state' => [name => string|null], 'reset' => bool] reset removes all state first

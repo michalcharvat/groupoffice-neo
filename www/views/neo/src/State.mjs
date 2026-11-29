@@ -5,8 +5,8 @@ import client from './jmap/Client.mjs';
  * (key "state-<id>", JSON): GOUI and neo share e.g. panel widths on one origin.
  *
  * Like the classic GO.state.HttpProvider the state also follows the user to another browser: setState()
- * sends it to the server (core/Webclient/saveState, table neo_state) after SERVER_DELAY, the session
- * returns it in `neoState`, and getState() prefers that copy over localStorage.
+ * sends it to the server (core/Webclient/saveState, table neo_state) after SERVER_DELAY, the client
+ * reads it with the session into `session.neoState` (core/Webclient/getState), and getState() prefers that copy over localStorage.
  *
  * The App worker has no localStorage: it goes through neo's LocalStorage main thread addon.
  */
@@ -39,7 +39,7 @@ function currentUserId() {
 }
 
 /**
- * The session's copy of the server state (PHP sends [] for none)
+ * The session's copy of the server state (core/Webclient/getState, read by Client#setSession())
  * @param {Object|null} session
  * @returns {Object|null} name → JSON text
  */

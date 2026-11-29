@@ -118,7 +118,7 @@ classes inside the module, so 155 rows are "not needed".
    `common.js` GO.openHelp. Avatar menu Help (config `support_link`: composer or new tab) and About
    (`GO.dialog.AboutDialog`, hidden by `hideAbout` except for admins), `MainView.welcome()`; GO.openHelp not needed.
 5. **Done 2026-11-29.** **Smaller legacy gaps** (M) — `state/HttpProvider.js` (State.mjs also on the server:
-   table `neo_state`, `core/Webclient/saveState`, session `neoState`), `windows/TabbedFormDialog.js`
+   table `neo_state`, `core/Webclient/saveState` / `getState`), `windows/TabbedFormDialog.js`
    (`formControllerUrl` load / submit, zpushadmin DeviceDialog uses it), `form/SelectCountry.js`
    (`GO.form.SelectCountry`, addressbook addresses use it).
 
@@ -603,7 +603,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `query/QueryPanel.js` | `GO.query.QueryPanel` | `GO.filter.FilterPanel` | not needed | Legacy advanced query, no user |
 | `query/SavedQueryDialog.js` | `GO.query.SavedQueryDialog` | `GO.filter.FilterDialog` | not needed | Legacy saved queries, no user |
 | `query/SavedQueryGrid.js` | `GO.query.SavedQueryGrid` | `GO.filter.FilterPanel` | not needed | Legacy saved queries, no user |
-| `state/HttpProvider.js` | `GO.state.HttpProvider` | `src/State.mjs` | done | setState() writes localStorage and, 2 s later and batched, the server (`core/Webclient/saveState`, own table `neo_state`, not `go_state`); the session returns it in `neoState` and getState() prefers it, so state follows the user to another browser; Reset windows and grids clears it too (2026-11-29, `tests/serverState.test.mjs`, `ClientStateTest`) |
+| `state/HttpProvider.js` | `GO.state.HttpProvider` | `src/State.mjs` | done | setState() writes localStorage and, 2 s later and batched, the server (`core/Webclient/saveState`, own table `neo_state`, not `go_state`); the client reads it with the session (`core/Webclient/getState`, not the upstream JMAP session) into `session.neoState` and getState() prefers it, so state follows the user to another browser; Reset windows and grids clears it too (2026-11-29, `tests/serverState.test.mjs`, `ClientStateTest`) |
 | `vendor/chart.js` | `Chart.js 4.4.0 (vendor)` | `GO.chart.Chart` (`src/chart/Chart.mjs`, CanvasJS) | not needed | Vendor lib for go.chart.ChartComponent; neo charts use CanvasJS from sf/canvasjs |
 | `vendor/promise-polyfill.js` | `Promise polyfill` | — | not needed | Polyfill; neo targets modern browsers |
 | `vendor/purify.min.js` | `DOMPurify (vendor)` | `sanitizeHtml()` (`src/Format.mjs`) | not needed | Vendor sanitizer; neo has its own allowlist sanitizer in the worker |
