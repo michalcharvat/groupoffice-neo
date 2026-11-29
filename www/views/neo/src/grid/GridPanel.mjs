@@ -1,4 +1,6 @@
 import GridContainer from '../../node_modules/neo.mjs/src/grid/Container.mjs';
+import Button        from '../button/Button.mjs';
+import GridTrait     from './GridTrait.mjs';
 import HeaderButton  from './HeaderButton.mjs';
 import MenuList      from '../menu/List.mjs';
 import RowSelectionModel from './RowSelectionModel.mjs';
@@ -14,6 +16,7 @@ import {selectRow}   from './selectRow.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
 import {createColumns as createCustomFieldColumns, loadNames as loadCustomFieldNames} from '../customfields/gridColumns.mjs';
+import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
 
 /**
  * @summary neo's grid with the GOUI table look, column chooser and state, custom field columns,
@@ -119,6 +122,11 @@ class GridPanel extends GridContainer {
     static config = {
         className: 'GO.grid.GridPanel',
         baseCls  : ['go-grid', 'neo-grid-container'],
+        /**
+         * Store, selection and keyboard behaviour shared with the lists
+         * @member {Neo.core.Base[]} mixins=[GridTrait]
+         */
+        mixins   : [GridTrait],
         rowHeight: 35,
         /**
          * 1: one text line; 2: two lines or an avatar (GOUI avatar rows). Sets the rowHeight.
@@ -132,7 +140,8 @@ class GridPanel extends GridContainer {
          */
         multiSelect: false,
         /**
-         * GOUI compatible state key ("state-<stateId>"): hidden columns, widths
+         * GOUI compatible state key ("state-<stateId>"): hidden columns, widths, column order,
+         * sort and (enableGrouping) the group field
          * @member {String|null} stateId=null
          */
         stateId: null,
@@ -151,6 +160,22 @@ class GridPanel extends GridContainer {
          * @member {Function|null} groupRenderer=null
          */
         groupRenderer: null,
+        /**
+         * ExtJS GroupingStore: the header menu groups by a column ("Group by this field", "Don't
+         * group"); a column with `groupable: false` is left out
+         * @member {Boolean} enableGrouping=false
+         */
+        enableGrouping: false,
+        /**
+         * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a bar below the rows
+         * @member {Boolean} totalDisplay=false
+         */
+        totalDisplay: false,
+        /**
+         * ExtJS showMoreLoader: a "Show more..." button below the rows while a scrollLoad store has more
+         * @member {Boolean} showMore=false
+         */
+        showMore: false,
         /**
          * Text shown when the loaded store has no records, null for none
          * @member {String|null} emptyText_=t('No items found')
@@ -177,7 +202,8 @@ class GridPanel extends GridContainer {
          */
         forceFit: false,
         /**
-         * Fire `navigate` {record} on a plain row click (no ctrl / ⌘ / shift, not on the row ⋮)
+         * Fire `navigate` {record} on a plain row click (no ctrl / ⌘ / shift, not on the row ⋮),
+         * when the arrow keys rest on one row (300ms) and on the row selected after a delete
          * @member {Boolean} navigateOnRowClick=false
          */
         navigateOnRowClick: false,
@@ -277,7 +303,7 @@ class GridPanel extends GridContainer {
      * @returns {Number} px
      */
     heightForRows(count) {
-        return GridPanel.CHROME_HEIGHT + count * this.rowHeight + 1
+        return GridPanel.CHROME_HEIGHT + (this.footerToolbar ? this.footerHeight : 0) + count * this.rowHeight + 1
     }
 
     /**
@@ -343,6 +369,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Follows the store's loads for the empty state and GO.grid.GridTrait.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
      * @protected
@@ -351,6 +378,15 @@ class GridPanel extends GridContainer {
         let me = this;
 
         super.afterSetStore(value, oldValue);
+
+        // a store set later; the first one is bound in onConstructed()
+        me.traitListeners && me.bindTraitStore(value);
+
+        if (me.groupListeners && me.groupStore !== value) {
+            me.groupStore && !me.groupStore.isDestroyed && me.groupStore.un(me.groupListeners);
+            me.groupStore = value || null;
+            value?.on(me.groupListeners)
+        }
 
         // a failed load leaves the records of the previous one: their empty state is no answer
         oldValue?.un({beforeLoad: me.onEmptyBeforeLoad, loadError: me.onEmptyLoadError, scope: me});
@@ -412,6 +448,86 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Bar below the rows for totalDisplay and showMore: "Show more..." left, "N items" right.
+     * @param {Number} dp px of dp(1)
+     * @returns {Object} neo grid footerToolbar config
+     */
+    static footerConfig(dp) {
+        return {
+            cls  : ['go-grid-footer'],
+            // a fixed height: fitToRows() counts it
+            style: {height: GridPanel.rowHeightFor(1, dp) + 'px'},
+            items: [{
+                module : Button,
+                cls    : ['go-grid-more'],
+                flex   : 'none',
+                hidden : true,
+                text   : t('Show more...'),
+                handler: 'up.showMoreRecords'
+            }, '->', {
+                ntype: 'component',
+                cls  : ['go-grid-total'],
+                flex : 'none',
+                text : ''
+            }]
+        }
+    }
+
+    /**
+     * @summary Shows the total and the Show more button in the footer (GO.grid.GridTrait).
+     * @protected
+     */
+    updateTraitDisplay() {
+        const items = this.footerToolbar?.items || [],
+              more  = items.find(item => item.cls?.includes('go-grid-more')),
+              total = items.find(item => item.cls?.includes('go-grid-total')),
+              text  = this.getTotalText();
+
+        more && (more.hidden = !this.hasMoreRecords());
+        total && total.text !== text && (total.text = text)
+    }
+
+    /**
+     * @summary The selection model, which fires `selectionChange` (GO.grid.GridTrait).
+     * @returns {Neo.selection.Model|null}
+     */
+    getTraitSelectionModel() {
+        return this.view?.selectionModel || null
+    }
+
+    /**
+     * @summary Selects exactly these rows (GO.grid.GridTrait) and fires `selectionChange`: one row
+     * through selectRow(), more in a multiSelect grid through GO.grid.RowSelectionModel.
+     * @param {Object[]} records
+     * @param {Function} [onSelected] called once the rows are selected
+     */
+    selectTraitRecords(records, onSelected) {
+        const me = this,
+              sm = me.getTraitSelectionModel();
+
+        if (!sm) {
+            return
+        }
+
+        if (records.length === 1) {
+            selectRow(me, records[0].id, () => {
+                sm.fireRowSelectionChange?.();
+                onSelected?.()
+            });
+            return
+        }
+
+        if (sm.setSelection) {
+            sm.setSelection(records.map(record => me.view.getRecordId(record)));
+            sm.anchorId = null
+        } else if (!records.length && sm.selectedRows?.length) {
+            sm.deselectAllRows?.()
+        }
+
+        onSelected?.()
+    }
+
+    /**
      * @summary Keeps every column (allColumns) and hands neo the visible ones, sized (visibleColumns()).
      * @param {Object} config
      */
@@ -432,9 +548,14 @@ class GridPanel extends GridContainer {
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
             ...(config.multiSelect ? {viewConfig: {...config.viewConfig, selectionModel: {module: RowSelectionModel}}} : {}),
+            // group headers make the first row of a group taller
+            ...(config.enableGrouping ? {contentSizedRows: true} : {}),
+            ...(config.totalDisplay || config.showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
             columns      : GridPanel.visibleColumns(all, config),
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
         });
+
+        this.footerHeight = GridPanel.rowHeightFor(1, dp);
 
         this.allColumns     = all;
         // the configured columns, for switchState()
@@ -452,6 +573,8 @@ class GridPanel extends GridContainer {
 
         menu && !menu.isDestroyed && (menu.hidden = true);
         this.removeThemeListener?.();
+        clearTimeout(this.columnOrderTimer);
+        this.destroyGridTrait();
         this.groupListeners && this.groupStore?.un(this.groupListeners);
         // the store they were added to, also when the grid got another one since
         this.customFieldNameListeners && this.customFieldNameStore?.un?.(this.customFieldNameListeners);
@@ -500,8 +623,8 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Changes the row height of a rendered grid: neo's bodies keep their row count and rows
-     * otherwise
+     * @summary Changes the row height (and the footer's) of a rendered grid: neo's bodies keep
+     * their row count and rows otherwise
      * @param {Number} height px
      * @protected
      */
@@ -513,6 +636,12 @@ class GridPanel extends GridContainer {
         }
 
         me.rowHeight = height;
+
+        if (me.footerToolbar) {
+            me.footerHeight        = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
+            me.footerToolbar.style = {...me.footerToolbar.style, height: me.footerHeight + 'px'}
+        }
+
         typeof me.fittedRows === 'number' && (me.height = me.heightForRows(me.fittedRows));
 
         // content-sized rows: neo's afterSetRowHeight() moved the estimate, the group rows follow
@@ -537,7 +666,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Group headers: store listeners, rows that render the header band
+     * @summary Group headers: listens to the store's loads and changes of the group field.
      * @protected
      */
     initGroups() {
@@ -550,13 +679,12 @@ class GridPanel extends GridContainer {
             load        : update,
             loadMore    : update,
             filter      : update,
-            recordChange: ({fields}) => fields?.some(field => field.name === me.groupBy) && update()
+            recordChange: ({fields}) => fields?.some(field => field.name === me.groupBy?.split('.')[0]) && update()
         };
 
         me.groupStore = store;
         store.on(me.groupListeners);
 
-        me.view.bodies.forEach(body => me.groupBody(body));
         store.count && update()
     }
 
@@ -595,6 +723,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Lets a row render its group band and custom field row color on every render.
      * @param {Neo.grid.Row} row
      * @protected
      */
@@ -616,7 +745,8 @@ class GridPanel extends GridContainer {
                   dirty = body?.hasSilentVdomChanges;
 
             createVdom.call(this, true, recycle);
-            me.decorateGroupRow(this);
+            (me.groupBy || me.enableGrouping) && me.decorateGroupRow(this);
+            me.decorateRowStyle(this);
 
             if (!silent) {
                 body && (body.hasSilentVdomChanges = dirty);
@@ -657,15 +787,58 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Colors a row like the first custom field select option with render mode "row" among
+     * its values (ExtJS GridView.getRowCFStyle()); hidden columns count too.
+     * @param {Neo.grid.Row} row
+     * @protected
+     */
+    decorateRowStyle(row) {
+        const {record, vdom} = row;
+
+        if (!record || !vdom) {
+            return
+        }
+
+        let style = null;
+
+        for (const column of this.allColumns) {
+            const field = column.goCustomField;
+
+            if (field && (style = customFieldRowStyle(field, record.customFields?.[field.databaseName]))) {
+                break
+            }
+        }
+
+        vdom.cls = (vdom.cls || []).filter(cls => cls !== 'go-cf-row');
+
+        if (style) {
+            vdom.cls.push('go-cf-row');
+            vdom.style = {...vdom.style, ...style}
+        }
+    }
+
+    /**
+     * @summary HTML of a group header: groupRenderer, else the renderer of the groupBy column (a group
+     * picked in the header menu), else the escaped value.
      * @param {Object} record
      * @returns {String} HTML
      * @protected
      */
     renderGroup(record) {
-        const value = record[this.groupBy];
+        const me     = this,
+              value  = GridPanel.fieldValue(record, me.groupBy),
+              column = !me.groupRenderer && me.allColumns.find(c => c.dataField === me.groupBy);
 
         try {
-            return this.groupRenderer ? (this.groupRenderer({value, record}) ?? '') : escapeHtml(value ?? '')
+            if (column?.renderer) {
+                const html = column.renderer({value, record, column, dataField: me.groupBy, gridContainer: me});
+
+                if (typeof html === 'string') {
+                    return html
+                }
+            }
+
+            return me.groupRenderer ? (me.groupRenderer({value, record}) ?? '') : escapeHtml(value ?? '')
         } catch (e) {
             console.error('Group renderer', e);
             return ''
@@ -685,16 +858,17 @@ class GridPanel extends GridContainer {
             field         = me.groupBy,
             body          = me.body;
 
-        if (!field || !rowGeometry || !body || me.isDestroyed) {
+        if (!rowGeometry || !body || me.isDestroyed) {
             return
         }
 
-        // groups only make sense while the rows are sorted by the field
-        if (store.sorters?.[0]?.property === field) {
+        // groups only make sense while the rows are sorted by the field; no field: the former
+        // group rows get the row height again
+        if (field && store.sorters?.[0]?.property === field) {
             let previous;
 
             (store.items || []).forEach((record, index) => {
-                const value = record?.[field] ?? null;
+                const value = record ? GridPanel.fieldValue(record, field) ?? null : null;
 
                 if (record && (index === 0 || value !== previous)) {
                     const id = body.getRecordId(record);
@@ -724,7 +898,8 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Grouped: a column sort keeps the group field as the first sorter (GOUI Table.sort)
+     * @summary A header sort goes into the state; grouped, the group field stays the first sorter
+     * (GOUI Table.sort)
      * @param {Object} opts
      * @protected
      */
@@ -732,6 +907,10 @@ class GridPanel extends GridContainer {
         let me      = this,
             field   = me.groupBy,
             {store} = me;
+
+        // a header click; restoreColumnState() and setGroupBy() set the sorters themselves
+        me.sortTouched = true;
+        me.stateId && me.saveColumnStateSoon();
 
         if (!field || store.sorters?.[0]?.property !== field) {
             return super.onSortColumn(opts)
@@ -751,6 +930,61 @@ class GridPanel extends GridContainer {
             : [group, {property: opts.property, direction: opts.direction}];
 
         me.removeSortingCss(opts.property)
+    }
+
+    /**
+     * @summary Groups the rows by a field (its sorter goes first, ascending), or no longer with null;
+     * saved in the state. Needs enableGrouping (or a configured groupBy) for the group headers.
+     * @param {String|null} field dataField
+     */
+    setGroupBy(field) {
+        let me      = this,
+            {store} = me;
+
+        field = field || null;
+
+        if (field === me.groupBy || !me.view?.rowGeometry) {
+            return
+        }
+
+        const old  = me.groupBy,
+              rest = (store.sorters || []).filter(s => s.property !== field && s.property !== old)
+                  .map(({property, direction}) => ({property, direction}));
+
+        me.groupBy     = field;
+        me.sortTouched = true;
+        me.groupListeners || me.initGroups();
+
+        // a JmapStore sorts on the server: the sorters change reloads it, the load updates the groups
+        store.sorters = field ? [{property: field, direction: 'ASC'}, ...rest] : rest;
+        me.syncSortCss();
+        me.updateGroups();
+        me.saveColumnState()
+    }
+
+    /**
+     * @summary Header sort arrows as the store's sorters (a sort set from code or the state).
+     * @protected
+     */
+    syncSortCss() {
+        const sorters = this.store?.sorters || [];
+
+        (this.headerWrapper?.getToolbars() || []).flatMap(toolbar => toolbar.items || []).forEach(button => {
+            const sorter = sorters.find(s => s.property === button.dataField),
+                  value  = sorter ? (sorter.direction === 'DESC' ? 'DESC' : 'ASC') : null;
+
+            if (button.isSorted === value || !button.removeSortingCss) {
+                return
+            }
+
+            // not through isSorted: its afterSet fires `sort`, which would sort the store again
+            if (value) {
+                button._isSorted = value;
+                button.removeAddCls(['neo-sort-hidden', value === 'ASC' ? 'neo-sort-desc' : 'neo-sort-asc'], value === 'ASC' ? 'neo-sort-asc' : 'neo-sort-desc')
+            } else {
+                button.removeSortingCss()
+            }
+        })
     }
 
     /**
@@ -800,6 +1034,16 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary A record's value of a field, also a dotted one ('customFields.status').
+     * @param {Object} record
+     * @param {String} field
+     * @returns {*}
+     */
+    static fieldValue(record, field) {
+        return field.split('.').reduce((value, key) => value?.[key], record)
+    }
+
+    /**
      * @param {Object} column
      * @returns {String}
      */
@@ -833,7 +1077,17 @@ class GridPanel extends GridContainer {
 
         me.decorateHeader();
 
-        me.groupBy && me.initGroups();
+        me.initGridTrait();
+
+        // what switchState() returns to when a state has no sort or grouping of its own
+        me.defaultSort    = (me.store?.sorters || []).map(({property, direction}) => ({property, direction}));
+        me.defaultGroupBy = me.groupBy;
+
+        // rows that render a group band or a custom field row color
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity);
+        me.hookRows && me.view.bodies.forEach(body => me.groupBody(body));
+
+        (me.groupBy || me.enableGrouping) && me.initGroups();
 
         me.entityActions && me.initEntityActions();
 
@@ -843,7 +1097,9 @@ class GridPanel extends GridContainer {
         me.customColumnsLoaded = me.customFieldsEntity ? me.addCustomFieldColumns() : null;
         await me.customColumnsLoaded;
 
-        !me.isDestroyed && me.stateId && await me.restoreColumnState()
+        // saveColumnState() waits for it: a sort clicked meanwhile must not save the defaults over the state
+        me.stateRestoring = !me.isDestroyed && me.stateId ? me.restoreColumnState() : null;
+        await me.stateRestoring
     }
 
     /**
@@ -973,7 +1229,7 @@ class GridPanel extends GridContainer {
         !me.isDestroyed && me.decorateHeader();
 
         // a locked column adds a body
-        !me.isDestroyed && me.groupBy && me.view?.bodies.forEach(body => me.groupBody(body))
+        !me.isDestroyed && me.hookRows && me.view?.bodies.forEach(body => me.groupBody(body))
     }
 
     /**
@@ -1018,12 +1274,32 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary GO 6.8 column header menu: sort ascending / descending, then the columns
+     * @summary GO 6.8 column header menu: sort ascending / descending, group (enableGrouping), then the columns
      * @param {Neo.grid.header.Button} button
      */
     showHeaderMenu(button) {
-        let me    = this,
-            items = me.columnMenuItems();
+        let me     = this,
+            items  = me.columnMenuItems(),
+            column = me.allColumns.find(c => c.dataField === button.dataField);
+
+        if (me.enableGrouping) {
+            const group = [];
+
+            // not an icon column (row ⋮) or one the store can't sort by: grouping sorts by it
+            column && column.groupable !== false && column.sortable !== false && column.text && column.dataField !== me.groupBy && group.push({
+                text   : t('Group by this field'),
+                icon   : 'format_list_bulleted',
+                handler: () => me.setGroupBy(column.dataField)
+            });
+
+            me.groupBy && group.push({
+                text   : t("Don't group"),
+                icon   : 'format_list_bulleted',
+                handler: () => me.setGroupBy(null)
+            });
+
+            group.length && items.unshift(...group, {separator: true})
+        }
 
         if (button.sortable) {
             items.unshift({
@@ -1140,8 +1416,109 @@ class GridPanel extends GridContainer {
         column.resized = true;
         delete column.flex;
 
+        me.saveColumnStateSoon()
+    }
+
+    /**
+     * @summary Saves the state in 500ms, once for a run of changes (a drag, sort clicks).
+     * @protected
+     */
+    saveColumnStateSoon() {
+        const me = this;
+
         clearTimeout(me.saveStateTimer);
-        me.saveStateTimer = setTimeout(() => me.isDestroyed || me.saveColumnState(), 500)
+        me.saveStateTimer = setTimeout(() => {
+            me.saveStateTimer = null;
+            me.isDestroyed || me.saveColumnState()
+        }, 500)
+    }
+
+    /**
+     * @summary neo refreshes its region columns after a header drag moved a column: allColumns
+     * follows the new order and the state keeps it.
+     */
+    refreshRegionColumns() {
+        super.refreshRegionColumns();
+
+        const me = this;
+
+        if (me.allColumns?.length) {
+            clearTimeout(me.columnOrderTimer);
+            me.columnOrderTimer = setTimeout(() => me.syncColumnOrder(), 100)
+        }
+    }
+
+    /**
+     * @summary Takes the order of neo's columns into allColumns; saves the state when it changed.
+     * @protected
+     */
+    syncColumnOrder() {
+        const me     = this,
+              fields = (me.columns?.items || []).map(column => column.dataField);
+
+        if (me.isDestroyed || !fields.length) {
+            return
+        }
+
+        const ordered = GridPanel.orderColumns(me.allColumns, fields, column => column.dataField);
+
+        if (ordered.some((column, i) => column !== me.allColumns[i])) {
+            me.allColumns = ordered;
+            // a state still loading keeps this order
+            me.touchedColumns.add('#order');
+            me.stateId && me.saveColumnStateSoon()
+        }
+    }
+
+    /**
+     * @summary Puts the columns named in `keys` in that order, in the places they had; the others
+     * stay where they are (hidden columns, columns the state doesn't know).
+     * @param {Object[]} columns
+     * @param {String[]} keys
+     * @param {Function} keyOf column => key
+     * @returns {Object[]} a new array
+     */
+    static orderColumns(columns, keys, keyOf) {
+        const index  = new Map(keys.map((key, i) => [key, i])),
+              known  = columns.filter(column => index.has(keyOf(column))).sort((a, b) => index.get(keyOf(a)) - index.get(keyOf(b))),
+              result = [...columns];
+        let next = 0;
+
+        columns.forEach((column, i) => index.has(keyOf(column)) && (result[i] = known[next++]));
+
+        return result
+    }
+
+    /**
+     * @summary The store's sorters as GOUI keeps them in the state: JMAP {property, isAscending}.
+     * @returns {Object[]}
+     * @protected
+     */
+    stateSort() {
+        const {store} = this,
+              sorters = (store?.sorters || []).filter(s => typeof s.property === 'string');
+
+        if (!sorters.length) {
+            return []
+        }
+
+        return store.getJmapSort ? store.getJmapSort() : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
+    }
+
+    /**
+     * @summary Sorters of a GOUI state sort: server properties mapped back through serverSortProperties.
+     * @param {Object[]} sort [{property, isAscending}]
+     * @returns {Object[]} [{property, direction}]
+     * @protected
+     */
+    sortersOfState(sort) {
+        const map     = this.store?.serverSortProperties || {},
+              reverse = new Map(Object.entries(map).map(([field, server]) => [server, field]));
+
+        return (Array.isArray(sort) ? sort : []).filter(s => typeof s?.property === 'string').map(s => ({
+            property : reverse.get(s.property) || s.property,
+            direction: s.isAscending === false ? 'DESC' : 'ASC'
+        }))
     }
 
     /**
@@ -1149,13 +1526,23 @@ class GridPanel extends GridContainer {
      * @protected
      */
     async restoreColumnState() {
-        let me = this;
+        let me      = this,
+            stateId = me.stateId;
 
         // a switchState() while they load: their state counts too
         await me.customColumnsLoaded;
 
-        let {columns} = await getState(me.stateId, me.windowId),
+        const state = await getState(stateId, me.windowId);
+
+        // switchState() took over meanwhile: its own restore applies its state
+        if (me.isDestroyed || stateId !== me.stateId) {
+            return
+        }
+
+        let {columns} = state,
             changed   = false;
+
+        !me.isDestroyed && me.restoreSortState(state);
 
         if (!columns || me.isDestroyed) {
             return
@@ -1189,6 +1576,16 @@ class GridPanel extends GridContainer {
             }
         });
 
+        // GOUI columnSort: the order of the column keys
+        if (Array.isArray(state.columnSort) && !me.touchedColumns.has('#order')) {
+            const ordered = GridPanel.orderColumns(me.allColumns, state.columnSort, GridPanel.columnKey);
+
+            if (ordered.some((column, i) => column !== me.allColumns[i])) {
+                me.allColumns = ordered;
+                changed       = true
+            }
+        }
+
         // a center column stays visible (see setColumnHidden())
         const center = me.allColumns.filter(c => !c.locked),
               pool   = center.length ? center : me.allColumns;
@@ -1203,7 +1600,44 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Another state for the same grid (ExtJS ContactGrid: "company-grid" for organizations,
+     * @summary The stored sort and group field (enableGrouping), unless the user sorted meanwhile.
+     * @param {Object} state
+     * @protected
+     */
+    restoreSortState(state) {
+        const me      = this,
+              {store} = me;
+
+        if (!store || me.sortTouched) {
+            return
+        }
+
+        const groupBy = me.enableGrouping && 'groupBy' in state ? (state.groupBy || null) : me.groupBy;
+        // after switchState() a state without a sort gets the configured one, not the previous state's
+        const base    = me.resetSort ? me.defaultSort || [] : store.sorters || [];
+        let   sorters = state.sort ? me.sortersOfState(state.sort) : base.map(({property, direction}) => ({property, direction}));
+
+        me.resetSort = false;
+
+        if (groupBy && sorters[0]?.property !== groupBy) {
+            sorters = [{property: groupBy, direction: 'ASC'}, ...sorters.filter(s => s.property !== groupBy)]
+        }
+
+        if (groupBy !== me.groupBy) {
+            me.groupBy = groupBy;
+            groupBy && !me.groupListeners && me.view?.rowGeometry && me.initGroups()
+        }
+
+        const current = (store.sorters || []).map(s => s.property + ' ' + (s.direction || 'ASC')).join(),
+              wanted  = sorters.map(s => s.property + ' ' + s.direction).join();
+
+        wanted !== current && (store.sorters = sorters);
+        me.syncSortCss();
+        me.updateGroups()
+    }
+
+    /**
+     * @summary Another state for the same grid (ExtJS ContactGrid: "company-grid" for organizations,
      * "contact-grid" for contacts): the configured columns, then that state's changes
      * @param {String} stateId
      * @returns {Promise<void>}
@@ -1230,21 +1664,33 @@ class GridPanel extends GridContainer {
             return
         }
 
-        me.stateId    = stateId;
+        me.stateId     = stateId;
+        me.sortTouched = false;
         me.touchedColumns.clear();
         me.allColumns = me.defaultColumns.map(column => ({...column}));
 
+        // the configured sort and grouping, unless the new state has its own
+        me.groupBy   = me.defaultGroupBy;
+        me.resetSort = true;
+
         await me.applyColumns();
-        !me.isDestroyed && me.requestedStateId === stateId && await me.restoreColumnState()
+
+        if (!me.isDestroyed && me.requestedStateId === stateId) {
+            me.stateRestoring = me.restoreColumnState();
+            await me.stateRestoring
+        }
     }
 
     /**
-     * @summary Stores hidden columns and dragged widths under stateId.
-     * Merged into the stored state: GOUI also keeps sort and column order there
+     * @summary Stores hidden columns, dragged widths, the column order (columnSort), the sort and
+     * (enableGrouping) groupBy under stateId, merged into the stored state like GOUI's Table.
      * @protected
      */
     async saveColumnState() {
         let me = this;
+
+        // the stored state first: a change made while it loads is merged into it, not saved over it
+        await me.stateRestoring;
 
         if (!me.stateId) {
             return
@@ -1270,7 +1716,14 @@ class GridPanel extends GridContainer {
             }
         });
 
-        await setState(me.stateId, {...state, columns}, me.windowId)
+        const next = {...state, columns, columnSort: me.allColumns.map(column => GridPanel.columnKey(column))},
+              sort = me.stateSort();
+
+        // a sort cleared by the tri-state header is no sort in the state either
+        sort.length ? (next.sort = sort) : delete next.sort;
+        me.enableGrouping && (next.groupBy = me.groupBy || null);
+
+        await setState(me.stateId, next, me.windowId)
     }
 
     /**
@@ -1441,16 +1894,20 @@ class GridPanel extends GridContainer {
      * @returns {Promise<Boolean>} true when rows were deleted
      */
     async deleteRecords(records) {
-        const me      = this,
-              allowed = (records || []).filter(record => record && me.canDelete(record)),
-              deleted = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField});
+        const me       = this,
+              allowed  = (records || []).filter(record => record && me.canDelete(record)),
+              selected = me.getSelectedRecords(),
+              // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one
+              next     = allowed.some(record => selected.includes(record)) ? me.nextRecordAfter(allowed) : null,
+              deleted  = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField});
 
         if (deleted && !me.isDestroyed) {
             const sm = me.view.selectionModel;
 
             // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
             sm.clear ? sm.clear() : sm.deselectAllRows?.();
-            me.reloadEntities()
+            await me.reloadEntities();
+            me.selectNextAfterDelete(next)
         }
 
         return deleted
@@ -1458,9 +1915,10 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Reloads the store as far as it was loaded.
+     * @returns {Promise<void>}
      */
     reloadEntities() {
-        this.isDestroyed || this.store.load({keepCount: true}).catch(() => {})
+        return this.isDestroyed ? Promise.resolve() : this.store.load({keepCount: true}).then(() => {}, () => {})
     }
 }
 

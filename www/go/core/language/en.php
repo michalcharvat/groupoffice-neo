@@ -528,4 +528,7 @@ If you did not request a new password please delete this mail.',
   'Copy link' => 'Copy link',
   'Link copied to clipboard' => 'Link copied to clipboard',
   'Sorry, the text could not be copied to the clipboard' => 'Sorry, the text could not be copied to the clipboard',
+  '{count} items' => '{count} items',
+  'Group by this field' => 'Group by this field',
+  'Don\'t group' => 'Don\'t group',
 );

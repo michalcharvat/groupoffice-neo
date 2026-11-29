@@ -204,10 +204,23 @@ describe('GO.NavGrid', () => {
         assert.deepEqual(nav.list.getCheckedIds(), [])
     });
 
-    it('shows "Show more..." while the store has more', () => {
-        assert.equal(nav.getReference('moreButton').hidden, true);
+    it('shows "Show more..." (the list\'s showMore item) while the store has more', () => {
+        const more = () => nav.list.getVdomRoot().cn.some(node => node.cls?.includes('go-list-more'));
+
+        assert.equal(more(), false);
         store.more = true;
         store.show(ROWS, {text: 'x'});
-        assert.equal(nav.getReference('moreButton').hidden, false)
+        assert.equal(more(), true);
+        store.more = false;
+        store.show(ROWS, {text: 'y'});
+        assert.equal(more(), false)
+    });
+
+    it('loads the next page from a click on "Show more..."', () => {
+        let calls = 0;
+
+        store.loadMore = async () => {calls++};
+        nav.list.onClick({path: [{cls: ['go-list-more-button']}, {cls: ['go-list-more']}]});
+        assert.equal(calls, 1)
     });
 });

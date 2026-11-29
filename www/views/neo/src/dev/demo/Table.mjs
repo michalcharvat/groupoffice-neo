@@ -1,4 +1,5 @@
 import GridPanel      from '../../grid/GridPanel.mjs';
+import SelectAllCheckbox from '../../grid/SelectAllCheckBox.mjs';
 import MenuList  from '../../menu/List.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Page, {h3, output, p} from './Page.mjs';
@@ -31,7 +32,8 @@ const MODEL = {keyProperty: 'id', fields: [
 /**
  * @summary Dev demo: GOUI Table (goui-docs Table.ts) with GO.grid.GridPanel: sorting, keyboard
  * navigation, (multi) row selection, the column chooser (⋮ in the last header, right
- * click on a header), remembered columns (stateId), a row menu column and group headers.
+ * click on a header), remembered columns (stateId), a row menu column, group headers, group by from
+ * the header menu, the total count and a select-all box (GO.grid.GridTrait).
  */
 class Table extends Page {
     static config = {
@@ -47,13 +49,17 @@ class Table extends Page {
               card = {cls: ['go-card'], style: {margin: 0}};
 
         return [
-            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort or to show / hide columns, or use ⋮ in the last header. Hidden columns and widths are remembered (stateId).')),
+            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort, group by the column (enableGrouping) or to show / hide columns, or use ⋮ in the last header. Drag a header to move the column. Hidden columns, widths, order, sort and grouping are remembered (stateId). The bar below shows the total (totalDisplay); the box selects all rows (GO.grid.SelectAllCheckbox), the arrow keys fire navigate.')),
+            {module: SelectAllCheckbox, grid: 'playground', flex: 'none'},
             {
                 module     : GridPanel,
                 reference  : 'playground',
                 ...card,
                 height     : 320,
                 multiSelect: true,
+                enableGrouping    : true,
+                totalDisplay      : true,
+                navigateOnRowClick: true,
                 stateId    : 'go-dev-table-playground',
                 store      : {module: Store, model: MODEL, data: demoData(200)},
                 columns    : [
@@ -110,6 +116,9 @@ class Table extends Page {
         ]
     }
 
+    /**
+     * @summary Logs the playground's selection and navigate events, wires the row menu icons.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -120,6 +129,7 @@ class Table extends Page {
         playground.view.selectionModel.on('selectionChange', ({records}) => {
             me.log(`selection: ${(records || []).map(r => r.name).join(', ')}`)
         });
+        playground.on('navigate', ({record}) => me.log(`navigate: ${record.name}`));
 
         menuGrid.addDomListeners([{click: me.onMoreClick, delegate: '.go-dev-more', scope: me}])
     }
