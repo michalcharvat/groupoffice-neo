@@ -121,4 +121,69 @@ describe('GO.grid.EntityList', () => {
         assert.deepEqual(list.dialogs, [{values: {noteBookId: '2'}}, {}]);
         assert.notEqual(list.dialogs[0].values, values);
     });
+
+    describe('loadNames', () => {
+        /**
+         * bindNames() on a fake list, store and grid; returns the loadNames calls and the refreshes
+         */
+        function bind(isLoaded, {isLoading = false, loadNames} = {}) {
+            const calls     = [],
+                  listeners = {},
+                  grid      = {refreshed: 0, refreshRows: () => grid.refreshed++},
+                  store     = {items: [{id: 1}], isLoaded, isLoading, on: l => Object.assign(listeners, l)},
+                  list      = {loadNames: loadNames || (async (records, opts) => calls.push({records, ...opts}))};
+
+            proto.bindNames.call(list, store, grid);
+            return {calls, listeners, grid}
+        }
+
+        const tick = () => new Promise(resolve => setTimeout(resolve));
+
+        it('runs for the rows a loaded store holds, as a fresh load', async () => {
+            const {calls, grid} = bind(true);
+
+            await tick();
+            assert.deepEqual(calls, [{records: [{id: 1}], fresh: true}]);
+            assert.equal(grid.refreshed, 1);
+            assert.equal(bind(false).calls.length, 0, 'nothing before the first load');
+            assert.equal(bind(true, {isLoading: true}).calls.length, 0, 'a running load brings its own');
+        });
+
+        it('a failing loadNames is logged and the rows render', async () => {
+            const error = console.error,
+                  logged = [];
+
+            console.error = (...args) => logged.push(args);
+            try {
+                const {grid} = bind(true, {loadNames: async () => {throw new Error('offline')}});
+
+                await tick();
+                assert.equal(grid.refreshed, 1);
+                assert.equal(logged.length, 1);
+            } finally {
+                console.error = error
+            }
+        });
+
+        it('the end of a chunked load adds names, a local sort none', async () => {
+            const {calls, listeners} = bind(false);
+
+            listeners.load({items: []});
+            listeners.load({items: [], postChunkLoad: true, total: 50});
+            listeners.load({items: [], isSort: true});
+            await tick();
+            assert.deepEqual(calls.map(call => call.fresh), [true, false]);
+        });
+
+        it('tells a full load from a load more and skips the load {postChunkLoad} of a load more', async () => {
+            const {calls, listeners, grid} = bind(false);
+
+            listeners.load({items: []});
+            listeners.load({items: [], postChunkLoad: true});
+            listeners.loadMore({records: []});
+            await tick();
+            assert.deepEqual(calls.map(call => call.fresh), [true, false]);
+            assert.equal(grid.refreshed, 2);
+        });
+    });
 });

@@ -904,12 +904,20 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   `await list.addFor(entity, ids)` with the container(s) a new row goes in; it shows Add when one of
   them has `permissionLevel` ≥ create and returns that id (put a non-null id in `addValues`). Only the
   latest call counts; an older one returns null. Add opens `entityActions.dialog` with a copy of `addValues`; override `onAdd()` for more.
-- The list fires `navigate` {record} of the grid. `loadNames` (async (records)) runs after each load
-  and load more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again.
+- The list fires `navigate` {record} of the grid. `loadNames` (async (records, {fresh})) runs for the rows a
+  loaded store already holds when the list is built and after each full load (`fresh: true`: the rows were
+  replaced), and after a load more (`fresh: false`); not for the `load` {postChunkLoad} the add of a load more
+  fires before `loadMore`, nor for a local sort; the closing load {postChunkLoad, total} of neo's chunked add
+  counts as more. A failing `loadNames` is logged. Then the rows render again. `onNamesChange` ((fn) => remover) runs it again (`fresh: false`).
+- `grid.module` may be a GridPanel subclass with `columns` in its static config: the instance config's
+  `columns` win, the static ones are used when it has none (a static `customFieldsEntity` also adds
+  `customFields` to the store's properties). A dialog whose lazy import fails is notified
+  (`openDialog()` resolves null), not an unhandled rejection.
 - A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
 - References: `listToolbar`, `addButton`, `grid` (`getGrid()`), and those of ListToolbar.
-- Tests: `tests/entityList.test.mjs`. Dev demo: `#dev/core/EntityList` (bookmarks, admin only).
+- Tests: `tests/entityList.test.mjs`, `tests/gridListWiring.test.mjs` (static columns, failed dialog import). Dev demo:
+  `#dev/core/EntityList` (bookmarks, admin only; a static-columns grid subclass, loadNames calls logged below).
 - Not switched yet (follow-up cards, per module): amd crew lists (`entityList.mjs` can become
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.

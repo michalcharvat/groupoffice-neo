@@ -186,3 +186,54 @@ describe('GO.grid.Column', () => {
         column.destroy()
     });
 });
+
+describe('GO.grid.GridPanel static columns and dialog', () => {
+    it('a subclass keeps its static columns when the instance config has none', () => {
+        class StaticColumns extends Grid {
+            static config = {
+                className: 'Test.grid.StaticColumns',
+                columns  : [{dataField: 'name', text: 'Name'}]
+            }
+        }
+        Neo.setupClass(StaticColumns);
+
+        // neo's grid container needs a DOM: record what GridPanel hands it
+        const parent = Object.getPrototypeOf(Grid.prototype),
+              superConstruct = parent.construct,
+              build  = config => {
+                  const grid = Object.create(StaticColumns.prototype);
+                  grid.removeThemeListener = null;
+                  proto.construct.call(grid, config);
+                  return grid
+              };
+        let passed;
+
+        parent.construct = function(config) {passed = config};
+        try {
+            const own = build({});
+
+            assert.deepEqual(own.allColumns.map(column => column.dataField), ['name']);
+            assert.deepEqual(passed.columns.map(column => column.dataField), ['name']);
+            assert.deepEqual(build({columns: [{dataField: 'id'}]}).allColumns.map(column => column.dataField), ['id']);
+        } finally {
+            parent.construct = superConstruct
+        }
+    });
+
+    it('openDialog() notifies a failed dialog import instead of rejecting', async () => {
+        const error = console.error,
+              toast = Neo.toast,
+              shown = [],
+              grid  = {appName: 'test', entityActions: {dialog: async () => {throw new Error('offline')}}};
+
+        console.error = () => {};
+        Neo.toast     = config => shown.push(config.msg);
+        try {
+            assert.equal(await proto.openDialog.call(grid, {entityId: 1}), null);
+        } finally {
+            console.error = error;
+            Neo.toast     = toast
+        }
+        assert.deepEqual(shown, ['offline']);
+    });
+});
