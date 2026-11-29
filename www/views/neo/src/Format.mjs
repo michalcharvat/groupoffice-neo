@@ -393,10 +393,12 @@ export function sanitizeHtml(html) {
  * go.util.Format.valuta(): the user's currency and the number, joined by a no-break space (plain text)
  * @param {Number|String} amount
  * @param {Number} [decimals=2]
- * @returns {String}
+ * @returns {String} '' for null or not a number
  */
 export function valuta(amount, decimals=2) {
-    return userFormat.currency + '\u00a0' + formatNumber(amount, decimals)
+    const text = formatNumber(amount, decimals);
+
+    return text && userFormat.currency + '\u00a0' + text
 }
 
 /**

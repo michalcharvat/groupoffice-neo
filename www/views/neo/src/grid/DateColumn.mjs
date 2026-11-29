@@ -95,7 +95,7 @@ class NumberColumn extends Column {
      * @returns {String}
      */
     cellRenderer({column, value}) {
-        return value == null || value === '' ? '' : escapeHtml(formatNumber(value, column.decimals))
+        return value == null || value === '' ? '' : escapeHtml(formatNumber(value, column.decimals) || String(value))
     }
 }
 
@@ -118,7 +118,7 @@ class ValutaColumn extends NumberColumn {
      * @returns {String}
      */
     cellRenderer({column, value}) {
-        return value == null || value === '' ? '' : escapeHtml(valuta(value, column.decimals))
+        return value == null || value === '' ? '' : escapeHtml(valuta(value, column.decimals) || String(value))
     }
 }
 

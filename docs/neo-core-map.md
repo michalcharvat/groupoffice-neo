@@ -101,7 +101,7 @@ Ordered by what module ports hit first. Each card names the rows it closes.
 
 Most of it is the GO 6.8 legacy client; almost every legacy module already has its own neo port
 (email, files, sieve, site, smime, summary, sync, zpushadmin, customcss), which replaced these
-classes inside the module, so 154 rows are "not needed".
+classes inside the module, so 155 rows are "not needed".
 
 1. **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
