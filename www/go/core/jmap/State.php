@@ -299,21 +299,13 @@ class State extends AbstractState {
 		return $response;
 	}
 
-	/**
-	 * Adds the user's rights in the modules they may read as capabilities, and all installed modules
-	 * as installedModules: the classic client loads the scripts of every installed module, so neo
-	 * may use a module's library (e.g. sf/editorjs) without a right in the module.
-	 */
-	private function addModuleCapabilities(array &$response): void {
-		$response['installedModules'] = [];
+	private function addModuleCapabilities(array $response) {
 		$modules = Module::getInstalled();
 		foreach ($modules as $module) {
 			$p = $module->getUserRights();
-			$key = 'go:' . ($module->package ?? 'legacy') . ':' . $module->name;
-			$response['installedModules'][] = $key;
 
 			if($p->mayRead) {
-				$response['capabilities']->{$key} = $p;
+				$response['capabilities']->{'go:' . ($module->package ?? 'legacy') . ':' . $module->name} = $p;
 			}
 		}
 	}

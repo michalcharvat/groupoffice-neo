@@ -203,4 +203,43 @@ describe('GO.dialog.TabbedFormDialog formControllerUrl', () => {
             Neo.create = create
         }
     });
+
+});
+
+describe('Client session: installed modules', () => {
+    it('restoreSession() takes installedModules from core/Webclient/getState before login fires', async () => {
+        const fetch = globalThis.fetch,
+              get   = client.get,
+              call  = client.call,
+              session = client.session,
+              user  = client.user;
+        let atLogin;
+
+        globalThis.fetch = async () => ({ok: true, status: 200, json: async () => ({userId: 2, capabilities: {}})});
+        client.get       = async () => [{id: 2}];
+        client.call      = async () => ({state: {a: '1'}, installedModules: ['go:sf:editorjs']});
+        const off        = client.on('login', () => {atLogin = client.session.installedModules});
+
+        try {
+            await client.restoreSession();
+            assert.deepEqual(atLogin, ['go:sf:editorjs']);
+            assert.deepEqual(client.session.neoState, {a: '1'});
+
+            client.call = async () => {throw new Error('offline')};
+            await client.restoreSession();
+            assert.deepEqual(client.session.installedModules, ['go:sf:editorjs'], 'the same user keeps the old copy');
+
+            globalThis.fetch = async () => ({ok: true, status: 200, json: async () => ({userId: 3, capabilities: {}})});
+            client.get       = async () => [{id: 3}];
+            await client.restoreSession();
+            assert.deepEqual(client.session.installedModules, [], 'another user does not get the old copy');
+        } finally {
+            off();
+            globalThis.fetch = fetch;
+            client.get       = get;
+            client.call      = call;
+            client.session   = session;
+            client.user      = user
+        }
+    });
 });
