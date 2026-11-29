@@ -62,6 +62,14 @@ Neo.setupClass(CreateTrigger);
  *     {module: ComboBox, name: 'account_id', url: 'email/account/store', displayField: 'username',
  *      valueField: 'id', remoteText: response.remoteComboTexts.account_id}
  *
+ * - `displayRenderer(entity)` returns the plain text of an entity, for the list and the input,
+ *   instead of its displayField (the list escapes it). List the properties it reads in
+ *   `properties`: they are fetched for the list and for a preset id.
+ *   Leave `typeAhead` off: its hint completes from displayField, not from the rendered text.
+ *
+ *     {module: ComboBox, name: 'flagId', entity: 'AmdFlag', properties: ['id', 'countryName', 'register', 'mid'],
+ *      displayRenderer: flag => `${flag.countryName} (${flag.register}), MID: ${flag.mid}`}
+ *
  * - `createDialog` adds a "+" trigger that opens that Dialog for a new entity
  *   (with `createValues`) and selects it once saved; closing it unsaved keeps the
  *   value. `mayCreate = false` hides the "+" (the module knows the create permission).
@@ -155,6 +163,11 @@ class JmapComboBox extends ComboBox {
          * @member {Boolean} mayCreate_=true
          */
         mayCreate_: true,
+        /**
+         * Plain text of an entity instead of its displayField: entity => String (see the class docs)
+         * @member {Function|null} displayRenderer=null
+         */
+        displayRenderer: null,
         listConfig: {module: TextList},
         errorTextNoMatch: data => t('No match') + ': ' + data.input,
         width: null
@@ -175,6 +188,11 @@ class JmapComboBox extends ComboBox {
      * @member {Number} resolveGeneration=0
      */
     resolveGeneration = 0
+    /**
+     * Values whose displayField already is their text (placeholder, remoteText): no displayRenderer
+     * @member {WeakSet} textValues
+     */
+    textValues = new WeakSet()
 
     /**
      * @summary Creates the store: a JsonStore with `url`, else a JmapStore of the entity.
@@ -207,6 +225,8 @@ class JmapComboBox extends ComboBox {
 
         // created here: destroyed here
         me.ownJmapStore = me.store;
+
+        me.displayRenderer && (me.listConfig = {...me.listConfig, displayRenderer: me.displayRenderer});
 
         if (me.createDialog) {
             me.triggers = [...me.triggers, CreateTrigger];
@@ -335,7 +355,34 @@ class JmapComboBox extends ComboBox {
 
         me.resolveValue(value);
 
-        return {[valueField]: value, [displayField]: ''}
+        return me.textValue({[valueField]: value, [displayField]: ''})
+    }
+
+    /**
+     * @summary Marks a value whose displayField is shown as it is, without displayRenderer
+     * @param {Object} value
+     * @returns {Object} value
+     * @protected
+     */
+    textValue(value) {
+        this.textValues.add(value);
+        return value
+    }
+
+    /**
+     * @summary The input shows displayRenderer(value) when set
+     * @param {Object|null} value
+     * @protected
+     */
+    updateInputValueFromValue(value) {
+        let me = this;
+
+        if (me.displayRenderer && value && typeof value === 'object' && !me.textValues.has(value)) {
+            me.inputValue = String(me.displayRenderer(value) ?? '');
+            return
+        }
+
+        super.updateInputValueFromValue(value)
     }
 
     /**
@@ -360,7 +407,7 @@ class JmapComboBox extends ComboBox {
             return
         }
 
-        me.showResolvedValue(entity || {[me.valueField]: id, [me.displayField]: String(id)})
+        me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: String(id)}))
     }
 
     /**
@@ -376,7 +423,7 @@ class JmapComboBox extends ComboBox {
 
         if (text != null) {
             me.remoteText = null;
-            return {[me.valueField]: id, [me.displayField]: text}
+            return me.textValue({[me.valueField]: id, [me.displayField]: text})
         }
 
         if (store.isLoading) {
@@ -408,7 +455,7 @@ class JmapComboBox extends ComboBox {
 
         if (!me.store.get(id)) {
             me.resolveGeneration++; // a running resolveValue() keeps this text
-            me.showResolvedValue({...me._value, [me.displayField]: text})
+            me.showResolvedValue(me.textValue({...me._value, [me.displayField]: text}))
         }
     }
 
