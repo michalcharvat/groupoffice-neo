@@ -339,7 +339,8 @@ class Chips extends ChipsField {
                       text   : String(record[me.displayField] ?? ''),
                       detail : details[index] || null,
                       icon   : selected.has(me.valueKey(value)) ? 'check_box' : 'check_box_outline_blank',
-                      handler: () => me.toggle(value)
+                      // the search text is used up: a later Enter or flush() must not add its first match
+                      handler: () => { me.inputText = ''; me.toggle(value) }
                   }
               });
 
