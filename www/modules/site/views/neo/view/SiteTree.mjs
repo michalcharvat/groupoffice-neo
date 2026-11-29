@@ -1,7 +1,5 @@
-import TreePanel     from '../../../../../views/neo/src/tree/TreePanel.mjs';
-import MenuList from '../../../../../views/neo/src/menu/List.mjs';
-import client   from '../../../../../views/neo/src/jmap/Client.mjs';
-import {t as coreT} from '../../../../../views/neo/src/Translate.mjs';
+import TreePanel from '../../../../../views/neo/src/tree/TreePanel.mjs';
+import client    from '../../../../../views/neo/src/jmap/Client.mjs';
 
 /**
  * Node id of the server (site/site/tree, GO.site.extractTreeNode()):
@@ -38,13 +36,13 @@ const SAVE_STATE_DELAY = 500;
  * expand. Expanded nodes are saved per user (site/site/saveTreeState).
  *
  * A node carries `site` = parseNodeId() and the server's attributes (slug, menu_id,
- * hasChildren). Right click or the ⋮ of a row opens `rowMenu(node)`.
+ * hasChildren). The row menu is the TreePanel `nodeMenu` (`menu` event).
  *
  * Drag and drop (GO.site.treeNodes.*): content items and menu items are sorted by dropping
  * them between their siblings; a content item dropped on a menu or menu item fires
  * `contentToMenu`. The parent's children are saved in their new order (site/site/treeSort).
  *
- * Events: nodeSelect {node}, contentToMenu {content, target}
+ * Events: nodeSelect {node}, contentToMenu {content, target}, menu {node, target} (TreePanel)
  */
 class SiteTree extends TreePanel {
     static config = {
@@ -57,12 +55,7 @@ class SiteTree extends TreePanel {
          * Group of the drag and drop: the content editor accepts content items of it
          * @member {String} dragGroup='go-site-tree'
          */
-        dragGroup: 'go-site-tree',
-        /**
-         * (node) => menu items, null for no row menu
-         * @member {Function|null} rowMenu=null
-         */
-        rowMenu: null
+        dragGroup: 'go-site-tree'
     }
 
     /**
@@ -95,15 +88,6 @@ class SiteTree extends TreePanel {
             collapse: () => me.scheduleSaveState(),
             drop    : data => me.onTreeDrop(data)
         })
-    }
-
-    onConstructed() {
-        super.onConstructed();
-
-        let me = this;
-
-        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-site-tree'], windowId: me.windowId});
-        me.addDomListeners({contextmenu: data => me.onContextMenu(data), scope: me})
     }
 
     destroy(...args) {
@@ -185,66 +169,16 @@ class SiteTree extends TreePanel {
     }
 
     /**
-     * The node of a DOM event's row
-     * @param {Object} data neo DOM event
-     * @returns {Object|null}
-     * @protected
+     * @summary Fires nodeSelect on a click on the row itself, not on its caret or menu icon
+     * @param {Object} data
      */
-    nodeOfEvent(data) {
-        const item = data.path.find(node => node.cls?.includes(this.itemCls)),
-              id   = item && this.nodeIdOf(item.id);
-
-        return (id !== undefined && id !== null && this.getNode(id)) || null
-    }
-
-    onContextMenu(data) {
-        let me   = this,
-            node = me.nodeOfEvent(data);
-
-        node && me.showRowMenu(node, data.path.find(item => item.id)?.id)
-    }
-
-    /**
-     * @param {Object} node
-     * @param {String} target DOM id the menu aligns to
-     */
-    showRowMenu(node, target) {
-        let me    = this,
-            items = me.rowMenu?.(node);
-
-        items?.length && MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
-    }
-
-    createItemContent(record) {
-        const content = super.createItemContent(record);
-
-        this.rowMenu && content.push({tag: 'i', cls: ['go-icon', 'go-row-menu'], text: 'more_vert', title: coreT('More options')});
-
-        return content
-    }
-
-    getInteractiveItemIndex(path) {
-        if (path.some(node => node.cls?.includes('go-row-menu'))) {
-            return undefined
-        }
-
-        return super.getInteractiveItemIndex(path)
-    }
-
     onClick(data) {
-        let me    = this,
-            icon  = data.path.find(node => node.cls?.includes('go-row-menu')),
-            caret = data.path.find(node => node.cls?.includes('go-tree-caret')),
-            node  = me.nodeOfEvent(data);
-
-        if (icon && node) {
-            me.showRowMenu(node, icon.id);
-            return
-        }
+        const plain = !data.path.some(node => node.cls?.includes('go-tree-caret') || node.cls?.includes('go-row-menu')),
+              node  = this.nodeFromPath(data.path);
 
         super.onClick(data);
 
-        node && !caret && me.fire('nodeSelect', {node})
+        plain && node && this.fire('nodeSelect', {node})
     }
 
     /**

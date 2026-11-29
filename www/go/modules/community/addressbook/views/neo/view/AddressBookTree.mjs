@@ -1,27 +1,20 @@
-import TreePanel     from '../../../../../../../views/neo/src/tree/TreePanel.mjs';
-import MenuList from '../../../../../../../views/neo/src/menu/List.mjs';
+import TreePanel from '../../../../../../../views/neo/src/tree/TreePanel.mjs';
 import client   from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import {t}      from '../util.mjs';
 
 /**
  * @summary West panel tree (ExtJS AddressBookTree + TreeLoader): address books with a checkbox,
- * their groups below them, a row menu (more_vert) per node.
+ * their groups below them. The row menu is the TreePanel `nodeMenu` (`menu` event).
  *
  * Node ids: "AddressBook-<id>" and "AddressBookGroup-<id>"; node.entity is 'AddressBook'
  * or 'AddressBookGroup', node.data the entity.
  *
- * Events: nodeSelect {node} (a row was clicked), checkChange {node, checked} (Tree)
+ * Events: nodeSelect {node} (a row was clicked), checkChange {node, checked}, menu {node, target} (TreePanel)
  */
 class AddressBookTree extends TreePanel {
     static config = {
         className: 'GO.addressbook.view.AddressBookTree',
         baseCls  : ['go-tree', 'go-addressbook-tree', 'neo-list'],
-        /**
-         * (node) => menu items, null for no row menu
-         * @member {Function|null} rowMenu=null
-         */
-        rowMenu: null,
         /**
          * Text filter on the address books (the sidebar search)
          * @member {String} searchText=''
@@ -151,49 +144,17 @@ class AddressBookTree extends TreePanel {
         })
     }
 
-    createItemContent(record) {
-        const content = super.createItemContent(record);
-
-        if (this.rowMenu) {
-            content.push({tag: 'i', cls: ['go-icon', 'go-row-menu'], text: 'more_vert', title: t('More options')})
-        }
-
-        return content
-    }
-
-    getInteractiveItemIndex(path) {
-        if (path.some(node => node.cls?.includes('go-row-menu'))) {
-            return undefined
-        }
-
-        return super.getInteractiveItemIndex(path)
-    }
-
+    /**
+     * @summary Fires nodeSelect on a click on the row itself, not on its caret, checkbox or menu icon
+     * @param {Object} data
+     */
     onClick(data) {
-        let me       = this,
-            icon     = data.path.find(node => node.cls?.includes('go-row-menu')),
-            caret    = data.path.find(node => node.cls?.includes('go-tree-caret')),
-            check    = data.path.find(node => node.cls?.includes('go-check')),
-            itemNode = data.path.find(node => node.cls?.includes(me.itemCls)),
-            id       = itemNode && me.getItemRecordId(itemNode.id),
-            node     = id !== undefined && id !== null && me.getNode(id);
-
-        if (icon && node && me.rowMenu) {
-            const items = me.rowMenu(node);
-
-            items?.length && MenuList.showAt({
-                appName : me.appName,
-                windowId: me.windowId,
-                target  : icon.id || itemNode.id,
-                items
-            });
-            return
-        }
+        const plain = !data.path.some(node => ['go-tree-caret', 'go-check', 'go-row-menu'].some(c => node.cls?.includes(c))),
+              node  = this.nodeFromPath(data.path);
 
         super.onClick(data);
 
-        // a click on the row itself (not the caret or checkbox)
-        node && !caret && !check && me.fire('nodeSelect', {node})
+        plain && node && this.fire('nodeSelect', {node})
     }
 }
 
