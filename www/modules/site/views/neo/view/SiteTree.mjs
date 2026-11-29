@@ -201,7 +201,7 @@ class SiteTree extends TreePanel {
         let me   = this,
             node = me.nodeOfEvent(data);
 
-        node && me.showRowMenu(node, data.path[0]?.id)
+        node && me.showRowMenu(node, data.path.find(item => item.id)?.id)
     }
 
     /**
