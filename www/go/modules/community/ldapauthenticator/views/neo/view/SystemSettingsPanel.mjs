@@ -13,6 +13,8 @@ class SystemSettingsPanel extends EntityListPanel {
         properties  : ['id', 'hostname', 'domains'],
         displayField: 'hostname',
         dialog      : () => import('./ServerDialog.mjs'),
+        // the servers' domains are the choices of the default domain (go.login.DomainCombo)
+        authDomains : true,
         columns     : [
             {text: 'ID', field: 'id'},
             {text: t('Hostname'), field: 'hostname', flex: true},

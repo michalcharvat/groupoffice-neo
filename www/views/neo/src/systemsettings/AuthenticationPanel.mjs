@@ -7,9 +7,12 @@ import SettingsPanel from './Panel.mjs';
 import {checkField, hint, numberField, selectField, textField} from './fields.mjs';
 
 /**
+ * @summary The "Authentication" card of System settings.
+ *
  * "Authentication" card of System settings (go.systemsettings.AuthenticationPanel):
  * password rules, default domain, inactivity logout, allowed groups per IP,
- * ActiveSync and API settings.
+ * ActiveSync and API settings. The default domain shows while authenticators (IMAP, LDAP)
+ * have domains and follows their changes (client 'authDomains').
  */
 class AuthenticationPanel extends SettingsPanel {
     static config = {
@@ -18,17 +21,20 @@ class AuthenticationPanel extends SettingsPanel {
         reloadOnSave: true
     }
 
+    /**
+     * @summary The fields; the default domain is hidden while no authenticator has domains.
+     * @returns {Object[]}
+     */
     createFields() {
         // authentication domains of the installed authenticators (go.login.DomainCombo)
-        const domains = client.session?.auth?.domains || [];
+        const domains = client.session?.auth?.domains || [],
+              hidden  = !domains.length;
 
         return [
             fieldset(t('Password'), [
                 numberField('passwordMinLength', t('Minimum length'), {minValue: 1}),
-                ...domains.length ? [
-                    selectField('defaultAuthenticationDomain', t('Default domain'), [['', t('None')], ...domains.map(d => [d, d])]),
-                    hint(t('Users can login without this domain behind the username. Note that if the user exists in the Group-Office database it will take precedence.'))
-                ] : [],
+                selectField('defaultAuthenticationDomain', t('Default domain'), domainOptions(domains), {reference: 'domain', hidden}),
+                {...hint(t('Users can login without this domain behind the username. Note that if the user exists in the Group-Office database it will take precedence.')), reference: 'domainHint', hidden},
                 numberField('logoutWhenInactive', t('Logout when inactive'), {minValue: 0}),
                 hint(t("Logout users when inactive for more than this number of seconds. This will also disable the 'Remember my login' checkbox in the login dialog. 0 disables this setting.")),
                 textField('lostPasswordURL', t('Lost password URL')),
@@ -60,10 +66,55 @@ class AuthenticationPanel extends SettingsPanel {
         ]
     }
 
+    /**
+     * @summary Follows the session's authentication domains.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        let me = this;
+
+        me.removeDomainListener = client.on('authDomains', ({domains}) => me.setDomains(domains))
+    }
+
+    /**
+     * @summary Stops following the authentication domains.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        this.removeDomainListener?.();
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary New choices of the default domain (go.login.DomainCombo.reloadDomains()).
+     * @param {String[]} domains
+     */
+    setDomains(domains) {
+        let me = this;
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        me.getReference('domain').store.data = domainOptions(domains).map(([id, name]) => ({id, name}));
+        me.getReference('domain').hidden     = !domains.length;
+        me.getReference('domainHint').hidden = !domains.length
+    }
+
     async load() {
         this.getReference('allowGroups').load();
         return super.load()
     }
+}
+
+/**
+ * @param {String[]} domains
+ * @returns {Array[]} [value, text] of the default domain field
+ */
+function domainOptions(domains) {
+    return [['', t('None')], ...domains.map(d => [d, d])]
 }
 
 export default Neo.setupClass(AuthenticationPanel);

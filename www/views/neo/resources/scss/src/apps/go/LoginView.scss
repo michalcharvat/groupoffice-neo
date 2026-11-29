@@ -89,6 +89,33 @@
         }
     }
 
+    // #motd: the login message of System settings below the window
+    .go-login-motd {
+        background-color: var(--bg-mid);
+        border-radius   : go.dp(12);
+        box-shadow      : 0 go.dp(4) go.dp(5) 0 rgba(0, 0, 0, .14), 0 go.dp(1) go.dp(10) 0 rgba(0, 0, 0, .12), 0 go.dp(2) go.dp(4) -1px rgba(0, 0, 0, .2);
+        box-sizing      : border-box;
+        color           : var(--fg-text);
+        margin-top      : go.dp(56);
+        max-height      : go.dp(220);
+        max-width       : 100%;
+        overflow        : auto;
+        padding         : go.dp(16);
+        width           : go.dp(600);
+
+        a {
+            color: var(--fg-main);
+        }
+
+        > :first-child {
+            margin-top: 0;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+
     // #go-powered-by: white, centred at the bottom
     .go-login-powered {
         bottom    : go.dp(16);
