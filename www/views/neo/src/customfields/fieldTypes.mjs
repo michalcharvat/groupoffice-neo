@@ -59,11 +59,13 @@ export function getFieldTypes() {
 }
 
 /**
- * Loads the modules' `customFieldsAdmin` files (their types and field set extensions)
+ * Loads the modules' `customFieldsAdmin` files (their types and field set extensions) and `customFieldTypes`
  * @returns {Promise<void>}
  */
 export async function loadModuleTypes() {
-    await Promise.all(ModuleRegistry.getConfigs('customFieldsAdmin').map(load => load().catch(e => console.error('customFieldsAdmin', e))))
+    // the runtime types too (customFieldTypes): defaultField() renders the module type's own form field
+    await Promise.all(['customFieldsAdmin', 'customFieldTypes'].flatMap(key =>
+        ModuleRegistry.getConfigs(key).map(load => load().catch(e => console.error(key, e)))))
 }
 
 // item helpers for type definitions
