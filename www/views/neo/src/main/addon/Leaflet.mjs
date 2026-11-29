@@ -1,20 +1,26 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {pinSvg}  from '../../map/mapOptions.mjs';
+import {EXPORT_FILE_NAME, RAINVIEWER_URL, WEATHER_LAYERS, exportBox, pinSvg} from '../../map/mapOptions.mjs';
 
 /**
- * Scripts in load order, relative to views/neo/: Leaflet and markercluster from node_modules (package.json), the
- * measure plugin (ptma/Leaflet.Measure, MIT, the copy of amd/leaflet) vendored in lib/. `?v=` busts the cache.
+ * Scripts in load order, relative to views/neo/: Leaflet, markercluster and leaflet-draw from node_modules
+ * (package.json); vendored in lib/: the measure plugin (ptma/Leaflet.Measure, MIT, the copy of amd/leaflet) and
+ * Leaflet.TimeDimension 1.1.1 (MIT) with iso8601-js-period 0.2.1 (Apache 2.0) and the RainViewer layer (MIT,
+ * changed: lib/leaflet-timedimension/rainviewer.js); TimeDimension needs a package of its own, which the release
+ * build does not keep (buildScripts/release.mjs). `?v=` busts the cache.
  * @type {String[]}
  */
 const SCRIPTS = [
     'node_modules/leaflet/dist/leaflet.js?v=1.9.4',
     'node_modules/leaflet.markercluster/dist/leaflet.markercluster.js?v=1.5.3',
-    'lib/leaflet-measure/leaflet.measure.js?v=1'
+    'node_modules/leaflet-draw/dist/leaflet.draw.js?v=1.0.4',
+    'lib/leaflet-measure/leaflet.measure.js?v=1',
+    'lib/leaflet-timedimension/iso8601.js?v=0.2.1',
+    'lib/leaflet-timedimension/leaflet.timedimension.min.js?v=1.1.1',
+    'lib/leaflet-timedimension/rainviewer.js?v=1'
 ];
 
-/** @type {String[]} */
 /** Zoom limit of a map whose layers set none (markercluster needs one); Leaflet's tile layer default */
 const DEFAULT_MAX_ZOOM = 18;
 
@@ -29,8 +35,16 @@ const STYLES = [
     'node_modules/leaflet/dist/leaflet.css?v=1.9.4',
     'node_modules/leaflet.markercluster/dist/MarkerCluster.css?v=1.5.3',
     'node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css?v=1.5.3',
-    'lib/leaflet-measure/leaflet.measure.css?v=1'
+    'node_modules/leaflet-draw/dist/leaflet.draw.css?v=1.0.4',
+    'lib/leaflet-measure/leaflet.measure.css?v=1',
+    'lib/leaflet-timedimension/leaflet.timedimension.control.css?v=1'
 ];
+
+/** Longest wait of an export for the tiles of the drawn area, in ms; also per image it loads again */
+const EXPORT_TILE_WAIT = 10000;
+
+/** Wait of an export for the fade in of the last tiles, in ms (Leaflet's fade is 200 ms) */
+const EXPORT_FADE_WAIT = 300;
 
 /**
  * @summary Main thread side of GO.map.Map: Leaflet needs the real DOM. Loaded per window by the map:
@@ -38,8 +52,9 @@ const STYLES = [
  *     await Neo.Main.importAddon({name: 'WS/Leaflet', windowId})
  *
  * The library loads on the first create() from views/neo (no amd/leaflet, no CDN). A map follows the size of its
- * host (ResizeObserver: shown again, resized), and sends the DOM events `leafletMarkerClick` {markerId} and
- * `leafletMove` {center, zoom} to the App worker.
+ * host (ResizeObserver: shown again, resized), and sends the DOM events `leafletMarkerClick` {markerId},
+ * `leafletMove` {center, zoom} and `leafletExport` {state: 'start'|'error'|'end', error} (always an `end`) to the App
+ * worker.
  * @class GO.main.addon.Leaflet
  * @extends Neo.main.addon.Base
  */
@@ -105,7 +120,8 @@ class Leaflet extends Base {
                 await DomAccess.loadScript(baseUrl + file)
             }
 
-            if (!globalThis.L?.markerClusterGroup || !globalThis.L.Control?.Measure) {
+            if (!globalThis.L?.markerClusterGroup || !globalThis.L.Control?.Measure || !globalThis.L.Control.Draw ||
+                !globalThis.L.timeDimension?.layer?.rainviewer) {
                 throw new Error('Leaflet did not load')
             }
         })().catch(e => {
@@ -128,10 +144,14 @@ class Leaflet extends Base {
      * @param {Boolean} data.cluster markers in clusters
      * @param {Boolean} data.mousePosition
      * @param {Boolean} data.measure
-     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty
+     * @param {Boolean} data.weather weather overlays (WEATHER_LAYERS) and the time control
+     * @param {Boolean} data.drawExport draw control whose rectangle exports that part of the map as a PNG
+     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty, weather {key: name},
+     * draw {button, start, end, cancel, cancelTitle}
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
-    async create({id, baseUrl, center, zoom, layers = [], markers = [], cluster = true, mousePosition = true, measure = true, texts = {}}) {
+    async create({id, baseUrl, center, zoom, layers = [], markers = [], cluster = true, mousePosition = true, measure = true,
+                  weather = false, drawExport = false, texts = {}}) {
         let me    = this,
             token = me.tokens[id] = {},
             L, host, map, entry, maxZoom, base = Object.create(null), overlays = Object.create(null);
@@ -149,8 +169,8 @@ class Leaflet extends Base {
         L       = globalThis.L;
         // markercluster needs a finite zoom limit, also on a map without layers
         maxZoom = Math.max(...layers.map(layer => layer.options.maxZoom ?? DEFAULT_MAX_ZOOM), DEFAULT_MAX_ZOOM);
-        map     = L.map(host, {zoomControl: true, maxZoom});
-        entry   = me.maps[id] = {map, cluster, markerLayer: null, observer: null, frame: 0};
+        map     = L.map(host, {zoomControl: true, maxZoom, ...(weather ? me.timeDimensionOptions() : {})});
+        entry   = me.maps[id] = {map, cluster, markerLayer: null, observer: null, frame: 0, exporting: false};
 
         try {
             map.setView(center, zoom);
@@ -161,6 +181,14 @@ class Leaflet extends Base {
 
                 (layer.overlay ? overlays : base)[escapeHtml(layer.name)] = tiles;
                 layer.visible && tiles.addTo(map)
+            });
+
+            weather && WEATHER_LAYERS.forEach(layer => {
+                const options = {opacity: layer.opacity};
+
+                overlays[escapeHtml(texts.weather?.[layer.key] || layer.name)] = layer.rainviewer ?
+                    L.timeDimension.layer.rainviewer(RAINVIEWER_URL, {...options, type: layer.rainviewer, maxNativeZoom: layer.maxNativeZoom}) :
+                    L.tileLayer(layer.url, options)
             });
 
             // hideSingleBase: one base layer alone shows no choice, an overlay always can be switched
@@ -174,6 +202,7 @@ class Leaflet extends Base {
             }
 
             mousePosition && me.mousePositionControl(L, texts.mousePositionEmpty || '').addTo(map);
+            drawExport && me.addDrawExport(id, L, map, texts.draw || {});
 
             me.setMarkers({id, markers});
         } catch (e) {
@@ -195,6 +224,236 @@ class Leaflet extends Base {
         entry.observer.observe(host);
 
         return true
+    }
+
+    /**
+     * @summary Map options of the time control that plays the frames of the time layers (classic amd/leaflet's).
+     * @returns {Object}
+     */
+    timeDimensionOptions() {
+        return {
+            timeDimension              : true,
+            timeDimensionControl       : true,
+            timeDimensionControlOptions: {
+                position     : 'bottomleft',
+                playerOptions: {transitionTime: 1000, loop: true},
+                timeZones    : ['Local']
+            }
+        }
+    }
+
+    /**
+     * @summary Adds the draw control with only the rectangle: a drawn rectangle exports that part of the map.
+     * @param {String} id host id
+     * @param {Object} L Leaflet
+     * @param {Object} map
+     * @param {Object} texts {button, start, end, cancel, cancelTitle}
+     */
+    addDrawExport(id, L, map, texts) {
+        let me    = this,
+            local = L.drawLocal;
+
+        // leaflet-draw reads its texts from one global object when a toolbar or handler is created; the titles are
+        // attributes, the action text and the tooltips innerHTML
+        texts.button      && (local.draw.toolbar.buttons.rectangle = texts.button);
+        texts.start       && (local.draw.handlers.rectangle.tooltip.start = escapeHtml(texts.start));
+        texts.end         && (local.draw.handlers.simpleshape.tooltip.end = escapeHtml(texts.end));
+        texts.cancel      && (local.draw.toolbar.actions.text = escapeHtml(texts.cancel));
+        texts.cancelTitle && (local.draw.toolbar.actions.title = texts.cancelTitle);
+
+        map.addControl(new L.Control.Draw({
+            draw: {rectangle: {showArea: false}, polyline: false, polygon: false, circle: false, marker: false, circlemarker: false}
+        }));
+
+        map.on(L.Draw.Event.CREATED, e => me.exportArea(id, e.layer.getBounds()))
+    }
+
+    /**
+     * @summary Shows the drawn box, waits for its tiles and downloads it as map-export.png.
+     * @param {String} id host id
+     * @param {Object} bounds L.LatLngBounds of the drawn rectangle
+     * @returns {Promise<void>}
+     */
+    async exportArea(id, bounds) {
+        let me    = this,
+            entry = me.maps[id],
+            map   = entry?.map,
+            blob;
+
+        if (!map || entry.exporting) {
+            return
+        }
+
+        entry.exporting = true;
+        me.emit(id, 'leafletExport', {state: 'start'});
+
+        try {
+            map.fitBounds(bounds, {animate: false});
+            await me.tilesLoaded(map);
+
+            blob = await me.renderPng(map, bounds);
+
+            // a map removed or created again meanwhile: its worker side cleared the mask
+            if (me.maps[id] !== entry) {
+                return
+            }
+
+            if (!blob) {
+                throw new Error('The drawn area is not on the map')
+            }
+
+            me.saveBlob(blob, EXPORT_FILE_NAME)
+        } catch (e) {
+            console.warn(e);
+            me.maps[id] === entry && me.emit(id, 'leafletExport', {state: 'error', error: String(e?.message || e)})
+        } finally {
+            entry.exporting = false;
+            me.maps[id] === entry && me.emit(id, 'leafletExport', {state: 'end'})
+        }
+    }
+
+    /**
+     * @summary Waits until no tile layer of the map loads any more, at most EXPORT_TILE_WAIT.
+     * @param {Object} map
+     * @returns {Promise<void>}
+     */
+    async tilesLoaded(map) {
+        const end     = Date.now() + EXPORT_TILE_WAIT,
+              loading = () => {
+                  let busy = false;
+                  map.eachLayer(layer => busy ||= !!layer.isLoading?.());
+                  return busy
+              };
+
+        // the first frame lets Leaflet start the tiles of the new view
+        do {
+            await new Promise(resolve => setTimeout(resolve, 100))
+        } while (loading() && Date.now() < end);
+
+        // Leaflet fades a loaded tile in for 200 ms: opacity is read from the DOM
+        await new Promise(resolve => setTimeout(resolve, EXPORT_FADE_WAIT))
+    }
+
+    /**
+     * @summary Draws what the map shows inside the box on a canvas: the tiles and marker images in their opacity,
+     * the SVG markers and the vector overlay (measured lines, shapes). Images without CORS are left out (they would
+     * make the canvas unreadable); cluster bubbles are HTML and left out too.
+     * @param {Object} map
+     * @param {Object} bounds L.LatLngBounds
+     * @returns {Promise<Blob|null>} null when the box is not on the map
+     */
+    async renderPng(map, bounds) {
+        const container = map.getContainer(),
+              rect      = container.getBoundingClientRect(),
+              nw        = map.latLngToContainerPoint(bounds.getNorthWest()),
+              se        = map.latLngToContainerPoint(bounds.getSouthEast()),
+              box       = exportBox([nw.x, nw.y], [se.x, se.y], rect.width, rect.height),
+              items     = [];
+
+        if (!box) {
+            return null
+        }
+
+        container.querySelectorAll('img.leaflet-tile-loaded, .leaflet-marker-pane img, .leaflet-marker-pane svg, .leaflet-overlay-pane svg')
+            .forEach(el => {
+                const opacity = this.visibleOpacity(el, container),
+                      r       = el.getBoundingClientRect();
+
+                if (opacity > 0 && r.width && r.height) {
+                    const src = el.tagName.toLowerCase() === 'img' ? el.src :
+                        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(el));
+
+                    items.push({src, opacity, order: this.stackOrder(el), x: r.left - rect.left - box.x,
+                        y: r.top - rect.top - box.y, width: r.width, height: r.height})
+                }
+            });
+
+        // stable: same order keeps the DOM order
+        items.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
+
+        const canvas  = document.createElement('canvas'),
+              context = canvas.getContext('2d'),
+              images  = await Promise.all(items.map(item => this.loadImage(item.src)));
+
+        canvas.width  = box.width;
+        canvas.height = box.height;
+
+        items.forEach((item, i) => {
+            if (images[i]) {
+                context.globalAlpha = item.opacity;
+                context.drawImage(images[i], item.x, item.y, item.width, item.height)
+            }
+        });
+
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+    }
+
+    /**
+     * @summary Where an element is painted: its pane's z-index, then its tile layer's (a base layer switched on later
+     * comes later in the DOM but stays under the overlays).
+     * @param {HTMLElement} el
+     * @returns {Number[]} [pane, layer]
+     */
+    stackOrder(el) {
+        const z = node => Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10) || 0;
+
+        return [z(el.closest('.leaflet-pane:not(.leaflet-map-pane)')), z(el.closest('.leaflet-layer'))]
+    }
+
+    /**
+     * @summary The opacity an element shows with: its own and that of its parents up to the map, 0 when hidden.
+     * @param {HTMLElement} el
+     * @param {HTMLElement} container the map
+     * @returns {Number}
+     */
+    visibleOpacity(el, container) {
+        let opacity = 1;
+
+        for (let node = el; node && node !== container; node = node.parentElement) {
+            const style = getComputedStyle(node);
+
+            if (style.display === 'none' || style.visibility === 'hidden') {
+                return 0
+            }
+
+            opacity *= Number(style.opacity)
+        }
+
+        return opacity
+    }
+
+    /**
+     * @summary Loads an image for the canvas, with CORS.
+     * @param {String} src
+     * @returns {Promise<HTMLImageElement|null>} null when it fails or its server allows no CORS
+     */
+    loadImage(src) {
+        return new Promise(resolve => {
+            const image = new Image(),
+                  timer = setTimeout(() => {image.src = ''; resolve(null)}, EXPORT_TILE_WAIT);
+
+            image.crossOrigin = 'anonymous';
+            image.onload      = () => {clearTimeout(timer); resolve(image)};
+            image.onerror     = () => {clearTimeout(timer); resolve(null)};
+            image.src         = src
+        })
+    }
+
+    /**
+     * @summary Hands a file to the browser's download.
+     * @param {Blob} blob
+     * @param {String} fileName
+     */
+    saveBlob(blob, fileName) {
+        const a   = document.createElement('a'),
+              url = URL.createObjectURL(blob);
+
+        a.href     = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0)
     }
 
     /**
@@ -317,6 +576,8 @@ class Leaflet extends Base {
             entry.observer?.disconnect();
             // remove() ends a running pan with a moveend: no view of a map that is going away
             entry.map.off('moveend');
+            // the time control's player runs on an interval that remove() does not stop
+            entry.map.timeDimensionControl?._player?.stop();
             entry.map.remove();
             delete this.maps[id]
         }

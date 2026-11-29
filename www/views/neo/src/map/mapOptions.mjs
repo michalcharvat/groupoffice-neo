@@ -6,6 +6,52 @@
 /** Pin colour of a marker without a valid `color` (Leaflet's blue) */
 export const DEFAULT_COLOR = '#2a81cb';
 
+/** Frame list of the RainViewer radar layer */
+export const RAINVIEWER_URL = 'https://api.rainviewer.com/public/weather-maps.json';
+
+/** Tile base of the openportguide weather layers */
+const OPENPORTGUIDE_URL = 'https://weather.openportguide.de/tiles/actual/';
+
+/**
+ * Weather overlays of `weather: true`, as amd/leaflet's map has them (without its satellite layer). The URLs are fixed here (the addon builds the
+ * layers from this list, a caller passes no URL); `name` is the English text, `hours` goes into
+ * "Precipitation in {hours} h". `rainviewer` layers are time layers: the time control plays their frames.
+ * @type {Object[]} {key, name, hours, rainviewer, maxNativeZoom, url, opacity}
+ */
+export const WEATHER_LAYERS = [
+    // RainViewer serves radar up to zoom 7 (enlarged above) and no satellite frames since 2026
+    {key: 'radar', name: 'Radar', rainviewer: 'radar', opacity: .7, maxNativeZoom: 7},
+    ...[0, 6, 12, 24, 36].map(hours => ({
+        key: 'precipitationShaded' + hours, name: hours ? 'Precipitation in {hours} h' : 'Precipitation now', hours,
+        url: OPENPORTGUIDE_URL + `precipitation_shaded/${hours}h/{z}/{x}/{y}.png`, opacity: .3
+    })),
+    {key: 'wind',          name: 'Wind',                    url: OPENPORTGUIDE_URL + 'wind_stream/5/{z}/{x}/{y}.png',             opacity: .3},
+    {key: 'airTemperature', name: 'Air temperature',         url: OPENPORTGUIDE_URL + 'air_temperature/5/{z}/{x}/{y}.png',         opacity: .3},
+    {key: 'pressure',      name: 'Surface pressure',        url: OPENPORTGUIDE_URL + 'surface_pressure/5/{z}/{x}/{y}.png',        opacity: .3},
+    {key: 'precipitation', name: 'Precipitation',           url: OPENPORTGUIDE_URL + 'precipitation/5/{z}/{x}/{y}.png',           opacity: .3},
+    {key: 'waveHeight',    name: 'Significant wave height', url: OPENPORTGUIDE_URL + 'significant_wave_height/5/{z}/{x}/{y}.png', opacity: .3}
+];
+
+/** File name of the draw control's export */
+export const EXPORT_FILE_NAME = 'map-export.png';
+
+/**
+ * @summary The pixel box of the export: the drawn rectangle on the map, whole pixels, inside the map.
+ * @param {Number[]} nw container point [x, y] of the north west corner
+ * @param {Number[]} se container point [x, y] of the south east corner
+ * @param {Number} width map width in px
+ * @param {Number} height map height in px
+ * @returns {Object|null} {x, y, width, height}; null when nothing of it is on the map
+ */
+export function exportBox(nw, se, width, height) {
+    const x1 = Math.max(0, Math.floor(Math.min(nw[0], se[0]))),
+          y1 = Math.max(0, Math.floor(Math.min(nw[1], se[1]))),
+          x2 = Math.min(width,  Math.ceil(Math.max(nw[0], se[0]))),
+          y2 = Math.min(height, Math.ceil(Math.max(nw[1], se[1])));
+
+    return x2 > x1 && y2 > y1 ? {x: x1, y: y1, width: x2 - x1, height: y2 - y1} : null
+}
+
 /** Tile layer options passed on to Leaflet as they are */
 const LAYER_OPTIONS = ['attribution', 'maxZoom', 'maxNativeZoom', 'minZoom', 'opacity', 'subdomains'];
 

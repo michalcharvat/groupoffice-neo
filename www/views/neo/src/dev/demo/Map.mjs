@@ -27,7 +27,7 @@ function sampleMarkers(seed) {
 
 /**
  * @summary Dev demo of GO.map.Map: tile layers with a layer control, clustered coloured markers with tooltips,
- * markerClick, fitBounds(), setView() and the mask.
+ * markerClick, fitBounds(), setView(), the mask, weather overlays with the time control and the draw export.
  * @class GO.dev.demo.Map
  * @extends GO.dev.demo.Page
  */
@@ -44,6 +44,7 @@ class MapDemo extends Page {
     pageItems() {
         return [
             p('GO.map.Map draws a Leaflet map (views/neo node_modules, no amd/leaflet) in a main thread addon. Core has no default tile layer; this demo loads tiles from openstreetmap.org and sea marks from openseamap.org directly. Click a marker: markerClick comes back to the worker. Pan, switch to another demo and back: the map opens where you left it.'),
+            p('weather: true adds the weather overlays to the layer control (Radar plays in the time control bottom left; RainViewer and openportguide are only asked once an overlay is on). drawExport: true adds the square button top left: draw a rectangle and that area downloads as map-export.png.'),
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
@@ -53,6 +54,7 @@ class MapDemo extends Page {
                     {module: Button, ui: 'secondary', text: 'Amsterdam',      handler: 'up.onAmsterdam'},
                     {module: Button, ui: 'secondary', text: 'New markers',    handler: 'up.onNewMarkers'},
                     {module: Button, ui: 'secondary', text: 'Toggle cluster', handler: 'up.onCluster'},
+                    {module: Button, ui: 'secondary', text: 'Toggle weather', handler: 'up.onWeather'},
                     {module: Button, ui: 'secondary', text: 'Mask 2 s',       handler: 'up.onMask'}
                 ]
             },
@@ -68,6 +70,8 @@ class MapDemo extends Page {
                     {name: 'Sea marks', url: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', overlay: true, visible: true, maxZoom: 18}
                 ],
                 markers  : sampleMarkers(1),
+                weather   : true,
+                drawExport: true,
                 listeners: {markerClick: 'up.onMarkerClick', loadError: 'up.onLoadError'}
             },
             output(),
@@ -75,6 +79,8 @@ class MapDemo extends Page {
  layers : [{name: 'OpenStreetMap', url: '…/{z}/{x}/{y}.png', attribution: '&copy; …', maxZoom: 19},
            {name: 'Sea marks', url: '…', overlay: true, visible: true}],
  markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ weather: true,     // weather overlays + time control (third parties, off by default)
+ drawExport: true,  // rectangle → map-export.png
  listeners: {markerClick: ({id, marker}) => …}}
 
 map.markers   = list;           // draws them again
@@ -114,6 +120,16 @@ map.isLoading = 'Loading...';   // mask`)
 
         map.cluster = !map.cluster;
         this.log('cluster: ' + map.cluster)
+    }
+
+    /**
+     * @summary Turns the weather overlays and the time control off or on (creates the map again).
+     */
+    onWeather() {
+        const map = this.getReference('map');
+
+        map.weather = !map.weather;
+        this.log('weather: ' + map.weather)
     }
 
     /**
