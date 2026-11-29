@@ -5,6 +5,7 @@ namespace go\core\controller;
 use go\core\Controller;
 use go\core\exception\Forbidden;
 use go\core\jmap\exception\InvalidArguments;
+use go\core\model\Module;
 use go\core\webclient\Neo;
 use go\core\webclient\neo\ClientState;
 use go\core\webclient\OpenModules;
@@ -73,16 +74,27 @@ class Webclient extends Controller {
 	}
 
 	/**
-	 * Component state of the logged-in user's neo client (grid columns, panel sizes, ...); the client reads it
-	 * with the session (src/jmap/Client.mjs) into session.neoState (src/State.mjs)
+	 * Component state of the logged-in user's neo client (grid columns, panel sizes, ...) and the installed
+	 * modules; the client reads it with the session (src/jmap/Client.mjs) into session.neoState (src/State.mjs)
+	 * and session.installedModules (ModuleRegistry.isInstalled())
 	 *
-	 * @apiPermission Module access: any logged-in user may read the client state of their own account; only rows of the current user in neo_state are read.
+	 * installedModules lists every installed module, also those the user has no right in: the classic client
+	 * loads the scripts of every installed module for everyone (go.Modules.isInstalled()), so neo may use a
+	 * module's library, e.g. sf/editorjs.
+	 *
+	 * @apiPermission Module access: any logged-in user may read the client state of their own account; only rows of the current user in neo_state are read. installedModules gives only the names of the installed modules, no rights or settings, as the classic client does to everyone.
 	 * @apiReadOnly
-	 * @return array ['state' => [name => string]]
+	 * @return array ['state' => [name => string], 'installedModules' => string[] "go:<package>:<name>"]
 	 */
 	public function getState(): array
 	{
-		return ['state' => (object) ClientState::get(go()->getAuthState()->getUserId())];
+		return [
+			'state' => (object) ClientState::get(go()->getAuthState()->getUserId()),
+			'installedModules' => array_map(
+				fn(Module $module) => 'go:' . ($module->package ?? 'legacy') . ':' . $module->name,
+				Module::getInstalled()
+			)
+		];
 	}
 
 	/**

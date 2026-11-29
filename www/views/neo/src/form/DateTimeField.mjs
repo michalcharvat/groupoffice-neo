@@ -1,7 +1,7 @@
 import Field from './Field.mjs';
-import {formatDate, userFormat} from '../Format.mjs';
+import {formatDate, formatUserDateTime, userFormat} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
-import {parseYmd, resolveTimeZone, toHi, toIsoAt, toIsoLocal, toUserTime, toYmd} from '../DateUtil.mjs';
+import {normalizeWallText, parseYmd, resolveTimeZone, toHi, toIsoAt, toIsoLocal, toUserTime, toYmd, wallTextToIso} from '../DateUtil.mjs';
 
 const LOCAL = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2})?)?$/;
 
@@ -75,12 +75,16 @@ class DateTimeField extends Field {
         this.renderControl()
     }
 
+    /**
+     * @summary Fills the date and time inputs from the value text.
+     */
     afterSetValue(value, oldValue) {
         let me = this;
 
         if (value) {
             me.dateText = value.substring(0, 10);
-            me.timeText = me.withTime ? me.toDate(value) && toHi(me.toDate(value)) : me.timeText
+            // from the text: a local Date cannot hold a wall time in the browser's own DST gap
+            me.timeText = me.withTime ? value.substring(11, 16) : me.timeText
         } else {
             me.dateText = ''
         }
@@ -90,11 +94,14 @@ class DateTimeField extends Field {
         oldValue === undefined && me.renderControl()
     }
 
+    /**
+     * @summary Adds or drops the time part of the value.
+     */
     afterSetWithTime(value, oldValue) {
         let me = this;
 
         if (oldValue !== undefined) {
-            !me.timeText && (me.timeText = me.defaultTime || toHi(me.now()));
+            !me.timeText && (me.timeText = me.defaultTime || me.nowHi());
             me.value = me.compose()
         }
     }
@@ -120,6 +127,15 @@ class DateTimeField extends Field {
         return toUserTime(Date.now(), this.timeZone)
     }
 
+    /**
+     * @summary The current time as text, without a local Date.
+     * @returns {String} "H:i" of now in this field's zone
+     * @protected
+     */
+    nowHi() {
+        return toIsoAt(Date.now(), this.timeZone).substring(11, 16)
+    }
+
     afterSetWithTimeZone(value, oldValue) {
         oldValue !== undefined && (this.value = this.compose())
     }
@@ -129,42 +145,51 @@ class DateTimeField extends Field {
     }
 
     /**
+     * @summary Turns a Date, an instant or a wall time text into the output format of this field.
      * @param {String|Date|null} value
      * @returns {String|null} the value in the output format
      * @protected
      */
     normalize(value) {
-        let me = this,
-            date;
+        let me = this;
 
         if (value === null || value === undefined || value === '') {
             return null
         }
 
         if (value instanceof Date) {
-            date = isNaN(value) ? null : value
-        } else {
-            const local = LOCAL.exec(String(value));
-
-            if (local) {
-                date = parseYmd(local[1]);
-
-                if (date && me.withTime) {
-                    const [h, i] = (local[2] || me.timeText || me.defaultTime || toHi(me.now())).split(':');
-                    date.setHours(Number(h), Number(i))
-                }
-            } else {
-                // an offset or Z: the wall time in this field's zone; formatted from the instant, which keeps a repeated hour
-                if (me.withTime && me.withTimeZone) {
-                    const ms = Date.parse(String(value));
-                    return isNaN(ms) ? null : toIsoAt(ms, me.timeZone)
-                }
-
-                date = toUserTime(String(value), me.timeZone)
-            }
+            return isNaN(value) ? null : me.format(value)
         }
 
-        return date ? me.format(date) : null
+        const local = LOCAL.exec(String(value));
+
+        // text, not a local Date: a wall time in the browser's own DST gap stays as it is
+        if (local) {
+            if (!parseYmd(local[1])) {
+                return null
+            }
+
+            if (!me.withTime) {
+                return local[1]
+            }
+
+            // "9:30" and "09:30:00" (defaultTime) become "09:30"
+            const hi   = (local[2] || me.timeText || me.defaultTime || me.nowHi()).split(':').slice(0, 2).map(n => n.padStart(2, '0')).join(':'),
+                  text = `${local[1]}T${hi}`;
+
+            return me.withTimeZone ? wallTextToIso(text, me.timeZone) : normalizeWallText(text)
+        }
+
+        // an offset or Z: the wall time in this field's zone; formatted from the instant, which keeps a repeated hour
+        const ms = Date.parse(String(value));
+
+        if (isNaN(ms)) {
+            return null
+        }
+
+        const iso = toIsoAt(ms, me.timeZone);
+
+        return me.withTime ? (me.withTimeZone ? iso : iso.substring(0, 19)) : iso.substring(0, 10)
     }
 
     /**
@@ -211,6 +236,7 @@ class DateTimeField extends Field {
     }
 
     /**
+     * @summary The value from the date and time inputs.
      * @returns {String|null} value from the inputs
      * @protected
      */
@@ -221,7 +247,12 @@ class DateTimeField extends Field {
             return null
         }
 
-        return me.normalize(me.withTime ? `${me.dateText}T${me.timeText || me.defaultTime || toHi(me.now())}` : me.dateText)
+        // the same wall time keeps the value: in a repeated hour its offset tells the two occurrences apart
+        if (me.withTime && me.value && `${me.dateText}T${me.timeText}` === me.value.substring(0, 16)) {
+            return me.value
+        }
+
+        return me.normalize(me.withTime ? `${me.dateText}T${me.timeText || me.defaultTime || me.nowHi()}` : me.dateText)
     }
 
     createControl() {
@@ -271,23 +302,28 @@ class DateTimeField extends Field {
         return this.toDate(this.value)
     }
 
+    /**
+     * @summary Checks min and max on the normalized values.
+     */
     getError() {
         let me    = this,
             error = super.getError(),
-            date  = me.getValueAsDate(),
-            min   = me.toDate(me.normalize(me.minValue)),
-            max   = me.toDate(me.normalize(me.maxValue)),
-            show  = d => formatDate(d, me.withTime ? userFormat.dateFormat + ' ' + userFormat.timeFormat : userFormat.dateFormat);
+            value = me.value,
+            min   = me.normalize(me.minValue),
+            max   = me.normalize(me.maxValue),
+            // normalized texts sort by time; with an offset the instants are compared
+            order = v => me.withTime && me.withTimeZone ? Date.parse(v) : v,
+            show  = v => me.withTime ? formatUserDateTime(v, me.timeZone) : formatDate(me.toDate(v), userFormat.dateFormat);
 
-        if (error || !date) {
+        if (error || !value) {
             return error
         }
 
-        if (max && date > max) {
+        if (max && order(value) > order(max)) {
             return fmt(t('Please select a value that is no later than {max}'), {max: show(max)})
         }
 
-        if (min && date < min) {
+        if (min && order(value) < order(min)) {
             return fmt(t('Please select a value that is not earlier than {min}'), {min: show(min)})
         }
 

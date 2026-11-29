@@ -1,11 +1,36 @@
 import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
 import client        from '../jmap/Client.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
+import {parseQuery}  from '../filter/filterTypes.mjs';
+import {QUERY_FILTERS} from '../grid/ListToolbar.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
+
+/**
+ * @summary The JMAP filter of a search text through the tbsearch filters (GO's "name: value"
+ * syntax, parseQuery() as in GO.grid.ListToolbar): `{text}` for a plain search, null when empty.
+ * @param {String|null|undefined} query
+ * @param {Object[]} [filters=QUERY_FILTERS] filter definitions (see filter/filterTypes.mjs)
+ * @returns {Object|null}
+ */
+export function lookupFilter(query, filters=QUERY_FILTERS) {
+    return parseQuery(query, filters) || null
+}
+
+/**
+ * @summary The query filter of a list: its fixed filter AND the search (AND keeps both: a compound
+ * fixed filter or its own text would swallow a merged key).
+ * @param {Object|null} jmapFilter
+ * @param {Object|null} search
+ * @returns {Object|undefined}
+ */
+export function listFilter(jmapFilter, search) {
+    return jmapFilter && search ? {operator: 'AND', conditions: [jmapFilter, search]} : jmapFilter || search || undefined
+}
 
 /**
  * @summary A System settings card that lists one JMAP entity in a GO.list.ActionTable with
@@ -23,6 +48,9 @@ import {t}           from '../Translate.mjs';
  *             intro     : t('API keys can be used ...')
  *         }
  *     }
+ *
+ * `searchable: true` adds a search box (tbsearch filters `searchFilters`, AND-combined with `jmapFilter`);
+ * columns with `sortable` sort on the server (their header sets `jmapSort` and reloads).
  *
  * Subclasses may override prepareRecords(list) (e.g. names of ids), onAction(action, record)
  * for extra `actions`, and mayEdit(record) / mayDelete(record) to hide a row's buttons,
@@ -53,6 +81,16 @@ class EntityListPanel extends Container {
          * @member {Object|null} jmapFilter=null
          */
         jmapFilter: null,
+        /**
+         * A search box left of the add button (createToolbarItems())
+         * @member {Boolean} searchable=false
+         */
+        searchable: false,
+        /**
+         * The tbsearch filters of the search box ("name: value"), e.g. adding {name: 'name', type: 'string', title}
+         * @member {Object[]} searchFilters=QUERY_FILTERS
+         */
+        searchFilters: QUERY_FILTERS,
         /**
          * ActionTable columns
          * @member {Object[]} columns=[]
@@ -96,6 +134,16 @@ class EntityListPanel extends Container {
         authDomains: false
     }
 
+    /**
+     * Counts loads: only the answer of the latest one is shown
+     * @member {Number} loadCounter=0
+     */
+    loadCounter = 0
+
+    /**
+     * @summary Builds intro, header items, toolbar, table and extra items.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -125,6 +173,7 @@ class EntityListPanel extends Container {
             reference: 'table',
             flex     : 'none',
             columns  : me.columns,
+            sort     : me.jmapSort,
             actions  : [
                 ...me.actions,
                 ...me.editable ? [{action: 'edit', icon: 'edit', tooltip: t('Edit'), hidden: record => !me.mayEdit(record)}] : [],
@@ -132,7 +181,8 @@ class EntityListPanel extends Container {
             ],
             listeners: {
                 action        : ({action, record}) => me.onAction(action, record),
-                rowDoubleClick: ({record}) => me.editable && me.mayEdit(record) && me.edit(record.id)
+                rowDoubleClick: ({record}) => me.editable && me.mayEdit(record) && me.edit(record.id),
+                sort          : ({sort}) => me.onSort(sort)
             }
         }, ...me.createExtraItems()]
     }
@@ -146,11 +196,40 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * Toolbar items left of the add button
+     * @summary Toolbar items left of the add button: the search box when `searchable`.
      * @returns {Object[]}
      */
     createToolbarItems() {
-        return []
+        const me = this;
+
+        return me.searchable ? [{
+            module         : TextField,
+            reference      : 'search',
+            cls            : ['go-entity-list-search'],
+            hideLabel      : true,
+            placeholderText: t('Search'),
+            width          : 240,
+            listeners      : {change: () => me.onSearchChange()}
+        }] : []
+    }
+
+    /**
+     * @summary Reloads a moment after the last key stroke.
+     */
+    onSearchChange() {
+        const me = this;
+
+        clearTimeout(me.searchTimer);
+        me.searchTimer = setTimeout(() => me.isDestroyed || me.load(), 300)
+    }
+
+    /**
+     * @summary A sortable column header was clicked: query again in that order.
+     * @param {Object[]} sort
+     */
+    onSort(sort) {
+        this.jmapSort = sort;
+        this.load()
     }
 
     /**
@@ -162,18 +241,22 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * @summary Reads the rows; the System settings dialog calls it when it opens, the panel after each change.
+     * @summary Reads the rows matching jmapFilter and the search; the System settings dialog calls it when
+     * it opens, the panel after each change. An older answer arriving late is dropped.
      */
     async load() {
-        let me = this;
+        const me      = this,
+              counter = ++me.loadCounter,
+              // a subclass's own field named 'search' stays its own without searchable
+              filter  = listFilter(me.jmapFilter, me.searchable ? lookupFilter(me.getReference('search')?.value, me.searchFilters) : null);
 
         try {
-            const {list} = await client.queryGet(me.entity, {filter: me.jmapFilter || undefined, sort: me.jmapSort, properties: me.properties}),
+            const {list} = await client.queryGet(me.entity, {filter, sort: me.jmapSort, properties: me.properties}),
                   records = await me.prepareRecords(list);
 
-            me.isDestroyed || (me.getReference('table').records = records)
+            !me.isDestroyed && counter === me.loadCounter && (me.getReference('table').records = records)
         } catch (e) {
-            me.isDestroyed || notifyError(me, e)
+            !me.isDestroyed && counter === me.loadCounter && notifyError(me, e)
         }
 
         // the list is shown already: a failed refresh only leaves the old domains
@@ -246,6 +329,14 @@ class EntityListPanel extends Container {
      */
     async remove(record) {
         await destroyEntities(this, this.entity, [record], {displayField: this.displayField}) && this.load()
+    }
+
+    /**
+     * @summary Stops a pending search reload.
+     */
+    destroy(...args) {
+        clearTimeout(this.searchTimer);
+        super.destroy(...args)
     }
 
     /**
