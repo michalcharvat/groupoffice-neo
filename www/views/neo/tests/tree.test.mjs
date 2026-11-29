@@ -486,4 +486,207 @@ describe('GO.tree.TreePanel', () => {
             assert.deepEqual(written, [{expandedIds: ['r'], selectedId: null}]);
         });
     });
+    describe('checked state', () => {
+        // r > p > q (lazy), r > s; u lazy under q
+        const parents  = {r: null, p: 'r', q: 'p', s: 'r', u: 'q', far: 'gone'},
+              provider = async node => {
+                  await new Promise(resolve => setTimeout(resolve, 2));
+                  if (!node) return [{id: 'r', text: 'R', check: false}];
+                  if (node.id === 'r') return [{id: 'p', text: 'P', check: false}, {id: 's', text: 'S', check: false, children: []}];
+                  if (node.id === 'p') return [{id: 'q', text: 'Q', check: false}];
+                  if (node.id === 'q') return [{id: 'u', text: 'U', check: false, children: []}];
+                  return []
+              },
+              checkTree = (stored, config = {}) => {
+                  const t = create(provider, {
+                      stateId       : 'test-tree',
+                      parentProvider: id => parents[id],
+                      ...config
+                  });
+
+                  t.written   = [];
+                  t.readState = async () => stored;
+                  t.writeState = state => {t.saveTimer = null; t.written.push(structuredClone(state))};
+                  return t
+              },
+              checked = tree => tree.getChecked().map(n => n.id).sort(),
+              click   = id => tree.onClick({path: [{cls: ['go-check']}, {cls: [tree.itemCls], id: tree.id + '__' + id}]});
+
+        it('a lazy node is born with its saved check, also loaded an hour later', async () => {
+            tree = checkTree({expandedIds: ['r'], selectedId: null, checkedIds: ['q', 'far']});
+            await tree.reload();
+            assert.deepEqual(checked(tree), []);
+
+            await tree.expand('p');
+            assert.deepEqual(checked(tree), ['q']);
+            assert.deepEqual(tree.getCheckedIds().sort(), ['far', 'q']);
+        });
+
+        it('without saved checks the provider decides; a click saves them, ids not loaded included', async () => {
+            tree = checkTree({expandedIds: ['r'], selectedId: null});
+            await tree.reload();
+            assert.equal(tree.savedChecks, null);
+
+            tree.setChecked('s', true);
+            await new Promise(resolve => setTimeout(resolve, 600));
+            assert.deepEqual(tree.written.at(-1).checkedIds, ['s']);
+        });
+
+        it('checkCascade: a click checks the loaded subtree, the ancestors follow, one checkChange', async () => {
+            tree = checkTree({expandedIds: ['r', 'p'], selectedId: null, checkedIds: []}, {checkCascade: true});
+            await tree.reload();
+
+            const events = [];
+            tree.on('checkChange', ({node, checked}) => events.push([node.id, checked]));
+
+            click('p');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'q']);
+            assert.deepEqual(events, [['p', true]]);
+
+            // the last unchecked child checks the parent
+            click('s');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'q', 'r', 's']);
+
+            // a child loaded under a checked node is born checked and saved
+            await tree.expand('q');
+            assert.deepEqual(checked(tree), ['p', 'q', 'r', 's', 'u']);
+
+            // unchecking a child unchecks every ancestor
+            click('u');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['s']);
+            assert.deepEqual(tree.getCheckedIds(), ['s']);
+        });
+
+        it('checkCascade: unchecking a node drops saved ids under it that are not loaded', async () => {
+            tree = checkTree({expandedIds: ['r'], selectedId: null, checkedIds: ['p', 'u', 'far']}, {checkCascade: true});
+            await tree.reload();
+
+            click('p');
+            await new Promise(resolve => setTimeout(resolve, 10));
+            assert.deepEqual(tree.getCheckedIds(), ['far']);
+        });
+
+        it('soloNode() unchecks everything, saved ids included, and checks the subtree', async () => {
+            tree = checkTree({expandedIds: ['r', 'p'], selectedId: null, checkedIds: ['s', 'far']});
+            await tree.reload();
+
+            const events = [];
+            tree.on('checkChange', ({node}) => events.push(node.id));
+
+            tree.soloNode('p');
+            assert.deepEqual(checked(tree), ['p', 'q']);
+            assert.deepEqual(tree.getCheckedIds().sort(), ['p', 'q']);
+            assert.deepEqual(events, ['p']);
+        });
+
+        it('a check clicked before the State was read wins over the saved ones and is saved', async () => {
+            for (const stored of [{checkedIds: []}, {}]) {
+                let release;
+                tree = checkTree({expandedIds: [], selectedId: null, ...stored});
+                const read = tree.readState;
+                tree.readState = () => new Promise(resolve => release = () => resolve(read()));
+
+                const loading = tree.reload();
+                await new Promise(resolve => setTimeout(resolve, 10));
+                tree.setChecked('r', true);
+                release();
+                await loading;
+                await new Promise(resolve => setTimeout(resolve, 600));
+
+                assert.deepEqual(checked(tree), ['r']);
+                assert.deepEqual(tree.written.at(-1).checkedIds, ['r']);
+                tree.destroy();
+            }
+            tree = null;
+        });
+
+        it('checkCascade: a search hiding a sibling does not check the parent', async () => {
+            tree = checkTree({expandedIds: [], selectedId: null, checkedIds: []}, {
+                checkCascade  : true,
+                searchProvider: () => [{id: 'r', text: 'R', check: false}, {id: 'p', parentId: 'r', text: 'P', check: false, hit: true}]
+            });
+            await tree.reload();
+            await tree.search('p');
+
+            click('p');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(tree.getCheckedIds(), ['p']);
+        });
+
+        it('soloNode() of an only child leaves its parent unchecked', async () => {
+            tree = checkTree({expandedIds: ['r', 'p'], selectedId: null, checkedIds: []});
+            await tree.reload();
+
+            tree.soloNode('q');
+            assert.deepEqual(tree.getCheckedIds(), ['q']);
+        });
+
+        it('reloadBranches() of the old and the new parent keeps the moved node, in any answer order', async () => {
+            for (const first of ['p', 's']) {
+                let moved = false;
+                const hold = {};
+                tree = create(async node => {
+                    if (!node) return [{id: 'r', text: 'R', expanded: true}];
+                    if (node.id === 'r') return [{id: 'p', text: 'P', expanded: true}, {id: 's', text: 'S', expanded: true}];
+                    await new Promise(resolve => hold[node.id] = resolve);
+                    const inP = node.id === 'p' ? !moved : moved;
+                    return inP ? [{id: 'x', text: 'X', children: []}] : []
+                });
+                const loading = tree.reload();
+                await new Promise(resolve => setTimeout(resolve, 5));
+                hold.p();
+                await new Promise(resolve => setTimeout(resolve, 5));
+                hold.s();
+                await loading;
+                assert.equal(tree.getParentNode('x').id, 'p');
+
+                moved = true;
+                const reloading = tree.reloadBranches(['p', 's']);
+                await new Promise(resolve => setTimeout(resolve, 5));
+                hold[first]();
+                await new Promise(resolve => setTimeout(resolve, 5));
+                hold[first === 'p' ? 's' : 'p']();
+                await reloading;
+
+                assert.equal(tree.getParentNode('x')?.id, 's', 'first answer ' + first);
+                tree.destroy();
+            }
+            tree = null;
+        });
+
+        it('reloadNode() during a running reload loads again and waits for it', async () => {
+            let version = 1;
+            tree = create(async node => {
+                await new Promise(resolve => setTimeout(resolve, 5));
+                if (!node) return [{id: 'r', text: 'R', expanded: true}];
+                return [{id: 'v' + version, text: 'V', children: []}]
+            });
+            await tree.reload();
+
+            const first = tree.reloadNode('r');
+            version = 2;
+            await tree.reloadNode('r');
+            await first;
+            assert.deepEqual(tree.getNode('r').children.map(n => n.id), ['v2']);
+        });
+
+        it('reloadBranches() reloads an outer branch once, null reloads the tree', async () => {
+            tree = checkTree({expandedIds: ['r', 'p'], selectedId: null});
+            await tree.reload();
+
+            const reloaded = [];
+            let reloads = 0;
+            tree.reloadNode = async id => reloaded.push(id);
+            tree.reload = async () => reloads++;
+
+            await tree.reloadBranches(['q', 'p', undefined, 's']);
+            assert.deepEqual(reloaded, ['p', 's']);
+
+            await tree.reloadBranches(['p', null]);
+            assert.equal(reloads, 1);
+        });
+    });
 });

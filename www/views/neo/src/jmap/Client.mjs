@@ -15,7 +15,8 @@ import {t}          from '../Translate.mjs';
 /** User properties the shell keeps in client.user */
 export const USER_PROPERTIES = ['id', 'username', 'displayName', 'avatarId', 'dateFormat', 'timeFormat', 'language',
     'start_module', 'theme', 'themeColorScheme', 'isAdmin', 'mute_sound', 'mute_reminder_sound',
-    'mute_new_mail_sound', 'confirmOnMove', 'timezone'];
+    'mute_new_mail_sound', 'confirmOnMove', 'timezone', 'firstWeekday', 'decimalSeparator', 'thousandsSeparator',
+    'currency', 'shortDateInList'];
 
 class Client {
     /** Web root of Group Office, e.g. "/" */
@@ -185,8 +186,8 @@ class Client {
     }
 
     /**
-     * Takes the logged-in user's (changed) properties: date and time formats and the
-     * time zone follow
+     * @summary Takes the logged-in user's (changed) properties: the date, time and number formats,
+     * the first weekday and the time zone follow (Format.mjs userFormat).
      * @param {Object|null} user User with USER_PROPERTIES
      */
     setUser(user) {
@@ -194,6 +195,10 @@ class Client {
 
         user?.dateFormat && (userFormat.dateFormat = user.dateFormat);
         user?.timeFormat && (userFormat.timeFormat = user.timeFormat);
+        // an empty thousands separator is valid ("1234,5")
+        ['decimalSeparator', 'thousandsSeparator', 'firstWeekday', 'currency', 'shortDateInList'].forEach(key => {
+            user && user[key] != null && (userFormat[key] = user[key])
+        });
         user && 'timezone' in user && setUserTimeZone(user.timezone)
     }
 

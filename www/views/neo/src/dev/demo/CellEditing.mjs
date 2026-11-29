@@ -1,4 +1,5 @@
 import Button      from '../../button/Button.mjs';
+import DateField   from '../../form/DateField.mjs';
 import FormContainer from '../../../node_modules/neo.mjs/src/form/Container.mjs';
 import GridField   from '../../form/GridField.mjs';
 import GridPanel   from '../../grid/GridPanel.mjs';
@@ -25,11 +26,11 @@ const unitEditor = {
 
 const MODEL = {keyProperty: 'id', fields: [
     {name: 'id', type: 'Integer'}, {name: 'name', type: 'String'}, {name: 'qty', type: 'Number'},
-    {name: 'unitId', type: 'Integer'}, {name: 'done', type: 'Boolean'}, {name: 'disabled', type: 'Boolean'}
+    {name: 'unitId', type: 'Integer'}, {name: 'due', type: 'String'}, {name: 'done', type: 'Boolean'}, {name: 'disabled', type: 'Boolean'}
 ]};
 
 /**
- * @summary Dev demo: cell editing in GO.grid.GridPanel (GO.grid.CellEditing): text, number and combo editors,
+ * @summary Dev demo: cell editing in GO.grid.GridPanel (GO.grid.CellEditing): text, number, date and combo editors in typed columns (numbercolumn, datecolumn),
  * GO.grid.CheckColumn, mayEditCell, the afterEdit event and GO.form.GridField in a form.
  * @class GO.dev.demo.CellEditing
  * @extends GO.dev.demo.Page
@@ -58,15 +59,16 @@ class CellEditing extends Page {
                 cellEditing: true,
                 mayEditCell: (record, dataField) => record.id !== 3 || dataField === 'done',
                 store      : {module: Store, model: MODEL, data: [
-                    {id: 1, name: 'Bolts', qty: 100, unitId: 1, done: false},
-                    {id: 2, name: 'Cement', qty: 25.5, unitId: 2, done: true},
+                    {id: 1, name: 'Bolts', qty: 100, unitId: 1, due: '2026-12-01', done: false},
+                    {id: 2, name: 'Cement', qty: 25.5, unitId: 2, due: '2026-12-15', done: true},
                     {id: 3, name: 'Locked row', qty: 1, unitId: 3, done: false},
                     {id: 4, name: 'Check box disabled', qty: 2, unitId: 1, done: true, disabled: true}
                 ]},
                 columns    : [
                     {dataField: 'name', text: t('Name'), editable: true, flex: 1},
-                    {dataField: 'qty', text: t('Quantity'), width: 120, cellAlign: 'right', editable: true,
+                    {type: 'numbercolumn', dataField: 'qty', text: t('Quantity'), width: 120, editable: true,
                      editor: {module: NumberField, minValue: 0, maxValue: Number.MAX_SAFE_INTEGER, stepSize: 0.01}},
+                    {type: 'datecolumn', dateOnly: true, dataField: 'due', text: t('Due'), editable: true, editor: {module: DateField}},
                     {dataField: 'unitId', text: t('Unit'), width: 120, editable: true, editor: unitEditor,
                      renderer: ({value}) => escapeHtml(unitName(value))},
                     {type: 'check', dataField: 'done', text: t('Done')}

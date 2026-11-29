@@ -1,5 +1,5 @@
-import DateField     from '../../node_modules/neo.mjs/src/form/field/Date.mjs';
-import NumberField   from '../../node_modules/neo.mjs/src/form/field/Number.mjs';
+import DateField     from '../form/DateField.mjs';
+import NumberField   from '../form/NumberField.mjs';
 import TextArea      from '../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import GroupCombo    from '../groups/GroupCombo.mjs';
@@ -10,7 +10,7 @@ import TextList      from '../list/TextList.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import client        from '../jmap/Client.mjs';
-import {decodeEntities, escapeHtml, formatDate, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
+import {decodeEntities, escapeHtml, formatDate, formatNumber as userNumber, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
 import BoolCheckBox     from '../form/BoolCheckBox.mjs';
 import DateTimeField    from './fields/DateTimeField.mjs';
@@ -156,6 +156,7 @@ async function contactLinksHtml(ids) {
 
 const text = v => v === null || v === undefined || v === '' ? null : escapeHtml(String(v));
 
+// go.util.Format.number(): the user's separators (ExtJS type/Number.js renderDetailView())
 function formatNumber(value, decimals) {
     if (value === null || value === undefined || value === '') {
         return null
@@ -163,10 +164,8 @@ function formatNumber(value, decimals) {
 
     const n = Number(value);
 
-    return isNaN(n) ? escapeHtml(String(value)) : n.toLocaleString(undefined, {
-        minimumFractionDigits: decimals ?? 0,
-        maximumFractionDigits: decimals ?? 2
-    })
+    // the user's separators, fixed decimals (ExtJS GO.util.numberFormat)
+    return isNaN(n) ? escapeHtml(String(value)) : escapeHtml(userNumber(n, decimals ?? 2))
 }
 
 /**
@@ -271,20 +270,8 @@ const TYPES = {
         detailHtml: (f, v) => text(v)
     },
     Number: {
-        formField: f => {
-            const decimals = decimalsOf(f);
-
-            return {
-                ...baseConfig(f),
-                module        : NumberField,
-                // no limits: neo clamps on blur with Math.min/max, a null limit turns any value into 0
-                maxValue      : Number.MAX_SAFE_INTEGER,
-                minValue      : -Number.MAX_SAFE_INTEGER,
-                // neo reads the decimals from the step as text: 1e-7 would round to integers
-                stepSize      : Math.pow(10, -Math.min(decimals, 6)),
-                useSpinButtons: false
-            }
-        },
+        // the user's number format with the field's decimals (ExtJS go.form.NumberField)
+        formField: f => ({...baseConfig(f), module: NumberField, decimals: decimalsOf(f)}),
         detailHtml: (f, v) => formatNumber(v, decimalsOf(f)),
         column    : {cellAlign: 'right', width: 120}
     },
@@ -292,7 +279,8 @@ const TYPES = {
         // calculated by the server: shown, never submitted
         formField : () => null,
         readOnly  : true,
-        detailHtml: (f, v) => Number(v) > 0 ? formatNumber(v, decimalsOf(f)) : null,
+        // ExtJS FunctionField extends Number: zero and negative results are shown too
+        detailHtml: (f, v) => formatNumber(v, decimalsOf(f)),
         // GOUI numbercolumn: zero and negative results too
         cellHtml  : (f, v) => formatNumber(v, decimalsOf(f)),
         column    : {cellAlign: 'right', width: 120}

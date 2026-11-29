@@ -27,12 +27,6 @@ class HistoryPanel extends Card {
     }
 
     /**
-     * Principal id → {name, avatarId} of the users in the rows
-     * @member {Object} principals={}
-     */
-    principals = {}
-
-    /**
      * @summary The grid of history entries of the card.
      */
     createBody() {
@@ -53,6 +47,7 @@ class HistoryPanel extends Card {
                 scrollLoad: true,
                 sorters   : [{property: 'createdAt', direction: 'DESC'}],
                 properties: ['id', 'action', 'createdAt', 'createdBy', 'remoteIp', 'requestId', 'changes', 'description'],
+                relations : ['creator'],
                 model     : {
                     fields: [
                         {name: 'id',          type: 'String'},
@@ -63,14 +58,13 @@ class HistoryPanel extends Card {
                         {name: 'requestId',   type: 'String'},
                         {name: 'changes',     type: 'String'},
                         {name: 'description', type: 'String'},
-                        // filled in from Principal after a load
-                        {name: 'creatorName', type: 'String'},
-                        {name: 'avatarId',    type: 'String'}
+                        // Principal {name, avatarId}, GO.Relations
+                        {name: 'creator'}
                     ]
                 }
             },
             columns: [{
-                dataField: 'creatorName',
+                dataField: 'creator',
                 text     : t('User'),
                 flex     : 1,
                 sortable : false,
@@ -204,10 +198,9 @@ class HistoryPanel extends Card {
     }
 
     /**
-     * Rows arrived: size the grid to them (CSS caps it at MAX_HEIGHT, then it
-     * scrolls) and fill in the users' names and avatars
+     * @summary Rows arrived: sizes the grid to them (CSS caps it at MAX_HEIGHT, then it scrolls).
      */
-    async onStoreLoad() {
+    onStoreLoad() {
         let me    = this,
             grid  = me.getReference('grid'),
             empty = me.getReference('empty'),
@@ -222,30 +215,6 @@ class HistoryPanel extends Card {
         grid.fitToRows(Math.max(count, 1));
         empty.text   = t('No items to display');
         empty.hidden = !!count;
-
-        const missing = [...new Set(store.items.map(r => r.createdBy).filter(id => id && !me.principals[id]))];
-
-        if (missing.length) {
-            try {
-                (await client.get('Principal', missing, ['id', 'name', 'avatarId'])).forEach(p => {
-                    me.principals[p.id] = {name: p.name || '', avatarId: p.avatarId || ''}
-                })
-            } catch (e) {
-                console.warn('HistoryPanel: cannot load users', e)
-            }
-
-            if (me.isDestroyed) {
-                return
-            }
-        }
-
-        store.items.forEach(record => {
-            const principal = me.principals[record.createdBy];
-
-            if (principal && record.creatorName !== principal.name) {
-                record.set({avatarId: principal.avatarId, creatorName: principal.name})
-            }
-        })
     }
 
     showError(e) {

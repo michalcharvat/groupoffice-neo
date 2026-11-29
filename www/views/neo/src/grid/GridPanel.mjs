@@ -16,6 +16,7 @@ import {selectRow}   from './selectRow.mjs';
 import CheckColumn   from './CheckColumn.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
+import DateColumn, {NumberColumn, ValutaColumn} from './DateColumn.mjs';
 import {createColumns as createCustomFieldColumns, loadNames as loadCustomFieldNames} from '../customfields/gridColumns.mjs';
 import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
 
@@ -119,11 +120,13 @@ import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
 class GridPanel extends GridContainer {
     /**
      * neo's column types; the plain `column` and `tree` escape the value (GO.grid.Column, GO.grid.TreeColumn),
-     * `check` is a check box a click toggles (GO.grid.CheckColumn)
+     * `check` is a check box a click toggles (GO.grid.CheckColumn).
+     * `datecolumn`, `numbercolumn`, `valutacolumn`: the ExtJS xtypes, in the user's formats (GO.grid.DateColumn)
      * @member {Object} columnTypes
      * @static
      */
-    static columnTypes = {...GridContainer.columnTypes, check: CheckColumn, column: Column, tree: TreeColumn}
+    static columnTypes = {...GridContainer.columnTypes, check: CheckColumn, column: Column, tree: TreeColumn,
+        datecolumn: DateColumn, numbercolumn: NumberColumn, valutacolumn: ValutaColumn}
 
     static config = {
         className: 'GO.grid.GridPanel',
@@ -1043,7 +1046,8 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Column configs for neo: copies (neo's createColumns() changes them) without our keys,
-     * sized so the rows fill the grid's width (see the class comment, "Column sizing").
+     * sized so the rows fill the grid's width (see the class comment, "Column sizing"). A column class's static
+     * columnDefaults(config) (GO.grid.DateColumn) goes under the config: the header button reads it too.
      * @param {Object[]} columns
      * @param {Object} [options]
      * @param {String|Boolean|null} [options.autoExpandColumn] dataField of the column that fills the
@@ -1053,7 +1057,8 @@ class GridPanel extends GridContainer {
      */
     static visibleColumns(columns, {autoExpandColumn = null, forceFit = false} = {}) {
         const shown   = columns.filter(column => !column.hidden),
-              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) => ({...column})),
+              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) =>
+                  ({...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column})),
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it

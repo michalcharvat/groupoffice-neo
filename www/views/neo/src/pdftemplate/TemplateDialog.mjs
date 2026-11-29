@@ -9,6 +9,7 @@ import BlobField      from '../form/BlobField.mjs';
 import BoolCheckBox   from '../form/BoolCheckBox.mjs';
 import FormContainer from '../form/FormContainer.mjs';
 import LocalCombo     from '../form/LocalCombo.mjs';
+import LanguageCombo  from '../form/LanguageCombo.mjs';
 import {fieldset}     from '../form/fieldset.mjs';
 import TextList       from '../list/TextList.mjs';
 import {notify}       from '../Notify.mjs';
@@ -88,10 +89,13 @@ class TemplateDialog extends Dialog {
         // templates have no custom fields
     }
 
+    /**
+     * @summary The template fields: name, language, page settings and the blocks.
+     */
     createFormItems() {
         return [
             {module: TextField, name: 'name', labelText: t('Name'), labelPosition: 'inline', required: true, flex: 'none'},
-            combo('language', t('Language'), Neo.config.goLanguages || [], {editable: true}),
+            {module: LanguageCombo, flex: 'none'},
             {
                 module: Container,
                 cls   : ['go-pdftemplate-columns'],

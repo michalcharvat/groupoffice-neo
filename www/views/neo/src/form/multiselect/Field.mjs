@@ -15,6 +15,12 @@ const PAGE_SIZE = 40;
  *
  *     {module: EntityCheckList, name: 'groups', entity: 'Group', jmapFilter: {hideUsers: true}}
  *
+ * The value is an array of ids in the type they came in (a loaded 2 stays 2, a checked row
+ * gives the record's id). With `idField` it is record-shaped like ExtJS: [{groupId: 2}]; a
+ * loaded item keeps its other properties.
+ *
+ *     {module: EntityCheckList, name: 'groups', entity: 'Group', idField: 'groupId'}
+ *
  * Subclasses describe a row in rowData(record) and may load extra data per page in
  * prepare(list) (GO.users.UserGroupGrid: member names).
  */
@@ -58,6 +64,12 @@ class EntityCheckList extends Field {
          */
         checkable: true,
         /**
+         * Property of a value item that holds the id: the value is [{<idField>: id}] (ExtJS idField)
+         * @member {String|null} idField=null
+         */
+        idField: null,
+        /**
+         * The checked ids as strings; getSubmitValue() gives them typed or record-shaped
          * @member {String[]|null} value=null
          */
         value: null,
@@ -280,12 +292,43 @@ class EntityCheckList extends Field {
     }
 
     /**
-     * Copies the array: toggles must not alter the record it came from
+     * @summary Takes ids or idField records as string ids and keeps each item for getSubmitValue();
+     * a copy, so toggles do not alter the record it came from.
      * @param {Array|null} value
      * @returns {String[]}
      */
     beforeSetValue(value) {
-        return Array.isArray(value) ? value.map(String) : []
+        let me = this;
+
+        if (!Array.isArray(value)) {
+            return []
+        }
+
+        const previous = me.valueItems || new Map();
+
+        // the selection is typed here, so submitting doesn't depend on the rows loaded then; a string
+        // id (a toggle, the DOM) keeps the item it had, or takes the loaded record's id
+        me.valueItems = new Map();
+
+        return value.map(item => {
+            if (typeof item === 'string') {
+                item = previous.has(item) ? previous.get(item) : (me.records?.find(r => String(r.id) === item)?.id ?? item)
+            }
+
+            const id = me.itemId(item);
+            id !== null && me.valueItems.set(String(id), item);
+            return id === null ? null : String(id)
+        }).filter(id => id !== null)
+    }
+
+    /**
+     * @summary The id of a value item: the item itself, or its idField.
+     * @param {*} item
+     * @returns {*} null for none
+     * @protected
+     */
+    itemId(item) {
+        return (item && typeof item === 'object' ? item[this.idField] : item) ?? null
     }
 
     afterSetValue(value, oldValue) {
@@ -294,18 +337,38 @@ class EntityCheckList extends Field {
     }
 
     /**
-     * @returns {String[]}
+     * @summary Resets to a new value whose ids take only its own types, not those of the value before.
+     * @param {Array|null} [value=null]
      */
-    getSubmitValue() {
-        return this.value || []
+    reset(value = null) {
+        this.valueItems = null;
+        super.reset(value)
     }
 
     /**
-     * Other ids than loaded (order does not matter)
+     * @summary The checked ids in the type they came in, or [{<idField>: id}] with idField.
+     * @returns {Array}
+     */
+    getSubmitValue() {
+        let me = this;
+
+        return (me.value || []).map(id => {
+            const item = me.valueItems?.has(id) ? me.valueItems.get(id) : id;
+
+            if (!me.idField) {
+                return me.itemId(item)
+            }
+
+            return item && typeof item === 'object' ? {...item} : {[me.idField]: item}
+        })
+    }
+
+    /**
+     * @summary Other ids than loaded (order and id type do not matter).
      * @returns {Boolean}
      */
     get isDirty() {
-        const sorted = v => [...(v || [])].map(String).sort();
+        const sorted = v => [...(v || [])].map(item => String(this.itemId(item))).sort();
         return !Neo.isEqual(sorted(this.value), sorted(this.originalConfig.value))
     }
 

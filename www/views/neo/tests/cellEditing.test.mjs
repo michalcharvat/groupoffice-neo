@@ -240,8 +240,20 @@ describe('GO.grid.CheckColumn', () => {
         assert.match(column.cellRenderer({column, record: {}, value: false}), /class="go-icon go-check-column".*check_box_outline_blank/)
     });
 
-    it('is the check column type of GO.grid.GridPanel', () => {
-        assert.equal(GridPanel.columnTypes.check, CheckColumn)
+    it('is the check column type of GO.grid.GridPanel, next to the date / number / valuta types', () => {
+        assert.equal(GridPanel.columnTypes.check, CheckColumn);
+        ['datecolumn', 'numbercolumn', 'valutacolumn'].forEach(type => assert.ok(GridPanel.columnTypes[type], type))
+    });
+
+    it('visibleColumns() keeps the check column width and applies the defaults of a typed column', () => {
+        const [check, number] = GridPanel.visibleColumns([
+            {type: 'check', dataField: 'done', text: 'Done', width: 60},
+            {type: 'numbercolumn', dataField: 'qty', text: 'Qty', width: 100, editable: true}
+        ], {forceFit: true});
+
+        assert.equal(check.flex, undefined);
+        assert.equal(number.cellAlign, 'right');
+        assert.equal(number.editable, true)
     });
 });
 

@@ -109,10 +109,11 @@ across core, amd and sf (the import paths already switched).
 | Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
 | Paginator | toolbar/Paging | neo (Notes uses infinite scroll) |
 | List, ListPicker | list/Base | GO.neo (`TextList`, `CheckList`; empty state with `emptyText` / `emptyIcon`, off by default because a TextList is also the combo drop-down) |
+| NavMenu (ExtJS `go.NavMenu`: views of a module in its west panel) | – | GO.neo (`GO.NavMenu`, a `GO.list.TextList`: records {id, name, icon, color, badge}; `color` a hue (blue, orange, green, purple, red) for the icon, `badge` a count on the right; one selected, `selectionChange` of the selection model; the ExtJS `inputValue` is the record id. Addressbook uses it, tasks `ScheduleList` extends it (store and FILTERS); Dev demo List; tests `tests/navMenu.test.mjs`) |
 | NavGrid (ExtJS `go.NavGrid`: west filter list) | – | GO.neo (`GO.NavGrid`: toolbar with select-all box, `heading`, `SearchButton` (JMAP `text` filter), `buttons` (e.g. Add); a `CheckList` (`rowMenu`, own rows via `listConfig: {module}`) on `store` (a JmapStore config, destroyed with the list), "Show more..." (the CheckList's `showMore` item, GO.grid.GridTrait) while a `scrollLoad` store `hasMore()`; the checked ids outlive searches, paging and reloads: hidden checked rows stay checked and count (the box is half checked), `getCheckedRecords()` gives them as last loaded; after a load checked rows that are gone are dropped (unfiltered and all pages loaded (`count` vs `totalCount`): the store tells, otherwise `Entity/get` of the hidden ids, 50 ms after the load because neo's store fires `load` per mutation too; the answer of an older load is ignored); the box checks all loaded rows, unchecking it clears all checks, and so does a click that would add nothing (half checked over hidden checks of a search without hits); the store needs a model with a String `id` (a CheckList needs item ids); `selectionChange` {ids} on a user change or a drop; `setCheckedIds(ids, silent)` for saved checks or a reset; `autoLoad: false` when the owner loads; Dev demo List; tests `tests/navCheckList.test.mjs`) |
 | Table, TableColumns, RowSelect | grid/Container (buffered) | GO.neo (`GO.grid.GridPanel`, `selectRow`; row height in px from the measured density: dp(40) one-line = 35px Paper / 29px Compact, `rowLines: 2` (avatar or two lines: users, address book, duplicates, RecipientPicker) dp(56) = 48px / 40px; follows `Preferences.applyTheme()` live); keys: `enterKey` / `deleteKey` (Delete, Ctrl/Cmd+Backspace) events with `{records}` outside inputs; `switchState(stateId)` swaps the column state, e.g. addressbook organizations view; `customFieldsEntity: 'Note'` adds a column per custom field (`customfields/gridColumns.mjs`: renderer per type from `types.mjs` `cellHtml()`, names of user/group/contact fields loaded per page, GOUI state key = databaseName, server sort on `customFields.<databaseName>`, "Hidden in grid" = hidden; the model needs a `customFields` field, neo drops undeclared keys); empty state (GOUI `emptyStateHtml`): `emptyText` (default "No items found") and `emptyIcon` (default `article`) below the header once the store has loaded with no records, `emptyText: null` for none; GridTrait (see the section): `totalDisplay`, `showMore`, `enableGrouping`, sort / column order / group in the state, `navigate` on the arrow keys, the next row after a delete, custom field row colors; cells stay on one line (GOUI table): a text-only cell is a block with an ellipsis, a cell with elements stays neo's flex box and is clipped, so a renderer needs no own one-line span (`grid/GridPanel.scss`) |
 | SelectAllCheckboxField, MultiSelectToolbar | – | GO.neo (`GO.grid.GridPanel` `multiSelect`, `RowSelectionModel` with `selectAll()`, `MultiSelectToolbar`; Notes deletes several notes; `GO.grid.SelectAllCheckbox` (ExtJS go.grid.SelectAllCheckbox) for a multiSelect grid or a CheckList, see "GridTrait") |
-| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
+| Tree, TreeStore, TreeColumn | tree/List, tree/Accordion (basic) | GO.neo (`GO.tree.TreePanel`: lazy `nodeProvider`, checkboxes, drag and drop with `dragNodes` / `dropOn` / `dropBetween` (fires `drop` {dragNode, node, position}, expands a node after 1 s, `moveNode()`; not `draggable`, that is neo List's own DragZone); `node.badge` (escaped text, hidden at 0, red fill; `setBadge()`, subclasses map their own field in `badgeOf()`, email uses `unseen`); `nodeMenu: true` or `node => Boolean` shows a ⋮ per row, the icon and a right click fire `menu` {node, target}, the host builds the items and calls `showMenu(items, target)` (email `AccountTree`; addressbook and site trees still build their menus themselves); `openPath(ids)` expands down a path (waits for a running `reload()`, loads lazy levels and further pages) and selects the last node; paging: a provider gets `(node, {position})` and may return `{nodes, hasMore}`, the level then ends in a "Show more..." row (`loadMore(parentId)`); `reload()` loads only the first page again; multi-selection: `multiSelect` (selection model `GO.tree.SelectionModel`, the default of every tree): Ctrl / Cmd + click toggles, Shift + click adds (no range, as classic), a plain click selects one, `selectionChange` {nodes}, `getSelectedNodes()`; a drag of a selected node drags all selected (topmost) nodes: the DragDrop addon shows a ghost with up to 5 names and "and N more" (`data-go-drag-ghost`), the selection is locked while dragging (`goDragStart` / `goDragEnd` via `enableDragDrop({onDragStart, onDragEnd})`), `drop` gets `dragNodes` (always set) and is refused into any dragged node's subtree; search with hits in place: `searchProvider(query)` returns hits and ancestors as a flat list (`parentId`, `hit: true`), `search(query)` nests them (listed parents expanded with only the listed children, a hit without listed children stays lazy, a node whose parent isn't listed shows at the top), bold hits (`go-tree-hit`), older answers dropped, `reload()` re-runs it, `reloadNode()` / `moveNode()` re-run it debounced (`scheduleSearch()`, 300 ms) instead of patching, `resetSearch()` / `search('')` restores the expanded nodes of before and reveals the node selected during the search (`openPath(ids, {select: false})`); saved shape (classic tree state): `stateId` keeps `{expandedIds (latest 200), selectedId}` in State (written 500 ms after a change, flushed on destroy, nothing before it was read; saved ids of nodes not loaded now stay, the expanded ids of a search are not saved), after every load of the normal tree (`reload()`, not a search) the saved ids are expanded level by level and the saved node revealed and selected unless the user selected one meanwhile, that selection fires `selectionChange` with `ignoreDetail: true` (classic ignoreDetail: filter by it, don't open the detail); `revealNode(id, {select})` expands down to a node that may not be loaded: `parentProvider(id)` returns its parent id (null at the top, undefined unknown), asked per ancestor not loaded, then `openPath()` (amd/pms component tree, dms folder tree and files); checked state (classic TreeStateTrait): `stateId` also saves `checkedIds`, of nodes not loaded too, and a node with a checkbox is born with its saved check when it loads (the saved ids decide over the provider's `check` once a check was saved), `getCheckedIds()`; `checkCascade`: a checkbox click checks the loaded subtree, each ancestor is checked exactly when all its children with a checkbox are, a node loaded under a checked one is born checked, an uncheck drops saved ids of nodes not loaded under it (`parentProvider`), one `checkChange` {node, checked} per gesture (`checkNode(id, checked)`); `soloNode(id)` unchecks everything (saved ids too) and checks one subtree; `reloadBranches(ids)` reloads branches once each (the outer one), e.g. the old and new parent after a move, null = the whole tree; Dev demo Tree; tests `tests/tree.test.mjs`; no extra columns) |
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Avatar | – | partial (`Format.avatarHtml`, HTML only) |
 | ToolTip | tooltip/Base | neo |
@@ -123,7 +124,28 @@ across core, amd and sf (the import paths already switched).
 | Router | util/HashHistory | GO.neo (`MainView`, module `route()`) |
 | State | state/Provider | GO.neo (`State.mjs`, GOUI state keys) |
 | Translate (`t()`) | – | GO.neo (`Translate.mjs`, `translator(package, module)`, GO language files) |
-| Format, DateTime | util/Date (basic) | partial (`Format.mjs`: user date formats; `decodeEntities()` for values of legacy stores) |
+| Format, DateTime | util/Date (basic) | partial (`Format.mjs`: user date formats, `formatNumber()` / `parseNumber()` in the user's separators (`userFormat` gets dateFormat, timeFormat, decimalSeparator, thousandsSeparator, firstWeekday from `client.setUser()`); `decodeEntities()` for values of legacy stores) |
+
+### Small fields of the ExtJS core
+
+The `go.form.*` fields modules use most, with the ExtJS names (demo `#dev/form/SmallFields`, tests
+`tests/smallFields.test.mjs`). Number, date and time follow the user's Look & feel settings
+(`Format.mjs` `userFormat`); the text fields keep typed text while it means the same value and
+rewrite it in the user's format when the focus leaves the field (the date picker trigger is
+still inside the field: the first Tab lands there).
+
+| Class | Value | Notes |
+|---|---|---|
+| `GO.form.NumberField` | Number or null | User separators, `decimals` (2), `minValue` / `maxValue`, `multiplier`; "1.5" works for decimal ","; right aligned. neo.mjs Number stays for plain integers |
+| `GO.form.DateField` | "Y-m-d" | Text in the user's date format, also Y-m-d and a two digit year; picker weeks start on the user's first weekday (`dateSelectorConfig.weekStartDay` overrides); min / max checked |
+| `GO.form.TimeField` | seconds (default), minutes (`inMinutes`), "H:i:s" (`asInteger: false`) | Text in the user's time format; takes "13:05", "1305", "1:05 pm", "9" |
+| `GO.form.RadioGroup` | the checked option's value | `options` {label, value} (ExtJS items {boxLabel, inputValue}), option type kept, null is an option, `vertical`, `required` with an error line; a GO.form.FormContainer of neo Radios |
+| `GO.form.CheckboxGroup` | array of option values (with `name`) | See CheckboxGroup above |
+| `GO.form.Switch` | true / false | neo.mjs Switch with the GO.form.BoolCheckBox value |
+| `GO.form.LanguageCombo` | ISO code | `Neo.config.goLanguages`; default name "language", label "Language" |
+| `GO.form.PasswordGeneratorField` | text | Generate trigger: `length` (12) chars, copied to the clipboard, `generated` event; '' when empty |
+| `GO.form.PasteButtonField` | text | Paste trigger (`readText()` of `src/clipboard.mjs`); a refusal shows a message; '' when empty |
+| `GO.form.multiselect.Field` | ids in their own type, or [{<idField>: id}] | `idField` (ExtJS idField) keeps the loaded items' other properties; `GO.form.multiselect.Window` passes `idField` and resolves the same shape |
 
 ### Form fields
 
@@ -141,7 +163,7 @@ across core, amd and sf (the import paths already switched).
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
 | ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity` |
 | ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
-| CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option) |
+| CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option; with a `name` one field with the array of the checked options' values, ExtJS go.form.CheckboxGroup) |
 | DatePicker / MonthPicker / WeekPicker | component/DateSelector | neo; MonthPicker, WeekPicker: GO.neo (`GO.component.MonthPicker` / `WeekPicker`, ISO weeks, `select` {date}) |
 
 ## GO core (GOUI `groupoffice-core`)
@@ -853,6 +875,30 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   EntityList subclasses; crew's `showAddFor()` is `addFor()`), and the own toolbar copies listed in
   the ListToolbar section above.
 
+## Text formatting helpers (2026-11-29)
+
+The user's number formats sit in `userFormat` (`src/Format.mjs`) next to the date formats: `decimalSeparator`,
+`thousandsSeparator`, `firstWeekday`, `currency`, `shortDateInList`. `client.setUser()` copies them from the User (they are in
+`USER_PROPERTIES`); an empty thousands separator is kept.
+
+- `src/Format.mjs` (go.util.Format, go.util.textToHtml): the one number formatter is `formatNumber(value, decimals=2)`
+  ("1.234,50"; '' for null or not a number; `parseNumber()` reads it back), `valuta(amount, decimals)` (currency + no-break space + number, plain text:
+  escape it in HTML), `duration(seconds, padHours, showSeconds)`, `durationSplit()`, `timeRemaining()`,
+  `minutes("2:04")`, `age("Y-m-d")`, `textToHtml(text)` (escaped, URLs / e-mail addresses as
+  `a.normal-link` in a new tab, `<br>`; a small regex in place of the vendor Autolinker).
+- `src/util/Object.mjs` (go.util.Object): `applyPath(obj, 'a.list[].b', v)`, `fetchPath(obj, 'a.list[1].b')`.
+- `src/util/QuoteStripper.mjs` (go.util.QuoteStripper): `new QuoteStripper(html).getBodyWithoutQuote() / getQuote()`.
+- `src/grid/DateColumn.mjs`: GO.grid.GridPanel column types with the ExtJS xtypes, `{type: 'datecolumn', dateOnly,
+  shortDate}`, `{type: 'numbercolumn', decimals}`, `{type: 'valutacolumn', decimals}`. A column class's static
+  `columnDefaults(config)` goes under the config in `GridPanel.visibleColumns()`, so the header button gets the
+  right alignment and the width too (a column's own `cellAlign` / `width` wins).
+- `src/grid/ColumnRenderers.mjs` (go.grid.ColumnRenderers and the legacy GO.grid.ColumnRenderers):
+  `{renderer: ColumnRenderers.coloredYesNo}`; `Text` reads `maxLength`, `cutWholeWords`, `showTooltip` from its
+  column. Colours are the classes `go-yes` / `go-no` / `go-other` (GridPanel.scss).
+- Custom field Number and FunctionField show detail values and cells with `formatNumber()`; FunctionField shows zero
+  and negative results in the detail too, like ExtJS.
+- Tests: `tests/formatHelpers.test.mjs`. Dev demo: `#dev/format` (admin only).
+
 ## Entity detail: GO.detail.Panel (2026-11-28)
 
 `src/detail/Panel.mjs`, the right pane of an entity (GOUI `DetailPanel`, ExtJS `go.detail.Panel`).
@@ -914,6 +960,36 @@ class NoteDetail extends Panel {
   amd/crew `MemberVoyageDetail` (crew card: `PropertyList` → `GO.detail.PropertyList`, `load()`,
   `getDownloadUrl()`, `deleteRecord()`).
 
+## Related entities: GO.Relations (2026-11-29)
+
+`src/Relations.mjs` (ExtJS `go.Relations`, the `relations` of the entities in Module.js,
+`Entity.findRelation()`, `Ext.data.Types.RELATION`). A module declares its entities' relations once,
+in the shape of its ExtJS Module.js, from its `Index.mjs`:
+
+    import relations from '…/views/neo/src/Relations.mjs';
+    relations.register('AmdCrewMember', {vessel: {store: 'AmdVessel', fk: 'vesselId'}});
+
+- `GO.data.JmapStore` and `GO.detail.Panel` take `relations: ['creator', 'vessel']` (ExtJS store fields of
+  `type: 'relation'`, detail panel `relations`). The related entity lands on the record
+  (`record.vessel.name`); a store needs a model field for it (`{name: 'vessel'}`, no type), neo drops
+  undeclared fields. `creator` / `modifier` (Principal by `createdBy` / `modifiedBy`) work for every
+  entity without a declaration. Paths (`customFields.user`, nested `{customFields: {user: …}}`), an
+  array of ids (an array of entities, unreadable ones left out) and `{name, limit}` (first ids only, all
+  counted in `record._meta[name].total`) work as in ExtJS. Deleted or unreadable: `null`.
+- `relations.get(entity, records, names)` is the plain call for data loaded another way (CommentsPanel):
+  one Entity/get per related entity for all records, no cache (ExtJS had the entity store cache).
+- Changes: a store and a detail loaded by id reload when a related entity changes (the push only says
+  which entity changed, not which ids, so any change). `GO.detail.Panel.setRecord()` with `relations`
+  shows a copy of the host's record with them (the host record stays as it is) and resolves them again
+  on such a change.
+- On it: the core HistoryPanel, the history module grid and CommentsPanel (`creator`). Not on it: the
+  custom field cells of grids (`customfields/gridColumns.mjs` `loadNames()` caches names per
+  field type across loads; ExtJS added `customFields.*` relations from the field definitions), the tasks
+  `EntityCache` (also a cache of lists and categories the west panel fills).
+- `lookupPrincipal(owner, id)` in `src/links/links.mjs` (ExtJS `go.lookupPrincipal()`): opens the address
+  book contact of a principal ("Contact:5", or the contact of a user id), a notice when there is none.
+- Test: `tests/relations.test.mjs`.
+
 ## Route links in component html (2026-11-28)
 
 - A bare `<a href="#crew/amdcrewmember/5">` in a component's html resolves against neo's
@@ -949,11 +1025,10 @@ class NoteDetail extends Panel {
    - Window: no `alert()` / `error()` dialog like GOUI `Window.alert()` / `Window.error()`
      (there are `ConfirmDialog.ask()`, `TextPrompt.ask()`, `notifyError()`); no collapsible
      window (GOUI `collapsible`).
-   - Form fields: no boolean switch (neo `Switch` resets to `null`, like neo's CheckBox before
-     `BoolCheckBox`); no radio group field (GOUI `radio()` types button / box / list: neo `Radio`
-     fields with one name, check-mark look, `null` after `reset()`); no GOUI checkbox type
-     "button" outside `CheckboxGroup`; text fields have no leading `icon`, `prefix` / `suffix`,
-     field `buttons`, or a password field with a generator (GOUI `passwordfield`).
+   - Form fields: no GOUI radio types button / list (`GO.form.RadioGroup` is the box type);
+     no GOUI checkbox type "button" outside `CheckboxGroup`; text fields have no leading `icon`,
+     `prefix` / `suffix` or field `buttons`. Boolean switch, radio group and the password
+     generator: done (see "Small fields of the ExtJS core" below).
    - Table: no footer / summary row (GOUI `setFooter()`, `footerRenderer`), no checkbox select
      column (GOUI `checkboxselectcolumn`). Sticky columns: neo's `locked: 'start' | 'end'`.
    - Buttons: no `accent` / `danger` colours (GO.button.Button has ui ghost / primary /

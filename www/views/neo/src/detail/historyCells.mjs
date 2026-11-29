@@ -14,9 +14,10 @@ import {t} from '../Translate.mjs';
  * @returns {String} html
  */
 export function creatorHtml(record) {
-    const name   = record.creatorName || (record.createdBy ? '' : t('Unknown user')),
-          avatar = record.avatarId
-              ? `<img class="go-avatar go-avatar-small" alt="" src="${escapeHtml(client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(record.avatarId) + '&w=64&h=64&zc=1')}">`
+    const creator = record.creator,
+          name    = creator?.name || (record.createdBy ? '' : t('Unknown user')),
+          avatar  = creator?.avatarId
+              ? `<img class="go-avatar go-avatar-small" alt="" src="${escapeHtml(client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(creator.avatarId) + '&w=64&h=64&zc=1')}">`
               : avatarHtml(name || '?', ['go-avatar-small']);
 
     return `<span class="go-history-user">${avatar}<span>${escapeHtml(name)}</span></span>`

@@ -1,4 +1,5 @@
 import client from '../jmap/Client.mjs';
+import relations from '../Relations.mjs';
 import Store  from '../../node_modules/neo.mjs/src/data/Store.mjs';
 import {setDataAndFireLoad} from './setData.mjs';
 
@@ -17,6 +18,11 @@ import {setDataAndFireLoad} from './setData.mjs';
  * `componentIn`):
  *
  *     Neo.create(JmapStore, {entity: 'AmdPmsJob', scopeKeys: ['componentIn', 'vessel']})
+ *
+ * `relations`: related entities put on the records before they are shown (GO.Relations, ExtJS
+ * fields of `type: 'relation'`); a change of a related entity reloads the page as well:
+ *
+ *     Neo.create(JmapStore, {entity: 'LogEntry', relations: ['creator']})  // record.creator.name
  *
  * Editing (ExtJS go.data.Store.save()): with `trackChanges` the store remembers the fields changed by
  * record.set() since the last load (an editing grid, GO.grid.CheckColumn); save() writes them with
@@ -83,6 +89,11 @@ class JmapStore extends Store {
          */
         scopeKeys: null,
         /**
+         * Relations of the entity to resolve on the records (GO.Relations), e.g. ['creator', {name: 'users', limit: 5}]
+         * @member {Array<String|Object>|null} relations=null
+         */
+        relations: null,
+        /**
          * Remember the fields record.set() changes, for save() (see the class docs)
          * @member {Boolean} trackChanges=false
          */
@@ -120,14 +131,14 @@ class JmapStore extends Store {
     saving = null
 
     /**
-     * @summary Watches the entity for push reloads and tracks record changes (trackChanges).
+     * @summary Follows server changes of the entity, `watch` and the related entities, and tracks record changes (trackChanges).
      * @param {Object} config
      */
     construct(config) {
         super.construct(config);
 
         let me    = this,
-            watch = me.watch || [me.entity];
+            watch = [...new Set([...me.watch || [me.entity], ...relations.stores(me.entity, me.relations)])];
 
         client.watch(watch);
 
@@ -406,6 +417,16 @@ class JmapStore extends Store {
     }
 
     /**
+     * @summary Puts the related entities of `relations` on loaded records (GO.Relations.get()).
+     * @param {Object[]} list JMAP data
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async resolveRelations(list) {
+        this.relations?.length && list.length && await relations.get(this.entity, list, this.relations)
+    }
+
+    /**
      * Whether loadMore() has records to fetch
      * @returns {Boolean}
      */
@@ -439,6 +460,8 @@ class JmapStore extends Store {
                 properties: me.properties,
                 queryArgs : me.queryArgs
             });
+
+            await me.resolveRelations(list);
 
             // a load() (filter, sort, push) replaced the records meanwhile; it owns isLoading
             if (me.isDestroyed || generation !== me.loadGeneration) {
@@ -495,6 +518,8 @@ class JmapStore extends Store {
                 properties: me.properties,
                 queryArgs : me.queryArgs
             });
+
+            await me.resolveRelations(list);
 
             // destroyed, or a newer load (paging, search, push) was started meanwhile
             if (me.isDestroyed || generation !== me.loadGeneration) {

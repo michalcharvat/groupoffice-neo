@@ -1,0 +1,21 @@
+// GO.form.RadioGroup: label above radios side by side (or one per line), error line below
+.neo-theme-go .go-radiogroup {
+    gap: .4rem;
+
+    .go-radiogroup-label {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-radiogroup-options {
+        column-gap: 1.6rem;
+    }
+
+    .go-radiogroup-error {
+        color    : var(--fg-error);
+        font-size: 1.2rem;
+
+        &:empty {
+            display: none;
+        }
+    }
+}

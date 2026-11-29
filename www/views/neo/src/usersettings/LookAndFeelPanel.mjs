@@ -4,6 +4,7 @@ import TextField      from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button         from '../button/Button.mjs';
 import BoolCheckBox   from '../form/BoolCheckBox.mjs';
 import LocalCombo     from '../form/LocalCombo.mjs';
+import LanguageCombo  from '../form/LanguageCombo.mjs';
 import {fieldset}     from '../form/fieldset.mjs';
 import TextList       from '../list/TextList.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
@@ -95,6 +96,9 @@ class LookAndFeelPanel extends Container {
      */
     pendingMainMenu = null
 
+    /**
+     * @summary Builds the theme, regional and list settings.
+     */
     construct(config) {
         super.construct(config);
 
@@ -162,7 +166,7 @@ class LookAndFeelPanel extends Container {
                 layout: {ntype: 'vbox', align: 'stretch'},
                 items : [
                     fieldset(t('Regional'), [
-                        select('language', t('Language'), Neo.config.goLanguages || [], {editable: true}),
+                        {module: LanguageCombo},
                         select('timezone', t('Timezone'), zones.map(zone => [zone, zone]), {editable: true}),
                         select('dateFormat', t('Date format'), DATE_FORMATS()),
                         select('timeFormat', t('Time format'), [['G:i', t('24 hour format')], ['g:i a', t('12 hour format')]]),
