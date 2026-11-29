@@ -35,9 +35,10 @@ import ListToolbar from './ListToolbar.mjs';
  *     const id = await list.addFor('NoteBook', noteBookIds);
  *     id && (list.addValues = {noteBookId: id}); // null: no permission (Add hidden) or a later call took over
  *
- * Names of related entities: `loadNames` (async (records) => void) runs after each load and load
- * more, then the rows render again; `onNamesChange` ((fn) => remover) runs it again when cached
- * names change. The store made from the grid's store config is destroyed with the list.
+ * Names of related entities: `loadNames` (async (records, {fresh}) => void) runs for the rows a loaded
+ * store already holds, after each load (fresh: true, the rows were replaced) and load more (fresh:
+ * false), then the rows render again; `onNamesChange` ((fn) => remover) runs it again (fresh: false)
+ * when cached names change. The store made from the grid's store config is destroyed with the list.
  *
  * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
  * Events: navigate {record}.
@@ -92,7 +93,8 @@ class EntityList extends Container {
          */
         addValues: null,
         /**
-         * async (records) => void: loads the names of related entities of the loaded rows
+         * async (records, {fresh}) => void: loads the names of related entities of the loaded rows;
+         * fresh: a full load replaced the rows (not a load more or a names change)
          * @member {Function|null} loadNames=null
          */
         loadNames: null,
@@ -157,12 +159,7 @@ class EntityList extends Container {
 
         const me    = this,
               grid  = me.getReference('grid'),
-              store = grid.store,
-              names = async () => {
-                  await me.loadNames(store.items);
-                  // rows already shown are skipped by createViewData(): render them again with the names
-                  me.isDestroyed || grid.isDestroyed || grid.refreshRows()
-              };
+              store = grid.store;
 
         // the store made here; the grid may get another one later
         me.ownStore = me.ownsStore ? store : null;
@@ -170,12 +167,40 @@ class EntityList extends Container {
         me.getReference('listToolbar').setGrid(grid);
         grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
 
-        if (me.loadNames) {
-            me.namesStore     = store;
-            me.namesListeners = {load: names, loadMore: names};
-            store.on(me.namesListeners);
-            me.removeNamesListener = me.onNamesChange?.(() => me.isDestroyed || names())
-        }
+        me.loadNames && me.bindNames(store, grid)
+    }
+
+    /**
+     * @summary Runs loadNames for the rows the store holds, after each full load (fresh) and load
+     * more, and when cached names change; then renders the rows again.
+     * @param {GO.data.JmapStore} store
+     * @param {GO.grid.GridPanel} grid
+     * @protected
+     */
+    bindNames(store, grid) {
+        const me    = this,
+              names = async (fresh = false) => {
+                  try {
+                      await me.loadNames(store.items, {fresh})
+                  } catch (e) {
+                      // the rows show without the names; the listeners don't await this
+                      console.error('EntityList: loadNames', e)
+                  }
+                  // rows already shown are skipped by createViewData(): render them again with the names
+                  me.isDestroyed || grid.isDestroyed || grid.refreshRows()
+              };
+
+        me.namesStore     = store;
+        me.namesListeners = {
+            // the add of a loadMore fires load {postChunkLoad} before loadMore: its names come with loadMore.
+            // neo's chunked add ends with load {postChunkLoad, total}: the rest of the rows. A local sort keeps the rows.
+            load    : ({postChunkLoad, total, isSort} = {}) => isSort || (postChunkLoad ? total !== undefined && names() : names(true)),
+            loadMore: () => names()
+        };
+        store.on(me.namesListeners);
+        me.removeNamesListener = me.onNamesChange?.(() => me.isDestroyed || names());
+        // rows the store held before the list was built; a load running now brings its own
+        store.isLoaded && !store.isLoading && names(true)
     }
 
     /**
