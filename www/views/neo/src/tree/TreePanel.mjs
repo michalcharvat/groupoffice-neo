@@ -1247,7 +1247,7 @@ class TreePanel extends List {
     onContextMenu(data) {
         const node = this.nodeFromPath(data.path || []);
 
-        node && this.hasNodeMenu(node) && this.fire('menu', {node, target: data.path[0]?.id})
+        node && this.hasNodeMenu(node) && this.fire('menu', {node, target: data.path?.find(item => item.id)?.id})
     }
 
     /**

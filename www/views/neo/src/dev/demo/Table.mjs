@@ -175,7 +175,7 @@ class Table extends Page {
         record && MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
-            target  : data.path[0]?.id,
+            target  : data.path.find(node => node.id)?.id,
             items   : [
                 {text: t('Edit'), icon: 'edit', handler: () => me.log(`edit ${record.name}`)},
                 {text: t('Delete'), icon: 'delete', handler: () => me.log(`delete ${record.name}`)}

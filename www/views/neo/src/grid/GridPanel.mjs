@@ -2067,7 +2067,8 @@ class GridPanel extends GridContainer {
               record = row && this.store.get(row.data.recordId);
 
         // a right click on the header has its own menu
-        record && this.showRowMenu(record, data.path[0]?.id)
+        // align to the nearest node with an id: renderer markup (<b>, an icon) has none and would park the menu off-screen
+        record && this.showRowMenu(record, data.path.find(node => node.id)?.id)
     }
 
     /**
