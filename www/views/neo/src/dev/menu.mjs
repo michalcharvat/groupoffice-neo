@@ -42,6 +42,7 @@ export default [
     {id: 'form/Select',          text: 'Select fields',      level: 2, status: 'done', demo: 'JmapCombo', neo: 'GO.form.ComboBox, PrincipalCombo, GroupCombo', goui: 'form/SelectPage.ts'},
     {id: 'form/TextField',       text: 'TextField',          level: 2, status: 'done', demo: 'TextField',  neo: 'neo form/field/Text, TextArea', goui: 'form/TextFieldPage.ts'},
 
+    {id: 'menu/StoreMenu', text: 'StoreMenu, EmojiMenu', level: 1, status: 'done', demo: 'StoreMenu', neo: 'GO.menu.StoreMenu, GO.menu.EmojiMenu, entityLoader() (src/tree/EntityLoader.mjs)', goui: 'classic: go/core/views/extjs3/menu/StoreMenu.js, EmojiMenu.js, tree/EntityLoader.js'},
     {id: 'menu/ColorMenu', text: 'ColorMenu', level: 1, status: 'done', demo: 'ColorMenu', neo: 'GO.menu.ColorMenu', goui: 'goui/script/component/menu/ColorMenu.ts'},
     {id: 'detailgrid', text: 'Detail grid (s1-s12, pad)', level: 1, status: 'done', demo: 'DetailGrid', neo: 'theme: go/shared/_detail-grid.scss', goui: 'classic Paper _go-style.scss .go-detail-view'},
     {id: 'detailextras', text: 'Detail extras', level: 1, status: 'done', demo: 'DetailExtras', neo: 'GO.detail.Panel scrollToTop / createModify / addMenuItems, GO.detail.ReadMore, GO.detail.CreateModifyPanel, GO.detail.ScrollToTopButton', goui: 'classic: go/core/views/extjs3/detail/*'},
@@ -52,6 +53,7 @@ export default [
     {id: 'patching', text: 'Patching', level: 1, status: 'done', demo: 'Patching',  neo: 'neo class overwrites (Neo.overwrites)', goui: 'Patching.ts'},
     {id: 'table',    text: 'Table',    level: 1, status: 'done', demo: 'Table',  neo: 'GO.grid.GridPanel',                goui: 'Table.ts'},
     {id: 'table/MultiSelect', text: 'Multi select', level: 2, status: 'done', demo: 'MultiSelect', neo: 'GO.grid.GridPanel multiSelect, GO.grid.RowSelectionModel, MultiSelectToolbar', goui: 'table/MultiSelectToolbar.ts, RowSelect.ts'},
+    {id: 'table/CellEditing', text: 'Cell editing', level: 2, status: 'done', demo: 'CellEditing', neo: 'GO.grid.GridPanel cellEditing, GO.grid.CellEditing, GO.grid.CheckColumn, GO.form.GridField', goui: 'none (ExtJS go.grid.EditorGridPanel, go.form.GridField)'},
     {id: 'tooltip',  text: 'Tooltip',  level: 1, status: 'done', demo: 'Tooltip',  neo: 'neo tooltip/Base',            goui: 'TooltipPage.ts'},
     {id: 'tree',     text: 'Tree',     level: 1, status: 'done', demo: 'Tree', neo: 'GO.tree.TreePanel', goui: 'Tree.ts'},
     {id: 'window',   text: 'Window',   level: 1, status: 'done', demo: 'Window',  neo: 'GO.Window, ConfirmDialog', goui: 'Window.ts'},

@@ -18,6 +18,7 @@ class MessageDialog extends Window {
         cls         : ['go-email-message-dialog'],
         modal       : false,
         resizable   : true,
+        stateId     : 'email-message-dialog',
         headerConfig: headerTools('popout', 'maximize', 'close'),
         title       : t('E-mail'),
         wrapperStyle: {height: '85vh', left: 'max(0px, calc(50vw - 450px))', top: '7vh', width: 'min(900px, 100vw)'},

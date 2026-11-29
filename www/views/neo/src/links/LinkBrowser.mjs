@@ -6,14 +6,17 @@ import {notifyError} from '../Notify.mjs';
 import {t} from '../Translate.mjs';
 import Window    from '../Window.mjs';
 import AddLinkButton from './AddLinkButton.mjs';
+import EntityGrid, {matchesEntities} from './EntityGrid.mjs';
 import {loadLinks, onLinkListClick, renderLinks} from './links.mjs';
 
 /**
- * @summary All links of an entity (GOUI LinkBrowser): grouped by type, filtered by a search
- * field, "+" links more items, a row opens its item, the icon at the end unlinks.
+ * @summary All links of an entity (GOUI LinkBrowser, ExtJS go.links.LinkBrowser): grouped by type, filtered
+ * by the link types on the left (GO.links.EntityGrid) and a search field, "+" links more items, a row opens
+ * its item, the icons at the end edit the link's description (GO.links.EditLinkDialog) and unlink.
  *
- * Not ported from GOUI: the entity type list and the preview pane (the item opens
- * in its module instead).
+ * Not ported from GOUI: the preview pane (the item opens in its module instead).
+ * @class GO.links.LinkBrowser
+ * @extends GO.Window
  */
 class LinkBrowser extends Window {
     static config = {
@@ -22,7 +25,7 @@ class LinkBrowser extends Window {
         modal    : true,
         resizable: true,
         title    : t('Links'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 360px)', top: '12vh', width: '720px'},
+        wrapperStyle: {height: '70vh', left: 'max(2vw, calc(50vw - 460px))', top: '12vh', width: 'min(920px, 96vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },
@@ -48,34 +51,53 @@ class LinkBrowser extends Window {
      */
     shown = []
 
+    /**
+     * @summary Builds the type list, the search toolbar with the add button and the link list; reloads on Link changes.
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
         me.items = [{
-            module: Toolbar,
-            cls   : ['go-border-bottom'],
-            flex  : 'none',
+            ntype : 'container',
+            flex  : 1,
+            layout: {ntype: 'hbox', align: 'stretch'},
             items : [{
-                module         : TextField,
-                reference      : 'searchField',
-                flex           : 1,
-                hideLabel      : true,
-                autoComplete   : false,
-                placeholderText: t('Search') + '...'
+                module   : EntityGrid,
+                reference: 'entityGrid',
+                cls      : ['go-select-search-types'],
+                flex     : 'none',
+                listeners: {entitiesChange: () => me.renderList()}
             }, {
-                module   : AddLinkButton,
-                reference: 'addButton',
-                icon     : 'add',
-                ui       : 'primary'
+                ntype : 'container',
+                flex  : 1,
+                layout: {ntype: 'vbox', align: 'stretch'},
+                items : [{
+                    module: Toolbar,
+                    cls   : ['go-border-bottom'],
+                    flex  : 'none',
+                    items : [{
+                        module         : TextField,
+                        reference      : 'searchField',
+                        flex           : 1,
+                        hideLabel      : true,
+                        autoComplete   : false,
+                        placeholderText: t('Search') + '...'
+                    }, {
+                        module   : AddLinkButton,
+                        reference: 'addButton',
+                        icon     : 'add',
+                        ui       : 'primary'
+                    }]
+                }, {
+                    ntype    : 'component',
+                    reference: 'list',
+                    cls      : ['go-links', 'go-link-browser-list'],
+                    flex     : 1,
+                    html     : ''
+                }]
             }]
-        }, {
-            ntype    : 'component',
-            reference: 'list',
-            cls      : ['go-links', 'go-link-browser-list'],
-            flex     : 1,
-            html     : ''
         }];
 
         client.watch(['Link']);
@@ -85,6 +107,9 @@ class LinkBrowser extends Window {
         })
     }
 
+    /**
+     * @summary Wires the add button, the search, the type list and the row clicks and loads the links.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -97,7 +122,7 @@ class LinkBrowser extends Window {
         me.getReference('list').addDomListeners({
             click: ({path}) => {
                 // the dialog is modal: close it when the item opens in its module
-                if (!path.some(node => node.cls?.includes('go-link-unlink'))) {
+                if (!path.some(node => node.cls?.includes('go-link-unlink') || node.cls?.includes('go-link-edit'))) {
                     const row = path.find(node => node.cls?.includes('go-link'));
                     row && !row.cls.includes('go-link-static') && me.timeout(0).then(() => me.close())
                 }
@@ -135,16 +160,19 @@ class LinkBrowser extends Window {
         }
     }
 
+    /**
+     * @summary Shows the links of the checked types that match the search text.
+     */
     renderList() {
-        let me   = this,
-            text = String(me.getReference('searchField').value || '').trim().toLowerCase();
+        let me       = this,
+            text     = String(me.getReference('searchField').value || '').trim().toLowerCase(),
+            entities = me.getReference('entityGrid').getEntities();
 
-        me.shown = text
-            ? me.links.filter(({link, to}) => [to?.name, to?.description, link.description].some(v => v && String(v).toLowerCase().includes(text)))
-            : me.links;
+        me.shown = me.links.filter(({link, to}) => matchesEntities(entities, link.toEntity, to?.filter) &&
+            (!text || [to?.name, to?.description, link.description].some(v => v && String(v).toLowerCase().includes(text))));
 
         me.getReference('list').html = me.shown.length
-            ? renderLinks(me.shown)
+            ? renderLinks(me.shown, {edit: true})
             : `<div class="go-empty">${escapeHtml(t('No items found'))}</div>`
     }
 }

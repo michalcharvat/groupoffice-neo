@@ -2,6 +2,7 @@ import Button           from '../../../../../../views/neo/src/button/Button.mjs'
 import Window           from '../../../../../../views/neo/src/Window.mjs';
 import ConfirmDialog    from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import HtmlEditor        from '../../../../../../views/neo/src/form/HtmlEditor.mjs';
+import HtmlEditorEmojiPlugin from '../../../../../../views/neo/src/form/HtmlEditorEmojiPlugin.mjs';
 import RecipientCombo  from '../../../../../../views/neo/src/form/RecipientCombo.mjs';
 import SelectField      from '../../../../../../views/neo/src/form/SelectField.mjs';
 import client           from '../../../../../../views/neo/src/jmap/Client.mjs';
@@ -217,6 +218,7 @@ class ComposerWindow extends Window {
                 cls      : ['go-email-composer-body'],
                 // pasted images become data: images, embedded by the server on send
                 pasteImages: true,
+                plugins  : [{module: HtmlEditorEmojiPlugin}],
                 flex     : 1,
                 hidden   : !me.isHtml
             }, {

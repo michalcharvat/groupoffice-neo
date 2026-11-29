@@ -90,8 +90,8 @@
         white-space: pre-line;
     }
 
-    // e-mail addresses open the composer (no href)
-    a.go-addressbook-email {
+    // e-mail addresses open the composer, phones and addresses callto() / streetAddress() (no href)
+    a.go-addressbook-email, a.go-addressbook-phone, a.go-addressbook-address {
         color : var(--c-primary);
         cursor: pointer;
 

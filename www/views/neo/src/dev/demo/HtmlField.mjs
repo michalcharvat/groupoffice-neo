@@ -2,6 +2,7 @@ import Button    from '../../button/Button.mjs';
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import HtmlEditor from '../../form/HtmlEditor.mjs';
 import HtmlFieldMentionPlugin from '../../form/HtmlEditorMentionPlugin.mjs';
+import HtmlEditorEmojiPlugin from '../../form/HtmlEditorEmojiPlugin.mjs';
 import Toolbar   from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 
 const escape = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -31,7 +32,7 @@ class HtmlFieldDemo extends Container {
             name       : 'content',
             labelText  : 'Content',
             placeholder: 'Type something… "@" mentions a user',
-            plugins    : [{module: HtmlFieldMentionPlugin}],
+            plugins    : [{module: HtmlFieldMentionPlugin}, {module: HtmlEditorEmojiPlugin}],
             flex       : 1,
             value      : '<p>Hello <b>world</b></p><ul><li>one</li><li>two</li></ul>'
         }, {

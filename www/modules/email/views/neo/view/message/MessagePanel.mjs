@@ -990,8 +990,25 @@ class MessagePanel extends Container {
         Neo.Main.windowOpen({url: messageApi.sourceUrl(this.message), windowName: '_blank', windowId: this.windowId})
     }
 
+    /**
+     * @summary Downloads the message source (.eml).
+     */
     downloadSource() {
         download(this.windowId, messageApi.sourceUrl(this.message, true)).catch(e => notifyError(this, e))
+    }
+
+    /**
+     * Ctrl/Cmd + P prints it (MainView.printActiveModule())
+     * @member {Boolean} isDetailPanel=true
+     */
+    isDetailPanel = true
+
+    /**
+     * @summary Prints the shown item (Ctrl/Cmd + P).
+     * @returns {Boolean} false when nothing is shown
+     */
+    printDetail() {
+        return !!this.messageData && (this.print(), true)
     }
 
     /**

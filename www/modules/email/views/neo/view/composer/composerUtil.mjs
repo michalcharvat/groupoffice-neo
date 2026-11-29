@@ -1,4 +1,4 @@
-import RecipientCombo from '../../../../../../views/neo/src/form/RecipientCombo.mjs';
+import {parseAddress, splitAddresses} from '../../../../../../views/neo/src/Mail.mjs';
 
 /**
  * Helpers of the e-mail composer: address lists as the legacy routes take them, and the
@@ -7,38 +7,6 @@ import RecipientCombo from '../../../../../../views/neo/src/form/RecipientCombo.
 
 /** id of the element that wraps the signature in an HTML body (ExtJS EmailComposer.addSignature()) */
 export const SIGNATURE_ID = 'EmailSignature';
-
-/**
- * Splits an address list string ('"Doe, John" <j@x.org>, a@b.c; …') at the commas and
- * semicolons outside quotes and angle brackets.
- * @param {String} text
- * @returns {String[]} the non-empty parts
- */
-export function splitAddresses(text) {
-    const parts = [];
-
-    let current = '', quoted = false, angle = false;
-
-    for (const ch of String(text ?? '')) {
-        if (ch === '"' && !angle) {
-            quoted = !quoted
-        } else if (ch === '<' && !quoted) {
-            angle = true
-        } else if (ch === '>' && !quoted) {
-            angle = false
-        } else if ((ch === ',' || ch === ';') && !quoted && !angle) {
-            current.trim() && parts.push(current.trim());
-            current = '';
-            continue
-        }
-
-        current += ch
-    }
-
-    current.trim() && parts.push(current.trim());
-
-    return parts
-}
 
 /**
  * Recipients of a RecipientCombo from what callers and the legacy routes give: an address
@@ -59,7 +27,7 @@ export function toRecipients(value) {
             return item.email ? [{name: item.name || item.personal || '', email: item.email}] : []
         }
 
-        return splitAddresses(item).map(text => RecipientCombo.parse(text) || {name: '', email: text})
+        return splitAddresses(item).map(text => parseAddress(text) || {name: '', email: text})
     })
 }
 

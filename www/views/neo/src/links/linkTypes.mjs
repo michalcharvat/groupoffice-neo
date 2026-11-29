@@ -19,8 +19,8 @@ const TYPES = {
     CalendarEvent  : {title: 'Event',        icon: 'event', capability: 'go:community:calendar'},
     Event          : {title: 'Event',        icon: 'event'},
     File           : {title: 'File',         icon: 'description', capability: 'go:legacy:files'},
-    Folder         : {title: 'Folder',       icon: 'folder'},
-    Comment        : {title: 'Comment',      icon: 'chat'},
+    Folder         : {title: 'Folder',       icon: 'folder', capability: 'go:legacy:files'},
+    Comment        : {title: 'Comment',      icon: 'chat', capability: 'go:community:comments'},
     LinkedEmail    : {title: 'E-mail',       icon: 'email', capability: 'go:legacy:savemailas'},
     Project        : {title: 'Project',      icon: 'folder_special'},
     Project3       : {title: 'Project',      icon: 'folder_special'},
@@ -84,4 +84,48 @@ export function linkFilterEntities() {
         .filter(([, type]) => type.capability && client.hasCapability(type.capability))
         .map(([entity, type]) => ({entity, title: t(type.title)}))
         .sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/**
+ * @summary Entities the System settings "Search" card offers (ExtJS go.Entities.getLinkConfigs()):
+ * the link types of the modules the user has, a type without a capability when a module the
+ * user has opens it (ModuleRegistry `routes`), sorted by title
+ * @returns {Object[]} [{entity, title}] title translated
+ */
+export function searchEntities() {
+    const routed = new Set(ModuleRegistry.getAvailable().flatMap(m => Object.keys(m.routes || {})));
+
+    return Object.entries(TYPES)
+        .filter(([entity, type]) => !entity.includes(',') &&
+            (type.capability ? client.hasCapability(type.capability) : routed.has(entity)))
+        .map(([entity, type]) => ({entity, title: t(type.title)}))
+        .sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/**
+ * @summary The link types of the modules the user has, for a type filter of Search results (ExtJS
+ * go.Entities.getSearchLinkConfigs(), GO.links.EntityGrid); contacts and organizations apart.
+ * @returns {Object[]} [{id, entity, filter, title, icon}] sorted by title; {name: entity, filter} is a Search `entities` filter item
+ */
+export function linkTypeOptions() {
+    // shortcut: types excluded from search (System settings > Search) are still offered and find nothing;
+    // upgrade when the core settings reach the neo session
+    const options = [];
+
+    Object.entries(TYPES).forEach(([entity, type]) => {
+        // Comment is a type only for the Search settings card: neo has no route to open a comment result
+        if (!type.capability || !client.hasCapability(type.capability) || entity === 'Comment') {
+            return
+        }
+
+        if (entity === 'Contact') {
+            options.push({id: 'Contact,isContact', entity, filter: 'isContact', title: t(type.title), icon: type.icon});
+            options.push({id: 'Contact,isOrganization', entity, filter: 'isOrganization', ...linkType(entity, 'isOrganization')});
+            return
+        }
+
+        options.push({id: entity, entity, filter: null, title: t(type.title), icon: type.icon})
+    });
+
+    return options.sort((a, b) => a.title.localeCompare(b.title))
 }

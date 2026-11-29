@@ -3,7 +3,7 @@ import SelectAllCheckbox from '../../grid/SelectAllCheckBox.mjs';
 import MenuList  from '../../menu/List.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Page, {h3, output, p} from './Page.mjs';
-import {escapeHtml} from '../../Format.mjs';
+import {escapeHtml, formatNumber} from '../../Format.mjs';
 import {t}       from '../../Translate.mjs';
 
 // the plain Group column (no renderer) shows these as text: GO.grid.Column escapes them
@@ -102,6 +102,26 @@ class Table extends Page {
                     {dataField: 'createdAt', text: t('Created at'), width: 140}
                 ]
             },
+            h3(t('Totals')),
+            p(t('groupSummary adds a subtotal below each group, gridSummary a total below the last row, from the columns\' summaryType and summaryRenderer.')),
+            {
+                module       : GridPanel,
+                reference    : 'totals',
+                ...card,
+                height       : 400,
+                groupBy      : 'group',
+                groupSummary : true,
+                gridSummary  : true,
+                store        : {module: Store, model: MODEL, data: demoData(9),
+                    sorters: [{property: 'group', direction: 'ASC'}, {property: 'name', direction: 'ASC'}]},
+                columns      : [
+                    {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value),
+                        summaryRenderer: ({type}) => escapeHtml(type === 'grid' ? t('Total') : t('Subtotal'))},
+                    {dataField: 'id', text: t('ID'), width: 100, cellAlign: 'right', summaryType: 'count'},
+                    {dataField: 'amount', text: t('Amount'), width: 120, cellAlign: 'right', renderer: ({value}) => formatNumber(value),
+                        summaryType: 'sum', summaryRenderer: ({value}) => formatNumber(value)}
+                ]
+            },
             h3(t('Empty state')),
             {
                 module   : GridPanel,
@@ -134,9 +154,13 @@ class Table extends Page {
         menuGrid.addDomListeners([{click: me.onMoreClick, delegate: '.go-dev-more', scope: me}])
     }
 
+    /**
+     * @summary Destroys the demo grids' stores after the grids.
+     * @param {...*} args
+     */
     destroy(...args) {
         // neo's grids leave their stores alive: destroy them after the grids
-        const stores = ['playground', 'menuGrid', 'grouped', 'empty'].map(ref => this.getReference(ref)?.store);
+        const stores = ['playground', 'menuGrid', 'grouped', 'totals', 'empty'].map(ref => this.getReference(ref)?.store);
 
         super.destroy(...args);
         stores.forEach(store => store?.destroy?.())

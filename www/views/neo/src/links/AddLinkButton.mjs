@@ -155,6 +155,9 @@ class AddLinkButton extends Button {
         })
     }
 
+    /**
+     * @summary Opens GO.links.CreateLinkWindow with a description field and links the picked items.
+     */
     openDialog() {
         let me     = this,
             target = me.target;
@@ -166,12 +169,13 @@ class AddLinkButton extends Button {
         const dialog = Neo.create(SelectSearchDialog, {
             appName : me.appName,
             exclude : {entity: target.entity, entityId: target.entityId},
-            windowId: me.windowId
+            windowId: me.windowId,
+            showDescription: true
         });
 
-        dialog.on('select', async ({records}) => {
+        dialog.on('select', async ({records, description}) => {
             try {
-                await createLinks(target.entity, target.entityId, records);
+                await createLinks(target.entity, target.entityId, records, description);
                 me.isDestroyed || me.fire('linked', {count: records.length})
             } catch (e) {
                 notifyError(me, e)

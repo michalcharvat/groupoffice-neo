@@ -118,6 +118,13 @@ class Panel extends Container {
     }
 
     /**
+     * Marks detail panels for down({isDetailPanel: true}): Ctrl/Cmd + P calls printDetail() of the shown
+     * one (MainView.printActiveModule()). Other details may set it and implement printDetail() too.
+     * @member {Boolean} isDetailPanel=true
+     */
+    isDetailPanel = true
+
+    /**
      * The shown record, null: none
      * @member {Object|null} record=null
      */
@@ -601,6 +608,14 @@ class Panel extends Container {
         } catch (e) {
             notifyError(me, e)
         }
+    }
+
+    /**
+     * @summary Prints the shown record (Ctrl/Cmd + P).
+     * @returns {Boolean} false when no record is shown
+     */
+    printDetail() {
+        return !!this.record && (this.onPrint(), true)
     }
 
     /**

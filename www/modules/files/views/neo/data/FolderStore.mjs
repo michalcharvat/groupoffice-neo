@@ -1,20 +1,18 @@
-import Store  from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
-import client from '../../../../../views/neo/src/jmap/Client.mjs';
-import {setDataAndFireLoad} from '../../../../../views/neo/src/data/setData.mjs';
+import JsonStore from '../../../../../views/neo/src/data/JsonStore.mjs';
 
 /**
- * Store over a legacy files list controller (ExtJS GO.data.JsonStore of the file browser):
+ * @summary Store over a legacy files list controller (ExtJS GO.data.JsonStore of the file browser):
  * `files/folder/list` for a folder (records keyed by type_id "d:<id>" / "f:<id>"), the same
  * route with folder_id "trash" for the trash (keyed by id).
  *
- * The response's folder data (permission_level, path, parent_id, thumbs, disk_usage,
- * disk_quota, …) is kept in `meta`. Header sorting reloads from the server; more records
- * load when the grid is scrolled to the end (loadMore()).
+ * A GO.data.JsonStore: the response's folder data (permission_level, path, parent_id, thumbs,
+ * disk_usage, disk_quota, …) is kept in `meta`. Header sorting reloads from the server; more
+ * records load when the grid is scrolled to the end (loadMore()).
  */
-class FolderStore extends Store {
+class FolderStore extends JsonStore {
     static config = {
         className  : 'GO.files.data.FolderStore',
-        remoteSort : true,
+        url        : 'files/folder/list',
         keyProperty: 'type_id',
         pageSize   : 100,
         /**
@@ -62,27 +60,18 @@ class FolderStore extends Store {
     }
 
     /**
-     * Folder data of the last response
-     * @member {Object} meta={}
+     * @summary Whether a folder is set.
+     * @returns {Boolean} whether a folder is set
      */
-    meta = {}
-
-    /**
-     * @returns {Object} sort and dir of the legacy controllers
-     */
-    getSortParams() {
-        const sorter = (this.sorters || []).find(s => typeof s.property === 'string') || this.defaultSort;
-        return {sort: sorter.property, dir: sorter.direction === 'DESC' ? 'DESC' : 'ASC'}
+    canLoad() {
+        return this.folderId !== null && this.folderId !== undefined
     }
 
     /**
-     * @param {Number} start
-     * @param {Number} limit
-     * @param {Object} extra e.g. {trash_keys: '["f:3"]'}
-     * @returns {Object}
+     * @summary The list parameters with the folder and the search text.
      */
     getParams(start, limit, extra={}) {
-        const params = {folder_id: this.folderId ?? '', start, limit, ...this.getSortParams(), ...extra};
+        const params = super.getParams(start, limit, {folder_id: this.folderId ?? '', ...extra});
 
         this.query && (params.query = this.query);
         return params
@@ -100,92 +89,12 @@ class FolderStore extends Store {
     }
 
     /**
-     * @param {Object} [opts]
-     * @param {Object} [opts.params] extra parameters, e.g. trash_keys (move to trash) or
-     *        delete_keys (delete) like the ExtJS store's baseParams
-     * @param {Boolean} [opts.keepCount] reload as many records as are loaded now
-     * @returns {Promise<Object[]|null>} the records, null when a newer load replaced this one
-     */
-    async load(opts={}) {
-        let me         = this,
-            limit      = opts.keepCount ? Math.max(me.pageSize, me.count) : me.pageSize,
-            generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
-
-        if (me.folderId === null || me.folderId === undefined) {
-            return null
-        }
-
-        me.isLoading = true;
-        // the grid hides its empty state until this load answers
-        me.fire('beforeLoad', {});
-
-        try {
-            const response = await client.legacy('files/folder/list', me.getParams(0, limit, opts.params));
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return null
-            }
-
-            const {results = [], total = 0, success, ...meta} = response;
-
-            me.meta       = meta;
-            me.totalCount = total;
-            me.isLoading  = false;
-            me.isLoaded   = true;
-            // before load: listeners of load see the folder's data
-            me.fire('meta', {meta, response});
-            setDataAndFireLoad(me, results); // fires load, also for an empty folder
-            return me.items
-        } catch (e) {
-            if (generation === me.loadGeneration && !me.isDestroyed) {
-                me.isLoading = false;
-                me.fire('loadError', {error: e})
-            }
-            throw e
-        }
-    }
-
-    /**
-     * @returns {Boolean}
-     */
-    hasMore() {
-        return this.isLoaded && !this.isLoading && this.count < (this.totalCount || 0)
-    }
-
-    /**
-     * Appends the next page
+     * @summary Appends the next page; the first page synchronized the folder with the file system already
+     * @param {Object} [params]
      * @returns {Promise<Object[]|null>}
      */
-    async loadMore() {
-        let me = this;
-
-        if (!me.hasMore()) {
-            return null
-        }
-
-        let generation = me.loadGeneration;
-
-        me.isLoading = true;
-
-        try {
-            const {results = [], total = 0} = await client.legacy('files/folder/list', me.getParams(me.count, me.pageSize, {skip_fs_sync: 1}));
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return null
-            }
-
-            me.totalCount = total;
-            me.isLoading  = false;
-            me.asContinuation(() => me.add(results.filter(r => !me.get(r[me.keyProperty]))));
-            me.fire('loadMore', {records: results});
-            return results
-        } catch (e) {
-            if (generation === me.loadGeneration && !me.isDestroyed) {
-                me.isLoading = false;
-                me.fire('loadError', {error: e})
-            }
-            throw e
-        }
+    loadMore(params) {
+        return super.loadMore({skip_fs_sync: 1, ...params})
     }
 }
 

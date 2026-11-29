@@ -8,11 +8,12 @@ import {dpSize, getState, setState} from '../State.mjs';
 import {dpPixels, onThemeChange} from '../Preferences.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
-import {escapeHtml}  from '../Format.mjs';
+import {escapeHtml, formatNumber} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {selectRow}   from './selectRow.mjs';
+import CheckColumn   from './CheckColumn.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
 import DateColumn, {NumberColumn, ValutaColumn} from './DateColumn.mjs';
@@ -70,6 +71,23 @@ import {copyOnClick} from '../clipboard.mjs';
  * row of a group is one header taller (content-sized rows) and carries the header band.
  * Not supported: collapsing groups, and columns locked at runtime (their body misses the band).
  *
+ * Summary lines (ExtJS GroupSummary / GridSummary): `groupSummary: true` adds a subtotal line below
+ * the last row of each group (while grouped), `gridSummary: true` a total line below the last row.
+ * A column takes part with `summaryType` ('sum', 'count', 'min', 'max', 'average' of
+ * GridPanel.summaryTypes, or a function (value, record, dataField, data) => value that folds the
+ * records in turn) and/or `summaryRenderer` ({value, data, records, type: 'group'|'grid', column}) => HTML:
+ *
+ *     gridSummary: true,
+ *     columns: [
+ *         {dataField: 'name', summaryRenderer: () => escapeHtml(t('Total'))},
+ *         {dataField: 'amount', cellAlign: 'right', summaryType: 'sum', summaryRenderer: ({value}) => formatNumber(value)}
+ *     ]
+ *
+ * The values cover the loaded records (a scrollLoad store: the pages loaded so far) and follow
+ * loads and record changes. Like the group header, a line is a band of the row it follows, so the
+ * total scrolls with the rows (shortcut: not pinned below the rows like ExtJS GridSummary; pin it
+ * in a footer when a long grid needs the total in view).
+ *
  * Empty state (GOUI List/Table emptyStateHtml, ExtJS GridPanel emptyText): once the store has
  * loaded and holds no records, the grid shows `emptyIcon` and `emptyText` below its header
  * (default: "article", "No items found" like GOUI). Not before the first load, not while a load
@@ -108,6 +126,10 @@ import {copyOnClick} from '../clipboard.mjs';
  * `autoExpandColumn: 'name'` (ExtJS) picks that column instead, `forceFit: true` (ExtJS
  * viewConfig.forceFit) lets every text column flex by its width. Icon columns (no text) keep theirs.
  *
+ * Cell editing (ExtJS EditorGridPanel): `cellEditing: true`, columns with `editable: true` and an `editor` field
+ * config, `mayEditCell(record, dataField)` and the `afterEdit` event (GO.grid.CellEditing); `type: 'check'` columns
+ * toggle on a click (GO.grid.CheckColumn). With cellEditing Enter edits the cell (no `enterKey`).
+ *
  * Overflow tooltips (GOUI Table overflowTooltip): a cell or header whose text is cut off shows the
  * full text as its title on hover (main thread addon WS/OverflowTooltip); a renderer's title wins.
  * @class GO.grid.GridPanel
@@ -115,12 +137,54 @@ import {copyOnClick} from '../clipboard.mjs';
  */
 class GridPanel extends GridContainer {
     /**
-     * neo's column types; the plain `column` and `tree` escape the value (GO.grid.Column, GO.grid.TreeColumn).
+     * ExtJS GridSummary.Calculations: a column's `summaryType` by name, (value, record, dataField, data) => value.
+     * Empty values ('' / null) are left out of sum, min, max and average.
+     * @member {Object} summaryTypes
+     * @static
+     */
+    static summaryTypes = {
+        sum    : (v, record, field) => (v || 0) + GridPanel.summaryNumber(record, field, 0),
+        count  : v => (v || 0) + 1,
+        min    : (v, record, field) => {
+            const x = GridPanel.summaryNumber(record, field);
+            return x === null || (v !== undefined && v <= x) ? v : x
+        },
+        max    : (v, record, field) => {
+            const x = GridPanel.summaryNumber(record, field);
+            return x === null || (v !== undefined && v >= x) ? v : x
+        },
+        average: (v, record, field, data) => {
+            const x = GridPanel.summaryNumber(record, field);
+
+            if (x !== null) {
+                data['_' + field + 'Count'] = (data['_' + field + 'Count'] || 0) + 1;
+                data['_' + field + 'Total'] = (data['_' + field + 'Total'] || 0) + x
+            }
+
+            return data['_' + field + 'Count'] ? data['_' + field + 'Total'] / data['_' + field + 'Count'] : v
+        }
+    }
+
+    /**
+     * @summary A record's field as a number for the summaryTypes, `empty` for '' / null / not a number.
+     * @param {Object} record
+     * @param {String} field dataField, also a dotted one
+     * @param {*} [empty=null]
+     * @returns {Number|*}
+     */
+    static summaryNumber(record, field, empty = null) {
+        const value = GridPanel.fieldValue(record, field);
+        return value === null || value === undefined || value === '' || isNaN(value) ? empty : Number(value)
+    }
+
+    /**
+     * neo's column types; the plain `column` and `tree` escape the value (GO.grid.Column, GO.grid.TreeColumn),
+     * `check` is a check box a click toggles (GO.grid.CheckColumn).
      * `datecolumn`, `numbercolumn`, `valutacolumn`: the ExtJS xtypes, in the user's formats (GO.grid.DateColumn)
      * @member {Object} columnTypes
      * @static
      */
-    static columnTypes = {...GridContainer.columnTypes, column: Column, tree: TreeColumn,
+    static columnTypes = {...GridContainer.columnTypes, check: CheckColumn, column: Column, tree: TreeColumn,
         datecolumn: DateColumn, numbercolumn: NumberColumn, valutacolumn: ValutaColumn}
 
     static config = {
@@ -171,6 +235,17 @@ class GridPanel extends GridContainer {
          */
         enableGrouping: false,
         /**
+         * ExtJS GroupSummary: a subtotal line below the last row of each group (while grouped), from
+         * the columns' `summaryType` and `summaryRenderer`
+         * @member {Boolean} groupSummary=false
+         */
+        groupSummary: false,
+        /**
+         * ExtJS GridSummary: a total line below the last row, from the columns' `summaryType` and `summaryRenderer`
+         * @member {Boolean} gridSummary=false
+         */
+        gridSummary: false,
+        /**
          * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a bar below the rows
          * @member {Boolean} totalDisplay=false
          */
@@ -215,7 +290,12 @@ class GridPanel extends GridContainer {
          * Show a failed load of the store (its `loadError`) as an error notification
          * @member {Boolean} notifyLoadError=false
          */
-        notifyLoadError: false
+        notifyLoadError: false,
+        /**
+         * Cell editing (GO.grid.CellEditing): (record, dataField) => false refuses that cell (ExtJS beforeedit)
+         * @member {Function|null} mayEditCell=null
+         */
+        mayEditCell: null
     }
 
     /**
@@ -225,11 +305,23 @@ class GridPanel extends GridContainer {
     groupStarts = new Set()
 
     /**
-     * Record ids of the rows that got a height of their own (group starts, also former ones):
+     * Record ids of the rows that got an extra height (group starts, summary rows, also former ones):
      * String(id) → id
      * @member {Map} sizedRows
      */
     sizedRows = new Map()
+
+    /**
+     * Extra height (px) of the rows that carry a band (group header, summary lines): String(id) → px
+     * @member {Map<String,Number>} rowExtras
+     */
+    rowExtras = new Map()
+
+    /**
+     * Summary lines of the rows that end a group or the grid: String(id) → [{type: 'group'|'grid', data, records}]
+     * @member {Map<String,Object[]>} summaryRows
+     */
+    summaryRows = new Map()
 
     /**
      * All columns, visible or not: {…column config, hidden, hideable}
@@ -389,7 +481,13 @@ class GridPanel extends GridContainer {
         if (me.groupListeners && me.groupStore !== value) {
             me.groupStore && !me.groupStore.isDestroyed && me.groupStore.un(me.groupListeners);
             me.groupStore = value || null;
-            value?.on(me.groupListeners)
+            value?.on(me.groupListeners);
+            // the bands of a new store start over
+            me.groupStarts = new Set();
+            me.rowExtras   = new Map();
+            me.sizedRows   = new Map();
+            me.summaryRows = new Map();
+            value?.count && me.updateGroups()
         }
 
         // a failed load leaves the records of the previous one: their empty state is no answer
@@ -552,8 +650,8 @@ class GridPanel extends GridContainer {
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
             ...(config.multiSelect ? {viewConfig: {...config.viewConfig, selectionModel: {module: RowSelectionModel}}} : {}),
-            // group headers make the first row of a group taller
-            ...(config.enableGrouping ? {contentSizedRows: true} : {}),
+            // group headers and summary lines make their rows taller
+            ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
             ...(config.totalDisplay || config.showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
             columns      : GridPanel.visibleColumns(all, config),
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
@@ -594,6 +692,34 @@ class GridPanel extends GridContainer {
         super.afterSetWindowId(value, oldValue);
 
         value && Neo.Main.importAddon({name: 'WS/OverflowTooltip', windowId: value}).catch(e => console.error('Overflow tooltips', e))
+    }
+
+    /**
+     * @summary `cellEditing: true` creates GO.grid.CellEditing instead of neo's plugin; after that it
+     * enables or disables the plugin, like neo's grid.Container.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetCellEditing(value, oldValue) {
+        let me     = this,
+            plugin = me.getPlugin('grid-cell-editing');
+
+        if (plugin) {
+            oldValue !== undefined && (plugin.disabled = !value)
+        } else if (value && !me.cellEditingReady) {
+            me.cellEditingReady = import('./CellEditing.mjs').then(module => {
+                if (me.isDestroyed) {
+                    return null
+                }
+
+                me.plugins = [...(me.plugins || []), {module: module.default, appName: me.appName, disabled: !me.cellEditing}];
+                // rows may have rendered without the plugin
+                me.repaintCells();
+
+                return me.getPlugin('grid-cell-editing')
+            })
+        }
     }
 
     /**
@@ -683,7 +809,9 @@ class GridPanel extends GridContainer {
             load        : update,
             loadMore    : update,
             filter      : update,
-            recordChange: ({fields}) => fields?.some(field => field.name === me.groupBy?.split('.')[0]) && update()
+            // a batch (store.updateRows()) ends in one rowsChange
+            recordChange: ({fields, isBatch}) => !isBatch && (me.hasSummaries() || fields?.some(field => field.name === me.groupBy?.split('.')[0])) && update(),
+            rowsChange  : update
         };
 
         me.groupStore = store;
@@ -693,7 +821,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Lets a body's rows render the group header band and ignore clicks on it
+     * @summary Lets a body's rows render their bands (group header, summary lines) and ignore clicks on them
      * @param {Neo.grid.Body} body
      * @protected
      */
@@ -711,7 +839,7 @@ class GridPanel extends GridContainer {
         const isEditorEvent = body.isEditorEvent;
 
         body.isEditorEvent = function(data) {
-            return isEditorEvent.call(this, data) || data.path.some(node => node.cls?.includes('go-grid-group-header'))
+            return isEditorEvent.call(this, data) || data.path.some(node => node.cls?.includes('go-grid-group-header') || node.cls?.includes('go-grid-summary'))
         };
 
         // rows are created when the pool grows (a taller grid)
@@ -750,6 +878,7 @@ class GridPanel extends GridContainer {
 
             createVdom.call(this, true, recycle);
             (me.groupBy || me.enableGrouping) && me.decorateGroupRow(this);
+            me.hasSummaries() && me.decorateSummaryRow(this);
             me.decorateRowStyle(this);
 
             if (!silent) {
@@ -850,55 +979,182 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Finds the first record of each group and gives its row the height of row + header
-     * @param {Boolean} [all=false] set the height of every group row again (row height changed)
+     * @summary Finds the first and last record of each group, computes the summary lines and gives
+     * the rows with a band (group header, subtotal, total) their height.
+     * @param {Boolean} [all=false] set the height of every banded row again (row height changed)
      */
     updateGroups(all = false) {
         let me            = this,
             {store, view} = me,
             rowGeometry   = view?.rowGeometry,
             starts        = new Map(), // String(id) → record id as the rows key it
+            ids           = new Map(), // String(id) → record id, of every banded row
+            summaries     = new Map(),
+            extras        = new Map(),
             heights       = new Map(),
             field         = me.groupBy,
-            body          = me.body;
+            body          = me.body,
+            records       = (store.items || []).filter(Boolean);
 
         if (!rowGeometry || !body || me.isDestroyed) {
             return
         }
 
+        const band    = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper),
+              keyOf   = record => {
+                  const id = body.getRecordId(record), key = String(id);
+                  ids.set(key, id);
+                  return key
+              },
+              addLine = (record, type, group) => {
+                  const key = keyOf(record);
+                  summaries.set(key, [...(summaries.get(key) || []), {type, records: group, data: me.summaryData(group)}])
+              };
+
         // groups only make sense while the rows are sorted by the field; no field: the former
         // group rows get the row height again
         if (field && store.sorters?.[0]?.property === field) {
-            let previous;
+            let previous, group = [];
 
-            (store.items || []).forEach((record, index) => {
-                const value = record ? GridPanel.fieldValue(record, field) ?? null : null;
+            records.forEach((record, index) => {
+                const value = GridPanel.fieldValue(record, field) ?? null;
 
-                if (record && (index === 0 || value !== previous)) {
-                    const id = body.getRecordId(record);
-                    starts.set(String(id), id)
+                if (index === 0 || value !== previous) {
+                    me.groupSummary && group.length && addLine(group.at(-1), 'group', group);
+                    group = [];
+                    starts.set(keyOf(record), body.getRecordId(record))
                 }
 
+                group.push(record);
                 previous = value
             });
+
+            me.groupSummary && group.length && addLine(group.at(-1), 'group', group)
         }
 
-        const groupHeight = me.rowHeight + GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper),
-              changed     = starts.size !== me.groupStarts.size || [...starts.keys()].some(key => !me.groupStarts.has(key));
+        me.gridSummary && records.length && addLine(records.at(-1), 'grid', records);
 
-        starts.forEach((id, key) => (all || !me.groupStarts.has(key)) && heights.set(id, groupHeight));
+        starts.forEach((id, key) => extras.set(key, band));
+        summaries.forEach((lines, key) => extras.set(key, (extras.get(key) || 0) + lines.length * band));
 
-        // RowGeometry can't forget a height: a former first row gets the row height (again after a
+        const changed = starts.size !== me.groupStarts.size || [...starts.keys()].some(key => !me.groupStarts.has(key));
+
+        // the bands are inside the row (above and below its cells), so the row itself grows; neo's
+        // setRowExtraHeights() would add room below the row instead
+        extras.forEach((extra, key) => (all || me.rowExtras.get(key) !== extra) && heights.set(ids.get(key), me.rowHeight + extra));
+
+        // RowGeometry can't forget a height: a former banded row gets the row height (again after a
         // density change)
-        me.sizedRows.forEach((id, key) => !starts.has(key) && (all || me.groupStarts.has(key)) && heights.set(id, me.rowHeight));
-        starts.forEach((id, key) => me.sizedRows.set(key, id));
+        me.sizedRows.forEach((id, key) => !extras.has(key) && (all || me.rowExtras.has(key)) && heights.set(id, me.rowHeight));
+        extras.forEach((extra, key) => me.sizedRows.set(key, ids.get(key)));
 
         me.groupStarts = new Set(starts.keys());
+        me.rowExtras   = extras;
+
+        const hadSummaries = me.summaryRows.size > 0;
+        me.summaryRows = summaries;
 
         heights.size && view.setRowHeights(heights);
 
-        // the rows that gained or lost their header render again
-        (changed || all) && view.bodies.forEach(item => item.createViewData(false, true))
+        // the rows that gained or lost a band render again; summary values may have changed
+        (changed || all || hadSummaries || summaries.size) && view.bodies.forEach(item => item.createViewData(false, true))
+    }
+
+    /**
+     * @summary Whether a column has a summary (summaryType or summaryRenderer) and the grid shows one.
+     * @returns {Boolean}
+     */
+    hasSummaries() {
+        return !!(this.groupSummary || this.gridSummary)
+    }
+
+    /**
+     * @summary Summary values of some records by column dataField (ExtJS GridSummary.calculate()):
+     * each column's `summaryType` (a name of GridPanel.summaryTypes or a function
+     * (value, record, dataField, data) => value) folds the records in turn.
+     * @param {Object[]} records
+     * @returns {Object} dataField → value; summaryType functions may keep their own keys in it
+     */
+    summaryData(records) {
+        const data    = {},
+              columns = this.allColumns.filter(column => column.summaryType && column.dataField);
+
+        records.forEach(record => columns.forEach(({dataField, summaryType}) => {
+            const fn = typeof summaryType === 'function' ? summaryType : GridPanel.summaryTypes[summaryType];
+            fn && (data[dataField] = fn(data[dataField], record, dataField, data))
+        }));
+
+        return data
+    }
+
+    /**
+     * @summary Adds the summary lines (subtotal of a group, total of the grid) below the cells of the row that
+     * ends them, one cell per rendered column at the column's place. The band is always the last child
+     * (removeDom when not needed): neo keeps the DOM order of a row's cells stable.
+     * @param {Neo.grid.Row} row
+     * @protected
+     */
+    decorateSummaryRow(row) {
+        let me       = this,
+            {record} = row,
+            vdom     = row.vdom;
+
+        if (!record || !Array.isArray(vdom.cn)) {
+            return
+        }
+
+        const lines = me.summaryRows.get(String(row.parent.getRecordId(record))) || [],
+              cells = vdom.cn.filter(cell => cell.data?.field && cell.style?.left && cell.style.display !== 'none');
+
+        vdom.cls = (vdom.cls || []).filter(cls => !cls.startsWith('go-grid-summary-'));
+        lines.length && vdom.cls.push('go-grid-summary-' + lines.length);
+
+        vdom.cn.push({
+            id       : row.id + '__summary',
+            cls      : ['go-grid-summary'],
+            removeDom: !lines.length,
+            cn       : lines.map((line, i) => ({
+                id : `${row.id}__summary-${i}`,
+                cls: ['go-grid-summary-line', 'go-grid-summary-line-' + line.type],
+                cn : cells.map((cell, j) => ({
+                    id   : `${row.id}__summary-${i}-${j}`,
+                    cls  : ['go-grid-summary-cell', ...(cell.cls || []).filter(cls => ['neo-right', 'neo-center', 'neo-last-column'].includes(cls))],
+                    style: {left: cell.style.left, width: cell.style.width, ...(cell.style.visibility ? {visibility: cell.style.visibility} : {})},
+                    html : me.renderSummary(me.allColumns.find(column => column.dataField === cell.data.field), line)
+                }))
+            }))
+        })
+    }
+
+    /**
+     * @summary HTML of a column's summary cell: its summaryRenderer({value, data, records, type, column}),
+     * else the value (numbers in the user's format), empty for a column without a summary.
+     * @param {Object} column
+     * @param {Object} line {type: 'group'|'grid', data, records}
+     * @returns {String} HTML
+     * @protected
+     */
+    renderSummary(column, {type, data, records}) {
+        if (!column || !(column.summaryType || column.summaryRenderer)) {
+            return ''
+        }
+
+        const value = data[column.dataField];
+
+        try {
+            if (column.summaryRenderer) {
+                return column.summaryRenderer({value, data, records, type, column}) ?? ''
+            }
+
+            if (typeof value === 'number') {
+                return Number.isInteger(value) ? String(value) : formatNumber(value)
+            }
+
+            return escapeHtml(value ?? '')
+        } catch (e) {
+            console.error('Summary renderer', e);
+            return ''
+        }
     }
 
     /**
@@ -1022,9 +1278,9 @@ class GridPanel extends GridContainer {
               visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) =>
                   ({...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column})),
               flexing = column => column.flex && column.flex !== 'none',
-              // a column of icons (row ⋮, check box) has no header text and keeps its width, a
+              // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it
-              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized);
+              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && column.type !== 'check' && column.module !== CheckColumn);
 
         if (forceFit) {
             // weights by width, also for a configured flex column (flex 1 next to width 100 would be 1:100)
@@ -1090,10 +1346,10 @@ class GridPanel extends GridContainer {
         me.defaultGroupBy = me.groupBy;
 
         // rows that render a group band or a custom field row color
-        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity);
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.hasSummaries());
         me.hookRows && me.view.bodies.forEach(body => me.groupBody(body));
 
-        (me.groupBy || me.enableGrouping) && me.initGroups();
+        (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups();
 
         me.entityActions && me.initEntityActions();
 
@@ -1176,7 +1432,8 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Delete / ctrl+Backspace → `deleteKey`, Enter → `enterKey` (not while typing in a field).
+     * @summary Delete / ctrl+Backspace → `deleteKey`, Enter → `enterKey` (not while typing in a field, Enter
+     * not with cellEditing: it edits the selected cell).
      * `deleteKey` also gets `ctrlKey`: ctrl (or cmd) + Delete, e.g. delete instead of trash
      * @param {Object} data neo DOM event
      * @protected
@@ -1186,7 +1443,8 @@ class GridPanel extends GridContainer {
         const editable = (data.path || [data.target]).some(node =>
             ['input', 'textarea', 'select'].includes(node?.tagName) || node?.isContentEditable);
 
-        if (editable) {
+        // Enter edits the selected cell (GO.grid.CellEditing)
+        if (editable || (data.key === 'Enter' && this.cellEditing)) {
             return
         }
 
@@ -1768,7 +2026,9 @@ class GridPanel extends GridContainer {
     initEntityActions() {
         const me = this;
 
-        me.on('rowDoubleClick', ({record}) => record && me.canEdit(record) && me.openDialog({entityId: record.id}));
+        // a double click on an editable cell edits the cell
+        me.on('rowDoubleClick', ({data, record}) => record && me.canEdit(record) && !me.isEditableCellEvent(data) &&
+            me.openDialog({entityId: record.id}));
         me.on('enterKey', ({records}) => records.length === 1 && me.canEdit(records[0]) && me.openDialog({entityId: records[0].id}));
         me.on('deleteKey', ({records}) => me.deleteRecords(records));
 
@@ -1778,6 +2038,22 @@ class GridPanel extends GridContainer {
             {contextmenu: me.onRowMenuEvent, scope: me},
             {click: me.onRowMenuEvent, delegate: '.go-row-menu', scope: me}
         ])
+    }
+
+    /**
+     * @summary Whether a DOM event happened on a cell that cell editing would edit.
+     * @param {Object} data neo DOM event
+     * @returns {Boolean}
+     * @protected
+     */
+    isEditableCellEvent(data) {
+        if (!this.cellEditing) {
+            return false
+        }
+
+        const field = data?.path?.find(node => node.data?.field)?.data.field;
+
+        return !!(field && this.columns?.get?.(field)?.editable)
     }
 
     /**

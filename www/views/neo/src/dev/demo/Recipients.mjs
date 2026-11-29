@@ -1,9 +1,13 @@
-import RecipientCombo from '../../form/RecipientCombo.mjs';
+import Button          from '../../button/Button.mjs';
+import RecipientCombo  from '../../form/RecipientCombo.mjs';
+import {notify}        from '../../Notify.mjs';
+import RecipientPicker from '../../view/RecipientPicker.mjs';
 import FormDemo        from './FormDemo.mjs';
 
 /**
  * @summary Dev demo: goui-docs RecipientsField — e-mail recipients as chips with suggestions
- * (users and contacts) and GO.view.RecipientPicker behind the person_add button.
+ * (users and contacts) and GO.view.RecipientPicker behind the person_add button; the button below opens the
+ * picker for one person, searched for "admin" (singleSelect, searchText).
  */
 class RecipientsDemo extends FormDemo {
     static config = {
@@ -24,7 +28,27 @@ class RecipientsDemo extends FormDemo {
             picker   : false,
             value    : [{name: 'Jane Roe', email: 'jane@example.org'}]
         }],
-        sample: {to: [{name: 'John Doe', email: 'john@example.com'}, 'not-an-address']}
+        sample: {to: [{name: 'John Doe', email: 'john@example.com'}, 'not-an-address']},
+        extra : [{
+            module : Button,
+            text   : 'Pick one person (search "admin")',
+            handler: 'up.onPickOne'
+        }]
+    }
+
+    /**
+     * @summary Opens the picker for one person, searched for "admin", and shows the choice.
+     */
+    onPickOne() {
+        let me = this;
+
+        Neo.create(RecipientPicker, {
+            appName     : me.appName,
+            windowId    : me.windowId,
+            singleSelect: true,
+            searchText  : 'admin',
+            listeners   : {select: ({recipients}) => notify(me, recipients.map(r => r.name).join(', '))}
+        })
     }
 }
 
