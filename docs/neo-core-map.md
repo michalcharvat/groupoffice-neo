@@ -17,7 +17,7 @@ its 52 corrections are in. Module use was checked by grepping class names in `ww
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
 | `www/go/core/views/extjs3` | 273 | 203 | 27 | 12 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 26 | 12 | 5 | 155 |
+| `www/views/Extjs3/javascript` | 198 | 29 | 10 | 4 | 155 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 
 ## Proposed cards
@@ -103,10 +103,12 @@ Most of it is the GO 6.8 legacy client; almost every legacy module already has i
 (email, files, sieve, site, smime, summary, sync, zpushadmin, customcss), which replaced these
 classes inside the module, so 155 rows are "not needed".
 
-1. **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
+1. **Done 2026-11-29.** **GO.data.JsonStore over legacy controllers** (M) — `data/JsonStore.js`, `data/GroupingStore.js`,
    `form/Combo.js` (remote legacy combo), the store part of `grids/GridPanel.js`. Email MessageStore,
    files FolderStore, zpushadmin and the cron grid each build one on `client.legacy()`; amd catalog,
-   certificates, crew and invoices use GO.data.JsonStore in classic.
+   certificates, crew and invoices use GO.data.JsonStore in classic. Done: `GO.data.JsonStore`
+   (`src/data/JsonStore.mjs`), email MessageStore, files FolderStore and zpushadmin on it, `url` mode of
+   GO.form.ComboBox; the cron grid keeps its EntityListPanel (one request, no paging).
 2. **Grid summary row** (M) — `grids/GroupSummary.js`: totals per group and grid (amd catalog, tanks);
    together with the group totals of core card 2.
 3. **HtmlEditor parity: tables and image resize** (M) — `form/HtmlEditor.js`,
@@ -461,8 +463,8 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `buttons/QuickEditButton.js` | `GO.buttons.QuickEditButton` | — | not needed | Legacy quick edit button, no user |
 | `checker.js` | `GO.Checker (GO.checker)` | `src/alerts/Reminders.mjs`, email neo `checker.mjs` | done | Periodic new-mail/reminder poll (email, files ExtJS); neo: Reminders + push, email neo port has its own checker.mjs |
 | `common.js` | `GO.url, GO.request, GO.deleteItems, GO.util.*` | `client.legacy()/legacyUrl()` (`src/jmap/Client.mjs`), `src/Format.mjs`, `src/Mail.mjs`, `src/Popup.mjs` | partial | Legacy RPC, number/date format (`formatNumber()` / `parseNumber()` in the user separators = GO.util.numberFormat / unlocalizeNumber), mailTo, popup covered; missing GO.openHelp (help URL), callTo handler |
-| `data/GroupingStore.js` | `GO.data.GroupingStore` | `GO.grid.GridPanel` groupBy (`src/grid/GridPanel.mjs`) | partial | Grouping over a legacy-controller store (email, summary ExtJS); neo groups only JmapStore rows, no legacy store (see JsonStore); review 2026-11-29: a plain neo store groups too (dev demo Table.mjs:89); missing is the legacy controller transport and paging |
-| `data/JsonStore.js` | `GO.data.JsonStore` | — (proposed `GO.data.JsonStore`, `src/data/JsonStore.mjs`) | missing | Store over legacy controller (results/total, baseParams, paging, delete_keys); used by email, files, summary, sieve, site, smime, zpushadmin and amd catalog, certificates, crew, invoices; neo ports each roll their own over client.legacy() (email MessageStore, files FolderStore, cron grid) |
+| `data/GroupingStore.js` | `GO.data.GroupingStore` | `GO.data.JsonStore` + `GO.grid.GridPanel` groupBy | done | A JsonStore groups like every plain store (groupBy on the grid plus the store's first sorter); 2026-11-29: legacy controller transport and paging are GO.data.JsonStore |
+| `data/JsonStore.js` | `GO.data.JsonStore` | `GO.data.JsonStore` (`src/data/JsonStore.mjs`) | done | 2026-11-29: url, baseParams, results/total, sort/dir (sortMap, defaultSort), paging by scroll (load/loadMore, pageSize 0 = all), `meta` (rest of the answer), deleteRecords() (delete_keys, deleteSuccess false throws); email MessageStore, files FolderStore and zpushadmin devices use it; no exportVariables, no customfields columns (classic-only) |
 | `data/LiveStore.js` | `GO.data.LiveStore` | — | not needed | Store for legacy LiveGridPanel, no user |
 | `data/PrefetchProxy.js` | `GO.data.PrefetchProxy` | — | not needed | Ext proxy plumbing for legacy JsonStore |
 | `ext-all-debug.js` | `Ext (ExtJS 3 framework)` | neo.mjs (`node_modules/neo.mjs/src/`) | not needed | Framework itself; neo.mjs replaces it |
@@ -516,7 +518,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `ext-locale/ext-lang-zh_CN.js` | Ext locale (zh_CN) | — | not needed | ExtJS widget strings/date formats; neo takes texts from GO language files and formats from user settings |
 | `ext-locale/ext-lang-zh_TW.js` | Ext locale (zh_TW) | — | not needed | ExtJS widget strings/date formats; neo takes texts from GO language files and formats from user settings |
 | `form/ColorField.js` | `GO.form.ColorField` | `GO.form.ColorField` (`src/form/ColorField.mjs`) | done | Six-hex colour field with palette (addressbook, email, tasks) |
-| `form/Combo.js` | `GO.form.ComboBox` | `GO.form.ComboBox` (JMAP), `GO.form.LocalCombo` (`src/form/`) | partial | neo ComboBox is JMAP-only; combos over legacy controllers (email, sieve, site) need LocalCombo with data loaded via client.legacy(), no remote legacy query/paging |
+| `form/Combo.js` | `GO.form.ComboBox` | `GO.form.ComboBox` (`src/form/ComboBox.mjs`, JMAP or `url`) | done | 2026-11-29: `url` queries a legacy controller over GO.data.JsonStore (typed text as `query`, `baseParams`, scroll paging), a preset id shows `remoteText` / setRemoteText() or its row of the first page; no reloadOnExpand |
 | `form/ComboBoxMulti.js` | `GO.form.ComboBoxMulti` | `GO.form.RecipientCombo` (`src/form/RecipientCombo.mjs`) | done | Comma-separated multi-value combo (recipients, search button); neo RecipientCombo |
 | `form/ComboReset.js` | `GO.form.ComboBoxReset` | `GO.form.ComboBox` / `GO.form.LocalCombo` | not needed | Combo with a clear trigger (email, files, site ExtJS, sf/ares); neo combos clear by emptying the text |
 | `form/DateFieldReset.js` | `GO.form.DateFieldReset` | `GO.form.DateField` (`src/form/DateField.mjs`) | not needed | Date field with clear trigger, no user |
@@ -545,7 +547,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `grids/CheckColumn.js` | `GO.grid.CheckColumn` | `GO.list.ActionTable` checkbox column, custom renderer | partial | Editable checkbox column (email, multi_instance, summary, tasks, core groups/SharePanel, amd catalog, sf/sqlmanager); no generic GO check column in GO.grid.GridPanel |
 | `grids/ColumnRenderers.js` | `GO.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | the same object as go.grid.ColumnRenderers (this one is its subset): yesNo, coloredYesNo, dateExpired, countryCode, Text |
 | `grids/GORowEditor.js` | `GO.grid.RowEditor` | — | not needed | Legacy RowEditor wrapper, only QuickEditDialog |
-| `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name, JMAP grid only: no legacy JsonStore, no standard add/delete tbar + deleteSelected via controller, no paging toolbar; EditorGridPanel: no cell editing (neo.mjs grid/plugin/CellEditing unused; amd catalog items, invoice items, certificates expiry, resthours need it); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores; missing is legacy controller transport, paging and controller-backed actions |
+| `grids/GridPanel.js` | `GO.grid.GridPanel (legacy), GO.grid.EditorGridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`, JMAP) | partial | Same name; 2026-11-29 a GO.data.JsonStore is its legacy store (deleteRecords() is deleteSelected via the controller, scroll paging replaces the paging toolbar); no standard add/delete tbar; EditorGridPanel: no cell editing (neo.mjs grid/plugin/CellEditing unused; amd catalog items, invoice items, certificates expiry, resthours need it); select next after delete is there for entityActions grids; review 2026-11-29: grouping works on plain stores |
 | `grids/GroupSummary.js` | `Ext.grid.GroupSummary, Ext.grid.GridSummary` | — (proposed summary row in `GO.grid.GridPanel`) | missing | Group/grid total rows; no summary row in neo grid; used by amd catalog, tanks |
 | `grids/IconColumn.js` | `GO.grid.IconColumn` | `src/grid/Column.mjs` renderer | not needed | Icon column, no user |
 | `grids/LiveGridPanel.js` | `GO.grid.LiveGridPanel` | `GO.grid.GridPanel` (buffered) | not needed | Legacy live grid, no user; neo grid is buffered |

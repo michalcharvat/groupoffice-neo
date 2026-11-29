@@ -368,14 +368,13 @@ was below 0.1 % of its pixels after the fixes.
   between the store's `beforeLoad` and its `load` / `loadError` (`emptyLoading`: a store that
   fires `beforeLoad` must end with one of those), and not after a `loadError` until the next load
   (the old empty records are no answer). Not `store.isLoading`: neo's `beforeSetData()` sets it
-  and an equal empty array never clears it. `JmapStore`, email `MessageStore` and files
-  `FolderStore` fire `beforeLoad`. The CSS puts
+  and an equal empty array never clears it. `JmapStore` and `JsonStore` (email `MessageStore`,
+  files `FolderStore`) fire `beforeLoad`. The CSS puts
   it 30px down (the header height of `GO.grid.GridPanel.CHROME_HEIGHT`). A grid sized by `fitToRows()` shows
   none: its owner shows its own text (HistoryPanel, maildomains DomainGridCard). A plain neo Store
   whose `data` is set to `[]` again (equal to the last assignment) fires no `load`:
   set the data with `setDataAndFireLoad(store, records)` (`src/data/setData.mjs`; `JmapStore`,
-  email `MessageStore`, files `FolderStore`) or fire it yourself, as zpushadmin
-  `DevicesMain.load()` does. Records equal to the old ones fire no `load` either and leave
+  `JsonStore`) or fire it yourself. Records equal to the old ones fire no `load` either and leave
   `store.isLoading` true (neo's `beforeSetData()` sets it, the skipped `afterSetData()` would
   clear it); the helper resets it. `TextList`
   re-renders on a store swap to an empty store (neo only does that for a store with records).
@@ -615,6 +614,30 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
   `latitude`) or a row combo that turned `1` into `"1"` after resolving its record is not a change. Maps
   (`acl`) are still compared both ways. A module needs no `setOriginalValue()` workaround for row arrays.
 - `Chips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
+
+## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
+
+`src/data/JsonStore.mjs`, ExtJS `GO.data.JsonStore`: a neo Store that calls `client.legacy(url, params)`
+and reads `results` / `total` (`root`, `totalProperty`). Use it for every list of a legacy controller
+(`*/store`, `files/folder/list`) instead of a store of the module's own.
+
+| Member | |
+|---|---|
+| `url`, `baseParams` | route and the parameters of every request; `setFilter(params)` merges (undefined, null, '' remove) and loads from the start |
+| `pageSize` (50), `scrollLoad` (true) | `load()` fetches the first page, `loadMore()` the next (GO.grid.GridPanel calls it at the end of the scroll); `load({keepCount})` reloads what is loaded; `pageSize: 0` loads everything (`limit: 0`) |
+| `sortMap`, `defaultSort` | header sort → `sort` / `dir`; `remoteSort: false` sorts on the client and sends `defaultSort` only |
+| `meta`, event `meta` | the answer without its rows (permission_level, feedback, …), before `load` |
+| `deleteRecords(keys, {deleteParam, params})` | `delete_keys` (JSON) with the reload, as `GO.grid.GridPanel.deleteSelected()`; `deleteSuccess: false` throws `deleteFeedback` |
+| `canLoad()`, `toRecord(row, response)`, `getParams()` | override in a subclass (MessageStore: account and mailbox set; FolderStore: folder set); `toRecord` can be a config |
+
+Beware: neo's own Store has a `url` config that builds an Xhr pipeline; `JsonStore.load()` never uses it.
+A value set in the config of a ComboBox resolves only after `construct()` made its own store.
+
+`GO.form.ComboBox` with `url` (instead of `entity`) queries a legacy controller through a JsonStore: the
+typed text as `query`, `baseParams`, scroll paging; a preset id shows `remoteText` (used once; `setRemoteText()` after
+a legacy form load's `remoteComboTexts` labels the current id) or, without it, its row of the first page.
+A load that a newer one replaced resolves `null`, also when it failed (no `loadError`, no rejection). Tests:
+`tests/jsonStore.test.mjs`.
 
 ## JmapComboBox "+": create the entity and select it (2026-11-28)
 
