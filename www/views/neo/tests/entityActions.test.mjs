@@ -49,32 +49,45 @@ function fakeGrid(entityActions, selected = [], items = []) {
 let destroyed = [];
 
 describe('GO.grid.GridPanel entity actions', () => {
-    let asked, answer, setError;
-    const ask = ConfirmDialog.ask,
-          set = client.set;
+    let asked, answer, setError, refuse, alerts;
+    const ask   = ConfirmDialog.ask,
+          alert = ConfirmDialog.alert,
+          call  = client.call;
 
     beforeEach(() => {
         asked     = [];
         destroyed = [];
         answer    = true;
         setError  = null;
+        // id → SetError the fake server answers in notDestroyed
+        refuse    = {};
+        alerts    = [];
 
         ConfirmDialog.ask = async config => {
             asked.push(config);
             return answer
         };
-        client.set = async (entity, {destroy}) => {
+        ConfirmDialog.alert = async config => {
+            alerts.push(config)
+        };
+        client.call = async (method, {destroy}) => {
             if (setError) {
                 throw setError
             }
 
-            destroyed.push({entity, destroy})
+            const entity = method.replace('/set', ''),
+                  ok     = destroy.filter(id => !refuse[id]),
+                  failed = Object.fromEntries(destroy.filter(id => refuse[id]).map(id => [id, refuse[id]]));
+
+            ok.length && destroyed.push({entity, destroy: ok});
+            return {destroyed: ok, notDestroyed: Object.keys(failed).length ? failed : null}
         }
     });
 
     afterEach(() => {
-        ConfirmDialog.ask = ask;
-        client.set        = set
+        ConfirmDialog.ask   = ask;
+        ConfirmDialog.alert = alert;
+        client.call         = call
     });
 
     it('gates edit by write and delete by delete permission when the row has a level', () => {
@@ -150,7 +163,7 @@ describe('GO.grid.GridPanel entity actions', () => {
 
         setError   = new Error('refused');
         // closed while the request ran: no error toast of a fake owner either
-        client.set = async () => {
+        client.call = async () => {
             grid.isDestroyed = true;
             throw setError
         };
@@ -174,6 +187,82 @@ describe('GO.grid.GridPanel entity actions', () => {
     it('offers "Delete" in the toolbar menu only when a selected row may be deleted', () => {
         assert.equal(fakeGrid({}, [{id: 1, permissionLevel: 30}]).deleteSelectedMenuItem().disabled, true);
         assert.equal(fakeGrid({}, [{id: 1, permissionLevel: 30}, {id: 2, permissionLevel: 40}]).deleteSelectedMenuItem().disabled, false);
+    });
+
+    it('reloads after a partial delete and lists every refused row with its sanitised error in one dialog', async () => {
+        const rows = [{id: 1, name: 'A'}, {id: 2, name: '<i>B</i>'}, {id: 3, name: 'C'}],
+              grid = fakeGrid({displayField: 'name'}, [], rows);
+
+        refuse = {
+            2: {type: 'forbidden', description: 'Used by <b>X</b><script>alert(1)</script>'},
+            3: {type: 'forbidden', description: 'Used by Y'}
+        };
+
+        assert.equal(await grid.deleteRecords(rows), true);
+        assert.equal(grid.reloads, 1);
+        assert.equal(alerts.length, 1);
+
+        const html = alerts[0].messageHtml;
+
+        assert.match(html, /&lt;i&gt;B&lt;\/i&gt;/);
+        assert.match(html, /Used by <b>X<\/b>/);
+        assert.doesNotMatch(html, /<script/);
+        assert.match(html, /<b>C<\/b>: Used by Y/);
+        assert.doesNotMatch(html, /<b>A<\/b>/);
+    });
+
+    it('does not reload when every row was refused, but says why', async () => {
+        const grid = fakeGrid({});
+
+        refuse = {1: {type: 'forbidden', description: 'in use'}};
+        assert.equal(await grid.deleteRecords([{id: 1, name: 'A'}]), false);
+        assert.equal(grid.reloads, 0);
+        assert.match(alerts[0].messageHtml, /in use/);
+    });
+
+    it('destroyEntities() returns the destroyed ids as strings and the errors by id', async () => {
+        refuse = {2: {type: 'forbidden'}};
+        assert.deepEqual(await destroyEntities({appName: 'test', windowId: 1}, 'Group', [{id: 1}, {id: 2}]),
+            {destroyed: ['1'], failed: {2: {type: 'forbidden'}}});
+    });
+
+    it('a row the server neither destroyed nor refused changes nothing, an inherited key is no refusal', async () => {
+        const rows = [{id: 'constructor'}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        client.call = async () => ({destroyed: [], notDestroyed: null});
+        assert.equal(await grid.deleteRecords([rows[0]]), false);
+        assert.equal(grid.reloads, 0);
+        assert.equal(grid.selectedAfter, null);
+        assert.equal(alerts.length, 0);
+    });
+
+    it('selects the row after the destroyed rows, not after a refused one', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[0], rows[1]], rows);
+
+        refuse = {2: {type: 'forbidden'}};
+        await grid.deleteRecords([rows[0], rows[1]]);
+        assert.deepEqual(grid.selectedAfter, [rows[1]]);
+    });
+
+    it('detail deleteRecord() keeps a refused record and empties after a destroyed one', async () => {
+        const {default: DetailPanel} = await import('../src/detail/Panel.mjs'),
+              detail = {
+                  appName : 'test', windowId: 1, entityName: 'Group', fired: [], record: {id: 5},
+                  getTitle: () => 'Five',
+                  setRecord(record) {this.record = record},
+                  fire(name) {this.fired.push(name)}
+              };
+
+        refuse = {5: {type: 'forbidden', description: 'in use'}};
+        assert.equal(await DetailPanel.prototype.deleteRecord.call(detail), false);
+        assert.deepEqual(detail.record, {id: 5});
+
+        refuse = {};
+        assert.equal(await DetailPanel.prototype.deleteRecord.call(detail), true);
+        assert.equal(detail.record, null);
+        assert.deepEqual(detail.fired, ['deleted']);
     });
 
     it('destroyEntities() does nothing without records', async () => {

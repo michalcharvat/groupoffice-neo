@@ -2185,6 +2185,7 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
+     * After a partial delete (destroyEntities() lists the refused rows) the grid clears and reloads too.
      * @param {Object[]} records
      * @returns {Promise<Boolean>} true when rows were deleted
      */
@@ -2192,12 +2193,14 @@ class GridPanel extends GridContainer {
         const me       = this,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
               selected = me.getSelectedRecords(),
-              // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one
-              next     = allowed.some(record => selected.includes(record)) ? me.nextRecordAfter(allowed) : null,
-              deleted  = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField});
+              result   = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField}),
+              deleted  = !!result;
 
         if (deleted && !me.isDestroyed) {
-            const sm = me.view.selectionModel;
+            const sm   = me.view.selectionModel,
+                  gone = allowed.filter(record => result.destroyed.includes(String(record.id))),
+                  // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
+                  next = gone.some(record => selected.includes(record)) ? me.nextRecordAfter(gone) : null;
 
             // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
             sm.clear ? sm.clear() : sm.deselectAllRows?.();

@@ -73,6 +73,14 @@ describe('ConfirmDialog', () => {
             assert.equal(dialogs.at(-1).down({ntype: "button", text: "No"}), null);
             click('Ok');
             assert.equal(await p, undefined)
+        });
+
+        it('shows messageHtml as HTML, message as text', () => {
+            ConfirmDialog.alert({appName: 'test', messageHtml: '<b>x</b>'});
+            assert.ok(dialogs.at(-1).down({ntype: 'component', html: '<b>x</b>'}));
+            ConfirmDialog.alert({appName: 'test', message: '<b>x</b>'});
+            assert.ok(dialogs.at(-1).down({ntype: 'component', text: '<b>x</b>'}));
+            assert.equal(dialogs.at(-1).down({ntype: 'component', html: '<b>x</b>'}), null)
         })
     })
 });

@@ -1,6 +1,7 @@
-import client        from '../jmap/Client.mjs';
-import {notifyError} from '../Notify.mjs';
-import {fmt, t}      from '../Translate.mjs';
+import client                    from '../jmap/Client.mjs';
+import {escapeHtml, sanitizeHtml} from '../Format.mjs';
+import {notifyError}             from '../Notify.mjs';
+import {fmt, t}                  from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
 
 /**
@@ -26,7 +27,9 @@ export function confirmDelete(owner, records, {displayField = 'name'} = {}) {
 
 /**
  * @summary Asks "Confirm delete" and destroys the records of a JMAP entity (Entity/set destroy).
- * A failed delete is shown as an error notification of `owner`.
+ * Like classic GridTrait deleteSelected(), a partly failed delete is no exception: the items the server
+ * refused (notDestroyed) are listed in one dialog, each with its name and the error description
+ * (HTML, sanitised: e.g. amd/ports lists what uses a port). A failed request is an error notification.
  *
  *     await destroyEntities(this, 'SmtpAccount', [record]) && this.load()
  *
@@ -34,8 +37,9 @@ export function confirmDelete(owner, records, {displayField = 'name'} = {}) {
  * @param {String} entity JMAP entity
  * @param {Object[]} records rows with an `id`
  * @param {Object} [options]
- * @param {String} [options.displayField='name'] name of a single record in the question
- * @returns {Promise<Boolean>} true when they were destroyed
+ * @param {String} [options.displayField='name'] name of a record in the question and the error list
+ * @returns {Promise<{destroyed: String[], failed: Object}|false>} the destroyed ids (strings) and the
+ * set errors by id, false when nothing was destroyed (no records, "No", all refused, a failed request)
  */
 export async function destroyEntities(owner, entity, records, {displayField = 'name'} = {}) {
     if (!records?.length) {
@@ -46,11 +50,27 @@ export async function destroyEntities(owner, entity, records, {displayField = 'n
         return false
     }
 
+    let response;
+
     try {
-        await client.set(entity, {destroy: records.map(record => record.id)});
-        return true
+        response = await client.call(entity + '/set', {destroy: records.map(record => record.id)})
     } catch (e) {
         owner.isDestroyed || notifyError(owner, e);
         return false
     }
+
+    const failed    = response.notDestroyed || {},
+          destroyed = (response.destroyed || []).map(String),
+          refused   = records.filter(record => Object.hasOwn(failed, record.id));
+
+    refused.length && !owner.isDestroyed && ConfirmDialog.alert({
+        appName : owner.appName,
+        windowId: owner.windowId,
+        title   : t('Error'),
+        messageHtml: escapeHtml(t('Could not delete some items:')) + '<ul>' + refused.map(record =>
+            `<li><b>${escapeHtml(record[displayField] ?? record.id)}</b>: ${sanitizeHtml(client.constructor.describeSetError(failed[record.id]))}</li>`
+        ).join('') + '</ul>'
+    });
+
+    return destroyed.length ? {destroyed, failed} : false
 }
