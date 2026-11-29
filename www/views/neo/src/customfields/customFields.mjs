@@ -83,6 +83,18 @@ class CustomFields {
     }
 
     /**
+     * @summary Custom fields of any entity that point at `entity` and ask for an information panel on its
+     * detail (field type = entity name, e.g. a "Contact" field, with options.showInformationPanel).
+     * @param {String} entity e.g. 'Contact'
+     * @returns {Object[]} {field, fieldSet}, in field set and field order
+     */
+    getRelationFields(entity) {
+        return Object.values(this.#fieldSets).flat().flatMap(fieldSet => this.getFields(fieldSet)
+            .filter(field => field.type === entity && field.options?.showInformationPanel)
+            .map(field => ({field, fieldSet})))
+    }
+
+    /**
      * Entity properties a fieldset filter reads, e.g. ['noteBookId']
      * @param {String} entity
      * @returns {String[]}

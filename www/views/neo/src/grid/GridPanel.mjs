@@ -19,6 +19,7 @@ import TreeColumn    from './TreeColumn.mjs';
 import DateColumn, {NumberColumn, ValutaColumn} from './DateColumn.mjs';
 import {createColumns as createCustomFieldColumns, loadNames as loadCustomFieldNames} from '../customfields/gridColumns.mjs';
 import {rowStyle as customFieldRowStyle} from '../customfields/types.mjs';
+import {copyOnClick} from '../clipboard.mjs';
 
 /**
  * @summary neo's grid with the GOUI table look, column chooser and state, custom field columns,
@@ -1176,6 +1177,10 @@ class GridPanel extends GridContainer {
         if (!columns.length) {
             return
         }
+
+        // encrypted values copy on click (customfields/types.mjs)
+        columns.some(column => column.goCustomField.type === 'EncryptedText') &&
+            new Set([me.body, me.bodyStart, me.bodyEnd].filter(Boolean)).forEach(body => copyOnClick(body));
 
         // shown fields would squeeze a flex column (the name) to nothing: scroll instead
         [me.allColumns, me.defaultColumns].forEach(list => list.forEach(column => {
