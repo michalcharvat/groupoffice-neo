@@ -24,7 +24,7 @@ function demoData(count) {
 }
 
 const MODEL = {keyProperty: 'id', fields: [
-    // group untyped: neo's String type would strip the tag
+    // group untyped: the demo shows an escaped tag, also where neo's String type would strip it (stringFieldsKeepTags)
     {name: 'id', type: 'Integer'}, {name: 'name', type: 'String'}, {name: 'group'},
     {name: 'amount', type: 'Number'}, {name: 'createdAt', type: 'String'}
 ]};

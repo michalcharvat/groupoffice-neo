@@ -1,12 +1,19 @@
 import ComboBox from '../../node_modules/neo.mjs/src/form/field/ComboBox.mjs';
+import TextList from '../list/TextList.mjs';
 
 /**
- * ComboBox over fixed options [{id, name}] whose value is the option id. The API may
- * send the id as number or string ("1" / 1): match it loosely to the option. An id 0 is a value.
+ * @summary ComboBox over fixed options [{id, name}] whose value is the option id.
+ *
+ * The API may send the id as number or string ("1" / 1): match it loosely to the option. An id 0 is a value.
+ * The options are text: the drop-down is a GO.list.TextList (neo's List renders them as HTML).
  */
 class LocalCombo extends ComboBox {
     static config = {
-        className: 'GO.form.LocalCombo'
+        className: 'GO.form.LocalCombo',
+        /**
+         * @member {Object} listConfig={module: TextList}
+         */
+        listConfig: {module: TextList}
     }
 
     beforeSetValue(value, oldValue) {

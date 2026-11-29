@@ -497,10 +497,14 @@ value (files, e-mail stores) that is `escapeHtml(decodeEntities(value))`, not th
 `Neo.grid.Container` gets neo's unescaped classes; use `module: Column` / `module: TreeColumn` there. GO's own
 `GO.tree.TreePanel` escapes its labels already.
 
-neo's `String` field type (`RecordFactory`, also `GO.scheduler.ResourceModel.name`) deletes anything between `<` and
-`>` from the value: lossy (`x<y>z` shows `xz`, `<b>x</b>` shows `x`) and no sanitizer, so never count on it instead of
-escaping. `GO.menu.List` types its item `text` as `Html` (`GO.menu.Model`, `src/menu/List.mjs`) so an item like
-"Jane <jane@example.org>" keeps the address; it is still rendered as text.
+neo's `String` field type (`RecordFactory`) deletes anything between `<` and `>` from the value (`R&D <Test>` shows
+`R&D`). GO turns that off for every model (`src/data/stringFieldsKeepTags.mjs`, imported by `apps/go/app.mjs`): a
+`String` field keeps its value as neo's `Html` type does, and still turns a number other than 0 into a string. So a record value can
+hold any markup: escape it wherever it becomes HTML. neo's own List (also the default drop-down of a neo ComboBox, whose
+default store types its fields `String`) renders `displayField` as HTML: use `GO.list.TextList` (`GO.form.ComboBox` and
+`GO.form.LocalCombo` do by default; a neo ComboBox needs `listConfig: {module: TextList}`). A test that needs the raw
+value imports the patch itself (`tests/stringFieldsKeepTags.test.mjs`). `GO.menu.List` types its item `text` as `Html`
+(`GO.menu.Model`, `src/menu/List.mjs`); it is rendered as text.
 
 Don't escape what goes into vdom `text` (a vdom node's `text`, a component's `text` config, a `GO.menu.List` item's
 `text`): neo sets it as text and escapes it itself, so `escapeHtml()` there shows `R&amp;D` for "R&D". Escape only
