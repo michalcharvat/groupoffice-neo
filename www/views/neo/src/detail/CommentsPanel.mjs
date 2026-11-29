@@ -1,6 +1,7 @@
 import HtmlEditor  from '../form/HtmlEditor.mjs';
 import HtmlFieldMentionPlugin from '../form/HtmlEditorMentionPlugin.mjs';
 import Button     from '../button/Button.mjs';
+import relations  from '../Relations.mjs';
 import client     from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
 import Card       from './Card.mjs';
@@ -129,6 +130,12 @@ class CommentsPanel extends Card {
         super.setEntity(entity, entityId, record)
     }
 
+    /**
+     * @summary The comments of an entity with their creators (GO.Relations), and the labels.
+     * @param {String} entity
+     * @param {String} entityId
+     * @returns {Promise<Object>} {list, labels}
+     */
     async loadData(entity, entityId) {
         const {list} = await client.queryGet('Comment', {
             filter    : {entity, entityId},
@@ -136,22 +143,21 @@ class CommentsPanel extends Card {
             properties: ['id', 'text', 'date', 'createdBy', 'labels']
         });
 
-        const ids   = [...new Set(list.map(c => c.createdBy).filter(Boolean))],
-              names = {};
-
-        const [principals, labels] = await Promise.all([
-            ids.length ? client.get('Principal', ids, ['id', 'name']) : [],
+        const [, labels] = await Promise.all([
+            relations.get('Comment', list, ['creator']),
             client.queryGet('CommentLabel', {sort: [{property: 'name', isAscending: true}], properties: ['id', 'name', 'color']})
                 .then(r => r.list)
                 .catch(() => [])
         ]);
 
-        principals.forEach(p => names[p.id] = p.name);
-
-        return {list, names, labels}
+        return {list, labels}
     }
 
-    showData({list, names, labels}) {
+    /**
+     * @summary Renders the comments and the label menu.
+     * @param {Object} data {list, labels} of loadData()
+     */
+    showData({list, labels}) {
         let me = this;
 
         me.labels = Object.fromEntries(labels.map(l => [String(l.id), l]));
@@ -160,7 +166,7 @@ class CommentsPanel extends Card {
         me.setPickedLabels(me.pickedLabels.filter(id => me.labels[id]));
 
         me.getReference('list').html = list.map(c => {
-            const name = names[c.createdBy] || t('Unknown'),
+            const name = c.creator?.name || t('Unknown'),
                   tags = (c.labels || []).map(id => me.labels[String(id)]).filter(Boolean).map(CommentsPanel.labelIconHtml).join('');
 
             return `<div class="go-comment">

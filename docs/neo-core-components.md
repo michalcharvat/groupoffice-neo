@@ -914,6 +914,36 @@ class NoteDetail extends Panel {
   amd/crew `MemberVoyageDetail` (crew card: `PropertyList` → `GO.detail.PropertyList`, `load()`,
   `getDownloadUrl()`, `deleteRecord()`).
 
+## Related entities: GO.Relations (2026-11-29)
+
+`src/Relations.mjs` (ExtJS `go.Relations`, the `relations` of the entities in Module.js,
+`Entity.findRelation()`, `Ext.data.Types.RELATION`). A module declares its entities' relations once,
+in the shape of its ExtJS Module.js, from its `Index.mjs`:
+
+    import relations from '…/views/neo/src/Relations.mjs';
+    relations.register('AmdCrewMember', {vessel: {store: 'AmdVessel', fk: 'vesselId'}});
+
+- `GO.data.JmapStore` and `GO.detail.Panel` take `relations: ['creator', 'vessel']` (ExtJS store fields of
+  `type: 'relation'`, detail panel `relations`). The related entity lands on the record
+  (`record.vessel.name`); a store needs a model field for it (`{name: 'vessel'}`, no type), neo drops
+  undeclared fields. `creator` / `modifier` (Principal by `createdBy` / `modifiedBy`) work for every
+  entity without a declaration. Paths (`customFields.user`, nested `{customFields: {user: …}}`), an
+  array of ids (an array of entities, unreadable ones left out) and `{name, limit}` (first ids only, all
+  counted in `record._meta[name].total`) work as in ExtJS. Deleted or unreadable: `null`.
+- `relations.get(entity, records, names)` is the plain call for data loaded another way (CommentsPanel):
+  one Entity/get per related entity for all records, no cache (ExtJS had the entity store cache).
+- Changes: a store and a detail loaded by id reload when a related entity changes (the push only says
+  which entity changed, not which ids, so any change). `GO.detail.Panel.setRecord()` with `relations`
+  shows a copy of the host's record with them (the host record stays as it is) and resolves them again
+  on such a change.
+- On it: the core HistoryPanel, the history module grid and CommentsPanel (`creator`). Not on it: the
+  custom field cells of grids (`customfields/gridColumns.mjs` `loadNames()` caches names per
+  field type across loads; ExtJS added `customFields.*` relations from the field definitions), the tasks
+  `EntityCache` (also a cache of lists and categories the west panel fills).
+- `lookupPrincipal(owner, id)` in `src/links/links.mjs` (ExtJS `go.lookupPrincipal()`): opens the address
+  book contact of a principal ("Contact:5", or the contact of a user id), a notice when there is none.
+- Test: `tests/relations.test.mjs`.
+
 ## Route links in component html (2026-11-28)
 
 - A bare `<a href="#crew/amdcrewmember/5">` in a component's html resolves against neo's

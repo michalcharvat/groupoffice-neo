@@ -45,12 +45,6 @@ class HistoryMain extends ModulePanel {
         moduleName: null
     }
 
-    /**
-     * Principal id → {name, avatarId} of the rows' users
-     * @member {Object} principals={}
-     */
-    principals = {}
-
     createWest() {
         let me    = this,
             today = userNow();
@@ -137,10 +131,12 @@ class HistoryMain extends ModulePanel {
                     sorters   : [{property: 'id', direction: 'DESC'}],
                     properties: ['id', 'entityId', 'entity', 'description', 'action', 'createdAt', 'createdBy',
                                  'remoteIp', 'requestId', 'changes'],
+                    relations : ['creator'],
                     model     : {
-                        fields: ['id', 'entityId', 'entity', 'description', 'action', 'createdAt', 'createdBy',
-                                 'remoteIp', 'requestId', 'changes', 'creatorName', 'avatarId']
-                            .map(name => ({name, type: 'String'}))
+                        fields: [...['id', 'entityId', 'entity', 'description', 'action', 'createdAt', 'createdBy',
+                                 'remoteIp', 'requestId', 'changes'].map(name => ({name, type: 'String'})),
+                            // Principal {name, avatarId}, GO.Relations
+                            {name: 'creator'}]
                     }
                 },
                 columns: [{
@@ -164,8 +160,7 @@ class HistoryMain extends ModulePanel {
                     sortable : false,
                     renderer : ({value}) => escapeHtml(value ? coreT(value) : '')
                 }, {
-                    dataField: 'creatorName',
-                    stateKey : 'creator',
+                    dataField: 'creator',
                     text     : coreT('User'),
                     width    : 200,
                     sortable : false,
@@ -252,7 +247,6 @@ class HistoryMain extends ModulePanel {
             me.setFilter({entities: ids.length ? ids : undefined})
         });
 
-        store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => notifyError(me, error));
         grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
 
@@ -307,37 +301,6 @@ class HistoryMain extends ModulePanel {
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         }
-    }
-
-    /**
-     * Fills in the users' names and avatars
-     */
-    async onStoreLoad() {
-        let me      = this,
-            store   = me.getReference('grid')?.store,
-            missing = store ? [...new Set(store.items.map(r => r.createdBy).filter(id => id && !me.principals[id]))] : [];
-
-        if (missing.length) {
-            try {
-                (await client.get('Principal', missing, ['id', 'name', 'avatarId'])).forEach(p => {
-                    me.principals[p.id] = {name: p.name || '', avatarId: p.avatarId || ''}
-                })
-            } catch (e) {
-                console.warn('History: cannot load users', e)
-            }
-        }
-
-        if (me.isDestroyed || !store) {
-            return
-        }
-
-        store.items.forEach(record => {
-            const principal = me.principals[record.createdBy];
-
-            if (principal && record.creatorName !== principal.name) {
-                record.set({avatarId: principal.avatarId, creatorName: principal.name})
-            }
-        })
     }
 }
 
