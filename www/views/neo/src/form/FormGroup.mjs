@@ -30,6 +30,17 @@ import {t}              from '../Translate.mjs';
  *     {module: FormGroup, name: 'steps', sortable: true, buildField: () => ({
  *         module: FormContainer, items: [FormGroup.dragHandle(), {module: TextField, name: 'name', flex: 1}]
  *     })}
+ *
+ * dragGroup: FormGroups of the same group take each other's rows: a row dropped before or after
+ * a row of another moves there (onto an empty one: appended); Alt / Ctrl / ⌘ copies it (also
+ * within one FormGroup). A moved or copied row is built anew from its value, which dropValue()
+ * may adjust (a reorder within the FormGroup keeps the row as it is). A move changes both
+ * FormGroups, a copy the target only. Nested FormGroups need
+ * groups of their own, or they take the rows of the outer ones.
+ *
+ *     {module: FormGroup, name: 'items', dragGroup: 'formItems',
+ *         dropValue: ({id, ...value}) => value,       // a moved or copied item is a new one
+ *         buildField: ...}
  */
 class FormGroup extends FormContainer {
     static config = {
@@ -46,7 +57,18 @@ class FormGroup extends FormContainer {
          * Rows can be dragged by their handle (FormGroup.dragHandle()) to another place
          * @member {Boolean} sortable=false
          */
-        sortable: false
+        sortable: false,
+        /**
+         * Rows can be dragged to FormGroups of the same group too (sortable implied)
+         * @member {String|null} dragGroup=null
+         */
+        dragGroup: null,
+        /**
+         * (value, {copy, source}) => value of a row moved here from another FormGroup or copied;
+         * source is the FormGroup it came from
+         * @member {Function|null} dropValue=null
+         */
+        dropValue: null
     }
 
     /** value at the last reset (isDirty) */
@@ -97,7 +119,7 @@ class FormGroup extends FormContainer {
 
         let me = this;
 
-        if (me.sortable) {
+        if (me.isSortable()) {
             // the direct rows only: an FormGroup in a row sorts its own (its own group too)
             // an attribute selector: an id may hold characters that a #id selector can't
             const rows = `[id="${me.id}"] > .go-arrayfield-row`;
@@ -106,11 +128,98 @@ class FormGroup extends FormContainer {
                 drag    : rows,
                 drop    : rows,
                 handle  : '.go-arrayfield-handle',
-                group   : me.id,
+                group   : me.dragGroup || me.id,
                 position: 'between',
-                onDrop  : ({source, targetId, position}) => source && me.onRowDrop(source.itemId, targetId, position)
+                onDrop  : ({source, targetId, position, copy}) => {
+                    if (!source) {
+                        return
+                    }
+
+                    me.isOwnRoot(source.rootId) && !copy
+                        ? me.onRowDrop(source.itemId, targetId, position)
+                        : me.onForeignRowDrop(ComponentManager.get(source.rootId), source.itemId, targetId, position, copy)
+                            .catch(e => console.error('ArrayField drop', e))
+                }
             }).catch(e => console.error('ArrayField drag and drop', e))
         }
+    }
+
+    /**
+     * @summary Whether rows can be dragged (sortable or in a drag group).
+     * @returns {Boolean}
+     */
+    isSortable() {
+        return !!(this.sortable || this.dragGroup)
+    }
+
+    /**
+     * @summary Whether a DOM id is this FormGroup's own (a drag that started here).
+     * @param {String} id
+     * @returns {Boolean}
+     * @protected
+     */
+    isOwnRoot(id) {
+        return id === this.id || id === this.vdom.id
+    }
+
+    /**
+     * @summary Index in getRows() of the row with a component or DOM id (a field's DOM root can be
+     * its wrapper node).
+     * @param {String} id
+     * @returns {Number} -1 when it is no row
+     * @protected
+     */
+    rowIndex(id) {
+        return this.getRows().findIndex(row => row.id === id || row.vdom.id === id)
+    }
+
+    /**
+     * @summary Places a row of another FormGroup of the same drag group before or after a row
+     * (on this FormGroup itself: at the end), or a copy of a row (of this one too). The row is
+     * built anew from its value (after its fields finished, e.g. an upload), adjusted by
+     * dropValue(); on a move both FormGroups fire change, a copy changes this one only.
+     * @param {GO.form.FormGroup|null} source the FormGroup the row was dragged from
+     * @param {String} sourceId DOM id of the dragged row
+     * @param {String} targetId DOM id of the row it was dropped on, or of this FormGroup
+     * @param {String} position before, after or on
+     * @param {Boolean} copy
+     * @protected
+     */
+    async onForeignRowDrop(source, sourceId, targetId, position, copy) {
+        let me = this,
+            row, index, value;
+
+        if (!(source instanceof FormGroup) || (source !== me && (!me.dragGroup || source.dragGroup !== me.dragGroup))) {
+            return
+        }
+
+        row = source.getRows()[source.rowIndex(sourceId)];
+
+        // never into a FormGroup inside the dragged row itself
+        if (!row || ComponentManager.getParents(me).includes(row)) {
+            return
+        }
+
+        if (me.isOwnRoot(targetId)) {
+            index = me.getRows().length
+        } else {
+            index = me.rowIndex(targetId);
+
+            if (index < 0) {
+                return
+            }
+
+            position === 'after' && index++
+        }
+
+        await row.flush?.();
+
+        value = Neo.clone(row.getSubmitValue(), true);
+        me.dropValue && (value = me.dropValue(value, {copy: !!copy, source}));
+
+        // the new row first: when building it fails, the source keeps its row
+        me.addValue(value, index);
+        copy || source.removeRow(row)
     }
 
     /**
@@ -122,12 +231,9 @@ class FormGroup extends FormContainer {
      */
     onRowDrop(sourceId, targetId, position) {
         let me   = this,
-            rows = me.getRows(),
-            // a field's DOM root can be its wrapper node
-            find = id => rows.findIndex(row => row.id === id || row.vdom.id === id),
-            from = find(sourceId);
+            from = me.rowIndex(sourceId);
 
-        me.moveRow(from, dropIndex(from, find(targetId), position))
+        me.moveRow(from, dropIndex(from, me.rowIndex(targetId), position))
     }
 
     /**
@@ -202,28 +308,33 @@ class FormGroup extends FormContainer {
      * @summary Adds the field of a row (the drag class too when sortable).
      * @param {*} value
      * @param {Boolean} reset
+     * @param {Number} [index] place in getRows(); default: after the last item
      * @returns {Neo.component.Base}
      * @protected
      */
-    addRow(value, reset) {
-        let me  = this,
-            row = me.add({...me.buildField(value), ...(reset ? {} : {value})}, true);
+    addRow(value, reset, index) {
+        let me     = this,
+            config = {...me.buildField(value), ...(reset ? {} : {value})},
+            before = index >= 0 && me.getRows()[index],
+            row    = before ? me.insert(me.items.indexOf(before), config, true) : me.add(config, true);
 
         // the drag selector of a sortable FormGroup
-        me.sortable && row.addWrapperCls('go-arrayfield-row');
+        me.isSortable() && row.addWrapperCls('go-arrayfield-row');
         reset && row.reset(value);
 
         return row
     }
 
     /**
-     * Adds a row (GOUI addValue())
+     * @summary Adds a row (GOUI addValue()), at the end or before the row at an index ("add after"
+     * a row: its index + 1).
      * @param {*} value
+     * @param {Number} [index] place in getRows(); default and past the last row: at the end
      * @returns {Neo.component.Base} the row field
      */
-    addValue(value) {
+    addValue(value, index) {
         let me  = this,
-            row = me.addRow(value, false);
+            row = me.addRow(value, false, index);
 
         me.update();
         me.fireChange();

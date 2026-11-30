@@ -370,17 +370,30 @@ class EntityPanel extends FormContainer {
 
     /**
      * Marks the fields with the server's validation errors
-     * @param {Object} validationErrors {property: {code, description}}
+     * A relation that failed to save ({code, validationErrors: {...}}) gives its own errors
+     * under a dotted path, e.g. 'ntfySettings.topic' for a has-one property.
+     * @param {Object} validationErrors {property: {code, description, validationErrors?}}
      * @returns {Promise<String[]>} errors without a field ("property: description")
      */
     async showServerErrors(validationErrors) {
         let me       = this,
             unmapped = [],
-            fields   = await me.getFields();
+            fields   = await me.getFields(),
+            flat     = [];
 
         me.serverErrorFields = [];
 
-        Object.entries(validationErrors).forEach(([property, error]) => {
+        const flatten = (errors, prefix) => Object.entries(errors).forEach(([key, error]) => {
+            const nested = error?.validationErrors;
+
+            nested && typeof nested === 'object' && Object.keys(nested).length
+                ? flatten(nested, prefix + key + '.')
+                : flat.push([prefix + key, error || {}])
+        });
+
+        flatten(validationErrors, '');
+
+        flat.forEach(([property, error]) => {
             const field       = fields.find(f => f.name && me.getFieldPath(f) === property),
                   description = error.description || error.code || t('Error');
 

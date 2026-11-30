@@ -68,7 +68,9 @@ Neo.currentWorker.onGoWindowLeft = ({windowId}, sourcePort) => {
 
     leftWindows.add(windowId);
     sourcePort && Neo.currentWorker.removePort(sourcePort);
-    destroyApp(windowId)
+    destroyApp(windowId);
+    // main-thread resources of the window (GO.WebRtc's captures) end with it
+    Neo.currentWorker.fire('goWindowLeft', {windowId})
 };
 
 // Views call t() in static configs: translations first, then any view code

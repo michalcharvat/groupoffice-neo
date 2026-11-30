@@ -233,4 +233,20 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         assert.match(header.html, /keyboard_arrow_right/);
         assert.equal(other.vdom.cn.at(-1).removeDom, true)
     });
+
+    it('a hidden row of a collapsed group keeps its rowCls classes and stays at 0px', () => {
+        const grid = host({groupBy: 'group', groupSummary: true, collapsibleGroups: true, startCollapsed: true, renderGroup: () => 'A', rowCls: () => 'go-row-conflict'}),
+              body = {getRowClass: () => ['neo-grid-row'], isEditorEvent: () => false, createRowPool: () => null, items: [], createViewData() {}};
+
+        proto.groupBody.call(grid, body);
+        proto.updateGroups.call(grid);
+
+        // neo builds the cls from getRowClass(), then the group decoration runs on it
+        const row = {id: 'row-2', record: records[1], parent: grid.body, vdom: {cls: body.getRowClass(records[1], 1), cn: []}};
+
+        proto.decorateGroupRow.call(grid, row);
+
+        assert.deepEqual(row.vdom.cls, ['neo-grid-row', 'go-row-conflict', 'go-grid-group-hidden']);
+        assert.equal(grid.heights.at(-1).get(2), 0)
+    });
 });

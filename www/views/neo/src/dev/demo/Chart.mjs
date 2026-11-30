@@ -79,6 +79,28 @@ class ChartDemo extends Page {
                 ]}],
                 listeners: {chartEvent: 'up.onChartEvent'}
             },
+            h3('Synced crosshair'),
+            p('Both charts have crosshairGroup: \'demo\'. Hover one: the other shows its crosshair and tool tip at the same time, at its nearest point. "Day lines / 2nd axis" changes axisX.stripLines and toggles axisY2 with new data, without creating the chart again.'),
+            {
+                module : Button, ui: 'secondary', text: 'Day lines / 2nd axis', handler: 'up.onAxes', style: {alignSelf: 'start'}
+            },
+            {
+                module        : Chart,
+                reference     : 'syncAir',
+                crosshairGroup: 'demo',
+                style         : {height: '220px'},
+                chartConfig   : {axisX: {labelFormatter: 'date'}, toolTip: {shared: true}},
+                chartData     : sampleSeries(3).slice(0, 1)
+            },
+            {
+                module        : Chart,
+                reference     : 'syncWater',
+                crosshairGroup: 'demo',
+                style         : {height: '220px'},
+                chartConfig   : {axisX: {labelFormatter: 'date'}, toolTip: {shared: true}},
+                // every third hour: the other chart's x values are not all here
+                chartData     : sampleSeries(5).slice(1).map(series => ({...series, dataPoints: series.dataPoints.filter((pt, i) => i % 3 === 0)}))
+            },
             output(),
             code(`{module: Chart, style: {height: '360px'},
  chartConfig: {zoomEnabled: true, exportEnabled: true,
@@ -91,7 +113,9 @@ class ChartDemo extends Page {
 
 chart.chartData = series;                    // draws again
 chart.setProperty('axisY.maximum', 20);       // one option of the drawn chart
-chart.chartConfig = {...};                    // creates the chart again`)
+chart.chartConfig = {...};                    // creates the chart again
+chart.updateChart(series, {'axisX.stripLines': lines, axisY2: null});  // data and options, one redraw
+{module: Chart, crosshairGroup: 'iot', …}     // hover syncs the crosshair of the group`)
         ]
     }
 
@@ -128,6 +152,23 @@ chart.chartConfig = {...};                    // creates the chart again`)
 
         await chart.setProperty('axisY.minimum', 0);
         this.log('setProperty: ' + await chart.setProperty('axisY.maximum', 20))
+    }
+
+    /**
+     * @summary Replaces the data of the second synced chart with day lines and, every other click, a second Y axis.
+     */
+    onAxes() {
+        const me      = this,
+              chart   = me.getReference('syncWater'),
+              second  = me.secondAxis = !me.secondAxis,
+              series  = sampleSeries(Math.round(Math.random() * 20) + 2),
+              lines   = Array.from({length: 6}, (v, i) => ({value: Date.UTC(2026, 10, 21 + i), color: '#999', lineDashType: 'dash', thickness: 1}));
+
+        chart.updateChart(second ? series.map((s, i) => ({...s, axisYType: i ? 'secondary' : 'primary'})) : series, {
+            'axisX.stripLines': lines,
+            axisY2            : second ? {title: 'Water', suffix: ' °C'} : null
+        });
+        me.log('updateChart: day lines, ' + (second ? 'with' : 'without') + ' axisY2')
     }
 
     /**

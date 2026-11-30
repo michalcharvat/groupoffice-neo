@@ -46,9 +46,21 @@ function sampleMarkers(seed) {
     })
 }
 
+/** A plain arrow for the html marker (the vessel symbol is amd/leaflet's) */
+const ARROW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 40" width="20" height="40" aria-hidden="true">' +
+    '<path d="M10 0 20 40 10 32 0 40z" fill="#f1c40f" stroke="#000"/></svg>';
+
+/**
+ * @summary A track east over the antimeridian near Fiji, unwrapped (longitudes past 180 as they are).
+ * @returns {Number[][]} [[lat, lng], …]
+ */
+function sampleTrack() {
+    return Array.from({length: 30}, (v, i) => [-17 + Math.sin(i / 4) * .8, 176 + i * .3])
+}
+
 /**
  * @summary Dev demo of GO.map.Map: tile layers with a layer control, clustered coloured markers with tooltips,
- * markerClick, fitBounds(), setView(), the mask, weather overlays with the time control and the draw export.
+ * markerClick, lines, circle and rotated html markers over the antimeridian, fitBounds(), setView(), the mask, weather overlays with the time control and the draw export.
  * @class GO.dev.demo.Map
  * @extends GO.dev.demo.Page
  */
@@ -74,6 +86,7 @@ class MapDemo extends Page {
                     {module: Button, ui: 'secondary', text: 'Fit markers',    handler: 'up.onFit'},
                     {module: Button, ui: 'secondary', text: 'Amsterdam',      handler: 'up.onAmsterdam'},
                     {module: Button, ui: 'secondary', text: 'New markers',    handler: 'up.onNewMarkers'},
+                    {module: Button, ui: 'secondary', text: 'Track over 180°', handler: 'up.onTrack'},
                     {module: Button, ui: 'secondary', text: 'Toggle cluster', handler: 'up.onCluster'},
                     {module: Button, ui: 'secondary', text: 'Toggle weather', handler: 'up.onWeather'},
                     {module: Button, ui: 'secondary', text: 'Mask 2 s',       handler: 'up.onMask'}
@@ -99,7 +112,10 @@ class MapDemo extends Page {
             code(`{module: Map, flex: 1, center: [54, 4.5], zoom: 5,
  layers : [{name: 'OpenStreetMap', url: '…/{z}/{x}/{y}.png', attribution: '&copy; …', maxZoom: 19},
            {name: 'Sea marks', url: '…', overlay: true, visible: true}],
- markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'},
+           {id: 'start', lat, lng, shape: 'circle', radius: 4, color: '#ff0000'},
+           {id: 'ship', lat, lng: 184.7, shape: 'html', html: svg, size: [20, 40], rotation: 75}],  // html: escaped by you
+ lines  : [{id: 'track', points: [[lat, lng], …], color: '#ff0000', weight: 2, opacity: .6}],  // lng past ±180 kept
  weather: [{name: t('Radar'), rainviewer: 'radar', url: '…/weather-maps.json', attribution: '…'},
           {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}],  // the module's URLs; off by default
  drawExport: true,  // rectangle → map-export.png
@@ -132,6 +148,30 @@ map.isLoading = 'Loading...';   // mask`)
     onNewMarkers() {
         this.getReference('map').markers = sampleMarkers(Math.round(Math.random() * 50) + 2);
         this.log('markers: new set')
+    }
+
+    /**
+     * @summary Shows a red track over the antimeridian with a start dot and a rotated arrow at its end, or the
+     * vessels again.
+     */
+    async onTrack() {
+        const map   = this.getReference('map'),
+              track = sampleTrack(),
+              end   = track.at(-1);
+
+        if (map.lines.length) {
+            map.lines   = [];
+            map.markers = sampleMarkers(1)
+        } else {
+            map.lines   = [{id: 'track', points: track, color: '#ff0000', weight: 2, opacity: .6}];
+            map.markers = [
+                {id: 'start', lat: track[0][0], lng: track[0][1], shape: 'circle', radius: 4, color: '#ff0000', title: 'Start'},
+                {id: 'ship', lat: end[0], lng: end[1], shape: 'html', html: ARROW, size: [20, 40], rotation: 75,
+                    tooltipHtml: escapeHtml('Vessel <at 184.7°>')}
+            ]
+        }
+
+        this.log('fitBounds: ' + await map.fitBounds())
     }
 
     /**
