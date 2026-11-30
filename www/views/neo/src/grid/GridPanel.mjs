@@ -69,7 +69,7 @@ import {copyOnClick} from '../clipboard.mjs';
  * sorter is the groupBy field. Sorting by a column keeps that sorter first and changes the
  * second one (GOUI Table.sort edits the last sorter). neo's grid has no group rows: the first
  * row of a group is one header taller (content-sized rows) and carries the header band.
- * Not supported: collapsing groups, and columns locked at runtime (their body misses the band).
+ * Not supported: collapsing groups.
  *
  * Summary lines (ExtJS GroupSummary / GridSummary): `groupSummary: true` adds a subtotal line below
  * the last row of each group (while grouped), `gridSummary: true` a total line below the last row.
@@ -116,6 +116,12 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  * From code: openDialog({entityId} | {values}), deleteRecords(records), and
  * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
+ *
+ * Row classes (ExtJS viewConfig.getRowClass): `rowCls: (record, rowIndex) => String|String[]` adds
+ * classes to the record's row in every body, the locked ones and the row ⋮ one included, and is
+ * read again when the record changes. Don't wrap `getRowClass` of `view.bodies` in a module.
+ *
+ *     rowCls: record => record.hasConflict ? 'go-row-conflict' : null
  *
  * List wiring: `navigateOnRowClick` fires `navigate` {record} on a plain row click (not on the row
  * ⋮), `notifyLoadError` notifies a failed store load, and a store with `scrollLoad` loads more when
@@ -295,7 +301,14 @@ class GridPanel extends GridContainer {
          * Cell editing (GO.grid.CellEditing): (record, dataField) => false refuses that cell (ExtJS beforeedit)
          * @member {Function|null} mayEditCell=null
          */
-        mayEditCell: null
+        mayEditCell: null,
+        /**
+         * ExtJS viewConfig.getRowClass: (record, rowIndex) => String|String[] of extra classes of
+         * the record's row in every body (locked start and end, the row ⋮ one included), null: none.
+         * Read on every row render, so a record change re-evaluates it
+         * @member {Function|null} rowCls=null
+         */
+        rowCls: null
     }
 
     /**
@@ -822,7 +835,27 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Lets a body's rows render their bands (group header, summary lines) and ignore clicks on them
+     * @summary Hooks the rows of every body, also of a body that locking a column adds later
+     * (neo creates the locked bodies in View.updateBodies())
+     * @protected
+     */
+    hookBodies() {
+        let me     = this,
+            {view} = me,
+            update = view.updateBodies;
+
+        view.updateBodies = function(...args) {
+            const result = update.apply(this, args);
+            this.bodies.forEach(body => me.groupBody(body));
+            return result
+        };
+
+        view.bodies.forEach(body => me.groupBody(body))
+    }
+
+    /**
+     * @summary Lets a body's rows render their bands (group header, summary lines) and {@link #rowCls}
+     * and ignore clicks on the bands
      * @param {Neo.grid.Body} body
      * @protected
      */
@@ -843,6 +876,16 @@ class GridPanel extends GridContainer {
             return isEditorEvent.call(this, data) || data.path.some(node => node.cls?.includes('go-grid-group-header') || node.cls?.includes('go-grid-summary'))
         };
 
+        // neo rebuilds a row's cls from getRowClass() on every render, the row height measure too
+        const getRowClass = body.getRowClass;
+
+        body.getRowClass = function(record, rowIndex) {
+            const cls   = getRowClass.call(this, record, rowIndex),
+                  extra = record && me.rowCls?.(record, rowIndex);
+
+            return extra ? [...cls, ...[].concat(extra).filter(Boolean)] : cls
+        };
+
         // rows are created when the pool grows (a taller grid)
         const createRowPool = body.createRowPool;
 
@@ -852,7 +895,10 @@ class GridPanel extends GridContainer {
             return result
         };
 
-        body.items.forEach(row => me.groupRow(row))
+        body.items.forEach(row => me.groupRow(row));
+
+        // rows rendered before the hook render again with it
+        body.items.some(row => row.record) && body.createViewData(false, true)
     }
 
     /**
@@ -1346,9 +1392,9 @@ class GridPanel extends GridContainer {
         me.defaultSort    = (me.store?.sorters || []).map(({property, direction}) => ({property, direction}));
         me.defaultGroupBy = me.groupBy;
 
-        // rows that render a group band or a custom field row color
-        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.hasSummaries());
-        me.hookRows && me.view.bodies.forEach(body => me.groupBody(body));
+        // rows that render a group band, a custom field row color or a rowCls
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.hasSummaries());
+        me.hookRows && me.hookBodies();
 
         (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups();
 
@@ -1497,8 +1543,6 @@ class GridPanel extends GridContainer {
 
         !me.isDestroyed && me.decorateHeader();
 
-        // a locked column adds a body
-        !me.isDestroyed && me.hookRows && me.view?.bodies.forEach(body => me.groupBody(body))
     }
 
     /**
