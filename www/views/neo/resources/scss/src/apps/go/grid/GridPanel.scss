@@ -92,6 +92,32 @@
         top   : go.dp(40);
     }
 
+    // collapsibleGroups: the header toggles its group; a collapsed group shows its first row as
+    // header (and subtotal) only, its other rows are 0px high
+    .go-grid-group-collapsible {
+        cursor: pointer;
+
+        &:focus-visible {
+            outline       : .2rem solid var(--fg-main);
+            outline-offset: -2px;
+        }
+    }
+
+    .go-grid-group-toggle {
+        font-size   : go.dp(20);
+        margin-right: go.dp(4);
+    }
+
+    &.go-grid-group-collapsed .neo-grid-cell,
+    &.go-grid-group-hidden {
+        display: none;
+    }
+
+    // the subtotal line below brings its own border
+    &.go-grid-group-collapsed[class*='go-grid-summary-'] .go-grid-group-header {
+        border-bottom: 0;
+    }
+
     // summary lines (groupSummary, gridSummary): bands below the cells of the row that ends a
     // group or the grid, one cell per column at the column's place
     .go-grid-summary {

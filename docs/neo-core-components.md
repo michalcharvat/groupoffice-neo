@@ -160,7 +160,7 @@ still inside the field: the first Tab lands there).
 | Fieldset, Form | form/Fieldset, form/Container | neo |
 | DataSourceForm (load/save an entity) | – | GO.neo (`GO.form.EntityPanel`); `save` event `{data, isNew, created}`, `created` = what Foo/set returned for a new entity (API key token) |
 | DateField, DateTimeField, DateRangeField, DurationField | form/field/Date (native input + picker) | GO.neo (`GO.form.*`; DateRangeField: custom range/from/until in a dialog instead of picker submenus) |
-| HtmlField (rich text) | – | GO.neo (`HtmlEditor`, main-thread addon; `HtmlEditorMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker. Legacy parity in the default toolbar: font size ± (`<font size>` 1–7), `insertTable` opens a table bar in the link bar row (rows, columns, padding, spacing, alignment, borders, caption; edits the table at the caret); clicking an image or table shows a resize frame in `body` (drag, or Tab from a selected image / table cell to the handle and arrow keys; images get width/height attributes). DOM helpers in `src/main/htmlEditorTable.mjs`: the addon imports `DomAccess`, which mocha cannot load) |
+| HtmlField (rich text) | – | GO.neo (`HtmlEditor`, main-thread addon; `HtmlEditorMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker; the query takes Unicode letters and words after a space ("@Jane D"), a query without matches hides the list; a space only continues a live "@" (suggestions open or asked) one typed or deleted character at a time, so words after a picked mention, after a miss or in text the caret moved into ask nothing. Legacy parity in the default toolbar: font size ± (`<font size>` 1–7), `insertTable` opens a table bar in the link bar row (rows, columns, padding, spacing, alignment, borders, caption; edits the table at the caret); clicking an image or table shows a resize frame in `body` (drag, or Tab from a selected image / table cell to the handle and arrow keys; images get width/height attributes). DOM helpers in `src/main/htmlEditorTable.mjs`: the addon imports `DomAccess`, which mocha cannot load. Chat composer mode (sf/chat MessageComposer): `compact` hides the toolbar, `submitOnEnter` fires `submit {value}` on Enter (Shift+Enter = new line, also with suggestions open; Enter on open mention suggestions picks one), `dropFiles` uploads dropped files and fires `filesDropped {blobs}` instead of inserting them; the mention plugin fires `mentionPick {id, name}`, and `HtmlEditorMentionPlugin.userIdProvider` gives value = user id with the display name inserted (`insert` on a suggestion). Demo: the second editor of `#dev/form/HtmlField`; open it from another dev page, a deep link to it races the editor's mount ("HtmlEditor: node not found", also on neo-ui)) |
 | CodeField (sf/codemirror `sfcodemirroreditor`) | – | GO.neo (`form/CodeField.mjs` + core main-thread addon `main/addon/CodeMirror.mjs`: CodeMirror 5 (`codemirror@5` of `views/neo/package.json`, kept by `buildScripts/release.mjs`), modes on demand by name / extension / MIME; `mode` ('json' validates with the parse message), `editorHeight` (neo owns `height`), `readOnly`, `required`; text equal to the editor's text of the loaded value keeps the loaded value (no dirty form); dark theme `material-darker` while `body.dark`; a monospace textarea when the library does not load; demo `#dev/form/CodeField`) |
 | EditorJsField (sf/editorjs `editorjsfield`) | – | GO.neo (`form/EditorJsField.mjs` + core main-thread addon `main/addon/EditorJs.mjs`: Editor.js and its tools from sf/editorjs `views/extjs3/`; value the document `{time, blocks, version}`, null when empty; a document equal to the editor's first save of the loaded value keeps the loaded value (no dirty form), a per-mount token drops late events of an old mount (popout); image uploads as blobs through the field, URL images via `sf/editorjs/Editor/uploadFromUrl`; stored inline HTML cleaned before rendering; Word paste fixes; `setValueFromHtml(html)` converts HTML to blocks as a user change (dms .docx); without sf/editorjs installed (`ModuleRegistry.isInstalled()`, session `installedModules` from `core/Webclient/getState`; a right in it is not needed, as classic loads every installed module's scripts for everyone) or when the library does not load the document shows as read-only text and the value stays; pure helpers `form/editorJsDoc.mjs` (`editorJsToHtml()` for read-only cards, `editorJsSame()`, `toEditorJsDoc()`); demo `#dev/form/EditorJsField`; `placeholder` = classic `editorConfig.placeholder`) |
 | SignatureField (amd formbuilder / pms `SignatureField.js`), pms `SignatureDialog.js` | – | GO.neo (`form/SignatureField.mjs` + core main-thread addon `main/addon/SignaturePad.mjs`, library vendored in `views/neo/lib/signature_pad/` (v5.1.3, MIT); moved from amd formbuilder neo; value the classic pair `{image: PNG data URL, data: [strokes]}`, null without a signature (pms keeps them as `signature` + the JSON of `signatureData`); "Tap to sign" mask until tapped (`masked: false` without), Mask / Clear, `required`, `readOnly`; a stored image without strokes is a picture, drawing on it starts a new signature (cleared in the capture `pointerdown`, never in `beginStroke`, which would end the stroke after its first dot); a per-mount token keeps a late `destroyInstance()` of an old mount (popout) from removing the new pad; helpers `isSigned()`, `signatureImage()` (PNG data URLs only); `form/SignatureDialog.mjs` `SignatureDialog.sign({appName, windowId, name, value})`: "Provide Signature for <name>" with Confirm, resolves `{image, data}` (`{image: null, data: []}` when confirmed empty), null when closed; demo `#dev/form/SignatureField`) |
@@ -196,6 +196,9 @@ still inside the field: the first Tab lands there).
 | customfields/ (FormFieldset, DetailFieldset, Types, admin) | GO.neo (`src/customfields/`; a module's runtime field type: ModuleRegistry `customFieldTypes: () => import(...)` of a file calling `registerType(name, {formField, detailHtml, cellHtml, nameEntity, column, filter})` from `types.mjs`, loaded by `customFields.load()`; `filter(field)` gives its FilterPanel definition; admin editor types stay `customFieldsAdmin` / `registerFieldType()`) |
 | permissions/SharePanel (ACL) | GO.neo (`permissions/SharePanel.mjs`; `setAclId(aclId, value)` for a legacy ACL without a JMAP entity, e.g. a files folder; `readOnly` without manage permission; the people button of a row opens `groups/GroupMemberWindow.mjs` with all members, ExtJS `go.groups.GroupMemberWindow`) |
 | alert() / confirm() | GO.neo (`view/ConfirmDialog.mjs`: `ConfirmDialog.ask({title, message})` yes/no, `ConfirmDialog.choose({title, message, buttons: [{id, text, cls, ui}]})` resolves the clicked id (Cancel button `id: null`, close = null), `ConfirmDialog.alert({title, message})` OK only; message is plain text) |
+| Wait dialog around one long server call (classic `Ext.MessageBox.wait`, sf/openvpn and sf/wireguard `ProgressDialog`) | GO.neo (`WaitDialog.mjs`, `GO.WaitDialog`: `WaitDialog.run({appName, windowId, title, text, icon, successText}, () => promise)`; modal, no close tool and Escape ignored while the call runs (the status text takes the focus and `trapFocus` keeps Tab inside, so keys don't reach the page behind the mask; the call starts only once the dialog is mounted and holds the focus, so neither the call nor a key reaches the page before the mask is up), title "Processing..." and text "Please wait..." by default, indeterminate bar, Material `icon`; success: `check_circle` and `successText` (default "Complete!"), closes itself after `WaitDialog.successDelay` (1.5 s) and then resolves with the call's result, `successText: null` closes as soon as the call answers; error: `error` icon, the message, closable, and the promise rejects at once with the call's error (the dialog shows it: don't `notifyError()` it again); tests `tests/waitDialog.test.mjs`, demo `#dev/window/WaitDialog`) |
+| Window with server text (install output, status, log, config; the modules built it inline) | GO.neo (`TextWindow.mjs`, `GO.TextWindow`: `TextWindow.show({appName, windowId, title, width, height, text \| load: () => Promise<String>, mode, save: async text => {}})`, default 600×400 px, maximize tool, modal with `trapFocus`, the focus goes to the first header tool on opening (a CodeField has no editor yet then); opens at once and fills when `load` answers (a failed load is notified, the window stays empty); without `mode` an escaped, wrapping `<pre>`, with it a `GO.form.CodeField` that fills the window (`mode: 'txt'` for plain text: `json` would validate); read-only without `save`; with `save` Cancel / Save, editable and Save enabled only after `load` answered, a second click while saving does nothing, `save` without `mode` is ignored, Save runs `save(text)` inside `WaitDialog` (title of the window, "Saving...") and closes on success, stays open on an error with the message in the wait dialog; tests and demo as WaitDialog) |
+| Password prompt (go.PasswordPrompt, classic `Ext.MessageBox.prompt` with an optional password) | GO.neo (`PasswordPrompt.mjs`: `PasswordPrompt.ask({appName, windowId, title, message})` resolves the password as typed (never trimmed: its field keeps the input's own value, neo's text field trims on input and on focus leave; `TextPrompt` trims, don't use it for passwords), `null` on Cancel / close; OK with an empty field shows "Required field" unless `allowEmpty: true`, which resolves `''`) |
 | AboutDialog | GO.neo (`dialog/AboutDialog.mjs`, `GO.dialog.AboutDialog`: avatar menu About, legacy `core/about`) |
 | Overwrite question of an upload queue (ExtJS files `sendOverwrite()`, dms MainPanel) | GO.neo (`view/OverwriteDialog.mjs`: `OverwriteDialog.ask({file, failed})` resolves `'yes'`, `'yestoall'`, `'no'`, `'notoall'` or `null` (cancelled), the legacy `overwrite` parameter; `failed` lists the files not stored (dms `response.failed`) as text; `OverwriteDialog.storeInFolder(blobs, folderId, owner)` runs `files/folder/processUploadQueue` one blob at a time with the question, used by files neo and `FilesPanel`; demo `#dev/core/Upload`) |
 | prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled) |
@@ -733,6 +736,24 @@ Classic combos with a `tpl` / `renderer` (amd/flags `countryName (register), MID
   (with `url`) as it is: those values skip the renderer (`textValues`).
 - Tests `tests/jmapComboDisplayRenderer.test.mjs`; Dev demo `#dev/form/Select` (NoteBook "name (#id)").
 
+## JmapComboBox relations: related names in the list (2026-11-30)
+
+Classic combos with `type: 'relation'` store fields (amd/formbuilder and amd/dms FolderCombo `parentFolder`)
+show "parent / name". `relations` (as JmapStore `relations`, GO.Relations) goes to the store and to a
+preset id's Entity/get:
+
+    relations.register('AmdFormBuilderFolder', {parentFolder: {store: 'AmdFormBuilderFolder', fk: 'parentId'}});
+    {module: JmapComboBox, entity: 'AmdFormBuilderFolder', properties: ['id', 'name', 'parentId'],
+     relations: ['parentFolder'], listConfig: {displayRenderer: f => f.parentFolder ? `${f.parentFolder.name} / ${f.name}` : f.name}}
+
+- The store model gets a field per relation (a path such as `customFields.user` keeps its top-level property),
+  so the list records keep the related entity. With `properties`, list the fk too: GO.Relations reads it.
+  A `{name, limit}` relation adds a `_meta` field too (`record._meta.users.total`), as on a preset id's entity.
+- A preset id asks for its relations only while the field lives and keeps that value (`isCurrentResolve()`).
+- `listConfig.displayRenderer` renders the list only; the input shows `displayField`. `displayRenderer`
+  (both) can read the relation as well, since a preset id's entity gets it before it is shown.
+- Not for `url` combos. Test `tests/jmapComboRelations.test.mjs`.
+
 ## JmapComboBox.setJmapFilter() during a load (2026-11-28)
 
 Dependent combos (amd/diary: vessel → activity / code) call `setJmapFilter()` when the parent changes.
@@ -1233,7 +1254,24 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   One session per window, identified by the worker's token: a call with an older token can't stop or change a
   newer session; a capture that resolves after `stopAll()` (permission prompt still open) stops its stream at once.
   Events go to the App worker as the custom DOM event `webRtc` `{token, event, …}` on the window's main view.
-  It loads nothing from a URL and knows no server: ICE / TURN servers come from the module as data (card A2).
+  It loads nothing from a URL and knows no server: ICE / TURN servers come from the module as data.
+- **Peer connections** (card A2, same two classes): `createPeer(key, iceServers)` (a key the caller chooses, such as
+  a user id, never `'local'`; `iceServers` are `RTCIceServer` objects `{urls, username, credential}` from the module's
+  config; the peer sends the local tracks; the same key again closes the old one first), `createOffer(key)` /
+  `createAnswer(key)` → SDP string or null (both set the local description), `setRemoteDescription(key, type, sdp)`,
+  `addIceCandidate(key, candidate)` (candidates before the remote description wait in a queue per peer and are
+  added in order once it is set; one that comes while it is being set is queued too), `closePeer(key)` /
+  `closePeer()` (all; the capture keeps running; `stop()` closes them as well). Events: `iceCandidate`
+  `{key, candidate: {candidate, sdpMid, sdpMLineIndex, usernameFragment}}` (`toJSON()`, end of gathering is not
+  sent), `track` `{key, kind}` (the received stream is kept under the peer key, so `GO.component.Video` with
+  `stream: key` shows it), `connectionState` `{key, state}`. `pc.close()` fires no state change: the caller knows it
+  closed. Everything is per session token: calls of an old token, replies that come after the session ended and
+  events of a closed peer (in the addon) are dropped; a peer needs the capture (`createPeer` is false while the
+  permission prompt is open). An event the addon sent just before a `closePeer()` / `createPeer()` of the same key
+  can still reach the worker: events carry no peer generation, so card W2 must not trust a state of a key it has
+  just closed or replaced. An offer, answer or remote description still running when its peer closes resolves
+  null / false (the browser leaves it unsettled). The
+  signalling itself (who offers, relaying SDP / ICE, a buffer before the peer exists) is the module's (card W2).
 - **`GO.WebRtc`** (`src/WebRtc.mjs`, App worker, one per shared worker): `capture({windowId, audio, video})` →
   `{ok, audio, video, token}` or `{ok: false, code}`; `setTrackEnabled(kind, enabled)` (false without such a
   track); `stop(reason, token)` (pass the capture's token: a late stop of an old call leaves a newer one);
@@ -1250,8 +1288,13 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   position is not kept). Attaches on mount (after `promiseUpdate()`), detaches on unmount / destroy, mount token as
   `GO.form.SignatureField`. In a window that is not the owner it shows nothing: a window showing a stream may not
   pop out.
-- Tests: `tests/webRtc.test.mjs` (worker side with a fake addon). The addon itself needs a browser: card A2's dev
-  demo `#dev/core/WebRtc`.
+- Tests: `tests/webRtc.test.mjs`: the worker side with a fake addon, and the addon's peer part with a fake
+  `RTCPeerConnection` (importing a main thread addon that uses DomAccess / DomEvents under mocha: set the App
+  worker's remote proxies `Neo.main.DomAccess` / `DomEvents` aside and give a jsdom window while it loads, see the
+  top of the file). Dev demo `#dev/core/WebRtc`: two peers in one window (loopback, no ICE servers), mute, camera
+  off, close one peer, hang up. Headless Chromium needs `--use-fake-ui-for-media-stream
+  --use-fake-device-for-media-stream` and, to connect with host candidates only,
+  `--disable-features=WebRtcHideLocalIpsWithMdns` (with mDNS candidates it stays `connecting`).
 
 ## Left to build (2026-11-19)
 
@@ -1713,3 +1756,25 @@ amd tanks section subtotals).
 - Limit: the total is a band of the last row, so it scrolls with the rows; ExtJS GridSummary pinned it below
   them. Pin it in a footer if a long grid needs the total always in view.
 - Tests: `tests/gridSummary.test.mjs`; Dev demo `table` ("Totals").
+
+## Collapsible groups in GO.grid.GridPanel (2026-11-30)
+
+ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoices, `docs/neo-suppliers-port.md`).
+
+- `collapsibleGroups: true`: a click on a group header, or Enter on it (`role="button"`, `tabindex`,
+  `aria-expanded`, the classic `keyboard_arrow_down` / `keyboard_arrow_right` arrow), collapses or expands the group.
+  `startCollapsed: true` collapses a group the first time it loads. `toggleGroup(value, collapse?)` and
+  `expandGroup(value)` from code; `expandGroup()` before the load (a `load` listener that runs before the grid's own)
+  also works, so "start collapsed, open the newest" is one call after the load.
+- A collapsed group keeps its header and subtotal: its first row is header + subtotal without cells
+  (`go-grid-group-collapsed`), its other rows stay in the store at 0px (`go-grid-group-hidden`). The grid total goes
+  on the last shown row.
+- State is kept per group value (`knownGroups`, `collapsedGroups`): a store reload with the same groups keeps it;
+  another group field (`setGroupBy()`, state restore) or store starts over. Not saved in the grid state.
+- State keys: `GridPanel.groupKey()` (a string, `null` apart from the text "null"); another grid state
+  (`switchState()`) starts over too.
+- Limits: 0px rows put neo's `RowGeometry.minHeight` at 0, which sizes the row pool by pixels; `groupBody()` wraps the
+  body's `updateAvailableRows()` so the pool holds the shown rows plus every hidden one (a pool slot per collapsed row:
+  fine for hundreds, not for 10,000s). A `wrapText` column's measuring can give a hidden row a height again (blank
+  space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).
+- Tests: `tests/gridSummary.test.mjs` ("collapsible groups"); Dev demo `table` ("Totals").
