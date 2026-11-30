@@ -45,6 +45,7 @@ describe('GO.WaitDialog', () => {
               dialog = last('GO.WaitDialog');
 
         assert.equal(dialog.modal, true);
+        assert.equal(dialog.title, 'Processing...');
         assert.ok(closeTool(dialog).cls.includes('go-wait-dialog-close'));
         assert.ok(!dialog.cls.includes('go-wait-error'));
         dialog.onEscape({});
@@ -67,6 +68,16 @@ describe('GO.WaitDialog', () => {
         assert.equal(dialog.isDestroyed, true)
     });
 
+    it('defaults to "Please wait..." while running and "Complete!" on success', async () => {
+        const p = WaitDialog.run({appName: 'test'}, async () => 1),
+              dialog = last('GO.WaitDialog');
+
+        assert.equal(dialog.getReference('status').text, 'Please wait...');
+        await tick();
+        assert.equal(dialog.getReference('status').text, 'Complete!');
+        await p
+    });
+
     it('successText: null closes as soon as the call answers', async () => {
         const p = WaitDialog.run({appName: 'test', successText: null}, async () => 'status'),
               dialog = last('GO.WaitDialog');
@@ -74,6 +85,19 @@ describe('GO.WaitDialog', () => {
         await tick();
         assert.equal(dialog.isDestroyed, true);
         assert.equal(await p, 'status')
+    });
+
+    it('a dialog closed before it mounted rejects without running the call', async () => {
+        let called = false;
+        Neo.config.unitTestMode = false;
+        try {
+            const p = WaitDialog.run({appName: 'test'}, async () => called = true);
+            last('GO.WaitDialog').close();
+            await assert.rejects(p, /closed before/);
+        } finally {
+            Neo.config.unitTestMode = true
+        }
+        assert.equal(called, false)
     });
 
     it('an error shows the message, makes it closable and rejects', async () => {
@@ -173,11 +197,19 @@ describe('GO.TextWindow', () => {
 });
 
 describe('GO.PasswordPrompt', () => {
+    // neo's input handler, as the DOM's input event calls it; it looks for the input in the rendered vnode
+    const type = (field, value) => {
+        field.vnode ??= {id: field.id, childNodes: [{id: field.getInputElId(), attributes: {}, childNodes: []}]};
+        field.onInputValueChange({value})
+    };
+
     const answer = async (config, value) => {
         const p      = PasswordPrompt.ask({appName: 'test', ...config}),
               dialog = last('GO.PasswordPrompt');
 
-        dialog.getReference('password').value = value;
+        // through neo's input handler, which trims the value it keeps (not a direct field.value)
+        const field = dialog.getReference('password');
+        type(field, value);
         await dialog.onOk();
         return {p, dialog}
     };
@@ -188,6 +220,30 @@ describe('GO.PasswordPrompt', () => {
         assert.ok(dialog.getReference('password').error)
     });
 
+    it('focus leave keeps the spaces in the input, so typing on keeps them', async () => {
+        const p     = PasswordPrompt.ask({appName: 'test'}),
+              dialog = last('GO.PasswordPrompt'),
+              field  = dialog.getReference('password');
+
+        type(field, 'pw ');
+        field.onFocusLeave({});
+        assert.equal(field.getInputEl().value, 'pw ');
+        type(field, 'pw x');
+        await dialog.onOk();
+        assert.equal(await p, 'pw x')
+    });
+
+    it('a reset after typing drops the typed password', async () => {
+        const p      = PasswordPrompt.ask({appName: 'test', allowEmpty: true}),
+              dialog = last('GO.PasswordPrompt'),
+              field  = dialog.getReference('password');
+
+        type(field, ' old ');
+        field.reset();
+        await dialog.onOk();
+        assert.equal(await p, '')
+    });
+
     it('allowEmpty: OK with an empty field resolves an empty string', async () => {
         const {p} = await answer({allowEmpty: true}, '');
         assert.equal(await p, '')
@@ -195,6 +251,8 @@ describe('GO.PasswordPrompt', () => {
 
     it('keeps spaces and resolves null on Cancel', async () => {
         assert.equal(await (await answer({allowEmpty: true}, ' pw ')).p, ' pw ');
+        // a space only is a password, not an empty field
+        assert.equal(await (await answer({}, ' ')).p, ' ');
 
         const p = PasswordPrompt.ask({appName: 'test', allowEmpty: true});
         last('GO.PasswordPrompt').close();

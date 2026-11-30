@@ -48,7 +48,7 @@ class WaitDialog extends Window {
         headerConfig: closeToolForErrors(),
         resizable: false,
         draggable: false,
-        title    : t('Please wait...'),
+        title    : t('Processing...'),
         // no animateTarget: position explicitly, .neo-floating parks it off-screen
         wrapperStyle: {left: 'calc(50vw - 200px)', top: '30vh', width: '400px'},
         containerConfig: {
@@ -168,6 +168,13 @@ class WaitDialog extends Window {
         const dialog = Neo.create(WaitDialog, {...config, message: text});
         let result;
 
+        // the call starts once the dialog and its mask are on the page and the focus is in it (focusOnArrival()
+        // runs right before 'mounted'): before that, Tab and a click still reach the button that started the call
+        // A dialog closed before it mounted (its browser window went away) never runs the call
+        if (!Neo.config.unitTestMode && !await new Promise(resolve => dialog.on({mounted: () => resolve(true), close: () => resolve(false)}))) {
+            throw new Error(t('The dialog was closed before the action started'))
+        }
+
         try {
             result = await fn()
         } catch (e) {
@@ -176,7 +183,7 @@ class WaitDialog extends Window {
         }
 
         if (successText !== null && !dialog.isDestroyed) {
-            dialog.showSuccess(successText ?? t('Done'));
+            dialog.showSuccess(successText ?? t('Complete!'));
             await new Promise(resolve => setTimeout(resolve, WaitDialog.successDelay))
         }
 

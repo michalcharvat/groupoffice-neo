@@ -4,6 +4,7 @@ import Toolbar    from '../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import WaitDialog from './WaitDialog.mjs';
 import Window, {headerTools} from './Window.mjs';
 import {escapeHtml}  from './Format.mjs';
+import {focusWithoutTooltip} from './tooltip.mjs';
 import {notifyError} from './Notify.mjs';
 import {t} from './Translate.mjs';
 
@@ -29,6 +30,8 @@ class TextWindow extends Window {
         className: 'GO.TextWindow',
         cls      : ['go-text-window'],
         modal    : true,
+        // Tab must not reach the page behind the mask
+        trapFocus: true,
         headerConfig: headerTools('maximize', 'close'),
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
@@ -61,6 +64,15 @@ class TextWindow extends Window {
      * @member {Boolean} saving=false
      */
     saving = false
+
+    /**
+     * @summary Takes the focus to the first tool: a CodeField has no editor yet when the window mounts, so neo's
+     * focus on the first field finds nothing and the focus stays behind the mask, where Tab walks the page.
+     * @protected
+     */
+    focusOnArrival() {
+        focusWithoutTooltip(this, {id: this.id, children: true})
+    }
 
     /**
      * @summary Builds the text view and, with save, the Cancel / Save buttons.

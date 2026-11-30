@@ -6,6 +6,49 @@ import Toolbar       from '../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from './Translate.mjs';
 
 /**
+ * @summary Password field that keeps what was typed: neo trims a text field's value on input and its input on
+ * focus leave, so ' pw ' became 'pw' and ' ' became ''.
+ * @protected
+ */
+class TypedPasswordField extends PasswordField {
+    static config = {
+        className: 'GO.PasswordPromptField'
+    }
+
+    /**
+     * The input's value as typed, null before any typing
+     * @member {String|null} typedValue=null
+     */
+    typedValue = null
+
+    onInputValueChange(data) {
+        this.typedValue = data.value;
+        super.onInputValueChange(data)
+    }
+
+    afterSetValue(value, oldValue) {
+        super.afterSetValue(value, oldValue);
+
+        // a value not typed (reset(), a programmatic set) replaces the typed one
+        Neo.isString(this.typedValue) && this.typedValue.trim() !== (value ?? '') && (this.typedValue = null)
+    }
+
+    onFocusLeave(data) {
+        super.onFocusLeave(data);
+
+        // neo wrote the trimmed value into the input: put the spaces back, or typing on would drop them
+        const me = this, inputEl = me.getInputEl();
+
+        if (Neo.isString(me.typedValue) && inputEl && inputEl.value !== me.typedValue) {
+            inputEl.value = me.typedValue;
+            me.update()
+        }
+    }
+}
+
+Neo.setupClass(TypedPasswordField);
+
+/**
  * @summary Asks for a password (go.PasswordPrompt).
  *
  * const password = await PasswordPrompt.ask({appName, windowId, title, message}) // null: cancelled
@@ -57,7 +100,7 @@ class PasswordPrompt extends Window {
             reference: 'form',
             keys     : {Enter: () => me.onOk()},
             items    : [{
-                module      : PasswordField,
+                module      : TypedPasswordField,
                 name        : 'password',
                 reference   : 'password',
                 labelText   : t('Password'),
@@ -99,7 +142,7 @@ class PasswordPrompt extends Window {
     async onOk() {
         let me    = this,
             field = me.getReference('password'),
-            value = field.value ?? '';
+            value = field.typedValue ?? field.value ?? '';
 
         if (!value && !me.allowEmpty) {
             // typing clears it (neo resets an external error on a value change)
