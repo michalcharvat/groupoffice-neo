@@ -97,6 +97,27 @@ describe('DataSourceForm.isSameValue()', () => {
     });
 });
 
+describe('DataSourceForm.showServerErrors()', () => {
+    it('marks the dotted field of a nested has-one error, keeps the rest unmapped', async () => {
+        const field = {name: 'topic', path: 'ntfySettings.topic', value: 'x', validator: null, validate() {}},
+              other = {name: 'name', path: 'name', value: 'n', validator: null, validate() {}},
+              form  = {getFields: async () => [field, other], getFieldPath: f => f.path};
+
+        const unmapped = await DataSourceForm.prototype.showServerErrors.call(form, {
+            name        : {code: 1, description: 'Required'},
+            ntfySettings: {code: 7, description: 'Relational', index: null, validationErrors: {
+                topic : {code: 4, description: 'Invalid topic'},
+                server: {code: 4, description: 'Bad server'}
+            }}
+        });
+
+        assert.equal(field.validator(field), 'Invalid topic');
+        assert.equal(other.validator(other), 'Required');
+        assert.deepEqual(unmapped, ['ntfySettings.server: Bad server']);
+        assert.deepEqual(form.serverErrorFields, [other, field]);
+    });
+});
+
 describe('FormWindow.setCardDisabled() / setCardHidden()', () => {
     function fakeWindow() {
         const items = [{id: 'general'}, {id: 'voyages'}],

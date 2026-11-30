@@ -166,7 +166,7 @@ still inside the field: the first Tab lands there).
 | SignatureField (amd formbuilder / pms `SignatureField.js`), pms `SignatureDialog.js` | – | GO.neo (`form/SignatureField.mjs` + core main-thread addon `main/addon/SignaturePad.mjs`, library vendored in `views/neo/lib/signature_pad/` (v5.1.3, MIT); moved from amd formbuilder neo; value the classic pair `{image: PNG data URL, data: [strokes]}`, null without a signature (pms keeps them as `signature` + the JSON of `signatureData`); "Tap to sign" mask until tapped (`masked: false` without), Mask / Clear, `required`, `readOnly`; a stored image without strokes is a picture, drawing on it starts a new signature (cleared in the capture `pointerdown`, never in `beginStroke`, which would end the stroke after its first dot); a per-mount token keeps a late `destroyInstance()` of an old mount (popout) from removing the new pad; helpers `isSigned()`, `signatureImage()` (PNG data URLs only); `form/SignatureDialog.mjs` `SignatureDialog.sign({appName, windowId, name, value})`: "Provide Signature for <name>" with Confirm, resolves `{image, data}` (`{image: null, data: []}` when confirmed empty), null when closed; demo `#dev/form/SignatureField`) |
 | MarkdownField | – | GO.neo (`MarkdownField`: textarea + main-thread addon `MarkdownEditor`, toolbar, preview, image paste / drop / upload; `src/Markdown.mjs` renders with `marked` + `Format.sanitizeHtml()`; no EasyMDE/CodeMirror) |
 | ChipsField, AutocompleteChips, AutocompleteField | form/field/Chip (basic) | ChipsField: GO.neo (`GO.form.ChipsField`, async textInputToValue/chipRenderer); AutocompleteChips: GO.neo (`GO.form.Chips`, entity ids, ▾ menu; tasks categories); AutocompleteField: GO.neo (`GO.form.AutocompleteField`, JMAP entity or `fetch(text)`, `valueProperty`, `valueToText`); AutocompleteChips `properties` = fetched properties; `clickable: true` (ChipsField / AutocompleteChips, ExtJS dms `DocumentChipsOverride` `clickable`): a chip click opens its entity through `resolveRoute()` (ModuleRegistry `routes`), the remove button still removes; `chipEntity(value)` → `{entity, id}`, AutocompleteChips gives it from `entity`; coloured chips: `chipRenderer` may return `{text, color}` (hex with or without `#`, anything else is ignored), the text is black or white by `Format.isLightColor()`, AutocompleteChips `colorField` colours by an entity property (menu picks need no Entity/get); create from text (classic ComboBox `allowNew`): AutocompleteChips `createNew: async (text, field) => id` puts "Create '…'" first in the menu for any typed text, also when entries match, Enter creates unless an entry has exactly that name (case-insensitive), a failure is notified and adds nothing; it runs at pick time, so a closure reads the host's current extra values (e.g. `companyId`); ArrowDown in the input opens the menu with the focus in it |
-| ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
+| ArrayField, ContainerField, MapField, ListField | – | ArrayField, ContainerField: GO.neo (`src/form/nestedFields.mjs`); ArrayField `sortable: true` (ExtJS `go.form.FormGroup` sortable): a row is dragged by its `FormGroup.dragHandle()`, the order is the value (dirty after a move), an ArrayField in a row sorts its own rows; `dragGroup: 'x'` (ExtJS formbuilder `FormGroupItems.js` initSortable): rows move between FormGroups of the same group (dropped before / after a row, or onto an empty one), Alt / Ctrl / ⌘ copies (also within one), a moved or copied row is rebuilt from its value through `dropValue(value, {copy, source})` (formbuilder drops `id`), a reorder keeps the row; a move fires `change` on both FormGroups, a copy on the target only; a row finishes its fields (`flush()`) before it is moved; nested FormGroups need their own groups; `addValue(value, index)` inserts before the row at `index` ("add after": index + 1). The WS/DragDrop addon reads ids by attribute: a row is a `<form>`, and a field named `id` in it clobbers `form.id`; MapField: GO.neo (`GO.form.MapField`, object keyed by id, `keyFieldName` / `valueFieldName`); ListField: GO.neo (`GO.form.ListField`, `renderValue` HTML, records of a `store`) |
 | CheckboxGroup | – | GO.neo (`GO.form.CheckboxGroup`: legend + toggle-button checkboxes, one field per option; with a `name` one field with the array of the checked options' values, ExtJS go.form.CheckboxGroup) |
 | DatePicker / MonthPicker / WeekPicker | component/DateSelector | neo; MonthPicker, WeekPicker: GO.neo (`GO.component.MonthPicker` / `WeekPicker`, ISO weeks, `select` {date}) |
 
@@ -181,7 +181,7 @@ still inside the field: the first Tab lands there).
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
 | PDF page export: range, thumbnails, print, download, save, e-mail (ExtJS amd/libs `PdfPageExportDialog`; GOUI has none) | GO.neo (`GO.pdf.PdfPageExportDialog`, see "GO.pdf.PdfPageExportDialog" below; demo `#dev/core/PdfViewer`; users: dms document detail, later invoices) |
-| File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview`, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
+| File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview` and `GO.preview.FilePreviewWindow` for a list, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
 | auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`; core's own steps in its `CORE_LOGIN_PANELS`: `forcepasswordchange` → `GO.login.ForcePasswordChangePanel` (LoginView adds the login's password as `currentPassword` when it sends that step and empties all cards on success and cancel); the System settings login message (`Neo.config.goLoginMessage` from `webclient/Neo.php`, through `sanitizeHtml()`) below the window. Authentication domains: `client.reloadAuthDomains()` reads `session.auth.domains` again and fires `authDomains`, an `EntityListPanel` with `authDomains: true` (IMAP, LDAP servers) calls it after each load, save and delete, `GO.systemsettings.AuthenticationPanel` shows or hides its default domain with it; tests `tests/loginAndAuthDomains.test.mjs`) |
 | Main area (GOUI/ExtJS card per module) | GO.neo `apps/go/view/MainView.mjs`: one card per module. Modules extend it through `mainViewExtension` (extra cards, top-bar items, routes, claimed module views; `docs/neo-small-modules.md`, "Main view extensions"). The module sf/workspaces (sf-mono, off by default) adds workspace tabs next to the module tabs, each a dock (`GO.workspaces.Workspace` over neo's dock; panels side by side, drag from the top bar, maximize, saved per user and screen profile; `docs/neo-workspace.md`) |
 | MainThreeColumnPanel, TableTitle | GO.neo |
@@ -1152,6 +1152,62 @@ in the shape of its ExtJS Module.js, from its `Index.mjs`:
   `PortCallDialog`) still carry their own copies; they can switch to the core helpers and drop
   their listeners and `.go-route-link` CSS (same class name).
 
+## Phone number menu: phoneActions (2026-11-30)
+
+`src/phoneMenu.mjs` replaces ExtJS `go.util.callto()` and the modules that override it (sf/ntfy, amd/voip).
+`phoneClick(owner, {target, entity, id, number, name})` calls the number (`util.mjs` `callto()`) when no
+module the user has access to registers `phoneActions`; with any it shows a `GO.menu.List` at `target`
+(the DOM id of the link): Call, Copy to clipboard (`clipboard.mjs` `writeText()` + "Phone copied to
+clipboard"), then the module items. Handlers get `{entity, id, number, name}`, the number stripped to
+digits and `+` (`phoneDigits()`, as ExtJS `ContactDetail.js`). A second click on the same link closes the menu;
+a failing handler (rejected promise) shows the error.
+
+```js
+ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon: 'notifications',
+    handler: ({number, name}) => client.call('Ntfy/sendCallToMe', {number, name})}]});
+```
+
+The address book's `ContactDetail` uses it for its phone links (click, Enter and Space); a link needs an
+`id` for the menu to anchor to.
+
+## Bottom-anchored list: GO.list.MessageList (2026-11-30)
+
+`src/list/MessageList.mjs` (no ExtJS counterpart; classic sf/chat builds its DOM by hand in `MessageView.js`
+`loadChannel()` / `loadOlderMessages()` and `MainPanel.js` `onMessageChanges()`). For chat, comments and other
+messenger-like views. Dev demo `#dev/list/MessageList`, tests `tests/messageList.test.mjs`.
+
+- Rows are view data `{id, ...}`, oldest first; `rowRenderer(row, previous)` returns the row HTML (escape user
+  data). `previous` is the row above, for grouping and date separators; on a prepend the old first row is
+  rendered again with its new previous row (classic's "continuation" fix-up). Ids are unique: a row whose id is
+  in the list is dropped, so a load-older page may repeat the boundary rows. A page with nothing new ends
+  loading, so `loadOlder` must make progress: sf/chat's `before` is a strict `createdAt <` that skips rows
+  sharing the boundary second; ask with `<=` and the list drops the repeats, but a whole page of one second
+  would then stop too early: page by a `(createdAt, id)` cursor, or skip past the repeats in `loadOlder`.
+- `setRows(rows, {scrollToId, hasMoreOlder})` replaces the rows (channel switch) and shows the bottom or the row
+  `scrollToId` at the top (the "New" separator, a row of its own). A pending `loadOlder` result for the old
+  rows is dropped.
+- Load older: scrolled within `loadOlderThreshold` (100) px of the top, `loadOlder(oldestRow)` → `Promise<rows>`,
+  one call at a time; a page with nothing new sets `hasMoreOlder` false. No virtualisation.
+- `appendRows(rows, {forceBottom})`: the list follows only when the user was within `bottomThreshold` (150) px
+  of the bottom, measured **before** the append (classic measures after the insert); `forceBottom` for the
+  user's own rows. `scrollToRow(id)`.
+- A destroy without unmount (`Container.removeAt()`) unregisters too; registrations and addon calls of an
+  earlier mount are dropped (`mountGeneration`).
+- `rowClick` `{row, target, event}`: `target` is the neo path entry (`data`, `cls`, `tagName`) of the innermost
+  element with `data-*` between the clicked node and the row, else the row. The root is `role="log"`, tabindex 0.
+
+Scroll anchoring decision: main thread, `GO.main.addon.BottomAnchor` (`WS/BottomAnchor`). A ResizeObserver on
+the list body corrects `scrollTop` after layout and before paint: after `keepPosition()` (sent before the
+prepend reaches the DOM) it restores the distance from the bottom, otherwise it sticks to the bottom when the
+user was there (late images in the newest rows too, and the scroller itself shrinking). The pending
+`keepPosition` is consumed by the next resize of any kind; a dropped prepend cancels it (`keep: false`). Not a worker measure + restore: the update is painted
+before the restore message arrives (a visible jump; seen in the demo before the addon worked: the first row
+moved 216 → 2110 px). Not CSS `overflow-anchor`: it can't stick to the bottom, browsers differ, and it would
+fight the addon, so the scroller sets `overflow-anchor: none`.
+
+Gotcha: `afterSetMounted(true)` runs before the element is in the DOM; `registerAnchor()` awaits
+`promiseUpdate()` after `importAddon()` (as `GO.form.CodeField`), else `getElementById` finds nothing.
+
 ## Left to build (2026-11-19)
 
 1. ~~**Notes Markdown + image zoom**~~ — done: `MarkdownField`, `src/Markdown.mjs`, `ImageWindow`.
@@ -1361,6 +1417,12 @@ preview.setFile(null);
 - Extension point: `registerPreview(kind, {extensions, types, render})`, `render({url, src, name, extension, type, signal, windowId})`
   returns HTML that the renderer has sanitised; `signal` aborts when another file is shown. Built-in kinds come first and cannot be replaced.
 - Only the latest file shows: each load takes a token, a fetch for an older file drops its result.
+- `GO.preview.FilePreviewWindow` (`src/preview/FilePreviewWindow.mjs`, classic sf/chat `AttachmentWindow`, 2026-11-30):
+  modal window over FilePreview for an ordered list, `FilePreviewWindow.show({appName, windowId, files: [{src, name,
+  contentType}], index})`; previous / next buttons with "2 / 5", ← → (not inside a player or a field), Escape,
+  Download. Media don't autoplay (classic chat did): paging with the arrow keys must not start sound. The arrows also
+  work with the focus on body through `GO.Window`'s `onBodyKeyDown(data)` hook (any dialog can define it). Demo: "Open
+  all in a window" on `#dev/core/FilePreview`.
 
 ## GO.chart.Chart (2026-11-28)
 

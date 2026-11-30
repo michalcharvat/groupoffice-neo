@@ -47,7 +47,8 @@ export async function loadClassicApps() {
         return apps
     }
 
-    const neo = ModuleRegistry.getAvailable();
+    // also a main view hidden from the user (mainViewAvailable): it must not come back as a classic app
+    const neo = ModuleRegistry.getModules('mainView');
 
     all  = list;
     apps = list.filter(app => !neo.some(m => m.name === app.name && (m.package || 'legacy') === (app.package || 'legacy')));
