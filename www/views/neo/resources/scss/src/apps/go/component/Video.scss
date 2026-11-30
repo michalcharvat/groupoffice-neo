@@ -1,0 +1,26 @@
+@use "../../../../go/go";
+
+// GO.component.Video: fills its box, the picture keeps its ratio (classic sf/webrtc .webrtc-video)
+.go-video {
+    background: #000;
+    display   : block;
+    object-fit: cover;
+
+    &.go-video-mirror {
+        transform: scaleX(-1);
+    }
+
+    // local preview over the remote videos (classic .webrtc-local-video); the addon drags it with left / top
+    &.go-video-pip {
+        border       : 2px solid var(--fg-border);
+        border-radius: 8px;
+        bottom       : 12px;
+        cursor       : grab;
+        height       : auto;
+        position     : absolute;
+        right        : 12px;
+        width        : 25%;
+        min-width    : 96px;
+        z-index      : 1;
+    }
+}

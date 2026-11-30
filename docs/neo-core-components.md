@@ -1208,6 +1208,37 @@ fight the addon, so the scroller sets `overflow-anchor: none`.
 Gotcha: `afterSetMounted(true)` runs before the element is in the DOM; `registerAnchor()` awaits
 `promiseUpdate()` after `importAddon()` (as `GO.form.CodeField`), else `getElementById` finds nothing.
 
+## Browser media: GO.WebRtc, GO.component.Video (2026-11-30)
+
+Card A1 of `docs/neo-webrtc-port.md` (sf/webrtc huddles; also for microphone capture such as sf/aiassistant voice
+input). `MediaStream` and `<video>.srcObject` exist only in a browser window and can't be posted to a worker, so:
+
+- **`GO.main.addon.WebRtc`** (`src/main/addon/WebRtc.mjs`, `WS/WebRtc`): owns every capture of the window
+  (getUserMedia, stream `'local'`), turns tracks on / off per kind, stops all of them, and shows streams in
+  `<video>` elements by **stream key** (`'local'`, later a peer key): a video shows its stream as soon as it exists.
+  One session per window, identified by the worker's token: a call with an older token can't stop or change a
+  newer session; a capture that resolves after `stopAll()` (permission prompt still open) stops its stream at once.
+  Events go to the App worker as the custom DOM event `webRtc` `{token, event, …}` on the window's main view.
+  It loads nothing from a URL and knows no server: ICE / TURN servers come from the module as data (card A2).
+- **`GO.WebRtc`** (`src/WebRtc.mjs`, App worker, one per shared worker): `capture({windowId, audio, video})` →
+  `{ok, audio, video, token}` or `{ok: false, code}`; `setTrackEnabled(kind, enabled)` (false without such a
+  track); `stop(reason, token)` (pass the capture's token: a late stop of an old call leaves a newer one);
+  of overlapping captures in one window the last one wins; `ownerWindowId`;
+  `on('ended' | 'trackEnded' | …)`; `errorText(code)`. The first capture makes its window the **owner**; a capture
+  from another window while a session runs is `busy`. The session ends (`ended` `{reason}`) on `stop()`, a failed
+  first capture, the owner window leaving (`goWindowLeft` from `apps/go/app.mjs` on pagehide, or neo's
+  `disconnect`; the window is still told to stop, as a cancelled unload keeps it alive), `logout` and `userChanged`, also while a permission prompt is open (the capture then resolves
+  `aborted`). Codes: `insecure` (no HTTPS; localhost counts as secure), `noMediaDevices`, `denied`, `notFound`,
+  `inUse`, `failed`, `aborted`, `busy`, `ownerGone`.
+- **`GO.component.Video`** (`src/component/Video.mjs`): `<video autoplay playsinline>` with `stream` (key),
+  `muted` (neo sets the live property), `mirror` (camera preview) and `pip`: an overlay in the bottom right corner
+  of its positioned parent that the pointer drags (main thread, pointer events, clamped to the parent; the
+  position is not kept). Attaches on mount (after `promiseUpdate()`), detaches on unmount / destroy, mount token as
+  `GO.form.SignatureField`. In a window that is not the owner it shows nothing: a window showing a stream may not
+  pop out.
+- Tests: `tests/webRtc.test.mjs` (worker side with a fake addon). The addon itself needs a browser: card A2's dev
+  demo `#dev/core/WebRtc`.
+
 ## Left to build (2026-11-19)
 
 1. ~~**Notes Markdown + image zoom**~~ — done: `MarkdownField`, `src/Markdown.mjs`, `ImageWindow`.
