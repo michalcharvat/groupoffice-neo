@@ -70,6 +70,10 @@ import client from './jmap/Client.mjs';
  *     // optional: handlers of sf/rtm real-time messages [package, module, method, args] that PHP sends
  *     // with \go\modules\sf\rtm\Module::sendMessage() (src/Rtm.mjs), called with args
  *     rtm: {onRescanComplete: args => {}},
+ *     // optional: items of the phone number menu (src/phoneMenu.mjs, ExtJS modules replacing go.util.callto):
+ *     // with any, a click on a contact's phone number shows Call, Copy to clipboard and these items instead
+ *     // of calling it. number has everything but digits and "+" stripped.
+ *     phoneActions: [{text: 'Send to my phone', icon: 'notifications', handler: ({entity, id, number, name}) => {}}],
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)
