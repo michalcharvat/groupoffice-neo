@@ -68,6 +68,7 @@ class Leaflet extends Base {
                 'create',
                 'destroy',
                 'fitBounds',
+                'setLines',
                 'setMarkers',
                 'setView'
             ]
@@ -75,7 +76,7 @@ class Leaflet extends Base {
     }
 
     /**
-     * host id → {map, markerLayer, observer, frame}
+     * host id → {map, lineLayer, markerLayer, observer, frame}
      * @member {Object} maps={}
      */
     maps = {}
@@ -140,6 +141,7 @@ class Leaflet extends Base {
      * @param {Number[]} data.center [lat, lng]
      * @param {Number} data.zoom
      * @param {Object[]} data.layers normalised layers (mapOptions.mjs), absolute URLs
+     * @param {Object[]} data.lines normalised lines
      * @param {Object[]} data.markers normalised markers
      * @param {Boolean} data.cluster markers in clusters
      * @param {Boolean} data.mousePosition
@@ -151,7 +153,7 @@ class Leaflet extends Base {
      * draw {button, start, end, cancel, cancelTitle}
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
-    async create({id, baseUrl, center, zoom, layers = [], markers = [], cluster = true, mousePosition = true, measure = true,
+    async create({id, baseUrl, center, zoom, layers = [], lines = [], markers = [], cluster = true, mousePosition = true, measure = true,
                   weather = [], drawExport = false, texts = {}}) {
         let me    = this,
             token = me.tokens[id] = {},
@@ -171,11 +173,13 @@ class Leaflet extends Base {
         // markercluster needs a finite zoom limit, also on a map without layers
         maxZoom = Math.max(...layers.map(layer => layer.options.maxZoom ?? DEFAULT_MAX_ZOOM), DEFAULT_MAX_ZOOM);
         map     = L.map(host, {zoomControl: true, maxZoom, ...(weather.some(layer => layer.rainviewer) ? me.timeDimensionOptions() : {})});
-        entry   = me.maps[id] = {map, cluster, markerLayer: null, observer: null, frame: 0, exporting: false};
+        entry   = me.maps[id] = {map, cluster, lineLayer: null, markerLayer: null, observer: null, frame: 0, exporting: false};
 
         try {
             map.setView(center, zoom);
             map.attributionControl.setPrefix(false);
+            // a pane under the overlay pane: lines drawn again stay under circle markers (also vectors)
+            map.createPane('goLines').style.zIndex = 350;
 
             layers.forEach(layer => {
                 const tiles = L.tileLayer(layer.url, layer.options);
@@ -203,6 +207,7 @@ class Leaflet extends Base {
             mousePosition && me.mousePositionControl(L, texts.mousePositionEmpty || '').addTo(map);
             drawExport && me.addDrawExport(id, L, map, texts.draw || {});
 
+            me.setLines({id, lines});
             me.setMarkers({id, markers});
         } catch (e) {
             // a half built map would keep the host ("Map container is already initialized")
@@ -353,7 +358,7 @@ class Leaflet extends Base {
             return null
         }
 
-        container.querySelectorAll('img.leaflet-tile-loaded, .leaflet-marker-pane img, .leaflet-marker-pane svg, .leaflet-overlay-pane svg')
+        container.querySelectorAll('img.leaflet-tile-loaded, .leaflet-marker-pane img, .leaflet-marker-pane svg, .leaflet-goLines-pane svg, .leaflet-overlay-pane svg')
             .forEach(el => {
                 const opacity = this.visibleOpacity(el, container),
                       r       = el.getBoundingClientRect();
@@ -486,6 +491,51 @@ class Leaflet extends Base {
     }
 
     /**
+     * @summary A Leaflet layer for a marker: the pin, a circle marker or a div icon with the caller's HTML.
+     * @param {Object} L Leaflet
+     * @param {Object} marker normalised marker (mapOptions.mjs)
+     * @returns {Object} L.Marker or L.CircleMarker
+     * @protected
+     */
+    createMarker(L, marker) {
+        const latLng = [marker.lat, marker.lng],
+              title  = marker.tooltipHtml ? '' : marker.title,
+              [w, h] = marker.size;
+
+        if (marker.shape === 'circle') {
+            return L.circleMarker(latLng, {radius: marker.radius, color: marker.color, fillOpacity: .8})
+        }
+
+        // rotation is a checked number; the wrapper turns the HTML about the centre, which sits on the position
+        return L.marker(latLng, {title, icon: marker.shape === 'html' ?
+            L.divIcon({className: 'go-map-pin', iconSize: [w, h], iconAnchor: [w / 2, h / 2], tooltipAnchor: [0, -h / 2],
+                html: `<div style="width:${w}px;height:${h}px;transform:rotate(${marker.rotation}deg)">${marker.html}</div>`}) :
+            L.divIcon({className: 'go-map-pin', html: pinSvg(marker.color), iconSize: [25, 41], iconAnchor: [12, 41], tooltipAnchor: [0, -30]})
+        })
+    }
+
+    /**
+     * @summary Replaces the lines of a map; they lie under the markers (pane goLines below the overlay pane).
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {Object[]} data.lines normalised lines (mapOptions.mjs)
+     * @returns {Boolean} false without a map
+     */
+    setLines({id, lines = []}) {
+        const entry = this.maps[id],
+              L     = globalThis.L;
+
+        if (!entry) {
+            return false
+        }
+
+        entry.lineLayer?.remove();
+        entry.lineLayer = L.layerGroup(lines.map(line =>
+            L.polyline(line.points, {pane: 'goLines', color: line.color, weight: line.weight, opacity: line.opacity}))).addTo(entry.map);
+        return true
+    }
+
+    /**
      * @summary Replaces the markers of a map.
      * @param {Object} data
      * @param {String} data.id
@@ -506,11 +556,7 @@ class Leaflet extends Base {
         layer = entry.markerLayer = entry.cluster ? L.markerClusterGroup() : L.layerGroup();
 
         markers.forEach(marker => {
-            const item = L.marker([marker.lat, marker.lng], {
-                title: marker.tooltipHtml ? '' : marker.title,
-                icon : L.divIcon({className: 'go-map-pin', html: pinSvg(marker.color), iconSize: [25, 41], iconAnchor: [12, 41], tooltipAnchor: [0, -30]})
-            });
-
+            const item = me.createMarker(L, marker);
             // Leaflet's alt is for <img> icons only; the element is created again when a cluster opens
             marker.title && item.on('add', () => item.getElement()?.setAttribute('aria-label', marker.title));
             marker.tooltipHtml && item.bindTooltip(marker.tooltipHtml, {direction: 'top'});

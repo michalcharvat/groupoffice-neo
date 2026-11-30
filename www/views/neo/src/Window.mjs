@@ -75,7 +75,7 @@ const windowConnected = windowId => Neo.currentWorker.ports.some(port => port.wi
 const pointerDialogs = new Map();
 
 /**
- * Escape with the focus on body closes a dialog.
+ * Escape with the focus on body closes a dialog; other keys go to the dialog's onBodyKeyDown(data), if it has one.
  *
  * neo handles a dialog's keys on keydown inside the dialog. A click on content that
  * cannot take the focus (text, an image, the dialog body) moves the focus to body;
@@ -93,15 +93,15 @@ DomEventManager.fire = function(event) {
 
     if (eventName === 'mousedown') {
         pointerDialogs.set(windowId, dialogOnPath(data?.path))
-    } else if (eventName === 'keydown' && data?.key === 'Escape' && data.target?.tagName === 'body') {
+    } else if (eventName === 'keydown' && data?.target?.tagName === 'body') {
         const isOpen  = dialog => dialog && openDialogs.includes(dialog) && dialog.windowId === windowId && !dialog.hidden && !dialog.isClosing,
               topmost = openDialogs.findLast(isOpen),
               clicked = pointerDialogs.get(windowId),
               // a modal dialog blocks the ones below, also the one clicked before it opened
               dialog  = topmost?.modal ? topmost : (isOpen(clicked) ? clicked : null);
 
-        // Escape while dragging only cancels the drag (onEscape())
-        dialog?.onEscape(data)
+        // Escape while dragging only cancels the drag (onEscape()); other keys go to onBodyKeyDown() of a dialog that has one
+        data.key === 'Escape' ? dialog?.onEscape(data) : dialog?.onBodyKeyDown?.(data)
     }
 };
 

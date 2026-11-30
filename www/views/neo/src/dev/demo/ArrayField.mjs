@@ -13,7 +13,8 @@ class ArrayFieldDemo extends FormDemo {
         className: 'GO.dev.demo.ArrayField',
         intro    : '<p>ContainerField: child fields give one object value. ArrayField: one row field per ' +
                    'array item (buildField). The form sees only the outer field (src/form/nestedFields.mjs). ' +
-                   'sortable: true: drag a row by its handle; the chapters each sort their own documents.</p>',
+                   'sortable: true: drag a row by its handle; the chapters each sort their own documents. ' +
+                   'dragGroup: drag a document to another chapter; Alt / Ctrl / ⌘ copies it (a copy gets no id).</p>',
         fields   : [{
             module   : TextField,
             name     : 'name',
@@ -70,12 +71,19 @@ class ArrayFieldDemo extends FormDemo {
                 }, {
                     module    : FormGroup,
                     name      : 'documents',
-                    sortable  : true,
-                    style     : {gap: '4px', paddingLeft: '32px'},
+                    dragGroup : 'documents',
+                    // a moved or copied document is a new one
+                    dropValue : ({id, ...value}) => value,
+                    // an empty chapter still has room to drop on
+                    style     : {gap: '4px', paddingLeft: '32px', minHeight: '24px'},
                     buildField: () => ({
                         module: FormContainer,
                         style : {gap: '8px'},
-                        items : [FormGroup.dragHandle(), {module: TextField, name: 'name', labelText: 'Document', labelPosition: 'inline', flex: 1}]
+                        items : [
+                            FormGroup.dragHandle(),
+                            {module: TextField, name: 'id', labelText: 'Id', labelPosition: 'inline', width: 60, readOnly: true},
+                            {module: TextField, name: 'name', labelText: 'Document', labelPosition: 'inline', flex: 1}
+                        ]
                     })
                 }]
             })
@@ -85,8 +93,9 @@ class ArrayFieldDemo extends FormDemo {
             address       : {street: 'Main street 1', city: 'Utrecht'},
             emailAddresses: [{type: 'work', email: 'jane@example.com'}, {type: 'home', email: 'jane@home.example'}],
             chapters      : [
-                {title: 'Introduction', documents: [{name: 'Scope'}, {name: 'Terms'}]},
-                {title: 'Procedures', documents: [{name: 'Mooring'}, {name: 'Bunkering'}, {name: 'Waste'}]}
+                {title: 'Introduction', documents: [{id: 1, name: 'Scope'}, {id: 2, name: 'Terms'}]},
+                {title: 'Procedures', documents: [{id: 3, name: 'Mooring'}, {id: 4, name: 'Bunkering'}, {id: 5, name: 'Waste'}]},
+                {title: 'Appendix', documents: []}
             ]
         }
     }
