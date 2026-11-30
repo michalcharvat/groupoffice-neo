@@ -397,6 +397,8 @@ class HtmlEditor extends Base {
         e.preventDefault();
         // an upload area around the editor (enableDragDrop) must not upload them again
         e.stopPropagation();
+        // ...but its drag state (highlight, hover timer) ends with the drop: DragDrop finishes on dragend
+        document.dispatchEvent(new Event('dragend'));
 
         // File objects survive postMessage (structured clone)
         DomEvents.sendMessageToApp({
@@ -741,6 +743,17 @@ class HtmlEditor extends Base {
 
         // typing replaces a selected image, the handle would point at nothing
         this.hideResize(item);
+
+        // an IME confirms its candidate with Enter (Safari: isComposing false, keyCode 229): not a mention pick or submit
+        if (e.isComposing || e.keyCode === 229) {
+            return
+        }
+
+        // held Enter: the first keydown sent the message (or picked a mention), repeats must not add lines to the cleared composer
+        if (item.submitOnEnter && e.key === 'Enter' && e.repeat && !e.shiftKey) {
+            e.preventDefault();
+            return
+        }
 
         if (this.onMentionKey(this.map[id], e)) {
             return

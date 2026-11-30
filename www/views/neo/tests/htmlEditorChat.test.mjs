@@ -12,6 +12,19 @@ const {default: HtmlEditor}              = await import('../src/form/HtmlEditor.
 const {default: HtmlEditorMentionPlugin} = await import('../src/form/HtmlEditorMentionPlugin.mjs');
 const {default: uploader}                = await import('../src/jmap/Uploader.mjs');
 const {default: client}                  = await import('../src/jmap/Client.mjs');
+// setup() mocks the worker-side Neo.main.DomAccess; the main-thread addon registers the real one: keep the mock.
+// Its DomEvents listens on the document it loads with: a private one, the globals are restored after
+const domAccessMock = Neo.main.DomAccess,
+      globals       = Object.getOwnPropertyDescriptors(globalThis),
+      privateWindow = new (await import('../../../node_modules/jsdom/lib/api.js')).JSDOM('').window;
+delete Neo.main.DomAccess;
+Object.assign(globalThis, {window: privateWindow, document: privateWindow.document});
+const {default: EditorAddon}             = await import('../src/main/addon/HtmlEditor.mjs');
+const {default: DomEvents}               = await import('../node_modules/neo.mjs/src/main/DomEvents.mjs');
+Neo.main.DomAccess = domAccessMock;
+for (const name of ['window', 'document']) {
+    globals[name] ? Object.defineProperty(globalThis, name, globals[name]) : delete globalThis[name]
+}
 
 /**
  * Collects the events of one name a component fires
@@ -122,5 +135,74 @@ describe('HtmlEditor chat composer mode', () => {
         assert.deepEqual(await HtmlEditorMentionPlugin.userProvider('jo', 10), [
             {value: 'john', display: 'John Smith', sub: '@john'}
         ]);
+    });
+
+    describe('main addon onKeyDown() with submitOnEnter', () => {
+        let sent, picked, addon;
+
+        beforeEach(() => {
+            sent   = [];
+            picked = [];
+            const {sendMessageToApp, getPathFromElement} = DomEvents;
+            DomEvents.sendMessageToApp   = msg => sent.push(msg.type);
+            DomEvents.getPathFromElement = () => [];
+            restore.push(() => Object.assign(DomEvents, {sendMessageToApp, getPathFromElement}));
+
+            // the real key handlers on a stub editor with the mention suggestions open
+            addon = {
+                map: {ed: {submitOnEnter: true, root: {}, mention: {}, mentionMenu: {isConnected: true}, mentionItems: [{}, {}], mentionActive: 1}},
+                onMentionKey        : EditorAddon.prototype.onMentionKey,
+                resizeTargetAtCaret : () => null,
+                hideResize          : () => {},
+                markActiveMention   : () => {},
+                sync                : () => {},
+                pickMention         : (item, index) => picked.push(index)
+            };
+        });
+
+        const key = (init) => {
+            const e = {key: 'Enter', prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {}, ...init};
+            EditorAddon.prototype.onKeyDown.call(addon, 'ed', e);
+            return e
+        };
+
+        it('IME Enter (isComposing, or Safari keyCode 229) neither picks a mention nor submits', () => {
+            key({keyCode: 229});
+            key({isComposing: true});
+            addon.map.ed.mention = null;
+            key({keyCode: 229});
+
+            assert.deepEqual(picked, []);
+            assert.deepEqual(sent, []);
+        });
+
+        it('Enter picks the open mention instead of submitting; without suggestions it submits', () => {
+            assert.ok(key({}).prevented);
+            assert.deepEqual(picked, [1]);
+            assert.deepEqual(sent, []);
+
+            addon.map.ed.mention = null;
+            assert.ok(key({}).prevented);
+            assert.deepEqual(sent, ['htmlSubmit']);
+        });
+
+        it('held Enter picks the open mention once, the repeats pick nothing more', () => {
+            key({});
+            key({repeat: true});
+
+            assert.deepEqual(picked, [1]);
+            assert.deepEqual(sent, []);
+        });
+
+        it('held Enter submits once, the repeats are consumed (no line breaks), Shift+Enter repeats stay newlines', () => {
+            addon.map.ed.mention = null;
+            key({});
+            const repeats = [key({repeat: true}), key({repeat: true})];
+            const shift   = key({repeat: true, shiftKey: true});
+
+            assert.deepEqual(sent, ['htmlSubmit']);
+            assert.ok(repeats.every(e => e.prevented));
+            assert.equal(shift.prevented, false);
+        });
     });
 });
