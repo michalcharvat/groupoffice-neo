@@ -1,0 +1,11 @@
+// GO.list.MessageList: the scroller; GO.main.addon.BottomAnchor keeps the position, the browser must not anchor too
+.neo-theme-go .go-message-list {
+    min-height     : 0;
+    overflow-anchor: none;
+    overflow-y     : auto;
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--c-primary);
+        outline   : none;
+    }
+}
