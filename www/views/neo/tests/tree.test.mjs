@@ -936,6 +936,78 @@ describe('GO.tree.TreePanel', () => {
             tree = null
         });
 
+        // neo swallows Neo.isDestroyed rejections (process.emit in Neo.mjs): listen around that
+        it('a destroy during a pending load settles it and leaves no unhandled rejection', async () => {
+            const unhandled = [], logged = [], emit = process.emit, error = console.error;
+            // onEntityChanges() logs a failed reload instead of rejecting
+            console.error = (...args) => logged.push(args);
+            process.emit = function(name, reason) {
+                name === 'unhandledRejection' && unhandled.push(reason);
+                return emit.apply(this, arguments)
+            };
+
+            // start() makes the load pending and returns [its promise]; the tree is destroyed then
+            const run = async start => {
+                const waiting = [],
+                      // the roots come as a page with more (provide() keeps the list in moreLists)
+                      provide = node => new Promise(resolve => waiting.push(() => resolve(node ? [{id: 'a1', text: 'A1'}] : {nodes: [{id: 'a', text: 'A', expanded: true}, {id: 'b', text: 'B'}], hasMore: true}))),
+                      release = () => waiting.splice(0).forEach(resolve => resolve());
+
+                tree = create(provide, {reloadOnChanges: ['Folder'], searchProvider: provide});
+                // past neo's own construction tick (Store.onConstructed())
+                await tick();
+                const [pending] = await start(release);
+                tree.destroy();
+                tree = null;
+                for (let i = 0; i < 3; i++) {
+                    release();
+                    await tick()
+                }
+                await pending
+            };
+
+            try {
+                await run(async () => [tree.reload()]);
+                await run(async release => {
+                    const loading = tree.reload();
+                    // destroyed while the expanded node's children load
+                    release();
+                    await tick();
+                    return [loading]
+                });
+                await run(async () => [tree.search('x')]);
+                await run(async () => [tree.onEntityChanges(['Folder'])]);
+                await run(async release => {
+                    const loading = tree.reload();
+                    release();
+                    await tick();
+                    release();
+                    await loading;
+                    assert.ok(tree.getNode('a'));
+                    return [tree.reloadNode('a')]
+                });
+                await run(async release => {
+                    const loading = tree.reload();
+                    release();
+                    await tick();
+                    release();
+                    await loading;
+                    return [tree.expand('b')]
+                });
+                // openPath() waits for the running reload, then expands
+                await run(async () => {
+                    tree.reload();
+                    return [tree.openPath(['b', 'b1'])]
+                });
+                await new Promise(resolve => setTimeout(resolve, 10));
+            } finally {
+                process.emit = emit;
+                console.error = error
+            }
+            assert.deepEqual(unhandled, []);
+            assert.deepEqual(logged, []);
+        });
+
         it('fires no push reload without the option', async () => {
             const gate = gated();
 

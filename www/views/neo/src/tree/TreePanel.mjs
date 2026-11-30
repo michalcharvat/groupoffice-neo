@@ -864,6 +864,10 @@ class TreePanel extends List {
 
         await me.whenLoaded();
 
+        if (me.isDestroyed) {
+            return null
+        }
+
         const generation = me.generation;
 
         // broken data (a cycle, an endless chain) must not loop
@@ -1155,7 +1159,8 @@ class TreePanel extends List {
         try {
             await done
         } finally {
-            me.reloading.get(node.id) === done && me.reloading.delete(node.id)
+            // destroy() deletes the instance fields
+            !me.isDestroyed && me.reloading.get(node.id) === done && me.reloading.delete(node.id)
         }
     }
 
@@ -1178,10 +1183,13 @@ class TreePanel extends List {
             do {
                 me.staleIds.delete(node.id);
                 children = await me.provide(node)
-            } while (me.staleIds.has(node.id) && !me.isDestroyed)
+            } while (!me.isDestroyed && me.staleIds.has(node.id))
         } finally {
-            me.loadingIds.delete(node.id);
-            me.isDestroyed || me.updateItem(node.id)
+            // destroy() deletes the instance fields
+            if (!me.isDestroyed) {
+                me.loadingIds.delete(node.id);
+                me.updateItem(node.id)
+            }
         }
 
         // a reload() in between replaced the node
@@ -1228,7 +1236,7 @@ class TreePanel extends List {
         const result = await this.nodeProvider?.(node, {position}) || [],
               list   = copyNodes(Array.isArray(result) ? result : result.nodes || []);
 
-        !Array.isArray(result) && result.hasMore && this.moreLists.add(list);
+        !this.isDestroyed && !Array.isArray(result) && result.hasMore && this.moreLists.add(list);
 
         return list
     }
@@ -1262,8 +1270,11 @@ class TreePanel extends List {
                   try {
                       page = await me.provide(parent, list.length)
                   } finally {
-                      me.loadingIds.delete(moreId);
-                      me.isDestroyed || me.updateItem(moreId)
+                      // destroy() deletes the instance fields
+                      if (!me.isDestroyed) {
+                          me.loadingIds.delete(moreId);
+                          me.updateItem(moreId)
+                      }
                   }
 
                   // a reload() or reloadNode() replaced the level meanwhile
@@ -1292,7 +1303,7 @@ class TreePanel extends List {
         try {
             await promise
         } finally {
-            me.pending.delete(list)
+            me.isDestroyed || me.pending.delete(list)
         }
     }
 
@@ -1322,12 +1333,17 @@ class TreePanel extends List {
         await me.whenLoaded();
 
         for (let i = 0; i < ids.length; i++) {
+            // destroy() deletes the instance fields
+            if (me.isDestroyed) {
+                return null
+            }
+
             const id     = String(ids[i]),
                   parent = node;
 
             // the node may be on a later page of its level; stop when a page adds nothing
             // (the level was replaced or removed meanwhile)
-            for (let list = parent ? parent.children : me.roots; !me.getNode(id) && me.moreLists.has(list);) {
+            for (let list = parent ? parent.children : me.roots; !me.isDestroyed && !me.getNode(id) && me.moreLists.has(list);) {
                 const before = list.length;
 
                 await me.loadMore(parent ? parent.id : null);
@@ -1335,6 +1351,10 @@ class TreePanel extends List {
                 if (list.length === before) {
                     break
                 }
+            }
+
+            if (me.isDestroyed) {
+                return null
             }
 
             node = me.getNode(id) || null;
@@ -1803,6 +1823,10 @@ class TreePanel extends List {
 
                       const parent = await parentOf(current);
 
+                      if (me.isDestroyed) {
+                          return false
+                      }
+
                       current = parent === null || parent === undefined ? null : String(parent)
                   }
 
@@ -1897,10 +1921,13 @@ class TreePanel extends List {
                           do {
                               me.staleIds.delete(node.id);
                               children = await me.provide(node)
-                          } while (me.staleIds.has(node.id) && !me.isDestroyed)
+                          } while (!me.isDestroyed && me.staleIds.has(node.id))
                       } finally {
-                          me.loadingIds.delete(node.id);
-                          me.isDestroyed || me.updateItem(node.id)
+                          // destroy() deletes the instance fields
+                          if (!me.isDestroyed) {
+                              me.loadingIds.delete(node.id);
+                              me.updateItem(node.id)
+                          }
                       }
 
                       // or a reloadNode() of an ancestor replaced the node meanwhile
@@ -1916,11 +1943,11 @@ class TreePanel extends List {
             me.pending.set(node, promise);
 
             try {
-                if (!await promise) {
+                if (!await promise || me.isDestroyed) {
                     return
                 }
             } finally {
-                me.pending.delete(node)
+                me.isDestroyed || me.pending.delete(node)
             }
         }
 
