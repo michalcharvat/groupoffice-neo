@@ -14,6 +14,10 @@ import client from '../jmap/Client.mjs';
  * suggestion list; this plugin only answers its "mentionQuery" events with provider().
  * The default provider suggests users and inserts their username, which the comments
  * module turns into a notification (Comment::findMentions()).
+ *
+ * A suggestion may carry "insert", the text put after "@" instead of its value. Every
+ * pick fires "mentionPick" {component, id: value, name: display} on the editor; with
+ * userIdProvider (chat) that is the user id while the text shows "@Display Name".
  */
 class HtmlEditorMentionPlugin extends Plugin {
     static config = {
@@ -30,7 +34,7 @@ class HtmlEditorMentionPlugin extends Plugin {
          */
         limit: 10,
         /**
-         * (text, limit) => Promise<[{value, display, sub?}]>, null: users (value = username)
+         * (text, limit) => Promise<[{value, display, sub?, insert?}]>, null: users (value = username)
          * @member {Function|null} provider=null
          */
         provider: null
@@ -39,6 +43,9 @@ class HtmlEditorMentionPlugin extends Plugin {
     /** bumped per query: only the latest answer is shown */
     generation = 0
 
+    /**
+     * @summary Adds the toolbar button and listens to the editor's mention queries and picks.
+     */
     onOwnerConstructed() {
         super.onOwnerConstructed();
 
@@ -54,7 +61,7 @@ class HtmlEditorMentionPlugin extends Plugin {
             owner.renderToolbar()
         }
 
-        owner.addDomListeners({mentionQuery: me.onMentionQuery, scope: me})
+        owner.addDomListeners({mentionPick: me.onMentionPick, mentionQuery: me.onMentionQuery, scope: me})
     }
 
     /**
@@ -74,6 +81,36 @@ class HtmlEditorMentionPlugin extends Plugin {
         // a user's Principal.description is the username; the server finds "@name" with
         // letters, digits, "_", "-" and inner dots only (e-mail usernames can't be mentioned)
         return list.filter(p => /^[\w-]+(\.[\w-]+)*$/.test(p.description || '')).map(p => ({value: p.description, display: p.name, sub: '@' + p.description}))
+    }
+
+    /**
+     * @summary Users whose name matches, value = user id, the display name inserted (chat stores mentions by id).
+     * @param {String} text
+     * @param {Number} limit
+     * @returns {Promise<Object[]>}
+     */
+    static async userIdProvider(text, limit) {
+        const {list} = await client.queryGet('Principal', {
+            filter    : {entity: 'User', text},
+            sort      : [{property: 'name'}],
+            limit,
+            properties: ['id', 'name', 'description']
+        });
+
+        return list.map(p => ({value: p.id, display: p.name, insert: p.name, sub: p.description || null}))
+    }
+
+    /**
+     * @summary Fires "mentionPick" {component, id, name} on the editor for a picked suggestion.
+     * @param {Object} data
+     * @param {String} data.id the editor
+     * @param {String} data.value
+     * @param {String|null} data.display
+     */
+    onMentionPick({id, value, display}) {
+        let {owner} = this;
+
+        id === owner.id && owner.fire('mentionPick', {component: owner, id: value, name: display ?? value})
     }
 
     /**
@@ -107,7 +144,7 @@ class HtmlEditorMentionPlugin extends Plugin {
         owner.addon.showMentions({
             id   : owner.id,
             query,
-            items: items.map(({value, display, sub}) => ({value: String(value), display: display ?? null, sub: sub ?? null})),
+            items: items.map(({value, display, sub, insert}) => ({value: String(value), display: display ?? null, sub: sub ?? null, insert: insert ?? null})),
             windowId
         }).catch(() => {})
     }

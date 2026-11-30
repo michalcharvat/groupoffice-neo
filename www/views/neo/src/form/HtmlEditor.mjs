@@ -23,6 +23,17 @@ import {t}                  from '../Translate.mjs';
  * or chosen with the toolbar's image button are uploaded as blobs and kept as
  * <img data-blob-id="…" src="…/download.php?blob=…">; the server attaches the blobs it
  * finds in the HTML. flush() waits for running uploads.
+ *
+ * Chat composer mode (sf/chat):
+ *
+ *     {module: HtmlEditor, compact: true, submitOnEnter: true, dropFiles: true,
+ *      plugins: [{module: HtmlEditorMentionPlugin, provider: HtmlEditorMentionPlugin.userIdProvider}],
+ *      listeners: {submit: ..., filesDropped: ..., mentionPick: ...}}
+ *
+ * compact hides the toolbar, submitOnEnter fires "submit" {value} on Enter (Shift+Enter
+ * adds a line, Enter on open mention suggestions picks one), dropFiles uploads dropped
+ * files and fires "filesDropped" {blobs} instead of inserting them, the mention plugin
+ * fires "mentionPick" {id, name}.
  */
 
 /** GOUI default toolbar, minus image, code and source edit, plus the legacy font size and table buttons */
@@ -91,6 +102,21 @@ class HtmlEditor extends Field {
          * @member {Boolean} imageUpload=false
          */
         imageUpload: false,
+        /**
+         * No toolbar and no minimum height: a one-line composer
+         * @member {Boolean} compact=false
+         */
+        compact: false,
+        /**
+         * Enter fires "submit" {component, value}, Shift+Enter adds a line
+         * @member {Boolean} submitOnEnter=false
+         */
+        submitOnEnter: false,
+        /**
+         * Dropped files are uploaded and fired as "filesDropped" {component, blobs}, not inserted
+         * @member {Boolean} dropFiles=false
+         */
+        dropFiles: false,
         /**
          * @member {Boolean} readOnly_=false
          */
@@ -174,6 +200,10 @@ class HtmlEditor extends Field {
     get linkBarNode() {return this.vdom.cn[2]}
     get editorNode()  {return this.vdom.cn[3]}
 
+    /**
+     * @summary Gives the toolbar, link bar and editor nodes their ids and listens to the addon's events.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -185,11 +215,14 @@ class HtmlEditor extends Field {
         me.editorNode.id  = me.id + '__editor';
         me.toolbarNode['aria-label'] = t('Formatting');
         me.renderToolbar();
+        me.compact && me.addCls('go-compact');
 
         me.addDomListeners({
-            htmlChange: me.onHtmlChange,
-            htmlFiles : me.onHtmlFiles,
-            scope     : me
+            htmlChange   : me.onHtmlChange,
+            htmlDropFiles: me.onHtmlDropFiles,
+            htmlFiles    : me.onHtmlFiles,
+            htmlSubmit   : me.onHtmlSubmit,
+            scope        : me
         })
     }
 
@@ -218,7 +251,6 @@ class HtmlEditor extends Field {
             deleteTable: t('Delete table'),
             left       : t('Left'),
             mention    : t('Mention user'),
-            noResults  : t('No results found'),
             ok         : t('Ok'),
             resize     : t('Resize'),
             right      : t('Right'),
@@ -368,6 +400,10 @@ class HtmlEditor extends Field {
         }
     }
 
+    /**
+     * @summary Creates the main thread editor in the field's window with the field's options and value.
+     * @returns {Promise<void>}
+     */
     async createEditor() {
         let me         = this,
             generation = me.#generation,
@@ -391,6 +427,8 @@ class HtmlEditor extends Field {
                 pasteImages: !!me.pasteImages,
                 uploadImages: !!me.imageUpload,
                 blobUrl : client.apiUrl + 'download.php?blob=',
+                dropFiles: !!me.dropFiles,
+                submitOnEnter: !!me.submitOnEnter,
                 token   : generation,
                 value   : sent,
                 windowId
@@ -466,6 +504,47 @@ class HtmlEditor extends Field {
             me.isTouched = true;
             me.applyEditorValue(data.value, me.#editorWindowId)
         }
+    }
+
+    /**
+     * @summary Enter in the editor (submitOnEnter): fires "submit" with the editor's HTML.
+     * @param {Object} data
+     * @param {String} data.id
+     */
+    onHtmlSubmit(data) {
+        let me = this;
+
+        if (data.id === me.id && me.submitOnEnter && !me.readOnly) {
+            me.fire('submit', {component: me, value: me.value || ''})
+        }
+    }
+
+    /**
+     * @summary Files dropped on the editor (dropFiles): uploads them and fires "filesDropped" with the blobs that made it.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {File[]} data.files
+     */
+    onHtmlDropFiles(data) {
+        let me = this;
+
+        if (data.id !== me.id || !me.dropFiles || !data.files?.length) {
+            return
+        }
+
+        const upload = Promise.all(data.files.map(file => uploader.upload(file, {component: me}).catch(e => {
+            if (!Uploader.isAbort(e)) {
+                console.error(e);
+                me.isDestroyed || notifyError(me, new Error(t('Failed to upload {name}').replace('{name}', file.name)))
+            }
+            return null
+        }))).then(blobs => {
+            blobs = blobs.filter(Boolean);
+            blobs.length && !me.isDestroyed && me.fire('filesDropped', {component: me, blobs})
+        });
+
+        me.uploads.add(upload);
+        upload.finally(() => me.uploads.delete(upload))
     }
 
     /**

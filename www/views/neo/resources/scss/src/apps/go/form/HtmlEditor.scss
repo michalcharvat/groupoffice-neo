@@ -221,6 +221,26 @@
         cursor    : text;
     }
 
+    // chat composer: no toolbar, grows with its text up to a limit
+    .go-htmleditor.go-compact {
+        min-height: 0;
+
+        .go-htmleditor-toolbar {
+            display: none;
+        }
+
+        .go-htmleditor-editor {
+            min-height: 0;
+            max-height: 20rem;
+        }
+    }
+
+    // files dragged over an editor with dropFiles
+    .go-htmleditor.go-dragover {
+        border-color: var(--fg-main);
+        border-style: dashed;
+    }
+
     .go-htmleditor-editor > :first-child {
         margin-top: 0;
     }
@@ -320,9 +340,4 @@
     &:hover {
         background-color: var(--bg-hover);
     }
-}
-
-.go-htmleditor-mention-empty {
-    cursor: default;
-    color : var(--fg-secondary-text);
 }
