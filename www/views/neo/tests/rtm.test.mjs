@@ -300,4 +300,110 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         await rtm.start();
         assert.equal(FakeSocket.all.length, 1)
     });
+    describe('sf/rtm built-in messages', () => {
+        let opened, saved, origMain, origApps, origNs;
+
+        beforeEach(() => {
+            opened   = [];
+            saved    = [];
+            origMain = Neo.Main;
+            origApps = Neo.apps;
+            origNs   = Neo.ns;
+            Neo.Main = {windowOpen: async a => opened.push(a), importAddon: async () => {}};
+            Neo.apps = {w1: {}, w2: {}};
+            Neo.ns   = (name, ...rest) => name === 'GO.main.addon.Download' ? {download: async a => saved.push(a)} : origNs.call(Neo, name, ...rest)
+        });
+
+        afterEach(() => {
+            Neo.Main = origMain;
+            Neo.apps = origApps;
+            Neo.ns   = origNs
+        });
+
+        it('fires entityChange for sendEntityChange, also when no module registered an rtm key', async () => {
+            ModuleRegistry.unregister('dms');
+            ModuleRegistry.unregister('secret');
+            assert.equal(ModuleRegistry.getModules('rtm').length, 0);
+
+            const socket  = await connect(),
+                  changes = [],
+                  off     = rtm.on('entityChange', e => changes.push(e));
+
+            socket.receive('message', ['sf', 'rtm', 'sendEntityChange', ['AmdIotData', {id: 5, value: 1.5}]], 'private-user.7');
+            socket.receive('message', ['sf', 'rtm', 'sendEntityChange', []], 'private-user.7');
+            off();
+            socket.receive('message', ['sf', 'rtm', 'sendEntityChange', ['AmdIotData', {id: 6}]], 'private-user.7');
+
+            assert.deepEqual(changes, [{entityName: 'AmdIotData', data: {id: 5, value: 1.5}}])
+        });
+
+        it('drops sendEntityChange for another channel or once the session belongs to another user', async () => {
+            const socket  = await connect(),
+                  changes = [];
+
+            rtm.on('entityChange', e => changes.push(e));
+            socket.receive('message', ['sf', 'rtm', 'sendEntityChange', ['AmdIotData', {id: 1}]], 'private-user.8');
+            client.session.userId = 9;
+            socket.receive('message', ['sf', 'rtm', 'sendEntityChange', ['AmdIotData', {id: 2}]], 'private-user.7');
+
+            assert.deepEqual(changes, [])
+        });
+
+        it('builds download URLs like classic and refuses other schemes', () => {
+            assert.equal(rtm.downloadUrl({url: 'https://x.test/a.pdf'}), 'https://x.test/a.pdf');
+            assert.equal(rtm.downloadUrl({url: 'HTTP://x.test/a'}), 'HTTP://x.test/a');
+            assert.equal(rtm.downloadUrl({url: 'javascript:alert(1)', path: 'amd/dms/AmdDmsDocument/1'}), null);
+            assert.equal(rtm.downloadUrl({url: 'data:text/html,x'}), null);
+            assert.equal(rtm.downloadUrl({url: '//evil.test/a'}), null);
+            assert.equal(rtm.downloadUrl({path: 'amd/dms/AmdDmsDocument/166'}), client.apiUrl + 'download.php?blob=amd%2Fdms%2FAmdDmsDocument%2F166');
+            assert.equal(rtm.downloadUrl({}), null)
+        });
+
+        it('saves a path through the download addon and opens an http(s) URL, in one window', async () => {
+            const socket = await connect();
+
+            socket.receive('message', ['sf', 'rtm', 'download', {path: 'amd/dms/AmdDmsDocument/166', name: 'a.pdf'}], 'private-user.7');
+            socket.receive('message', ['sf', 'rtm', 'download', {url: 'https://x.test/a.pdf'}], 'private-user.7');
+            socket.receive('message', ['sf', 'rtm', 'download', {url: globalThis.location.origin + '/api/download.php?blob=x'}], 'private-user.7');
+            socket.receive('message', ['sf', 'rtm', 'download', {url: 'javascript:alert(1)'}], 'private-user.7');
+            socket.receive('message', ['sf', 'rtm', 'download', null], 'private-user.7');
+            await tick();
+
+            assert.deepEqual(saved, [
+                {url: client.apiUrl + 'download.php?blob=amd%2Fdms%2FAmdDmsDocument%2F166', windowId: 'w1'},
+                {url: globalThis.location.origin + '/api/download.php?blob=x', windowId: 'w1'}
+            ]);
+            assert.deepEqual(opened, [{url: 'https://x.test/a.pdf', windowId: 'w1', windowName: '_blank', windowFeatures: 'noopener,noreferrer'}])
+        });
+
+        it('logs a failing download instead of leaving an unhandled rejection', async () => {
+            Neo.Main.importAddon = async () => { throw new Error('no addon') };
+            const errors = [], origError = console.error;
+            console.error = (...a) => errors.push(a[0]);
+
+            try {
+                assert.equal(rtm.dispatch(['sf', 'rtm', 'download', {path: 'a/b'}]), true);
+                await tick();
+            } finally {
+                console.error = origError
+            }
+
+            assert.deepEqual(errors, ['RTM: download'])
+        });
+
+        it('leaves other sf/rtm methods to a registered sf/rtm handler', () => {
+            const got = [];
+            client.session.capabilities['go:sf:rtm'] = {mayRead: true};
+            ModuleRegistry.register({package: 'sf', name: 'rtm', capability: 'go:sf:rtm', rtm: {custom: a => got.push(a)}});
+
+            try {
+                assert.equal(rtm.dispatch(['sf', 'rtm', 'custom', 1]), true);
+                assert.equal(rtm.dispatch(['sf', 'rtm', 'constructor', 1]), false)
+            } finally {
+                ModuleRegistry.unregister('rtm')
+            }
+
+            assert.deepEqual(got, [1])
+        });
+    });
 });

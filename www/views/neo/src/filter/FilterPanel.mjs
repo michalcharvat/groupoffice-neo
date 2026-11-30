@@ -210,7 +210,7 @@ class FilterPanel extends Container {
                     goFilterId   : record.id,
                     // a date range is one value, the chips fields take a list
                     value        : field.goSingle ? values[0] ?? null : values,
-                    listeners    : {userChange: ({value}) => me.onVariableChange(record.id, field.goSingle ? [value].filter(v => v !== null && v !== undefined) : value)}
+                    listeners    : {...field.listeners, userChange: ({value}) => me.onVariableChange(record.id, field.goSingle ? [value].filter(v => v !== null && v !== undefined) : value)}
                 }, {
                     module : Button,
                     icon   : 'more_vert',
