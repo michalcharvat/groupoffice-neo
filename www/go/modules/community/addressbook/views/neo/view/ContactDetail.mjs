@@ -16,7 +16,8 @@ import DetailFieldsets  from '../../../../../../../views/neo/src/customfields/De
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {print} from '../../../../../../../views/neo/src/print.mjs';
-import {callto, streetAddress} from '../../../../../../../views/neo/src/util.mjs';
+import {phoneClick} from '../../../../../../../views/neo/src/phoneMenu.mjs';
+import {streetAddress} from '../../../../../../../views/neo/src/util.mjs';
 import {contactAvatarHtml, downloadUrl, t, transformUrl, typeName} from '../util.mjs';
 
 const GENDERS = {M: 'Male', F: 'Female', N: 'Non-binary', P: "Won't say"};
@@ -167,7 +168,7 @@ class ContactDetail extends Container {
 
     /**
      * @summary An e-mail address opens the composer (ExtJS ContactDetail: go.showComposer), which
-     * falls back to mailto: without the e-mail module; a phone number calls it, an address shows a map.
+     * falls back to mailto: without the e-mail module; a phone number calls it or shows the phone menu (src/phoneMenu.mjs), an address shows a map.
      * @param {Object} data
      */
     onBodyClick(data) {
@@ -181,7 +182,7 @@ class ContactDetail extends Container {
 
         if (phone) {
             const number = contact?.phoneNumbers?.[Number(phone.data?.phone)]?.number;
-            number && callto(me, number);
+            number && phoneClick(me, {target: phone.id, entity: 'Contact', id: contact.id, number, name: contact.name});
             return
         }
 
@@ -310,8 +311,8 @@ class ContactDetail extends Container {
 
         // no href: a mailto: link would leave the composer out (onBodyClick())
         const emails = (c.emailAddresses || []).map((m, i) => item(`<a class="go-addressbook-email" data-email="${i}" role="button" tabindex="0">${e(m.email)}</a>`, typeName('emailTypes', m.type))),
-              // no href either: callto() / streetAddress() open them in a new window target (onBodyClick())
-              phones = (c.phoneNumbers || []).map((p, i) => item(`<a class="go-addressbook-phone" data-phone="${i}" role="button" tabindex="0">${e(p.number)}</a>`, typeName('phoneTypes', p.type))),
+              // no href either: phoneClick() / streetAddress() open them in a new window target (onBodyClick())
+              phones = (c.phoneNumbers || []).map((p, i) => item(`<a id="${this.id}__phone-${i}" class="go-addressbook-phone" data-phone="${i}" role="button" tabindex="0">${e(p.number)}</a>`, typeName('phoneTypes', p.type))),
               addresses = (c.addresses || []).map((a, i) => {
                   const text = a.formatted || [a.address, [a.zipCode, a.city].filter(Boolean).join(' '), a.state, a.country].filter(Boolean).join('\n');
                   return item(`<a class="go-addressbook-address" data-address="${i}" role="button" tabindex="0">${e(text)}</a>`, typeName('addressTypes', a.type))
