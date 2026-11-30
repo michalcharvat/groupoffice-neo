@@ -71,8 +71,8 @@ import {copyOnClick} from '../clipboard.mjs';
  * row of a group is one header taller (content-sized rows) and carries the header band.
  * Not supported: columns locked at runtime (their body misses the band).
  *
- * Collapsing (ExtJS GroupingView): `collapsibleGroups: true` lets a click on a header, or Enter
- * on it, toggle the group; `startCollapsed: true` shows a group collapsed when it first
+ * Collapsing (ExtJS GroupingView): `collapsibleGroups: true` lets a click on a header, or Enter /
+ * Space on it, toggle the group; `startCollapsed: true` shows a group collapsed when it first
  * loads, `expandGroup(value)` / `toggleGroup(value, collapse)` open or close one from code (e.g.
  * the newest group after a load). A collapsed group keeps its header and subtotal; groups keep
  * their state over a reload, a new group field, state or store starts over. The rows of a collapsed
@@ -270,7 +270,7 @@ class GridPanel extends GridContainer {
          */
         gridSummary: false,
         /**
-         * ExtJS GroupingView: a click on a group header (or Enter on it) collapses or expands
+         * ExtJS GroupingView: a click on a group header (or Enter / Space on it) collapses or expands
          * the group; a collapsed group keeps its header and subtotal
          * @member {Boolean} collapsibleGroups=false
          */
@@ -939,7 +939,8 @@ class GridPanel extends GridContainer {
         body.updateAvailableRows = function(...args) {
             updateAvailableRows.apply(this, args);
 
-            if (me.hiddenRows.size && this.availableHeight > 0) {
+            // also after the last expand: neo's RowGeometry keeps a 0px minimum
+            if (me.collapsibleGroups && this.availableHeight > 0) {
                 const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
                 this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1 + me.hiddenRows.size
             }
@@ -1155,7 +1156,7 @@ class GridPanel extends GridContainer {
             records.forEach((record, index) => {
                 const value = GridPanel.fieldValue(record, field) ?? null;
 
-                if (index === 0 || value !== previous) {
+                if (index === 0 || GridPanel.groupKey(value) !== GridPanel.groupKey(previous)) {
                     me.groupSummary && group.length && addLine(lastShown(group), 'group', group);
                     group = [];
                     starts.set(keyOf(record), body.getRecordId(record));
@@ -1200,6 +1201,10 @@ class GridPanel extends GridContainer {
         // density change)
         me.sizedRows.forEach((id, key) => !extras.has(key) && (all || me.rowExtras.has(key)) && heights.set(id, me.rowHeight));
         extras.forEach((extra, key) => me.sizedRows.set(key, ids.get(key)));
+
+        // forget rows that left the store once they got the row height back
+        const present = new Set(records.map(record => String(body.getRecordId(record))));
+        me.sizedRows.forEach((id, key) => !extras.has(key) && !present.has(key) && me.sizedRows.delete(key));
 
         me.groupStarts     = new Set(starts.keys());
         me.collapsedStarts = collapsed;
@@ -1252,7 +1257,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary A click on a collapsible group header, or Enter on it, toggles its group.
+     * @summary A click on a collapsible group header, or Enter / Space on it, toggles its group.
      * @param {Object} data neo DOM event
      * @protected
      */
@@ -1261,7 +1266,7 @@ class GridPanel extends GridContainer {
               header = data.path?.find(node => node.cls?.includes('go-grid-group-header')),
               row    = header && Neo.getComponent(header.id.replace(/__group$/, ''));
 
-        if (!me.collapsibleGroups || !row?.record || (data.type === 'keydown' && data.key !== 'Enter')) {
+        if (!me.collapsibleGroups || !row?.record || (data.type === 'keydown' && data.key !== 'Enter' && data.key !== ' ')) {
             return
         }
 
@@ -1468,7 +1473,11 @@ class GridPanel extends GridContainer {
      */
     getSelectedRecords() {
         const sm = this.view?.selectionModel;
-        return (sm?.selectedRows || []).map(id => this.store.get(id)).filter(Boolean)
+        const {body, hiddenRows} = this;
+
+        // rows of a collapsed group are not on screen: arrow keys can still select one
+        return (sm?.selectedRows || []).map(id => this.store.get(id))
+            .filter(record => record && !(hiddenRows.size && body && hiddenRows.has(String(body.getRecordId(record)))))
     }
 
     /**

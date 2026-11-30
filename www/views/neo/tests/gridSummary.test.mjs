@@ -249,4 +249,55 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         assert.deepEqual(row.vdom.cls, ['neo-grid-row', 'go-row-conflict', 'go-grid-group-hidden']);
         assert.equal(grid.heights.at(-1).get(2), 0)
     });
+
+    it('selected rows of a collapsed group are left out of the selection actions', () => {
+        const grid = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+        grid.store.get   = id => records.find(record => record.id === id);
+        grid.view.selectionModel = {selectedRows: [1, 2, 3]};
+
+        assert.deepEqual(proto.getSelectedRecords.call(grid).map(record => record.id), [1, 3])
+    });
+
+    it('a number and its string are one group', () => {
+        const items = [{id: 1, group: 42, amount: 1}, {id: 2, group: '42', amount: 2}],
+              grid  = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        grid.store = {items, sorters: [{property: 'group'}]};
+        proto.updateGroups.call(grid);
+
+        assert.deepEqual([...grid.groupStarts], ['1']);
+        assert.deepEqual([...grid.hiddenRows], ['2'])
+    });
+
+    it('forgets the rows that left the store once they got the row height back', () => {
+        const grid = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+        assert.ok(grid.sizedRows.has('2'));
+
+        grid.store = {items: records.filter(record => record.id !== 2), sorters: [{property: 'group'}]};
+        proto.updateGroups.call(grid);
+
+        assert.equal(grid.heights.at(-1).get(2), 35);
+        assert.equal(grid.sizedRows.has('2'), false)
+    });
+
+    it('Enter and Space on a header toggle its group, other keys do not', () => {
+        const toggled = [],
+              grid    = {collapsibleGroups: true, groupBy: 'group', toggleGroup: value => toggled.push(value)},
+              row     = {id: 'neo-row-x', record: records[0]},
+              getComponent = Neo.getComponent;
+
+        Neo.getComponent = id => id === row.id ? row : null;
+
+        try {
+            ['Enter', ' ', 'a', 'Tab'].forEach(key => proto.onGroupHeaderEvent.call(grid, {type: 'keydown', key, path: [{id: row.id + '__group', cls: ['go-grid-group-header']}]}))
+        } finally {
+            Neo.getComponent = getComponent
+        }
+
+        assert.deepEqual(toggled, ['A', 'A'])
+    });
 });
