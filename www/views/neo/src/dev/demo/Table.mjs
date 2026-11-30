@@ -104,6 +104,7 @@ class Table extends Page {
             },
             h3(t('Totals')),
             p(t('groupSummary adds a subtotal below each group, gridSummary a total below the last row, from the columns\' summaryType and summaryRenderer.')),
+            p(t('collapsibleGroups: a click on a group header, or Enter on it, collapses the group to its header and subtotal. startCollapsed starts every group collapsed; expandGroup() opened the first one.')),
             {
                 module       : GridPanel,
                 reference    : 'totals',
@@ -112,6 +113,8 @@ class Table extends Page {
                 groupBy      : 'group',
                 groupSummary : true,
                 gridSummary  : true,
+                collapsibleGroups: true,
+                startCollapsed   : true,
                 store        : {module: Store, model: MODEL, data: demoData(9),
                     sorters: [{property: 'group', direction: 'ASC'}, {property: 'name', direction: 'ASC'}]},
                 columns      : [
@@ -137,7 +140,8 @@ class Table extends Page {
     }
 
     /**
-     * @summary Logs the playground's selection and navigate events, wires the row menu icons.
+     * @summary Logs the playground's selection and navigate events, wires the row menu icons, opens
+     * the first group of the collapsible totals.
      */
     onConstructed() {
         super.onConstructed();
@@ -151,7 +155,10 @@ class Table extends Page {
         });
         playground.on('navigate', ({record}) => me.log(`navigate: ${record.name}`));
 
-        menuGrid.addDomListeners([{click: me.onMoreClick, delegate: '.go-dev-more', scope: me}])
+        menuGrid.addDomListeners([{click: me.onMoreClick, delegate: '.go-dev-more', scope: me}]);
+
+        // ExtJS GroupingView startCollapsed with the first group opened
+        me.getReference('totals').expandGroup(GROUPS[0])
     }
 
     /**

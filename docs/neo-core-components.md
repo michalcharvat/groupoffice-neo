@@ -1588,3 +1588,25 @@ amd tanks section subtotals).
 - Limit: the total is a band of the last row, so it scrolls with the rows; ExtJS GridSummary pinned it below
   them. Pin it in a footer if a long grid needs the total always in view.
 - Tests: `tests/gridSummary.test.mjs`; Dev demo `table` ("Totals").
+
+## Collapsible groups in GO.grid.GridPanel (2026-11-30)
+
+ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoices, `docs/neo-suppliers-port.md`).
+
+- `collapsibleGroups: true`: a click on a group header, or Enter on it (`role="button"`, `tabindex`,
+  `aria-expanded`, the classic `keyboard_arrow_down` / `keyboard_arrow_right` arrow), collapses or expands the group.
+  `startCollapsed: true` collapses a group the first time it loads. `toggleGroup(value, collapse?)` and
+  `expandGroup(value)` from code; `expandGroup()` before the load (a `load` listener that runs before the grid's own)
+  also works, so "start collapsed, open the newest" is one call after the load.
+- A collapsed group keeps its header and subtotal: its first row is header + subtotal without cells
+  (`go-grid-group-collapsed`), its other rows stay in the store at 0px (`go-grid-group-hidden`). The grid total goes
+  on the last shown row.
+- State is kept per group value (`knownGroups`, `collapsedGroups`): a store reload with the same groups keeps it;
+  another group field (`setGroupBy()`, state restore) or store starts over. Not saved in the grid state.
+- State keys: `GridPanel.groupKey()` (a string, `null` apart from the text "null"); another grid state
+  (`switchState()`) starts over too.
+- Limits: 0px rows put neo's `RowGeometry.minHeight` at 0, which sizes the row pool by pixels; `groupBody()` wraps the
+  body's `updateAvailableRows()` so the pool holds the shown rows plus every hidden one (a pool slot per collapsed row:
+  fine for hundreds, not for 10,000s). A `wrapText` column's measuring can give a hidden row a height again (blank
+  space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).
+- Tests: `tests/gridSummary.test.mjs` ("collapsible groups"); Dev demo `table` ("Totals").
