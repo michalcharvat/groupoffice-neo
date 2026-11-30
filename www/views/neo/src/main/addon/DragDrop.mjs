@@ -12,6 +12,29 @@ const DRAG_SRC_CLS = 'go-drag-src';
 const HOVER_DELAY = 1000;
 
 /**
+ * @summary The DOM id of an element: a form's `id` property is its field named "id" when it has one.
+ * @param {HTMLElement} el
+ * @returns {String}
+ */
+const idOf = el => (Neo.config.useDomIds ? el.getAttribute?.('id') : el.dataset?.neoId) || '';
+
+/**
+ * @summary Whether a drag event asks for a copy (Alt / Ctrl / ⌘).
+ * @param {DragEvent} e
+ * @returns {Boolean}
+ */
+const isCopy = e => !!(e.ctrlKey || e.altKey || e.metaKey);
+
+/**
+ * @summary A row dropped on itself: refused, except a copy placed before or after it.
+ * @param {DragEvent} e
+ * @param {Object|null} drag
+ * @param {Object} drop
+ * @returns {Boolean}
+ */
+const onItself = (e, drag, drop) => !!drag && drag.item === drop.target && !(isCopy(e) && drop.position !== 'on');
+
+/**
  * @summary Main thread side of drag and drop (GOUI DragAndDrop / ExtJS DD in the file browser):
  * native HTML5 drag and drop, declared on a component's root element by
  * GO.util.dragDrop enableDragDrop() with data attributes:
@@ -194,7 +217,7 @@ class DragDrop extends Base {
             me.notifyRoot = drag.root;
             // a row re-rendered during the drag is out of the document: its dragend no longer bubbles
             drag.item.addEventListener('dragend', () => me.finish(), {once: true});
-            DomEvents.sendMessageToApp({id: drag.root.id, path: me.pathOf(drag.root), type: 'goDragStart', itemId: drag.item.id})
+            DomEvents.sendMessageToApp({id: idOf(drag.root), path: me.pathOf(drag.root), type: 'goDragStart', itemId: idOf(drag.item)})
         }
     }
 
@@ -213,16 +236,17 @@ class DragDrop extends Base {
         const root = this.notifyRoot;
 
         this.notifyRoot = null;
-        root && DomEvents.sendMessageToApp({id: root.id, path: this.pathOf(root), type: 'goDragEnd'})
+        root && DomEvents.sendMessageToApp({id: idOf(root), path: this.pathOf(root), type: 'goDragEnd'})
     }
 
     /**
-     * @summary The event path of an element, as DomEvents sends it to the app.
+     * @summary The event path of an element, as DomEvents sends it to the app, with the ids read
+     * from the attribute (idOf()).
      * @param {HTMLElement} el
      * @returns {Object[]}
      */
     pathOf(el) {
-        return DomEvents.getPathFromElement(el).map(node => DomEvents.getTargetData(node))
+        return DomEvents.getPathFromElement(el).map(node => ({...DomEvents.getTargetData(node), id: idOf(node)}))
     }
 
     /**
@@ -366,6 +390,10 @@ class DragDrop extends Base {
         return offset < size / 4 ? 'before' : (offset > size * 3 / 4 ? 'after' : 'on')
     }
 
+    /**
+     * @summary Marks where a drop would go and allows it there (move, or copy with Alt / Ctrl / ⌘).
+     * @param {DragEvent} e
+     */
     onDragOver(e) {
         let me   = this,
             drop = me.dropTarget(e);
@@ -375,14 +403,13 @@ class DragDrop extends Base {
             return
         }
 
-        // a row can't be dropped on itself
-        if (me.dragging && me.dragging.item === drop.target) {
+        if (onItself(e, me.dragging, drop)) {
             me.setOver(null);
             return
         }
 
         e.preventDefault();
-        e.dataTransfer.dropEffect = me.dragging && !(e.ctrlKey || e.altKey || e.metaKey) ? 'move' : 'copy';
+        e.dataTransfer.dropEffect = me.dragging && !isCopy(e) ? 'move' : 'copy';
         me.setOver(drop.target, drop.position, drop.root)
     }
 
@@ -404,7 +431,7 @@ class DragDrop extends Base {
 
         me.reset();
 
-        if (!drop || (drag && drag.item === drop.target)) {
+        if (!drop || onItself(e, drag, drop)) {
             me.notifyDragEnd();
             return
         }
@@ -412,16 +439,16 @@ class DragDrop extends Base {
         e.preventDefault();
 
         const message = {
-            id            : drop.root.id,
-            path          : DomEvents.getPathFromElement(drop.target).map(el => DomEvents.getTargetData(el)),
+            id            : idOf(drop.root),
+            path          : me.pathOf(drop.target),
             type          : 'goDrop',
-            targetId      : drop.target.id,
+            targetId      : idOf(drop.target),
             targetRecordId: drop.target.dataset.recordId ?? null,
             position      : drop.position,
             files         : [],
             subfolders    : [],
-            source        : drag ? {rootId: drag.root.id, itemId: drag.item.id, recordId: drag.item.dataset.recordId ?? null} : null,
-            copy          : !!(e.ctrlKey || e.altKey || e.metaKey)
+            source        : drag ? {rootId: idOf(drag.root), itemId: idOf(drag.item), recordId: drag.item.dataset.recordId ?? null} : null,
+            copy          : isCopy(e)
         };
 
         if (drag) {
@@ -440,7 +467,7 @@ class DragDrop extends Base {
     }
 
     /**
-     * Marks the drop target under the pointer, and starts the hover timer of a root with
+     * @summary Marks the drop target under the pointer, and starts the hover timer of a root with
      * data-go-drop-hover when the pointer moves on to another target
      * @param {HTMLElement|null} el
      * @param {String} [position='on']
@@ -464,10 +491,10 @@ class DragDrop extends Base {
                 me.hoverTimer = setTimeout(() => {
                     me.hoverTimer = null;
                     me.over === el && DomEvents.sendMessageToApp({
-                        id            : root.id,
-                        path          : DomEvents.getPathFromElement(el).map(node => DomEvents.getTargetData(node)),
+                        id            : idOf(root),
+                        path          : me.pathOf(el),
                         type          : 'goDragHover',
-                        targetId      : el.id,
+                        targetId      : idOf(el),
                         targetRecordId: el.dataset.recordId ?? null
                     })
                 }, HOVER_DELAY)
