@@ -1,5 +1,6 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 import assert from 'node:assert/strict';
+import {JSDOM} from '../../../node_modules/jsdom/lib/api.js';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -9,6 +10,17 @@ setup({appConfig: {name: 'test'}});
 const {default: client} = await import('../src/jmap/Client.mjs');
 const {default: WebRtc} = await import('../src/WebRtc.mjs');
 const {default: Video}  = await import('../src/component/Video.mjs');
+// The main thread addon imports DomAccess and DomEvents: their namespaces hold the App worker's remote proxies
+// (set aside while they load), and they listen on the document and the window when created (a jsdom one).
+const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEvents},
+      bootWindow = new JSDOM('').window,
+      hadWindow  = 'window' in globalThis;
+Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
+globalThis.document ??= bootWindow.document;
+hadWindow || (globalThis.window = bootWindow);
+const {default: Addon}  = await import('../src/main/addon/WebRtc.mjs');
+hadWindow || delete globalThis.window;
+Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name]);
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -27,7 +39,8 @@ function fakeAddon() {
         }
     };
 
-    ['attach', 'detach', 'setTrackEnabled', 'stopAll'].forEach(name => {
+    ['attach', 'detach', 'setTrackEnabled', 'stopAll', 'createPeer', 'createOffer', 'createAnswer',
+        'setRemoteDescription', 'addIceCandidate', 'closePeer'].forEach(name => {
         addon[name] = async args => {addon.calls.push([name, args]); return true}
     });
 
@@ -279,6 +292,65 @@ describe('GO.WebRtc', () => {
         assert.deepEqual(args, {token: WebRtc.token, kind: 'audio', enabled: false, windowId: 'w1'})
     });
 
+    it('peer calls go to the owner window with the session token; without a session they fail', async () => {
+        assert.equal(await WebRtc.createPeer('7', []), false);
+        assert.equal(await WebRtc.createOffer('7'), null);
+
+        await WebRtc.capture({windowId: 'w1'});
+        addon.createOffer = async () => 'v=0 offer';
+
+        const token = WebRtc.token,
+              ice   = [{urls: 'stun:stun.example.org'}];
+
+        assert.equal(await WebRtc.createPeer(7, ice), true);
+        assert.equal(await WebRtc.createOffer(7), 'v=0 offer');
+        assert.equal(await WebRtc.setRemoteDescription(7, 'answer', 'v=0 answer'), true);
+        assert.equal(await WebRtc.addIceCandidate(7, {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0}), true);
+        await WebRtc.closePeer(7);
+        await WebRtc.closePeer();
+
+        assert.deepEqual(addon.calls.slice(1), [
+            ['createPeer', {key: '7', iceServers: ice, token, windowId: 'w1'}],
+            ['setRemoteDescription', {key: '7', type: 'answer', sdp: 'v=0 answer', token, windowId: 'w1'}],
+            ['addIceCandidate', {key: '7', candidate: {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0}, token, windowId: 'w1'}],
+            ['closePeer', {key: '7', token, windowId: 'w1'}],
+            ['closePeer', {key: null, token, windowId: 'w1'}]
+        ]);
+
+        // the owner window went: the lost reply is a failure
+        addon.createAnswer = () => Promise.reject(new Error('port closed'));
+        assert.equal(await WebRtc.createAnswer(7), null)
+    });
+
+    it('a reply that comes after the session ended is dropped', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+        let reply;
+        addon.createOffer = () => new Promise(resolve => {reply = resolve});
+
+        const offer = WebRtc.createOffer('7');
+        await tick();
+        WebRtc.stop();
+        await WebRtc.capture({windowId: 'w1'});
+        reply('v=0 old offer');
+
+        assert.equal(await offer, null)
+    });
+
+    it('forwards the peer events of the session', async () => {
+        const events = [];
+        ['iceCandidate', 'track', 'connectionState'].forEach(e => offs.push(WebRtc.on(e, data => events.push([e, data]))));
+
+        await WebRtc.capture({windowId: 'w1'});
+        const forward = view.listeners[0].webRtc,
+              token   = WebRtc.token,
+              candidate = {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0, usernameFragment: 'u'};
+
+        forward({type: 'webRtc', event: 'iceCandidate', token, key: '7', candidate, path: [], id: 'view-1'});
+        forward({type: 'webRtc', event: 'connectionState', token, key: '7', state: 'connected', path: []});
+
+        assert.deepEqual(events, [['iceCandidate', {key: '7', candidate}], ['connectionState', {key: '7', state: 'connected'}]])
+    });
+
     it('errorText() has a text for every code', () => {
         const texts = ['insecure', 'noMediaDevices', 'denied', 'notFound', 'inUse', 'failed'].map(code => WebRtc.errorText(code));
 
@@ -386,5 +458,224 @@ describe('GO.component.Video', () => {
         video.destroy();
 
         assert.equal(addon.calls.at(-1)[0], 'detach')
+    });
+});
+
+/**
+ * A fake RTCPeerConnection: descriptions resolve at once, added candidates are recorded
+ */
+class FakePeerConnection {
+    static all = []
+
+    constructor(config) {
+        this.config = config;
+        this.tracks = [];
+        this.added  = [];
+        this.closed = false;
+        this.listeners = {};
+        this.remoteDescription = null;
+        this.localDescription  = null;
+        this.connectionState   = 'new';
+        FakePeerConnection.all.push(this)
+    }
+
+    addEventListener(type, fn) {(this.listeners[type] ??= []).push(fn)}
+    emit(type, e = {}) {(this.listeners[type] || []).forEach(fn => fn(e))}
+    addTrack(track, stream) {this.tracks.push(track)}
+    async createOffer()  {return {type: 'offer',  sdp: 'v=0 offer'}}
+    async createAnswer() {
+        if (!this.remoteDescription) throw new Error('no remote offer');
+        return {type: 'answer', sdp: 'v=0 answer'}
+    }
+    async setLocalDescription(d)  {this.localDescription = d}
+    async setRemoteDescription(d) {
+        if (d.sdp === 'bad') throw new Error('bad sdp');
+        await null;
+        this.remoteDescription = d
+    }
+    async addIceCandidate(c) {this.added.push(c)}
+    close() {this.closed = true}
+}
+
+describe('GO.main.addon.WebRtc peers', () => {
+    let addon, sent, rtc, stream, error;
+    const token = 5;
+
+    before(() => {
+        addon = Neo.create(Addon);
+        rtc   = globalThis.RTCPeerConnection;
+        globalThis.RTCPeerConnection = FakePeerConnection
+    });
+
+    after(() => {
+        globalThis.RTCPeerConnection = rtc
+    });
+
+    beforeEach(() => {
+        FakePeerConnection.all = [];
+        sent   = [];
+        stream = {getTracks: () => [{kind: 'audio', stop() {}}, {kind: 'video', stop() {}}]};
+        Object.assign(addon, {token, receiverId: 'view-1', peers: Object.create(null), streams: Object.assign(Object.create(null), {local: stream}), videos: {}});
+        addon.send = (t, event, data) => sent.push([t, event, data]);
+        error = console.error;
+        console.error = () => {}
+    });
+
+    afterEach(() => {
+        console.error = error
+    });
+
+    it('opens a peer with the ICE servers as data and the local tracks; refuses another session or the local key', () => {
+        const ice = [{urls: 'turn:turn.example.org', username: 'u', credential: 'p'}];
+
+        assert.equal(addon.createPeer({token, key: '7', iceServers: ice}), true);
+
+        const pc = FakePeerConnection.all[0];
+
+        assert.deepEqual(pc.config, {iceServers: ice});
+        assert.equal(pc.tracks.length, 2);
+        assert.equal(addon.createPeer({token: token + 1, key: '8'}), false);
+        assert.equal(addon.createPeer({token, key: 'local'}), false);
+
+        // a key named like an Object property is just a key
+        assert.equal(addon.createPeer({token, key: 'constructor'}), true);
+        addon.closePeer({token, key: 'constructor'});
+
+        // again with the same key: the old one is closed
+        addon.createPeer({token, key: '7'});
+        assert.equal(pc.closed, true);
+        assert.equal(addon.peers['7'].pc, FakePeerConnection.all[2])
+    });
+
+    it('refuses a peer while the capture is not there (permission prompt open)', () => {
+        delete addon.streams.local;
+        assert.equal(addon.createPeer({token, key: '7'}), false)
+    });
+
+    it('an offer or a remote description still running when the peer closes resolves null / false', async () => {
+        addon.createPeer({token, key: '7'});
+        const pc = FakePeerConnection.all[0];
+        // the browser never settles them after close()
+        pc.createOffer = () => new Promise(() => {});
+        pc.setRemoteDescription = () => new Promise(() => {});
+
+        const offer  = addon.createOffer({token, key: '7'}),
+              remote = addon.setRemoteDescription({token, key: '7', type: 'answer', sdp: 'v=0'});
+
+        addon.closePeer({token, key: '7'});
+
+        assert.equal(await offer, null);
+        assert.equal(await remote, false)
+    });
+
+    it('keeps audio and video of different remote streams in one stream of the peer', () => {
+        const added = [];
+        globalThis.MediaStream = class {
+            getTracks() {return added}
+            addTrack(track) {added.push(track)}
+        };
+
+        try {
+            addon.createPeer({token, key: '7'});
+            const pc    = FakePeerConnection.all[0],
+                  audio = {kind: 'audio'},
+                  video = {kind: 'video'};
+
+            pc.emit('track', {track: audio, streams: [{id: 's1'}]});
+            const stream = addon.streams['7'];
+            pc.emit('track', {track: video, streams: [{id: 's2'}]});
+
+            assert.equal(addon.streams['7'], stream);
+            assert.deepEqual(added, [audio, video])
+        } finally {
+            delete globalThis.MediaStream
+        }
+    });
+
+    it('offer and answer go as SDP strings', async () => {
+        addon.createPeer({token, key: 'a'});
+        addon.createPeer({token, key: 'b'});
+
+        const offer = await addon.createOffer({token, key: 'a'});
+
+        assert.equal(offer, 'v=0 offer');
+        assert.equal(await addon.createAnswer({token, key: 'b'}), null, 'no remote offer yet');
+        assert.equal(await addon.setRemoteDescription({token, key: 'b', type: 'offer', sdp: offer}), true);
+        assert.equal(await addon.createAnswer({token, key: 'b'}), 'v=0 answer');
+        assert.equal(await addon.setRemoteDescription({token, key: 'a', type: 'pranswer', sdp: 'x'}), false);
+        assert.equal(await addon.setRemoteDescription({token, key: 'a', type: 'answer', sdp: 'bad'}), false);
+        assert.equal(await addon.createOffer({token: token + 1, key: 'a'}), null)
+    });
+
+    it('queues ICE candidates until the remote description, then adds them in order', async () => {
+        addon.createPeer({token, key: '7'});
+        const pc = FakePeerConnection.all[0],
+              c1 = {candidate: 'c1', sdpMid: '0', sdpMLineIndex: 0},
+              c2 = {candidate: 'c2', sdpMid: '0', sdpMLineIndex: 0},
+              c3 = {candidate: 'c3', sdpMid: '1', sdpMLineIndex: 1};
+
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: c1}), true);
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: c2}), true);
+        assert.equal(addon.addIceCandidate({token, key: '8', candidate: c1}), false, 'no such peer');
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: null}), false);
+        assert.deepEqual(pc.added, []);
+
+        const remote = addon.setRemoteDescription({token, key: '7', type: 'offer', sdp: 'v=0'});
+        // while it is being set: still queued
+        addon.addIceCandidate({token, key: '7', candidate: c3});
+        await remote;
+
+        assert.deepEqual(pc.added, [c1, c2, c3]);
+        assert.deepEqual(addon.peers['7'].queue, []);
+
+        addon.addIceCandidate({token, key: '7', candidate: c1});
+        assert.equal(pc.added.length, 4)
+    });
+
+    it('sends candidates as objects, tracks and connection states; nothing after the peer is closed', () => {
+        addon.createPeer({token, key: '7'});
+        const pc   = FakePeerConnection.all[0],
+              init = {candidate: 'c1', sdpMid: '0', sdpMLineIndex: 0, usernameFragment: 'u'},
+              track  = {kind: 'video'},
+              remote = {getTracks: () => [track], addTrack() {}};
+
+        addon.streams['7'] = remote;
+        pc.emit('icecandidate', {candidate: {toJSON: () => init}});
+        pc.emit('icecandidate', {candidate: null});
+        pc.emit('track', {track, streams: [remote]});
+        pc.connectionState = 'connected';
+        pc.emit('connectionstatechange');
+
+        assert.deepEqual(sent, [
+            [token, 'iceCandidate', {key: '7', candidate: init}],
+            [token, 'track', {key: '7', kind: 'video'}],
+            [token, 'connectionState', {key: '7', state: 'connected'}]
+        ]);
+        assert.equal(addon.streams['7'], remote);
+
+        addon.closePeer({token, key: '7'});
+
+        assert.equal(pc.closed, true);
+        assert.equal(addon.streams['7'], undefined);
+
+        pc.emit('connectionstatechange');
+        assert.equal(sent.length, 3)
+    });
+
+    it('closePeer() of another session does nothing; without a key it closes all; stopAll() closes all', () => {
+        addon.createPeer({token, key: 'a'});
+        addon.createPeer({token, key: 'b'});
+
+        addon.closePeer({token: token + 1, key: 'a'});
+        assert.equal(FakePeerConnection.all[0].closed, false);
+
+        addon.closePeer({token});
+        assert.ok(FakePeerConnection.all.every(pc => pc.closed));
+        assert.deepEqual(Object.keys(addon.peers), []);
+
+        addon.createPeer({token, key: 'c'});
+        addon.stopAll({token});
+        assert.equal(FakePeerConnection.all[2].closed, true);
+        assert.equal(addon.token, null)
     });
 });

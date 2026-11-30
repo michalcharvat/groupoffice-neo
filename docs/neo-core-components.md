@@ -1233,7 +1233,24 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   One session per window, identified by the worker's token: a call with an older token can't stop or change a
   newer session; a capture that resolves after `stopAll()` (permission prompt still open) stops its stream at once.
   Events go to the App worker as the custom DOM event `webRtc` `{token, event, …}` on the window's main view.
-  It loads nothing from a URL and knows no server: ICE / TURN servers come from the module as data (card A2).
+  It loads nothing from a URL and knows no server: ICE / TURN servers come from the module as data.
+- **Peer connections** (card A2, same two classes): `createPeer(key, iceServers)` (a key the caller chooses, such as
+  a user id, never `'local'`; `iceServers` are `RTCIceServer` objects `{urls, username, credential}` from the module's
+  config; the peer sends the local tracks; the same key again closes the old one first), `createOffer(key)` /
+  `createAnswer(key)` → SDP string or null (both set the local description), `setRemoteDescription(key, type, sdp)`,
+  `addIceCandidate(key, candidate)` (candidates before the remote description wait in a queue per peer and are
+  added in order once it is set; one that comes while it is being set is queued too), `closePeer(key)` /
+  `closePeer()` (all; the capture keeps running; `stop()` closes them as well). Events: `iceCandidate`
+  `{key, candidate: {candidate, sdpMid, sdpMLineIndex, usernameFragment}}` (`toJSON()`, end of gathering is not
+  sent), `track` `{key, kind}` (the received stream is kept under the peer key, so `GO.component.Video` with
+  `stream: key` shows it), `connectionState` `{key, state}`. `pc.close()` fires no state change: the caller knows it
+  closed. Everything is per session token: calls of an old token, replies that come after the session ended and
+  events of a closed peer (in the addon) are dropped; a peer needs the capture (`createPeer` is false while the
+  permission prompt is open). An event the addon sent just before a `closePeer()` / `createPeer()` of the same key
+  can still reach the worker: events carry no peer generation, so card W2 must not trust a state of a key it has
+  just closed or replaced. An offer, answer or remote description still running when its peer closes resolves
+  null / false (the browser leaves it unsettled). The
+  signalling itself (who offers, relaying SDP / ICE, a buffer before the peer exists) is the module's (card W2).
 - **`GO.WebRtc`** (`src/WebRtc.mjs`, App worker, one per shared worker): `capture({windowId, audio, video})` →
   `{ok, audio, video, token}` or `{ok: false, code}`; `setTrackEnabled(kind, enabled)` (false without such a
   track); `stop(reason, token)` (pass the capture's token: a late stop of an old call leaves a newer one);
@@ -1250,8 +1267,13 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   position is not kept). Attaches on mount (after `promiseUpdate()`), detaches on unmount / destroy, mount token as
   `GO.form.SignatureField`. In a window that is not the owner it shows nothing: a window showing a stream may not
   pop out.
-- Tests: `tests/webRtc.test.mjs` (worker side with a fake addon). The addon itself needs a browser: card A2's dev
-  demo `#dev/core/WebRtc`.
+- Tests: `tests/webRtc.test.mjs`: the worker side with a fake addon, and the addon's peer part with a fake
+  `RTCPeerConnection` (importing a main thread addon that uses DomAccess / DomEvents under mocha: set the App
+  worker's remote proxies `Neo.main.DomAccess` / `DomEvents` aside and give a jsdom window while it loads, see the
+  top of the file). Dev demo `#dev/core/WebRtc`: two peers in one window (loopback, no ICE servers), mute, camera
+  off, close one peer, hang up. Headless Chromium needs `--use-fake-ui-for-media-stream
+  --use-fake-device-for-media-stream` and, to connect with host candidates only,
+  `--disable-features=WebRtcHideLocalIpsWithMdns` (with mDNS candidates it stays `connecting`).
 
 ## Left to build (2026-11-19)
 
