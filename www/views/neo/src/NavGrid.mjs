@@ -171,21 +171,21 @@ class NavGrid extends Container {
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
         // before the selection model (priority 1): the clicked record as it is now, fired after the selection
-        me.list.addDomListeners({click: me.onRowClick, priority: 2, scope: me});
+        me.list.addDomListeners({click: {fn: me.onRowClick, priority: 2, scope: me}});
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
         me.autoLoad && store.load().catch(() => {})
     }
 
     /**
-     * @summary Fires itemClick {record} for a row the selection takes (the list's own rule: not a header,
+     * @summary Fires itemClick {record} for a row the selection takes (none while the list disables selection; not a header,
      * disabled row or row menu icon), captured before and fired after the selection model's handling of the click.
      * @param {Object} data The DOM click event
      */
     onRowClick(data) {
         const me     = this,
               list   = me.list,
-              index  = list.getInteractiveItemIndex(data.path),
+              index  = list.disableSelection ? undefined : list.getInteractiveItemIndex(data.path),
               record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
 
         record && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
@@ -311,19 +311,30 @@ class NavGrid extends Container {
             return
         }
 
-        if (me.singleSelect) {
-            const ids = me.list.getCheckedIds();
+        const list   = me.list,
+              picked = list.getCheckedIds(),
+              // the checked rows the list doesn't show (a search or paging hides them) stay checked
+              hidden = () => {
+                  const loaded = new Set(list.store.items.map(record => String(record.id)));
 
-            // an empty selection is a deselect neo makes on the way to a new pick
-            ids.length && me.applyChecks(new Set(ids));
+                  return me.getCheckedIds().filter(id => !loaded.has(id))
+              };
+
+        if (me.singleSelect) {
+            if (picked.length) {
+                me.applyChecks(new Set(picked))
+            } else {
+                // a pick deselects all first (an empty selectionChange): a clear unless a pick or setCheckedIds()
+                // (applyChecks() drops the token) follows in this tick; a load's restore of the old row does not count
+                const token = me.clearToken = {},
+                      ids   = new Set(hidden());
+
+                queueMicrotask(() => me.isDestroyed || me.clearToken !== token || me.applyChecks(ids))
+            }
             return
         }
 
-        const list   = me.list,
-              loaded = new Set(list.store.items.map(record => String(record.id))),
-              ids    = new Set([...me.getCheckedIds().filter(id => !loaded.has(id)), ...list.getCheckedIds()]);
-
-        me.applyChecks(ids)
+        me.applyChecks(new Set([...hidden(), ...picked]))
     }
 
     /**
@@ -349,6 +360,7 @@ class NavGrid extends Container {
         const me      = this,
               changed = ids.size !== me.checkedIds.size || [...ids].some(id => !me.checkedIds.has(id));
 
+        me.clearToken = null;
         me.checkedIds = ids;
         [...me.seen.keys()].forEach(id => ids.has(id) || me.seen.delete(id));
         me.list.store.items.forEach(record => ids.has(String(record.id)) && me.seen.set(String(record.id), record));

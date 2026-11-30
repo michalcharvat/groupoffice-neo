@@ -327,4 +327,57 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(clicks, ['1']);
         assert.deepEqual(nav.getCheckedIds(), ['1'])
     });
+
+    it('registers its click listener before the selection model, also when the list re-registers its listeners', () => {
+        const listeners = () => Neo.manager.DomEvent.items[nav.list.id].click,
+              ours      = () => listeners().find(listener => listener.scope === nav);
+
+        assert.equal(ours().fn, nav.onRowClick);
+        assert.equal(ours().priority, 2);
+        assert.ok(listeners().indexOf(ours()) < listeners().findIndex(listener => listener.scope === nav.list.selectionModel));
+        // the options belong inside the click config: a sibling key would register a DOM event named "priority"
+        assert.equal(Neo.manager.DomEvent.items[nav.list.id].priority, undefined);
+        assert.doesNotThrow(() => nav.list.addDomListeners({mouseover: () => {}}));
+        assert.equal(listeners().filter(listener => listener.scope === nav).length, 1)
+    });
+
+    it('a programmatic clear of the list clears the selection and the next load does not restore it', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []]);
+
+        store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []])
+    });
+
+    it('a clear followed by a load in the same tick still clears', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        store.show(ROWS);
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []])
+    });
+
+    it('a setCheckedIds() right after a clear wins over the clear', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        nav.setCheckedIds(['2'], true);
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('fires no itemClick while the list disables selection', async () => {
+        nav.list.disableSelection = true;
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(clicks, []);
+        assert.deepEqual(nav.getCheckedIds(), [])
+    });
 });
