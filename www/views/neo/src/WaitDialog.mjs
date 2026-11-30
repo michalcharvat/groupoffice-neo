@@ -125,6 +125,18 @@ class WaitDialog extends Window {
     }
 
     /**
+     * Called once when the dialog is destroyed (run() waits on it: neo's destroy() fires no close)
+     * @member {Function|null} onDestroy=null
+     * @protected
+     */
+    onDestroy = null
+
+    destroy(...args) {
+        this.onDestroy?.();
+        super.destroy(...args)
+    }
+
+    /**
      * @summary Switches to the success or error state: icon, text, colour of the bar.
      * @param {'success'|'error'} state
      * @param {String} icon Material icon
@@ -170,8 +182,12 @@ class WaitDialog extends Window {
 
         // the call starts once the dialog and its mask are on the page and the focus is in it (focusOnArrival()
         // runs right before 'mounted'): before that, Tab and a click still reach the button that started the call
-        // A dialog closed before it mounted (its browser window went away) never runs the call
-        if (!Neo.config.unitTestMode && !await new Promise(resolve => dialog.on({mounted: () => resolve(true), close: () => resolve(false)}))) {
+        // A dialog closed or destroyed before it mounted (its browser window went away) never runs the call;
+        // close is listened to as well, an animated close destroys the dialog only later
+        if (!Neo.config.unitTestMode && !await new Promise(resolve => {
+            dialog.onDestroy = () => resolve(false);
+            dialog.on({mounted: () => resolve(true), close: () => resolve(false)})
+        })) {
             throw new Error(t('The dialog was closed before the action started'))
         }
 

@@ -21,23 +21,48 @@ class TypedPasswordField extends PasswordField {
      */
     typedValue = null
 
-    onInputValueChange(data) {
-        this.typedValue = data.value;
-        super.onInputValueChange(data)
+    /**
+     * True while neo applies typed input or trims it on focus leave, so beforeSetValue() can tell those from a
+     * programmatic set
+     * @member {Boolean} typing=false
+     * @protected
+     */
+    typing = false
+
+    /**
+     * @summary Runs one of neo's own handlers that set the (trimmed) typed value, keeping typedValue.
+     * @param {Function} fn
+     * @protected
+     */
+    whileTyping(fn) {
+        this.typing = true;
+
+        try {
+            fn()
+        } finally {
+            this.typing = false
+        }
     }
 
-    afterSetValue(value, oldValue) {
-        super.afterSetValue(value, oldValue);
+    onInputValueChange(data) {
+        this.typedValue = data.value;
+        this.whileTyping(() => super.onInputValueChange(data))
+    }
 
-        // a value not typed (reset(), a programmatic set) replaces the typed one
-        Neo.isString(this.typedValue) && this.typedValue.trim() !== (value ?? '') && (this.typedValue = null)
+    beforeSetValue(value, oldValue) {
+        // a value not typed (reset(), a programmatic set) replaces the typed one; beforeSet runs even when the
+        // value does not change (typed 'x ' then value = 'x'), afterSet does not
+        this.typing || (this.typedValue = null);
+        return super.beforeSetValue(value, oldValue)
     }
 
     onFocusLeave(data) {
-        super.onFocusLeave(data);
+        const me = this;
+
+        me.whileTyping(() => super.onFocusLeave(data));
 
         // neo wrote the trimmed value into the input: put the spaces back, or typing on would drop them
-        const me = this, inputEl = me.getInputEl();
+        const inputEl = me.getInputEl();
 
         if (Neo.isString(me.typedValue) && inputEl && inputEl.value !== me.typedValue) {
             inputEl.value = me.typedValue;

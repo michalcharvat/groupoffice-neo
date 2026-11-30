@@ -100,6 +100,19 @@ describe('GO.WaitDialog', () => {
         assert.equal(called, false)
     });
 
+    it('a dialog destroyed before it mounted rejects without running the call', async () => {
+        let called = false;
+        Neo.config.unitTestMode = false;
+        try {
+            const p = WaitDialog.run({appName: 'test'}, async () => called = true);
+            last('GO.WaitDialog').destroy();
+            await assert.rejects(p, /closed before/);
+        } finally {
+            Neo.config.unitTestMode = true
+        }
+        assert.equal(called, false)
+    });
+
     it('an error shows the message, makes it closable and rejects', async () => {
         const p = WaitDialog.run({appName: 'test'}, async () => {throw new Error('No server')}),
               dialog = last('GO.WaitDialog');
@@ -242,6 +255,29 @@ describe('GO.PasswordPrompt', () => {
         field.reset();
         await dialog.onOk();
         assert.equal(await p, '')
+    });
+
+    it('a reset after typing only spaces does not submit them', async () => {
+        const p      = PasswordPrompt.ask({appName: 'test', allowEmpty: true}),
+              dialog = last('GO.PasswordPrompt'),
+              field  = dialog.getReference('password');
+
+        type(field, '  ');
+        field.reset();
+        await dialog.onOk();
+        assert.equal(await p, '')
+    });
+
+    it('a programmatic value replaces the typed one', async () => {
+        const p      = PasswordPrompt.ask({appName: 'test'}),
+              dialog = last('GO.PasswordPrompt'),
+              field  = dialog.getReference('password');
+
+        // the trimmed typed value: neo's value does not change, the typed spaces still go
+        type(field, 'x ');
+        field.value = 'x';
+        await dialog.onOk();
+        assert.equal(await p, 'x')
     });
 
     it('allowEmpty: OK with an empty field resolves an empty string', async () => {
