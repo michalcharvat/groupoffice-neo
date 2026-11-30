@@ -1,5 +1,6 @@
 import ComboBox from '../../node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import TextList from '../list/TextList.mjs';
+import clearCombo from './clearCombo.mjs';
 
 /**
  * @summary ComboBox over fixed options [{id, name}] whose value is the option id.
@@ -24,6 +25,13 @@ class LocalCombo extends ComboBox {
         }
 
         return super.beforeSetValue(value, oldValue)
+    }
+
+    /**
+     * @see clearCombo()
+     */
+    clear() {
+        clearCombo(this, () => super.clear())
     }
 
     /**

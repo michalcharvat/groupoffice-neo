@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const types = await import('../src/filter/filterTypes.mjs'),
+      {default: TextField} = await import('../node_modules/neo.mjs/src/form/field/Text.mjs'),
       {default: FieldSet, SUBCONDITIONS} = await import('../src/filter/FieldSet.mjs');
 
 const {filterType, parseStringValue, buildStringValue, parseNumberValue, parseDateValue, buildDateValue, scopedFilter, variableField} = types;
@@ -156,6 +157,43 @@ describe('filter dialog', () => {
         });
     });
 
+    describe('entity filter', () => {
+        it('the combo takes queryArgs and displayRenderer', () => {
+            const label = g => g.path,
+                  def   = {name: 'groupId', type: 'entity', entity: 'AmdEquipmentGroup', queryArgs: {viewType: 'combo'}, displayRenderer: label, properties: ['id', 'path']},
+                  cfg   = filterType(def).field(def, 3);
+
+            assert.equal(cfg.module.prototype.className, 'GO.form.ComboBox');
+            assert.deepEqual(cfg.queryArgs, {viewType: 'combo'});
+            assert.equal(cfg.displayRenderer, label);
+            assert.deepEqual(cfg.properties, ['id', 'path']);
+            assert.equal(cfg.value, 3);
+
+            const plain = filterType({type: 'entity', entity: 'NoteBook'}).field({type: 'entity', entity: 'NoteBook'}, [4]);
+            assert.equal(plain.queryArgs, null);
+            assert.equal(plain.displayRenderer, null);
+            assert.equal(plain.displayField, 'name');
+            assert.equal(plain.value, 4);
+            // properties without a renderer: the combo still fetches whole entities, as before
+            const withProps = {type: 'entity', entity: 'Contact', properties: ['id', 'addressBookId']};
+            assert.equal(filterType(withProps).field(withProps, 1).properties, null);
+        });
+
+        it('a picker replaces the combo and is read as one value', () => {
+            let args;
+            const def = {name: 'groupId', type: 'entity', entity: 'AmdEquipmentGroup', jmapFilter: {a: 1},
+                         picker: (d, a) => { args = a; return {module: TextField} }},
+                  type = filterType(def),
+                  comp = Neo.create(type.field(def, 7));
+
+            assert.deepEqual(args, {multiple: false, jmapFilter: {a: 1}});
+            assert.equal(type.read(def, comp), 7);
+            comp.value = '9';
+            assert.equal(type.read(def, comp), '9');
+            comp.destroy()
+        });
+    });
+
     describe('input fields', () => {
         it('a date input field is one range', () => {
             assert.equal(variableField({name: 'dueAt', type: 'date'}).goSingle, true)
@@ -172,6 +210,29 @@ describe('filter dialog', () => {
             const group = {operator: 'OR', conditions: [{a: 1}, {b: 2}]};
             assert.deepEqual(scopedFilter({...def, jmapFilter: group}, {vesselId: 5}),
                 {operator: 'AND', conditions: [group, {vesselId: 5}]})
+        });
+
+        it('an entity input field takes queryArgs, displayRenderer and a picker', () => {
+            const label = g => g.path,
+                  def   = {name: 'groupId', type: 'entity', entity: 'AmdEquipmentGroup', queryArgs: {viewType: 'combo'}, displayRenderer: label, properties: ['id', 'path'], scopeFilter: 'vesselId'},
+                  field = variableField(def, {});
+
+            assert.equal(field.module.prototype.className, 'GO.form.Chips');
+            assert.deepEqual(field.queryArgs, {viewType: 'combo'});
+            assert.equal(field.displayRenderer, label);
+            assert.deepEqual(field.properties, ['id', 'path']);
+
+            let args;
+            const picker = variableField({...def, picker: (d, a) => { args = a; return {module: 'Tree', goPicked: d.name} }}, {vesselId: 5});
+            assert.deepEqual(picker, {module: 'Tree', goPicked: 'groupId'});
+            assert.deepEqual(args, {multiple: true, jmapFilter: {vesselId: 5}});
+        });
+
+        it('a plain entity input field is unchanged', () => {
+            const field = variableField({name: 'noteBookId', type: 'entity', entity: 'NoteBook'});
+            assert.equal(field.queryArgs, null);
+            assert.equal(field.displayRenderer, null);
+            assert.equal(field.displayField, 'name');
         });
     });
 });

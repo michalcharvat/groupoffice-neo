@@ -38,12 +38,17 @@ function host(config) {
         sizedRows  : new Map(),
         rowExtras  : new Map(),
         summaryRows: new Map(),
+        knownGroups    : new Set(),
+        collapsedGroups: new Set(),
+        collapsedStarts: new Set(),
+        hiddenRows     : new Set(),
         heights,
         body       : {getRecordId: record => record.id},
         view       : {rowGeometry: {}, bodies: [], setRowHeights: map => heights.push(map)},
         store      : {items: records, sorters: [{property: 'group'}]},
         hasSummaries: proto.hasSummaries,
-        summaryData : proto.summaryData
+        summaryData : proto.summaryData,
+        updateGroups(all) {proto.updateGroups.call(this, all)}
     }
 }
 
@@ -137,5 +142,162 @@ describe('GO.grid.GridPanel summary lines', () => {
         assert.equal(proto.renderSummary({dataField: 'name'}, line), '');
         assert.equal(proto.renderSummary({dataField: 'name', summaryType: () => ''}, line), '&lt;b&gt;');
         assert.equal(proto.renderSummary({dataField: 'count', summaryType: 'count'}, line), '3')
+    });
+});
+
+describe('GO.grid.GridPanel collapsible groups', () => {
+    const band = Grid.rowHeightFor(1, 0.875);
+
+    it('startCollapsed: a collapsed group keeps its header and subtotal on its first row, its other rows get 0px', () => {
+        const grid = host({groupBy: 'group', groupSummary: true, gridSummary: true, collapsibleGroups: true, startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+
+        const lines = key => (grid.summaryRows.get(key) || []).map(line => line.type + ':' + line.data.amount);
+
+        assert.deepEqual([...grid.collapsedStarts], ['1', '3', '4']);
+        assert.deepEqual([...grid.hiddenRows], ['2']);
+        // group A's subtotal moved to its first row; C is the last group, so the total goes with it
+        assert.deepEqual(lines('1'), ['group:10']);
+        assert.deepEqual(lines('2'), []);
+        assert.deepEqual(lines('4'), ['group:7', 'grid:12.5']);
+        assert.equal(grid.heights[0].get(1), 2 * band);
+        assert.equal(grid.heights[0].get(2), 0);
+        assert.equal(grid.heights[0].get(4), 3 * band)
+    });
+
+    it('expandGroup() opens a group, also before its first load; the state survives a reload', () => {
+        const grid = host({groupBy: 'group', groupSummary: true, collapsibleGroups: true, startCollapsed: true});
+
+        // a load listener that runs before the grid's own
+        proto.expandGroup.call({...grid, toggleGroup: proto.toggleGroup, updateGroups() {}}, 'A');
+        proto.updateGroups.call(grid);
+
+        assert.deepEqual([...grid.collapsedStarts], ['3', '4']);
+        assert.equal(grid.heights[0].get(2), 35 + band);
+
+        // collapse A by hand, then reload the same groups: A stays collapsed, B and C too
+        proto.toggleGroup.call(grid, 'A');
+        assert.equal(grid.heights.at(-1).get(2), 0);
+
+        const batches = grid.heights.length;
+        proto.updateGroups.call(grid);
+
+        assert.deepEqual([...grid.collapsedStarts], ['1', '3', '4']);
+        assert.equal(grid.heights.length, batches);
+
+        // expanding gives the hidden row its height again
+        proto.toggleGroup.call(grid, 'A', false);
+
+        assert.deepEqual([...grid.hiddenRows], []);
+        // row 1 keeps 70px: header + cells as header + subtotal before
+        assert.equal(grid.heights.at(-1).get(2), 35 + band);
+        assert.deepEqual([...grid.collapsedStarts], ['3', '4'])
+    });
+
+    it('groupKey() keeps null apart from the text "null" and numbers like their strings', () => {
+        assert.equal(Grid.groupKey(null), null);
+        assert.equal(Grid.groupKey(undefined), null);
+        assert.equal(Grid.groupKey('null'), 'null');
+        assert.equal(Grid.groupKey(2025), Grid.groupKey('2025'))
+    });
+
+    it('without collapsibleGroups nothing collapses', () => {
+        const grid = host({groupBy: 'group', startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+
+        assert.equal(grid.collapsedStarts.size + grid.hiddenRows.size + grid.knownGroups.size, 0)
+    });
+
+    it('decorateGroupRow() marks collapsed and hidden rows and makes the header a toggle button', () => {
+        const grid = host({groupBy: 'group', collapsibleGroups: true, renderGroup: () => 'A'});
+
+        grid.groupStarts     = new Set(['1']);
+        grid.collapsedStarts = new Set(['1']);
+        grid.hiddenRows      = new Set(['2']);
+
+        const row = (record) => ({id: 'row-' + record.id, record, parent: grid.body, vdom: {cls: ['neo-grid-row'], cn: []}}),
+              start = row(records[0]), other = row(records[1]);
+
+        proto.decorateGroupRow.call(grid, start);
+        proto.decorateGroupRow.call(grid, other);
+
+        const header = start.vdom.cn.at(-1);
+
+        assert.ok(start.vdom.cls.includes('go-grid-group-collapsed'));
+        assert.ok(other.vdom.cls.includes('go-grid-group-hidden'));
+        assert.equal(header['aria-expanded'], 'false');
+        assert.equal(header.role, 'button');
+        assert.ok(header.cls.includes('go-grid-group-collapsible'));
+        assert.match(header.html, /keyboard_arrow_right/);
+        assert.equal(other.vdom.cn.at(-1).removeDom, true)
+    });
+
+    it('a hidden row of a collapsed group keeps its rowCls classes and stays at 0px', () => {
+        const grid = host({groupBy: 'group', groupSummary: true, collapsibleGroups: true, startCollapsed: true, renderGroup: () => 'A', rowCls: () => 'go-row-conflict'}),
+              body = {getRowClass: () => ['neo-grid-row'], isEditorEvent: () => false, createRowPool: () => null, items: [], createViewData() {}};
+
+        proto.groupBody.call(grid, body);
+        proto.updateGroups.call(grid);
+
+        // neo builds the cls from getRowClass(), then the group decoration runs on it
+        const row = {id: 'row-2', record: records[1], parent: grid.body, vdom: {cls: body.getRowClass(records[1], 1), cn: []}};
+
+        proto.decorateGroupRow.call(grid, row);
+
+        assert.deepEqual(row.vdom.cls, ['neo-grid-row', 'go-row-conflict', 'go-grid-group-hidden']);
+        assert.equal(grid.heights.at(-1).get(2), 0)
+    });
+
+    it('selected rows of a collapsed group are left out of the selection actions', () => {
+        const grid = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+        grid.store.get   = id => records.find(record => record.id === id);
+        grid.view.selectionModel = {selectedRows: [1, 2, 3]};
+
+        assert.deepEqual(proto.getSelectedRecords.call(grid).map(record => record.id), [1, 3])
+    });
+
+    it('a number and its string are one group', () => {
+        const items = [{id: 1, group: 42, amount: 1}, {id: 2, group: '42', amount: 2}],
+              grid  = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        grid.store = {items, sorters: [{property: 'group'}]};
+        proto.updateGroups.call(grid);
+
+        assert.deepEqual([...grid.groupStarts], ['1']);
+        assert.deepEqual([...grid.hiddenRows], ['2'])
+    });
+
+    it('forgets the rows that left the store once they got the row height back', () => {
+        const grid = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true});
+
+        proto.updateGroups.call(grid);
+        assert.ok(grid.sizedRows.has('2'));
+
+        grid.store = {items: records.filter(record => record.id !== 2), sorters: [{property: 'group'}]};
+        proto.updateGroups.call(grid);
+
+        assert.equal(grid.heights.at(-1).get(2), 35);
+        assert.equal(grid.sizedRows.has('2'), false)
+    });
+
+    it('Enter and Space on a header toggle its group, other keys do not', () => {
+        const toggled = [],
+              grid    = {collapsibleGroups: true, groupBy: 'group', toggleGroup: value => toggled.push(value)},
+              row     = {id: 'neo-row-x', record: records[0]},
+              getComponent = Neo.getComponent;
+
+        Neo.getComponent = id => id === row.id ? row : null;
+
+        try {
+            ['Enter', ' ', 'a', 'Tab'].forEach(key => proto.onGroupHeaderEvent.call(grid, {type: 'keydown', key, path: [{id: row.id + '__group', cls: ['go-grid-group-header']}]}))
+        } finally {
+            Neo.getComponent = getComponent
+        }
+
+        assert.deepEqual(toggled, ['A', 'A'])
     });
 });
