@@ -112,6 +112,117 @@ describe('ArrayField sortable', () => {
         assert.equal(field.isDirty, true);
     });
 
+    describe('dragGroup', () => {
+        // submitOnEnter.test stubs it for the whole run; removing a row needs the real one
+        let getComponent;
+
+        before(() => { getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id) });
+        after(() => Neo.getComponent = getComponent);
+
+        const group = (config = {}) => create({
+                  dragGroup : 'items',
+                  dropValue : ({id, ...value}) => value,
+                  buildField: () => ({module: ContainerField, items: [ArrayField.dragHandle(), {module: TextField, name: 'id'}, {module: TextField, name: 'name'}]}),
+                  ...config
+              }),
+              ids   = field => field.getSubmitValue().map(v => v.id || null);
+
+        function pair() {
+            const a = group(), b = group();
+
+            a.reset([{id: 1, name: 'a1'}, {id: 2, name: 'a2'}]);
+            b.reset([{id: 3, name: 'b1'}]);
+            return [a, b]
+        }
+
+        // the drop event as the addon sends it to the target
+        const drop = async (target, from, row, targetId, position, copy = false) =>
+            target.isOwnRoot(from.id) && !copy
+                ? target.onRowDrop(row.id, targetId, position)
+                : target.onForeignRowDrop(from, row.id, targetId, position, copy);
+
+        it('a row dropped on a row of another FormGroup moves there, without its id; both change and are dirty', async () => {
+            const [a, b] = pair();
+            let changes = [];
+
+            a.on('change', () => changes.push('a'));
+            b.on('change', () => changes.push('b'));
+
+            await drop(b, a, a.getRows()[0], b.getRows()[0].id, 'after');
+            assert.deepEqual(names(a), ['a2']);
+            assert.deepEqual(names(b), ['b1', 'a1']);
+            assert.deepEqual(ids(b), [3, null]);
+            assert.ok(changes.includes('a'));
+            assert.ok(changes.includes('b'));
+            assert.ok(a.isDirty && b.isDirty);
+            assert.ok(b.getRows()[1].vdom.cls.includes('go-arrayfield-row'));
+        });
+
+        it('a reorder within one keeps the id, a copy (also within one) drops it', async () => {
+            const [a, b] = pair();
+
+            await drop(a, a, a.getRows()[1], a.getRows()[0].id, 'before');
+            assert.deepEqual(ids(a), [2, 1]);
+
+            await drop(a, a, a.getRows()[0], a.getRows()[1].id, 'after', true);
+            assert.deepEqual(names(a), ['a2', 'a1', 'a2']);
+            assert.deepEqual(ids(a), [2, 1, null]);
+
+            await drop(b, a, a.getRows()[1], b.getRows()[0].id, 'before', true);
+            assert.deepEqual(names(b), ['a1', 'b1']);
+            assert.deepEqual(names(a), ['a2', 'a1', 'a2'], 'the copied row stays');
+        });
+
+        it('a drop on an empty FormGroup appends; other groups and plain FormGroups are refused', async () => {
+            const [a] = pair(),
+                  empty = group(),
+                  other = group({dragGroup: 'other'}),
+                  plain = create({sortable: true});
+
+            empty.reset([]);
+            await drop(empty, a, a.getRows()[0], empty.id, 'on');
+            assert.deepEqual(names(empty), ['a1']);
+
+            other.reset([]);
+            plain.reset([]);
+            await drop(other, a, a.getRows()[0], other.id, 'on');
+            await drop(plain, a, a.getRows()[0], plain.id, 'on');
+            assert.deepEqual(names(other), []);
+            assert.deepEqual(names(plain), []);
+            assert.deepEqual(names(a), ['a2']);
+        });
+
+        it('a row never moves into a FormGroup inside itself', async () => {
+            const outer = create({
+                dragGroup : 'items',
+                buildField: () => ({module: ContainerField, items: [{module: TextField, name: 'name'}, {
+                    module: ArrayField, name: 'docs', dragGroup: 'items',
+                    buildField: () => ({module: ContainerField, items: [{module: TextField, name: 'name'}]})
+                }]})
+            });
+
+            outer.reset([{name: 'x', docs: []}]);
+
+            const row   = outer.getRows()[0],
+                  inner = row.getChildFields().find(f => f instanceof ArrayField);
+
+            await drop(inner, outer, row, inner.id, 'on');
+            assert.equal(outer.getRows().length, 1);
+            assert.deepEqual(inner.getSubmitValue(), []);
+        });
+    });
+
+    it('addValue(value, index) inserts before the row at the index, at the end past the last', () => {
+        const field = create();
+
+        field.reset([{name: 'a'}, {name: 'c'}]);
+        field.addValue({name: 'b'}, 1);
+        field.addValue({name: 'd'}, 9);
+        field.addValue({name: '0'}, 0);
+        assert.deepEqual(names(field), ['0', 'a', 'b', 'c', 'd']);
+        assert.equal(field.isDirty, true);
+    });
+
     it('rows of a plain ArrayField get no drag class', () => {
         const field = create();
 
