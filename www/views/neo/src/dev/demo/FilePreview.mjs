@@ -2,6 +2,7 @@ import Button       from '../../button/Button.mjs';
 import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import UploadButton from '../../component/UploadButton.mjs';
 import Preview      from '../../preview/FilePreview.mjs';
+import FilePreviewWindow from '../../preview/FilePreviewWindow.mjs';
 import client       from '../../jmap/Client.mjs';
 import Page, {code, p} from './Page.mjs';
 
@@ -52,6 +53,17 @@ class FilePreviewDemo extends Page {
                 }, {
                     module : Button,
                     ui     : 'secondary',
+                    text   : 'Open all in a window',
+                    // the samples as an ordered list: previous / next, ← →, Escape, Download
+                    handler: () => FilePreviewWindow.show({
+                        appName : this.appName,
+                        windowId: this.windowId,
+                        index   : 1,
+                        files   : SAMPLES.map(({file}) => file)
+                    })
+                }, {
+                    module : Button,
+                    ui     : 'secondary',
                     text   : 'Clear',
                     handler: () => this.getReference('preview').setFile(null)
                 }]
@@ -66,6 +78,9 @@ class FilePreviewDemo extends Page {
 preview.setFile({src: client.apiUrl + 'download.php?blob=' + blobId, name: 'Report.pdf'}); // or extension, type
 preview.setFile({src, extension: 'md', htmlUrl});   // Markdown the host renders and trusts, in a frame
 preview.setFile(null);
+
+// src/preview/FilePreviewWindow.mjs: an ordered list of files, previous / next, ← → Escape, Download
+FilePreviewWindow.show({appName, windowId, index: 0, files: [{src, name, contentType}, ...]});
 
 // src/preview/previewKinds.mjs: another kind (sheet and docx come from officePreviews.mjs)
 registerPreview('odt', {extensions: ['odt'], render: async ({src, windowId, signal}) => sanitizedHtml});
