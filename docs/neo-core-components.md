@@ -745,6 +745,8 @@ preset id's Entity/get:
 
 - The store model gets a field per relation (a path such as `customFields.user` keeps its top-level property),
   so the list records keep the related entity. With `properties`, list the fk too: GO.Relations reads it.
+  A `{name, limit}` relation adds a `_meta` field too (`record._meta.users.total`), as on a preset id's entity.
+- A preset id asks for its relations only while the field lives and keeps that value (`isCurrentResolve()`).
 - `listConfig.displayRenderer` renders the list only; the input shows `displayField`. `displayRenderer`
   (both) can read the relation as well, since a preset id's entity gets it before it is shown.
 - Not for `url` combos. Test `tests/jmapComboRelations.test.mjs`.

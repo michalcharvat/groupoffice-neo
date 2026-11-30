@@ -216,6 +216,9 @@ class JmapComboBox extends ComboBox {
 
         me.filterName ??= me.url ? 'query' : 'text';
 
+        // JmapStore only: a url store gets no relations
+        const rels = me.url ? [] : me.relations || [];
+
         me.store = Neo.create({
             ...me.url
                 ? {module: JsonStore, url: me.url, baseParams: {...me.baseParams}}
@@ -230,7 +233,8 @@ class JmapComboBox extends ComboBox {
                         .filter(name => name !== me.valueField && name !== me.displayField)
                         .map(name => ({name})),
                     // a relation path such as 'customFields.user' lands on its top-level property
-                    ...[...new Set((me.relations || []).map(rel => (rel.name || rel).split('.')[0]))]
+                    // `{name, limit}` puts the count of all in `_meta`, as on a value lookup
+                    ...[...new Set([...rels.map(rel => (rel.name || rel).split('.')[0]), ...rels.some(rel => rel.limit) ? ['_meta'] : []])]
                         .filter(name => name !== me.valueField && name !== me.displayField && !me.properties?.includes(name))
                         .map(name => ({name}))
                 ]
@@ -413,6 +417,10 @@ class JmapComboBox extends ComboBox {
 
         try {
             entity = me.url ? await me.resolveLegacyValue(id) : (await client.get(me.entity, [id], me.properties))[0];
+            // destroyed, or the value changed meanwhile: no relation request
+            if (!me.isCurrentResolve(generation, id)) {
+                return
+            }
             // a failed relation still shows the entity
             entity && me.relations?.length && !me.url && await relations.get(me.entity, [entity], me.relations)
                 .catch(e => console.warn('JmapComboBox: cannot resolve relations', me.entity, e));
@@ -421,13 +429,23 @@ class JmapComboBox extends ComboBox {
             return
         }
 
-        // destroyed, or the value changed meanwhile
-        if (me.isDestroyed || generation !== me.resolveGeneration || me._value?.[me.valueField] !== id) {
+        if (!me.isCurrentResolve(generation, id)) {
             return
         }
 
         // the value stays, so a save keeps it; a legacy url row may only be off the first page: its id
         me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: me.url ? String(id) : t('Not found or no access!')}))
+    }
+
+    /**
+     * @summary False when the field was destroyed or its value changed while resolveValue() waited
+     * @param {Number} generation resolveGeneration when the resolution started
+     * @param {Number|String} id
+     * @returns {Boolean}
+     * @protected
+     */
+    isCurrentResolve(generation, id) {
+        return !this.isDestroyed && generation === this.resolveGeneration && this._value?.[this.valueField] === id
     }
 
     /**
