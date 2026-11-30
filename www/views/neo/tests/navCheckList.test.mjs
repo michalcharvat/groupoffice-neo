@@ -19,7 +19,7 @@ class FakeStore extends Store {
         className  : 'Test.NavCheckList.FakeStore',
         keyProperty: 'id',
         // string ids: without a model the store generates its own
-        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}]}
+        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}, {name: 'isHeader', type: 'Boolean'}]}
     }
 
     entity     = 'Thing'
@@ -308,5 +308,17 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(events, []);
         assert.deepEqual(nav.getCheckedIds(), ['3']);
         assert.deepEqual(nav.list.getCheckedIds(), ['3'])
+    });
+
+    it('a click on a header row (listConfig.useHeaders) fires no itemClick', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', heading: 'Things', singleSelect: true, listConfig: {useHeaders: true}, store: {module: FakeStore}});
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        nav.list.store.add([{id: 'h', name: 'Group', isHeader: true}, {id: '1', name: 'One'}]);
+
+        nav.list.onItemClick({id: nav.list.getItemId('h')}, {});
+        nav.list.onItemClick({id: nav.list.getItemId('1')}, {});
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1'])
     });
 });

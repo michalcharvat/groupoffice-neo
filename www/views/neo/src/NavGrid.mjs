@@ -130,7 +130,8 @@ class NavGrid extends Container {
             }], {
                 ntype: 'component',
                 tag  : 'h4',
-                cls  : ['go-toolbar-heading'],
+                // the look of the FilterPanel's "Filters" below it in the west panel
+                cls  : ['go-toolbar-title'],
                 text : me.heading
             }, '->', {
                 module   : SearchButton,
@@ -170,7 +171,11 @@ class NavGrid extends Container {
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
         // after the selection model handled the same click: the owner sees the new selection
-        me.list.on('itemClick', ({record}) => queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record})));
+        me.list.on('itemClick', ({record}) => {
+            // a header row (neo-list-header, nonInteractiveItemCls) is not a row the selection takes
+            record && !(me.list.useHeaders && record.isHeader)
+                && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
+        });
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
         me.autoLoad && store.load().catch(() => {})
