@@ -36,8 +36,14 @@ function errorCode(e) {
  * Events go to the App worker as the custom DOM event "webRtc" {token, event, …} on the receiver component
  * (the window's main view, passed by the worker as `receiverId`).
  *
- * Streams are kept by key: `'local'` for the capture; peers come with the peer connections. A video shows the
- * stream of its key as soon as it exists.
+ * Streams are kept by key: `'local'` for the capture, the peer key for what a peer connection receives. A video
+ * shows the stream of its key as soon as it exists.
+ *
+ * Peer connections are kept by a key the worker chooses (a user id). They send the local tracks, take ICE servers
+ * as data (`[{urls, username, credential}]`, from the module's config: the addon knows no server) and trade SDP
+ * as strings. ICE candidates that come before the remote description wait in a queue per peer. Events:
+ * `iceCandidate` {key, candidate: {candidate, sdpMid, sdpMLineIndex, usernameFragment}}, `track` {key, kind},
+ * `connectionState` {key, state}.
  *
  * Loaded per window by GO.WebRtc and GO.component.Video:
  *     await Neo.Main.importAddon({name: 'WS/WebRtc', windowId})
@@ -52,9 +58,15 @@ class WebRtc extends Base {
         preloadFilesDelay: false,
         remote: {
             app: [
+                'addIceCandidate',
                 'attach',
                 'capture',
+                'closePeer',
+                'createAnswer',
+                'createOffer',
+                'createPeer',
                 'detach',
+                'setRemoteDescription',
                 'setTrackEnabled',
                 'stopAll'
             ]
@@ -77,10 +89,16 @@ class WebRtc extends Base {
      */
     request = 0
     /**
+     * peer key → {pc: RTCPeerConnection, queue: RTCIceCandidateInit[], closed: Promise, close: Function};
+     * no prototype: a key is caller data
+     * @member {Object} peers
+     */
+    peers = Object.create(null)
+    /**
      * key → MediaStream
      * @member {Object} streams={}
      */
-    streams = {}
+    streams = Object.create(null)
     /**
      * video element id → {key, token, pip, drag}
      * @member {Object} videos={}
@@ -170,6 +188,8 @@ class WebRtc extends Base {
             return
         }
 
+        me.closePeer({token: me.token});
+
         Object.keys(me.streams).forEach(key => {
             me.streams[key].getTracks().forEach(track => track.stop());
             me.setStream(key, null)
@@ -177,6 +197,211 @@ class WebRtc extends Base {
 
         me.token      = null;
         me.receiverId = null
+    }
+
+    /**
+     * @summary Opens a peer connection that sends the local tracks; one of the same key is closed first.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.key the peer, not 'local'
+     * @param {Object[]} [data.iceServers=[]] RTCIceServer objects
+     * @returns {Boolean} false without the session or its capture, or with a bad key or ICE server list
+     */
+    createPeer({token, key, iceServers = []}) {
+        let me = this,
+            pc;
+
+        // the capture may still wait for the permission prompt: a peer without its tracks would send nothing
+        if (me.token !== token || !key || key === 'local' || !me.streams.local) {
+            return false
+        }
+
+        me.closePeer({token, key});
+
+        try {
+            pc = new RTCPeerConnection({iceServers})
+        } catch (e) {
+            // a malformed ICE server
+            console.error('WebRtc: createPeer', e);
+            return false
+        }
+
+        let close;
+        // the browser drops an operation still running when the connection closes, without settling it
+        const closed = new Promise(resolve => close = resolve),
+              peer   = me.peers[key] = {pc, queue: [], closed, close},
+              live   = () => me.peers[key] === peer;
+
+        me.streams.local?.getTracks().forEach(track => pc.addTrack(track, me.streams.local));
+
+        pc.addEventListener('icecandidate', ({candidate}) => {
+            // null: gathering is complete
+            candidate && live() && me.send(token, 'iceCandidate', {key, candidate: candidate.toJSON()})
+        });
+
+        pc.addEventListener('track', ({track, streams}) => {
+            if (!live()) {
+                return
+            }
+
+            // one stream per peer for the video: audio and video may come in different remote streams
+            const stream = me.streams[key] || new MediaStream();
+
+            stream.getTracks().includes(track) || stream.addTrack(track);
+            me.setStream(key, stream);
+            me.send(token, 'track', {key, kind: track.kind})
+        });
+
+        pc.addEventListener('connectionstatechange', () => {
+            live() && me.send(token, 'connectionState', {key, state: pc.connectionState})
+        });
+
+        return true
+    }
+
+    /**
+     * @summary The peer of a key while the token's session runs.
+     * @param {Number} token
+     * @param {String} key
+     * @returns {Object|null} {pc, queue}
+     */
+    getPeer(token, key) {
+        return (this.token === token && this.peers[key]) || null
+    }
+
+    /**
+     * @summary Creates an offer and sets it as the local description.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.key
+     * @returns {Promise<String|null>} the SDP, null without the peer or when it failed
+     */
+    async createOffer({token, key}) {
+        return this.describe(token, key, pc => pc.createOffer())
+    }
+
+    /**
+     * @summary Creates an answer to the remote offer and sets it as the local description.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.key
+     * @returns {Promise<String|null>} the SDP, null without the peer or a remote offer, or when it failed
+     */
+    async createAnswer({token, key}) {
+        return this.describe(token, key, pc => pc.createAnswer())
+    }
+
+    /**
+     * @summary Creates an offer or an answer and sets it as the local description.
+     * @param {Number} token
+     * @param {String} key
+     * @param {Function} create pc => Promise<RTCSessionDescriptionInit>
+     * @returns {Promise<String|null>}
+     */
+    async describe(token, key, create) {
+        const peer = this.getPeer(token, key);
+
+        if (!peer) {
+            return null
+        }
+
+        try {
+            const description = await Promise.race([create(peer.pc), peer.closed]);
+
+            description && await Promise.race([peer.pc.setLocalDescription(description), peer.closed]);
+            // closed meanwhile
+            return this.peers[key] === peer ? peer.pc.localDescription.sdp : null
+        } catch (e) {
+            console.error('WebRtc: local description of ' + key, e);
+            return null
+        }
+    }
+
+    /**
+     * @summary Sets the remote offer or answer, then adds the ICE candidates that came before it.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.key
+     * @param {String} data.type 'offer' or 'answer'
+     * @param {String} data.sdp
+     * @returns {Promise<Boolean>}
+     */
+    async setRemoteDescription({token, key, type, sdp}) {
+        const peer = this.getPeer(token, key);
+
+        if (!peer || (type !== 'offer' && type !== 'answer') || typeof sdp !== 'string') {
+            return false
+        }
+
+        try {
+            await Promise.race([peer.pc.setRemoteDescription({type, sdp}), peer.closed])
+        } catch (e) {
+            console.error('WebRtc: remote description of ' + key, e);
+            return false
+        }
+
+        if (this.peers[key] !== peer) {
+            return false
+        }
+
+        peer.queue.splice(0).forEach(candidate => this.addCandidate(peer, key, candidate));
+
+        return true
+    }
+
+    /**
+     * @summary Adds a remote ICE candidate, or keeps it until the remote description is set.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.key
+     * @param {Object} data.candidate {candidate, sdpMid, sdpMLineIndex, usernameFragment}
+     * @returns {Boolean} false without the peer or a candidate
+     */
+    addIceCandidate({token, key, candidate}) {
+        const peer = this.getPeer(token, key);
+
+        if (!peer || !candidate || typeof candidate !== 'object') {
+            return false
+        }
+
+        peer.pc.remoteDescription ? this.addCandidate(peer, key, candidate) : peer.queue.push(candidate);
+
+        return true
+    }
+
+    /**
+     * @summary Adds a candidate; a bad one is logged, the connection goes on with the others.
+     * @param {Object} peer
+     * @param {String} key
+     * @param {Object} candidate
+     */
+    addCandidate(peer, key, candidate) {
+        peer.pc.addIceCandidate(candidate).catch(e => console.warn('WebRtc: ICE candidate of ' + key, e))
+    }
+
+    /**
+     * @summary Closes a peer connection and drops its stream; its tracks stop.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String|null} [data.key] null or left out: every peer
+     */
+    closePeer({token, key = null}) {
+        let me = this;
+
+        if (me.token !== token) {
+            return
+        }
+
+        (key === null ? Object.keys(me.peers) : [key]).forEach(key => {
+            const peer = me.peers[key];
+
+            if (peer) {
+                delete me.peers[key];
+                peer.pc.close();
+                peer.close();
+                me.setStream(key, null)
+            }
+        })
     }
 
     /**
