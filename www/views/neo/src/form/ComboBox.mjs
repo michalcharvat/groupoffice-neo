@@ -558,6 +558,24 @@ class JmapComboBox extends ComboBox {
     }
 
     /**
+     * Typing empties the value silently (neo.mjs updateValueFromInputValue()), so a field whose record was erased and
+     * left empty sees no change when it commits null. This fires that change, from the record the typing started from
+     * (userChange already fired while typing, from onInputValueChange()).
+     * @param {Object} data
+     * @protected
+     */
+    onFocusLeave(data) {
+        let me     = this,
+            before = me.valueBeforeInput;
+
+        super.onFocusLeave(data);
+
+        if (before && !me.value) {
+            me.fireChangeEvent(null, before)
+        }
+    }
+
+    /**
      * @returns {Number|String|null}
      */
     getSubmitValue() {
