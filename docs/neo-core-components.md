@@ -1508,7 +1508,15 @@ map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
   `color` is a hex colour (`#rgb`, `#rrggbb` or classic's six digits without `#`), anything else the default blue.
   The pin is an inline SVG (`go-map-pin`), so no marker images are needed. `title` is the marker's `aria-label`, and its
   native tooltip when there is no `tooltipHtml`. A click or Enter on a marker fires `markerClick`.
-- Changing `layers`, `cluster`, `measure`, `mousePosition`, `weather` (a new list) or `drawExport` creates the map again; `markers`, `center` and `zoom`
+- Marker shapes (`shape`): `'pin'` (default), `'circle'` (`radius` px, default 4, `color`: an `L.circleMarker` with
+  fill .8, classic's track start dot) and `'html'` (`html` the caller escaped, `size` [w, h] px default [24, 24],
+  centred on the position, `rotation` degrees clockwise: a heading/COG symbol; the SVG itself is the module's, e.g.
+  amd/leaflet's vessel). `lines: [{id, points: [[lat, lng], …], color, weight, opacity}]` are polylines in the pane
+  `goLines` under the markers (at least two valid points; defaults blue, 3 px, opacity 1); `fitBounds()` covers them.
+- Longitudes are any finite number: beyond ±180 they stay as given, Leaflet draws them on the neighbouring world copy,
+  so an unwrapped track over the antimeridian stays one short line (iot rule: never wrap back to ±180). Latitude
+  stays within ±90.
+- Changing `layers`, `cluster`, `measure`, `mousePosition`, `weather` (a new list) or `drawExport` creates the map again; `markers`, `lines`, `center` and `zoom`
   only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
   DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
 - Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
