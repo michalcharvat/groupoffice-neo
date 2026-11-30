@@ -2,6 +2,7 @@ import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 import {MIN_RESIZE, TABLE_LIMITS, applyTable, readTable, resizeElement} from '../htmlEditorTable.mjs';
+import {isSubmitEnter} from '../htmlEditorKeys.mjs';
 
 /**
  * Main thread side of GO.form.HtmlEditor: the contenteditable editor and
@@ -24,6 +25,11 @@ import {MIN_RESIZE, TABLE_LIMITS, applyTable, readTable, resizeElement} from '..
  * as "htmlFiles" {files, tokens}. The worker uploads them and calls setImageBlob():
  * the image then gets data-blob-id and the blob's download URL (GOUI HtmlField
  * "insertimage"). The server attaches the blobs it finds in the HTML (Blob::parse()).
+ *
+ * Chat composer: with submitOnEnter, Enter (not Shift+Enter, not while the mention
+ * suggestions show) sends the HTML and then "htmlSubmit"; with dropFiles, files dropped
+ * on the editor go to the worker as "htmlDropFiles" {files} instead of into the text.
+ * A picked mention is reported as "mentionPick" {value, display}.
  */
 
 /** commands with an on/off state shown on their button */
@@ -110,9 +116,11 @@ class HtmlEditor extends Base {
      * @param {Boolean} [data.pasteImages] pasted image files become data: images
      * @param {Boolean} [data.uploadImages] pasted, dropped and chosen images go to the worker for upload ("htmlFiles")
      * @param {String} [data.blobUrl] download URL of a blob without its id ("…/download.php?blob=")
+     * @param {Boolean} [data.submitOnEnter] Enter sends "htmlSubmit", Shift+Enter adds a line
+     * @param {Boolean} [data.dropFiles] dropped files go to the worker ("htmlDropFiles"), not into the text
      * @returns {Boolean} false when the field's DOM is missing
      */
-    createInstance({id, value = '', labels = {}, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = ''}) {
+    createInstance({id, value = '', labels = {}, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
         let me   = this,
             root = DomAccess.getElement(id);
 
@@ -137,6 +145,7 @@ class HtmlEditor extends Base {
             objectUrls: new Set(),
             range    : null,
             root,
+            submitOnEnter,
             timer    : null,
             token
         };
@@ -167,10 +176,22 @@ class HtmlEditor extends Base {
         on(document, 'scroll', () => me.positionResize(item), true);
         on(window, 'resize', () => me.positionResize(item));
         on(item.editor, 'keydown', e => me.onKeyDown(id, e));
+        if (dropFiles) {
+            on(item.editor, 'dragover', e => {
+                if (me.hasImages(e.dataTransfer) && item.editor.contentEditable !== 'false') {
+                    e.preventDefault();
+                    root.classList.add('go-dragover')
+                }
+            });
+            on(item.editor, 'dragleave', () => root.classList.remove('go-dragover'));
+            on(item.editor, 'drop', e => me.onDropFiles(id, e))
+        }
         if (uploadImages) {
             on(item.editor, 'paste', e => me.onImageFiles(id, e, e.clipboardData));
-            on(item.editor, 'dragover', e => me.hasImages(e.dataTransfer) && e.preventDefault());
-            on(item.editor, 'drop', e => me.onImageFiles(id, e, e.dataTransfer));
+            if (!dropFiles) {
+                on(item.editor, 'dragover', e => me.hasImages(e.dataTransfer) && e.preventDefault());
+                on(item.editor, 'drop', e => me.onImageFiles(id, e, e.dataTransfer))
+            }
             // the toolbar's image button: a label around a file input (GO.form.HtmlEditor)
             on(root, 'change', e => e.target.matches?.('.go-htmleditor-file') && me.onFileInput(id, e.target))
         } else if (pasteImages) {
@@ -356,6 +377,34 @@ class HtmlEditor extends Base {
         }
 
         this.insertImages(id, images)
+    }
+
+    /**
+     * @summary Dropped files go to the worker as attachments ("htmlDropFiles"), not into the text.
+     * @param {String} id
+     * @param {DragEvent} e
+     */
+    onDropFiles(id, e) {
+        const item  = this.map[id],
+              files = [...e.dataTransfer?.files || []];
+
+        item?.root.classList.remove('go-dragover');
+
+        if (!item || !files.length || item.editor.contentEditable === 'false') {
+            return
+        }
+
+        e.preventDefault();
+        // an upload area around the editor (enableDragDrop) must not upload them again
+        e.stopPropagation();
+
+        // File objects survive postMessage (structured clone)
+        DomEvents.sendMessageToApp({
+            id,
+            path : DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
+            type : 'htmlDropFiles',
+            files
+        })
     }
 
     /**
@@ -694,6 +743,18 @@ class HtmlEditor extends Base {
         this.hideResize(item);
 
         if (this.onMentionKey(this.map[id], e)) {
+            return
+        }
+
+        if (item.submitOnEnter && isSubmitEnter(e)) {
+            e.preventDefault();
+            // the worker gets the HTML before the submit
+            this.sync(id);
+            DomEvents.sendMessageToApp({
+                id,
+                path: DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
+                type: 'htmlSubmit'
+            });
             return
         }
 
@@ -1508,7 +1569,7 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * Replaces the typed "@name" with "@value" and a space
+     * @summary Replaces the typed "@name" with "@" + the entry's insert text (default its value) and a space, and reports the pick ("mentionPick").
      * @param {Object} item
      * @param {Number} index
      */
@@ -1529,10 +1590,20 @@ class HtmlEditor extends Base {
 
         this.hideMentions(item);
         // insertText keeps the browser's undo stack
-        document.execCommand('insertText', false, '@' + entry.value + ' ');
+        document.execCommand('insertText', false, '@' + (entry.insert ?? entry.value) + '\u00a0');
 
         const id = Object.keys(this.map).find(key => this.map[key] === item);
-        id && this.sync(id)
+
+        if (id) {
+            this.sync(id);
+            DomEvents.sendMessageToApp({
+                id,
+                path   : DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
+                type   : 'mentionPick',
+                value  : entry.value,
+                display: entry.display
+            })
+        }
     }
 }
 
