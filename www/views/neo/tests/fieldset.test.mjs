@@ -13,12 +13,12 @@ const {default: Fieldset}  = await import('../src/form/fieldset.mjs'),
 // not destroyed: destroying a container needs Neo.get(), which the test setup lacks
 const create = (module, config) => Neo.create(module, {appName: 'test', windowId: 1, ...config});
 
-const toggleOf = set => set.getReference('legend').vdom.cn[0];
+const toggleOf = set => set.legend.vdom.cn[0];
 
 describe('GO.form.Fieldset', () => {
     it('fieldset() builds a plain legend before the items', () => {
         const set    = create(Container, {items: [fieldset('Password', [{ntype: 'component', reference: 'f'}])]}).items[0],
-              legend = set.getReference('legend');
+              legend = set.legend;
 
         assert.ok(set instanceof Fieldset);
         assert.equal(set.items[0], legend);
@@ -49,7 +49,7 @@ describe('GO.form.Fieldset', () => {
         set.collapsible = false;
         assert.equal(set.collapsed, false);
         assert.ok(!set.cls.includes('go-collapsed'));
-        assert.ok(set.getReference('legend').cls.includes('go-fieldset-legend-empty'));
+        assert.ok(set.legend.cls.includes('go-fieldset-legend-empty'));
     });
 
     it('shows a title set after construction', () => {
@@ -59,7 +59,7 @@ describe('GO.form.Fieldset', () => {
         assert.equal(toggleOf(set).cn[1].text, 'Signing');
 
         set.collapsible = false;
-        assert.equal(set.getReference('legend').vdom.text, 'Signing');
+        assert.equal(set.legend.vdom.text, 'Signing');
     });
 
     it('toggleAll() folds all unless all are folded, then unfolds all', () => {
@@ -78,5 +78,50 @@ describe('GO.form.Fieldset', () => {
         assert.deepEqual(sets(), [false, false]);
 
         assert.equal(Fieldset.toggleAll(create(Container, {items: [fieldset('Plain', [])]})), null);
+    });
+
+    it('keeps its items when configured with reference: legend', () => {
+        const set = create(Container, {items: [fieldset('A', [{ntype: 'component', reference: 'f'}], {reference: 'legend', collapsible: true})]}).items[0];
+
+        set.title = 'B';
+        assert.notEqual(set.legend, set);
+        assert.equal(set.items.length, 2);
+        assert.equal(toggleOf(set).cn[1].text, 'B');
+        assert.equal(set.vdom.cn.length, 2, 'the fieldset vdom still holds legend and field');
+    });
+
+    it('keeps the state and base classes when cls is replaced', () => {
+        const set = create(Fieldset, {collapsible: true, collapsed: true});
+
+        set.cls = ['custom'];
+        for (const c of ['custom', 'go-fieldset', 'go-collapsible', 'go-collapsed']) {
+            assert.ok(set.cls.includes(c), c);
+        }
+
+        set.collapsed = false;
+        set.cls = ['other'];
+        assert.ok(!set.cls.includes('go-collapsed'));
+        assert.ok(!set.cls.includes('custom'));
+    });
+
+    it('does not fold a non-collapsible fieldset', () => {
+        const set = create(Fieldset, {title: 'Plain'});
+
+        set.toggle();
+        assert.equal(set.collapsed, false);
+        set.collapsed = true;
+        assert.equal(set.collapsed, false);
+        assert.ok(!set.cls.includes('go-collapsed'));
+
+        assert.equal(create(Fieldset, {collapsed: true}).collapsed, false, 'config without collapsible');
+    });
+
+    it('keeps the legend handle when an itemsCreated listener inserts at index 0', () => {
+        const set = create(Fieldset, {title: 'A', collapsible: true, collapsed: true, listeners: {
+            itemsCreated() {this.insert(0, {ntype: 'component'})}
+        }});
+
+        assert.equal(set.legend.tag, 'h3');
+        assert.equal(toggleOf(set).tag, 'button');
     });
 });

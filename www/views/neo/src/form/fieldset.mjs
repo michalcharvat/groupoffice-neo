@@ -45,7 +45,12 @@ class Fieldset extends Container {
      * @returns {*} neo's result
      */
     createItems() {
-        this._items.unshift({ntype: 'component', tag: 'h3', cls: ['go-fieldset-legend'], reference: 'legend'});
+        let me = this;
+
+        // a direct handle, no reference (a fieldset with reference 'legend' would find itself), taken
+        // before itemsCreated fires: a listener could insert another item at index 0
+        me.legend = Neo.ntype({ntype: 'component', tag: 'h3', cls: ['go-fieldset-legend'], appName: me.appName, windowId: me.windowId});
+        me._items.unshift(me.legend);
 
         return super.createItems()
     }
@@ -56,10 +61,7 @@ class Fieldset extends Container {
      * @param {Boolean} oldValue
      */
     afterSetCollapsed(value, oldValue) {
-        let {cls} = this;
-
-        NeoArray[value ? 'add' : 'remove'](cls, 'go-collapsed');
-        this.cls = cls;
+        this.cls = [...this.cls];   // beforeSetCls() adds or drops go-collapsed
         this.updateLegend()
     }
 
@@ -69,10 +71,7 @@ class Fieldset extends Container {
      * @param {Boolean} oldValue
      */
     afterSetCollapsible(value, oldValue) {
-        let {cls} = this;
-
-        NeoArray[value ? 'add' : 'remove'](cls, 'go-collapsible');
-        this.cls = cls;
+        this.cls = [...this.cls];
 
         // without a toggle a folded fieldset could never be unfolded
         if (!value && this.collapsed) {
@@ -80,6 +79,34 @@ class Fieldset extends Container {
         } else {
             this.updateLegend()
         }
+    }
+
+    /**
+     * @summary Keeps the state classes when cls is replaced.
+     * @param {String[]} value
+     * @param {String[]} oldValue
+     * @returns {String[]}
+     * @protected
+     */
+    beforeSetCls(value, oldValue) {
+        let cls = super.beforeSetCls(value, oldValue);
+
+        NeoArray[this.collapsed   ? 'add' : 'remove'](cls, 'go-collapsed');
+        NeoArray[this.collapsible ? 'add' : 'remove'](cls, 'go-collapsible');
+
+        return cls
+    }
+
+    /**
+     * @summary Folds only a collapsible fieldset: without the toggle it could never be unfolded.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @returns {Boolean}
+     * @protected
+     */
+    beforeSetCollapsed(value, oldValue) {
+        // before construction collapsible may not be applied yet, onConstructed() checks again
+        return this.isConstructed && !this.collapsible ? false : value
     }
 
     /**
@@ -100,7 +127,11 @@ class Fieldset extends Container {
         let me = this;
 
         // on the legend, not the fieldset: a nested fieldset's toggle must not fold this one
-        me.getReference('legend').addDomListeners({click: me.onLegendClick, delegate: '.go-fieldset-toggle', scope: me});
+        if (me.collapsed && !me.collapsible) {
+            me.collapsed = false
+        }
+
+        me.legend.addDomListeners({click: me.onLegendClick, delegate: '.go-fieldset-toggle', scope: me});
         me.updateLegend()
     }
 
@@ -126,7 +157,7 @@ class Fieldset extends Container {
      */
     updateLegend() {
         let me     = this,
-            legend = me.getReference?.('legend'),   // null while constructing
+            legend = me.legend,   // undefined while constructing
             title  = String(me.title ?? '');
 
         if (!legend) {
