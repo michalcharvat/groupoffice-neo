@@ -1,7 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {resolveOptions} from '../canvasJsOptions.mjs';
+import {applyChanges, enableCrosshair, mergeChanges, nearestIndex, resolveOptions} from '../canvasJsOptions.mjs';
 
 /**
  * @summary Main thread side of Neo.component.wrapper.CanvasJS: CanvasJS draws on canvases in the real DOM.
@@ -12,6 +12,8 @@ import {resolveOptions} from '../canvasJsOptions.mjs';
  *   Formatter `event` sends the CanvasJS event to the worker as the DOM event `canvasJsEvent` {name, dataPoint, …}.
  * - A chart draws again when its host changes size (ResizeObserver).
  * - Theme: a CanvasJS theme name, or {light, dark, darkClass}: the dark theme while `<body>` has darkClass, followed live.
+ * - Crosshair group: hovering a chart shows the crosshair and tool tip at the same x on the other charts of its
+ *   group (in this window), each at its nearest data point; leaving hides them. All in the main thread.
  *
  * Loaded per window by the wrapper: `await Neo.Main.importAddon({name: wrapper.addonName, windowId})`.
  * @class Neo.main.addon.CanvasJS
@@ -49,7 +51,7 @@ class CanvasJS extends Base {
     charts = {}
 
     /**
-     * host id → data series that arrived while its chart was still being created
+     * host id → {data, changes} of an updateData() that arrived while its chart was still being created
      * @member {Object} dataMap={}
      */
     dataMap = {}
@@ -117,9 +119,10 @@ class CanvasJS extends Base {
      * @param {String|null} [data.timeZone]     time zone of the date formatters
      * @param {String|null} [data.downloadPath]
      * @param {String|null} [data.fallbackPath]
+     * @param {String|null} [data.crosshairGroup] charts with the same group show each other's crosshair
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
-    async create({id, options, theme = null, culture = null, locale = null, timeZone = null, downloadPath, fallbackPath}) {
+    async create({id, options, theme = null, culture = null, locale = null, timeZone = null, downloadPath, fallbackPath, crosshairGroup = null}) {
         let me    = this,
             token = me.tokens[id] = {},
             ctx   = {locale, timeZone, emit: (name, eventData) => me.emit(id, name, eventData)},
@@ -141,7 +144,8 @@ class CanvasJS extends Base {
         opts = resolveOptions(options || {}, ctx);
 
         if (me.dataMap[id]) {
-            opts.data = resolveOptions(me.dataMap[id], ctx);
+            applyChanges(opts, me.dataMap[id].changes, (value, key) => resolveOptions(value, ctx, key));
+            opts.data = resolveOptions(me.dataMap[id].data, ctx);
             delete me.dataMap[id]
         }
 
@@ -153,8 +157,17 @@ class CanvasJS extends Base {
             opts.theme = me.resolveTheme(theme)
         }
 
+        crosshairGroup && enableCrosshair(opts);
+
         chart = new globalThis.CanvasJS.Chart(host, opts);
-        entry = me.charts[id] = {chart, ctx, theme, observer: null, frame: 0};
+        entry = me.charts[id] = {chart, ctx, theme, crosshairGroup, host, observer: null, frame: 0};
+
+        if (crosshairGroup) {
+            entry.onMove  = e => me.syncCrosshair(id, e);
+            entry.onLeave = () => me.syncCrosshair(id, null);
+            host.addEventListener('mousemove', entry.onMove);
+            host.addEventListener('mouseleave', entry.onLeave)
+        }
 
         // the first callback also draws the chart, once the host has a size
         entry.observer = new ResizeObserver(() => {
@@ -191,6 +204,8 @@ class CanvasJS extends Base {
         if (entry) {
             cancelAnimationFrame(entry.frame);
             entry.observer?.disconnect();
+            entry.onMove  && entry.host.removeEventListener('mousemove', entry.onMove);
+            entry.onLeave && entry.host.removeEventListener('mouseleave', entry.onLeave);
             entry.chart.destroy?.();
             delete this.charts[id]
         }
@@ -265,20 +280,83 @@ class CanvasJS extends Base {
     }
 
     /**
-     * @summary Replaces the data series and draws the chart again; kept for create() while the chart is not there yet.
+     * @summary Shows the crosshair and tool tip of the other charts in the group at the x under the mouse, or hides them.
+     * @param {String} id host id of the hovered chart
+     * @param {MouseEvent|null} event null: the mouse left the chart
+     */
+    syncCrosshair(id, event) {
+        const source = this.charts[id];
+        let x = null,
+            rect;
+
+        if (event) {
+            try {
+                rect = source.host.getBoundingClientRect();
+                // a vertical axisX (bar charts) reads y
+                x    = source.chart.axisX?.[0]?.convertPixelToValue({x: event.clientX - rect.left, y: event.clientY - rect.top})
+            } catch (e) {
+                return
+            }
+
+            if (x === null || x === undefined) {
+                return
+            }
+        }
+
+        Object.entries(this.charts).forEach(([otherId, {chart, crosshairGroup}]) => {
+            if (otherId !== id && crosshairGroup === source.crosshairGroup) {
+                try {
+                    x === null ? this.hideCrosshair(chart) : this.showCrosshairAt(chart, x)
+                } catch (e) { /* a chart not drawn yet has no axes */ }
+            }
+        })
+    }
+
+    /**
+     * @summary Shows the tool tip and crosshair of a chart at the data point of its first series nearest to x.
+     * @param {Object} chart CanvasJS chart
+     * @param {Number|Date} x
+     */
+    showCrosshairAt(chart, x) {
+        const points = chart.options.data?.[0]?.dataPoints,
+              index  = nearestIndex(points, x),
+              pointX = index < 0 ? x : points[index].x;
+
+        // toolTip.showAtIndex() is a no-op in CanvasJS 3: show at the point's own x
+        chart.toolTip?.showAtX(pointX);
+        chart.axisX?.[0]?.crosshair?.showAt(pointX)
+    }
+
+    /**
+     * @summary Hides the tool tip and crosshair of a chart.
+     * @param {Object} chart CanvasJS chart
+     */
+    hideCrosshair(chart) {
+        chart.toolTip?.hide();
+        chart.axisX?.[0]?.crosshair?.hide()
+    }
+
+    /**
+     * @summary Replaces the data series, applies option changes, draws the chart again; kept for create() while the
+     * chart is not there yet.
      * @param {Object} data
      * @param {String} data.id
      * @param {Object[]} data.data CanvasJS data series
+     * @param {Object|null} [data.changes] dot path → value, null removes, e.g. {'axisX.stripLines': […], axisY2: null}
      */
-    updateData({id, data}) {
+    updateData({id, data, changes = null}) {
         let me    = this,
             entry = me.charts[id];
 
         if (entry) {
+            // CanvasJS keeps its options object: change it in place
+            applyChanges(entry.chart.options, changes, (value, key) => resolveOptions(value, entry.ctx, key));
+            // a replaced axisX lost the crosshair create() turned on
+            entry.crosshairGroup && enableCrosshair(entry.chart.options);
             entry.chart.options.data = resolveOptions(data || [], entry.ctx);
             entry.chart.render()
         } else if (me.tokens[id]) {
-            me.dataMap[id] = data
+            me.dataMap[id] = {data, changes: mergeChanges(me.dataMap[id]?.changes, changes)}
         }
     }
 

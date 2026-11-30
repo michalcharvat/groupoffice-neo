@@ -1443,6 +1443,7 @@ Demo `#dev/core/Chart`.
 
 chart.chartData = series;                // draws again; a new chartConfig creates the chart again
 chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
+chart.updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null});  // data + options, one redraw
 ```
 
 - Options are JSON: functions can't cross the worker. Options CanvasJS calls (`FUNCTION_KEYS`: labelFormatter,
@@ -1460,6 +1461,15 @@ chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
 - `'up.onX'` handlers are looked up on the firing component first: a wrapper method named like a parent's handler
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
 - Module addons only work in the dev build (D7); the first real user is amd/buoys.
+- `updateChart(data, changes)` (2026-11-30): live data with new strip lines / Y axes without creating the chart
+  again; `changes` are dot paths, `null` removes (a former `axisY2`). The addon changes CanvasJS's own options
+  object in place (replacing it breaks the chart). The changes stay over `chartConfig` (a remount keeps them)
+  until a new `chartConfig`.
+- `crosshairGroup` (2026-11-30): charts of the same group in one window sync the crosshair and tool tip on hover,
+  all in the addon (no worker round trip): `axisX[0].convertPixelToValue()` of the hovered chart, then
+  `toolTip.showAtX()` + `crosshair.showAt()` at the nearest point of the first series of the others. Enables
+  `axisX.crosshair` (snapToDataPoint) unless set; `axisX` as an array is left alone. CanvasJS 3's
+  `toolTip.showAtIndex()` is an empty function: the classic iot code calling it never showed the sibling tool tip.
 
 ## GO.map.Map (2026-11-29)
 
