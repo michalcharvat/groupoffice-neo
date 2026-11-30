@@ -170,15 +170,25 @@ class NavGrid extends Container {
               store = me.list.store;
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
-        // after the selection model handled the same click: the owner sees the new selection
-        me.list.on('itemClick', ({record}) => {
-            // a header row (neo-list-header, nonInteractiveItemCls) is not a row the selection takes
-            record && !(me.list.useHeaders && record.isHeader)
-                && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
-        });
+        // before the selection model (priority 1): the clicked record as it is now, fired after the selection
+        me.list.addDomListeners({click: me.onRowClick, priority: 2, scope: me});
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
         me.autoLoad && store.load().catch(() => {})
+    }
+
+    /**
+     * @summary Fires itemClick {record} for a row the selection takes (the list's own rule: not a header,
+     * disabled row or row menu icon), captured before and fired after the selection model's handling of the click.
+     * @param {Object} data The DOM click event
+     */
+    onRowClick(data) {
+        const me     = this,
+              list   = me.list,
+              index  = list.getInteractiveItemIndex(data.path),
+              record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
+
+        record && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
     }
 
     /**

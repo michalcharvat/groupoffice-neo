@@ -4,6 +4,7 @@ import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
 import Store from '../node_modules/neo.mjs/src/data/Store.mjs';
+import VDomUtil from '../node_modules/neo.mjs/src/util/VDom.mjs';
 import {setDataAndFireLoad} from '../src/data/setData.mjs';
 
 setup({appConfig: {name: 'test'}});
@@ -19,7 +20,7 @@ class FakeStore extends Store {
         className  : 'Test.NavCheckList.FakeStore',
         keyProperty: 'id',
         // string ids: without a model the store generates its own
-        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}, {name: 'isHeader', type: 'Boolean'}]}
+        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}, {name: 'isHeader', type: 'Boolean'}, {name: 'disabled', type: 'Boolean'}]}
     }
 
     entity     = 'Thing'
@@ -228,12 +229,15 @@ describe('GO.NavGrid', () => {
 describe('GO.NavGrid singleSelect', () => {
     let nav, store, events, clicks, getComponent, clientGet;
 
-    // a row click: the list's itemClick, then the selection model's DOM listener
-    const click = id => {
-        const itemId = nav.list.getItemId(id);
+    // a row click: the DOM click with the rendered row as path, NavGrid's listener (priority 2) before the selection model's
+    const rowClick = id => {
+        const itemId = nav.list.getItemId(id),
+              path   = [VDomUtil.find(nav.list.vdom, itemId).vdom],
+              before = clicks.length;
 
-        nav.list.onItemClick({id: itemId}, {});
-        nav.list.selectionModel.onListClick({currentTarget: itemId})
+        nav.onRowClick({path});
+        nav.list.getInteractiveItemIndex(path) === undefined || nav.list.selectionModel.onListClick({currentTarget: itemId});
+        assert.equal(clicks.length, before, 'itemClick waits for a microtask')
     };
 
     beforeEach(() => {
@@ -263,14 +267,14 @@ describe('GO.NavGrid singleSelect', () => {
 
     it('a click selects one row, a click on the selected row keeps it and fires itemClick', async () => {
         nav.on('itemClick', () => clicks.push(nav.getCheckedIds()[0]));
-        click('1');
+        rowClick('1');
         await Promise.resolve();
-        click('2');
+        rowClick('2');
         await Promise.resolve();
         assert.deepEqual(events, [['1'], ['2']]);
         assert.deepEqual(nav.list.getCheckedIds(), ['2']);
 
-        click('2');
+        rowClick('2');
         assert.deepEqual(events, [['1'], ['2']]);
         assert.deepEqual(nav.list.getCheckedIds(), ['2']);
         await Promise.resolve();
@@ -279,7 +283,7 @@ describe('GO.NavGrid singleSelect', () => {
     });
 
     it('drops the selected row when it is gone', async () => {
-        click('3');
+        rowClick('3');
         store.show([['1', 'One'], ['2', 'Two']]);
         await settle();
 
@@ -290,13 +294,13 @@ describe('GO.NavGrid singleSelect', () => {
 
     it('keeps the selected row hidden by a search, a pick while searching replaces it', async () => {
         client.get = async (entity, ids) => ids.map(id => ({id}));
-        click('1');
+        rowClick('1');
         store.show([['2', 'Two']], {text: 'tw'});
         await settle();
         assert.deepEqual(nav.getCheckedIds(), ['1']);
         assert.deepEqual(nav.getCheckedRecords().map(r => r.name), ['One']);
 
-        click('2');
+        rowClick('2');
         assert.deepEqual(events.at(-1), ['2']);
 
         store.show(ROWS);
@@ -310,15 +314,17 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(nav.list.getCheckedIds(), ['3'])
     });
 
-    it('a click on a header row (listConfig.useHeaders) fires no itemClick', async () => {
+    it('a click on a header or disabled row fires no itemClick and keeps the selection', async () => {
         nav.destroy();
         nav = Neo.create(NavCheckList, {appName: 'test', heading: 'Things', singleSelect: true, listConfig: {useHeaders: true}, store: {module: FakeStore}});
         nav.on('itemClick', ({record}) => clicks.push(record.id));
-        nav.list.store.add([{id: 'h', name: 'Group', isHeader: true}, {id: '1', name: 'One'}]);
+        nav.list.store.add([{id: 'h', name: 'Group', isHeader: true}, {id: '1', name: 'One'}, {id: '2', name: 'Two', disabled: true}]);
 
-        nav.list.onItemClick({id: nav.list.getItemId('h')}, {});
-        nav.list.onItemClick({id: nav.list.getItemId('1')}, {});
+        rowClick('1');
+        rowClick('h');
+        rowClick('2');
         await Promise.resolve();
-        assert.deepEqual(clicks, ['1'])
+        assert.deepEqual(clicks, ['1']);
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
     });
 });
