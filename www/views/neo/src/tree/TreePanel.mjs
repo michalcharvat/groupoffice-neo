@@ -6,6 +6,7 @@ import {fmt, t}  from '../Translate.mjs';
 import MenuList  from '../menu/List.mjs';
 import SelectionModel from './SelectionModel.mjs';
 import {getState, setState} from '../State.mjs';
+import client  from '../jmap/Client.mjs';
 
 // record id prefix of the "Show more..." rows; shortcut: a root node with the id "__more__" (or
 // "__more__" + another node's id) would clash with a paging row, prefix such ids if that ever happens
@@ -135,6 +136,12 @@ const copyNodes = children => children.map(child => ({
  * once: after a move elsewhere (a live change) pass the old and the new parent, null for the
  * root nodes. neo keeps no entity cache, so no parent has to be fetched again.
  *
+ * Live changes (`reloadOnChanges`, classic TreeStateTrait.applyEntityChanges): the tree watches
+ * the listed entities on the push stream and reloads on their changes (one reload at a time, a
+ * push during it reloads once more), then fires `entitiesChanged` {entities}.
+ *
+ *     {module: Tree, reloadOnChanges: ['AmdEquipmentGroup'], listeners: {entitiesChanged: () => grid.store.load()}}
+ *
  * revealNode(id) opens the path to a node that may not be loaded yet: `parentProvider(id)`
  * returns the parent id of a node (null at the top, undefined when unknown or not readable),
  * sync or a Promise, asked for each ancestor that isn't loaded.
@@ -220,6 +227,12 @@ class TreePanel extends List {
          * @member {Function|null} parentProvider=null
          */
         parentProvider: null,
+        /**
+         * Entity names (e.g. ['AmdEquipmentGroup']) whose server pushes reload the tree and fire
+         * `entitiesChanged`, see onEntityChanges(); null: no push reloads
+         * @member {String[]|null} reloadOnChanges=null
+         */
+        reloadOnChanges: null,
         selectionModel: {module: SelectionModel},
         store: {
             module     : Store,
@@ -284,6 +297,12 @@ class TreePanel extends List {
     reloading = new Map()
     /** WS/DragDrop is set up (syncDragDrop()) */
     dragDropEnabled = false
+    /** reloadOnChanges: removes the client stateChange listener */
+    offStateChange = null
+    /** reloadOnChanges: the watched entities changed since the running push reload began, null while none runs */
+    pushChanges = null
+    /** reloadOnChanges: a push came during the running push reload, reload once more */
+    pushAgain = false
 
     /**
      * @summary Loads the root nodes (autoLoad) and sets up the row menu and drag and drop.
@@ -294,6 +313,17 @@ class TreePanel extends List {
         let me = this;
 
         me.autoLoad && me.reload().catch(e => console.error('Tree', e));
+
+        const watched = me.reloadOnChanges;
+
+        if (watched?.length) {
+            // the push stream sends only watched types
+            client.watch(watched);
+            me.offStateChange = client.on('stateChange', ({changed = []} = {}) => {
+                const hits = changed.filter(name => watched.includes(name));
+                hits.length && me.onEntityChanges(hits)
+            })
+        }
 
         if (me.nodeMenu) {
             // the cls tells the main thread to drop the browser's own context menu here
@@ -383,6 +413,7 @@ class TreePanel extends List {
 
         clearTimeout(me.searchTimer);
         me.settleSearchWaiting();
+        me.offStateChange?.();
 
         // the last change must not be lost with the tree
         if (me.saveTimer) {
@@ -628,6 +659,47 @@ class TreePanel extends List {
         const generation = me.generation;
 
         return me.stateId ? me.loadPromise.then(() => me.restoreState(generation)) : me.loadPromise
+    }
+
+    /**
+     * @summary A `reloadOnChanges` entity changed on the server: reloads the tree (reload() keeps
+     * the expanded nodes and the selection, and runs a shown search again), then fires
+     * `entitiesChanged` {entities} for the host, e.g. to refresh its own list. One push reload at a
+     * time: pushes during it reload once more after it, and the event fires once with all of them.
+     * @param {String[]} entities the changed watched entity names
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onEntityChanges(entities) {
+        let me = this;
+
+        if (me.pushChanges) {
+            entities.forEach(name => me.pushChanges.add(name));
+            me.pushAgain = true;
+            return
+        }
+
+        me.pushChanges = new Set(entities);
+
+        do {
+            me.pushAgain = false;
+
+            try {
+                await me.reload()
+            } catch (e) {
+                // a push queued meanwhile still gets its reload
+                console.error('Tree', e)
+            }
+        } while (me.pushAgain && !me.isDestroyed)
+
+        // destroy() deletes the instance fields
+        if (me.isDestroyed) {
+            return
+        }
+
+        const changed = [...me.pushChanges];
+        me.pushChanges = null;
+        me.fire('entitiesChanged', {entities: changed})
     }
 
     /**
