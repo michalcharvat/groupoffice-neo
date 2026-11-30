@@ -68,7 +68,7 @@ for the map output and the overview catalog).
 | sf/canvasjs | the CanvasJS library | core `GO.chart.Chart` loads `canvasjs.min.js` from sf/canvasjs; no sf neo UI needed | No (core card C for crosshairs) |
 | sf/codemirror | `CodeMirrorEditor` for Config / Fields | core `GO.form.CodeField` (CodeMirror from `views/neo/package.json`) | No |
 | sf/fontawesome | `normalizeIconCls()` for the output icon | `views/neo/iconCls.mjs` | No (import it dynamically) |
-| sf/rtm (undeclared in the views; the backend calls its PHP class from `Data::change()`) | `sendEntityChange` messages for `AmdIotData` and `AmdIotAlertEvent` (`Data::change()`, `AlertRule.php` 258) fed into `go.Db` stores | core `Rtm.mjs` connects and dispatches to a module's `rtm` key, but nothing handles `['sf','rtm','sendEntityChange']` (nor `download`) | **Yes for live updates**: core card R |
+| sf/rtm (undeclared in the views; the backend calls its PHP class from `Data::change()`) | `sendEntityChange` messages for `AmdIotData` and `AmdIotAlertEvent` (`Data::change()`, `AlertRule.php` 258) fed into `go.Db` stores | core `Rtm.mjs` connects, dispatches to a module's `rtm` key and handles `['sf','rtm','sendEntityChange']` (event `entityChange`) and `download` (card R, done) | **Yes for live updates**: core card R |
 | sf/ntfy (undeclared, guarded) | adding a Phone channel only when sf/ntfy is available | sf batch | No: `client.hasCapability()` gate on Add only |
 | amd/amdmaps (undeclared, guarded) | map output's Open in Maps (`#amdmaps/pastTrack/…`) | no neo views | No: a classic link (`routeLink('classic/…')`) |
 | core e-mail templates | `go.emailtemplate.GridPanel` scoped to amd/iot, `EmailTemplate` combo | `emailtemplate/GridPanel.mjs` (`templateModule`) | No |
