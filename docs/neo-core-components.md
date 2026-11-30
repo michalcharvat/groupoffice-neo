@@ -1152,6 +1152,24 @@ in the shape of its ExtJS Module.js, from its `Index.mjs`:
   `PortCallDialog`) still carry their own copies; they can switch to the core helpers and drop
   their listeners and `.go-route-link` CSS (same class name).
 
+## Phone number menu: phoneActions (2026-11-30)
+
+`src/phoneMenu.mjs` replaces ExtJS `go.util.callto()` and the modules that override it (sf/ntfy, amd/voip).
+`phoneClick(owner, {target, entity, id, number, name})` calls the number (`util.mjs` `callto()`) when no
+module the user has access to registers `phoneActions`; with any it shows a `GO.menu.List` at `target`
+(the DOM id of the link): Call, Copy to clipboard (`clipboard.mjs` `writeText()` + "Phone copied to
+clipboard"), then the module items. Handlers get `{entity, id, number, name}`, the number stripped to
+digits and `+` (`phoneDigits()`, as ExtJS `ContactDetail.js`). A second click on the same link closes the menu;
+a failing handler (rejected promise) shows the error.
+
+```js
+ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon: 'notifications',
+    handler: ({number, name}) => client.call('Ntfy/sendCallToMe', {number, name})}]});
+```
+
+The address book's `ContactDetail` uses it for its phone links (click, Enter and Space); a link needs an
+`id` for the menu to anchor to.
+
 ## Left to build (2026-11-19)
 
 1. ~~**Notes Markdown + image zoom**~~ — done: `MarkdownField`, `src/Markdown.mjs`, `ImageWindow`.
