@@ -1,0 +1,50 @@
+// GO.form.Fieldset: collapsible legend (ExtJS collapsible FieldSet). The base look
+// (.go-fieldset, .go-fieldset-legend) is in go/shared/_common.scss.
+.neo-theme-go .go-fieldset {
+    .go-fieldset-toggle {
+        align-items  : center;
+        background   : none;
+        border       : 0;
+        border-radius: .4rem;
+        color        : inherit;
+        cursor       : pointer;
+        display      : inline-flex;
+        font         : inherit;
+        gap          : .4rem;
+        margin       : 0 0 0 -.4rem;
+        padding      : .2rem .4rem;
+        text-align   : start;
+
+        &:hover {
+            background: var(--bg-hover);
+        }
+
+        &:focus-visible {
+            outline       : 2px solid var(--fg-main);
+            outline-offset: 1px;
+        }
+
+        .go-icon {
+            color      : var(--fg-secondary-text);
+            font-family: 'Material Symbols Rounded';
+            font-feature-settings: 'liga';
+            font-size  : 2rem;
+            font-style : normal;
+            font-weight: normal;
+            line-height: 1;
+        }
+    }
+
+    .go-fieldset-legend-empty {
+        display: none;
+    }
+
+    // folded: only the legend stays; the fields keep their values
+    &.go-collapsed {
+        padding-bottom: 1.6rem;
+
+        > :not(.go-fieldset-legend) {
+            display: none !important;
+        }
+    }
+}
