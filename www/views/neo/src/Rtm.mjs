@@ -3,6 +3,8 @@ import ModuleRegistry from './ModuleRegistry.mjs';
 
 /** pusher-js version the classic client sends (sf/rtm views/pusher.js) */
 const PROTOCOL = 'protocol=7&client=js&version=8.6.0&flash=false';
+/** the presence channel sf/rtm auth.php signs (classic go.rtmPresence) */
+const PRESENCE = 'presence-online';
 
 /**
  * @summary Real-time channel of sf/rtm (Sockudo, Pusher protocol), the neo counterpart of the classic
@@ -18,6 +20,10 @@ const PROTOCOL = 'protocol=7&client=js&version=8.6.0&flash=false';
  *
  * Only modules the user has access to receive messages. The connection is made again after a
  * drop (with a growing delay), on another user (userChanged) and stops on logout.
+ *
+ * After the user channel it subscribes `presence-online` (classic `go.rtmPresence`): isOnline(userId)
+ * tells who is connected and `presenceChange` fires `{added, removed}` (user ids as strings)
+ * whenever that set changes. The set is emptied on logout, userChanged and every drop.
  * One instance per App worker: every main window calls start().
  */
 class Rtm {
@@ -35,6 +41,9 @@ class Rtm {
     #pingTimer  = null
     #pongTimer  = null
     #activity   = 120000
+    /** members of presence-online: user id (string) → user_info {id, displayName} */
+    #members    = new Map()
+    #listeners  = {}
     /** goes up with every stop(): an earlier start() or socket is dropped */
     #generation = 0
 
@@ -55,6 +64,26 @@ class Rtm {
      */
     get connected() {
         return this.#socket?.readyState === 1
+    }
+
+    /**
+     * @summary Listens to an event of this class: `presenceChange` with `{added, removed}`
+     * @param {String} event
+     * @param {Function} fn
+     * @returns {Function} removes the listener
+     */
+    on(event, fn) {
+        (this.#listeners[event] ??= new Set()).add(fn);
+        return () => this.#listeners[event].delete(fn)
+    }
+
+    /**
+     * @summary Whether the user is connected to sf/rtm (a member of presence-online)
+     * @param {Number|String} userId
+     * @returns {Boolean}
+     */
+    isOnline(userId) {
+        return this.#members.has(String(userId))
     }
 
     /**
@@ -111,7 +140,8 @@ class Rtm {
 
         const socket = me.#socket;
         me.#socket = null;
-        socket?.close()
+        socket?.close();
+        me.#setMembers(new Map())
     }
 
     /**
@@ -172,6 +202,7 @@ class Rtm {
             console.warn('RTM: disconnected', e.code);
             me.#socket = null;
             me.#clearTimers();
+            me.#setMembers(new Map());
 
             // 4000: the server wants TLS, try wss at once; 4001-4099: it refuses this client (wrong key,
             // over quota…); 4200-4299: reconnect at once; as pusher-js
@@ -217,16 +248,26 @@ class Rtm {
         }
 
         me.#resetActivity();
+
+        // the session already belongs to another user before userChanged stops this socket
+        if (message.channel === PRESENCE && String(client.session?.userId) !== String(me.#userId)) {
+            return
+        }
+
         me.#settings.debug && console.log(`RTM: [${message.channel || 'connection'}] [${message.event}]`, data);
 
         switch (message.event) {
-            case 'pusher:connection_established':
+            case 'pusher:connection_established': {
                 me.#retries  = 0;
                 // the lower of the server's (seconds) and the setting's (ms) timeout, as pusher-js
                 me.#activity = Math.min((data.activity_timeout || 120) * 1000, me.#settings.activityTimeout || 30000);
                 me.#resetActivity();
-                await me.#subscribe(data.socket_id);
-                break;
+                const socket = me.#socket;
+                await me.#subscribe(data.socket_id, 'private-user.' + me.#userId, true);
+                // not when the user channel failed and dropped this socket
+                socket === me.#socket && socket.readyState === 1 && await me.#subscribe(data.socket_id, PRESENCE, false);
+                break
+            }
             case 'pusher:ping':
                 me.#send('pusher:pong');
                 break;
@@ -235,6 +276,17 @@ class Rtm {
                 break;
             case 'pusher_internal:subscription_succeeded':
                 console.log('RTM: subscribed to ' + message.channel);
+                message.channel === PRESENCE && me.#setMembers(new Map(Object.entries(data.presence?.hash || {})));
+                break;
+            case 'pusher_internal:member_added':
+                message.channel === PRESENCE && me.#setMembers(new Map(me.#members).set(String(data.user_id), data.user_info));
+                break;
+            case 'pusher_internal:member_removed':
+                if (message.channel === PRESENCE) {
+                    const members = new Map(me.#members);
+                    members.delete(String(data.user_id));
+                    me.#setMembers(members)
+                }
                 break;
             case 'message':
                 // the session already belongs to another user before userChanged stops this socket
@@ -243,14 +295,34 @@ class Rtm {
     }
 
     /**
-     * @summary Signs the user channel for this socket through sf/rtm auth.php and subscribes it
+     * @summary Takes a new presence member set and fires presenceChange with the difference
+     * @param {Map} members
+     */
+    #setMembers(members) {
+        const added   = [...members.keys()].filter(id => !this.#members.has(id)),
+              removed = [...this.#members.keys()].filter(id => !members.has(id));
+
+        this.#members = members;
+        // a failing listener must not stop the others or the reconnect that follows a clear
+        (added.length || removed.length) && this.#listeners.presenceChange?.forEach(fn => {
+            try {
+                fn({added, removed})
+            } catch (e) {
+                console.error('RTM: presenceChange listener', e)
+            }
+        })
+    }
+
+    /**
+     * @summary Signs a channel for this socket through sf/rtm auth.php and subscribes it
      * @param {String} socketId
+     * @param {String} channel
+     * @param {Boolean} required a failure drops the socket to reconnect; otherwise it is only logged
      * @returns {Promise<void>}
      */
-    async #subscribe(socketId) {
-        let me      = this,
-            socket  = me.#socket,
-            channel = 'private-user.' + me.#userId;
+    async #subscribe(socketId, channel, required) {
+        let me     = this,
+            socket = me.#socket;
 
         try {
             const response = await fetch(client.baseUrl + 'go/modules/sf/rtm/auth.php', {
@@ -264,14 +336,15 @@ class Rtm {
                 throw new Error(response.status + ' ' + response.statusText)
             }
 
-            const {auth} = await response.json();
+            // a presence channel is signed together with the member's channel_data
+            const {auth, channel_data} = await response.json();
 
             // a signature is only valid for the socket it was asked for
-            socket === me.#socket && me.#send('pusher:subscribe', {channel, auth})
+            socket === me.#socket && me.#send('pusher:subscribe', channel_data ? {channel, auth, channel_data} : {channel, auth})
         } catch (e) {
-            console.error('RTM: subscription failed', e);
-            // reconnect (with the growing delay) rather than stay connected without the channel
-            socket === me.#socket && socket.close()
+            console.error('RTM: subscription to ' + channel + ' failed', e);
+            // reconnect (with the growing delay) rather than stay connected without the user channel
+            required && socket === me.#socket && socket.close()
         }
     }
 

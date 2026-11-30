@@ -184,3 +184,81 @@ export function resolveOptions(value, ctx, key) {
 
     return value
 }
+
+/**
+ * @summary Sets option changes by dot path, e.g. {'axisX.stripLines': […], axisY2: null}; null removes the option.
+ * @param {Object} options changed in place
+ * @param {Object|null} changes dot path → value
+ * @param {Function} [map] turns a value into what is stored, e.g. resolveOptions
+ * @param {Boolean} [copy=false] copy the objects along each path instead of changing them (worker side)
+ * @returns {Object} options
+ */
+export function applyChanges(options, changes, map = v => v, copy = false) {
+    Object.entries(changes || {}).forEach(([path, value]) => {
+        if (/(^|\.)(__proto__|constructor|prototype)(\.|$)/.test(path)) {
+            return
+        }
+
+        const keys  = path.split('.'),
+              last  = keys.pop(),
+              // own objects only: an inherited name (toString.x) must not reach a shared built-in
+              scope = keys.reduce((o, k) => {
+                  const own = Object.hasOwn(o, k) && o[k] && typeof o[k] === 'object' ? o[k] : {};
+                  return o[k] = copy ? (Array.isArray(own) ? [...own] : {...own}) : own
+              }, options);
+
+        value === null ? delete scope[last] : scope[last] = map(value, last)
+    });
+
+    return options
+}
+
+/**
+ * @summary Index of the data point whose x is nearest to x (numbers or Dates), -1 without points.
+ * @param {Object[]} points CanvasJS data points
+ * @param {Number|Date} x
+ * @returns {Number}
+ */
+export function nearestIndex(points, x) {
+    let best = -1, bestDelta = Infinity;
+
+    (points || []).forEach((pt, i) => {
+        const delta = Math.abs(+pt.x - +x);
+
+        if (delta < bestDelta) {
+            bestDelta = delta;
+            best      = i
+        }
+    });
+
+    return best
+}
+
+/**
+ * @summary Adds changes to earlier ones in the order they apply: a path drops the earlier paths below it and
+ * moves to the end, so a replaced parent does not win over a later child when all are applied again.
+ * @param {Object|null} changes earlier changes, dot path → value
+ * @param {Object|null} next newer changes
+ * @returns {Object} new object
+ */
+export function mergeChanges(changes, next) {
+    const out = {...changes};
+
+    Object.entries(next || {}).forEach(([path, value]) => {
+        Object.keys(out).forEach(key => (key === path || key.startsWith(path + '.')) && delete out[key]);
+        out[path] = value
+    });
+
+    return out
+}
+
+/**
+ * @summary Turns the crosshair of axisX on (snapToDataPoint) unless the options set it; crosshair.showAt() draws
+ * only on an axis with the crosshair enabled. An axisX array is left alone.
+ * @param {Object} options changed in place
+ */
+export function enableCrosshair(options) {
+    if (!Array.isArray(options.axisX)) {
+        options.axisX = {...options.axisX, crosshair: {enabled: true, snapToDataPoint: true, ...options.axisX?.crosshair}}
+    }
+}
