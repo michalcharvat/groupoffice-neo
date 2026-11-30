@@ -1,4 +1,5 @@
-import Component from '../../../node_modules/neo.mjs/src/component/Base.mjs';
+import Component      from '../../../node_modules/neo.mjs/src/component/Base.mjs';
+import {applyChanges, mergeChanges} from '../../main/canvasJsOptions.mjs';
 
 /**
  * @summary Renders a CanvasJS chart through the main thread's CanvasJS addon (src/main/addon/CanvasJS.mjs).
@@ -10,8 +11,9 @@ import Component from '../../../node_modules/neo.mjs/src/component/Base.mjs';
  *
  *     {module: CanvasJS, chartConfig: {axisX: {labelFormatter: 'date'}}, chartData: [{type: 'line', click: 'event', dataPoints}]}
  *
- * A new `chartConfig` creates the chart again, a new `chartData` only draws it again. The chart draws again
- * when the component changes size.
+ * A new `chartConfig` creates the chart again, a new `chartData` only draws it again; updateChart() also changes
+ * options with the data (strip lines, Y axes). The chart draws again when the component changes size. Charts
+ * with the same `crosshairGroup` show the crosshair and tool tip at the x hovered on one of them.
  * @class Neo.component.wrapper.CanvasJS
  * @extends Neo.component.Base
  */
@@ -36,6 +38,12 @@ class CanvasJS extends Component {
          * @reactive
          */
         chartData_: null,
+        /**
+         * Charts of the same group (in one window) show the crosshair and tool tip at the x hovered on one of them,
+         * each at its nearest data point; enables `axisX.crosshair` unless set. Read when the chart is created.
+         * @member {String|null} crosshairGroup=null
+         */
+        crosshairGroup: null,
         /**
          * CanvasJS culture info (export menu texts, separators); null: CanvasJS' English
          * @member {Object|null} culture=null
@@ -100,6 +108,20 @@ class CanvasJS extends Component {
     #chartWindowId = null
 
     /**
+     * Option changes of updateChart() since the last chartConfig, dot path → value; kept for a chart created again
+     * @member {Object} #changes={}
+     * @private
+     */
+    #changes = {}
+
+    /**
+     * Changes of the running updateChart() still to send with the data, null: none
+     * @member {Object|null} #sendChanges=null
+     * @private
+     */
+    #sendChanges = null
+
+    /**
      * @summary The addon's remote methods, once imported.
      * @returns {Object|null}
      */
@@ -135,7 +157,10 @@ class CanvasJS extends Component {
      * @protected
      */
     afterSetChartConfig(value, oldValue) {
-        oldValue !== undefined && this.mounted && this.createChart()
+        if (oldValue !== undefined) {
+            this.#changes = {};
+            this.mounted && this.createChart()
+        }
     }
 
     /**
@@ -145,11 +170,40 @@ class CanvasJS extends Component {
      * @protected
      */
     afterSetChartData(value, oldValue) {
+        oldValue !== undefined && this.sendData()
+    }
+
+    /**
+     * @summary Hands the data series and the changes of a running updateChart() to a created chart (a create still
+     * on its way reads them itself).
+     * @protected
+     */
+    sendData() {
+        let me      = this,
+            changes = me.#sendChanges;
+
+        me.#sendChanges = null;
+
+        if (me.#chartWindowId) {
+            me.addon?.updateData({id: me.chartId, data: me.getOptions().data, changes, windowId: me.#chartWindowId}).catch(() => {})
+        }
+    }
+
+    /**
+     * @summary Replaces the data series and changes options in one redraw, without creating the chart again:
+     * updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null}). null removes an option. The
+     * changes stay over chartConfig until a new chartConfig.
+     * @param {Object[]} data CanvasJS data series
+     * @param {Object} [changes] dot path below the options → value, formatters by name
+     */
+    updateChart(data, changes = {}) {
         let me = this;
 
-        if (oldValue !== undefined && me.#chartWindowId) {
-            me.addon?.updateData({id: me.chartId, data: me.getOptions().data, windowId: me.#chartWindowId}).catch(() => {})
-        }
+        me.#changes     = mergeChanges(me.#changes, changes);
+        me.#sendChanges = changes;
+        me.chartData    = data;
+        // same data: afterSetChartData did not run
+        me.#sendChanges && me.sendData()
     }
 
     /**
@@ -202,14 +256,15 @@ class CanvasJS extends Component {
             me.#chartWindowId = windowId;
 
             created = await me.addon.create({
-                id          : me.chartId,
-                culture     : me.culture,
-                downloadPath: me.downloadPath,
-                fallbackPath: me.fallbackPath,
-                locale      : me.locale,
-                options     : me.getOptions(),
-                theme       : me.resolveTheme(),
-                timeZone    : me.timeZone,
+                id            : me.chartId,
+                crosshairGroup: me.crosshairGroup,
+                culture       : me.culture,
+                downloadPath  : me.downloadPath,
+                fallbackPath  : me.fallbackPath,
+                locale        : me.locale,
+                options       : me.getOptions(),
+                theme         : me.resolveTheme(),
+                timeZone      : me.timeZone,
                 windowId
             })
         } catch (e) {
@@ -230,11 +285,11 @@ class CanvasJS extends Component {
     }
 
     /**
-     * @summary The CanvasJS options sent to the addon: chartConfig with the data series.
+     * @summary The CanvasJS options sent to the addon: chartConfig with the changes of updateChart() and the data series.
      * @returns {Object}
      */
     getOptions() {
-        const config = this.chartConfig || {};
+        const config = applyChanges({...this.chartConfig}, this.#changes, undefined, true);
         return {...config, data: this.chartData ?? config.data ?? []}
     }
 
