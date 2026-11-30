@@ -89,41 +89,115 @@ export function normalizeWeather(layers) {
         })))
 }
 
-/**
- * @summary The markers a map can show: a finite latitude in -90…90 and longitude in -180…180; ids as strings.
- * @param {Object[]|null} markers [{id, lat, lng, title, tooltipHtml, color}]
- * @returns {Object[]} {id, lat, lng, title, tooltipHtml, color}; color as `#rrggbb`
- */
-export function normalizeMarkers(markers) {
-    return (Array.isArray(markers) ? markers : []).filter(marker => {
-        const lat = Number(marker?.lat),
-              lng = Number(marker?.lng);
+/** Marker shapes: Leaflet's pin as an SVG, a circle marker, or the caller's HTML */
+const MARKER_SHAPES = ['pin', 'circle', 'html'];
 
-        // null and '' are no position (Number() would make them 0)
-        return marker?.lat !== null && marker?.lat !== '' && marker?.lng !== null && marker?.lng !== '' &&
-            Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-    }).map((marker, index) => ({
-        id         : String(marker.id ?? index),
-        lat        : Number(marker.lat),
-        lng        : Number(marker.lng),
-        title      : marker.title == null ? '' : String(marker.title),
-        tooltipHtml: marker.tooltipHtml == null ? '' : String(marker.tooltipHtml),
-        color      : markerColor(marker.color) || DEFAULT_COLOR
-    }))
+/**
+ * @summary A number within limits, else a default.
+ * @param {*} value
+ * @param {Number} min
+ * @param {Number} max
+ * @param {Number} fallback
+ * @returns {Number}
+ */
+function inRange(value, min, max, fallback) {
+    const number = value === null || value === '' ? NaN : Number(value);
+    return Number.isFinite(number) && number >= min && number <= max ? number : fallback
 }
 
 /**
- * @summary The box around the markers.
- * @param {Object[]} markers normalised markers
- * @returns {Number[][]|null} [[south, west], [north, east]], null without markers
+ * @summary A map position as [lat, lng]: a finite latitude in -90…90 and any finite longitude (an unwrapped track
+ * crosses ±180 to the neighbouring world copy; it is never wrapped back).
+ * @param {*} lat
+ * @param {*} lng
+ * @returns {Number[]|null} null when it is no position
  */
-export function markerBounds(markers) {
-    if (!markers?.length) {
+export function latLng(lat, lng) {
+    // null and '' are no position (Number() would make them 0)
+    if (lat === null || lat === '' || lng === null || lng === '') {
+        return null
+    }
+
+    lat = Number(lat);
+    lng = Number(lng);
+
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 ? [lat, lng] : null
+}
+
+/**
+ * @summary The markers a map can show (a valid position: latLng()); ids as strings.
+ * @param {Object[]|null} markers [{id, lat, lng, title, tooltipHtml, color, shape, radius, html, size, rotation}]:
+ * `shape` 'pin' (default), 'circle' (`radius` px, default 4) or 'html' (`html` the caller escaped, `size` [w, h] px
+ * default [24, 24], centred on the position, turned by `rotation` degrees clockwise)
+ * @returns {Object[]} {id, lat, lng, title, tooltipHtml, color, shape, radius, html, size, rotation}; color as `#rrggbb`
+ */
+export function normalizeMarkers(markers) {
+    return (Array.isArray(markers) ? markers : []).flatMap(marker => {
+        const position = latLng(marker?.lat, marker?.lng),
+              shape    = MARKER_SHAPES.includes(marker?.shape) ? marker.shape : 'pin',
+              size     = Array.isArray(marker?.size) ? marker.size : [];
+
+        // an html marker without html would be an empty box
+        if (!position || (shape === 'html' && !marker.html)) {
+            return []
+        }
+
+        return [{
+            id         : marker.id,
+            lat        : position[0],
+            lng        : position[1],
+            title      : marker.title == null ? '' : String(marker.title),
+            tooltipHtml: marker.tooltipHtml == null ? '' : String(marker.tooltipHtml),
+            color      : markerColor(marker.color) || DEFAULT_COLOR,
+            shape,
+            radius     : inRange(marker.radius, 1, 100, 4),
+            html       : shape === 'html' ? String(marker.html) : '',
+            size       : [inRange(size[0], 1, 500, 24), inRange(size[1], 1, 500, 24)],
+            rotation   : inRange(marker.rotation, -Infinity, Infinity, 0) % 360
+        }]
+    }).map((marker, index) => ({...marker, id: String(marker.id ?? index)}))
+}
+
+/**
+ * @summary The lines a map can show: points with a valid position (latLng()), at least two; ids as strings.
+ * @param {Object[]|null} lines [{id, points: [[lat, lng], …], color, weight, opacity}]
+ * @returns {Object[]} {id, points, color, weight, opacity}; color as `#rrggbb` (default DEFAULT_COLOR), weight in px
+ * (default 3), opacity 0…1 (default 1)
+ */
+export function normalizeLines(lines) {
+    return (Array.isArray(lines) ? lines : []).flatMap(line => {
+        const points = (Array.isArray(line?.points) ? line.points : [])
+            .map(point => Array.isArray(point) ? latLng(point[0], point[1]) : null)
+            .filter(Boolean);
+
+        return points.length < 2 ? [] : [{
+            id     : line.id,
+            points,
+            color  : markerColor(line.color) || DEFAULT_COLOR,
+            weight : inRange(line.weight, 0.1, 50, 3),
+            opacity: inRange(line.opacity, 0, 1, 1)
+        }]
+    }).map((line, index) => ({...line, id: String(line.id ?? index)}))
+}
+
+/**
+ * @summary The box around the markers and lines.
+ * @param {Object[]} markers normalised markers
+ * @param {Object[]} [lines=[]] normalised lines
+ * @returns {Number[][]|null} [[south, west], [north, east]], null without markers and lines
+ */
+export function markerBounds(markers, lines = []) {
+    const points = (markers || []).map(({lat, lng}) => [lat, lng]);
+
+    // a loop: spreading many lines into concat() overflows the call stack
+    (lines || []).forEach(line => line.points.forEach(point => points.push(point)));
+
+    if (!points.length) {
         return null
     }
 
     // one pass: spreading a large list into Math.min() overflows the call stack
-    return markers.reduce(([[s, w], [n, e]], {lat, lng}) =>
+    return points.reduce(([[s, w], [n, e]], [lat, lng]) =>
         [[Math.min(s, lat), Math.min(w, lng)], [Math.max(n, lat), Math.max(e, lng)]],
         [[Infinity, Infinity], [-Infinity, -Infinity]])
 }
