@@ -545,4 +545,7 @@ If you did not request a new password please delete this mail.',
   'Release the mouse to export' => 'Release the mouse to export',
   'Exporting...' => 'Exporting...',
   'The map could not be exported' => 'The map could not be exported',
+  'Call' => 'Call',
+  'Copy to clipboard' => 'Copy to clipboard',
+  'Phone copied to clipboard' => 'Phone copied to clipboard',
 );
