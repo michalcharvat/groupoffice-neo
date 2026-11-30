@@ -6,6 +6,7 @@ import client       from './jmap/Client.mjs';
 import {notifyError} from './Notify.mjs';
 import {t}          from './Translate.mjs';
 import CheckList    from './list/CheckList.mjs';
+import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
 
 /**
  * @summary West filter list with a check per row (classic go.NavGrid): select all, heading,
@@ -28,7 +29,13 @@ import CheckList    from './list/CheckList.mjs';
  *
  * Search sets the store's JMAP `text` filter; a store with `scrollLoad` gets "Show more...".
  * Saved checks: `setCheckedIds(ids, true)` before the grid's first load.
- * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped.
+ * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped;
+ * itemClick {record} when the user clicks a row (also the selected one: a phone then shows the module's grid),
+ * after the selection change of that click.
+ *
+ * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
+ * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
+ * outlives searches and paging like the checks do; `setCheckedIds([id], true)` restores it.
  * @class GO.NavGrid
  * @extends Neo.container.Base
  * @see GO.list.CheckList
@@ -78,6 +85,11 @@ class NavGrid extends Container {
          */
         rowMenu: null,
         /**
+         * One selected row without checks instead of checks (classic go.NavGrid singleSelect)
+         * @member {Boolean} singleSelect=false
+         */
+        singleSelect: false,
+        /**
          * Store config of the list (a GO.data.JmapStore); the NavGrid destroys it
          * @member {Object|null} store=null
          */
@@ -105,18 +117,21 @@ class NavGrid extends Container {
 
         const me = this;
 
+        me.singleSelect && me.addCls('go-nav-single');
+
         me.items = [{
             module: Toolbar,
             flex  : 'none',
-            items : [{
+            items : [...me.singleSelect ? [] : [{
                 module   : CheckBox,
                 reference: 'selectAll',
                 flex     : 'none',
                 listeners: {change: ({checked}) => me.onSelectAll(checked)}
-            }, {
+            }], {
                 ntype: 'component',
                 tag  : 'h4',
-                cls  : ['go-toolbar-heading'],
+                // the look of the FilterPanel's "Filters" below it in the west panel
+                cls  : ['go-toolbar-title'],
                 text : me.heading
             }, '->', {
                 module   : SearchButton,
@@ -132,6 +147,7 @@ class NavGrid extends Container {
             rowMenu     : me.rowMenu,
             store       : me.store,
             showMore    : true,
+            ...me.singleSelect ? {selectionModel: {module: ListModel, singleSelect: true}} : {},
             ...me.listConfig
         }]
     }
@@ -154,9 +170,25 @@ class NavGrid extends Container {
               store = me.list.store;
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
+        // before the selection model (priority 1): the clicked record as it is now, fired after the selection
+        me.list.addDomListeners({click: {fn: me.onRowClick, priority: 2, scope: me}});
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
         me.autoLoad && store.load().catch(() => {})
+    }
+
+    /**
+     * @summary Fires itemClick {record} for a row the selection takes (none while the list disables selection; not a header,
+     * disabled row or row menu icon), captured before and fired after the selection model's handling of the click.
+     * @param {Object} data The DOM click event
+     */
+    onRowClick(data) {
+        const me     = this,
+              list   = me.list,
+              index  = list.disableSelection ? undefined : list.getInteractiveItemIndex(data.path),
+              record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
+
+        record && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
     }
 
     /**
@@ -195,7 +227,7 @@ class NavGrid extends Container {
      * @param {Boolean} [silent=false] no selectionChange
      */
     setCheckedIds(ids, silent = false) {
-        this.applyChecks(new Set(ids.map(String)), silent)
+        this.applyChecks(new Set(ids.slice(0, this.singleSelect ? 1 : undefined).map(String)), silent)
     }
 
     /**
@@ -280,10 +312,29 @@ class NavGrid extends Container {
         }
 
         const list   = me.list,
-              loaded = new Set(list.store.items.map(record => String(record.id))),
-              ids    = new Set([...me.getCheckedIds().filter(id => !loaded.has(id)), ...list.getCheckedIds()]);
+              picked = list.getCheckedIds(),
+              // the checked rows the list doesn't show (a search or paging hides them) stay checked
+              hidden = () => {
+                  const loaded = new Set(list.store.items.map(record => String(record.id)));
 
-        me.applyChecks(ids)
+                  return me.getCheckedIds().filter(id => !loaded.has(id))
+              };
+
+        if (me.singleSelect) {
+            if (picked.length) {
+                me.applyChecks(new Set(picked))
+            } else {
+                // a pick deselects all first (an empty selectionChange): a clear unless a pick or setCheckedIds()
+                // (applyChecks() drops the token) follows in this tick; a load's restore of the old row does not count
+                const token = me.clearToken = {},
+                      ids   = new Set(hidden());
+
+                queueMicrotask(() => me.isDestroyed || me.clearToken !== token || me.applyChecks(ids))
+            }
+            return
+        }
+
+        me.applyChecks(new Set([...hidden(), ...picked]))
     }
 
     /**
@@ -309,6 +360,7 @@ class NavGrid extends Container {
         const me      = this,
               changed = ids.size !== me.checkedIds.size || [...ids].some(id => !me.checkedIds.has(id));
 
+        me.clearToken = null;
         me.checkedIds = ids;
         [...me.seen.keys()].forEach(id => ids.has(id) || me.seen.delete(id));
         me.list.store.items.forEach(record => ids.has(String(record.id)) && me.seen.set(String(record.id), record));
@@ -350,7 +402,7 @@ class NavGrid extends Container {
               items   = me.list.store.items,
               all     = items.length > 0 && items.every(record => me.checkedIds.has(String(record.id)));
 
-        me.getReference('selectAll').set({checked: all, indeterminate: !all && me.checkedIds.size > 0})
+        me.getReference('selectAll')?.set({checked: all, indeterminate: !all && me.checkedIds.size > 0})
     }
 }
 

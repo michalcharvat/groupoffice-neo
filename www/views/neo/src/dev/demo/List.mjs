@@ -33,7 +33,7 @@ function randomData() {
  * GOUI List (goui-docs List.ts) with GO.list.TextList (escapes the display
  * field, group headers with groupField / groupRenderer, empty state) and
  * GO.list.CheckList (checkbox per row, row menu) and GO.NavGrid
- * (west filter list: select all, search, checks kept across searches).
+ * (west filter list: select all, search, checks kept across searches; singleSelect: one selected row).
  * @class GO.dev.demo.List
  * @extends GO.dev.demo.Page
  */
@@ -112,6 +112,25 @@ class List extends Page {
                     jmapSort  : [{property: 'name', isAscending: true}]
                 }
             },
+            h3(t('Single select navigation list')),
+            p(t('GO.NavGrid with singleSelect (classic go.NavGrid singleSelect, the diary assets): no checks, a click selects one row; the selection stays while a search hides it.')),
+            {
+                module      : NavGrid,
+                reference   : 'navSingle',
+                ...card,
+                cls         : ['go-card', 'go-nav-check-list'],
+                heading     : t('Groups'),
+                singleSelect: true,
+                store       : {
+                    module    : JmapStore,
+                    entity    : 'Group',
+                    model     : GroupModel,
+                    pageSize  : 5,
+                    scrollLoad: true,
+                    properties: ['id', 'name'],
+                    jmapSort  : [{property: 'name', isAscending: true}]
+                }
+            },
             h3(t('Navigation menu')),
             p(t('GO.NavMenu: the views of a module in its west panel (classic go.NavMenu), one selected; an icon in a colour, the name and a badge.')),
             {
@@ -148,6 +167,10 @@ class List extends Page {
         const checks = me.getReference('checks');
         checks.selectionModel.on('selectionChange', () => me.log(`checked ids: ${JSON.stringify(checks.getCheckedIds())}`));
         me.getReference('nav').on('selectionChange', ({ids}) => me.log(`nav selectionChange: ${JSON.stringify(ids)}`));
+        me.getReference('navSingle').on({
+            selectionChange: ({ids}) => me.log(`navSingle selectionChange: ${JSON.stringify(ids)}`),
+            itemClick      : ({record}) => me.log(`navSingle itemClick: ${record.id}`)
+        });
         me.getReference('navMenu').on('itemClick', ({record}) => me.log(`navMenu itemClick: ${record.id}`))
     }
 }

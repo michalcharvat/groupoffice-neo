@@ -4,6 +4,7 @@ import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
 import Store from '../node_modules/neo.mjs/src/data/Store.mjs';
+import VDomUtil from '../node_modules/neo.mjs/src/util/VDom.mjs';
 import {setDataAndFireLoad} from '../src/data/setData.mjs';
 
 setup({appConfig: {name: 'test'}});
@@ -19,7 +20,7 @@ class FakeStore extends Store {
         className  : 'Test.NavCheckList.FakeStore',
         keyProperty: 'id',
         // string ids: without a model the store generates its own
-        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}]}
+        model      : {fields: [{name: 'id', type: 'String'}, {name: 'name', type: 'String'}, {name: 'isHeader', type: 'Boolean'}, {name: 'disabled', type: 'Boolean'}]}
     }
 
     entity     = 'Thing'
@@ -222,5 +223,161 @@ describe('GO.NavGrid', () => {
         store.loadMore = async () => {calls++};
         nav.list.onClick({path: [{cls: ['go-list-more-button']}, {cls: ['go-list-more']}]});
         assert.equal(calls, 1)
+    });
+});
+
+describe('GO.NavGrid singleSelect', () => {
+    let nav, store, events, clicks, getComponent, clientGet;
+
+    // a row click: the DOM click with the rendered row as path, NavGrid's listener (priority 2) before the selection model's
+    const rowClick = id => {
+        const itemId = nav.list.getItemId(id),
+              path   = [VDomUtil.find(nav.list.vdom, itemId).vdom],
+              before = clicks.length;
+
+        nav.onRowClick({path});
+        nav.list.getInteractiveItemIndex(path) === undefined || nav.list.selectionModel.onListClick({currentTarget: itemId});
+        assert.equal(clicks.length, before, 'itemClick waits for a microtask')
+    };
+
+    beforeEach(() => {
+        getComponent = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        clientGet = client.get;
+
+        nav = Neo.create(NavCheckList, {appName: 'test', heading: 'Things', singleSelect: true, store: {module: FakeStore}});
+        store = nav.list.store;
+        events = [];
+        clicks = [];
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        store.show(ROWS)
+    });
+
+    afterEach(() => {
+        nav.destroy();
+        client.get = clientGet;
+        Neo.getComponent = getComponent
+    });
+
+    it('has no select-all box and no checks', () => {
+        assert.equal(nav.getReference('selectAll'), null);
+        assert.ok(nav.cls.includes('go-nav-single'))
+    });
+
+    it('a click selects one row, a click on the selected row keeps it and fires itemClick', async () => {
+        nav.on('itemClick', () => clicks.push(nav.getCheckedIds()[0]));
+        rowClick('1');
+        await Promise.resolve();
+        rowClick('2');
+        await Promise.resolve();
+        assert.deepEqual(events, [['1'], ['2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+
+        rowClick('2');
+        assert.deepEqual(events, [['1'], ['2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+        await Promise.resolve();
+        // itemClick after the selection: record id, then the selected id
+        assert.deepEqual(clicks, ['1', '1', '2', '2', '2', '2'])
+    });
+
+    it('drops the selected row when it is gone', async () => {
+        rowClick('3');
+        store.show([['1', 'One'], ['2', 'Two']]);
+        await settle();
+
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['3'], []])
+    });
+
+    it('keeps the selected row hidden by a search, a pick while searching replaces it', async () => {
+        client.get = async (entity, ids) => ids.map(id => ({id}));
+        rowClick('1');
+        store.show([['2', 'Two']], {text: 'tw'});
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(nav.getCheckedRecords().map(r => r.name), ['One']);
+
+        rowClick('2');
+        assert.deepEqual(events.at(-1), ['2']);
+
+        store.show(ROWS);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('setCheckedIds() restores one id silently', () => {
+        nav.setCheckedIds(['3', '1'], true);
+        assert.deepEqual(events, []);
+        assert.deepEqual(nav.getCheckedIds(), ['3']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['3'])
+    });
+
+    it('a click on a header or disabled row fires no itemClick and keeps the selection', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', heading: 'Things', singleSelect: true, listConfig: {useHeaders: true}, store: {module: FakeStore}});
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        nav.list.store.add([{id: 'h', name: 'Group', isHeader: true}, {id: '1', name: 'One'}, {id: '2', name: 'Two', disabled: true}]);
+
+        rowClick('1');
+        rowClick('h');
+        rowClick('2');
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1']);
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
+    });
+
+    it('registers its click listener before the selection model, also when the list re-registers its listeners', () => {
+        const listeners = () => Neo.manager.DomEvent.items[nav.list.id].click,
+              ours      = () => listeners().find(listener => listener.scope === nav);
+
+        assert.equal(ours().fn, nav.onRowClick);
+        assert.equal(ours().priority, 2);
+        assert.ok(listeners().indexOf(ours()) < listeners().findIndex(listener => listener.scope === nav.list.selectionModel));
+        // the options belong inside the click config: a sibling key would register a DOM event named "priority"
+        assert.equal(Neo.manager.DomEvent.items[nav.list.id].priority, undefined);
+        assert.doesNotThrow(() => nav.list.addDomListeners({mouseover: () => {}}));
+        assert.equal(listeners().filter(listener => listener.scope === nav).length, 1)
+    });
+
+    it('a programmatic clear of the list clears the selection and the next load does not restore it', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []]);
+
+        store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []])
+    });
+
+    it('a clear followed by a load in the same tick still clears', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        store.show(ROWS);
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['1'], []])
+    });
+
+    it('a setCheckedIds() right after a clear wins over the clear', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        nav.setCheckedIds(['2'], true);
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('fires no itemClick while the list disables selection', async () => {
+        nav.list.disableSelection = true;
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(clicks, []);
+        assert.deepEqual(nav.getCheckedIds(), [])
     });
 });
