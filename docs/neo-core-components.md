@@ -733,6 +733,22 @@ Classic combos with a `tpl` / `renderer` (amd/flags `countryName (register), MID
   (with `url`) as it is: those values skip the renderer (`textValues`).
 - Tests `tests/jmapComboDisplayRenderer.test.mjs`; Dev demo `#dev/form/Select` (NoteBook "name (#id)").
 
+## JmapComboBox relations: related names in the list (2026-11-30)
+
+Classic combos with `type: 'relation'` store fields (amd/formbuilder and amd/dms FolderCombo `parentFolder`)
+show "parent / name". `relations` (as JmapStore `relations`, GO.Relations) goes to the store and to a
+preset id's Entity/get:
+
+    relations.register('AmdFormBuilderFolder', {parentFolder: {store: 'AmdFormBuilderFolder', fk: 'parentId'}});
+    {module: JmapComboBox, entity: 'AmdFormBuilderFolder', properties: ['id', 'name', 'parentId'],
+     relations: ['parentFolder'], listConfig: {displayRenderer: f => f.parentFolder ? `${f.parentFolder.name} / ${f.name}` : f.name}}
+
+- The store model gets a field per relation (a path such as `customFields.user` keeps its top-level property),
+  so the list records keep the related entity. With `properties`, list the fk too: GO.Relations reads it.
+- `listConfig.displayRenderer` renders the list only; the input shows `displayField`. `displayRenderer`
+  (both) can read the relation as well, since a preset id's entity gets it before it is shown.
+- Not for `url` combos. Test `tests/jmapComboRelations.test.mjs`.
+
 ## JmapComboBox.setJmapFilter() during a load (2026-11-28)
 
 Dependent combos (amd/diary: vessel → activity / code) call `setJmapFilter()` when the parent changes.

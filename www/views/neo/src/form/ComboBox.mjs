@@ -1,6 +1,7 @@
 import ComboBox  from '../../node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import Trigger   from '../../node_modules/neo.mjs/src/form/field/trigger/Base.mjs';
 import JmapStore from '../data/JmapStore.mjs';
+import relations from '../Relations.mjs';
 import JsonStore from '../data/JsonStore.mjs';
 import TextList  from '../list/TextList.mjs';
 import client    from '../jmap/Client.mjs';
@@ -70,6 +71,12 @@ Neo.setupClass(CreateTrigger);
  *     {module: ComboBox, name: 'flagId', entity: 'AmdFlag', properties: ['id', 'countryName', 'register', 'mid'],
  *      displayRenderer: flag => `${flag.countryName} (${flag.register}), MID: ${flag.mid}`}
  *
+ * - `relations` (as JmapStore `relations`, GO.Relations) puts related entities on the list records
+ *   and on the entity of a preset id, e.g. a list showing "parent / name" while the input shows displayField:
+ *
+ *     {module: ComboBox, name: 'parentId', entity: 'AmdFormBuilderFolder', relations: ['parentFolder'],
+ *      listConfig: {displayRenderer: f => f.parentFolder ? `${f.parentFolder.name} / ${f.name}` : f.name}}
+ *
  * - `createDialog` adds a "+" trigger that opens that Dialog for a new entity
  *   (with `createValues`) and selects it once saved; closing it unsaved keeps the
  *   value. `mayCreate = false` hides the "+" (the module knows the create permission).
@@ -123,6 +130,11 @@ class JmapComboBox extends ComboBox {
          * @member {String[]|null} properties=null
          */
         properties: null,
+        /**
+         * Relations to resolve on the records and a preset id's entity (JmapStore `relations`), e.g. ['parentFolder']
+         * @member {Array<String|Object>|null} relations=null
+         */
+        relations: null,
         /**
          * Records per request
          * @member {Number} pageSize=50
@@ -207,7 +219,7 @@ class JmapComboBox extends ComboBox {
         me.store = Neo.create({
             ...me.url
                 ? {module: JsonStore, url: me.url, baseParams: {...me.baseParams}}
-                : {module: JmapStore, entity: me.entity, jmapFilter: {...me.jmapFilter}, jmapSort: me.jmapSort, queryArgs: me.queryArgs, properties: me.properties},
+                : {module: JmapStore, entity: me.entity, jmapFilter: {...me.jmapFilter}, jmapSort: me.jmapSort, queryArgs: me.queryArgs, properties: me.properties, relations: me.relations},
             keyProperty: me.valueField,
             // records keep model fields only: the list renders the other properties too (avatars)
             model     : {
@@ -216,6 +228,10 @@ class JmapComboBox extends ComboBox {
                     {name: me.displayField, type: 'String'},
                     ...(me.properties || [])
                         .filter(name => name !== me.valueField && name !== me.displayField)
+                        .map(name => ({name})),
+                    // a relation path such as 'customFields.user' lands on its top-level property
+                    ...[...new Set((me.relations || []).map(rel => (rel.name || rel).split('.')[0]))]
+                        .filter(name => name !== me.valueField && name !== me.displayField && !me.properties?.includes(name))
                         .map(name => ({name}))
                 ]
             },
@@ -397,6 +413,9 @@ class JmapComboBox extends ComboBox {
 
         try {
             entity = me.url ? await me.resolveLegacyValue(id) : (await client.get(me.entity, [id], me.properties))[0];
+            // a failed relation still shows the entity
+            entity && me.relations?.length && !me.url && await relations.get(me.entity, [entity], me.relations)
+                .catch(e => console.warn('JmapComboBox: cannot resolve relations', me.entity, e));
         } catch (e) {
             console.warn('JmapComboBox: cannot load', me.entity || me.url, id, e);
             return
