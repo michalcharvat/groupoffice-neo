@@ -136,6 +136,25 @@ class Fieldset extends Container {
     }
 
     /**
+     * @summary Clears the items but keeps the legend: it belongs to the fieldset, not to its items.
+     * @param {Boolean} destroyItems=true
+     * @param {Boolean} silent=false
+     */
+    removeAll(destroyItems=true, silent=false) {
+        let me    = this,
+            index = me.items.indexOf(me.legend);
+
+        if (index < 0) {
+            return super.removeAll(destroyItems, silent)
+        }
+
+        me.removeAt(index, false, true, true);
+        super.removeAll(destroyItems, silent);
+        // silent: no insert event for our own legend; the update removeAll() started renders it
+        me.insert(0, me.legend, true)
+    }
+
+    /**
      * @summary Folds or unfolds on a click (Enter and Space click a button too).
      * @param {Object} data
      * @protected

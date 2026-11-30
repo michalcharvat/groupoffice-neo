@@ -23,6 +23,11 @@ describe('GO.form.Fieldset', () => {
     // leaves no components registered in the Neo manager
     afterEach(() => roots.splice(0).forEach(cmp => cmp.destroy()));
 
+    // another test file stubs Neo.getComponent at import time; destroy() and parent need the real lookup
+    let getComponent;
+    before(() => {getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id)});
+    after(() => Neo.getComponent = getComponent);
+
     it('fieldset() builds a plain legend before the items', () => {
         const set    = create(Container, {items: [fieldset('Password', [{ntype: 'component', reference: 'f'}])]}).items[0],
               legend = set.legend;
@@ -130,5 +135,32 @@ describe('GO.form.Fieldset', () => {
 
         assert.equal(set.legend.tag, 'h3');
         assert.equal(toggleOf(set).tag, 'button');
+    });
+
+    it('keeps its legend through removeAll()', () => {
+        const set = create(Fieldset, {title: 'A', collapsible: true, items: [{ntype: 'component'}]}),
+              {legend} = set;
+
+        set.removeAll();
+        assert.ok(!legend.isDestroyed);
+        assert.deepEqual(set.items, [legend]);
+        assert.equal(set.vdom.cn.length, 1);
+
+        set.add({ntype: 'component'});
+        set.toggle();
+        assert.equal(set.collapsed, true);
+        assert.equal(set.items[0], legend);
+        assert.equal(toggleOf(set).tag, 'button');
+        assert.equal(toggleOf(set)['aria-expanded'], 'false');
+        assert.equal(set.vdom.cn.length, 2);
+
+        const field = set.items[1],
+              fired = [];
+        set.on('insert', () => fired.push('insert'));
+        set.removeAll(false);
+        assert.ok(!field.isDestroyed);
+        assert.deepEqual(set.items, [legend]);
+        assert.deepEqual(fired, [], 'no insert event for the legend');
+        field.destroy();
     });
 });
