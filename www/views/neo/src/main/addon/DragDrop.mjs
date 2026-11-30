@@ -1,6 +1,8 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 import {droppedFiles} from '../droppedFiles.mjs';
+// a form's `id` property is its field named "id" when it has one
+import {idOf}         from '../DomEvents.mjs';
 
 /** classes of the drop target under the pointer, by drop position */
 const POSITION_CLS = {on: 'go-drop-over', before: 'go-drop-before', after: 'go-drop-after'};
@@ -10,13 +12,6 @@ const NO_DROP_CLS = 'go-no-drop';
 const DRAG_SRC_CLS = 'go-drag-src';
 /** ms the pointer rests on a target before "goDragHover" (a tree expands the node) */
 const HOVER_DELAY = 1000;
-
-/**
- * @summary The DOM id of an element: a form's `id` property is its field named "id" when it has one.
- * @param {HTMLElement} el
- * @returns {String}
- */
-const idOf = el => (Neo.config.useDomIds ? el.getAttribute?.('id') : el.dataset?.neoId) || '';
 
 /**
  * @summary Whether a drag event asks for a copy (Alt / Ctrl / ⌘).
@@ -240,13 +235,12 @@ class DragDrop extends Base {
     }
 
     /**
-     * @summary The event path of an element, as DomEvents sends it to the app, with the ids read
-     * from the attribute (idOf()).
+     * @summary The event path of an element, as DomEvents sends it to the app.
      * @param {HTMLElement} el
      * @returns {Object[]}
      */
     pathOf(el) {
-        return DomEvents.getPathFromElement(el).map(node => ({...DomEvents.getTargetData(node), id: idOf(node)}))
+        return DomEvents.getPathFromElement(el).map(node => DomEvents.getTargetData(node))
     }
 
     /**

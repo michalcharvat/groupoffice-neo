@@ -310,6 +310,20 @@ was below 0.1 % of its pixels after the fixes.
 - Toggle buttons start with `pressed: false`: 14's default is `null` (a plain button, no
   `aria-pressed`).
 
+- `src/main/DomEvents.mjs` (main thread, loaded by `src/main/boot.mjs`, the page's entry in
+  `Neo.php`, before neo's `Main.mjs`): a `<form>` exposes its named fields as properties, so in a
+  `form.Container` with a field named `id` (`name`, `hidden`, `style`, `getAttribute`, ...) `form.id`
+  is the `<input>`; neo put that element into the event data, `postMessage` failed and every DOM event
+  inside the form (click, input, drag) was lost. The override wraps `getTargetData()`,
+  `getSelectionPath()`, `getPathFromElement()` (a field named `parentNode` looped it) and
+  `domEventListener`, `onMouseEnter`, `onMouseLeave` (they read `target.id` / `fromElement.id`
+  themselves and are bound when Main starts, hence the boot order; the event is wrapped only when a
+  form is its target / fromElement / toElement, the Clipboard addon tracks events by identity), and
+  reads a form through its prototype getters (`unshadowed()`); `idOf()` there is shared with
+  `addon/DragDrop.mjs`. Not covered, no GO form has such fields: `onScroll` / wheel read
+  `scrollTop` etc. of the raw target, `testPathInclusion()` reads `classList`, the IntersectionObserver
+  addon reads `target.id` of an observed form. Check those methods after a bump. Tests
+  `tests/domEventsForm.test.mjs` (jsdom has no named-field properties, the test defines them).
 - `src/form/textAutoComplete.mjs`: replaces `Text.afterSetAutoComplete` (string values).
 - `src/form/noNativeSubmit.mjs`: every `button.Base` root `<button>` gets `type="button"` (via
   `syncNativeDisabledState`; 14 sets it only on the plain button, not on tab headers, table headers

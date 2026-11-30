@@ -439,7 +439,8 @@ class Neo {
 			}
 		};
 	}
-	import("<?= $neo ?>node_modules/neo.mjs/src/Main.mjs");
+	// neo's Main.mjs, after src/main/DomEvents.mjs (a form's id past its fields named "id")
+	import("<?= $neo ?>src/main/boot.mjs");
 	// neo sends "disconnect" on beforeunload only for apps the shared worker has
 	// already started; a window that leaves while its app is booting would stay
 	// registered (see apps/go/app.mjs): goWindowLeft retires this page's port in the
