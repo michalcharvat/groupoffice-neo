@@ -1,7 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 // src/main/canvasJsOptions.mjs: formatter names in CanvasJS options become functions on the main thread
 import assert from 'node:assert/strict';
-import {eventData, resolveOptions} from '../src/main/canvasJsOptions.mjs';
+import {applyChanges, enableCrosshair, eventData, mergeChanges, nearestIndex, resolveOptions} from '../src/main/canvasJsOptions.mjs';
 
 const ctx = {locale: 'en-US', timeZone: 'UTC'};
 
@@ -80,5 +80,49 @@ describe('canvasJsOptions (GO.chart.Chart)', () => {
         legend.itemclick(e);
         assert.equal(e.dataSeries.visible, true);
         assert.equal(renders, 2);
+    });
+
+    it('applyChanges sets dot paths, null removes, copy leaves the source alone', () => {
+        const config = {axisX: {stripLines: [1], title: 'x'}, axisY: [{}], axisY2: [{}]},
+              out    = applyChanges({...config}, {'axisX.stripLines': [2], axisY: [{maximum: 5}], axisY2: null, '__proto__.x': 1}, undefined, true);
+
+        assert.deepEqual(out, {axisX: {stripLines: [2], title: 'x'}, axisY: [{maximum: 5}]});
+        assert.deepEqual(config.axisX.stripLines, [1]);
+        assert.ok(config.axisY2);
+        assert.equal({}.x, undefined);
+
+        const plain = {};
+        applyChanges(plain, {'toString.polluted': 1});
+        assert.equal(Object.prototype.toString.polluted, undefined);
+        assert.deepEqual(plain.toString, {polluted: 1});
+
+        const live = {axisX: {}};
+        applyChanges(live, {'axisY.labelFormatter': 'number'}, (v, key) => resolveOptions(v, ctx, key));
+        assert.equal(typeof live.axisY.labelFormatter, 'function');
+    });
+
+    it('nearestIndex finds the nearest x of numbers or Dates', () => {
+        const points = [{x: 0}, {x: 10}, {x: new Date(20)}];
+
+        assert.equal(nearestIndex(points, 12), 1);
+        assert.equal(nearestIndex(points, new Date(17)), 2);
+        assert.equal(nearestIndex([], 5), -1);
+    });
+
+    it('mergeChanges: a replaced parent drops older child paths, a later child applies after it', () => {
+        const merged = mergeChanges(mergeChanges({'axisY.maximum': 10}, {axisY: {title: 'Y'}}), {'axisY.maximum': 20});
+
+        assert.deepEqual(Object.keys(merged), ['axisY', 'axisY.maximum']);
+        assert.deepEqual(applyChanges({}, merged).axisY, {title: 'Y', maximum: 20});
+    });
+
+    it('enableCrosshair keeps the crosshair options given, leaves an axisX array alone', () => {
+        const opts = {axisX: {title: 'x', crosshair: {lineDashType: 'dash'}}};
+
+        enableCrosshair(opts);
+        assert.deepEqual(opts.axisX, {title: 'x', crosshair: {enabled: true, snapToDataPoint: true, lineDashType: 'dash'}});
+        const arr = {axisX: [{}]};
+        enableCrosshair(arr);
+        assert.deepEqual(arr.axisX, [{}]);
     });
 });

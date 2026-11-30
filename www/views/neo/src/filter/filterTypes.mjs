@@ -32,7 +32,13 @@ import {t} from '../Translate.mjs';
  * - `user`: a user id (ExtJS go.users.UserCombo)
  * - `group`: a group id (ExtJS go.groups.GroupCombo)
  * - `entity`: an id of `entity`, offered with `jmapFilter` and `displayField` (default "name"),
- *   e.g. {type: 'entity', entity: 'AddressBook'} (ExtJS module combos like AddresBookCombo)
+ *   e.g. {type: 'entity', entity: 'AddressBook'} (ExtJS module combos like AddresBookCombo).
+ *   Optional: `queryArgs` (extra Entity/query arguments, e.g. {viewType: 'combo'}),
+ *   `displayRenderer(entity)` (plain text instead of displayField; its `properties` listed),
+ *   `picker(def, {multiple, jmapFilter})` (field config used instead of the built-in combo /
+ *   chips; `multiple` false: its value is one id, true: an array of ids; `jmapFilter` includes
+ *   the scope of an input field; an input field adds its own `userChange` listener), e.g. a tree
+ *   picker of nested groups.
  * - `link`: {entity} of the items it has links to (ExtJS go.links.FilterLinkEntityCombo)
  *
  * Combo values are saved as one value, like the ExtJS filter dialog does.
@@ -435,13 +441,17 @@ const TYPES = {
 
     user  : combo(() => ({module: PrincipalCombo, principalEntity: 'User'})),
     group : combo(() => ({module: GroupCombo})),
-    entity: combo(def => ({
-        module      : ComboBox,
-        entity      : def.entity,
-        jmapFilter  : def.jmapFilter || {},
-        displayField: def.displayField || 'name',
-        jmapSort    : [{property: def.displayField || 'name', isAscending: true}]
-    })),
+    entity: combo(def => def.picker ? def.picker(def, {multiple: false, jmapFilter: {...def.jmapFilter}}) : {
+        module         : ComboBox,
+        entity         : def.entity,
+        jmapFilter     : def.jmapFilter || {},
+        queryArgs      : def.queryArgs || null,
+        displayField   : def.displayField || 'name',
+        displayRenderer: def.displayRenderer || null,
+        // only for the renderer: without one the combo keeps fetching whole entities
+        properties     : def.displayRenderer ? def.properties || null : null,
+        jmapSort       : [{property: def.displayField || 'name', isAscending: true}]
+    }),
 
     link: {
         accepts: value => typeof value?.entity === 'string' && Object.keys(value).length === 1,
@@ -515,14 +525,20 @@ export function variableField(def, scope={}) {
         case 'group':
             return {module: Chips, entity: 'Group', displayField: 'name', jmapSort: [{property: 'name', isAscending: true}]};
         case 'entity':
+            if (def.picker) {
+                return def.picker(def, {multiple: true, jmapFilter: scopedFilter(def, scope)})
+            }
+
             return {
-                module      : Chips,
-                entity      : def.entity,
-                jmapFilter  : scopedFilter(def, scope),
-                displayField: def.displayField || 'name',
+                module         : Chips,
+                entity         : def.entity,
+                jmapFilter     : scopedFilter(def, scope),
+                queryArgs      : def.queryArgs || null,
+                displayField   : def.displayField || 'name',
+                displayRenderer: def.displayRenderer || null,
                 // a Contact's permissions come from its address book
-                properties  : def.properties || null,
-                jmapSort    : [{property: def.displayField || 'name', isAscending: true}]
+                properties     : def.properties || null,
+                jmapSort       : [{property: def.displayField || 'name', isAscending: true}]
             };
         default:
             return {module: ChipsField}

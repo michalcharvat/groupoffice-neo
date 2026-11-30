@@ -9,7 +9,10 @@ import client from './jmap/Client.mjs';
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
  *     capability: 'go:community:notes',
- *     available : () => client.isAdmin,                   // optional extra check after login
+ *     available : () => client.isAdmin,                   // optional extra check after login, whole module
+ *     // optional: like available, for the main view only (header menu, app launcher, #notes route);
+ *     // settings cards and hooks stay (classic sf/mcp: initModule() set mainPanel only for admins)
+ *     mainViewAvailable: () => client.isAdmin,
  *     icon      : 'sticky_note_2',                        // Material icon, header main menu
  *     iconUrl   : null,                                   // optional picture instead of icon in the main menu
  *     quickAdd  : {text: 'Note', icon: 'sticky_note_2'},  // header "+" menu → mainView.onQuickAdd()
@@ -67,6 +70,10 @@ import client from './jmap/Client.mjs';
  *     // optional: handlers of sf/rtm real-time messages [package, module, method, args] that PHP sends
  *     // with \go\modules\sf\rtm\Module::sendMessage() (src/Rtm.mjs), called with args
  *     rtm: {onRescanComplete: args => {}},
+ *     // optional: items of the phone number menu (src/phoneMenu.mjs, ExtJS modules replacing go.util.callto):
+ *     // with any, a click on a contact's phone number shows Call, Copy to clipboard and these items instead
+ *     // of calling it. number has everything but digits and "+" stripped.
+ *     phoneActions: [{text: 'Send to my phone', icon: 'notifications', handler: ({entity, id, number, name}) => {}}],
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)
@@ -234,7 +241,7 @@ class ModuleRegistry {
      * @returns {Object[]}
      */
     getAvailable() {
-        return this.#accessible().filter(m => m.mainView)
+        return this.#accessible().filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable()))
     }
 
     /**

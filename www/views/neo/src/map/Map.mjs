@@ -2,7 +2,7 @@ import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import client    from '../jmap/Client.mjs';
 import {t}       from '../Translate.mjs';
 import {notifyError} from '../Notify.mjs';
-import {markerBounds, normalizeLayers, normalizeMarkers, normalizeWeather} from './mapOptions.mjs';
+import {markerBounds, normalizeLayers, normalizeLines, normalizeMarkers, normalizeWeather} from './mapOptions.mjs';
 
 /**
  * @summary A Leaflet map, drawn by the main thread addon src/main/addon/Leaflet.mjs (Leaflet, marker cluster and
@@ -12,11 +12,15 @@ import {markerBounds, normalizeLayers, normalizeMarkers, normalizeWeather} from 
  *     {module: Map, reference: 'map', flex: 1, center: [52.37, 4.9], zoom: 8,
  *      layers : [{name: 'OpenStreetMap', url: '…/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap', maxZoom: 19},
  *                {name: 'Sea marks', url: '…', overlay: true, visible: true}],
- *      markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
+ *      markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'},
+ *                {id: 'start', lat: 52, lng: 4, shape: 'circle', radius: 4, color: '#ff0000'},
+ *                {id: 'ship', lat: 52.2, lng: 4.4, shape: 'html', html: svg, size: [20, 40], rotation: cog}],
+ *      lines  : [{id: 'track', points: [[52, 4], [52.2, 4.4]], color: '#ff0000', weight: 2, opacity: .6}],
  *      listeners: {markerClick: ({id, marker}) => …}}
  *
  *     map.markers   = list;               // draws them again (clustered unless cluster: false)
- *     map.fitBounds();                    // shows all markers
+ *     map.lines     = list;               // draws the lines again (never clustered)
+ *     map.fitBounds();                    // shows all markers and lines
  *     map.setView([lat, lng], 12);
  *     map.isLoading = t('Loading...');    // mask (neo's own), false removes it
  *
@@ -30,7 +34,8 @@ import {markerBounds, normalizeLayers, normalizeMarkers, normalizeWeather} from 
  *     drawExport: true   // draw control with a rectangle: the drawn area is shown, its tiles loaded and downloaded
  *                        // as map-export.png (mask while it runs; tiles of a server without CORS are left out)
  *
- * `attribution` and `tooltipHtml` are HTML: the caller escapes what it did not write. Layer URLs are http(s) or
+ * `attribution`, `tooltipHtml` and a marker's `html` are HTML: the caller escapes what it did not write. Longitudes
+ * beyond ±180 stay as given (Leaflet draws them on the neighbouring world copy, so an unwrapped track stays short). Layer URLs are http(s) or
  * relative to GO (e.g. a module's tile proxy). The map draws again when it is shown or resized; neo takes a hidden
  * card out of the DOM, so the map is created again on show, at the view it had. Demo: Dev module, "Map".
  * @class GO.map.Map
@@ -68,7 +73,15 @@ class LeafletMap extends Component {
          */
         layers_: [],
         /**
-         * Markers [{id, lat, lng, title, tooltipHtml, color}]; one without a valid position is left out
+         * Lines [{id, points: [[lat, lng], …], color, weight, opacity}] (normalizeLines() in mapOptions.mjs), under the
+         * markers
+         * @member {Object[]} lines_=[]
+         * @reactive
+         */
+        lines_: [],
+        /**
+         * Markers [{id, lat, lng, title, tooltipHtml, color, shape, radius, html, size, rotation}] (normalizeMarkers()
+         * in mapOptions.mjs: shape 'pin', 'circle' or 'html'); one without a valid position is left out
          * @member {Object[]} markers_=[]
          * @reactive
          */
@@ -136,6 +149,13 @@ class LeafletMap extends Component {
      * @private
      */
     #markerMap = {}
+
+    /**
+     * Normalised lines, for fitBounds()
+     * @member {Object[]} #lines=[]
+     * @private
+     */
+    #lines = []
 
     /**
      * True while the addon exports a drawn area (the map is masked)
@@ -215,6 +235,16 @@ class LeafletMap extends Component {
      */
     afterSetLayers(value, oldValue) {
         oldValue !== undefined && this.mounted && this.createMap()
+    }
+
+    /**
+     * @summary Draws the new lines.
+     * @param {Object[]} value
+     * @param {Object[]} oldValue
+     * @protected
+     */
+    afterSetLines(value, oldValue) {
+        oldValue !== undefined && this.callAddon('setLines', {lines: this.getLines()})
     }
 
     /**
@@ -322,7 +352,7 @@ class LeafletMap extends Component {
             }
 
             me.#mapWindowId = windowId;
-            sent = {center: me.center, markers: me.markers, zoom: me.zoom};
+            sent = {center: me.center, lines: me.lines, markers: me.markers, zoom: me.zoom};
 
             created = await me.addon.create({
                 id           : me.mapId,
@@ -331,6 +361,7 @@ class LeafletMap extends Component {
                 zoom         : me.zoom,
                 cluster      : me.cluster,
                 layers       : normalizeLayers(me.layers).map(layer => ({...layer, url: me.layerUrl(layer.url)})),
+                lines        : me.getLines(),
                 markers      : me.getMarkers(),
                 measure      : me.measure,
                 mousePosition: me.mousePosition,
@@ -349,9 +380,11 @@ class LeafletMap extends Component {
 
         if (created && request === me.#request && !me.isDestroyed) {
             // changed while the library loaded: the addon had no map to take them yet
+            me.lines   !== sent.lines   && await me.callAddon('setLines', {lines: me.getLines()});
             me.markers !== sent.markers && await me.callAddon('setMarkers', {markers: me.getMarkers()});
             (me.center !== sent.center || me.zoom !== sent.zoom) && await me.callAddon('setView', {center: me.center, zoom: me.zoom});
-            me.fire('mapReady', {component: me})
+            // removed or created again while the resends ran
+            request === me.#request && !me.isDestroyed && me.fire('mapReady', {component: me})
         }
     }
 
@@ -365,16 +398,25 @@ class LeafletMap extends Component {
     }
 
     /**
-     * @summary Shows all markers, or a box.
-     * @param {Number[][]|null} [bounds=null] [[south, west], [north, east]]; null: around the markers
+     * @summary Shows all markers and lines, or a box.
+     * @param {Number[][]|null} [bounds=null] [[south, west], [north, east]]; null: around the markers and lines
      * @param {Object} [options={}]
      * @param {Number} [options.padding=20] px around the box
      * @param {Number} [options.maxZoom=15] highest zoom (one marker would zoom in all the way)
-     * @returns {Promise<Boolean>} false without a map or markers
+     * @returns {Promise<Boolean>} false without a map, markers or lines
      */
     async fitBounds(bounds = null, {padding = 20, maxZoom = 15} = {}) {
-        bounds ??= markerBounds(Object.values(this.#markerMap));
+        bounds ??= markerBounds(Object.values(this.#markerMap), this.#lines);
         return bounds ? this.callAddon('fitBounds', {bounds, padding, maxZoom}) : false
+    }
+
+    /**
+     * @summary The lines for the addon, kept for fitBounds().
+     * @returns {Object[]}
+     * @protected
+     */
+    getLines() {
+        return this.#lines = normalizeLines(this.lines)
     }
 
     /**
