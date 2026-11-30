@@ -1,0 +1,28 @@
+// GO.dev.demo.MessageList: the row html of the demo channel
+.neo-theme-go {
+    .go-dev-msg {
+        padding: 4px 12px;
+    }
+
+    .go-dev-msg-new {
+        border-top: 1px solid var(--c-primary);
+        color     : var(--c-primary);
+        font-size : 12px;
+        margin    : 8px 12px 0;
+        text-align: right;
+    }
+
+    .go-dev-msg-chip {
+        border       : 1px solid var(--fg-line);
+        border-radius: 12px;
+        color        : var(--fg-secondary-text);
+        cursor       : pointer;
+        padding      : 0 6px;
+    }
+
+    .go-dev-msg-btn {
+        background: none;
+        border    : 0;
+        cursor    : pointer;
+    }
+}

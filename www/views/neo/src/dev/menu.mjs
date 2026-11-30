@@ -50,6 +50,7 @@ export default [
     {id: 'descriptionlist', text: 'DescriptionList', level: 1, status: 'done', demo: 'DescriptionList', neo: 'GO.component.DescriptionList', goui: 'DescriptionList.ts'},
     {id: 'format',   text: 'Format',   level: 1, status: 'done', demo: 'Format', neo: 'Format.mjs formatNumber/valuta/duration/textToHtml, GO.grid.DateColumn, GO.grid.ColumnRenderers', goui: 'Format.ts'},
     {id: 'list',     text: 'List',     level: 1, status: 'done', demo: 'List',  neo: 'GO.list.TextList, CheckList, NavCheckList, GO.NavMenu', goui: 'List.ts'},
+    {id: 'list/MessageList', text: 'MessageList', level: 2, status: 'done', demo: 'MessageList', neo: 'GO.list.MessageList, GO.main.addon.BottomAnchor', goui: 'classic: sf/chat views/extjs3/MessageView.js loadChannel / loadOlderMessages'},
     {id: 'panel',    text: 'Panel',    level: 1, status: 'done', demo: 'Panel',  neo: 'neo container/Panel',         goui: 'Panel.ts'},
     {id: 'patching', text: 'Patching', level: 1, status: 'done', demo: 'Patching',  neo: 'neo class overwrites (Neo.overwrites)', goui: 'Patching.ts'},
     {id: 'table',    text: 'Table',    level: 1, status: 'done', demo: 'Table',  neo: 'GO.grid.GridPanel',                goui: 'Table.ts'},

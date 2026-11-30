@@ -1170,6 +1170,44 @@ ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon:
 The address book's `ContactDetail` uses it for its phone links (click, Enter and Space); a link needs an
 `id` for the menu to anchor to.
 
+## Bottom-anchored list: GO.list.MessageList (2026-11-30)
+
+`src/list/MessageList.mjs` (no ExtJS counterpart; classic sf/chat builds its DOM by hand in `MessageView.js`
+`loadChannel()` / `loadOlderMessages()` and `MainPanel.js` `onMessageChanges()`). For chat, comments and other
+messenger-like views. Dev demo `#dev/list/MessageList`, tests `tests/messageList.test.mjs`.
+
+- Rows are view data `{id, ...}`, oldest first; `rowRenderer(row, previous)` returns the row HTML (escape user
+  data). `previous` is the row above, for grouping and date separators; on a prepend the old first row is
+  rendered again with its new previous row (classic's "continuation" fix-up). Ids are unique: a row whose id is
+  in the list is dropped, so a load-older page may repeat the boundary rows. A page with nothing new ends
+  loading, so `loadOlder` must make progress: sf/chat's `before` is a strict `createdAt <` that skips rows
+  sharing the boundary second; ask with `<=` and the list drops the repeats, but a whole page of one second
+  would then stop too early: page by a `(createdAt, id)` cursor, or skip past the repeats in `loadOlder`.
+- `setRows(rows, {scrollToId, hasMoreOlder})` replaces the rows (channel switch) and shows the bottom or the row
+  `scrollToId` at the top (the "New" separator, a row of its own). A pending `loadOlder` result for the old
+  rows is dropped.
+- Load older: scrolled within `loadOlderThreshold` (100) px of the top, `loadOlder(oldestRow)` → `Promise<rows>`,
+  one call at a time; a page with nothing new sets `hasMoreOlder` false. No virtualisation.
+- `appendRows(rows, {forceBottom})`: the list follows only when the user was within `bottomThreshold` (150) px
+  of the bottom, measured **before** the append (classic measures after the insert); `forceBottom` for the
+  user's own rows. `scrollToRow(id)`.
+- A destroy without unmount (`Container.removeAt()`) unregisters too; registrations and addon calls of an
+  earlier mount are dropped (`mountGeneration`).
+- `rowClick` `{row, target, event}`: `target` is the neo path entry (`data`, `cls`, `tagName`) of the innermost
+  element with `data-*` between the clicked node and the row, else the row. The root is `role="log"`, tabindex 0.
+
+Scroll anchoring decision: main thread, `GO.main.addon.BottomAnchor` (`WS/BottomAnchor`). A ResizeObserver on
+the list body corrects `scrollTop` after layout and before paint: after `keepPosition()` (sent before the
+prepend reaches the DOM) it restores the distance from the bottom, otherwise it sticks to the bottom when the
+user was there (late images in the newest rows too, and the scroller itself shrinking). The pending
+`keepPosition` is consumed by the next resize of any kind; a dropped prepend cancels it (`keep: false`). Not a worker measure + restore: the update is painted
+before the restore message arrives (a visible jump; seen in the demo before the addon worked: the first row
+moved 216 → 2110 px). Not CSS `overflow-anchor`: it can't stick to the bottom, browsers differ, and it would
+fight the addon, so the scroller sets `overflow-anchor: none`.
+
+Gotcha: `afterSetMounted(true)` runs before the element is in the DOM; `registerAnchor()` awaits
+`promiseUpdate()` after `importAddon()` (as `GO.form.CodeField`), else `getElementById` finds nothing.
+
 ## Left to build (2026-11-19)
 
 1. ~~**Notes Markdown + image zoom**~~ — done: `MarkdownField`, `src/Markdown.mjs`, `ImageWindow`.
