@@ -1,5 +1,6 @@
 import client         from './jmap/Client.mjs';
 import ModuleRegistry from './ModuleRegistry.mjs';
+import {download}     from './download.mjs';
 
 /** pusher-js version the classic client sends (sf/rtm views/pusher.js) */
 const PROTOCOL = 'protocol=7&client=js&version=8.6.0&flash=false';
@@ -18,7 +19,10 @@ const PRESENCE = 'presence-online';
  *         onRescanComplete: args => notify(...)
  *     }
  *
- * Only modules the user has access to receive messages. The connection is made again after a
+ * Only modules the user has access to receive messages. sf/rtm's own messages are handled here
+ * (builtIns): `sendEntityChange` `[entityName, data]` fires `entityChange` `{entityName, data}`
+ * for module views (classic added it to go.Db), `download` `{path|url}` saves a JMAP download
+ * path or opens an http(s) URL in one window (classic: every tab). The connection is made again after a
  * drop (with a growing delay), on another user (userChanged) and stops on logout.
  *
  * After the user channel it subscribes `presence-online` (classic `go.rtmPresence`): isOnline(userId)
@@ -47,6 +51,12 @@ class Rtm {
     /** goes up with every stop(): an earlier start() or socket is dropped */
     #generation = 0
 
+    /** handlers of sf/rtm's own messages ['sf', 'rtm', method, args] */
+    builtIns = {
+        sendEntityChange: ([entityName, data] = []) => entityName && data && this.#fire('entityChange', {entityName, data}),
+        download        : args => this.download(args).catch(e => console.error('RTM: download', e))
+    }
+
     /**
      * @summary Stops on logout and connects again for another user of the shared worker
      */
@@ -67,7 +77,8 @@ class Rtm {
     }
 
     /**
-     * @summary Listens to an event of this class: `presenceChange` with `{added, removed}`
+     * @summary Listens to an event of this class: `presenceChange` with `{added, removed}`,
+     * `entityChange` with `{entityName, data}` (pushed by sf/rtm sendEntityChange)
      * @param {String} event
      * @param {Function} fn
      * @returns {Function} removes the listener
@@ -151,8 +162,8 @@ class Rtm {
      */
     dispatch(message) {
         const [pkg, name, method, args] = Array.isArray(message) ? message : [],
-              module = ModuleRegistry.getModules('rtm').find(m => m.package === pkg && m.name === name),
-              fn     = module?.rtm[method];
+              module = pkg === 'sf' && name === 'rtm' && Object.hasOwn(this.builtIns, method) ? {rtm: this.builtIns} : ModuleRegistry.getModules('rtm').find(m => m.package === pkg && m.name === name),
+              fn     = Object.hasOwn(module?.rtm || {}, method) ? module.rtm[method] : null;
 
         if (typeof fn !== 'function') {
             this.#settings?.debug && console.log('RTM: no handler for', message);
@@ -303,14 +314,58 @@ class Rtm {
               removed = [...this.#members.keys()].filter(id => !members.has(id));
 
         this.#members = members;
-        // a failing listener must not stop the others or the reconnect that follows a clear
-        (added.length || removed.length) && this.#listeners.presenceChange?.forEach(fn => {
+        (added.length || removed.length) && this.#fire('presenceChange', {added, removed})
+    }
+
+    /**
+     * @summary Calls the listeners of an event; a failing one must not stop the others or a reconnect
+     * @param {String} event
+     * @param {Object} arg
+     */
+    #fire(event, arg) {
+        this.#listeners[event]?.forEach(fn => {
             try {
-                fn({added, removed})
+                fn(arg)
             } catch (e) {
-                console.error('RTM: presenceChange listener', e)
+                console.error('RTM: ' + event + ' listener', e)
             }
         })
+    }
+
+    /**
+     * @summary The URL an sf/rtm `download` message asks for: an http(s) `url` as is, else the JMAP download
+     * path through api/download.php; any other scheme (javascript:, data:) is refused, as in classic
+     * @param {Object} args {url} or {path}
+     * @returns {String|null}
+     */
+    downloadUrl({url, path} = {}) {
+        if (url) {
+            return /^https?:\/\//i.test(url) ? url : null
+        }
+
+        return path ? client.apiUrl + 'download.php?blob=' + encodeURIComponent(path) : null
+    }
+
+    /**
+     * @summary Handles an sf/rtm `download` message in the first window of this worker: a JMAP path or a
+     * same-origin URL is saved through the download addon, another origin opens in a new tab without opener
+     * (a popup blocker may stop it, as in classic: no user gesture)
+     * @param {Object} args {url} or {path}, plus `name` (unused: the server names the file)
+     * @returns {Promise<void>}
+     */
+    async download(args) {
+        const url      = this.downloadUrl(args || {}),
+              // shortcut: the first window, not the last focused one; upgrade when users run several tabs
+              windowId = Object.keys(Neo.apps || {})[0];
+
+        if (!url || !windowId) {
+            url || console.warn('RTM: download rejected', args);
+            return
+        }
+
+        !args.url || new URL(url).origin === globalThis.location?.origin
+            ? await download(windowId, url)
+            : await Neo.Main.windowOpen({url, windowId, windowName: '_blank', windowFeatures: 'noopener,noreferrer'})
     }
 
     /**
