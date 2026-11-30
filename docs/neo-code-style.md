@@ -61,6 +61,19 @@ label_: '',
 - `@param` / `@returns` with types; optional parameters in `[name=default]`.
 - `@protected` for methods not meant to be called from outside the class.
 
+### Async methods and destroy() (2026-11-30)
+
+- neo's `destroy()` deletes the instance fields (`Map`s and `Set`s too). After every `await`, a
+  `finally` block and a `do … while` condition included, check `me.isDestroyed` first, before
+  reading a field: `while (!me.isDestroyed && me.staleIds.has(id))`, not the other order. Otherwise
+  the caller's promise rejects with a `TypeError` (seen in `GO.tree.TreePanel` reloadNode(), expand(),
+  loadMore()).
+- neo swallows unhandled `Neo.isDestroyed` rejections on purpose (`Neo.mjs`: `unhandledrejection` in
+  browsers, a `process.emit` wrapper in Node). Many components leave one (e.g. `Store.onConstructed()`
+  when the owner is destroyed in the tick it was created), so it is no bug to chase. To see any other
+  unhandled rejection in mocha, wrap `process.emit` inside the test, after neo loaded (example:
+  `tests/tree.test.mjs` "a destroy during a pending load …").
+
 ## Comments
 
 - Explain intent, an invariant or a boundary: *why*, not *what*.
