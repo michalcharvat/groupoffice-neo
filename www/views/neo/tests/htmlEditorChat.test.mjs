@@ -224,7 +224,7 @@ describe('HtmlEditor chat composer mode', () => {
                   {getSelection, document}               = globalThis;
             DomEvents.sendMessageToApp   = msg => queries.push(msg.query);
             DomEvents.getPathFromElement = () => [];
-            text = {nodeType: 3, textContent: ''};
+            text = {nodeType: 3, textContent: '', get length() { return this.textContent.length }};
             // the caret at the end of the one text node; the editor has the focus
             globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: text.textContent.length});
             globalThis.document     = {activeElement: editor, body: privateWindow.document.body, createElement: tag => privateWindow.document.createElement(tag)};
@@ -234,7 +234,7 @@ describe('HtmlEditor chat composer mode', () => {
             });
 
             addon = Object.assign(Object.create(EditorAddon.prototype), {
-                map              : {ed: {mentions: true, editor, root: {closest: () => null}, labels: {}}},
+                map              : {ed: {mentions: true, submitOnEnter: true, editor, root: {closest: () => null}, labels: {}}},
                 positionMentions : () => {},
                 markActiveMention: () => {}
             });
@@ -259,7 +259,7 @@ describe('HtmlEditor chat composer mode', () => {
 
         it('no matches hide the list; more words ask nothing, one word asks again', () => {
             type('@Jane D');
-            addon.map.ed.mention = {node: text, start: 0, query: 'Jane '};
+            addon.map.ed.mention = {node: text, start: 0, query: 'Jane ', length: '@Jane '.length};
             type('@Jane D');
             addon.showMentions({id: 'ed', query: 'Jane D', items: []});
 
@@ -284,11 +284,67 @@ describe('HtmlEditor chat composer mode', () => {
             assert.deepEqual(queries, ['jane']);
         });
 
-        it('End after a live "@jane" does not turn the rest of the line into a query', () => {
+        it('a paste or IME commit of several characters after "@Jane " continues the query', () => {
+            type('@Jane');
+            type('@Jane\u00a0');
+            type('@Jane\u00a0Doe');
+            // the provider decides: no matches hide the list, the next word then asks nothing
+            addon.showMentions({id: 'ed', query: 'Jane Doe', items: []});
+            type('@Jane\u00a0Doe please');
+
+            assert.deepEqual(queries, ['Jane', 'Jane ', 'Jane Doe']);
+        });
+
+        it('End after a live "@Jane" (caret move, text unchanged) does not query the rest of the line', () => {
+            text.textContent = '@Jane please review';
+            globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 5});
+            addon.checkMention('ed');
+            globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: text.textContent.length});
+            addon.checkMention('ed');
+
+            assert.deepEqual(queries, ['Jane']);
+            // the list is gone: Enter submits instead of being swallowed by a pending query
+            assert.equal(addon.map.ed.mention, null);
+        });
+
+        it('Delete after the caret keeps a multi-word "@Jane " open', () => {
+            text.textContent = '@Jane X';
+            globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 6});
+            addon.map.ed.mention = {node: text, start: 0, query: 'Jane', length: 6};
+            addon.checkMention('ed');
+            text.textContent = '@Jane ';
+            addon.checkMention('ed');
+
+            assert.deepEqual(queries, ['Jane ']);
+            assert.equal(addon.map.ed.mention?.query, 'Jane ');
+        });
+
+        it('comments (no submitOnEnter): a space after "@username" ends the query as before', () => {
+            addon.map.ed.submitOnEnter = false;
             type('@jane');
-            type('@jane please review');
+            addon.showMentions({id: 'ed', query: 'jane', items: [{value: 'jane'}]});
+            type('@jane\u00a0');
 
             assert.deepEqual(queries, ['jane']);
+            assert.equal(addon.map.ed.mention, null);
+            assert.equal(addon.map.ed.mentionMenu.isConnected, false);
+        });
+
+        it('a click on a suggestion of the previous query picks nothing until the new answer', () => {
+            const picked = [],
+                  click  = index => addon.map.ed.mentionMenu.querySelector(`[data-index="${index}"]`)
+                      .dispatchEvent(new privateWindow.MouseEvent('mousedown', {bubbles: true, cancelable: true}));
+            addon.pickMention = (item, index) => picked.push(item.mentionItems[index].value);
+
+            type('@ja');
+            addon.showMentions({id: 'ed', query: 'ja', items: [{value: 'jack'}, {value: 'jane'}]});
+            type('@jan');
+            click(0);
+            addon.showMentions({id: 'ed', query: 'jan', items: [{value: 'jane'}]});
+            click(0);
+
+            assert.deepEqual(picked, ['jane']);
+            addon.map.ed.mentionMenu.remove();
         });
     });
 });

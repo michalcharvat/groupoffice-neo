@@ -69,7 +69,8 @@ const SYNC_DELAY = 300;
 
 /**
  * "@name" right before the caret, after a space or at the start of the text. A search text, not the
- * inserted mention: Unicode words of a display name separated by one space ("@Jiří", "@Jane D"); the
+ * inserted mention: Unicode words of a display name separated by one space ("@Jiří", "@Jane D", more words
+ * only in the chat composer, see checkMention()); the
  * first word must follow the "@" ("@ noon" is none). Words need a separator between them: no
  * catastrophic backtracking.
  */
@@ -1375,7 +1376,7 @@ class HtmlEditor extends Base {
 
             if (match) {
                 // contentEditable types spaces as NBSP: the server's search splits only ordinary spaces
-                state = {node, query: match[1].replace(/\u00a0/g, ' '), start: selection.anchorOffset - match[1].length - 1}
+                state = {node, query: match[1].replace(/\u00a0/g, ' '), start: selection.anchorOffset - match[1].length - 1, length: node.length}
             }
         }
 
@@ -1388,12 +1389,14 @@ class HtmlEditor extends Base {
             item.mentionSuppress = null
         }
 
-        // a space only continues a live "@" (suggestions open or asked) one typed or deleted character at a time:
-        // not the words after a picked mention, after an answer without matches or that the caret moved over (End)
+        // a space ends the "@" in comments (usernames); in the chat composer (display names) it only continues
+        // a live "@" (suggestions open or asked) whose last query the new one extends or shortens by an edit (typing,
+        // paste, IME commit: the text changed as much as the query) or keeps it (Delete after the caret): not a caret
+        // move over later words (End), not the words after a picked mention or after an answer without matches
         const live = item.mention;
 
-        if (state?.query.includes(' ') && !(live?.node === state.node && live.start === state.start &&
-            Math.abs(live.query.length - state.query.length) <= 1 &&
+        if (state?.query.includes(' ') && !(item.submitOnEnter && live?.node === state.node && live.start === state.start &&
+            (state.query === live.query || state.length - live.length === state.query.length - live.query.length) &&
             (state.query.startsWith(live.query) || live.query.startsWith(state.query)))) {
             state = null
         }
@@ -1458,7 +1461,8 @@ class HtmlEditor extends Base {
             menu.addEventListener('mousedown', e => {
                 e.preventDefault();
                 const option = e.target.closest('[data-index]');
-                option && this.pickMention(item, Number(option.dataset.index))
+                // names of the previous text: wait for the answer instead of picking a wrong one
+                option && !item.mentionPending && this.pickMention(item, Number(option.dataset.index))
             })
         }
 
