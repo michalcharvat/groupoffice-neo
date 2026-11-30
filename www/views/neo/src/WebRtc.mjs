@@ -25,10 +25,23 @@ const ADDON = 'WS/WebRtc';
  * `inUse`, `failed`, `aborted` (stopped meanwhile), `busy` (a session runs in another window), `ownerGone`.
  *
  * Events (on()): `ended` {reason, windowId} with reason `stopped`, `failed` (the first capture failed), `windowLeft`, `logout` or `userChanged`;
- * `trackEnded` {kind} when a captured device stops on its own (unplugged, permission revoked); the events of
- * the peer connections follow the same way.
+ * `trackEnded` {kind} when a captured device stops on its own (unplugged, permission revoked).
  *
- * Shown with GO.component.Video (`stream: 'local'`).
+ * Peer connections, by a key the caller chooses (a user id), in the owner window after a capture; they send the
+ * local tracks. ICE servers are data from the module (`[{urls, username, credential}]`), SDP goes as strings:
+ *
+ *     await WebRtc.createPeer(userId, iceServers);
+ *     const sdp = await WebRtc.createOffer(userId);              // or, for an incoming offer:
+ *     await WebRtc.setRemoteDescription(userId, 'offer', sdp);  // then createAnswer(userId)
+ *     WebRtc.on('iceCandidate', ({key, candidate}) => signal(key, candidate));
+ *     WebRtc.addIceCandidate(userId, candidate);                // waits in the addon for the remote description
+ *     WebRtc.closePeer(userId);                                 // closePeer() closes all
+ *
+ * Their events: `iceCandidate` {key, candidate: {candidate, sdpMid, sdpMLineIndex, usernameFragment}},
+ * `track` {key, kind} (the remote stream shows in a GO.component.Video with `stream: key`), `connectionState`
+ * {key, state} (RTCPeerConnection.connectionState). stop() closes every peer.
+ *
+ * Shown with GO.component.Video (`stream: 'local'` or a peer key).
  */
 class WebRtc {
     #token     = 0
@@ -209,17 +222,96 @@ class WebRtc {
     }
 
     /**
+     * @summary Calls a method of the addon in the owner window with the session's token.
+     * @param {String} method
+     * @param {Object} args
+     * @param {*} fallback the result without a session, while the addon is still loading, when the window went
+     * or when the session ended before the reply came
+     * @returns {Promise<*>}
+     */
+    async #call(method, args, fallback) {
+        const windowId = this.#windowId,
+              token    = this.#token,
+              addon    = windowId && this.addon;
+
+        // the addon may still be loading in the owner window
+        if (!addon?.[method]) {
+            return fallback
+        }
+
+        const result = await addon[method]({...args, token, windowId}).catch(() => fallback);
+
+        // an SDP of an ended session must not reach the caller's next call
+        return token === this.#token && windowId === this.#windowId ? result : fallback
+    }
+
+    /**
      * @summary Turns the captured tracks of one kind on or off (mute, camera off).
      * @param {String} kind 'audio' or 'video'
      * @param {Boolean} enabled
      * @returns {Promise<Boolean>} false without a session or such a track
      */
     async setTrackEnabled(kind, enabled) {
-        const windowId = this.#windowId,
-              addon    = windowId && this.addon;
+        return !!await this.#call('setTrackEnabled', {kind, enabled}, false)
+    }
 
-        // the addon may still be loading in the owner window
-        return !!addon?.setTrackEnabled && addon.setTrackEnabled({token: this.#token, kind, enabled, windowId}).catch(() => false)
+    /**
+     * @summary Opens a peer connection that sends the local tracks; one of the same key is closed first.
+     * @param {String} key the peer (a user id), not 'local'
+     * @param {Object[]} [iceServers=[]] RTCIceServer objects {urls, username, credential}
+     * @returns {Promise<Boolean>} false without a session or with a bad key or ICE server list
+     */
+    async createPeer(key, iceServers = []) {
+        return !!await this.#call('createPeer', {key: String(key), iceServers}, false)
+    }
+
+    /**
+     * @summary Creates the offer of a peer and sets it as its local description.
+     * @param {String} key
+     * @returns {Promise<String|null>} the SDP, null when it failed
+     */
+    async createOffer(key) {
+        return this.#call('createOffer', {key: String(key)}, null)
+    }
+
+    /**
+     * @summary Creates the answer to a peer's offer (setRemoteDescription() first) and sets it as the local
+     * description.
+     * @param {String} key
+     * @returns {Promise<String|null>} the SDP, null when it failed
+     */
+    async createAnswer(key) {
+        return this.#call('createAnswer', {key: String(key)}, null)
+    }
+
+    /**
+     * @summary Sets the offer or answer of a peer; the ICE candidates that came before it are added then.
+     * @param {String} key
+     * @param {String} type 'offer' or 'answer'
+     * @param {String} sdp
+     * @returns {Promise<Boolean>}
+     */
+    async setRemoteDescription(key, type, sdp) {
+        return !!await this.#call('setRemoteDescription', {key: String(key), type, sdp}, false)
+    }
+
+    /**
+     * @summary Adds an ICE candidate of a peer; before its remote description it waits in a queue of the peer.
+     * @param {String} key
+     * @param {Object} candidate {candidate, sdpMid, sdpMLineIndex, usernameFragment}
+     * @returns {Promise<Boolean>} false without the peer
+     */
+    async addIceCandidate(key, candidate) {
+        return !!await this.#call('addIceCandidate', {key: String(key), candidate}, false)
+    }
+
+    /**
+     * @summary Closes a peer connection and drops its stream; the capture keeps running.
+     * @param {String|null} [key] null or left out: every peer
+     * @returns {Promise<void>}
+     */
+    async closePeer(key = null) {
+        await this.#call('closePeer', {key: key === null ? null : String(key)}, undefined)
     }
 
     /**

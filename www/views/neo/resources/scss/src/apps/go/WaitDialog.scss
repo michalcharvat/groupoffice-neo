@@ -1,0 +1,72 @@
+// GO.WaitDialog (also go-confirm-dialog): icon, status text, indeterminate bar
+.neo-theme-go {
+    // focused (focusOnArrival()) only to keep keys away from the page: no ring
+    .go-wait-dialog-text:focus {
+        outline: none;
+    }
+
+    .go-wait-dialog .go-dialog-body {
+        align-items: center;
+        padding    : 2rem 1.6rem 2.4rem;
+    }
+
+    // closable only in the error state
+    .go-wait-dialog:not(.go-wait-error) .go-wait-dialog-close {
+        display: none;
+    }
+
+    .go-wait-dialog-icon {
+        color    : var(--fg-secondary-text);
+        font-size: 3.2rem;
+    }
+
+    .go-wait-dialog-text {
+        padding   : 1.2rem 0;
+        text-align: center;
+    }
+
+    .go-wait-dialog-bar {
+        background-color: var(--fg-line);
+        border-radius   : .2rem;
+        height          : .4rem;
+        overflow        : hidden;
+        position        : relative;
+        width           : 100%;
+    }
+
+    .go-wait-dialog-bar-value {
+        animation       : go-wait-dialog-bar 1.4s ease-in-out infinite;
+        background-color: var(--c-primary);
+        height          : 100%;
+        left            : 0;
+        position        : absolute;
+        width           : 40%;
+    }
+
+    .go-wait-success .go-wait-dialog-icon {
+        color: var(--hue-green);
+    }
+
+    .go-wait-error .go-wait-dialog-icon {
+        color: var(--hue-red);
+    }
+
+    .go-wait-success .go-wait-dialog-bar-value,
+    .go-wait-error .go-wait-dialog-bar-value {
+        animation: none;
+        width    : 100%;
+    }
+
+    .go-wait-success .go-wait-dialog-bar-value {
+        background-color: var(--hue-green);
+    }
+
+    .go-wait-error .go-wait-dialog-bar-value {
+        background-color: var(--hue-red);
+    }
+}
+
+@keyframes go-wait-dialog-bar {
+    0%   {transform: translateX(-100%)}
+    100% {transform: translateX(250%)}
+}

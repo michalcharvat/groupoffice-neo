@@ -5,6 +5,7 @@ import relations from '../Relations.mjs';
 import JsonStore from '../data/JsonStore.mjs';
 import TextList  from '../list/TextList.mjs';
 import client    from '../jmap/Client.mjs';
+import clearCombo from './clearCombo.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
@@ -592,6 +593,13 @@ class JmapComboBox extends ComboBox {
         // skip ComboBox.afterSetValue(): it selects the value object in the list
         Object.getPrototypeOf(ComboBox.prototype).afterSetValue.call(me, value, oldValue);
         me.programmaticValueChange = false
+    }
+
+    /**
+     * @see clearCombo()
+     */
+    clear() {
+        clearCombo(this, () => super.clear())
     }
 
     /**

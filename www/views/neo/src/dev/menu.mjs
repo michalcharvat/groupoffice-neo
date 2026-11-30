@@ -59,6 +59,7 @@ export default [
     {id: 'tooltip',  text: 'Tooltip',  level: 1, status: 'done', demo: 'Tooltip',  neo: 'neo tooltip/Base',            goui: 'TooltipPage.ts'},
     {id: 'tree',     text: 'Tree',     level: 1, status: 'done', demo: 'Tree', neo: 'GO.tree.TreePanel', goui: 'Tree.ts'},
     {id: 'window',   text: 'Window',   level: 1, status: 'done', demo: 'Window',  neo: 'GO.Window, ConfirmDialog', goui: 'Window.ts'},
+    {id: 'window/WaitDialog', text: 'Wait dialog, text window', level: 2, status: 'done', demo: 'WaitDialog', neo: 'GO.WaitDialog, GO.TextWindow, GO.PasswordPrompt allowEmpty', goui: 'classic: sf/openvpn ProgressDialog.js, Ext.MessageBox.wait'},
 
     {id: 'core',              text: 'Group-Office core', level: 0, header: true},
     {id: 'core/FormWindow',   text: 'FormWindow',        level: 1, status: 'done', demo: 'FormWindow',   neo: 'GO.form.Dialog',           goui: 'groupoffice-core/script/components/FormWindow.ts'},
@@ -81,5 +82,6 @@ export default [
     {id: 'core/Map',          text: 'Map',               level: 1, status: 'done', demo: 'Map', neo: 'GO.map.Map, GO.main.addon.Leaflet (leaflet, leaflet.markercluster, leaflet-draw, lib/leaflet-measure, lib/leaflet-timedimension); weather, drawExport', goui: 'ExtJS amd/leaflet MapPanel'},
     {id: 'core/PdfViewer',    text: 'PDF viewer',        level: 1, status: 'done', demo: 'PdfViewer', neo: 'GO.pdf.PdfViewer, GO.main.addon.PdfJs (pdfjs-dist), GO.pdf.PdfPageExportDialog', goui: 'ExtJS amd/libs PdfViewPanel, PdfPageExportDialog'},
     {id: 'core/Rtm',          text: 'Real-time channel', level: 1, status: 'done', demo: 'Rtm', neo: 'src/Rtm.mjs (sf/rtm, ModuleRegistry rtm key)', goui: 'ExtJS sf/rtm views/extjs3/Module.js'},
+    {id: 'core/WebRtc',       text: 'WebRTC',            level: 1, status: 'done', demo: 'WebRtc', neo: 'GO.WebRtc (src/WebRtc.mjs), GO.main.addon.WebRtc, GO.component.Video', goui: 'ExtJS sf/webrtc views/extjs3/Module.js, CallWindow.js'},
     {id: 'core/FilePreview',  text: 'File preview',      level: 1, status: 'done', demo: 'FilePreview', neo: 'GO.preview.FilePreview, GO.preview.FilePreviewWindow, src/preview/previewKinds.mjs (registerPreview), officePreviews.mjs (sheet, docx, docxToHtml)', goui: 'ExtJS amd/dms PdfViewPanel, FileViewPanel, ImageViewPanel, MarkdownViewPanel, MediaViewPanel, SheetViewPanel, DocViewPanel'}
 ];
