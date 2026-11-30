@@ -58,12 +58,14 @@ class StoreMenuDemo extends Container {
                     })
                 }]
             },
-            p('A TreePanel whose nodeProvider is entityLoader({entity: \'Group\'}): flat, so every node is a leaf.'),
+            p('A TreePanel whose nodeProvider is entityLoader({entity: \'Group\'}): flat, so every node is a leaf. reloadOnChanges: [\'Group\']: rename a group in another tab and the tree reloads (entitiesChanged event).'),
             {
-                module      : TreePanel,
-                style       : {height: '200px'},
-                defaultIcon : 'group',
-                nodeProvider: entityLoader({entity: 'Group', properties: ['id', 'name'], node: () => ({children: []})})
+                module         : TreePanel,
+                style          : {height: '200px'},
+                defaultIcon    : 'group',
+                reloadOnChanges: ['Group'],
+                nodeProvider   : entityLoader({entity: 'Group', properties: ['id', 'name'], node: () => ({children: []})}),
+                listeners      : {entitiesChanged: ({entities}) => me.log('entitiesChanged: ' + entities.join(', '))}
             },
             output()
         ]

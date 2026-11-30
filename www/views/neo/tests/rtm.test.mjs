@@ -50,7 +50,9 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
 
         globalThis.fetch = async (url, init) => {
             authRequests.push({url, init});
-            return {ok: true, json: async () => ({auth: 'key:sig'})}
+            return init.body.get('channel_name') === 'presence-online'
+                ? {ok: true, json: async () => ({auth: 'key:psig', channel_data: '{"user_id":"7"}'})}
+                : {ok: true, json: async () => ({auth: 'key:sig'})}
         };
         client.queryGet = async () => ({list: [{settings: {appKey: 'k', host: 'rtm.test', forceTls: true, wsPort: 6001, wssPort: 6002, activityTimeout: 30000}}]});
         client.session  = {userId: 7, capabilities: {'go:sf:rtm': {mayRead: true}, 'go:amd:dms': {mayRead: true}}};
@@ -76,19 +78,110 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         socket.receive('pusher:connection_established', {socket_id: '1.2', activity_timeout: 120});
         await tick();
         await tick();
+        await tick();
         return socket
     }
 
-    it('connects like classic, signs the user channel through auth.php and subscribes', async () => {
+    /** channel_name of the last user-channel auth request */
+    const lastUserAuth = () => authRequests.filter(r => r.init.body.get('channel_name') !== 'presence-online').at(-1);
+
+    it('connects like classic, signs the user and presence channels through auth.php and subscribes', async () => {
         const socket = await connect();
 
         assert.equal(socket.url, 'wss://rtm.test:6002/app/k?protocol=7&client=js&version=8.6.0&flash=false');
-        assert.equal(authRequests.length, 1);
+        assert.equal(authRequests.length, 2);
         assert.match(authRequests[0].url, /go\/modules\/sf\/rtm\/auth\.php$/);
         assert.equal(authRequests[0].init.body.get('channel_name'), 'private-user.7');
         assert.equal(authRequests[0].init.body.get('socket_id'), '1.2');
         assert.ok('X-CSRF-Token' in authRequests[0].init.headers);
-        assert.deepEqual(socket.sent, [{event: 'pusher:subscribe', data: {channel: 'private-user.7', auth: 'key:sig'}}])
+        assert.equal(authRequests[1].init.body.get('channel_name'), 'presence-online');
+        assert.deepEqual(socket.sent, [
+            {event: 'pusher:subscribe', data: {channel: 'private-user.7', auth: 'key:sig'}},
+            {event: 'pusher:subscribe', data: {channel: 'presence-online', auth: 'key:psig', channel_data: '{"user_id":"7"}'}}
+        ])
+    });
+
+    it('keeps the presence members from the pusher_internal frames and fires presenceChange', async () => {
+        const changes = [],
+              off     = rtm.on('presenceChange', e => changes.push(e)),
+              socket  = await connect();
+
+        socket.receive('pusher_internal:subscription_succeeded', {presence: {ids: ['7', '8'], hash: {7: {id: 7}, 8: {id: 8}}, count: 2}}, 'presence-online');
+        assert.ok(rtm.isOnline(7) && rtm.isOnline('8'));
+        assert.ok(!rtm.isOnline(9));
+
+        socket.receive('pusher_internal:member_added', {user_id: '9', user_info: {id: 9}}, 'presence-online');
+        socket.receive('pusher_internal:member_removed', {user_id: '8'}, 'presence-online');
+        socket.receive('pusher_internal:member_added', {user_id: '10'}, 'private-user.7');
+        assert.ok(rtm.isOnline(9) && !rtm.isOnline(8) && !rtm.isOnline(10));
+
+        assert.deepEqual(changes, [
+            {added: ['7', '8'], removed: []},
+            {added: ['9'], removed: []},
+            {added: [], removed: ['8']}
+        ]);
+        off()
+    });
+
+    it('clears the presence members on a drop, logout and userChanged', async () => {
+        const changes = [];
+        rtm.on('presenceChange', e => changes.push(e));
+        const online = socket => socket.receive('pusher_internal:subscription_succeeded', {presence: {hash: {8: {id: 8}}}}, 'presence-online');
+
+        let socket = await connect();
+        online(socket);
+        socket.close(1006);
+        assert.ok(!rtm.isOnline(8), 'cleared on a drop');
+        await tick();
+
+        socket = FakeSocket.all.at(-1);
+        socket.receive('pusher:connection_established', {socket_id: '2.2'});
+        await tick();
+        await tick();
+        await tick();
+        assert.equal(socket.sent.at(-1).data.channel, 'presence-online', 'presence subscribed again after the drop');
+        online(socket);
+        assert.ok(rtm.isOnline(8));
+        client.fire('logout');
+        assert.ok(!rtm.isOnline(8), 'cleared on logout');
+
+        socket = await connect();
+        online(socket);
+        client.user = {id: 9};
+        client.fire('userChanged');
+        assert.ok(!rtm.isOnline(8), 'cleared on userChanged');
+        assert.equal(changes.filter(c => c.removed.length).length, 3)
+    });
+
+    it('ignores presence frames once the session belongs to another user', async () => {
+        const socket = await connect();
+
+        client.session.userId = 9;
+        socket.receive('pusher_internal:member_added', {user_id: '8'}, 'presence-online');
+        assert.ok(!rtm.isOnline(8))
+    });
+
+    it('keeps reconnecting when a presenceChange listener throws', async () => {
+        const off    = rtm.on('presenceChange', () => { throw new Error('listener') }),
+              socket = await connect();
+
+        socket.receive('pusher_internal:member_added', {user_id: '8'}, 'presence-online');
+        socket.close(1006);
+        await tick();
+        assert.equal(FakeSocket.all.length, 2);
+        off()
+    });
+
+    it('stays connected when only the presence signature fails', async () => {
+        const fetch = globalThis.fetch;
+        globalThis.fetch = async (url, init) => init.body.get('channel_name') === 'presence-online'
+            ? {ok: false, status: 403, statusText: 'Forbidden'}
+            : fetch(url, init);
+
+        const socket = await connect();
+        assert.equal(socket.readyState, 1);
+        assert.equal(FakeSocket.all.length, 1);
+        assert.deepEqual(socket.sent.map(m => m.data.channel), ['private-user.7'])
     });
 
     it('dispatches [package, module, method, args] to the rtm key of an accessible module only', async () => {
@@ -119,6 +212,8 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         FakeSocket.all[1].receive('pusher:connection_established', {socket_id: '3.4'});
         await tick();
         await tick();
+        assert.equal(lastUserAuth().init.body.get('socket_id'), '3.4');
+        assert.equal(authRequests.at(-1).init.body.get('channel_name'), 'presence-online', 'presence subscribed again');
         assert.equal(authRequests.at(-1).init.body.get('socket_id'), '3.4');
 
         FakeSocket.all[1].close(4001);
@@ -152,7 +247,7 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         FakeSocket.all[1].receive('pusher:connection_established', {socket_id: '5.6'});
         await tick();
         await tick();
-        assert.equal(authRequests.at(-1).init.body.get('channel_name'), 'private-user.9')
+        assert.equal(lastUserAuth().init.body.get('channel_name'), 'private-user.9')
     })
     it('ignores messages once the session belongs to another user', async () => {
         const socket = await connect();

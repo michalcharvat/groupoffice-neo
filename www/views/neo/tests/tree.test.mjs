@@ -9,6 +9,7 @@ setup({appConfig: {name: 'test'}});
 
 const {default: Tree} = await import('../src/tree/TreePanel.mjs');
 const {default: TreeSelectionModel} = await import('../src/tree/SelectionModel.mjs');
+const {default: client} = await import('../src/jmap/Client.mjs');
 
 const create = (nodeProvider, config = {}) => Neo.create(Tree, {appName: 'test', autoLoad: false, nodeProvider, selectionModel: {module: SelectionModel}, ...config}),
       ids    = tree => tree.store.items.map(record => record.id),
@@ -831,6 +832,117 @@ describe('GO.tree.TreePanel', () => {
 
             await tree.reloadBranches(['p', null]);
             assert.equal(reloads, 1);
+        });
+    });
+    describe('reloadOnChanges', () => {
+        let watch, watched;
+
+        // watch() would open the push stream
+        before(() => {
+            watch = client.watch;
+            client.watch = types => watched.push(...types)
+        });
+        after(() => client.watch = watch);
+        beforeEach(() => watched = []);
+
+        // a root provider whose loads wait until release() is called
+        const gated = () => {
+            const gate = {loads: 0, waiting: []};
+            gate.provider = () => {
+                gate.loads++;
+                return new Promise(resolve => gate.waiting.push(() => resolve([{id: 'a', text: 'A' + gate.loads, children: []}])))
+            };
+            gate.release = () => gate.waiting.splice(0).forEach(resolve => resolve());
+            return gate
+        };
+        const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+        it('watches the entities and coalesces pushes during a reload into one more reload', async () => {
+            const gate = gated(), events = [];
+
+            tree = create(gate.provider, {reloadOnChanges: ['Folder']});
+            tree.on('entitiesChanged', data => events.push(data.entities));
+            assert.deepEqual(watched, ['Folder']);
+
+            client.fire('stateChange', {changed: ['Note']});
+            assert.equal(gate.loads, 0);
+
+            client.fire('stateChange', {changed: ['Folder']});
+            assert.equal(gate.loads, 1);
+            // three pushes during the running reload: one more reload
+            client.fire('stateChange', {changed: ['Folder', 'Note']});
+            client.fire('stateChange', {changed: ['Folder']});
+            client.fire('stateChange', {changed: ['Folder']});
+            assert.equal(gate.loads, 1);
+
+            gate.release();
+            await tick();
+            assert.equal(gate.loads, 2);
+            assert.deepEqual(events, []);
+
+            gate.release();
+            await tick();
+            assert.equal(gate.loads, 2);
+            assert.deepEqual(ids(tree), ['a']);
+            assert.equal(tree.getNode('a').text, 'A2');
+            assert.deepEqual(events, [['Folder']]);
+
+            // the next push reloads again
+            client.fire('stateChange', {changed: ['Folder']});
+            assert.equal(gate.loads, 3);
+            gate.release();
+            await tick();
+            assert.deepEqual(events, [['Folder'], ['Folder']]);
+        });
+
+        it('reloads once more for a push queued during a failed reload', async () => {
+            let loads = 0, fail;
+            const events = [], error = console.error;
+
+            tree = create(() => {
+                loads++;
+                return new Promise((resolve, reject) => fail = reject)
+            }, {reloadOnChanges: ['Folder']});
+            tree.on('entitiesChanged', data => events.push(data.entities));
+            console.error = () => {};
+
+            try {
+                client.fire('stateChange', {changed: ['Folder']});
+                client.fire('stateChange', {changed: ['Folder']});
+                fail(new Error('offline'));
+                await tick();
+                assert.equal(loads, 2);
+                fail(new Error('offline'));
+                await tick();
+            } finally {
+                console.error = error
+            }
+            assert.deepEqual(events, [['Folder']]);
+        });
+
+        it('stops listening on destroy, also during a reload', async () => {
+            const gate = gated();
+            let fired = 0;
+
+            tree = create(gate.provider, {reloadOnChanges: ['Folder']});
+            tree.on('entitiesChanged', () => fired++);
+            client.fire('stateChange', {changed: ['Folder']});
+            tree.destroy();
+            gate.release();
+            await tick();
+            client.fire('stateChange', {changed: ['Folder']});
+            assert.equal(gate.loads, 1);
+            assert.equal(fired, 0);
+            tree = null
+        });
+
+        it('fires no push reload without the option', async () => {
+            const gate = gated();
+
+            tree = create(gate.provider);
+            client.fire('stateChange', {changed: ['Folder']});
+            assert.equal(gate.loads, 0);
+            assert.deepEqual(watched, []);
         });
     });
 });
