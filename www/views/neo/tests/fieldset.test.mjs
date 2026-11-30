@@ -10,12 +10,19 @@ const {default: Fieldset}  = await import('../src/form/fieldset.mjs'),
       {fieldset}           = await import('../src/form/fieldset.mjs'),
       {default: Container} = await import('../node_modules/neo.mjs/src/container/Base.mjs');
 
-// not destroyed: destroying a container needs Neo.get(), which the test setup lacks
-const create = (module, config) => Neo.create(module, {appName: 'test', windowId: 1, ...config});
+const roots  = [],
+      create = (module, config) => {
+          const cmp = Neo.create(module, {appName: 'test', windowId: 1, ...config});
+          roots.push(cmp);
+          return cmp
+      };
 
 const toggleOf = set => set.legend.vdom.cn[0];
 
 describe('GO.form.Fieldset', () => {
+    // leaves no components registered in the Neo manager
+    afterEach(() => roots.splice(0).forEach(cmp => cmp.destroy()));
+
     it('fieldset() builds a plain legend before the items', () => {
         const set    = create(Container, {items: [fieldset('Password', [{ntype: 'component', reference: 'f'}])]}).items[0],
               legend = set.legend;

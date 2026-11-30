@@ -6,7 +6,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: FormWindow} = await import('../src/form/Dialog.mjs');
+const {default: FormWindow} = await import('../src/form/Dialog.mjs'),
+      {default: Fieldset}   = await import('../src/form/fieldset.mjs');
 
 const proto = FormWindow.prototype;
 
@@ -51,5 +52,33 @@ describe('GO.form.Dialog refused save', () => {
         assert.equal(win.error, 'You have errors in your form. The invalid fields are marked.');
         assert.equal(win.cards.activeIndex, 1);
         assert.deepEqual(focused, ['f__input']);
+    });
+
+    it('unfolds a folded fieldset around the first invalid field before focusing it', async () => {
+        const cardContainer = {id: 'cc', items: [], promiseUpdate: async () => {}},
+              tab           = {id: 't1', parentId: 'cc'},
+              set           = Neo.create(Fieldset, {appName: 'test', windowId: 1, parentId: 't1', title: 'Group', collapsible: true, collapsed: true}),
+              focused       = [],
+              field         = {id: 'f', parentId: set.id, focus: id => focused.push([id, set.collapsed])},
+              getComponent  = Neo.getComponent;
+
+        cardContainer.items.push(tab);
+
+        const win = {
+            cards            : {activeIndex: 0, getCardContainer: () => cardContainer},
+            form             : {findFirstInvalid: async () => field},
+            focusFirstInvalid: proto.focusFirstInvalid
+        };
+
+        Neo.getComponent = id => ({t1: tab, cc: cardContainer, [set.id]: set})[id];
+
+        try {
+            await win.focusFirstInvalid();
+        } finally {
+            Neo.getComponent = getComponent;
+            set.destroy()
+        }
+
+        assert.deepEqual(focused, [['f', false]]);
     });
 });
