@@ -147,4 +147,6 @@ These go into the skill (`~/Projects/go-skills/skills/neo-port/SKILL.md`); this 
 ## 7. Board cards
 
 Created 2026-11-30, all `--no-auto` (the coordinator starts them); `--after` follows the tables in section 4.
-Ids are added below once created.
+Core: G `20261130-024354-neo-ui-gridpanel-collapsible-groups`, R `20261130-024354-neo-ui-gridpanel-rowcls-config`.
+
+amd: 1 `20261130-024355-amd-suppliers-neo-skeleton-and-books`, 2 `20261130-024355-amd-suppliers-neo-supplier-list`, 3 `20261130-024355-amd-suppliers-neo-supplier-dialog`, 4 `20261130-024356-amd-suppliers-neo-cost-code-matrices-tab`, 5 `20261130-024356-amd-suppliers-neo-supplier-detail`, 6 `20261130-024356-amd-suppliers-neo-list-merge-delete-and`, 7 `20261130-024356-amd-suppliers-neo-detail-purchase-offers`, 8 `20261130-024356-amd-invoices-neo-payment-status-helpers`, 9 `20261130-024357-amd-suppliers-neo-detail-payments-and-in`, 10 `20261130-024357-amd-suppliers-neo-pair-invoice-with-bank`.
