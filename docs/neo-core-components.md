@@ -181,7 +181,7 @@ still inside the field: the first Tab lands there).
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
 | PDF page export: range, thumbnails, print, download, save, e-mail (ExtJS amd/libs `PdfPageExportDialog`; GOUI has none) | GO.neo (`GO.pdf.PdfPageExportDialog`, see "GO.pdf.PdfPageExportDialog" below; demo `#dev/core/PdfViewer`; users: dms document detail, later invoices) |
-| File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview`, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
+| File preview by extension (ExtJS amd/dms `PdfViewPanel`, `FileViewPanel`, `ImageViewPanel`, `MarkdownViewPanel`, `MediaViewPanel`, `SheetViewPanel`, `DocViewPanel`; GOUI has none) | GO.neo (`GO.preview.FilePreview` and `GO.preview.FilePreviewWindow` for a list, see "GO.preview.FilePreview" below; demo `#dev/core/FilePreview`; users: dms document detail, files `FileDetail`) |
 | auth/Login | GO.neo (`apps/go/view/LoginView.mjs`: forgot credentials, 2FA via `loginPanels`; core's own steps in its `CORE_LOGIN_PANELS`: `forcepasswordchange` → `GO.login.ForcePasswordChangePanel` (LoginView adds the login's password as `currentPassword` when it sends that step and empties all cards on success and cancel); the System settings login message (`Neo.config.goLoginMessage` from `webclient/Neo.php`, through `sanitizeHtml()`) below the window. Authentication domains: `client.reloadAuthDomains()` reads `session.auth.domains` again and fires `authDomains`, an `EntityListPanel` with `authDomains: true` (IMAP, LDAP servers) calls it after each load, save and delete, `GO.systemsettings.AuthenticationPanel` shows or hides its default domain with it; tests `tests/loginAndAuthDomains.test.mjs`) |
 | Main area (GOUI/ExtJS card per module) | GO.neo `apps/go/view/MainView.mjs`: one card per module. Modules extend it through `mainViewExtension` (extra cards, top-bar items, routes, claimed module views; `docs/neo-small-modules.md`, "Main view extensions"). The module sf/workspaces (sf-mono, off by default) adds workspace tabs next to the module tabs, each a dock (`GO.workspaces.Workspace` over neo's dock; panels side by side, drag from the top bar, maximize, saved per user and screen profile; `docs/neo-workspace.md`) |
 | MainThreeColumnPanel, TableTitle | GO.neo |
@@ -1379,6 +1379,12 @@ preview.setFile(null);
 - Extension point: `registerPreview(kind, {extensions, types, render})`, `render({url, src, name, extension, type, signal, windowId})`
   returns HTML that the renderer has sanitised; `signal` aborts when another file is shown. Built-in kinds come first and cannot be replaced.
 - Only the latest file shows: each load takes a token, a fetch for an older file drops its result.
+- `GO.preview.FilePreviewWindow` (`src/preview/FilePreviewWindow.mjs`, classic sf/chat `AttachmentWindow`, 2026-11-30):
+  modal window over FilePreview for an ordered list, `FilePreviewWindow.show({appName, windowId, files: [{src, name,
+  contentType}], index})`; previous / next buttons with "2 / 5", ← → (not inside a player or a field), Escape,
+  Download. Media don't autoplay (classic chat did): paging with the arrow keys must not start sound. The arrows also
+  work with the focus on body through `GO.Window`'s `onBodyKeyDown(data)` hook (any dialog can define it). Demo: "Open
+  all in a window" on `#dev/core/FilePreview`.
 
 ## GO.chart.Chart (2026-11-28)
 
