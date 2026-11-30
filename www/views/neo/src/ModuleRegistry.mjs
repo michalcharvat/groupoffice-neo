@@ -9,7 +9,10 @@ import client from './jmap/Client.mjs';
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
  *     capability: 'go:community:notes',
- *     available : () => client.isAdmin,                   // optional extra check after login
+ *     available : () => client.isAdmin,                   // optional extra check after login, whole module
+ *     // optional: like available, for the main view only (header menu, app launcher, #notes route);
+ *     // settings cards and hooks stay (classic sf/mcp: initModule() set mainPanel only for admins)
+ *     mainViewAvailable: () => client.isAdmin,
  *     icon      : 'sticky_note_2',                        // Material icon, header main menu
  *     iconUrl   : null,                                   // optional picture instead of icon in the main menu
  *     quickAdd  : {text: 'Note', icon: 'sticky_note_2'},  // header "+" menu → mainView.onQuickAdd()
@@ -234,7 +237,7 @@ class ModuleRegistry {
      * @returns {Object[]}
      */
     getAvailable() {
-        return this.#accessible().filter(m => m.mainView)
+        return this.#accessible().filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable()))
     }
 
     /**
