@@ -1,0 +1,204 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+import assert from 'node:assert/strict';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: WaitDialog}     = await import('../src/WaitDialog.mjs');
+const {default: TextWindow}     = await import('../src/TextWindow.mjs');
+const {default: PasswordPrompt} = await import('../src/PasswordPrompt.mjs');
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('wait dialog, text window, password prompt', () => {
+// the dialogs Neo.create() made during a test, by className
+const create = Neo.create;
+let created;
+beforeEach(() => {
+    created = [];
+    Neo.create = (...args) => {
+        const c = create.apply(Neo, args);
+        c?.className?.startsWith('GO.') && created.push(c);
+        return c
+    }
+});
+afterEach(() => {
+    Neo.create = create;
+    created.forEach(c => c.isDestroyed || c.destroy())
+});
+const last = className => created.filter(c => c.className === className).at(-1);
+const closeTool = dialog => dialog.headerToolbar.items.find(item => item.action === 'close');
+
+describe('GO.WaitDialog', () => {
+    let delay;
+    before(() => {
+        delay = WaitDialog.successDelay;
+        WaitDialog.successDelay = 10
+    });
+    after(() => WaitDialog.successDelay = delay);
+
+    it('is not closable and ignores Escape while the call runs', async () => {
+        let finish;
+        const p = WaitDialog.run({appName: 'test', text: 'Working'}, () => new Promise(resolve => finish = resolve)),
+              dialog = last('GO.WaitDialog');
+
+        assert.equal(dialog.modal, true);
+        assert.ok(closeTool(dialog).cls.includes('go-wait-dialog-close'));
+        assert.ok(!dialog.cls.includes('go-wait-error'));
+        dialog.onEscape({});
+        assert.ok(!dialog.isDestroyed);
+        assert.equal(dialog.getReference('status').text, 'Working');
+
+        finish(1);
+        await p
+    });
+
+    it('shows the success state, closes itself, then resolves with the result', async () => {
+        const p = WaitDialog.run({appName: 'test', successText: 'Installed'}, async () => ({output: ['ok']})),
+              dialog = last('GO.WaitDialog');
+
+        await tick();
+        assert.equal(dialog.getReference('icon').text, 'check_circle');
+        assert.equal(dialog.getReference('status').text, 'Installed');
+        assert.ok(!dialog.isDestroyed);
+        assert.deepEqual(await p, {output: ['ok']});
+        assert.equal(dialog.isDestroyed, true)
+    });
+
+    it('successText: null closes as soon as the call answers', async () => {
+        const p = WaitDialog.run({appName: 'test', successText: null}, async () => 'status'),
+              dialog = last('GO.WaitDialog');
+
+        await tick();
+        assert.equal(dialog.isDestroyed, true);
+        assert.equal(await p, 'status')
+    });
+
+    it('an error shows the message, makes it closable and rejects', async () => {
+        const p = WaitDialog.run({appName: 'test'}, async () => {throw new Error('No server')}),
+              dialog = last('GO.WaitDialog');
+
+        await assert.rejects(p, /No server/);
+        assert.ok(!dialog.isDestroyed);
+        assert.equal(dialog.getReference('icon').text, 'error');
+        assert.equal(dialog.getReference('status').text, 'No server');
+        assert.ok(dialog.cls.includes('go-wait-error'));
+        dialog.onEscape({});
+        assert.equal(dialog.isDestroyed, true)
+    });
+});
+
+describe('GO.TextWindow', () => {
+    it('without mode shows the text escaped in a <pre>, without buttons', () => {
+        const win  = TextWindow.show({appName: 'test', title: 'Output', text: '<b>a</b>\nb'}),
+              view = win.getReference('text');
+
+        assert.equal(view.tag, 'pre');
+        assert.equal(view.html, '&lt;b&gt;a&lt;/b&gt;\nb');
+        assert.equal(win.getReference('saveButton'), null);
+        assert.ok(win.headerToolbar.items.some(item => item.action === 'maximize'))
+    });
+
+    it('opens at once and fills when load answers', async () => {
+        let answer;
+        const win = TextWindow.show({appName: 'test', load: () => new Promise(resolve => answer = resolve)});
+
+        assert.equal(win.getReference('text').html, '');
+        answer('line 1');
+        await tick();
+        assert.equal(win.getReference('text').html, 'line 1')
+    });
+
+    it('with mode and no save is a read-only CodeField', async () => {
+        const win   = TextWindow.show({appName: 'test', mode: 'txt', load: async () => 'log'}),
+              field = win.getReference('text');
+
+        await tick();
+        assert.equal(field.className, 'GO.form.CodeField');
+        assert.equal(field.mode, 'txt');
+        assert.equal(field.readOnly, true);
+        assert.equal(field.value, 'log')
+    });
+
+    it('with save: editable once loaded; Save closes on success, stays open on an error', async () => {
+        const saved = [];
+        let fail = true;
+        const win = TextWindow.show({appName: 'test', mode: 'txt', load: async () => 'port 1194',
+            save: async text => {
+                saved.push(text);
+                if (fail) throw new Error('Directive not allowed')
+            }});
+
+        assert.equal(win.getReference('saveButton').disabled, true);
+        assert.equal(win.getReference('text').readOnly, true);
+        await tick();
+        assert.equal(win.getReference('saveButton').disabled, false);
+        assert.equal(win.getReference('text').readOnly, false);
+
+        await win.onSave();
+        assert.deepEqual(saved, ['port 1194']);
+        assert.ok(!win.isDestroyed);
+        assert.equal(last('GO.WaitDialog').getReference('status').text, 'Directive not allowed');
+
+        fail = false;
+        const delay = WaitDialog.successDelay;
+        WaitDialog.successDelay = 0;
+        await win.onSave();
+        WaitDialog.successDelay = delay;
+        assert.equal(win.isDestroyed, true)
+    });
+
+    it('a second Save click while saving does nothing; save without mode is ignored', async () => {
+        const saved = [];
+        let finish;
+        const win = TextWindow.show({appName: 'test', mode: 'txt', text: 'a', save: text => new Promise(resolve => {saved.push(text); finish = resolve})});
+
+        const first = win.onSave();
+        await win.onSave();
+        await tick();
+        assert.deepEqual(saved, ['a']);
+        const delay = WaitDialog.successDelay;
+        WaitDialog.successDelay = 0;
+        finish();
+        await first;
+        WaitDialog.successDelay = delay;
+        assert.equal(win.isDestroyed, true);
+
+        const pre = TextWindow.show({appName: 'test', text: 'a', save: async () => {}});
+        assert.equal(pre.save, null);
+        assert.equal(pre.getReference('saveButton'), null)
+    });
+});
+
+describe('GO.PasswordPrompt', () => {
+    const answer = async (config, value) => {
+        const p      = PasswordPrompt.ask({appName: 'test', ...config}),
+              dialog = last('GO.PasswordPrompt');
+
+        dialog.getReference('password').value = value;
+        await dialog.onOk();
+        return {p, dialog}
+    };
+
+    it('refuses an empty password by default', async () => {
+        const {dialog} = await answer({}, '');
+        assert.ok(!dialog.isDestroyed);
+        assert.ok(dialog.getReference('password').error)
+    });
+
+    it('allowEmpty: OK with an empty field resolves an empty string', async () => {
+        const {p} = await answer({allowEmpty: true}, '');
+        assert.equal(await p, '')
+    });
+
+    it('keeps spaces and resolves null on Cancel', async () => {
+        assert.equal(await (await answer({allowEmpty: true}, ' pw ')).p, ' pw ');
+
+        const p = PasswordPrompt.ask({appName: 'test', allowEmpty: true});
+        last('GO.PasswordPrompt').close();
+        assert.equal(await p, null)
+    });
+});
+});

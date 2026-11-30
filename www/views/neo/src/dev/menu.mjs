@@ -58,6 +58,7 @@ export default [
     {id: 'tooltip',  text: 'Tooltip',  level: 1, status: 'done', demo: 'Tooltip',  neo: 'neo tooltip/Base',            goui: 'TooltipPage.ts'},
     {id: 'tree',     text: 'Tree',     level: 1, status: 'done', demo: 'Tree', neo: 'GO.tree.TreePanel', goui: 'Tree.ts'},
     {id: 'window',   text: 'Window',   level: 1, status: 'done', demo: 'Window',  neo: 'GO.Window, ConfirmDialog', goui: 'Window.ts'},
+    {id: 'window/WaitDialog', text: 'Wait dialog, text window', level: 2, status: 'done', demo: 'WaitDialog', neo: 'GO.WaitDialog, GO.TextWindow, GO.PasswordPrompt allowEmpty', goui: 'classic: sf/openvpn ProgressDialog.js, Ext.MessageBox.wait'},
 
     {id: 'core',              text: 'Group-Office core', level: 0, header: true},
     {id: 'core/FormWindow',   text: 'FormWindow',        level: 1, status: 'done', demo: 'FormWindow',   neo: 'GO.form.Dialog',           goui: 'groupoffice-core/script/components/FormWindow.ts'},

@@ -9,6 +9,9 @@ import {t} from './Translate.mjs';
  * @summary Asks for a password (go.PasswordPrompt).
  *
  * const password = await PasswordPrompt.ask({appName, windowId, title, message}) // null: cancelled
+ * const password = await PasswordPrompt.ask({appName, windowId, allowEmpty: true}) // '' on OK with an empty field
+ *
+ * The password is returned as typed, never trimmed.
  */
 class PasswordPrompt extends Window {
     static config = {
@@ -26,7 +29,12 @@ class PasswordPrompt extends Window {
         /**
          * @member {String} message=''
          */
-        message: ''
+        message: '',
+        /**
+         * OK with an empty field answers '' instead of asking for a value (an optional password)
+         * @member {Boolean} allowEmpty=false
+         */
+        allowEmpty: false
     }
 
     /**
@@ -85,12 +93,15 @@ class PasswordPrompt extends Window {
         field && field.focus(field.getInputElId())
     }
 
+    /**
+     * @summary Closes with the entered password; an empty field is refused unless allowEmpty.
+     */
     async onOk() {
         let me    = this,
             field = me.getReference('password'),
-            value = field.value;
+            value = field.value ?? '';
 
-        if (!value) {
+        if (!value && !me.allowEmpty) {
             // typing clears it (neo resets an external error on a value change)
             field.error = t('Required field');
             return
@@ -101,8 +112,9 @@ class PasswordPrompt extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, message
-     * @returns {Promise<String|null>}
+     * @summary Asks for a password.
+     * @param {Object} config appName, windowId, title, message, allowEmpty
+     * @returns {Promise<String|null>} the password as typed, null when cancelled
      */
     static ask(config) {
         return new Promise(resolve => {
