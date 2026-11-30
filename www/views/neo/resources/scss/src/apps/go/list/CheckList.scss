@@ -34,3 +34,8 @@
         }
     }
 }
+
+// GO.NavGrid singleSelect: no checks, the selected row is highlighted (list theme)
+.go-nav-single .go-check-list .go-check {
+    display: none;
+}

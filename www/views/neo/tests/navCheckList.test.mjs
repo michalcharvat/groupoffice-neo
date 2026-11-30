@@ -224,3 +224,89 @@ describe('GO.NavGrid', () => {
         assert.equal(calls, 1)
     });
 });
+
+describe('GO.NavGrid singleSelect', () => {
+    let nav, store, events, clicks, getComponent, clientGet;
+
+    // a row click: the list's itemClick, then the selection model's DOM listener
+    const click = id => {
+        const itemId = nav.list.getItemId(id);
+
+        nav.list.onItemClick({id: itemId}, {});
+        nav.list.selectionModel.onListClick({currentTarget: itemId})
+    };
+
+    beforeEach(() => {
+        getComponent = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        clientGet = client.get;
+
+        nav = Neo.create(NavCheckList, {appName: 'test', heading: 'Things', singleSelect: true, store: {module: FakeStore}});
+        store = nav.list.store;
+        events = [];
+        clicks = [];
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        store.show(ROWS)
+    });
+
+    afterEach(() => {
+        nav.destroy();
+        client.get = clientGet;
+        Neo.getComponent = getComponent
+    });
+
+    it('has no select-all box and no checks', () => {
+        assert.equal(nav.getReference('selectAll'), null);
+        assert.ok(nav.cls.includes('go-nav-single'))
+    });
+
+    it('a click selects one row, a click on the selected row keeps it and fires itemClick', async () => {
+        nav.on('itemClick', () => clicks.push(nav.getCheckedIds()[0]));
+        click('1');
+        await Promise.resolve();
+        click('2');
+        await Promise.resolve();
+        assert.deepEqual(events, [['1'], ['2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+
+        click('2');
+        assert.deepEqual(events, [['1'], ['2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+        await Promise.resolve();
+        // itemClick after the selection: record id, then the selected id
+        assert.deepEqual(clicks, ['1', '1', '2', '2', '2', '2'])
+    });
+
+    it('drops the selected row when it is gone', async () => {
+        click('3');
+        store.show([['1', 'One'], ['2', 'Two']]);
+        await settle();
+
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(events, [['3'], []])
+    });
+
+    it('keeps the selected row hidden by a search, a pick while searching replaces it', async () => {
+        client.get = async (entity, ids) => ids.map(id => ({id}));
+        click('1');
+        store.show([['2', 'Two']], {text: 'tw'});
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(nav.getCheckedRecords().map(r => r.name), ['One']);
+
+        click('2');
+        assert.deepEqual(events.at(-1), ['2']);
+
+        store.show(ROWS);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('setCheckedIds() restores one id silently', () => {
+        nav.setCheckedIds(['3', '1'], true);
+        assert.deepEqual(events, []);
+        assert.deepEqual(nav.getCheckedIds(), ['3']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['3'])
+    });
+});

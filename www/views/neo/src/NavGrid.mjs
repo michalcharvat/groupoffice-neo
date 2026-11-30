@@ -6,6 +6,7 @@ import client       from './jmap/Client.mjs';
 import {notifyError} from './Notify.mjs';
 import {t}          from './Translate.mjs';
 import CheckList    from './list/CheckList.mjs';
+import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
 
 /**
  * @summary West filter list with a check per row (classic go.NavGrid): select all, heading,
@@ -28,7 +29,13 @@ import CheckList    from './list/CheckList.mjs';
  *
  * Search sets the store's JMAP `text` filter; a store with `scrollLoad` gets "Show more...".
  * Saved checks: `setCheckedIds(ids, true)` before the grid's first load.
- * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped.
+ * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped;
+ * itemClick {record} when the user clicks a row (also the selected one: a phone then shows the module's grid),
+ * after the selection change of that click.
+ *
+ * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
+ * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
+ * outlives searches and paging like the checks do; `setCheckedIds([id], true)` restores it.
  * @class GO.NavGrid
  * @extends Neo.container.Base
  * @see GO.list.CheckList
@@ -78,6 +85,11 @@ class NavGrid extends Container {
          */
         rowMenu: null,
         /**
+         * One selected row without checks instead of checks (classic go.NavGrid singleSelect)
+         * @member {Boolean} singleSelect=false
+         */
+        singleSelect: false,
+        /**
          * Store config of the list (a GO.data.JmapStore); the NavGrid destroys it
          * @member {Object|null} store=null
          */
@@ -105,15 +117,17 @@ class NavGrid extends Container {
 
         const me = this;
 
+        me.singleSelect && me.addCls('go-nav-single');
+
         me.items = [{
             module: Toolbar,
             flex  : 'none',
-            items : [{
+            items : [...me.singleSelect ? [] : [{
                 module   : CheckBox,
                 reference: 'selectAll',
                 flex     : 'none',
                 listeners: {change: ({checked}) => me.onSelectAll(checked)}
-            }, {
+            }], {
                 ntype: 'component',
                 tag  : 'h4',
                 cls  : ['go-toolbar-heading'],
@@ -132,6 +146,7 @@ class NavGrid extends Container {
             rowMenu     : me.rowMenu,
             store       : me.store,
             showMore    : true,
+            ...me.singleSelect ? {selectionModel: {module: ListModel, singleSelect: true}} : {},
             ...me.listConfig
         }]
     }
@@ -154,6 +169,8 @@ class NavGrid extends Container {
               store = me.list.store;
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
+        // after the selection model handled the same click: the owner sees the new selection
+        me.list.on('itemClick', ({record}) => queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record})));
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
         store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
         me.autoLoad && store.load().catch(() => {})
@@ -195,7 +212,7 @@ class NavGrid extends Container {
      * @param {Boolean} [silent=false] no selectionChange
      */
     setCheckedIds(ids, silent = false) {
-        this.applyChecks(new Set(ids.map(String)), silent)
+        this.applyChecks(new Set(ids.slice(0, this.singleSelect ? 1 : undefined).map(String)), silent)
     }
 
     /**
@@ -279,6 +296,14 @@ class NavGrid extends Container {
             return
         }
 
+        if (me.singleSelect) {
+            const ids = me.list.getCheckedIds();
+
+            // an empty selection is a deselect neo makes on the way to a new pick
+            ids.length && me.applyChecks(new Set(ids));
+            return
+        }
+
         const list   = me.list,
               loaded = new Set(list.store.items.map(record => String(record.id))),
               ids    = new Set([...me.getCheckedIds().filter(id => !loaded.has(id)), ...list.getCheckedIds()]);
@@ -350,7 +375,7 @@ class NavGrid extends Container {
               items   = me.list.store.items,
               all     = items.length > 0 && items.every(record => me.checkedIds.has(String(record.id)));
 
-        me.getReference('selectAll').set({checked: all, indeterminate: !all && me.checkedIds.size > 0})
+        me.getReference('selectAll')?.set({checked: all, indeterminate: !all && me.checkedIds.size > 0})
     }
 }
 
