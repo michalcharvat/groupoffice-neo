@@ -68,10 +68,12 @@ let uploadToken = 0;
 const SYNC_DELAY = 300;
 
 /**
- * "@name" right before the caret, after a space or at the start of the text. The
- * characters match the server's parser (Comment::parseMentions(): [\w-] and inner dots).
+ * "@name" right before the caret, after a space or at the start of the text. A search text, not the
+ * inserted mention: Unicode words of a display name separated by one space ("@Jiří", "@Jane D"); the
+ * first word must follow the "@" ("@ noon" is none). Words need a separator between them: no
+ * catastrophic backtracking.
  */
-const MENTION = /(?:^|[\s\u00a0])@([\w.-]*)$/;
+const MENTION = /(?:^|[\s\u00a0])@((?:[\p{L}\p{N}\p{M}_.'-]+(?:[ \u00a0][\p{L}\p{N}\p{M}_.'-]+)*[ \u00a0]?)?)$/u;
 
 class HtmlEditor extends Base {
     static config = {
@@ -1372,7 +1374,8 @@ class HtmlEditor extends Base {
             const match = MENTION.exec(node.textContent.slice(0, selection.anchorOffset));
 
             if (match) {
-                state = {node, query: match[1], start: selection.anchorOffset - match[1].length - 1}
+                // contentEditable types spaces as NBSP: the server's search splits only ordinary spaces
+                state = {node, query: match[1].replace(/\u00a0/g, ' '), start: selection.anchorOffset - match[1].length - 1}
             }
         }
 
@@ -1383,6 +1386,16 @@ class HtmlEditor extends Base {
             state = null
         } else if (!state) {
             item.mentionSuppress = null
+        }
+
+        // a space only continues a live "@" (suggestions open or asked) one typed or deleted character at a time:
+        // not the words after a picked mention, after an answer without matches or that the caret moved over (End)
+        const live = item.mention;
+
+        if (state?.query.includes(' ') && !(live?.node === state.node && live.start === state.start &&
+            Math.abs(live.query.length - state.query.length) <= 1 &&
+            (state.query.startsWith(live.query) || live.query.startsWith(state.query)))) {
+            state = null
         }
 
         if (!state) {
@@ -1423,6 +1436,12 @@ class HtmlEditor extends Base {
             return
         }
 
+        // classic hides the list without matches: Enter then submits or breaks the line as usual
+        if (!items.length) {
+            this.hideMentions(item);
+            return
+        }
+
         item.mentionPending = false;
         item.mentionItems   = items;
         item.mentionActive = 0;
@@ -1443,7 +1462,7 @@ class HtmlEditor extends Base {
             })
         }
 
-        menu.replaceChildren(...(items.length ? items.map((entry, index) => {
+        menu.replaceChildren(...items.map((entry, index) => {
             const option = document.createElement('div'),
                   text   = document.createElement('span');
 
@@ -1461,10 +1480,7 @@ class HtmlEditor extends Base {
             }
 
             return option
-        }) : [Object.assign(document.createElement('div'), {
-            className  : 'go-htmleditor-mention go-htmleditor-mention-empty',
-            textContent: item.labels.noResults || 'No results found'
-        })]));
+        }));
 
         // the theme classes (CSS variables) live on the app's root element, not on body
         const themed = item.root.closest('[class*="neo-theme-"]');
@@ -1566,7 +1582,8 @@ class HtmlEditor extends Base {
                 break;
             case 'Enter':
             case 'Tab':
-                if (!count) {
+                // Shift+Enter is always a line break, as in classic
+                if (!count || e.shiftKey && e.key === 'Enter') {
                     return false
                 }
                 // names of the previous text: wait for the answer instead of picking a wrong one

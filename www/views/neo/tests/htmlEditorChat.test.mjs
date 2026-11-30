@@ -204,5 +204,91 @@ describe('HtmlEditor chat composer mode', () => {
             assert.ok(repeats.every(e => e.prevented));
             assert.equal(shift.prevented, false);
         });
+
+        it('Shift+Enter with the suggestions open is a line break: no pick, no submit, default not prevented', () => {
+            const e = key({shiftKey: true});
+
+            assert.equal(e.prevented, false);
+            assert.deepEqual(picked, []);
+            assert.deepEqual(sent, []);
+        });
+    });
+
+    describe('main addon checkMention() / showMentions()', () => {
+        let queries, addon, text;
+        const editor = {contains: () => true, contentEditable: 'true', removeAttribute() {}};
+
+        beforeEach(() => {
+            queries = [];
+            const {sendMessageToApp, getPathFromElement} = DomEvents,
+                  {getSelection, document}               = globalThis;
+            DomEvents.sendMessageToApp   = msg => queries.push(msg.query);
+            DomEvents.getPathFromElement = () => [];
+            text = {nodeType: 3, textContent: ''};
+            // the caret at the end of the one text node; the editor has the focus
+            globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: text.textContent.length});
+            globalThis.document     = {activeElement: editor, body: privateWindow.document.body, createElement: tag => privateWindow.document.createElement(tag)};
+            restore.push(() => {
+                Object.assign(DomEvents, {sendMessageToApp, getPathFromElement});
+                Object.assign(globalThis, {getSelection, document})
+            });
+
+            addon = Object.assign(Object.create(EditorAddon.prototype), {
+                map              : {ed: {mentions: true, editor, root: {closest: () => null}, labels: {}}},
+                positionMentions : () => {},
+                markActiveMention: () => {}
+            });
+        });
+
+        const type = value => {
+            text.textContent = value;
+            addon.checkMention('ed')
+        };
+
+        it('queries display names with Unicode letters and words after a space; "@ noon" and "mail@x" are none', () => {
+            type('Hi @Jiří');
+            type('@Jane');
+            type('@Jane\u00a0');
+            type('@Jane\u00a0D');
+            type('mail@example');
+            type('Meet @ noon');
+
+            // NBSP from contentEditable goes out as a space
+            assert.deepEqual(queries, ['Jiří', 'Jane', 'Jane ', 'Jane D']);
+        });
+
+        it('no matches hide the list; more words ask nothing, one word asks again', () => {
+            type('@Jane D');
+            addon.map.ed.mention = {node: text, start: 0, query: 'Jane '};
+            type('@Jane D');
+            addon.showMentions({id: 'ed', query: 'Jane D', items: []});
+
+            assert.equal(addon.map.ed.mention, null);
+            assert.equal(addon.map.ed.mentionMenu, undefined);
+
+            type('@Jane Do');
+            type('@Jane');
+
+            // the first "@Jane D" is text the caret moved into: no live "@", no query
+            assert.deepEqual(queries, ['Jane D', 'Jane']);
+        });
+
+        it('words typed after a picked mention ask nothing', () => {
+            type('@jane');
+            addon.showMentions({id: 'ed', query: 'jane', items: [{value: 'jane'}]});
+            // pickMention() hides the list; insertText leaves "@jane" + NBSP
+            addon.hideMentions(addon.map.ed);
+            type('@jane\u00a0');
+            type('@jane\u00a0D');
+
+            assert.deepEqual(queries, ['jane']);
+        });
+
+        it('End after a live "@jane" does not turn the rest of the line into a query', () => {
+            type('@jane');
+            type('@jane please review');
+
+            assert.deepEqual(queries, ['jane']);
+        });
     });
 });
