@@ -11,7 +11,8 @@
 import ComponentManager from '../node_modules/neo.mjs/src/manager/Component.mjs';
 import {escapeHtml}    from './Format.mjs';
 
-const ADDON = 'WS/Print';
+const ADDON     = 'WS/Print',
+      VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
 /**
  * Grids print as a table of all loaded rows (gridHtml()): a buffered grid renders only the rows in view. The table
@@ -91,14 +92,15 @@ function alignOf(column) {
 }
 
 /**
- * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: vdom output prints as its markup (vdomHtml()),
- * a component as the escaped value; column.cellCls and the renderer's cls stay (go-print-hide).
+ * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: vdom output and a component (its vdom) print
+ * as their markup (vdomHtml()); column.cellCls and the renderer's cls stay (go-print-hide).
  * @returns {String} the td
  */
 function cellHtml(grid, column, record, rowIndex, columnIndex) {
     const value  = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField],
           scope  = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
-          config = {column, columnIndex, dataField: column.dataField, gridContainer: grid, record, rowIndex, store: grid.store, value: value ?? ''},
+          // row: a component column's cellRenderer creates its component under it (parentComponent, theme)
+          config = {column, columnIndex, dataField: column.dataField, gridContainer: grid, record, row: grid.body, rowIndex, store: grid.store, value: value ?? ''},
           cls    = [],
           td     = html => `<td${cls.length ? ` class="${escapeHtml(cls.join(' '))}"` : ''}${alignOf(column)}>${html}</td>`;
 
@@ -109,11 +111,12 @@ function cellHtml(grid, column, record, rowIndex, columnIndex) {
         extraCls && cls.push(...[].concat(extraCls))
     } catch (e) {}
 
-    // a component column builds components in its renderer
-    if (column.cellDepth || typeof column.renderer !== 'function') {
+    if (typeof column.renderer !== 'function') {
         return td(escapeHtml(value))
     }
 
+    // components registered from here on were created by the renderer for this print
+    const registered = ComponentManager.items.length;
     let out;
 
     try {
@@ -134,8 +137,15 @@ function cellHtml(grid, column, record, rowIndex, columnIndex) {
         return td(escapeHtml(out))
     }
 
+    // a component (a component column, a renderer that builds one) prints as it renders
     if (typeof out.createVdomReference === 'function') {
-        return td(escapeHtml(value))
+        const html = vdomHtml(out.vdom);
+
+        // a component the app owns (a rendered cell, a cached one) stays; shortcut: a renderer that first creates and
+        // caches a component during the print loses it, check the renderer's cache here if one appears
+        ComponentManager.items.indexOf(out) >= registered && out.destroy?.();
+
+        return td(html)
     }
 
     // like the grid: an object with html or text is the cell, any other vdom goes into it
@@ -149,8 +159,8 @@ function cellHtml(grid, column, record, rowIndex, columnIndex) {
 }
 
 /**
- * @summary Renderer vdom as HTML: tags, classes, title, alt, an image's src, html and escaped text; no other
- * attributes (no handlers, no styles).
+ * @summary Renderer vdom as HTML: tags, classes, title, alt, value and max of a progress or meter, an image's src, html and
+ * escaped text, child components by their vdom; no other attributes (no handlers, no styles).
  * @param {Object|Object[]|String} node
  * @returns {String}
  */
@@ -167,9 +177,13 @@ export function vdomHtml(node) {
         return escapeHtml(node)
     }
 
-    // removed nodes, references to components
-    if (node.removeDom || node.componentId) {
+    if (node.removeDom) {
         return ''
+    }
+
+    // a child component of a container: its own vdom
+    if (node.componentId) {
+        return vdomHtml(ComponentManager.get(node.componentId)?.vdom)
     }
 
     const inner = node.html != null ? String(node.html) : node.text != null ? escapeHtml(node.text) : vdomHtml(node.cn || node.children);
@@ -180,9 +194,13 @@ export function vdomHtml(node) {
 
     const tag = /^[a-z][a-z0-9-]*$/i.test(node.tag || '') ? node.tag : 'div',
           cls   = [].concat(node.cls || node.className || []).join(' '),
-          attrs = {class: cls, title: node.title, alt: node.alt, src: tag.toLowerCase() === 'img' && !/^\s*javascript:/i.test(node.src || '') ? node.src : null};
+          gauge = /^(progress|meter)$/i.test(tag),
+          attrs = {class: cls, title: node.title, alt: node.alt, value: gauge ? node.value : null, max: gauge ? node.max : null, src: tag.toLowerCase() === 'img' && !/^\s*javascript:/i.test(node.src || '') ? node.src : null};
 
-    return `<${tag}${Object.entries(attrs).map(([name, value]) => value || value === 0 ? ` ${name}="${escapeHtml(value)}"` : '').join('')}>${inner}</${tag}>`
+    const open = `<${tag}${Object.entries(attrs).map(([name, value]) => value || value === 0 ? ` ${name}="${escapeHtml(value)}"` : '').join('')}>`;
+
+    // a closing tag of a void element parses as another one (</br> is a second <br>)
+    return VOID_TAGS.has(tag.toLowerCase()) ? open : `${open}${inner}</${tag}>`
 }
 
 /**

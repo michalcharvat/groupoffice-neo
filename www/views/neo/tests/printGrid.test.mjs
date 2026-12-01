@@ -7,7 +7,12 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {gridHtml, print} = await import('../src/print.mjs'),
+const {gridHtml, print, vdomHtml} = await import('../src/print.mjs'),
+      Component         = (await import('../node_modules/neo.mjs/src/component/Base.mjs')).default,
+      ComponentColumn   = (await import('../node_modules/neo.mjs/src/grid/column/Component.mjs')).default,
+      ComponentManager  = (await import('../node_modules/neo.mjs/src/manager/Component.mjs')).default,
+      Container         = (await import('../node_modules/neo.mjs/src/container/Base.mjs')).default,
+      ProgressColumn    = (await import('../node_modules/neo.mjs/src/grid/column/Progress.mjs')).default,
       {replaceElements} = await import('../src/main/addon/Print.mjs'),
       Print             = (await import('../src/main/addon/Print.mjs')).default;
 
@@ -41,9 +46,9 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(table.tHead.rows[0].cells[1].style.textAlign, 'right')
     });
 
-    it('prints a component column, a failing renderer and a column without dataField safely', () => {
+    it('prints a column without renderer, a failing renderer and a column without dataField safely', () => {
         const grid = fakeGrid({centerColumns: [
-                  {dataField: 'name', cellDepth: 1, renderer: () => assert.fail('component renderer called')},
+                  {dataField: 'name'},
                   {dataField: 'price', renderer: () => {throw new Error('x')}},
                   {text: 'no field'}
               ]}),
@@ -147,9 +152,9 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(td.textContent, 'business<b>Acme 1</b>ok')
     });
 
-    it('keeps column.cellCls on a component column and when the renderer fails', () => {
+    it('keeps column.cellCls on a column without renderer and when the renderer fails', () => {
         const grid = fakeGrid({centerColumns: [
-                  {dataField: 'name', cellDepth: 1, cellCls: 'neg', renderer: () => assert.fail('component renderer called')},
+                  {dataField: 'name', cellCls: 'neg'},
                   {dataField: 'price', cellCls: () => ['go-print-hide'], renderer: () => {throw new Error('x')}}
               ]}),
               row  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelector('tbody tr');
@@ -157,6 +162,55 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(row.cells[0].className, 'neg');
         assert.equal(row.cells[1].className, 'go-print-hide');
         assert.equal(row.cells[1].textContent, '0')
+    });
+
+    it('prints a component column as its components render, not the stored value, and destroys them', () => {
+        const column = Neo.create(ComponentColumn, {dataField: 'price', component: ({record}) => ({module: Component, cls: ['supplier'], text: `Supplier ${record.id}`})}),
+              before = ComponentManager.items.length,
+              grid   = fakeGrid({body: {getRecordId: record => record.id, theme: null}, centerColumns: [column]}),
+              cells  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelectorAll('tbody td');
+
+        assert.equal(cells.length, 45);
+        assert.equal(cells[2].innerHTML, '<div class="supplier">Supplier 3</div>');
+        assert.equal(ComponentManager.items.length, before);
+        column.destroy()
+    });
+
+    it('destroys a component a custom renderer creates, keeps one the app owns', () => {
+        const shown = Neo.create(Component, {text: 'shown'}),
+              made  = [],
+              grid  = fakeGrid({centerColumns: [{dataField: 'name', renderer: ({record}) => {
+                  if (record.id === 1) {
+                      return shown
+                  }
+
+                  made.push(Neo.create(Component, {text: `n${record.id}`}));
+                  return made.at(-1)
+              }}]}),
+              cells = new JSDOM(`<body>${gridHtml({...grid, store: {...grid.store, items: grid.store.items.slice(0, 3)}})}</body>`).window.document.querySelectorAll('tbody td');
+
+        assert.deepEqual([...cells].map(cell => cell.textContent), ['shown', 'n2', 'n3']);
+        assert.ok(made.every(component => component.isDestroyed));
+        assert.ok(!shown.isDestroyed);
+        shown.destroy()
+    });
+
+    it('prints the child components of a container cell and a progress column with its value', () => {
+        const grid  = fakeGrid({centerColumns: [{dataField: 'name', renderer: ({record}) => Neo.create(Container, {cls: ['cell'], items: [{module: Component, text: `Acme ${record.id}`}]})},
+                  Neo.create(ProgressColumn, {dataField: 'price'})], body: {getRecordId: record => record.id, theme: null}}),
+              before = ComponentManager.items.length,
+              cells  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelectorAll('tbody tr:nth-child(3) td');
+
+        assert.equal(cells[0].textContent, 'Acme 3');
+        assert.equal(cells[1].querySelector('progress').getAttribute('value'), '20');
+        assert.equal(ComponentManager.items.length, before);
+        grid.centerColumns[1].destroy()
+    });
+
+    it('vdomHtml() writes void elements without a closing tag', () => {
+        assert.equal(vdomHtml({tag: 'span', cn: ['a', {tag: 'br'}, 'b', {tag: 'img', src: 'p.png'}]}), '<span>a<br>b<img src="p.png"></span>');
+        assert.equal(new JSDOM(`<body>${vdomHtml({cn: [{tag: 'br'}]})}</body>`).window.document.querySelectorAll('br').length, 1);
+        assert.equal(vdomHtml({tag: 'input', type: 'password', value: 'secret'}), '<input>')
     });
 
     it('replaceElements() parses the grid HTML outside the page document', () => {

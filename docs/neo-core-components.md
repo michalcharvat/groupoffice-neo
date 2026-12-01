@@ -1131,7 +1131,7 @@ class NoteDetail extends Panel {
   title `getTitle(record)`; grids in it print all their loaded rows as tables, `gridHtml()` in `src/print.mjs`,
   not the rows a buffered grid has on screen; renderers get hydrated records, `cellCls` and the renderer's `cls`
   stay, so `go-print-hide` on a cell works, and a static `cellCls: 'go-print-hide'` drops the whole column; vdom
-  renderer output prints as its tags, classes and text; the table replaces only the rows and column headers, the
+  renderer output and a component column (its components, destroyed after) print as their tags, classes and text; the table replaces only the rows and column headers, the
   grid's search toolbar and footer text stay; the print frame is sandboxed without scripts), Copy link with `copyLink: true` (GO's URL + `?webclient=neo#` + `getRoute(record)`,
   default the ModuleRegistry `routes` of `entityName` through `resolveRoute()`, then "Link copied to
   clipboard"), Download PDF only when the subclass overrides `getDownloadUrl(record)`,
