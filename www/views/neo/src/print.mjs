@@ -53,8 +53,10 @@ export function gridHtml(grid) {
           keyOf   = record => String(grid.body ? grid.body.getRecordId(record) : store.getKey(record)),
           rows    = [];
 
-    store.items.forEach((record, rowIndex) => {
-        const key = keyOf(record);
+    store.items.forEach((item, rowIndex) => {
+        // a record like the grid renders: Turbo mode stores hold raw objects until getAt() hydrates them
+        const record = store.getAt?.(rowIndex) ?? item,
+              key    = keyOf(record);
 
         if (grid.groupStarts?.has(key)) {
             rows.push(`<tr class="go-print-group"><th colspan="${columns.length}">${grid.renderGroup(record)}</th></tr>`)
@@ -62,9 +64,7 @@ export function gridHtml(grid) {
 
         // the start row of a collapsed group shows only its header
         if (!grid.hiddenRows?.has(key) && !grid.collapsedStarts?.has(key)) {
-            rows.push('<tr>' + columns.map((column, columnIndex) =>
-                `<td${alignOf(column)}>${cellHtml(grid, column, record, rowIndex, columnIndex)}</td>`
-            ).join('') + '</tr>')
+            rows.push('<tr>' + columns.map((column, columnIndex) => cellHtml(grid, column, record, rowIndex, columnIndex)).join('') + '</tr>')
         }
 
         grid.summaryRows?.get(key)?.forEach(line => {
@@ -89,44 +89,55 @@ function alignOf(column) {
 
 /**
  * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: renderer output that is not markup
- * (a component, vdom) prints as the escaped value.
- * @returns {String} HTML
+ * (a component, vdom) prints as the escaped value; column.cellCls and the renderer's cls stay (go-print-hide).
+ * @returns {String} the td
  */
 function cellHtml(grid, column, record, rowIndex, columnIndex) {
-    const value = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField];
+    const value  = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField],
+          scope  = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
+          config = {column, columnIndex, dataField: column.dataField, gridContainer: grid, record, rowIndex, store: grid.store, value: value ?? ''},
+          cls    = [],
+          td     = html => `<td${cls.length ? ` class="${escapeHtml(cls.join(' '))}"` : ''}${alignOf(column)}>${html}</td>`;
+
+    // every path keeps the column's classes: a go-print-hide cell stays hidden also when its renderer fails
+    try {
+        const extraCls = typeof column.cellCls === 'function' ? column.cellCls.call(scope, config) : column.cellCls;
+
+        extraCls && cls.push(...[].concat(extraCls))
+    } catch (e) {}
 
     // a component column builds components in its renderer
     if (column.cellDepth || typeof column.renderer !== 'function') {
-        return escapeHtml(value)
+        return td(escapeHtml(value))
     }
 
-    const scope = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid;
     let out;
 
     try {
-        out = column.renderer.call(scope, {column, columnIndex, dataField: column.dataField, gridContainer: grid,
-            record, rowIndex, store: grid.store, value: value ?? ''})
+        out = column.renderer.call(scope, config)
     } catch (e) {
-        return escapeHtml(value)
+        return td(escapeHtml(value))
     }
 
     if (out == null) {
-        return ''
+        return td('')
     }
 
     if (typeof out === 'string' || typeof out === 'number' || out instanceof Date) {
-        return String(out)
+        return td(String(out))
     }
 
     if (typeof out !== 'object') {
-        return escapeHtml(out)
+        return td(escapeHtml(out))
     }
+
+    (out.html || out.text) && out.cls && cls.push(...[].concat(out.cls));
 
     if ('html' in out) {
-        return out.html || ''
+        return td(out.html || '')
     }
 
-    return escapeHtml('text' in out ? out.text : value)
+    return td(escapeHtml('text' in out ? out.text : value))
 }
 
 /**

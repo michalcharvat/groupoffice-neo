@@ -8,7 +8,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {gridHtml}        = await import('../src/print.mjs'),
-      {replaceElements} = await import('../src/main/addon/Print.mjs');
+      {replaceElements} = await import('../src/main/addon/Print.mjs'),
+      Print             = (await import('../src/main/addon/Print.mjs')).default;
 
 /**
  * @summary A grid stand-in: 45 records, two columns, header texts by dataField
@@ -92,6 +93,74 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(rows[3].cells[0].textContent, 'false');
         assert.equal(rows[3].cells[1].textContent, '20');
         assert.equal(rows.at(-1).cells[1].textContent, 'grid sum')
+    });
+
+    it('passes hydrated records to renderers of a Turbo mode store, like the grid does', () => {
+        const labels = {1: 'Acme', 2: 'Globex'},
+              raw    = [{id: 1, supplierId: 2}, {id: 2, supplierId: 1}],
+              grid   = fakeGrid({
+                  centerColumns: [{dataField: 'supplierId', renderer: ({record}) => labels[record.get('supplierId')]}],
+                  store        : {items: raw, getKey: record => record.id, getAt: i => ({...raw[i], get(field) {return this[field]}})}
+              }),
+              doc    = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document;
+
+        assert.deepEqual([...doc.querySelectorAll('tbody td')].map(cell => cell.textContent), ['Globex', 'Acme'])
+    });
+
+    it('keeps column.cellCls and the renderer cls on the cells', () => {
+        const grid = fakeGrid({centerColumns: [
+                  {dataField: 'name', cellCls: 'go-print-hide', renderer: ({value}) => value},
+                  {dataField: 'price', cellCls: ({record}) => record.id === 1 ? ['neg', 'x"y'] : null, renderer: ({value}) => ({html: String(value), cls: ['go-print-hide']})}
+              ]}),
+              doc  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document,
+              rows = doc.querySelectorAll('tbody tr');
+
+        assert.equal(rows[0].cells[0].className, 'go-print-hide');
+        assert.deepEqual([...rows[0].cells[1].classList], ['neg', 'x"y', 'go-print-hide']);
+        assert.equal(rows[1].cells[1].className, 'go-print-hide')
+    });
+
+    it('keeps column.cellCls on a component column and when the renderer fails', () => {
+        const grid = fakeGrid({centerColumns: [
+                  {dataField: 'name', cellDepth: 1, cellCls: 'go-print-hide', renderer: () => assert.fail('component renderer called')},
+                  {dataField: 'price', cellCls: () => ['go-print-hide'], renderer: () => {throw new Error('x')}}
+              ]}),
+              row  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelector('tbody tr');
+
+        assert.equal(row.cells[0].className, 'go-print-hide');
+        assert.equal(row.cells[1].className, 'go-print-hide');
+        assert.equal(row.cells[1].textContent, '0')
+    });
+
+    it('replaceElements() parses the grid HTML outside the page document', () => {
+        const doc = new JSDOM('<body><div id="d"><div id="g">x</div></div></body>').window.document;
+
+        // anything created in the page document could load images and fire their onerror there
+        doc.createElement = doc.importNode = () => assert.fail('page document used');
+
+        assert.equal(replaceElements(doc.getElementById('d'), [{id: 'g', html: '<img src="x" onerror="parent.ran=1">'}]),
+            '<div id="d"><img src="x" onerror="parent.ran=1"></div>')
+    });
+
+    it('prints in a frame that runs no scripts of the copied HTML', () => {
+        const {window} = new JSDOM('<body><div id="d">x</div></body>'),
+              old      = globalThis.document;
+
+        globalThis.document = window.document;
+
+        try {
+            const addon = {removeFrame() {}, printFrame() {}, buildHtml: () => '<img src="x" onerror="parent.ran=1"><script>parent.ran=1</script>'};
+
+            assert.equal(Print.prototype.print.call(addon, {id: 'd'}), true);
+
+            const sandbox = addon.frame.getAttribute('sandbox').split(' ');
+
+            assert.ok(addon.frame.hasAttribute('sandbox'));
+            assert.ok(!sandbox.includes('allow-scripts'), 'scripts stay off');
+            assert.ok(sandbox.includes('allow-modals'), 'print() needs modals')
+        } finally {
+            globalThis.document = old
+        }
     });
 
     it('replaceElements() keeps a grid marked go-print-hide', () => {

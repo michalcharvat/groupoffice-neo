@@ -57,6 +57,9 @@ class Print extends Base {
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
         frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        // no allow-scripts: the copy holds renderer HTML of rows that never rendered, a <script> or onerror in it
+        // must stay inert; same origin keeps its style sheets loading and print() callable from here
+        frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
 
         frame.addEventListener('load', () => this.printFrame(frame, title), {once: true});
         frame.srcdoc = this.buildHtml(el, title, grids);
@@ -236,10 +239,11 @@ export function replaceElements(el, replacements) {
         return el.outerHTML
     }
 
-    const doc  = el.ownerDocument,
+    // a document without a window: an <img onerror> in the grid HTML loads nothing and runs nothing here
+    const doc  = el.ownerDocument.implementation.createHTMLDocument(''),
           wrap = doc.createElement('div');
 
-    wrap.appendChild(el.cloneNode(true));
+    wrap.appendChild(doc.importNode(el, true));
 
     replacements.forEach(({id, html}) => {
         const node = [...wrap.querySelectorAll('[id]')].find(item => item.id === id),
