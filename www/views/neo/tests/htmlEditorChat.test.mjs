@@ -359,7 +359,13 @@ describe('HtmlEditor chat composer mode', () => {
 
         describe('chat: Enter while a lookup is pending', () => {
             let sent;
-            const enter = () => addon.onMentionKey(addon.map.ed, {key: 'Enter', preventDefault() {}, stopPropagation() {}});
+            // a held Enter must not insert a paragraph (its input event would drop the hold)
+            const enter = () => {
+                let prevented = false;
+                const used = addon.onMentionKey(addon.map.ed, {key: 'Enter', preventDefault() { prevented = true }, stopPropagation() {}});
+                assert.equal(prevented, used);
+                return used
+            };
 
             beforeEach(() => {
                 sent = [];
@@ -442,6 +448,53 @@ describe('HtmlEditor chat composer mode', () => {
 
                 answer({query: 'Ja', items: []});
                 assert.deepEqual(sent, ['htmlSubmit:ed']);
+            });
+
+            it('a file drop or an uploaded image paste drops the held Enter: only the files are forwarded', () => {
+                const item = addon.map.ed;
+                Object.assign(item.root, {classList: {remove() {}}});
+                globalThis.document.dispatchEvent = () => {};
+                DomEvents.sendMessageToApp = msg => msg.type === 'mentionQuery' ? request = msg.request : sent.push(msg.type);
+                addon.insertImages = () => sent.push('insertImages');
+                const files = [{name: 'photo.png', type: 'image/png'}],
+                      event = (type, transfer) => ({type, dataTransfer: transfer, preventDefault() {}, stopPropagation() {}});
+
+                type('@Ja');
+                enter();
+                addon.onDropFiles('ed', event('drop', {files}));
+                answer({query: 'Ja', items: []});
+                assert.deepEqual(sent, ['htmlDropFiles']);
+
+                sent.length = 0;
+                type('@Jo');
+                assert.equal(enter(), true);
+                addon.saveRange = () => {};
+                addon.onImageFiles('ed', event('paste'), {files});
+                answer({query: 'Jo', items: []});
+                assert.deepEqual(sent, ['insertImages']);
+
+                // pasteImages: the images come later from a FileReader
+                sent.length = 0;
+                type('@Ji');
+                assert.equal(enter(), true);
+                const {FileReader} = globalThis;
+                globalThis.FileReader = class { readAsDataURL() {} };
+                restore.push(() => globalThis.FileReader = FileReader);
+                addon.onPasteImages('ed', {...event('paste'), clipboardData: {files, types: ['Files']}});
+                answer({query: 'Ji', items: []});
+                assert.deepEqual(sent, []);
+
+                // a failed upload removes an image pasted before: the draft changed, the held Enter is dropped
+                const img = {dataset: {upload: 't1'}, getAttribute: () => 'blob:x', remove() {}};
+                item.objectUrls = new Set();
+                editor.querySelectorAll = () => [img];
+                restore.push(() => delete editor.querySelectorAll);
+                addon.sync = () => {};
+                type('@Ju');
+                assert.equal(enter(), true);
+                addon.setImageBlob({id: 'ed', token: 't1'});
+                answer({query: 'Ju', items: []});
+                assert.deepEqual(sent, []);
             });
 
             it('setValue() drops the held Enter with the replaced text', () => {

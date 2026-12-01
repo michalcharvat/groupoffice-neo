@@ -378,6 +378,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the files change the draft without an input event: an Enter held for a mention lookup must not send it
+        item.mentionSubmit = false;
 
         if (e.type === 'drop') {
             this.setCaretFromPoint(item, e.clientX, e.clientY)
@@ -404,6 +406,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the files go with the draft: an Enter held for a mention lookup must not send it without them
+        item.mentionSubmit = false;
         // an upload area around the editor (enableDragDrop) must not upload them again
         e.stopPropagation();
         // ...but its drag state (highlight, hover timer) ends with the drop: DragDrop finishes on dragend
@@ -548,7 +552,9 @@ class HtmlEditor extends Base {
                 img.dataset.blobId = blobId;
                 img.removeAttribute('data-upload')
             } else {
-                img.remove()
+                img.remove();
+                // the draft lost the image without an input event: an Enter held for a mention lookup must not send it
+                item.mentionSubmit = false
             }
 
             if (item.objectUrls.has(url)) {
@@ -575,6 +581,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the images are inserted later (FileReader): an Enter held for a mention lookup must not send before
+        this.map[id] && (this.map[id].mentionSubmit = false);
 
         files.forEach(file => {
             const reader = new FileReader();
