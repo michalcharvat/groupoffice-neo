@@ -30,9 +30,17 @@ function fakeGrid(entityActions, selected = [], items = []) {
         store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id))},
         view         : {selectionModel: {clear: () => grid.cleared++}},
         getSelectedRecords: () => selected,
-        selectTraitRecords: (records, onSelected) => {
-            grid.selectedAfter = records;
-            onSelected?.()
+        // like selectRow(): selects later, and only a row the store still holds
+        selectTraitRecords: async (records, onSelected) => {
+            await new Promise(resolve => setTimeout(resolve));
+            grid.beforeSelect?.();
+
+            if (records.every(record => grid.store.get(record.id))) {
+                grid.selectedAfter = records;
+                // a selectionChange listener runs before onSelected
+                grid.afterSelect?.();
+                onSelected?.()
+            }
         },
         fire              : (name, data) => grid.fired.push([name, data]),
         reloadEntities    : async () => {
@@ -149,6 +157,95 @@ describe('GO.grid.GridPanel entity actions', () => {
         refuse = {2: {type: 'forbidden'}};
         await other.deleteRecords([other.store.items[0]]);
         assert.deepEqual(other.fired, []);
+    });
+
+    it('names the entity it deleted when the store switched meanwhile', async () => {
+        const rows = [{id: 1}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        const rows2 = [{id: 1}, {id: 2}],
+              other = fakeGrid({}, [rows2[0]], rows2),
+              users = [{id: 2}];
+
+        grid.reloadEntities = async () => {
+            grid.store = {entity: 'User', items: [{id: 9}], get: () => null}
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+
+        // the new store holds a row with the id of the next Group: not selected, not reported
+        other.reloadEntities = async () => {
+            other.store = {entity: 'User', items: users, get: id => users.find(r => String(r.id) === String(id))}
+        };
+
+        await other.deleteRecords([rows2[0]]);
+        assert.equal(other.selectedAfter, null);
+        assert.deepEqual(other.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('fires deleted without next when a reload removed the next row before it got selected', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        // a concurrent reload (e.g. a push) drops the candidate before the selection lands
+        grid.beforeSelect = () => grid.store.items = [];
+
+        await grid.deleteRecords([rows[0]]);
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('leaves the selection and rows of a store the grid switched to during the request alone', async () => {
+        const rows  = [{id: 1}, {id: 2}],
+              grid  = fakeGrid({}, [rows[0]], rows),
+              users = {entity: 'User', items: [{id: 2}], get: () => null},
+              send  = client.call;
+
+        client.call = async (...args) => {
+            grid.store = users;
+            return send(...args)
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.equal(grid.cleared, 0);
+        assert.equal(grid.reloads, 0);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('reports no next when the store switched or a listener removed the row while it got selected', async () => {
+        const rows  = [{id: 1}, {id: 2}],
+              grid  = fakeGrid({}, [rows[0]], rows),
+              users = [{id: 2}];
+
+        // another store with a row of the same id
+        grid.beforeSelect = () => grid.store = {entity: 'User', items: users, get: id => users.find(r => String(r.id) === String(id))};
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+
+        const rows2 = [{id: 1}, {id: 2}],
+              other = fakeGrid({}, [rows2[0]], rows2);
+
+        other.afterSelect = () => other.store.items = [];
+
+        await other.deleteRecords([rows2[0]]);
+        assert.deepEqual(other.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('reports the instance the store holds once selected, after a reload replaced the row', async () => {
+        const rows    = [{id: 1}, {id: 2}],
+              grid    = fakeGrid({}, [rows[0]], rows),
+              updated = {id: 2, name: 'new'};
+
+        grid.beforeSelect = () => grid.store.items = [updated];
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.fired, [
+            ['navigate', {record: updated, afterDelete: true}],
+            ['deleted', {entity: 'Group', ids: ['1'], next: updated}]
+        ]);
+        assert.equal(grid.fired[1][1].next, updated);
     });
 
     it('selects the row before when the last rows were deleted, nothing when none was selected', async () => {

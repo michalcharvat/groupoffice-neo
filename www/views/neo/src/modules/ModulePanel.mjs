@@ -167,30 +167,42 @@ class ModulePanel extends Container {
 
     /**
      * @summary Rows of entity were deleted and no row took their place: when a detail of that entity in
-     * the east shows one of them, it empties, a phone shows the center and the hash goes back to the module
-     * root, only while the window still shows that record's hash (the user may have moved on).
+     * the east shows one of them, the hash goes back to the module root, the detail empties and a phone
+     * shows the center, only while the window still shows that record's hash (the user may have moved on,
+     * e.g. opened another detail while the delete ran). A detail without a route acts only while visible.
      * @param {String} entity
      * @param {Array<String|Number>} ids
-     * @returns {Boolean} true: the shown record was one of them
+     * @returns {Promise<Boolean>} true: the shown record was one of them and was left
      */
-    leaveDeletedRecords(entity, ids) {
+    async leaveDeletedRecords(entity, ids) {
         const me      = this,
               shownId = detail => detail.requestedId ?? detail.record?.id,
-              // an east panel may keep a detail per entity (one shown at a time)
-              detail  = (me.panels.east?.down?.({isDetailPanel: true}, false) || []).find(detail =>
-                  detail.entityName === entity && shownId(detail) != null && ids.some(id => String(id) === String(shownId(detail)))),
-              shown   = detail && shownId(detail);
+              // read again after each await: a detail may have opened another record meanwhile
+              isGone  = detail => shownId(detail) != null && ids.some(id => String(id) === String(shownId(detail))),
+              // an east panel may keep a detail per entity (one shown at a time): try every match
+              details = (me.panels.east?.down?.({isDetailPanel: true}, false) || []).filter(detail => detail.entityName === entity);
 
-        if (!detail) {
-            return false
+        for (const detail of details) {
+            if (!isGone(detail)) {
+                continue
+            }
+
+            const shown = shownId(detail),
+                  hash  = detail.getRoute({id: shown}),
+                  left  = hash ?
+                      await replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => false) :
+                      !!detail.isVisible;
+
+            // the detail may have moved on to another record meanwhile
+            if (left && !me.isDestroyed && String(shownId(detail)) === String(shown)) {
+                // every detail still on a deleted record (a hidden one may share the route of the shown one)
+                details.forEach(other => isGone(other) && other.load(null));
+                me.activatePanel('center');
+                return true
+            }
         }
 
-        const hash = detail.getRoute({id: shown});
-
-        detail.load(null);
-        me.activatePanel('center');
-        hash && replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => {});
-        return true
+        return false
     }
 
     showCenter() {

@@ -671,6 +671,7 @@ class GridPanel extends GridContainer {
      * through selectRow(), more in a multiSelect grid through GO.grid.RowSelectionModel.
      * @param {Object[]} records
      * @param {Function} [onSelected] called once the rows are selected
+     * @returns {Promise<void>|undefined} one row: settles once selectRow() is done (onSelected called or not)
      */
     selectTraitRecords(records, onSelected) {
         const me = this,
@@ -681,11 +682,10 @@ class GridPanel extends GridContainer {
         }
 
         if (records.length === 1) {
-            selectRow(me, records[0].id, () => {
+            return selectRow(me, records[0].id, () => {
                 sm.fireRowSelectionChange?.();
                 onSelected?.()
-            });
-            return
+            })
         }
 
         if (sm.setSelection) {
@@ -2411,18 +2411,24 @@ class GridPanel extends GridContainer {
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
      * After a partial delete (destroyEntities() lists the refused rows) the grid clears and reloads too.
      * Then fires `deleted` {entity, ids, next}: ids of the rows the server destroyed, next the row
-     * selected in place of a deleted selected one (null: none, the host leaves a shown deleted record).
+     * selected in place of a deleted selected one, once selected (null: none, the host leaves a shown deleted record).
      * @param {Object[]} records
      * @returns {Promise<Boolean>} true when rows were deleted
      */
     async deleteRecords(records) {
         const me       = this,
+              // the store may switch while the delete runs: the event names the entity that was deleted
+              store    = me.store,
+              entity   = store.entity,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
               selected = me.getSelectedRecords(),
-              result   = await destroyEntities(me, me.store.entity, allowed, {displayField: me.entityActions?.displayField}),
+              result   = await destroyEntities(me, entity, allowed, {displayField: me.entityActions?.displayField}),
               deleted  = !!result;
 
-        if (deleted && !me.isDestroyed) {
+        // another store meanwhile: its selection and rows are not the ones deleted
+        if (deleted && !me.isDestroyed && me.store !== store) {
+            me.fire('deleted', {entity, ids: [...result.destroyed], next: null})
+        } else if (deleted && !me.isDestroyed) {
             const sm   = me.view.selectionModel,
                   gone = allowed.filter(record => result.destroyed.includes(String(record.id))),
                   // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
@@ -2432,11 +2438,10 @@ class GridPanel extends GridContainer {
             sm.clear ? sm.clear() : sm.deselectAllRows?.();
             await me.reloadEntities();
 
-            if (!me.isDestroyed) {
-                const selectedNext = me.selectNextAfterDelete(next);
+            // another store meanwhile: its row with the same id is not the next one
+            const selectedNext = me.store === store ? await me.selectNextAfterDelete(next) : null;
 
-                me.fire('deleted', {entity: me.store.entity, ids: [...result.destroyed], next: selectedNext})
-            }
+            me.isDestroyed || me.fire('deleted', {entity, ids: [...result.destroyed], next: selectedNext})
         }
 
         return deleted
