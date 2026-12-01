@@ -2594,8 +2594,8 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
-     * After a delete, also a partial one (destroyEntities() lists the refused rows), the grid reloads and clears
-     * a selection that holds a deleted row (a row the user picked while the request ran stays selected).
+     * After a delete, also a partial one (destroyEntities() lists the refused rows), the grid reloads and drops
+     * the deleted rows from the selection (a row the user picked or added while the request ran stays selected).
      * Then fires `deleted` {entity, ids, next}: ids of the rows the server destroyed, next the row
      * selected in place of a deleted selected one, once selected (null: none, the host leaves a shown deleted record).
      * @param {Object[]} records
@@ -2607,6 +2607,8 @@ class GridPanel extends GridContainer {
               store    = me.store,
               entity   = store.entity,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
+              // the selection before the request: a row added to it meanwhile is the user's new pick
+              before   = (me.view?.selectionModel?.selectedRows || []).map(String),
               result   = await destroyEntities(me, entity, allowed, {displayField: me.entityActions?.displayField}),
               deleted  = !!result;
 
@@ -2623,8 +2625,16 @@ class GridPanel extends GridContainer {
                   // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
                   next     = hit ? me.nextRecordAfter(gone) : null;
 
-            // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
-            hit && (sm.clear ? sm.clear() : sm.deselectAllRows?.());
+            // a row Ctrl-clicked while the request ran stays (and selects no next below), the rest leaves
+            // shortcut: a row selected before and toggled off and on meanwhile leaves too; watch selectionChange if users hit it
+            const keep = hit ? (sm.selectedRows || []).filter(id => !before.includes(String(id)) && !gone.some(record => String(record.id) === String(id))) : [];
+
+            // GO's multi-select model has setSelection() and clear(), neo's single-row model deselectAllRows()
+            if (hit && keep.length && sm.setSelection) {
+                sm.setSelection(keep)
+            } else if (hit) {
+                sm.clear ? sm.clear() : sm.deselectAllRows?.()
+            }
             await me.reloadEntities();
 
             // another store meanwhile: its row with the same id is not the next one; a row the user
