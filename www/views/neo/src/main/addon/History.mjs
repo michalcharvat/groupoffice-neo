@@ -204,6 +204,11 @@ class History extends Base {
             return false
         }
 
+        // already there: no hashchange that would run the route again
+        if (current === value) {
+            return true
+        }
+
         // the page's own path: a bare "#..." resolves against <base href> (go/core/webclient/Neo.php)
         history.replaceState(history.state, '', location.pathname + location.search + '#' + value);
         // neo's HashHistory listens to hashchange, which replaceState() doesn't fire
