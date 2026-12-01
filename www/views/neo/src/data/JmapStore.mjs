@@ -481,11 +481,21 @@ class JmapStore extends Store {
     }
 
     /**
+     * @summary Identifies the query (filter, sort, queryArgs) the loaded records belong to.
+     * @returns {String}
+     * @protected
+     */
+    queryKey() {
+        return JSON.stringify([this.getJmapFilter(), this.getJmapSort(), this.queryArgs])
+    }
+
+    /**
      * @summary Whether loadMore() has records to fetch (records a local filter hides count as loaded).
      * @returns {Boolean}
      */
     hasMore() {
-        return this.scrollLoad && this.isLoaded && (this.allItems || this).count < (this.totalCount || 0)
+        // also after a failed load of another query: loadMore() reloads, the old total doesn't count
+        return this.scrollLoad && this.isLoaded && ((this.allItems || this).count < (this.totalCount || 0) || this.queryKey() !== this.loadedQueryKey)
     }
 
     /**
@@ -497,6 +507,12 @@ class JmapStore extends Store {
 
         if (!me.hasMore() || me.isLoading || !me.hasScope()) {
             return null
+        }
+
+        // a failed load (e.g. an aborted header sort) left the records of another query: position = count would skip rows.
+        // As a push load: unsaved edits of those records wait for their save
+        if (me.queryKey() !== me.loadedQueryKey) {
+            return me.load({push: true})
         }
 
         let generation = me.loadGeneration,
@@ -574,6 +590,9 @@ class JmapStore extends Store {
         me.isLoading = true;
         me.fire('beforeLoad', {});
 
+        // after beforeLoad, whose listeners may change filter or sort: the key of this very request
+        const queryKey = me.queryKey();
+
         try {
             const {list, total} = await client.queryGet(me.entity, {
                 filter    : me.getJmapFilter(),
@@ -621,7 +640,8 @@ class JmapStore extends Store {
             }
 
             me.dropChanges();
-            me.relationData = data;
+            me.relationData   = data;
+            me.loadedQueryKey = queryKey;
             // fires the load event, also for an empty list or records equal to the old ones
             setDataAndFireLoad(me, list);
             return me.items
