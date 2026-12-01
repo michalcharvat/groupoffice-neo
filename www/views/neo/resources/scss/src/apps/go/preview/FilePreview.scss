@@ -78,3 +78,9 @@
         border : 1px solid var(--fg-border);
     }
 }
+
+// GO.preview.FilePreviewWindow: "2 / 5" between the previous and next buttons
+.go-filepreview-position {
+    padding    : 0 .8rem;
+    white-space: nowrap;
+}

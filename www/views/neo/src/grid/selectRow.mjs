@@ -19,8 +19,10 @@ export async function selectRow(grid, recordId, onSelected) {
     found && (recordId = grid.view.getRecordId(found));
 
     const sm         = grid.view.selectionModel,
+          store      = grid.store,
           generation = grid.goSelectGeneration = (grid.goSelectGeneration || 0) + 1,
-          current    = () => !grid.isDestroyed && grid.goSelectGeneration === generation,
+          // another store meanwhile: its row with that id is another record
+          current    = () => !grid.isDestroyed && grid.goSelectGeneration === generation && grid.store === store,
           before     = [...sm.selectedRows],
           // a row the user selected since this call (rows selected before are replaced)
           userPicked = () => sm.selectedRows.some(id => id !== recordId && !before.includes(id));
@@ -28,7 +30,7 @@ export async function selectRow(grid, recordId, onSelected) {
     // called from a store load listener: let the grid finish its own load handling first
     await grid.timeout(50);
     // gone, or the user clicked a row meanwhile
-    if (!current() || !grid.store.get(recordId) || userPicked()) {
+    if (!current() || !store.get(recordId) || userPicked()) {
         return
     }
 
@@ -40,7 +42,8 @@ export async function selectRow(grid, recordId, onSelected) {
     for (let attempt = 0; attempt < 10; attempt++) {
         await grid.timeout(300);
 
-        const record = grid.store.get(recordId);
+        // the store of this call: current() catches a switch (grid.store may be null by now)
+        const record = store.get(recordId);
         // gone, or the user selected something else meanwhile
         if (!current() || !record || !sm.isSelectedRow(recordId)) {
             return

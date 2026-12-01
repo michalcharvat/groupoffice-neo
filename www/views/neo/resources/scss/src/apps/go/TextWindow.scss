@@ -1,0 +1,29 @@
+// GO.TextWindow: server text in a <pre> or a GO.form.CodeField filling the window
+.neo-theme-go {
+    .go-text-window .go-dialog-body {
+        min-height: 0;
+    }
+
+    .go-text-window-pre {
+        font         : 400 1.3rem/1.9rem monospace;
+        margin       : 0;
+        min-height   : 0;
+        overflow     : auto;
+        overflow-wrap: anywhere;
+        padding      : 1.2rem 1.6rem;
+        white-space  : pre-wrap;
+    }
+
+    // the editor takes the window's height (CodeField editorHeight: '100%')
+    .go-text-window-code {
+        display       : flex;
+        flex-direction: column;
+        min-height    : 0;
+        padding       : .8rem 1.6rem;
+
+        .go-field-box {
+            flex      : 1 1 auto;
+            min-height: 0;
+        }
+    }
+}

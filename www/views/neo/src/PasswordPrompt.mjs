@@ -6,9 +6,82 @@ import Toolbar       from '../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from './Translate.mjs';
 
 /**
+ * @summary Password field that keeps what was typed: neo trims a text field's value on input and its input on
+ * focus leave, so ' pw ' became 'pw' and ' ' became ''.
+ * @protected
+ */
+class TypedPasswordField extends PasswordField {
+    static config = {
+        className: 'GO.PasswordPromptField'
+    }
+
+    /**
+     * The input's value as typed, null before any typing
+     * @member {String|null} typedValue=null
+     */
+    typedValue = null
+
+    /**
+     * True while neo applies typed input or trims it on focus leave, so beforeSetValue() can tell those from a
+     * programmatic set
+     * @member {Boolean} typing=false
+     * @protected
+     */
+    typing = false
+
+    /**
+     * @summary Runs one of neo's own handlers that set the (trimmed) typed value, keeping typedValue.
+     * @param {Function} fn
+     * @protected
+     */
+    whileTyping(fn) {
+        this.typing = true;
+
+        try {
+            fn()
+        } finally {
+            this.typing = false
+        }
+    }
+
+    onInputValueChange(data) {
+        this.typedValue = data.value;
+        this.whileTyping(() => super.onInputValueChange(data));
+        // neo clears an external error only when the trimmed value changes: typing spaces only kept "Required field"
+        data.value && this.externalError && (this.error = null)
+    }
+
+    beforeSetValue(value, oldValue) {
+        // a value not typed (reset(), a programmatic set) replaces the typed one; beforeSet runs even when the
+        // value does not change (typed 'x ' then value = 'x'), afterSet does not
+        this.typing || (this.typedValue = null);
+        return super.beforeSetValue(value, oldValue)
+    }
+
+    onFocusLeave(data) {
+        const me = this;
+
+        me.whileTyping(() => super.onFocusLeave(data));
+
+        // neo wrote the trimmed value into the input: put the spaces back, or typing on would drop them
+        const inputEl = me.getInputEl();
+
+        if (Neo.isString(me.typedValue) && inputEl && inputEl.value !== me.typedValue) {
+            inputEl.value = me.typedValue;
+            me.update()
+        }
+    }
+}
+
+Neo.setupClass(TypedPasswordField);
+
+/**
  * @summary Asks for a password (go.PasswordPrompt).
  *
  * const password = await PasswordPrompt.ask({appName, windowId, title, message}) // null: cancelled
+ * const password = await PasswordPrompt.ask({appName, windowId, allowEmpty: true}) // '' on OK with an empty field
+ *
+ * The password is returned as typed, never trimmed.
  */
 class PasswordPrompt extends Window {
     static config = {
@@ -26,7 +99,12 @@ class PasswordPrompt extends Window {
         /**
          * @member {String} message=''
          */
-        message: ''
+        message: '',
+        /**
+         * OK with an empty field answers '' instead of asking for a value (an optional password)
+         * @member {Boolean} allowEmpty=false
+         */
+        allowEmpty: false
     }
 
     /**
@@ -49,7 +127,7 @@ class PasswordPrompt extends Window {
             reference: 'form',
             keys     : {Enter: () => me.onOk()},
             items    : [{
-                module      : PasswordField,
+                module      : TypedPasswordField,
                 name        : 'password',
                 reference   : 'password',
                 labelText   : t('Password'),
@@ -85,12 +163,15 @@ class PasswordPrompt extends Window {
         field && field.focus(field.getInputElId())
     }
 
+    /**
+     * @summary Closes with the entered password; an empty field is refused unless allowEmpty.
+     */
     async onOk() {
         let me    = this,
             field = me.getReference('password'),
-            value = field.value;
+            value = field.typedValue ?? field.value ?? '';
 
-        if (!value) {
+        if (!value && !me.allowEmpty) {
             // typing clears it (neo resets an external error on a value change)
             field.error = t('Required field');
             return
@@ -101,8 +182,9 @@ class PasswordPrompt extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, message
-     * @returns {Promise<String|null>}
+     * @summary Asks for a password.
+     * @param {Object} config appName, windowId, title, message, allowEmpty
+     * @returns {Promise<String|null>} the password as typed, null when cancelled
      */
     static ask(config) {
         return new Promise(resolve => {

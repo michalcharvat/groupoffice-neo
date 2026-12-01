@@ -16,6 +16,9 @@ import {notifyError} from '../Notify.mjs';
  *
  * setJmapFilter() changes the offered entities (e.g. the categories of the chosen list).
  *
+ * queryArgs adds Entity/query arguments (e.g. {viewType: 'combo'}); displayRenderer(entity)
+ * gives the text of a chip and menu entry instead of displayField.
+ *
  * colorField colours each chip by a property of its entity (ChipsField `{text, color}`).
  *
  * createNew (classic ComboBox allowNew): the menu offers "Create '…'" for any typed text, also
@@ -52,6 +55,17 @@ class Chips extends ChipsField {
          * @member {Object[]} jmapSort=[]
          */
         jmapSort: [],
+        /**
+         * Extra Entity/query arguments, e.g. {viewType: 'combo'}
+         * @member {Object|null} queryArgs=null
+         */
+        queryArgs: null,
+        /**
+         * entity => plain text of a chip and menu entry instead of its displayField (list the
+         * properties it reads in `properties`), null: displayField
+         * @member {Function|null} displayRenderer=null
+         */
+        displayRenderer: null,
         /**
          * Entity/get properties, null: id and displayField (an AclItemEntity such as Contact
          * also needs the property its permissions come from, e.g. addressBookId)
@@ -105,7 +119,7 @@ class Chips extends ChipsField {
         me.chipRenderer ??= async id => {
             const [record] = await client.get(me.entity, [String(id)], me.getProperties());
             // the id stays in the value, so a save keeps it
-            return {text: record ? record[me.displayField] ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
+            return {text: record ? me.recordText(record) ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
 
         // Enter / "," : the first entity matching the text; with createNew one of exactly that
@@ -139,6 +153,16 @@ class Chips extends ChipsField {
         return [...new Set([...(me.properties || ['id', me.displayField]), me.colorField].filter(Boolean))]
     }
 
+    /**
+     * @summary Text of an entity: displayRenderer(record) when set, else its displayField.
+     * @param {Object} record
+     * @returns {String|undefined}
+     * @protected
+     */
+    recordText(record) {
+        return this.displayRenderer ? this.displayRenderer(record) : record[this.displayField]
+    }
+
     /** lower-case text → pending createNew(): Enter and the menu entry create it once */
     pendingCreates = new Map()
 
@@ -152,7 +176,7 @@ class Chips extends ChipsField {
         let me    = this,
             value = me.recordToValue(record);
 
-        me.setChip(value, {text: record[me.displayField] ?? '', color: me.colorField ? record[me.colorField] : null});
+        me.setChip(value, {text: me.recordText(record) ?? '', color: me.colorField ? record[me.colorField] : null});
         return value
     }
 
@@ -249,7 +273,8 @@ class Chips extends ChipsField {
             filter,
             sort      : me.jmapSort,
             limit,
-            properties: me.getProperties()
+            properties: me.getProperties(),
+            queryArgs : me.queryArgs
         });
 
         return list
@@ -336,7 +361,7 @@ class Chips extends ChipsField {
                   const value = me.rememberRecord(record);
 
                   return {
-                      text   : String(record[me.displayField] ?? ''),
+                      text   : String(me.recordText(record) ?? ''),
                       detail : details[index] || null,
                       icon   : selected.has(me.valueKey(value)) ? 'check_box' : 'check_box_outline_blank',
                       // the search text is used up: a later Enter or flush() must not add its first match

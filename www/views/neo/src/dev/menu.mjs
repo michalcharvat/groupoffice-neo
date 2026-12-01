@@ -44,13 +44,14 @@ export default [
     {id: 'form/Select',          text: 'Select fields',      level: 2, status: 'done', demo: 'JmapCombo', neo: 'GO.form.ComboBox, PrincipalCombo, GroupCombo', goui: 'form/SelectPage.ts'},
     {id: 'form/TextField',       text: 'TextField',          level: 2, status: 'done', demo: 'TextField',  neo: 'neo form/field/Text, TextArea', goui: 'form/TextFieldPage.ts'},
 
-    {id: 'menu/StoreMenu', text: 'StoreMenu, EmojiMenu', level: 1, status: 'done', demo: 'StoreMenu', neo: 'GO.menu.StoreMenu, GO.menu.EmojiMenu, entityLoader() (src/tree/EntityLoader.mjs)', goui: 'classic: go/core/views/extjs3/menu/StoreMenu.js, EmojiMenu.js, tree/EntityLoader.js'},
+    {id: 'menu/StoreMenu', text: 'StoreMenu, EmojiMenu', level: 1, status: 'done', demo: 'StoreMenu', neo: 'GO.menu.StoreMenu, GO.menu.EmojiMenu, entityLoader() (src/tree/EntityLoader.mjs), TreePanel reloadOnChanges', goui: 'classic: go/core/views/extjs3/menu/StoreMenu.js, EmojiMenu.js, tree/EntityLoader.js'},
     {id: 'menu/ColorMenu', text: 'ColorMenu', level: 1, status: 'done', demo: 'ColorMenu', neo: 'GO.menu.ColorMenu', goui: 'goui/script/component/menu/ColorMenu.ts'},
     {id: 'detailgrid', text: 'Detail grid (s1-s12, pad)', level: 1, status: 'done', demo: 'DetailGrid', neo: 'theme: go/shared/_detail-grid.scss', goui: 'classic Paper _go-style.scss .go-detail-view'},
     {id: 'detailextras', text: 'Detail extras', level: 1, status: 'done', demo: 'DetailExtras', neo: 'GO.detail.Panel scrollToTop / createModify / addMenuItems, GO.detail.ReadMore, GO.detail.CreateModifyPanel, GO.detail.ScrollToTopButton', goui: 'classic: go/core/views/extjs3/detail/*'},
     {id: 'descriptionlist', text: 'DescriptionList', level: 1, status: 'done', demo: 'DescriptionList', neo: 'GO.component.DescriptionList', goui: 'DescriptionList.ts'},
     {id: 'format',   text: 'Format',   level: 1, status: 'done', demo: 'Format', neo: 'Format.mjs formatNumber/valuta/duration/textToHtml, GO.grid.DateColumn, GO.grid.ColumnRenderers', goui: 'Format.ts'},
     {id: 'list',     text: 'List',     level: 1, status: 'done', demo: 'List',  neo: 'GO.list.TextList, CheckList, NavCheckList, GO.NavMenu', goui: 'List.ts'},
+    {id: 'list/MessageList', text: 'MessageList', level: 2, status: 'done', demo: 'MessageList', neo: 'GO.list.MessageList, GO.main.addon.BottomAnchor', goui: 'classic: sf/chat views/extjs3/MessageView.js loadChannel / loadOlderMessages'},
     {id: 'panel',    text: 'Panel',    level: 1, status: 'done', demo: 'Panel',  neo: 'neo container/Panel',         goui: 'Panel.ts'},
     {id: 'patching', text: 'Patching', level: 1, status: 'done', demo: 'Patching',  neo: 'neo class overwrites (Neo.overwrites)', goui: 'Patching.ts'},
     {id: 'table',    text: 'Table',    level: 1, status: 'done', demo: 'Table',  neo: 'GO.grid.GridPanel',                goui: 'Table.ts'},
@@ -59,6 +60,7 @@ export default [
     {id: 'tooltip',  text: 'Tooltip',  level: 1, status: 'done', demo: 'Tooltip',  neo: 'neo tooltip/Base',            goui: 'TooltipPage.ts'},
     {id: 'tree',     text: 'Tree',     level: 1, status: 'done', demo: 'Tree', neo: 'GO.tree.TreePanel', goui: 'Tree.ts'},
     {id: 'window',   text: 'Window',   level: 1, status: 'done', demo: 'Window',  neo: 'GO.Window, ConfirmDialog', goui: 'Window.ts'},
+    {id: 'window/WaitDialog', text: 'Wait dialog, text window', level: 2, status: 'done', demo: 'WaitDialog', neo: 'GO.WaitDialog, GO.TextWindow, GO.PasswordPrompt allowEmpty', goui: 'classic: sf/openvpn ProgressDialog.js, Ext.MessageBox.wait'},
 
     {id: 'core',              text: 'Group-Office core', level: 0, header: true},
     {id: 'core/FormWindow',   text: 'FormWindow',        level: 1, status: 'done', demo: 'FormWindow',   neo: 'GO.form.Dialog',           goui: 'groupoffice-core/script/components/FormWindow.ts'},
@@ -81,5 +83,6 @@ export default [
     {id: 'core/Map',          text: 'Map',               level: 1, status: 'done', demo: 'Map', neo: 'GO.map.Map, GO.main.addon.Leaflet (leaflet, leaflet.markercluster, leaflet-draw, lib/leaflet-measure, lib/leaflet-timedimension); weather, drawExport', goui: 'ExtJS amd/leaflet MapPanel'},
     {id: 'core/PdfViewer',    text: 'PDF viewer',        level: 1, status: 'done', demo: 'PdfViewer', neo: 'GO.pdf.PdfViewer, GO.main.addon.PdfJs (pdfjs-dist), GO.pdf.PdfPageExportDialog', goui: 'ExtJS amd/libs PdfViewPanel, PdfPageExportDialog'},
     {id: 'core/Rtm',          text: 'Real-time channel', level: 1, status: 'done', demo: 'Rtm', neo: 'src/Rtm.mjs (sf/rtm, ModuleRegistry rtm key)', goui: 'ExtJS sf/rtm views/extjs3/Module.js'},
-    {id: 'core/FilePreview',  text: 'File preview',      level: 1, status: 'done', demo: 'FilePreview', neo: 'GO.preview.FilePreview, src/preview/previewKinds.mjs (registerPreview), officePreviews.mjs (sheet, docx, docxToHtml)', goui: 'ExtJS amd/dms PdfViewPanel, FileViewPanel, ImageViewPanel, MarkdownViewPanel, MediaViewPanel, SheetViewPanel, DocViewPanel'}
+    {id: 'core/WebRtc',       text: 'WebRTC',            level: 1, status: 'done', demo: 'WebRtc', neo: 'GO.WebRtc (src/WebRtc.mjs), GO.main.addon.WebRtc, GO.component.Video', goui: 'ExtJS sf/webrtc views/extjs3/Module.js, CallWindow.js'},
+    {id: 'core/FilePreview',  text: 'File preview',      level: 1, status: 'done', demo: 'FilePreview', neo: 'GO.preview.FilePreview, GO.preview.FilePreviewWindow, src/preview/previewKinds.mjs (registerPreview), officePreviews.mjs (sheet, docx, docxToHtml)', goui: 'ExtJS amd/dms PdfViewPanel, FileViewPanel, ImageViewPanel, MarkdownViewPanel, MediaViewPanel, SheetViewPanel, DocViewPanel'}
 ];

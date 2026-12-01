@@ -122,6 +122,7 @@ describe('GO.grid.GridPanel trait parity', () => {
             saved          : 0,
             syncSortCss    () {},
             updateGroups   () {},
+            resetGroupState() {},
             saveColumnState() {grid.saved++}
         };
 
@@ -179,6 +180,7 @@ describe('GO.grid.GridPanel trait parity', () => {
                 applyColumns  : async () => grid.applied++,
                 syncSortCss   () {},
                 updateGroups  () {},
+                resetGroupState() {},
                 loadCustomFieldNames() {}
             };
 

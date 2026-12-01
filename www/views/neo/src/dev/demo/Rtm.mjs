@@ -35,6 +35,9 @@ class Rtm extends Page {
 
 // PHP
 \\go\\modules\\sf\\rtm\\Module::sendMessage([$userId], ['amd', 'dms', 'onRescanComplete', ['folderId' => 5]]);`),
+            p(t('sf/rtm handles its own messages: sendEntityChange [entityName, data] fires entityChange {entityName, data} on the Rtm instance, download {path} saves a JMAP download path, download {url} opens an http(s) URL (other schemes are refused).')),
+            code(`const off = rtm.on('entityChange', ({entityName, data}) => entityName === 'AmdIotData' && me.addReading(data));
+// destroy(): off()`),
             h3(t('Try it')),
             {
                 ntype : 'container',
@@ -50,6 +53,11 @@ class Rtm extends Page {
                     ui     : 'secondary',
                     text   : t('Dispatch a message'),
                     handler: () => me.dispatchDemo()
+                }, {
+                    module : Button,
+                    ui     : 'secondary',
+                    text   : t('Push an entity'),
+                    handler: () => me.entityChangeDemo()
                 }]
             },
             output()
@@ -68,6 +76,20 @@ class Rtm extends Page {
             rtm.dispatch(['dev', 'rtmdemo', 'hello', {at: new Date().toISOString()}]) || me.log(t('No handler'))
         } finally {
             ModuleRegistry.unregister('rtmdemo')
+        }
+    }
+
+    /**
+     * @summary Dispatches ['sf', 'rtm', 'sendEntityChange', …] and logs the entityChange event it fires
+     */
+    entityChangeDemo() {
+        const me  = this,
+              off = rtm.on('entityChange', e => me.log('entityChange ' + JSON.stringify(e)));
+
+        try {
+            rtm.dispatch(['sf', 'rtm', 'sendEntityChange', ['AmdIotData', {id: '1', value: 21.5}]])
+        } finally {
+            off()
         }
     }
 }

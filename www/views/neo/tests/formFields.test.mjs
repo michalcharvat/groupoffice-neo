@@ -33,7 +33,8 @@ describe('AutocompleteChips.showMenu()', () => {
             valueKey       : AutocompleteChips.prototype.valueKey,
             recordToValue  : AutocompleteChips.prototype.recordToValue,
             rememberRecord : AutocompleteChips.prototype.rememberRecord,
-            setChip        : AutocompleteChips.prototype.setChip
+            setChip        : AutocompleteChips.prototype.setChip,
+            recordText     : AutocompleteChips.prototype.recordText
         }
     }
 
@@ -41,6 +42,29 @@ describe('AutocompleteChips.showMenu()', () => {
         await AutocompleteChips.prototype.showMenu.call(fakeChips());
 
         assert.deepEqual(shown.items.map(i => [i.text, i.detail]), [['Intermesh', null], ['Smartflows', null]]);
+    });
+
+    it('labels the entries and chips with displayRenderer', async () => {
+        const chips = fakeChips({displayRenderer: r => 'AMD › ' + r.name});
+        await AutocompleteChips.prototype.showMenu.call(chips);
+
+        assert.deepEqual(shown.items.map(i => i.text), ['AMD › Intermesh', 'AMD › Smartflows']);
+        assert.equal(chips.chipTexts.get('1'), 'AMD › Intermesh');
+    });
+
+    it('passes queryArgs to Entity/query', async () => {
+        const {default: client} = await import('../src/jmap/Client.mjs'),
+              queryGet = client.queryGet;
+        let args;
+
+        client.queryGet = async (entity, a) => { args = a; return {list: []} };
+        try {
+            await AutocompleteChips.prototype.query.call({jmapFilter: {}, jmapSort: [], queryArgs: {viewType: 'combo'}, getProperties: () => ['id']}, 'x', 5);
+        } finally {
+            client.queryGet = queryGet
+        }
+        assert.deepEqual(args.queryArgs, {viewType: 'combo'});
+        assert.deepEqual(args.filter, {operator: 'AND', conditions: [{}, {text: 'x'}]});
     });
 
     it('shows the details recordDetails gives, and the menu when it fails', async () => {

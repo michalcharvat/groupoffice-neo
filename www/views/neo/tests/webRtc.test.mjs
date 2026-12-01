@@ -1,0 +1,681 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+import assert from 'node:assert/strict';
+import {JSDOM} from '../../../node_modules/jsdom/lib/api.js';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: client} = await import('../src/jmap/Client.mjs');
+const {default: WebRtc} = await import('../src/WebRtc.mjs');
+const {default: Video}  = await import('../src/component/Video.mjs');
+// The main thread addon imports DomAccess and DomEvents: their namespaces hold the App worker's remote proxies
+// (set aside while they load), and they listen on the document and the window when created (a jsdom one).
+const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEvents},
+      bootWindow = new JSDOM('').window,
+      hadWindow  = 'window' in globalThis;
+Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
+globalThis.document ??= bootWindow.document;
+hadWindow || (globalThis.window = bootWindow);
+const {default: Addon}  = await import('../src/main/addon/WebRtc.mjs');
+hadWindow || delete globalThis.window;
+Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name]);
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+/**
+ * A fake main thread addon that records its calls; capture() answers with `answer` or waits for release()
+ */
+function fakeAddon() {
+    const addon = {
+        calls  : [],
+        answer : {ok: true, audio: true, video: true},
+        waiting: null,
+        release(result) {
+            const resolve = addon.waiting;
+            addon.waiting = null;
+            resolve(result)
+        }
+    };
+
+    ['attach', 'detach', 'setTrackEnabled', 'stopAll', 'createPeer', 'createOffer', 'createAnswer',
+        'setRemoteDescription', 'addIceCandidate', 'closePeer'].forEach(name => {
+        addon[name] = async args => {addon.calls.push([name, args]); return true}
+    });
+
+    addon.capture = args => {
+        addon.calls.push(['capture', args]);
+        return addon.answer ? Promise.resolve(addon.answer) : new Promise(resolve => {addon.waiting = resolve})
+    };
+
+    return addon
+}
+
+describe('GO.WebRtc', () => {
+    let addon, importAddon, apps, workerOn, workerEvents, view, ended, offs;
+
+    before(() => {
+        // the helper subscribes the worker's events on its first capture
+        workerOn     = Neo.currentWorker.on;
+        workerEvents = {};
+        Neo.currentWorker.on = (event, fn) => {(workerEvents[event] ??= []).push(fn)}
+    });
+
+    after(() => {
+        Neo.currentWorker.on = workerOn
+    });
+
+    beforeEach(() => {
+        addon = fakeAddon();
+        Neo.ns('GO.main.addon', true).WebRtc = addon;
+        importAddon = Neo.Main.importAddon;
+        Neo.Main.importAddon = async () => {};
+        view  = {id: 'view-1', listeners: [], addDomListeners(l) {this.listeners.push(l)}};
+        apps  = Neo.apps;
+        Neo.apps = {w1: {mainView: view}, w2: {mainView: {id: 'view-2', addDomListeners() {}}}};
+        ended = [];
+        offs  = [WebRtc.on('ended', data => ended.push(data))]
+    });
+
+    afterEach(() => {
+        WebRtc.stop();
+        offs.forEach(off => off());
+        Neo.Main.importAddon = importAddon;
+        Neo.apps = apps
+    });
+
+    const leave = windowId => (workerEvents.goWindowLeft || []).forEach(fn => fn({windowId}));
+
+    it('captures in the owner window with the session token and the main view as receiver', async () => {
+        const result = await WebRtc.capture({windowId: 'w1', audio: true, video: false}),
+              [name, args] = addon.calls[0];
+
+        assert.deepEqual(result, {ok: true, audio: true, video: true, token: WebRtc.token});
+        assert.equal(name, 'capture');
+        assert.equal(args.windowId, 'w1');
+        assert.equal(args.receiverId, 'view-1');
+        assert.equal(args.audio, true);
+        assert.equal(args.video, false);
+        assert.equal(args.token, WebRtc.token);
+        assert.equal(WebRtc.ownerWindowId, 'w1');
+        assert.equal(view.listeners.length, 1)
+    });
+
+    it('refuses a capture in another window while a session runs', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+
+        assert.deepEqual(await WebRtc.capture({windowId: 'w2'}), {ok: false, code: 'busy'});
+        assert.equal(WebRtc.ownerWindowId, 'w1')
+    });
+
+    it('a second capture in the owner window keeps the session and wires the view once', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+        const token = WebRtc.token;
+        await WebRtc.capture({windowId: 'w1', video: false});
+
+        assert.equal(addon.calls[1][1].token, token);
+        assert.equal(view.listeners.length, 1)
+    });
+
+    it('stop() stops the captures of the session once and fires ended', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+        const token = WebRtc.token;
+
+        WebRtc.stop();
+        WebRtc.stop();
+
+        const stops = addon.calls.filter(([name]) => name === 'stopAll');
+
+        assert.equal(stops.length, 1);
+        assert.deepEqual(stops[0][1], {token, windowId: 'w1'});
+        assert.deepEqual(ended, [{reason: 'stopped', windowId: 'w1'}]);
+        assert.equal(WebRtc.ownerWindowId, null);
+        assert.equal(WebRtc.token, null)
+    });
+
+    for (const event of ['logout', 'userChanged']) {
+        it(`${event} while the permission prompt is open ends the session; the late capture is aborted`, async () => {
+            addon.answer = null;
+            const pending = WebRtc.capture({windowId: 'w1'});
+            await tick();
+
+            client.fire(event, {});
+
+            assert.deepEqual(ended, [{reason: event, windowId: 'w1'}]);
+            assert.ok(addon.calls.some(([name]) => name === 'stopAll'));
+
+            addon.release({ok: true, audio: true, video: true});
+            assert.deepEqual(await pending, {ok: false, code: 'aborted'})
+        })
+    }
+
+    it('the owner window leaving ends the session and still tells the window (a cancelled unload)', async () => {
+        addon.answer = null;
+        const pending = WebRtc.capture({windowId: 'w1'});
+        await tick();
+
+        leave('w2');
+        assert.equal(ended.length, 0);
+
+        leave('w1');
+        assert.deepEqual(ended, [{reason: 'windowLeft', windowId: 'w1'}]);
+        assert.ok(addon.calls.some(([name, args]) => name === 'stopAll' && args.windowId === 'w1'));
+
+        addon.release({ok: true, audio: true, video: true});
+        assert.deepEqual(await pending, {ok: false, code: 'aborted'});
+
+        // neo's disconnect works the same
+        addon.answer = {ok: true};
+        await WebRtc.capture({windowId: 'w2'});
+        workerEvents.disconnect.forEach(fn => fn({windowId: 'w2'}));
+        assert.equal(WebRtc.ownerWindowId, null)
+    });
+
+    it('a late stop() of an old session leaves the new one running', async () => {
+        const first = await WebRtc.capture({windowId: 'w1'});
+        WebRtc.stop('stopped', first.token);
+        const second = await WebRtc.capture({windowId: 'w1'});
+
+        WebRtc.stop('stopped', first.token);
+        assert.equal(WebRtc.ownerWindowId, 'w1');
+
+        WebRtc.stop('stopped', second.token);
+        assert.equal(WebRtc.ownerWindowId, null)
+    });
+
+    it('an overtaken first capture (aborted) does not end the session of the newer one', async () => {
+        addon.answer = null;
+        const first = WebRtc.capture({windowId: 'w1'});
+        await tick();
+        addon.answer = {ok: true, audio: true, video: false};
+        const second = WebRtc.capture({windowId: 'w1', video: false});
+
+        addon.release({ok: false, code: 'aborted'});
+        assert.deepEqual(await first, {ok: false, code: 'aborted'});
+        assert.equal(WebRtc.ownerWindowId, 'w1');
+        assert.equal((await second).ok, true);
+        assert.equal(ended.length, 0)
+    });
+
+    it('setTrackEnabled() is false while the addon is still loading', async () => {
+        let release;
+        delete Neo.ns('GO.main.addon').WebRtc;
+        Neo.Main.importAddon = () => new Promise(resolve => {release = resolve});
+
+        const pending = WebRtc.capture({windowId: 'w1'});
+        assert.equal(await WebRtc.setTrackEnabled('audio', false), false);
+
+        Neo.ns('GO.main.addon').WebRtc = addon;
+        release();
+        assert.equal((await pending).ok, true)
+    });
+
+    it('a failed first capture leaves no session and passes the code', async () => {
+        addon.answer = {ok: false, code: 'denied'};
+
+        assert.deepEqual(await WebRtc.capture({windowId: 'w1'}), {ok: false, code: 'denied'});
+        assert.equal(WebRtc.ownerWindowId, null);
+        assert.equal(ended[0].reason, 'failed')
+    });
+
+    it('a failed new capture keeps the running session', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+        addon.answer = {ok: false, code: 'notFound'};
+
+        assert.deepEqual(await WebRtc.capture({windowId: 'w1'}), {ok: false, code: 'notFound'});
+        assert.equal(WebRtc.ownerWindowId, 'w1');
+        assert.equal(ended.length, 0)
+    });
+
+    it('a window without a main view is gone', async () => {
+        Neo.apps = {};
+
+        assert.deepEqual(await WebRtc.capture({windowId: 'w1'}), {ok: false, code: 'ownerGone'});
+        assert.equal(WebRtc.ownerWindowId, null);
+        assert.ok(!addon.calls.some(([name]) => name === 'capture'))
+    });
+
+    it('a lost reply (window closed) ends the session', async () => {
+        addon.capture = () => Promise.reject(new Error('port closed'));
+        const error = console.error;
+        console.error = () => {};
+
+        try {
+            assert.deepEqual(await WebRtc.capture({windowId: 'w1'}), {ok: false, code: 'ownerGone'})
+        } finally {
+            console.error = error
+        }
+
+        assert.equal(WebRtc.ownerWindowId, null);
+        assert.equal(ended[0].reason, 'windowLeft')
+    });
+
+    it('fires addon events of the running session only', async () => {
+        const events = [];
+        offs.push(WebRtc.on('trackEnded', data => events.push(data)));
+
+        await WebRtc.capture({windowId: 'w1'});
+        const forward = view.listeners[0].webRtc,
+              token   = WebRtc.token;
+
+        forward({type: 'webRtc', event: 'trackEnded', token: token - 1, kind: 'video', path: []});
+        WebRtc.onAddonEvent('w2', {event: 'trackEnded', token, kind: 'video'});
+        forward({type: 'webRtc', event: 'trackEnded', token, kind: 'audio', path: [], id: 'view-1'});
+
+        assert.deepEqual(events, [{kind: 'audio'}]);
+
+        // a listener that throws does not stop the others
+        const error = console.error;
+        console.error = () => {};
+        offs.push(WebRtc.on('trackEnded', () => {throw new Error('x')}));
+        offs.push(WebRtc.on('trackEnded', data => events.push(data)));
+
+        try {
+            forward({event: 'trackEnded', token, kind: 'video'})
+        } finally {
+            console.error = error
+        }
+
+        assert.equal(events.length, 3)
+    });
+
+    it('setTrackEnabled() goes to the session, false without one', async () => {
+        assert.equal(await WebRtc.setTrackEnabled('audio', false), false);
+
+        await WebRtc.capture({windowId: 'w1'});
+        assert.equal(await WebRtc.setTrackEnabled('audio', false), true);
+
+        const [name, args] = addon.calls.at(-1);
+
+        assert.equal(name, 'setTrackEnabled');
+        assert.deepEqual(args, {token: WebRtc.token, kind: 'audio', enabled: false, windowId: 'w1'})
+    });
+
+    it('peer calls go to the owner window with the session token; without a session they fail', async () => {
+        assert.equal(await WebRtc.createPeer('7', []), false);
+        assert.equal(await WebRtc.createOffer('7'), null);
+
+        await WebRtc.capture({windowId: 'w1'});
+        addon.createOffer = async () => 'v=0 offer';
+
+        const token = WebRtc.token,
+              ice   = [{urls: 'stun:stun.example.org'}];
+
+        assert.equal(await WebRtc.createPeer(7, ice), true);
+        assert.equal(await WebRtc.createOffer(7), 'v=0 offer');
+        assert.equal(await WebRtc.setRemoteDescription(7, 'answer', 'v=0 answer'), true);
+        assert.equal(await WebRtc.addIceCandidate(7, {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0}), true);
+        await WebRtc.closePeer(7);
+        await WebRtc.closePeer();
+
+        assert.deepEqual(addon.calls.slice(1), [
+            ['createPeer', {key: '7', iceServers: ice, token, windowId: 'w1'}],
+            ['setRemoteDescription', {key: '7', type: 'answer', sdp: 'v=0 answer', token, windowId: 'w1'}],
+            ['addIceCandidate', {key: '7', candidate: {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0}, token, windowId: 'w1'}],
+            ['closePeer', {key: '7', token, windowId: 'w1'}],
+            ['closePeer', {key: null, token, windowId: 'w1'}]
+        ]);
+
+        // the owner window went: the lost reply is a failure
+        addon.createAnswer = () => Promise.reject(new Error('port closed'));
+        assert.equal(await WebRtc.createAnswer(7), null)
+    });
+
+    it('a reply that comes after the session ended is dropped', async () => {
+        await WebRtc.capture({windowId: 'w1'});
+        let reply;
+        addon.createOffer = () => new Promise(resolve => {reply = resolve});
+
+        const offer = WebRtc.createOffer('7');
+        await tick();
+        WebRtc.stop();
+        await WebRtc.capture({windowId: 'w1'});
+        reply('v=0 old offer');
+
+        assert.equal(await offer, null)
+    });
+
+    it('forwards the peer events of the session', async () => {
+        const events = [];
+        ['iceCandidate', 'track', 'connectionState'].forEach(e => offs.push(WebRtc.on(e, data => events.push([e, data]))));
+
+        await WebRtc.capture({windowId: 'w1'});
+        const forward = view.listeners[0].webRtc,
+              token   = WebRtc.token,
+              candidate = {candidate: 'c', sdpMid: '0', sdpMLineIndex: 0, usernameFragment: 'u'};
+
+        forward({type: 'webRtc', event: 'iceCandidate', token, key: '7', candidate, path: [], id: 'view-1'});
+        forward({type: 'webRtc', event: 'connectionState', token, key: '7', state: 'connected', path: []});
+
+        assert.deepEqual(events, [['iceCandidate', {key: '7', candidate}], ['connectionState', {key: '7', state: 'connected'}]])
+    });
+
+    it('errorText() has a text for every code', () => {
+        const texts = ['insecure', 'noMediaDevices', 'denied', 'notFound', 'inUse', 'failed'].map(code => WebRtc.errorText(code));
+
+        assert.ok(texts.every(text => typeof text === 'string' && text.length));
+        assert.equal(new Set(texts).size, texts.length);
+        assert.equal(WebRtc.errorText('aborted'), WebRtc.errorText('failed'))
+    });
+});
+
+describe('GO.component.Video', () => {
+    let addon, importAddon, videos = [];
+
+    beforeEach(() => {
+        addon = fakeAddon();
+        Neo.ns('GO.main.addon', true).WebRtc = addon;
+        importAddon = Neo.Main.importAddon;
+        Neo.Main.importAddon = async () => {}
+    });
+
+    afterEach(() => {
+        Neo.Main.importAddon = importAddon;
+        videos.forEach(v => v.isDestroyed || v.destroy());
+        videos = []
+    });
+
+    function create(config) {
+        const video = Neo.create(Video, {appName: 'test', windowId: 1, ...config});
+        videos.push(video);
+        return video
+    }
+
+    it('renders a muted, mirrored inline video', () => {
+        const video = create({stream: 'local', muted: true, mirror: true, pip: true});
+
+        assert.equal(video.vdom.tag, 'video');
+        assert.equal(video.vdom.autoplay, true);
+        assert.equal(video.vdom.playsinline, true);
+        assert.equal(video.vdom.muted, true);
+        assert.ok(video.cls.includes('go-video-mirror'));
+        assert.ok(video.cls.includes('go-video-pip'))
+    });
+
+    it('attaches the stream key when mounted and detaches when unmounted', async () => {
+        const video = create({stream: 'local', pip: true});
+
+        video.mounted = true;
+        await tick();
+
+        assert.deepEqual(addon.calls[0], ['attach', {id: video.id, key: 'local', pip: true, token: addon.calls[0][1].token, windowId: 1}]);
+
+        video.mounted = false;
+        await tick();
+
+        assert.deepEqual(addon.calls[1], ['detach', {id: video.id, windowId: 1}])
+    });
+
+    it('attaches again on a new stream key, detaches on none', async () => {
+        const video = create({stream: 'local'});
+
+        video.mounted = true;
+        await tick();
+        video.stream = 'peer-7';
+        await tick();
+
+        assert.equal(addon.calls[1][0], 'attach');
+        assert.equal(addon.calls[1][1].key, 'peer-7');
+
+        video.stream = null;
+        await tick();
+
+        assert.deepEqual(addon.calls.at(-1), ['detach', {id: video.id, windowId: 1}])
+    });
+
+    it('an attach that ends after the unmount is taken back with its token', async () => {
+        const video = create({stream: 'local'});
+        let release;
+
+        Neo.Main.importAddon = () => new Promise(resolve => {release = resolve});
+        video.mounted = true;
+        await tick();
+        video.mounted = false;
+        release();
+        await tick();
+
+        assert.equal(addon.calls.length, 0);
+
+        // the addon answered after a re-mount: the old mount's element is detached by token
+        Neo.Main.importAddon = async () => {};
+        addon.attach = async args => {addon.calls.push(['attach', args]); video.mounted = false; return true};
+        video.mounted = true;
+        await tick();
+        await tick();
+
+        const detach = addon.calls.find(([name, args]) => name === 'detach' && args.token !== undefined);
+
+        assert.ok(detach);
+        assert.equal(detach[1].token, addon.calls[0][1].token)
+    });
+
+    it('destroy detaches', async () => {
+        const video = create({stream: 'local'});
+
+        video.mounted = true;
+        await tick();
+        video.destroy();
+
+        assert.equal(addon.calls.at(-1)[0], 'detach')
+    });
+});
+
+/**
+ * A fake RTCPeerConnection: descriptions resolve at once, added candidates are recorded
+ */
+class FakePeerConnection {
+    static all = []
+
+    constructor(config) {
+        this.config = config;
+        this.tracks = [];
+        this.added  = [];
+        this.closed = false;
+        this.listeners = {};
+        this.remoteDescription = null;
+        this.localDescription  = null;
+        this.connectionState   = 'new';
+        FakePeerConnection.all.push(this)
+    }
+
+    addEventListener(type, fn) {(this.listeners[type] ??= []).push(fn)}
+    emit(type, e = {}) {(this.listeners[type] || []).forEach(fn => fn(e))}
+    addTrack(track, stream) {this.tracks.push(track)}
+    async createOffer()  {return {type: 'offer',  sdp: 'v=0 offer'}}
+    async createAnswer() {
+        if (!this.remoteDescription) throw new Error('no remote offer');
+        return {type: 'answer', sdp: 'v=0 answer'}
+    }
+    async setLocalDescription(d)  {this.localDescription = d}
+    async setRemoteDescription(d) {
+        if (d.sdp === 'bad') throw new Error('bad sdp');
+        await null;
+        this.remoteDescription = d
+    }
+    async addIceCandidate(c) {this.added.push(c)}
+    close() {this.closed = true}
+}
+
+describe('GO.main.addon.WebRtc peers', () => {
+    let addon, sent, rtc, stream, error;
+    const token = 5;
+
+    before(() => {
+        addon = Neo.create(Addon);
+        rtc   = globalThis.RTCPeerConnection;
+        globalThis.RTCPeerConnection = FakePeerConnection
+    });
+
+    after(() => {
+        globalThis.RTCPeerConnection = rtc
+    });
+
+    beforeEach(() => {
+        FakePeerConnection.all = [];
+        sent   = [];
+        stream = {getTracks: () => [{kind: 'audio', stop() {}}, {kind: 'video', stop() {}}]};
+        Object.assign(addon, {token, receiverId: 'view-1', peers: Object.create(null), streams: Object.assign(Object.create(null), {local: stream}), videos: {}});
+        addon.send = (t, event, data) => sent.push([t, event, data]);
+        error = console.error;
+        console.error = () => {}
+    });
+
+    afterEach(() => {
+        console.error = error
+    });
+
+    it('opens a peer with the ICE servers as data and the local tracks; refuses another session or the local key', () => {
+        const ice = [{urls: 'turn:turn.example.org', username: 'u', credential: 'p'}];
+
+        assert.equal(addon.createPeer({token, key: '7', iceServers: ice}), true);
+
+        const pc = FakePeerConnection.all[0];
+
+        assert.deepEqual(pc.config, {iceServers: ice});
+        assert.equal(pc.tracks.length, 2);
+        assert.equal(addon.createPeer({token: token + 1, key: '8'}), false);
+        assert.equal(addon.createPeer({token, key: 'local'}), false);
+
+        // a key named like an Object property is just a key
+        assert.equal(addon.createPeer({token, key: 'constructor'}), true);
+        addon.closePeer({token, key: 'constructor'});
+
+        // again with the same key: the old one is closed
+        addon.createPeer({token, key: '7'});
+        assert.equal(pc.closed, true);
+        assert.equal(addon.peers['7'].pc, FakePeerConnection.all[2])
+    });
+
+    it('refuses a peer while the capture is not there (permission prompt open)', () => {
+        delete addon.streams.local;
+        assert.equal(addon.createPeer({token, key: '7'}), false)
+    });
+
+    it('an offer or a remote description still running when the peer closes resolves null / false', async () => {
+        addon.createPeer({token, key: '7'});
+        const pc = FakePeerConnection.all[0];
+        // the browser never settles them after close()
+        pc.createOffer = () => new Promise(() => {});
+        pc.setRemoteDescription = () => new Promise(() => {});
+
+        const offer  = addon.createOffer({token, key: '7'}),
+              remote = addon.setRemoteDescription({token, key: '7', type: 'answer', sdp: 'v=0'});
+
+        addon.closePeer({token, key: '7'});
+
+        assert.equal(await offer, null);
+        assert.equal(await remote, false)
+    });
+
+    it('keeps audio and video of different remote streams in one stream of the peer', () => {
+        const added = [];
+        globalThis.MediaStream = class {
+            getTracks() {return added}
+            addTrack(track) {added.push(track)}
+        };
+
+        try {
+            addon.createPeer({token, key: '7'});
+            const pc    = FakePeerConnection.all[0],
+                  audio = {kind: 'audio'},
+                  video = {kind: 'video'};
+
+            pc.emit('track', {track: audio, streams: [{id: 's1'}]});
+            const stream = addon.streams['7'];
+            pc.emit('track', {track: video, streams: [{id: 's2'}]});
+
+            assert.equal(addon.streams['7'], stream);
+            assert.deepEqual(added, [audio, video])
+        } finally {
+            delete globalThis.MediaStream
+        }
+    });
+
+    it('offer and answer go as SDP strings', async () => {
+        addon.createPeer({token, key: 'a'});
+        addon.createPeer({token, key: 'b'});
+
+        const offer = await addon.createOffer({token, key: 'a'});
+
+        assert.equal(offer, 'v=0 offer');
+        assert.equal(await addon.createAnswer({token, key: 'b'}), null, 'no remote offer yet');
+        assert.equal(await addon.setRemoteDescription({token, key: 'b', type: 'offer', sdp: offer}), true);
+        assert.equal(await addon.createAnswer({token, key: 'b'}), 'v=0 answer');
+        assert.equal(await addon.setRemoteDescription({token, key: 'a', type: 'pranswer', sdp: 'x'}), false);
+        assert.equal(await addon.setRemoteDescription({token, key: 'a', type: 'answer', sdp: 'bad'}), false);
+        assert.equal(await addon.createOffer({token: token + 1, key: 'a'}), null)
+    });
+
+    it('queues ICE candidates until the remote description, then adds them in order', async () => {
+        addon.createPeer({token, key: '7'});
+        const pc = FakePeerConnection.all[0],
+              c1 = {candidate: 'c1', sdpMid: '0', sdpMLineIndex: 0},
+              c2 = {candidate: 'c2', sdpMid: '0', sdpMLineIndex: 0},
+              c3 = {candidate: 'c3', sdpMid: '1', sdpMLineIndex: 1};
+
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: c1}), true);
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: c2}), true);
+        assert.equal(addon.addIceCandidate({token, key: '8', candidate: c1}), false, 'no such peer');
+        assert.equal(addon.addIceCandidate({token, key: '7', candidate: null}), false);
+        assert.deepEqual(pc.added, []);
+
+        const remote = addon.setRemoteDescription({token, key: '7', type: 'offer', sdp: 'v=0'});
+        // while it is being set: still queued
+        addon.addIceCandidate({token, key: '7', candidate: c3});
+        await remote;
+
+        assert.deepEqual(pc.added, [c1, c2, c3]);
+        assert.deepEqual(addon.peers['7'].queue, []);
+
+        addon.addIceCandidate({token, key: '7', candidate: c1});
+        assert.equal(pc.added.length, 4)
+    });
+
+    it('sends candidates as objects, tracks and connection states; nothing after the peer is closed', () => {
+        addon.createPeer({token, key: '7'});
+        const pc   = FakePeerConnection.all[0],
+              init = {candidate: 'c1', sdpMid: '0', sdpMLineIndex: 0, usernameFragment: 'u'},
+              track  = {kind: 'video'},
+              remote = {getTracks: () => [track], addTrack() {}};
+
+        addon.streams['7'] = remote;
+        pc.emit('icecandidate', {candidate: {toJSON: () => init}});
+        pc.emit('icecandidate', {candidate: null});
+        pc.emit('track', {track, streams: [remote]});
+        pc.connectionState = 'connected';
+        pc.emit('connectionstatechange');
+
+        assert.deepEqual(sent, [
+            [token, 'iceCandidate', {key: '7', candidate: init}],
+            [token, 'track', {key: '7', kind: 'video'}],
+            [token, 'connectionState', {key: '7', state: 'connected'}]
+        ]);
+        assert.equal(addon.streams['7'], remote);
+
+        addon.closePeer({token, key: '7'});
+
+        assert.equal(pc.closed, true);
+        assert.equal(addon.streams['7'], undefined);
+
+        pc.emit('connectionstatechange');
+        assert.equal(sent.length, 3)
+    });
+
+    it('closePeer() of another session does nothing; without a key it closes all; stopAll() closes all', () => {
+        addon.createPeer({token, key: 'a'});
+        addon.createPeer({token, key: 'b'});
+
+        addon.closePeer({token: token + 1, key: 'a'});
+        assert.equal(FakePeerConnection.all[0].closed, false);
+
+        addon.closePeer({token});
+        assert.ok(FakePeerConnection.all.every(pc => pc.closed));
+        assert.deepEqual(Object.keys(addon.peers), []);
+
+        addon.createPeer({token, key: 'c'});
+        addon.stopAll({token});
+        assert.equal(FakePeerConnection.all[2].closed, true);
+        assert.equal(addon.token, null)
+    });
+});
