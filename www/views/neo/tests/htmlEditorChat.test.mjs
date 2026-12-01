@@ -336,6 +336,18 @@ describe('HtmlEditor chat composer mode', () => {
             assert.deepEqual(queries, ['', 'J', 'Ja']);
         });
 
+        it('no matches for a bare "@" block no later lookup (a provider may wait for characters)', () => {
+            type('@');
+            addon.showMentions({id: 'ed', query: '', items: []});
+            type('@J');
+            addon.showMentions({id: 'ed', query: 'J', items: []});
+            type('@Ja');
+
+            // "J" without matches is a real miss: "Ja" asks nothing
+            assert.deepEqual(queries, ['', 'J']);
+            assert.equal(addon.map.ed.mention.miss, 'J');
+        });
+
         it('Delete after the caret keeps a failed answer: Escape then is not taken by the hidden list', () => {
             text.textContent = '@Jane.';
             globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 5});
@@ -471,7 +483,8 @@ describe('HtmlEditor chat composer mode', () => {
 
         doc.body.innerHTML = '<div id="area"><div id="ed"><div id="ed__editor" contenteditable="true"></div></div></div>';
         doc.getElementById('area').addEventListener('drop', () => areaDrops++);
-        doc.addEventListener('dragend', () => dragEnds++);
+        const onDragEnd = () => dragEnds++;
+        doc.addEventListener('dragend', onDragEnd);
 
         // createInstance() uses the page's globals: the private window's for this test
         const {sendMessageToApp, getPathFromElement} = DomEvents,
@@ -502,6 +515,7 @@ describe('HtmlEditor chat composer mode', () => {
             assert.equal(doc.getElementById('ed__editor').innerHTML, '');
         } finally {
             addon.destroyInstance({id: 'ed'});
+            doc.removeEventListener('dragend', onDragEnd);
             Object.assign(DomEvents, {sendMessageToApp, getPathFromElement});
             names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name]);
             doc.body.innerHTML = ''

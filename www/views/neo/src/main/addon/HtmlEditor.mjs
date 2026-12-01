@@ -1452,12 +1452,13 @@ class HtmlEditor extends Base {
         }
 
         // chat: classic hides the list without matches, Enter then submits; the "@" stays live
-        // (with its miss) so that a correction by Backspace asks again, see checkMention()
+        // (with its miss) so that a correction by Backspace asks again, see checkMention(). A miss of a
+        // bare "@" (a provider may wait for characters) or a failed lookup blocks no later query: miss null
         if (!items.length && item.submitOnEnter) {
             const mention = item.mention;
 
             this.hideMentions(item);
-            item.mention = {...mention, miss: failed ? null : query};
+            item.mention = {...mention, miss: failed || !query ? null : query};
             return
         }
 
