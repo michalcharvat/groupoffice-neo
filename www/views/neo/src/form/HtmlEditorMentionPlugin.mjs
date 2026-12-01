@@ -118,8 +118,9 @@ class HtmlEditorMentionPlugin extends Plugin {
      * @param {Object} data
      * @param {String} data.id
      * @param {String} data.query the text after "@"
+     * @param {Number} data.request returned with the answer
      */
-    async onMentionQuery({id, query}) {
+    async onMentionQuery({id, query, request}) {
         let me         = this,
             {owner}    = me,
             windowId   = owner.editorWindowId,
@@ -146,6 +147,7 @@ class HtmlEditorMentionPlugin extends Plugin {
         owner.addon.showMentions({
             id   : owner.id,
             query,
+            request,
             items: items.map(({value, display, sub, insert}) => ({value: String(value), display: display ?? null, sub: sub ?? null, insert: insert ?? null})),
             failed,
             windowId
