@@ -354,6 +354,22 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(events, [['1'], []])
     });
 
+    it('a programmatic clear keeps a selected row a search hides, setCheckedIds([]) clears it', async () => {
+        client.get = async (entity, ids) => ids.map(id => ({id}));
+        rowClick('1');
+        store.show([['2', 'Two']], {text: 'tw'});
+        await settle();
+        nav.list.selectionModel.deselectAll();
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+
+        nav.setCheckedIds([]);
+        store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), [])
+    });
+
     it('a clear followed by a load in the same tick still clears', async () => {
         rowClick('1');
         nav.list.selectionModel.deselectAll();
@@ -371,6 +387,56 @@ describe('GO.NavGrid singleSelect', () => {
         await Promise.resolve();
         assert.deepEqual(nav.getCheckedIds(), ['2']);
         assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    // a real click through neo's DOM event manager: delegates and listener priorities as in the browser
+    const domClick = (id, icon = false) => {
+        const item = VDomUtil.find(nav.list.vdom, nav.list.getItemId(id)).vdom,
+              // the rendered icon: the last tag of the row content
+              menu = item.cn.at(-1);
+
+        icon && assert.equal(menu.tag, 'i');
+        Neo.manager.DomEvent.fire({eventName: 'click', data: {path: [
+            ...icon ? [{id: menu.id, cls: menu.cls}] : [],
+            {id: item.id, cls: item.cls},
+            {id: nav.list.id, cls: nav.list.vdom.cls},
+            {id: nav.id, cls: nav.vdom.cls}
+        ]}})
+    };
+
+    it('a DOM click selects the row, then fires itemClick; a click on the row menu icon does neither', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', singleSelect: true, rowMenu: () => [], store: {module: FakeStore}});
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.on('itemClick', ({record}) => clicks.push([record.id, nav.getCheckedIds()[0]]));
+        nav.list.store.show(ROWS);
+
+        domClick('2');
+        assert.deepEqual(events, [['2']]);
+        await Promise.resolve();
+        assert.deepEqual(clicks, [['2', '2']]);
+
+        domClick('1', true);
+        await Promise.resolve();
+        assert.deepEqual(events, [['2']]);
+        assert.deepEqual(clicks, [['2', '2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('merges a listConfig selection model and stays single select', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', singleSelect: true, listConfig: {selectionModel: {toggleOnClick: true, singleSelect: false}}, store: {module: FakeStore}});
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.list.store.show(ROWS);
+
+        assert.equal(nav.list.selectionModel.singleSelect, true);
+        assert.equal(nav.list.selectionModel.toggleOnClick, true);
+        domClick('1');
+        domClick('2');
+        domClick('2');
+        await Promise.resolve();
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+        assert.deepEqual(events, [['1'], ['2']])
     });
 
     it('fires no itemClick while the list disables selection', async () => {

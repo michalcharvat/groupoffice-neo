@@ -36,6 +36,9 @@ import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
  * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
  * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
  * outlives searches and paging like the checks do; `setCheckedIds([id], true)` restores it.
+ * Enter on the focused row clicks it (neo's Navigator), so the keyboard gets itemClick too.
+ * `setCheckedIds([])` is the only full reset: `list.selectionModel.deselectAll()` clears only the
+ * loaded rows, a selected row a search or paging hides stays selected.
  * @class GO.NavGrid
  * @extends Neo.container.Base
  * @see GO.list.CheckList
@@ -147,8 +150,9 @@ class NavGrid extends Container {
             rowMenu     : me.rowMenu,
             store       : me.store,
             showMore    : true,
-            ...me.singleSelect ? {selectionModel: {module: ListModel, singleSelect: true}} : {},
-            ...me.listConfig
+            ...me.listConfig,
+            // listConfig's selectionModel config is merged in; single select stays (ListModel toggles only without it)
+            ...me.singleSelect ? {selectionModel: {module: ListModel, ...me.listConfig?.selectionModel, singleSelect: true}} : {}
         }]
     }
 
@@ -222,7 +226,8 @@ class NavGrid extends Container {
     }
 
     /**
-     * @summary Replaces the checks, e.g. with saved ones or none after a filter change.
+     * @summary Replaces the checks, e.g. with saved ones or none after a filter change; `[]` is the only way
+     * to also clear the checked rows a search or paging hides.
      * @param {String[]} ids
      * @param {Boolean} [silent=false] no selectionChange
      */
