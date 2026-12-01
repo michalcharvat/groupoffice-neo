@@ -278,6 +278,52 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
     });
 
+    it('selects no next when the user Ctrl-clicked a row during the request and deselected it during the reload', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              send   = client.call,
+              reload = grid.reloadEntities;
+
+        client.call = async (...args) => {
+            grid.selection = [rows[0], rows[2]];
+            return send(...args)
+        };
+        grid.reloadEntities = async () => {
+            grid.selection = [];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        client.call = send;
+
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.getSelectedRecords(), []);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('drops a deleted row the user clicked again during the reload once a Ctrl-clicked row was kept', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              send   = client.call,
+              reload = grid.reloadEntities;
+
+        client.call = async (...args) => {
+            grid.selection = [rows[0], rows[2]];
+            return send(...args)
+        };
+        grid.reloadEntities = async () => {
+            grid.selection = [rows[2], rows[0]];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        client.call = send;
+
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.getSelectedRecords().map(r => r.id), [3]);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
     it('keeps a row the user picked during the reload and selects no next', async () => {
         const rows   = [{id: 1}, {id: 2}, {id: 3}],
               grid   = fakeGrid({}, [rows[0]], rows),
