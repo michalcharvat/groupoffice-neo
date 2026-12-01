@@ -34,6 +34,14 @@ class WaitDialog extends Window {
      */
     static successDelay = 1500
 
+    /**
+     * appName/windowId of the runs in progress (see run()), so a second click on the launch button before the mask is up
+     * does not start the call again
+     * @member {Set<String>} pending
+     * @protected
+     */
+    static pending = new Set()
+
     static config = {
         /**
          * @member {String} className='GO.WaitDialog'
@@ -171,12 +179,39 @@ class WaitDialog extends Window {
     /**
      * @summary Runs one call behind a wait dialog.
      * @param {Object} config appName, windowId, title, text (status text), icon (Material icon),
-     *     successText (shown before the dialog closes itself; null: closes as soon as the call answers)
+     *     successText (shown before the dialog closes itself; null: closes as soon as the call answers);
+     *     one run at a time per browser window, the dialog is modal
      * @param {Function} fn returns the promise of the call
      * @returns {Promise<*>} the call's result, after the dialog closed; rejects with the call's error
-     *     while the dialog shows it
+     *     while the dialog shows it, and at once, without a dialog or the call, while a run of the same
+     *     window is in progress
      */
     static async run({text, successText, ...config}, fn) {
+        const key = `${config.appName}/${config.windowId}`;
+
+        if (WaitDialog.pending.has(key)) {
+            throw new Error(t('The action is already running'))
+        }
+
+        WaitDialog.pending.add(key);
+
+        try {
+            return await WaitDialog.runDialog(text, successText, config, fn)
+        } finally {
+            WaitDialog.pending.delete(key)
+        }
+    }
+
+    /**
+     * @summary run() without the pending check.
+     * @param {String} text
+     * @param {String|null|undefined} successText
+     * @param {Object} config
+     * @param {Function} fn
+     * @returns {Promise<*>}
+     * @protected
+     */
+    static async runDialog(text, successText, config, fn) {
         const dialog = Neo.create(WaitDialog, {...config, message: text});
         let result;
 
@@ -194,7 +229,7 @@ class WaitDialog extends Window {
         try {
             result = await fn()
         } catch (e) {
-            dialog.isDestroyed || dialog.showError(e?.message || String(e));
+            dialog.isDestroyed || dialog.showError(e?.message || (e == null ? t('Error') : String(e)));
             throw e
         }
 

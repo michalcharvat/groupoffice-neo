@@ -113,6 +113,52 @@ describe('GO.WaitDialog', () => {
         assert.equal(called, false)
     });
 
+    it('a second run for the same window while one runs is refused without a dialog or the call', async () => {
+        let finish, calls = 0;
+        const p = WaitDialog.run({appName: 'test', windowId: 1}, () => new Promise(resolve => {calls++; finish = resolve})),
+              dialog = last('GO.WaitDialog');
+
+        await assert.rejects(WaitDialog.run({appName: 'test', windowId: 1}, async () => calls++), /already running/);
+        assert.equal(last('GO.WaitDialog'), dialog);
+        assert.equal(calls, 1);
+
+        // another window has its own mask
+        await WaitDialog.run({appName: 'test', windowId: 2, successText: null}, async () => calls++);
+        assert.equal(calls, 2);
+
+        finish();
+        await p;
+        await WaitDialog.run({appName: 'test', windowId: 1, successText: null}, async () => calls++);
+        assert.equal(calls, 3)
+    });
+
+    it('a second launch before the first dialog mounted opens no dialog and runs nothing', async () => {
+        let calls = 0;
+        Neo.config.unitTestMode = false;
+        try {
+            const p = WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++);
+            await assert.rejects(WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++), /already running/);
+            assert.equal(created.filter(c => c.className === 'GO.WaitDialog').length, 1);
+            last('GO.WaitDialog').destroy();
+            await assert.rejects(p, /closed before/)
+        } finally {
+            Neo.config.unitTestMode = true
+        }
+        assert.equal(calls, 0);
+        // the closed run freed the window
+        await WaitDialog.run({appName: 'test', windowId: 3, successText: null}, async () => calls++);
+        assert.equal(calls, 1)
+    });
+
+    it('a failed run frees its key; a rejection without a reason shows "Error"', async () => {
+        const p = WaitDialog.run({appName: 'test'}, () => Promise.reject()),
+              dialog = last('GO.WaitDialog');
+
+        await assert.rejects(p, e => e === undefined);
+        assert.equal(dialog.getReference('status').text, 'Error');
+        await WaitDialog.run({appName: 'test', successText: null}, async () => 1)
+    });
+
     it('an error shows the message, makes it closable and rejects', async () => {
         const p = WaitDialog.run({appName: 'test'}, async () => {throw new Error('No server')}),
               dialog = last('GO.WaitDialog');
@@ -231,6 +277,17 @@ describe('GO.PasswordPrompt', () => {
         const {dialog} = await answer({}, '');
         assert.ok(!dialog.isDestroyed);
         assert.ok(dialog.getReference('password').error)
+    });
+
+    it('typing only spaces after an empty OK clears "Required field"', async () => {
+        const {p, dialog} = await answer({}, ''),
+              field       = dialog.getReference('password');
+
+        assert.ok(field.error);
+        type(field, '  ');
+        assert.equal(field.error, null);
+        await dialog.onOk();
+        assert.equal(await p, '  ')
     });
 
     it('focus leave keeps the spaces in the input, so typing on keeps them', async () => {
