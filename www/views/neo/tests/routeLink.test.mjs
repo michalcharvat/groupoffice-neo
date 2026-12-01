@@ -83,4 +83,38 @@ describe('route links', () => {
             assert.equal(location.hash, '')
         });
     });
+
+    describe('GO.main.addon.History replaceRoute()', () => {
+        const names = ['location', 'history', 'window', 'HashChangeEvent'];
+        let saved, changes, replaced;
+
+        beforeEach(() => {
+            const {window} = new JSDOM('', {url: 'https://go.test/#suppliers'});
+
+            saved   = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+            changes  = 0;
+            replaced = 0;
+            window.addEventListener('hashchange', () => changes++);
+            const replaceState = window.history.replaceState.bind(window.history);
+            window.history.replaceState = (...args) => {replaced++; replaceState(...args)};
+            names.forEach(name => Object.defineProperty(globalThis, name, {value: name === 'window' ? window : window[name], configurable: true, writable: true}));
+        });
+
+        afterEach(() => {
+            names.forEach((name, i) => saved[i] ? Object.defineProperty(globalThis, name, saved[i]) : delete globalThis[name])
+        });
+
+        it('answers true without a hashchange when the hash already is the value, false for another ifHash', () => {
+            const replaceRoute = History.prototype.replaceRoute;
+
+            assert.equal(replaceRoute({value: 'suppliers', ifHash: 'suppliers'}), true);
+            assert.equal(changes, 0);
+            assert.equal(replaced, 0);
+            assert.equal(replaceRoute({value: 'suppliers', ifHash: 'suppliers/supplier/8'}), false);
+            assert.equal(replaceRoute({value: 'notes', ifHash: 'suppliers'}), true);
+            assert.equal(location.hash, '#notes');
+            assert.equal(changes, 1);
+            assert.equal(replaced, 1)
+        });
+    });
 });

@@ -169,14 +169,16 @@ class ModulePanel extends Container {
      * @summary Rows of entity were deleted and no row took their place: when a detail of that entity in
      * the east shows one of them, the hash goes back to the module root, the detail empties and a phone
      * that shows the east shows the center, only while the window still shows that record's hash (the user may have moved on,
-     * e.g. opened another detail while the delete ran). A detail without a route acts only while visible.
+     * e.g. opened another detail while the delete ran). A detail without a route acts while visible, one filled
+     * by setRecord() (a grid selection) also while visible and the hash is the module root.
      * @param {String} entity
      * @param {Array<String|Number>} ids
      * @returns {Promise<Boolean>} true: the shown record was one of them and was left
      */
     async leaveDeletedRecords(entity, ids) {
         const me      = this,
-              shownId = detail => detail.requestedId ?? detail.record?.id,
+              // hostRecord: a setRecord() whose relations still load (record is null meanwhile)
+              shownId = detail => detail.requestedId ?? detail.record?.id ?? detail.hostRecord?.id,
               // read again after each await: a detail may have opened another record meanwhile
               isGone  = detail => shownId(detail) != null && ids.some(id => String(id) === String(shownId(detail))),
               // an east panel may keep a detail per entity (one shown at a time): try every match
@@ -187,11 +189,16 @@ class ModulePanel extends Container {
                 continue
             }
 
-            const shown = shownId(detail),
-                  hash  = detail.getRoute({id: shown}),
-                  left  = hash ?
-                      await replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => false) :
-                      !!detail.isVisible;
+            const shown    = shownId(detail),
+                  // filled by setRecord() (a grid selection): the hash need not be the record's route
+                  byRecord = detail.requestedId == null,
+                  hash     = detail.getRoute({id: shown}),
+                  root     = hash?.split('/')[0],
+                  toRoot   = ifHash => replaceRoute(me.windowId, root, {ifHash}).catch(() => false),
+                  // the browser's hash, not the worker's (that lags): another record's hash means the user moved on
+                  routed   = hash && await toRoot(hash),
+                  // isVisible read again after the await: the user may have switched the east card meanwhile
+                  left     = routed || ((!hash || (byRecord && detail.isVisible && await toRoot(root))) && !!detail.isVisible);
 
             // the detail may have moved on to another record meanwhile
             if (left && !me.isDestroyed && String(shownId(detail)) === String(shown)) {

@@ -89,10 +89,58 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(detail.loads, [null]);
     });
 
-    it('leaves a record the detail shows by setRecord()', async () => {
-        const detail = fakeDetail('Supplier', {record: {id: 7}});
+    it('leaves a record the visible detail shows by setRecord() while the hash is the module root', async () => {
+        const detail = {...fakeDetail('Supplier', {record: {id: 7}}), isVisible: true},
+              hidden = fakeDetail('Supplier', {record: {id: 7}});
+
+        // a grid selection fills the detail: the window stays at the module root, ifHash does not match
+        hash = 'suppliers';
 
         assert.equal(await fakePanel(detail).leaveDeletedRecords('Supplier', ['7']), true);
+        assert.deepEqual(detail.loads, [null]);
+        // the second check: the hash is the module root
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers'}]);
+
+        assert.equal(await fakePanel(hidden).leaveDeletedRecords('Supplier', ['7']), false);
+        assert.deepEqual(hidden.loads, []);
+    });
+
+    it('leaves a setRecord() record nothing while the hash already names another record', async () => {
+        const detail = {...fakeDetail('Supplier', {record: {id: 7}}), isVisible: true},
+              panel  = fakePanel(detail);
+
+        // the user opened record 8: its detail is still on the way
+        hash = 'suppliers/supplier/8';
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['7']), false);
+        assert.deepEqual(detail.loads, []);
+        assert.deepEqual(panel.activated, []);
+    });
+
+    it('leaves a setRecord() record nothing when its detail was hidden during the module root check', async () => {
+        const detail = {...fakeDetail('Supplier', {record: {id: 7}}), isVisible: true},
+              panel  = fakePanel(detail);
+
+        hash = 'suppliers';
+        // the record's hash fails; during the root check the user shows another east card
+        Neo.ns('GO.main.addon', true).History = {replaceRoute: async ({ifHash}) => {
+            ifHash === hash && (detail.isVisible = false);
+            return ifHash === hash
+        }};
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['7']), false);
+        assert.deepEqual(detail.loads, []);
+        assert.deepEqual(panel.activated, []);
+    });
+
+    it('leaves a record setRecord() shows once its relations loaded', async () => {
+        // setRecord() with relations: record stays null until they resolve
+        const detail = {...fakeDetail('Supplier', {}), hostRecord: {id: 7}, isVisible: true};
+
+        hash = 'suppliers';
+
+        assert.equal(await fakePanel(detail).leaveDeletedRecords('Supplier', ['7']), true);
+        assert.deepEqual(detail.loads, [null]);
     });
 
     it('leaves nothing when the window moved on to another detail while the delete ran', async () => {
