@@ -300,4 +300,74 @@ describe('GO.grid.GridPanel collapsible groups', () => {
 
         assert.deepEqual(toggled, ['A', 'A'])
     });
+
+    it('the rows of a collapsed group take no pool slot, however many there are', () => {
+        const hidden = 5000,
+              data   = [{id: 0, group: 'A'}, ...Array.from({length: hidden}, (_, i) => ({id: i + 1, group: 'A'})), ...Array.from({length: 8}, (_, i) => ({id: 'b' + i, group: 'B'}))],
+              grid   = {
+                  collapsibleGroups: true, rowHeight: 35, dp: 0.875,
+                  hiddenRows: new Set(Array.from({length: hidden}, (_, i) => String(i + 1))),
+                  groupRow  : proto.groupRow, placeRows: proto.placeRows
+              },
+              body   = {
+                  availableHeight: 300, bufferRowRange: 3, items: [],
+                  getRecordId    : record => record.id,
+                  isEditorEvent  : () => false,
+                  getRowClass    : () => [],
+                  createRowPool  : () => {},
+                  getRow         : () => 'neo',
+                  updateScrollHeight() {},
+                  updateAvailableRows() {this.availableRows = Math.ceil(this.availableHeight / 1)},
+                  // neo's loop: store row i in slot i % pool size, then the unused slots empty
+                  createViewData() {
+                      const used = new Set();
+
+                      for (let i = 0; i < data.length; i++) {
+                          used.add(i % this.items.length);
+                          this.items[i % this.items.length].updateContent({record: data[i], rowIndex: i, silent: true})
+                      }
+
+                      this.items.forEach((row, i) => !used.has(i) && row.updateContent({record: null, rowIndex: -1, silent: true}));
+                      this.updateScrollHeight(true)
+                  }
+              };
+
+        proto.groupBody.call(grid, body);
+        body.updateAvailableRows();
+        assert.equal(body.availableRows, Math.ceil(300 / Math.min(band, 35)) + 1);
+
+        const pool = body.availableRows + 2 * body.bufferRowRange;
+
+        for (let i = 0; i < pool; i++) {
+            body.items.push({parent: body, record: null, rowIndex: -1, createVdom() {}, updateContent({record, rowIndex}) {this.record = record; this.rowIndex = rowIndex}})
+        }
+
+        body.items.forEach(row => proto.groupRow.call(grid, row));
+        body.items[3].record = data.at(-1);  // a row keeps the record it shows
+        body.createViewData();
+
+        const shown = body.items.filter(row => row.record).map(row => row.record.id);
+
+        assert.deepEqual([...shown].sort(), [0, ...data.slice(-8).map(record => record.id)].sort());
+        assert.equal(body.items[3].record, data.at(-1));
+        assert.equal(body.getRow(data[1]), null);
+        assert.equal(body.getRow(data[0]).rowIndex, 0);
+        assert.equal(body.goRowPass, undefined)
+    });
+
+    it('autoHeight follows the shown rows after a toggle, up to maxAutoHeight', () => {
+        const chrome = Grid.CHROME_HEIGHT + 1,
+              grid   = host({groupBy: 'group', collapsibleGroups: true, startCollapsed: true, autoHeight: true,
+                  heightForRows: proto.heightForRows, fitHeight: proto.fitHeight, toggleGroup: proto.toggleGroup});
+
+        grid.updateGroups();
+        assert.equal(grid.height, chrome + 3 * band);   // three headers
+
+        grid.toggleGroup('A');
+        assert.equal(grid.height, chrome + 3 * band + 2 * 35);   // A's header and both its rows
+
+        grid.maxAutoHeight = chrome + 100;
+        grid.toggleGroup('B');
+        assert.equal(grid.height, chrome + 100)
+    });
 });

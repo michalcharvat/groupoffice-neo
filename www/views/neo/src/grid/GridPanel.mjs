@@ -76,8 +76,13 @@ import {copyOnClick} from '../clipboard.mjs';
  * loads, `expandGroup(value)` / `toggleGroup(value, collapse)` open or close one from code (e.g.
  * the newest group after a load). A collapsed group keeps its header and subtotal; groups keep
  * their state over a reload, a new group field, state or store starts over. The rows of a collapsed
- * group stay in the store at 0px (shortcut: neo's row pool grows by one row per collapsed row,
- * and wrapText measuring can give one a height again; a local store filter would avoid both).
+ * group stay in the store at 0px and take no row of neo's render pool (placeRows()); shortcut:
+ * wrapText measuring can give one a height again, a local store filter would avoid it.
+ *
+ * `autoHeight: true` sizes a grouped grid to what it shows (headers, open rows, summary lines) after
+ * every load and toggle, up to `maxAutoHeight` px, then it scrolls (a grid in a detail card):
+ *
+ *     {module: GridPanel, groupBy: 'year', collapsibleGroups: true, autoHeight: true, maxAutoHeight: 600}
  *
  * Summary lines (ExtJS GroupSummary / GridSummary): `groupSummary: true` adds a subtotal line below
  * the last row of each group (while grouped), `gridSummary: true` a total line below the last row.
@@ -282,6 +287,17 @@ class GridPanel extends GridContainer {
          */
         startCollapsed: false,
         /**
+         * A grouped grid (groupBy) takes the height of what it shows: group headers, the rows of open
+         * groups, summary lines; again after a load or a group toggle (a grid in a detail card)
+         * @member {Boolean} autoHeight=false
+         */
+        autoHeight: false,
+        /**
+         * With autoHeight: the most px the grid grows to, then its rows scroll; null for no limit
+         * @member {Number|null} maxAutoHeight=null
+         */
+        maxAutoHeight: null,
+        /**
          * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a bar below the rows
          * @member {Boolean} totalDisplay=false
          */
@@ -482,6 +498,22 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary autoHeight: sizes the grid to its rows and their bands (rowExtras of updateGroups()),
+     * up to maxAutoHeight.
+     * @param {Number} count rows in the store
+     * @protected
+     */
+    fitHeight(count) {
+        // shortcut: counts rowHeight per row, a wrapText row neo measures taller later is not refitted;
+        // use the view's RowGeometry total and refit after measuring when a grouped grid wraps text
+        const me     = this,
+              extras = [...me.rowExtras.values()].reduce((sum, extra) => sum + extra, 0),
+              height = me.heightForRows(count) + extras;
+
+        me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
+    }
+
+    /**
      * Triggered after the emptyText config got changed
      * @param {String|null} value
      * @param {String|null} oldValue
@@ -502,9 +534,9 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Shows or hides the empty state: CSS pseudo elements of the root (go-grid-empty) render the
-     * data-empty-icon and data-empty-text attributes, so the text is never HTML and neo's
-     * container keeps its own children
+     * @summary Shows or hides the empty state (not in a fitted or autoHeight grid): CSS pseudo
+     * elements of the root (go-grid-empty) render the data-empty-icon and data-empty-text
+     * attributes, so the text is never HTML and neo's container keeps its own children
      * @protected
      */
     updateEmptyState() {
@@ -512,7 +544,7 @@ class GridPanel extends GridContainer {
             {store} = me,
             vdom    = me.vdom,
             // a fitted grid (detail card) is too low for it, its owner shows its own text
-            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && me.fittedRows === null && !me.emptyLoadFailed && !me.emptyLoading;
+            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && me.fittedRows === null && !me.autoHeight && !me.emptyLoadFailed && !me.emptyLoading;
 
         if (!vdom || me.isDestroyed) {
             return
@@ -556,7 +588,8 @@ class GridPanel extends GridContainer {
             me.sizedRows   = new Map();
             me.summaryRows = new Map();
             me.resetGroupState();
-            value?.count && me.updateGroups()
+            // autoHeight: an empty store shrinks the grid too
+            (value?.count || me.autoHeight) && me.updateGroups()
         }
 
         // a failed load leaves the records of the previous one: their empty state is no answer
@@ -937,13 +970,43 @@ class GridPanel extends GridContainer {
         const updateAvailableRows = body.updateAvailableRows;
 
         body.updateAvailableRows = function(...args) {
-            updateAvailableRows.apply(this, args);
-
-            // also after the last expand: neo's RowGeometry keeps a 0px minimum
+            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
+            // (a row per px) would build that pool before a correction. The rows of collapsed groups
+            // take no slot (placeRows())
             if (me.collapsibleGroups && this.availableHeight > 0) {
                 const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
-                this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1 + me.hiddenRows.size
+                this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1
+            } else {
+                updateAvailableRows.apply(this, args)
             }
+        };
+
+        // neo renders store row i in pool slot i % pool size, which needs a slot per 0px row of a
+        // collapsed group: while there are any, a pass collects the rows' updates and placeRows()
+        // gives the shown rows the slots. updateScrollHeight() follows the pass's row loop.
+        const createViewData     = body.createViewData,
+              updateScrollHeight = body.updateScrollHeight,
+              getRow             = body.getRow;
+
+        body.createViewData = function(...args) {
+            const outer = this.goRowPass;
+            this.goRowPass = me.hiddenRows?.size ? [] : null;
+
+            try {
+                return createViewData.apply(this, args)
+            } finally {
+                this.goRowPass = outer
+            }
+        };
+
+        body.updateScrollHeight = function(...args) {
+            this.goRowPass && me.placeRows(this);
+            return updateScrollHeight.apply(this, args)
+        };
+
+        // the slot of a row is no longer its index modulo the pool size
+        body.getRow = function(record) {
+            return me.collapsibleGroups ? this.items.find(row => row.record && row.record === record) || null : getRow.call(this, record)
         };
 
         // neo rebuilds a row's cls from getRowClass() on every render, the row height measure too
@@ -985,7 +1048,14 @@ class GridPanel extends GridContainer {
 
         row.goGrouped = true;
 
-        const createVdom = row.createVdom;
+        const createVdom    = row.createVdom,
+              updateContent = row.updateContent;
+
+        // collected during a pass of placeRows()
+        row.updateContent = function(options) {
+            const pass = this.parent?.goRowPass;
+            pass ? pass.push(options) : updateContent.call(this, options)
+        };
 
         row.createVdom = function(silent = false, recycle = true) {
             // silent: the band goes in before the update. neo 14 marks the body dirty on a silent
@@ -1003,6 +1073,37 @@ class GridPanel extends GridContainer {
                 this.update()
             }
         }
+    }
+
+    /**
+     * @summary Gives the rows a body pass wants shown its pool slots, skipping the 0px rows of
+     * collapsed groups: a row keeps the record it shows (no render while scrolling), the other
+     * records take the free rows, rows left over render empty.
+     * @param {Neo.grid.Body} body during createViewData() with its collected row updates (goRowPass)
+     * @protected
+     */
+    placeRows(body) {
+        const me     = this,
+              wanted = new Map(),
+              free   = [];
+
+        body.goRowPass.forEach(options => options.record && !me.hiddenRows.has(String(body.getRecordId(options.record))) && wanted.set(options.record, options));
+        body.goRowPass = null;
+
+        body.items.forEach(row => {
+            const options = row.record && wanted.get(row.record);
+
+            if (options) {
+                wanted.delete(row.record);
+                row.updateContent(options)
+            } else {
+                free.push(row)
+            }
+        });
+
+        // the pool counts the rows a viewport can show, so wanted fits; a row without a slot is left out
+        wanted.forEach(options => free.length && free.shift().updateContent(options));
+        free.forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}))
     }
 
     /**
@@ -1215,9 +1316,7 @@ class GridPanel extends GridContainer {
         me.summaryRows = summaries;
 
         heights.size && view.setRowHeights(heights);
-
-        // the row pool follows the number of 0px rows (groupBody())
-        changed && view.bodies.forEach(item => item.goGrouped && item.updateAvailableRows());
+        me.autoHeight && me.fitHeight(records.length);
 
         // the rows that gained or lost a band render again; summary values may have changed
         (changed || all || hadSummaries || summaries.size) && view.bodies.forEach(item => item.createViewData(false, true))
