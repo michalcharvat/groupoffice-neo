@@ -212,6 +212,14 @@ describe('HtmlEditor chat composer mode', () => {
             assert.deepEqual(picked, []);
             assert.deepEqual(sent, []);
         });
+
+        it('comments (no submitOnEnter): Shift+Enter picks the open mention as before', () => {
+            addon.map.ed.submitOnEnter = false;
+
+            assert.ok(key({shiftKey: true}).prevented);
+            assert.deepEqual(picked, [1]);
+            assert.deepEqual(sent, []);
+        });
     });
 
     describe('main addon checkMention() / showMentions()', () => {
@@ -263,7 +271,7 @@ describe('HtmlEditor chat composer mode', () => {
             type('@Jane D');
             addon.showMentions({id: 'ed', query: 'Jane D', items: []});
 
-            assert.equal(addon.map.ed.mention, null);
+            assert.equal(addon.map.ed.mention.miss, 'Jane D');
             assert.equal(addon.map.ed.mentionMenu, undefined);
 
             type('@Jane Do');
@@ -271,6 +279,114 @@ describe('HtmlEditor chat composer mode', () => {
 
             // the first "@Jane D" is text the caret moved into: no live "@", no query
             assert.deepEqual(queries, ['Jane D', 'Jane']);
+        });
+
+        it('Backspace after an answer without matches asks again; the found name is picked by Enter, not submitted', () => {
+            const picked = [],
+                  enter  = () => {
+                      const e = {key: 'Enter', preventDefault() {}, stopPropagation() {}};
+                      return addon.onMentionKey(addon.map.ed, e)
+                  };
+            addon.pickMention = (item, index) => picked.push(item.mentionItems[index].value);
+
+            type('@Jane');
+            type('@Jane\u00a0');
+            type('@Jane\u00a0Dx');
+            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+            // no list: Enter is not a mention key (the composer submits)
+            assert.equal(enter(), false);
+
+            type('@Jane\u00a0Dxy');
+            type('@Jane\u00a0Dx');
+            type('@Jane\u00a0D');
+            addon.showMentions({id: 'ed', query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
+
+            assert.equal(enter(), true);
+            assert.deepEqual(queries, ['Jane', 'Jane ', 'Jane Dx', 'Jane D']);
+            assert.deepEqual(picked, ['5']);
+            addon.map.ed.mentionMenu.remove();
+        });
+
+        it('Delete after the caret, then Backspace after a miss asks again', () => {
+            const at = offset => globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: offset});
+
+            text.textContent = '@Jane\u00a0Dx.';
+            at(8);
+            addon.map.ed.mention = {node: text, start: 0, query: 'Jane D', length: 8};
+            addon.checkMention('ed');
+            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+            // Delete removes the period: same query
+            text.textContent = '@Jane\u00a0Dx';
+            addon.checkMention('ed');
+            // Backspace removes the "x"
+            text.textContent = '@Jane\u00a0D';
+            at(7);
+            addon.checkMention('ed');
+
+            assert.deepEqual(queries, ['Jane Dx', 'Jane D']);
+        });
+
+        it('a failed lookup is not a miss: the next character asks again, also after a bare "@"', () => {
+            type('@');
+            addon.showMentions({id: 'ed', query: '', items: [], failed: true});
+            type('@J');
+            addon.showMentions({id: 'ed', query: 'J', items: [], failed: true});
+            type('@Ja');
+
+            assert.deepEqual(queries, ['', 'J', 'Ja']);
+        });
+
+        it('Delete after the caret keeps a failed answer: Escape then is not taken by the hidden list', () => {
+            text.textContent = '@Jane.';
+            globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 5});
+            addon.checkMention('ed');
+            addon.showMentions({id: 'ed', query: 'Jane', items: [], failed: true});
+            text.textContent = '@Jane';
+            addon.checkMention('ed');
+
+            const e = {key: 'Escape', preventDefault() { assert.fail('Escape taken') }, stopPropagation() {}};
+            assert.equal(addon.onMentionKey(addon.map.ed, e), false);
+            assert.deepEqual(queries, ['Jane']);
+        });
+
+        it('chat: with a live miss, Enter submits, Escape and Tab are not taken by the mention', () => {
+            const sent = [];
+            DomEvents.sendMessageToApp = msg => sent.push(msg.type);
+            Object.assign(addon, {sync: () => {}, hideResize: () => {}, resizeTargetAtCaret: () => null});
+
+            type('@Jane\u00a0');
+            type('@Jane\u00a0Dx');
+            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+
+            const key = init => {
+                const e = {prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {}, ...init};
+                addon.onKeyDown('ed', e);
+                return e
+            };
+
+            assert.equal(key({key: 'Escape'}).prevented, false);
+            assert.equal(key({key: 'Tab'}).prevented, false);
+            assert.ok(key({key: 'Enter'}).prevented);
+            assert.deepEqual(sent, ['htmlSubmit']);
+        });
+
+        it('comments (no submitOnEnter): no matches show "No results found" and keep the query', () => {
+            addon.map.ed.submitOnEnter = false;
+            addon.map.ed.labels        = {noResults: 'Nothing'};
+            type('@jx');
+            addon.showMentions({id: 'ed', query: 'jx', items: []});
+
+            assert.equal(addon.map.ed.mention.query, 'jx');
+            assert.equal(addon.map.ed.mentionMenu.isConnected, true);
+            assert.equal(addon.map.ed.mentionMenu.textContent, 'Nothing');
+            assert.ok(addon.map.ed.mentionMenu.querySelector('.go-htmleditor-mention-empty'));
+
+            // Enter on the "No results found" row is the editor's own line break
+            const e = {key: 'Enter', prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {}};
+            Object.assign(addon, {hideResize: () => {}});
+            addon.onKeyDown('ed', e);
+            assert.equal(e.prevented, false);
+            addon.map.ed.mentionMenu.remove();
         });
 
         it('words typed after a picked mention ask nothing', () => {
@@ -346,5 +462,49 @@ describe('HtmlEditor chat composer mode', () => {
             assert.deepEqual(picked, ['jane']);
             addon.map.ed.mentionMenu.remove();
         });
+    });
+
+    it('main addon: a file drop on a dropFiles + uploadImages editor is forwarded once, nothing inserted, the upload area around it not reached', () => {
+        const doc  = privateWindow.document,
+              sent = [];
+        let areaDrops = 0, dragEnds = 0, inserted = 0;
+
+        doc.body.innerHTML = '<div id="area"><div id="ed"><div id="ed__editor" contenteditable="true"></div></div></div>';
+        doc.getElementById('area').addEventListener('drop', () => areaDrops++);
+        doc.addEventListener('dragend', () => dragEnds++);
+
+        // createInstance() uses the page's globals: the private window's for this test
+        const {sendMessageToApp, getPathFromElement} = DomEvents,
+              names = ['document', 'window', 'DOMParser', 'Node', 'NodeFilter', 'Event'],
+              saved = Object.fromEntries(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+        DomEvents.sendMessageToApp   = msg => sent.push(msg);
+        DomEvents.getPathFromElement = () => [];
+        names.forEach(name => Object.defineProperty(globalThis, name, {value: privateWindow[name], configurable: true, writable: true}));
+
+        const addon = Object.create(EditorAddon.prototype);
+        addon.map = {};
+        addon.insertImages = () => inserted++;
+
+        try {
+            addon.createInstance({id: 'ed', dropFiles: true, uploadImages: true, labels: {}});
+
+            const file = new privateWindow.File(['x'], 'photo.png', {type: 'image/png'}),
+                  drop = new privateWindow.Event('drop', {bubbles: true, cancelable: true});
+            drop.dataTransfer = {files: [file], types: ['Files']};
+            doc.getElementById('ed__editor').dispatchEvent(drop);
+
+            assert.equal(sent.filter(msg => msg.type === 'htmlDropFiles').length, 1);
+            assert.deepEqual(sent.find(msg => msg.type === 'htmlDropFiles').files.map(f => f.name), ['photo.png']);
+            assert.ok(drop.defaultPrevented);
+            assert.equal(areaDrops, 0);
+            assert.equal(dragEnds, 1);
+            assert.equal(inserted, 0);
+            assert.equal(doc.getElementById('ed__editor').innerHTML, '');
+        } finally {
+            addon.destroyInstance({id: 'ed'});
+            Object.assign(DomEvents, {sendMessageToApp, getPathFromElement});
+            names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name]);
+            doc.body.innerHTML = ''
+        }
     });
 });

@@ -733,7 +733,7 @@ class HtmlEditor extends Base {
         const item = this.map[id];
 
         // Tab on a selected image or in a table: keyboard access to the resize handle
-        if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !item.mention) {
+        if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && (!item.mention || item.mention.miss !== undefined)) {
             const target = this.resizeTargetAtCaret(item);
 
             if (target) {
@@ -1356,7 +1356,8 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * Looks for "@name" before the caret. A new name is sent to the worker as the DOM event
+     * @summary Looks for "@name" before the caret and asks the worker for suggestions of a new name.
+     * A new name is sent to the worker as the DOM event
      * "mentionQuery" {query}; it answers with showMentions().
      * @param {String} id
      */
@@ -1406,10 +1407,20 @@ class HtmlEditor extends Base {
             return
         }
 
-        const old = item.mention;
-        item.mention = state;
+        // no matches for the live "@" (miss): longer text finds none either, ask nothing; the "@" follows the
+        // text, so that a correction (Backspace) asks again
+        if (live?.miss != null && live.node === state.node && live.start === state.start && state.query.startsWith(live.miss)) {
+            item.mention = {...state, miss: live.miss};
+            return
+        }
 
-        if (old?.query === state.query && old.node === state.node && old.start === state.start) {
+        const old  = item.mention,
+              same = old?.query === state.query && old.node === state.node && old.start === state.start;
+
+        // the same query (Delete after the caret) keeps the state of its answer
+        item.mention = same ? {...state, miss: old.miss} : state;
+
+        if (same) {
             return
         }
 
@@ -1431,17 +1442,22 @@ class HtmlEditor extends Base {
      * @param {String} data.id
      * @param {String} data.query the name they are for
      * @param {Object[]} data.items {value, display, sub}: value is typed after the "@"
+     * @param {Boolean} [data.failed] the lookup failed: no items, but not a miss
      */
-    showMentions({id, query, items = []}) {
+    showMentions({id, query, items = [], failed = false}) {
         const item = this.map[id];
 
         if (!item?.mention || item.mention.query !== query || document.activeElement !== item.editor) {
             return
         }
 
-        // classic hides the list without matches: Enter then submits or breaks the line as usual
-        if (!items.length) {
+        // chat: classic hides the list without matches, Enter then submits; the "@" stays live
+        // (with its miss) so that a correction by Backspace asks again, see checkMention()
+        if (!items.length && item.submitOnEnter) {
+            const mention = item.mention;
+
             this.hideMentions(item);
+            item.mention = {...mention, miss: failed ? null : query};
             return
         }
 
@@ -1466,7 +1482,7 @@ class HtmlEditor extends Base {
             })
         }
 
-        menu.replaceChildren(...items.map((entry, index) => {
+        menu.replaceChildren(...(items.length ? items.map((entry, index) => {
             const option = document.createElement('div'),
                   text   = document.createElement('span');
 
@@ -1484,7 +1500,10 @@ class HtmlEditor extends Base {
             }
 
             return option
-        }));
+        }) : [Object.assign(document.createElement('div'), {
+            className  : 'go-htmleditor-mention go-htmleditor-mention-empty',
+            textContent: item.labels.noResults || 'No results found'
+        })]));
 
         // the theme classes (CSS variables) live on the app's root element, not on body
         const themed = item.root.closest('[class*="neo-theme-"]');
@@ -1549,7 +1568,7 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * Arrow keys, Enter, Tab and Escape while the suggestions show
+     * @summary Arrow keys, Enter, Tab and Escape while the suggestions show; Shift+Enter picks only in comments.
      * @param {Object} item
      * @param {KeyboardEvent} e
      * @returns {Boolean} true when the key was used
@@ -1557,7 +1576,8 @@ class HtmlEditor extends Base {
     onMentionKey(item, e) {
         const count = item?.mentionItems?.length;
 
-        if (!item?.mention || e.isComposing) {
+        // a live "@" without matches shows nothing: keys work as without it
+        if (!item?.mention || item.mention.miss !== undefined || e.isComposing) {
             return false
         }
 
@@ -1586,8 +1606,8 @@ class HtmlEditor extends Base {
                 break;
             case 'Enter':
             case 'Tab':
-                // Shift+Enter is always a line break, as in classic
-                if (!count || e.shiftKey && e.key === 'Enter') {
+                // chat: Shift+Enter is always a line break, as in classic; comments pick with it
+                if (!count || item.submitOnEnter && e.shiftKey && e.key === 'Enter') {
                     return false
                 }
                 // names of the previous text: wait for the answer instead of picking a wrong one

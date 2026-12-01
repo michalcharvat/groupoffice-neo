@@ -251,6 +251,7 @@ class HtmlEditor extends Field {
             deleteTable: t('Delete table'),
             left       : t('Left'),
             mention    : t('Mention user'),
+            noResults  : t('No results found'),
             ok         : t('Ok'),
             resize     : t('Resize'),
             right      : t('Right'),
