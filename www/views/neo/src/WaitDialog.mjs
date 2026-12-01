@@ -187,7 +187,8 @@ class WaitDialog extends Window {
      *     window is in progress
      */
     static async run({text, successText, ...config}, fn) {
-        const key = `${config.appName}/${config.windowId}`;
+        // windowId left out is the default window (null), as passed explicitly
+        const key = `${config.appName}/${config.windowId ?? null}`;
 
         if (WaitDialog.pending.has(key)) {
             throw new Error(t('The action is already running'))
@@ -229,7 +230,7 @@ class WaitDialog extends Window {
         try {
             result = await fn()
         } catch (e) {
-            dialog.isDestroyed || dialog.showError(e?.message || (e == null ? t('Error') : String(e)));
+            dialog.isDestroyed || dialog.showError(e?.message || (e != null && String(e)) || t('Error'));
             throw e
         }
 

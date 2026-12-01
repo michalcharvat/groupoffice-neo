@@ -126,10 +126,14 @@ describe('GO.WaitDialog', () => {
         await WaitDialog.run({appName: 'test', windowId: 2, successText: null}, async () => calls++);
         assert.equal(calls, 2);
 
+        // the same window id of another app is another window
+        await WaitDialog.run({appName: 'other', windowId: 1, successText: null}, async () => calls++);
+        assert.equal(calls, 3);
+
         finish();
         await p;
         await WaitDialog.run({appName: 'test', windowId: 1, successText: null}, async () => calls++);
-        assert.equal(calls, 3)
+        assert.equal(calls, 4)
     });
 
     it('a second launch before the first dialog mounted opens no dialog and runs nothing', async () => {
@@ -156,6 +160,25 @@ describe('GO.WaitDialog', () => {
 
         await assert.rejects(p, e => e === undefined);
         assert.equal(dialog.getReference('status').text, 'Error');
+
+        const empty = WaitDialog.run({appName: 'test'}, () => Promise.reject('')),
+              emptyDialog = last('GO.WaitDialog');
+
+        await assert.rejects(empty, e => e === '');
+        assert.equal(emptyDialog.getReference('status').text, 'Error');
+
+        const nul = WaitDialog.run({appName: 'test'}, () => Promise.reject(null)),
+              nulDialog = last('GO.WaitDialog');
+
+        await assert.rejects(nul, e => e === null);
+        assert.equal(nulDialog.getReference('status').text, 'Error');
+
+        // without a windowId and with windowId null: the same default window
+        let finish;
+        const pending = WaitDialog.run({appName: 'test', successText: null}, () => new Promise(resolve => finish = resolve));
+        await assert.rejects(WaitDialog.run({appName: 'test', windowId: null}, async () => 1), /already running/);
+        finish();
+        await assert.doesNotReject(pending);
         await WaitDialog.run({appName: 'test', successText: null}, async () => 1)
     });
 
@@ -192,6 +215,30 @@ describe('GO.TextWindow', () => {
         answer('line 1');
         await tick();
         assert.equal(win.getReference('text').html, 'line 1')
+    });
+
+    it('an editable window closed while load is pending ignores the late answer', async () => {
+        let answer;
+        const unhandled = [], emit = process.emit,
+              win = TextWindow.show({appName: 'test', mode: 'txt', load: () => new Promise(resolve => answer = resolve), save: async () => {}});
+
+        // neo swallows Neo.isDestroyed rejections in its own process.emit wrapper: listen around it
+        process.emit = function(name, reason) {
+            name === 'unhandledRejection' && unhandled.push(reason);
+            return emit.apply(this, arguments)
+        };
+
+        try {
+            win.close();
+            assert.equal(win.isDestroyed, true);
+            answer('late');
+            await tick();
+            await tick()
+        } finally {
+            process.emit = emit
+        }
+
+        assert.deepEqual(unhandled, [])
     });
 
     it('with mode and no save is a read-only CodeField', async () => {
@@ -283,7 +330,7 @@ describe('GO.PasswordPrompt', () => {
         const {p, dialog} = await answer({}, ''),
               field       = dialog.getReference('password');
 
-        assert.ok(field.error);
+        assert.equal(field.error, 'Required field');
         type(field, '  ');
         assert.equal(field.error, null);
         await dialog.onOk();
