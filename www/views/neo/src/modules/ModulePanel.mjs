@@ -31,7 +31,7 @@ import {t} from '../Translate.mjs';
  *
  * A GO.grid.EntityList in the panel that deleted the record its detail (the GO.detail.Panel in the east)
  * shows, with no row left to open, calls leaveDeletedRecords(): the detail empties, the hash goes back
- * to the module root and a phone shows the list.
+ * to the module root and a phone that shows the detail shows the list.
  */
 class ModulePanel extends Container {
     static config = {
@@ -168,7 +168,7 @@ class ModulePanel extends Container {
     /**
      * @summary Rows of entity were deleted and no row took their place: when a detail of that entity in
      * the east shows one of them, the hash goes back to the module root, the detail empties and a phone
-     * shows the center, only while the window still shows that record's hash (the user may have moved on,
+     * that shows the east shows the center, only while the window still shows that record's hash (the user may have moved on,
      * e.g. opened another detail while the delete ran). A detail without a route acts only while visible.
      * @param {String} entity
      * @param {Array<String|Number>} ids
@@ -197,7 +197,8 @@ class ModulePanel extends Container {
             if (left && !me.isDestroyed && String(shownId(detail)) === String(shown)) {
                 // every detail still on a deleted record (a hidden one may share the route of the shown one)
                 details.forEach(other => isGone(other) && other.load(null));
-                me.activatePanel('center');
+                // a phone on the west panel stays there
+                me.panels.east?.cls?.includes('go-active') && me.activatePanel('center');
                 return true
             }
         }

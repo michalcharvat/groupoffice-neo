@@ -141,7 +141,7 @@ class GridTrait extends Base {
      * `navigate` {record, afterDelete: true} with it (navigateOnRowClick).
      * @param {Object|null} next record from nextRecordAfter(), taken before the delete
      * @returns {Promise<Object|null>} the record once selected, null: none (not loaded any more, removed
-     *     by a reload or replaced by the user's pick before it got selected)
+     *     by a reload, replaced by the user's pick before it got selected or deselected by a selection listener)
      */
     selectNextAfterDelete(next) {
         const me     = this,
@@ -157,7 +157,9 @@ class GridTrait extends Base {
             const done = me.selectTraitRecords([record], () => {
                 // a reload meanwhile may have put a new instance of the row in the store, a listener removed
                 // it or the grid got another store with a row of that id
-                const selected = me.isDestroyed || me.store !== store ? null : store.get(record.id) || null;
+                // a selection listener may have cleared or changed the selection
+                const current  = me.isDestroyed || me.store !== store ? null : store.get(record.id) || null,
+                      selected = current && me.getSelectedRecords().includes(current) ? current : null;
 
                 selected && me.navigateOnRowClick && me.fire('navigate', {record: selected, afterDelete: true});
                 resolve(selected)

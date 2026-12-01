@@ -15,7 +15,8 @@ function fakePanel(detail) {
     const panel = {
         windowId : 1,
         activated: [],
-        panels   : {east: {down: (config, first = true) => config.isDetailPanel && first === false ? [].concat(detail || []) : null}},
+        // the phone shows the east panel (activatePanel() marks it go-active)
+        panels   : {east: {cls: ['go-active'], down: (config, first = true) => config.isDetailPanel && first === false ? [].concat(detail || []) : null}},
         activatePanel: name => panel.activated.push(name)
     };
 
@@ -66,6 +67,17 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(detail.loads, [null]);
         assert.deepEqual(panel.activated, ['center']);
         assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
+    });
+
+    it('keeps a phone on the west panel while it empties the detail', async () => {
+        const detail = fakeDetail('Supplier', {requestedId: '5'}),
+              panel  = fakePanel(detail);
+
+        panel.panels.east.cls = [];
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5']), true);
+        assert.deepEqual(detail.loads, [null]);
+        assert.deepEqual(panel.activated, []);
     });
 
     it('finds the detail of the deleted entity among several in the east', async () => {

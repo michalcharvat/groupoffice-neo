@@ -2409,7 +2409,8 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
-     * After a partial delete (destroyEntities() lists the refused rows) the grid clears and reloads too.
+     * After a delete, also a partial one (destroyEntities() lists the refused rows), the grid reloads and clears
+     * a selection that holds a deleted row (a row the user picked while the request ran stays selected).
      * Then fires `deleted` {entity, ids, next}: ids of the rows the server destroyed, next the row
      * selected in place of a deleted selected one, once selected (null: none, the host leaves a shown deleted record).
      * @param {Object[]} records
@@ -2421,7 +2422,6 @@ class GridPanel extends GridContainer {
               store    = me.store,
               entity   = store.entity,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
-              selected = me.getSelectedRecords(),
               result   = await destroyEntities(me, entity, allowed, {displayField: me.entityActions?.displayField}),
               deleted  = !!result;
 
@@ -2429,17 +2429,23 @@ class GridPanel extends GridContainer {
         if (deleted && !me.isDestroyed && me.store !== store) {
             me.fire('deleted', {entity, ids: [...result.destroyed], next: null})
         } else if (deleted && !me.isDestroyed) {
-            const sm   = me.view.selectionModel,
-                  gone = allowed.filter(record => result.destroyed.includes(String(record.id))),
+            // the selection now: a row the user picked while the request ran stays selected
+            const sm       = me.view.selectionModel,
+                  // ids, also of a row in a collapsed group (getSelectedRecords() leaves those out)
+                  selected = (sm.selectedRows || []).map(String),
+                  gone     = allowed.filter(record => result.destroyed.includes(String(record.id))),
+                  hit      = gone.some(record => selected.includes(String(record.id))),
                   // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
-                  next = gone.some(record => selected.includes(record)) ? me.nextRecordAfter(gone) : null;
+                  next     = hit ? me.nextRecordAfter(gone) : null;
 
             // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
-            sm.clear ? sm.clear() : sm.deselectAllRows?.();
+            hit && (sm.clear ? sm.clear() : sm.deselectAllRows?.());
             await me.reloadEntities();
 
-            // another store meanwhile: its row with the same id is not the next one
-            const selectedNext = me.store === store ? await me.selectNextAfterDelete(next) : null;
+            // another store meanwhile: its row with the same id is not the next one; a row the user
+            // picked during the reload stays selected (a deleted row picked again does not count)
+            const picked       = (sm.selectedRows || []).some(id => store.get(id)),
+                  selectedNext = me.store === store && !picked ? await me.selectNextAfterDelete(next) : null;
 
             me.isDestroyed || me.fire('deleted', {entity, ids: [...result.destroyed], next: selectedNext})
         }

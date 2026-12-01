@@ -271,7 +271,7 @@ describe('GO.grid.EntityList', () => {
         });
     });
 
-    it('relays deleted and lets the module panel leave the shown record only when no row took its place', () => {
+    it('relays deleted and lets the module panel leave the shown record unless the grid navigated to the next row', () => {
         const fired = [],
               left  = [],
               list  = fakeList({
@@ -279,11 +279,22 @@ describe('GO.grid.EntityList', () => {
                   up  : config => config.isModulePanel ? {leaveDeletedRecords: (entity, ids) => left.push([entity, ids])} : null
               });
 
+        list.getReference = name => name === 'grid' ? {navigateOnRowClick: true} : null;
         list.onGridDeleted({entity: 'Note', ids: ['1'], next: {id: 2}});
         list.onGridDeleted({entity: 'Note', ids: ['2'], next: null});
 
         assert.deepEqual(fired.map(([name, data]) => [name, data.ids]), [['deleted', ['1']], ['deleted', ['2']]]);
         assert.deepEqual(left, [['Note', ['2']]]);
+
+        // navigateOnRowClick: false selects the next row without navigating: the shown record is left too
+        const quiet = fakeList({
+            fire: () => {},
+            up  : config => config.isModulePanel ? {leaveDeletedRecords: (entity, ids) => left.push([entity, ids])} : null
+        });
+
+        quiet.getReference = name => name === 'grid' ? {navigateOnRowClick: false} : null;
+        quiet.onGridDeleted({entity: 'Note', ids: ['4'], next: {id: 5}});
+        assert.deepEqual(left, [['Note', ['2']], ['Note', ['4']]]);
 
         // not inside a module panel: nothing to leave
         fakeList({fire: () => {}, up: () => null}).onGridDeleted({entity: 'Note', ids: ['3'], next: null});

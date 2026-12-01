@@ -44,8 +44,8 @@ import ListToolbar from './ListToolbar.mjs';
  * false), then the rows render again; `onNamesChange` ((fn) => remover) runs it again (fresh: false)
  * when cached names change. The store made from the grid's store config is destroyed with the list.
  *
- * Deleted rows: `deleted` {entity, ids, next} of the grid is fired by the list too. When no row took
- * their place (next null), the GO.modules.ModulePanel around the list leaves a deleted record its
+ * Deleted rows: `deleted` {entity, ids, next} of the grid is fired by the list too. When the grid did
+ * not navigate to a row in their place (next null, or navigateOnRowClick: false), the GO.modules.ModulePanel around the list leaves a deleted record its
  * detail shows (leaveDeletedRecords(): detail emptied, hash back to the module root).
  *
  * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
@@ -186,7 +186,7 @@ class EntityList extends Container {
     }
 
     /**
-     * @summary Fires `deleted`; when no row took the place of the deleted ones, the module panel
+     * @summary Fires `deleted`; when the grid did not navigate to a row in place of the deleted ones, the module panel
      * around the list leaves a deleted record it shows.
      * @param {Object} data grid `deleted` {entity, ids, next}
      * @protected
@@ -195,7 +195,10 @@ class EntityList extends Container {
         const me = this;
 
         me.fire('deleted', data);
-        !data.next && !me.isDestroyed && me.up({isModulePanel: true})?.leaveDeletedRecords(data.entity, data.ids)
+        // navigate {afterDelete} to the next row opens it; otherwise (none, or navigateOnRowClick: false) leave the deleted one
+        const navigated = data.next && me.getGrid()?.navigateOnRowClick;
+
+        !navigated && !me.isDestroyed && me.up({isModulePanel: true})?.leaveDeletedRecords(data.entity, data.ids)
     }
 
     /**
