@@ -1128,7 +1128,8 @@ class NoteDetail extends Panel {
 
 - Toolbar: `createToolbarItems()` (default `['->']`, items left of Edit), then Edit, add / browse
   link buttons (`hasLinks: false` drops them) and ⋮ from `createMoreMenu()`: Print (the scroller,
-  title `getTitle(record)`), Copy link with `copyLink: true` (GO's URL + `?webclient=neo#` + `getRoute(record)`,
+  title `getTitle(record)`; grids in it print all their loaded rows as tables, `gridHtml()` in `src/print.mjs`,
+  not the rows a buffered grid has on screen), Copy link with `copyLink: true` (GO's URL + `?webclient=neo#` + `getRoute(record)`,
   default the ModuleRegistry `routes` of `entityName` through `resolveRoute()`, then "Link copied to
   clipboard"), Download PDF only when the subclass overrides `getDownloadUrl(record)`,
   Delete (id `delete`). Edit and Delete follow `canEdit(record)` / `canDelete(record)`
