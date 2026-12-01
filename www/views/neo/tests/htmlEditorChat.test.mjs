@@ -336,16 +336,31 @@ describe('HtmlEditor chat composer mode', () => {
             assert.deepEqual(queries, ['', 'J', 'Ja']);
         });
 
-        it('no matches for a bare "@" block no later lookup (a provider may wait for characters)', () => {
+        it('a miss of fewer than 2 characters is asked again (a provider may wait for more), a longer one is cached', () => {
             type('@');
             addon.showMentions({id: 'ed', query: '', items: []});
             type('@J');
             addon.showMentions({id: 'ed', query: 'J', items: []});
             type('@Ja');
+            addon.showMentions({id: 'ed', query: 'Ja', items: [{value: 'Jane', display: 'Jane'}]});
 
-            // "J" without matches is a real miss: "Ja" asks nothing
-            assert.deepEqual(queries, ['', 'J']);
-            assert.equal(addon.map.ed.mention.miss, 'J');
+            assert.deepEqual(queries, ['', 'J', 'Ja']);
+            assert.deepEqual(addon.map.ed.mentionItems.map(i => i.value), ['Jane']);
+
+            // a miss of 2 characters is cached: longer text asks nothing
+            type('@Jx');
+            addon.showMentions({id: 'ed', query: 'Jx', items: []});
+            type('@Jxy');
+
+            assert.deepEqual(queries, ['', 'J', 'Ja', 'Jx']);
+            assert.equal(addon.map.ed.mention.miss, 'Jx');
+
+            // one character outside the BMP (two UTF-16 units) is still one character: retried
+            type('@\u{20BB7}');
+            addon.showMentions({id: 'ed', query: '\u{20BB7}', items: []});
+            type('@\u{20BB7}\u7530');
+
+            assert.deepEqual(queries.slice(-2), ['\u{20BB7}', '\u{20BB7}\u7530']);
         });
 
         it('Delete after the caret keeps a failed answer: Escape then is not taken by the hidden list', () => {
