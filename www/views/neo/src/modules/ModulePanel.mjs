@@ -2,6 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
+import {replaceRoute} from '../history.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -27,6 +28,10 @@ import {t} from '../Translate.mjs';
  * A view whose east panel is empty until a record opens (e.g. a planning board) sets
  * `eastHidden: true`: the center takes the free width, activatePanel('east') shows the east again
  * and setEastHidden(true) hides it once more.
+ *
+ * A GO.grid.EntityList in the panel that deleted the record its detail (the GO.detail.Panel in the east)
+ * shows, with no row left to open, calls leaveDeletedRecords(): the detail empties, the hash goes back
+ * to the module root and a phone that shows the detail shows the list.
  */
 class ModulePanel extends Container {
     static config = {
@@ -44,6 +49,12 @@ class ModulePanel extends Container {
          */
         eastHidden: false
     }
+
+    /**
+     * Marks module panels for up({isModulePanel: true})
+     * @member {Boolean} isModulePanel=true
+     */
+    isModulePanel = true
 
     /**
      * @returns {Object}
@@ -152,6 +163,47 @@ class ModulePanel extends Container {
         ['west', 'center', 'east'].forEach(panel => {
             me.panels[panel]?.toggleCls('go-active', panel === name)
         })
+    }
+
+    /**
+     * @summary Rows of entity were deleted and no row took their place: when a detail of that entity in
+     * the east shows one of them, the hash goes back to the module root, the detail empties and a phone
+     * that shows the east shows the center, only while the window still shows that record's hash (the user may have moved on,
+     * e.g. opened another detail while the delete ran). A detail without a route acts only while visible.
+     * @param {String} entity
+     * @param {Array<String|Number>} ids
+     * @returns {Promise<Boolean>} true: the shown record was one of them and was left
+     */
+    async leaveDeletedRecords(entity, ids) {
+        const me      = this,
+              shownId = detail => detail.requestedId ?? detail.record?.id,
+              // read again after each await: a detail may have opened another record meanwhile
+              isGone  = detail => shownId(detail) != null && ids.some(id => String(id) === String(shownId(detail))),
+              // an east panel may keep a detail per entity (one shown at a time): try every match
+              details = (me.panels.east?.down?.({isDetailPanel: true}, false) || []).filter(detail => detail.entityName === entity);
+
+        for (const detail of details) {
+            if (!isGone(detail)) {
+                continue
+            }
+
+            const shown = shownId(detail),
+                  hash  = detail.getRoute({id: shown}),
+                  left  = hash ?
+                      await replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => false) :
+                      !!detail.isVisible;
+
+            // the detail may have moved on to another record meanwhile
+            if (left && !me.isDestroyed && String(shownId(detail)) === String(shown)) {
+                // every detail still on a deleted record (a hidden one may share the route of the shown one)
+                details.forEach(other => isGone(other) && other.load(null));
+                // a phone on the west panel stays there
+                me.panels.east?.cls?.includes('go-active') && me.activatePanel('center');
+                return true
+            }
+        }
+
+        return false
     }
 
     showCenter() {

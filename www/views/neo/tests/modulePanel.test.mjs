@@ -1,0 +1,198 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+import assert from 'node:assert/strict';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: ModulePanel} = await import('../src/modules/ModulePanel.mjs');
+
+/**
+ * A stand-in for a module panel whose east panel holds a detail showing `shown`
+ */
+function fakePanel(detail) {
+    const panel = {
+        windowId : 1,
+        activated: [],
+        // the phone shows the east panel (activatePanel() marks it go-active)
+        panels   : {east: {cls: ['go-active'], down: (config, first = true) => config.isDetailPanel && first === false ? [].concat(detail || []) : null}},
+        activatePanel: name => panel.activated.push(name)
+    };
+
+    panel.leaveDeletedRecords = ModulePanel.prototype.leaveDeletedRecords;
+    return panel
+}
+
+function fakeDetail(entityName, {record = null, requestedId = null} = {}) {
+    return {
+        entityName, record, requestedId, loads: [],
+        getRoute: ({id}) => `suppliers/supplier/${id}`,
+        load(id) {this.loads.push(id)}
+    }
+}
+
+describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
+    const main    = Neo.Main,
+          addon   = Neo.ns('GO.main.addon', true),
+          hadHist = 'History' in addon,
+          history = addon.History;
+    let replaced, hash;
+
+    beforeEach(() => {
+        replaced = [];
+        hash     = null;
+        Neo.Main = {...main, importAddon: async () => {}};
+        // like the addon: skipped while the window shows another hash than ifHash
+        Neo.ns('GO.main.addon', true).History = {replaceRoute: async args => {
+            if (hash !== null && hash !== args.ifHash) {
+                return false
+            }
+            replaced.push(args);
+            return true
+        }};
+    });
+
+    afterEach(() => {
+        Neo.Main = main;
+        hadHist ? addon.History = history : delete addon.History
+    });
+
+    it('empties the detail, shows the center and routes to the module root while the hash is still the record', async () => {
+        const detail = fakeDetail('Supplier', {requestedId: '5'}),
+              panel  = fakePanel(detail);
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', [4, 5]), true);
+
+        assert.deepEqual(detail.loads, [null]);
+        assert.deepEqual(panel.activated, ['center']);
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
+    });
+
+    it('keeps a phone on the west panel while it empties the detail', async () => {
+        const detail = fakeDetail('Supplier', {requestedId: '5'}),
+              panel  = fakePanel(detail);
+
+        panel.panels.east.cls = [];
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5']), true);
+        assert.deepEqual(detail.loads, [null]);
+        assert.deepEqual(panel.activated, []);
+    });
+
+    it('finds the detail of the deleted entity among several in the east', async () => {
+        const other  = fakeDetail('Component', {requestedId: '5'}),
+              detail = fakeDetail('Job', {requestedId: '5'});
+
+        assert.equal(await fakePanel([other, detail]).leaveDeletedRecords('Job', ['5']), true);
+        assert.deepEqual(other.loads, []);
+        assert.deepEqual(detail.loads, [null]);
+    });
+
+    it('leaves a record the detail shows by setRecord()', async () => {
+        const detail = fakeDetail('Supplier', {record: {id: 7}});
+
+        assert.equal(await fakePanel(detail).leaveDeletedRecords('Supplier', ['7']), true);
+    });
+
+    it('leaves nothing when the window moved on to another detail while the delete ran', async () => {
+        // a hidden detail still holds the deleted record, the window shows another entity's detail
+        const hidden = fakeDetail('Supplier', {requestedId: '5'}),
+              open   = fakeDetail('Contact', {requestedId: '9'}),
+              panel  = fakePanel([hidden, open]);
+
+        hidden.hidden = true;
+        hash          = 'suppliers/contact/9';
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5']), false);
+        assert.deepEqual(panel.activated, []);
+        assert.deepEqual(hidden.loads, []);
+        assert.deepEqual(replaced, []);
+    });
+
+    it('tries the next matching detail when the first one is not the shown record', async () => {
+        // two details of the entity: a hidden one on deleted 5, the shown one on deleted 6
+        const hidden = fakeDetail('Supplier', {requestedId: '5'}),
+              shown  = fakeDetail('Supplier', {requestedId: '6'}),
+              panel  = fakePanel([hidden, shown]);
+
+        hash = 'suppliers/supplier/6';
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5', '6']), true);
+        // the hidden one is on a deleted record too
+        assert.deepEqual(hidden.loads, [null]);
+        assert.deepEqual(shown.loads, [null]);
+        assert.deepEqual(replaced.map(r => r.ifHash), ['suppliers/supplier/6']);
+        assert.deepEqual(panel.activated, ['center']);
+    });
+
+    it('skips a detail that opened a surviving record while an earlier route check ran', async () => {
+        const first  = fakeDetail('Supplier', {requestedId: '5'}),
+              second = fakeDetail('Supplier', {requestedId: '6'}),
+              panel  = fakePanel([first, second]);
+
+        hash = 'suppliers/supplier/7';
+        Neo.ns('GO.main.addon', true).History = {replaceRoute: async ({ifHash}) => {
+            // the user opens supplier 7 in the second detail while the first check runs
+            second.requestedId = '7';
+            return ifHash === hash
+        }};
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5', '6']), false);
+        assert.deepEqual(second.loads, []);
+        assert.deepEqual(panel.activated, []);
+    });
+
+    it('empties every detail on the deleted record when a hidden one shares the route of the shown one', async () => {
+        const hidden = fakeDetail('Supplier', {requestedId: '5'}),
+              shown  = fakeDetail('Supplier', {requestedId: '5'}),
+              panel  = fakePanel([hidden, shown]);
+
+        hash = 'suppliers/supplier/5';
+
+        assert.equal(await panel.leaveDeletedRecords('Supplier', ['5']), true);
+        assert.deepEqual(hidden.loads, [null]);
+        assert.deepEqual(shown.loads, [null]);
+    });
+
+    it('leaves nothing when the detail loaded another record while the route changed', async () => {
+        const detail = fakeDetail('Supplier', {requestedId: '5'}),
+              panel  = fakePanel(detail);
+        let release;
+
+        Neo.ns('GO.main.addon', true).History = {replaceRoute: () => new Promise(resolve => release = resolve)};
+
+        const left = panel.leaveDeletedRecords('Supplier', ['5']);
+
+        await new Promise(resolve => setTimeout(resolve));
+        detail.requestedId = '6';
+        release(true);
+
+        assert.equal(await left, false);
+        assert.deepEqual(panel.activated, []);
+        assert.deepEqual(detail.loads, []);
+    });
+
+    it('acts on a detail without a route only while it is visible', async () => {
+        // isVisible: false also when an ancestor (an inactive east card) is hidden
+        const visible = {...fakeDetail('Supplier', {requestedId: '5'}), getRoute: () => null, isVisible: true},
+              hidden  = {...fakeDetail('Book', {requestedId: '5'}), getRoute: () => null, hidden: false, isVisible: false};
+
+        assert.equal(await fakePanel(visible).leaveDeletedRecords('Supplier', ['5']), true);
+        assert.deepEqual(visible.loads, [null]);
+        assert.equal(await fakePanel(hidden).leaveDeletedRecords('Book', ['5']), false);
+        assert.deepEqual(hidden.loads, []);
+    });
+
+    it('does nothing for another record, another entity or without a detail', async () => {
+        const detail = fakeDetail('Supplier', {requestedId: '5'});
+
+        assert.equal(await fakePanel(detail).leaveDeletedRecords('Supplier', ['6']), false);
+        assert.equal(await fakePanel(detail).leaveDeletedRecords('Book', ['5']), false);
+        assert.equal(await fakePanel(null).leaveDeletedRecords('Supplier', ['5']), false);
+        assert.equal(await fakePanel(fakeDetail('Supplier')).leaveDeletedRecords('Supplier', ['5']), false);
+
+        assert.deepEqual(detail.loads, []);
+        assert.deepEqual(replaced, []);
+    });
+});

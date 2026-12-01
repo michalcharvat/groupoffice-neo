@@ -124,6 +124,7 @@ class HtmlEditorMentionPlugin extends Plugin {
             {owner}    = me,
             windowId   = owner.editorWindowId,
             generation = ++me.generation,
+            failed     = false,
             items;
 
         if (id !== owner.id || !windowId) {
@@ -134,7 +135,8 @@ class HtmlEditorMentionPlugin extends Plugin {
             items = await (me.provider || HtmlEditorMentionPlugin.userProvider)(query || '', me.limit)
         } catch (e) {
             console.error('HtmlFieldMentionPlugin', e);
-            items = []
+            items  = [];
+            failed = true
         }
 
         if (generation !== me.generation || me.isDestroyed || owner.isDestroyed || owner.editorWindowId !== windowId) {
@@ -145,6 +147,7 @@ class HtmlEditorMentionPlugin extends Plugin {
             id   : owner.id,
             query,
             items: items.map(({value, display, sub, insert}) => ({value: String(value), display: display ?? null, sub: sub ?? null, insert: insert ?? null})),
+            failed,
             windowId
         }).catch(() => {})
     }

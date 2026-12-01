@@ -46,7 +46,9 @@ class TypedPasswordField extends PasswordField {
 
     onInputValueChange(data) {
         this.typedValue = data.value;
-        this.whileTyping(() => super.onInputValueChange(data))
+        this.whileTyping(() => super.onInputValueChange(data));
+        // neo clears an external error only when the trimmed value changes: typing spaces only kept "Required field"
+        data.value && this.externalError && (this.error = null)
     }
 
     beforeSetValue(value, oldValue) {

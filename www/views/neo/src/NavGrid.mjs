@@ -36,6 +36,9 @@ import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
  * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
  * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
  * outlives searches and paging like the checks do; `setCheckedIds([id], true)` restores it.
+ * Enter on the focused row clicks it (neo's Navigator), so the keyboard gets itemClick too.
+ * `setCheckedIds([])` is the only full reset: `list.selectionModel.deselectAll()` clears only the
+ * loaded rows, a selected row a search or paging hides stays selected.
  * @class GO.NavGrid
  * @extends Neo.container.Base
  * @see GO.list.CheckList
@@ -75,7 +78,8 @@ class NavGrid extends Container {
          */
         heading: '',
         /**
-         * Config of the check list, e.g. {module: MyCheckList} for own row content
+         * Config of the check list, e.g. {module: MyCheckList} for own row content; with singleSelect its
+         * selectionModel (config, class or instance) gets singleSelect forced
          * @member {Object} listConfig={}
          */
         listConfig: {},
@@ -147,9 +151,27 @@ class NavGrid extends Container {
             rowMenu     : me.rowMenu,
             store       : me.store,
             showMore    : true,
-            ...me.singleSelect ? {selectionModel: {module: ListModel, singleSelect: true}} : {},
-            ...me.listConfig
+            ...me.listConfig,
+            ...me.singleSelect ? {selectionModel: me.singleSelectionModel(me.listConfig?.selectionModel)} : {}
         }]
+    }
+
+    /**
+     * @summary The list's selection model in single select: listConfig's selection model with singleSelect forced
+     * (ListModel toggles only without it). An instance stays the same object, a class or config becomes a config.
+     * @param {Object|Neo.selection.Model|Function|null} [selectionModel] listConfig.selectionModel
+     * @returns {Object|Neo.selection.Model}
+     * @protected
+     */
+    singleSelectionModel(selectionModel) {
+        const type = Neo.typeOf(selectionModel);
+
+        if (type === 'NeoInstance') {
+            selectionModel.singleSelect = true;
+            return selectionModel
+        }
+
+        return {module: ListModel, ...type === 'NeoClass' ? {module: selectionModel} : selectionModel, singleSelect: true}
     }
 
     /**
@@ -222,7 +244,8 @@ class NavGrid extends Container {
     }
 
     /**
-     * @summary Replaces the checks, e.g. with saved ones or none after a filter change.
+     * @summary Replaces the checks, e.g. with saved ones or none after a filter change; `[]` is the only way
+     * to also clear the checked rows a search or paging hides.
      * @param {String[]} ids
      * @param {Boolean} [silent=false] no selectionChange
      */
@@ -322,14 +345,17 @@ class NavGrid extends Container {
 
         if (me.singleSelect) {
             if (picked.length) {
-                me.applyChecks(new Set(picked))
+                // one id, as setCheckedIds() keeps (a programmatic select() of several rows)
+                me.applyChecks(new Set(picked.slice(0, 1)))
             } else {
-                // a pick deselects all first (an empty selectionChange): a clear unless a pick or setCheckedIds()
-                // (applyChecks() drops the token) follows in this tick; a load's restore of the old row does not count
-                const token = me.clearToken = {},
-                      ids   = new Set(hidden());
+                // a pick deselects all first (an empty selectionChange): the loaded row is unselected now, so a load
+                // does not restore it and a pick in this tick (also of the same row) wins; selectionChange waits
+                // for the microtask, compared with the ids before the clear (clearFrom)
+                const token = me.clearToken = {};
 
-                queueMicrotask(() => me.isDestroyed || me.clearToken !== token || me.applyChecks(ids))
+                me.clearFrom ??= me.checkedIds;
+                me.checkedIds = new Set(hidden());
+                queueMicrotask(() => me.isDestroyed || me.clearToken !== token || me.applyChecks(me.checkedIds))
             }
             return
         }
@@ -358,9 +384,12 @@ class NavGrid extends Container {
      */
     applyChecks(ids, silent = false) {
         const me      = this,
-              changed = ids.size !== me.checkedIds.size || [...ids].some(id => !me.checkedIds.has(id));
+              // a pending single-select clear compares with the ids before it
+              before  = me.clearFrom || me.checkedIds,
+              changed = ids.size !== before.size || [...ids].some(id => !before.has(id));
 
         me.clearToken = null;
+        me.clearFrom  = null;
         me.checkedIds = ids;
         [...me.seen.keys()].forEach(id => ids.has(id) || me.seen.delete(id));
         me.list.store.items.forEach(record => ids.has(String(record.id)) && me.seen.set(String(record.id), record));
