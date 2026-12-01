@@ -324,6 +324,26 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
     });
 
+    it('drops a deleted row the user Ctrl-clicked during the reload beside a newly picked row', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities;
+
+        grid.reloadEntities = async () => {
+            // the view replaced its selection model meanwhile; the Ctrl-click left the anchor on the deleted row
+            grid.view.selectionModel = Object.create(grid.view.selectionModel, {anchorId: {value: 1, writable: true}});
+            grid.selection = [rows[2], rows[0]];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.getSelectedRecords().map(r => r.id), [3]);
+        assert.equal(grid.view.selectionModel.anchorId, null);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
     it('keeps a row the user picked during the reload and selects no next', async () => {
         const rows   = [{id: 1}, {id: 2}, {id: 3}],
               grid   = fakeGrid({}, [rows[0]], rows),

@@ -2637,17 +2637,24 @@ class GridPanel extends GridContainer {
             }
             await me.reloadEntities();
 
-            // rows kept: no next is selected below, so a deleted row the user clicked again during the reload leaves here
-            const left = keep.length && me.store === store ? (sm.selectedRows || []).filter(id => !gone.some(record => String(record.id) === String(id))) : null;
+            // a deleted row the user clicked again during the reload (also beside a newly picked row) leaves here
+            // the view may have replaced its selection model during the reload: clicks went to the new one
+            const now    = me.view.selectionModel,
+                  isGone = id => gone.some(record => String(record.id) === String(id)),
+                  left   = me.store === store ? (now.selectedRows || []).filter(id => !isGone(id)) : null;
 
-            if (left && left.length < sm.selectedRows.length) {
-                left.length && sm.setSelection ? sm.setSelection(left) : (sm.clear ? sm.clear() : sm.deselectAllRows?.())
+            if (left && left.length < now.selectedRows.length) {
+                left.length && now.setSelection ? now.setSelection(left) : (now.clear ? now.clear() : now.deselectAllRows?.());
+                // arrow keys move from the anchor: not from a row that is gone
+                if (now.anchorId != null && isGone(now.anchorId)) {
+                    now.anchorId = null
+                }
             }
 
             // another store meanwhile: its row with the same id is not the next one; a row the user
             // picked during the reload stays selected (a deleted row picked again does not count);
             // once the user changed the selection during the request, their later deselect stands too
-            const picked       = keep.length > 0 || (sm.selectedRows || []).some(id => store.get(id)),
+            const picked       = keep.length > 0 || (now.selectedRows || []).some(id => store.get(id)),
                   selectedNext = me.store === store && !picked ? await me.selectNextAfterDelete(next) : null;
 
             me.isDestroyed || me.fire('deleted', {entity, ids: [...result.destroyed], next: selectedNext})
