@@ -1025,6 +1025,18 @@ class GridPanel extends GridContainer {
             return row && !row.isDestroyed && row.record === record && store.map.get(key) === record ? row : null
         };
 
+        // neo names a cell by the modulo slot of its row index and the cell binding of pool row 0: name the
+        // cell the row placeRows() gave the record binds to the field
+        const getCellId = body.getCellId;
+
+        body.getCellId = function(rowIndex, dataField) {
+            const id     = getCellId.call(this, rowIndex, dataField),
+                  slotId = this.getRowId(rowIndex),
+                  row    = me.collapsibleGroups && typeof id === 'string' && id.startsWith(slotId + '__') && this.getRow(this.store?.getAt(rowIndex));
+
+            return row ? row.vdom?.cn?.find(node => node.data?.field === dataField && node.id?.includes('__cell-'))?.id ?? row.id + id.slice(slotId.length) : id
+        };
+
         // the lead region's row owns the rows the locked regions show for its record, in any slot
         const getAriaRowOwns = body.getAriaRowOwns;
 
@@ -1168,8 +1180,9 @@ class GridPanel extends GridContainer {
         });
 
         // the pool counts the rows a viewport can show, so wanted fits; a row without a slot is left out
-        wanted.forEach(options => free.length && free.shift().updateContent(options));
-        free.forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}))
+        let next = 0;
+        wanted.forEach(options => next < free.length && free[next++].updateContent(options));
+        free.slice(next).forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}))
     }
 
     /**

@@ -451,6 +451,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
               store  = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id', type: 'String'}, {name: 'group'}]}, data}),
               geometry = Neo.create(RowGeometry, {store, estimate: 35, getRecordId: record => body.getRecordId(record)}),
               body   = Neo.create(Body, {appName: 'test', windowId: 1, store, gridContainer: {view: {rowGeometry: geometry}, getPlugin: () => null, rowHeight: 35}}),
+              column = {dataField: 'id', hideMode: 'removeDom'},
               grid   = {
                   collapsibleGroups: true, rowHeight: 35, dp: 0.875,
                   // keyed like updateGroups(): neo's row key (internal id)
@@ -461,14 +462,23 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         const hiddenIds = new Set(data.slice(1, hidden + 1).map(record => record.id));
         geometry.setHeights(new Map(data.slice(1, hidden + 1).map(record => [body.getRecordId(store.get(record.id)), 0])));
 
-        // neo builds Rows from the grid's columns; stand-ins record what each one shows
+        // neo builds Rows from the grid's columns; stand-ins record what each one shows, with neo's
+        // pool ids and their one pooled cell (bound to another pool cell than in row 0 on odd rows,
+        // as after a column move), and get destroyed when the pool shrinks
         body.createRowPool = function() {
-            while (this.items.length < this.availableRows + 2 * this.bufferRowRange) {
-                const row = {parent: this, record: null, rowIndex: -1, createVdom() {}, updateContent({record, rowIndex}) {this.record = record; this.rowIndex = rowIndex}};
+            const size = this.availableRows + 2 * this.bufferRowRange;
+
+            while (this.items.length < size) {
+                const id  = `${this.id}__row-${this.items.length}`,
+                      row = {id, parent: this, record: null, rowIndex: -1, vdom: {cn: [{id: id + '__cell-' + this.items.length % 2, data: {field: 'id'}}]},
+                             createVdom() {}, updateContent({record, rowIndex}) {this.record = record; this.rowIndex = rowIndex}};
                 this.items.push(row);
                 proto.groupRow.call(grid, row)
             }
+
+            this.items.splice(size).forEach(row => row.isDestroyed = true)
         };
+        body.gridContainer.columns = {get: field => field === 'id' ? column : null};
         body.updateScrollHeight = () => {};
         body.columnPositions.add({dataField: 'id', x: 0, width: 100});
         body._containerWidth = 100;
@@ -503,6 +513,31 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         });
 
         assert.equal(body.getRow(store.get('b0')).record.id, 'b0');
+
+        // a cell id names the cell of the row showing the record, not the modulo slot of its index
+        body.scrollTop  = 700;
+        body.startIndex = geometry.indexAt(700);
+        body.createViewData();
+        const moved = data.map((record, index) => index).filter(index => {
+            const row = body.getRow(store.getAt(index));
+            return row && row.id !== body.getRowId(index)
+        });
+        assert.ok(moved.length, 'records past the collapsed group sit in other slots');
+        moved.forEach(index => assert.equal(body.getCellId(index, 'id'), body.getRow(store.getAt(index)).vdom.cn[0].id));
+
+        // a shorter grid shrinks the pool: retired rows leave the record -> row map
+        body.availableHeight = 100;
+        body.updateAvailableRows();
+        body.createRowPool();
+        body.createViewData();
+        check();
+        assert.ok(body.items.length < 20, 'pool ' + body.items.length);
+        assert.ok([...body.goRowByRecord.values()].every(row => !row.isDestroyed && body.items.includes(row)));
+        assert.ok(body.goRowByRecord.size <= body.items.length);
+
+        body.scrollTop  = 0;
+        body.startIndex = 0;
+        body.createViewData();
         assert.equal(body.getRow(store.get('a3')), null);
 
         // a record filtered out while the body's pass is deferred (a running vdom update) keeps its
