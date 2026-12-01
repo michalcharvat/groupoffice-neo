@@ -170,6 +170,51 @@ describe('JmapStore loadMore', () => {
         assert.equal(store.pushPending, true);
     });
 
+    it('a failed filter normalisation clears isLoading and fires loadError, so scrolling can retry', async () => {
+        const getJmapFilter = store.getJmapFilter;
+        let errors = 0;
+        store.on('loadError', () => errors++);
+        store.getJmapFilter = () => {throw new Error('bad filter')};
+        await assert.rejects(store.load(), /bad filter/);
+        assert.equal(store.isLoading, false);
+        assert.equal(errors, 1);
+
+        store.getJmapFilter = getJmapFilter;
+        await store.load();
+        assert.equal(store.count, 1);
+    });
+
+    it('a filter that stops normalising after a load: hasMore() does not throw, loadMore() reports loadError', async () => {
+        await store.load();
+        let errors = 0;
+        store.on('loadError', () => errors++);
+        store.getJmapFilter = () => {throw new Error('bad filter')};
+        assert.equal(store.hasMore(), true);
+        await assert.rejects(store.loadMore(), /bad filter/);
+        assert.equal(store.isLoading, false);
+        assert.equal(errors, 1);
+    });
+
+    it('the same filter and queryArgs built in another key order keep the loaded rows', async () => {
+        store.jmapFilter = {text: 'x', vessel: 7};
+        store.queryArgs  = {a: 1, b: {c: 2, d: 3}};
+        await store.load();
+        await store.loadMore();
+
+        store.jmapFilter = {vessel: 7, text: 'x'};
+        store.queryArgs  = {b: {d: 3, c: 2}, a: 1};
+        assert.equal(store.queryKey(), store.loadedQueryKey);
+        await store.loadMore();
+        assert.deepEqual(store.items.map(r => r.id), ['1', '2', '3'], 'continued, not page 1');
+    });
+
+    it('another sort precedence is another query', async () => {
+        store.jmapSort = [{property: 'a', isAscending: true}, {property: 'b', isAscending: true}];
+        await store.load();
+        store.jmapSort = [{property: 'b', isAscending: true}, {property: 'a', isAscending: true}];
+        assert.notEqual(store.queryKey(), store.loadedQueryKey);
+    });
+
     it('labels the loaded records with the query a beforeLoad listener changed', async () => {
         store.on('beforeLoad', () => store.jmapSort = [{property: 'number', isAscending: true}]);
         await store.load();

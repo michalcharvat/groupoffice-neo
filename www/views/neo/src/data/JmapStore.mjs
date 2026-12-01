@@ -482,11 +482,21 @@ class JmapStore extends Store {
 
     /**
      * @summary Identifies the query (filter, sort, queryArgs) the loaded records belong to.
-     * @returns {String}
+     * @returns {String|null}
      * @protected
      */
     queryKey() {
-        return JSON.stringify([this.getJmapFilter(), this.getJmapSort(), this.queryArgs])
+        // a filter that can't be built: null, so loadMore() reloads and load() reports the error (loadError)
+        try {
+            // object keys sorted: the same filter built in another order is the same query; arrays keep their order (sort precedence).
+            // queryArgs spread like Client.queryGet() sends them
+            return JSON.stringify([this.getJmapFilter(), this.getJmapSort(), {...this.queryArgs}], (key, value) =>
+                value && typeof value === 'object' && !Array.isArray(value)
+                    ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]))
+                    : value)
+        } catch (e) {
+            return null
+        }
     }
 
     /**
@@ -590,10 +600,11 @@ class JmapStore extends Store {
         me.isLoading = true;
         me.fire('beforeLoad', {});
 
-        // after beforeLoad, whose listeners may change filter or sort: the key of this very request
-        const queryKey = me.queryKey();
-
         try {
+            // after beforeLoad, whose listeners may change filter or sort: the key of this very request.
+            // Inside try: if building it throws, finally still clears isLoading
+            const queryKey = me.queryKey();
+
             const {list, total} = await client.queryGet(me.entity, {
                 filter    : me.getJmapFilter(),
                 sort      : me.getJmapSort(),
