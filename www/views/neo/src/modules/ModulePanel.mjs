@@ -2,6 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
+import {replaceRoute} from '../history.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -27,6 +28,10 @@ import {t} from '../Translate.mjs';
  * A view whose east panel is empty until a record opens (e.g. a planning board) sets
  * `eastHidden: true`: the center takes the free width, activatePanel('east') shows the east again
  * and setEastHidden(true) hides it once more.
+ *
+ * A GO.grid.EntityList in the panel that deleted the record its detail (the GO.detail.Panel in the east)
+ * shows, with no row left to open, calls leaveDeletedRecords(): the detail empties, the hash goes back
+ * to the module root and a phone shows the list.
  */
 class ModulePanel extends Container {
     static config = {
@@ -44,6 +49,12 @@ class ModulePanel extends Container {
          */
         eastHidden: false
     }
+
+    /**
+     * Marks module panels for up({isModulePanel: true})
+     * @member {Boolean} isModulePanel=true
+     */
+    isModulePanel = true
 
     /**
      * @returns {Object}
@@ -152,6 +163,34 @@ class ModulePanel extends Container {
         ['west', 'center', 'east'].forEach(panel => {
             me.panels[panel]?.toggleCls('go-active', panel === name)
         })
+    }
+
+    /**
+     * @summary Rows of entity were deleted and no row took their place: when a detail of that entity in
+     * the east shows one of them, it empties, a phone shows the center and the hash goes back to the module
+     * root, only while the window still shows that record's hash (the user may have moved on).
+     * @param {String} entity
+     * @param {Array<String|Number>} ids
+     * @returns {Boolean} true: the shown record was one of them
+     */
+    leaveDeletedRecords(entity, ids) {
+        const me      = this,
+              shownId = detail => detail.requestedId ?? detail.record?.id,
+              // an east panel may keep a detail per entity (one shown at a time)
+              detail  = (me.panels.east?.down?.({isDetailPanel: true}, false) || []).find(detail =>
+                  detail.entityName === entity && shownId(detail) != null && ids.some(id => String(id) === String(shownId(detail)))),
+              shown   = detail && shownId(detail);
+
+        if (!detail) {
+            return false
+        }
+
+        const hash = detail.getRoute({id: shown});
+
+        detail.load(null);
+        me.activatePanel('center');
+        hash && replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => {});
+        return true
     }
 
     showCenter() {

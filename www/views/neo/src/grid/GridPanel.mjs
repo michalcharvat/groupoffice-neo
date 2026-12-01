@@ -122,7 +122,7 @@ import {copyOnClick} from '../clipboard.mjs';
  *     },
  *     columns: [..., Grid.rowMenuColumn()]
  *
- * From code: openDialog({entityId} | {values}), deleteRecords(records), and
+ * From code: openDialog({entityId} | {values}), deleteRecords(records) (fires `deleted` {entity, ids, next}), and
  * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
  *
  * Row classes (ExtJS viewConfig.getRowClass): `rowCls: (record, rowIndex) => String|String[]` adds
@@ -2410,6 +2410,8 @@ class GridPanel extends GridContainer {
     /**
      * @summary Deletes rows after a confirmation; rows the user may not delete are left out.
      * After a partial delete (destroyEntities() lists the refused rows) the grid clears and reloads too.
+     * Then fires `deleted` {entity, ids, next}: ids of the rows the server destroyed, next the row
+     * selected in place of a deleted selected one (null: none, the host leaves a shown deleted record).
      * @param {Object[]} records
      * @returns {Promise<Boolean>} true when rows were deleted
      */
@@ -2429,7 +2431,12 @@ class GridPanel extends GridContainer {
             // GO's multi-select model has clear(), neo's single-row model deselectAllRows()
             sm.clear ? sm.clear() : sm.deselectAllRows?.();
             await me.reloadEntities();
-            me.selectNextAfterDelete(next)
+
+            if (!me.isDestroyed) {
+                const selectedNext = me.selectNextAfterDelete(next);
+
+                me.fire('deleted', {entity: me.store.entity, ids: [...result.destroyed], next: selectedNext})
+            }
         }
 
         return deleted

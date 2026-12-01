@@ -129,7 +129,26 @@ describe('GO.grid.GridPanel entity actions', () => {
 
         assert.equal(await grid.deleteRecords([rows[1], rows[2]]), true);
         assert.deepEqual(grid.selectedAfter, [rows[3]]);
-        assert.deepEqual(grid.fired, [['navigate', {record: rows[3], afterDelete: true}]]);
+        assert.deepEqual(grid.fired, [
+            ['navigate', {record: rows[3], afterDelete: true}],
+            ['deleted', {entity: 'Group', ids: ['2', '3'], next: rows[3]}]
+        ]);
+    });
+
+    it('fires deleted without next when no row took the place of the deleted ones', async () => {
+        const rows = [{id: 1}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        refuse = {};
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+
+        // a refused delete fires nothing
+        const other = fakeGrid({}, [], [{id: 2}]);
+
+        refuse = {2: {type: 'forbidden'}};
+        await other.deleteRecords([other.store.items[0]]);
+        assert.deepEqual(other.fired, []);
     });
 
     it('selects the row before when the last rows were deleted, nothing when none was selected', async () => {

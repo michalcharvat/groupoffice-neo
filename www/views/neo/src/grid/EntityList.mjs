@@ -44,8 +44,12 @@ import ListToolbar from './ListToolbar.mjs';
  * false), then the rows render again; `onNamesChange` ((fn) => remover) runs it again (fresh: false)
  * when cached names change. The store made from the grid's store config is destroyed with the list.
  *
+ * Deleted rows: `deleted` {entity, ids, next} of the grid is fired by the list too. When no row took
+ * their place (next null), the GO.modules.ModulePanel around the list leaves a deleted record its
+ * detail shows (leaveDeletedRecords(): detail emptied, hash back to the module root).
+ *
  * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
- * Events: navigate {record}.
+ * Events: navigate {record}, deleted {entity, ids, next}.
  * @class GO.grid.EntityList
  * @extends Neo.container.Base
  * @see GO.grid.ListToolbar
@@ -162,7 +166,7 @@ class EntityList extends Container {
     }
 
     /**
-     * @summary Binds the toolbar to the grid, relays `navigate` and loads the names after each load.
+     * @summary Binds the toolbar to the grid, relays `navigate` and `deleted` and loads the names after each load.
      */
     onConstructed() {
         super.onConstructed();
@@ -176,8 +180,22 @@ class EntityList extends Container {
 
         me.getReference('listToolbar').setGrid(grid);
         grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
+        grid.on('deleted', data => me.isDestroyed || me.onGridDeleted(data));
 
         me.loadNames && me.bindNames(store, grid)
+    }
+
+    /**
+     * @summary Fires `deleted`; when no row took the place of the deleted ones, the module panel
+     * around the list leaves a deleted record it shows.
+     * @param {Object} data grid `deleted` {entity, ids, next}
+     * @protected
+     */
+    onGridDeleted(data) {
+        const me = this;
+
+        me.fire('deleted', data);
+        !data.next && !me.isDestroyed && me.up({isModulePanel: true})?.leaveDeletedRecords(data.entity, data.ids)
     }
 
     /**

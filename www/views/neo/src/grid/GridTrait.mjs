@@ -140,17 +140,19 @@ class GridTrait extends Base {
      * @summary After a delete: selects the row that took the place of the deleted ones and fires
      * `navigate` {record, afterDelete: true} with it (navigateOnRowClick).
      * @param {Object|null} next record from nextRecordAfter(), taken before the delete
+     * @returns {Object|null} the selected record, null: none (not loaded any more)
      */
     selectNextAfterDelete(next) {
         const me     = this,
               record = next && me.store?.get(next.id);
 
         if (!record || me.isDestroyed) {
-            return
+            return null
         }
 
         // once selected: a navigate listener may read the selection
-        me.selectTraitRecords([record], () => me.isDestroyed || !me.navigateOnRowClick || me.fire('navigate', {record, afterDelete: true}))
+        me.selectTraitRecords([record], () => me.isDestroyed || !me.navigateOnRowClick || me.fire('navigate', {record, afterDelete: true}));
+        return record
     }
 
     /**
