@@ -302,15 +302,18 @@ describe('GO.grid.GridPanel collapsible groups', () => {
     });
 
     it('the rows of a collapsed group take no pool slot, however many there are', () => {
+        let passSize;
         const hidden = 5000,
               data   = [{id: 0, group: 'A'}, ...Array.from({length: hidden}, (_, i) => ({id: i + 1, group: 'A'})), ...Array.from({length: 8}, (_, i) => ({id: 'b' + i, group: 'B'}))],
               grid   = {
                   collapsibleGroups: true, rowHeight: 35, dp: 0.875,
                   hiddenRows: new Set(Array.from({length: hidden}, (_, i) => String(i + 1))),
-                  groupRow  : proto.groupRow, placeRows: proto.placeRows
+                  groupRow  : proto.groupRow,
+                  placeRows(body) {passSize = body.goRowPass.length; proto.placeRows.call(this, body)}
               },
               body   = {
                   availableHeight: 300, bufferRowRange: 3, items: [],
+                  store          : {getKey: record => record.id, getRow: key => data.find(record => record.id === key), getAt: index => data[index]},
                   getRecordId    : record => record.id,
                   isEditorEvent  : () => false,
                   getRowClass    : () => [],
@@ -352,7 +355,26 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         assert.equal(body.items[3].record, data.at(-1));
         assert.equal(body.getRow(data[1]), null);
         assert.equal(body.getRow(data[0]).rowIndex, 0);
-        assert.equal(body.goRowPass, undefined)
+        assert.equal(body.goRowPass, undefined);
+
+        // the lead row owns the row a locked end region shows for its record, whatever its slot
+        const end = {items: [], store: body.store, getRow: () => 'neo', getAriaRowOwns: () => 'neo'};
+        proto.groupBody.call(grid, end);
+        end.items = [{id: 'end-0', record: null}, {id: 'end-1', record: data.at(-1)}];
+        Object.assign(body, {isAriaLeadRegion: true, gridContainer: {body, bodyEnd: end}});
+        assert.equal(body.getAriaRowOwns(data.length - 1), 'end-1');
+        assert.equal(body.getAriaRowOwns(0), null);
+        assert.equal(body.getAriaRowOwns(data.length), null);   // a stale row past the end
+
+        // a record removed from the store keeps its pool slot until the next pass, but has no row
+        const last = data.pop();
+        assert.equal(body.getRow(last), null);
+        data.push(last);
+
+        // a cleared store leaves its records in the pool (neo does not render it again), they have no row
+        body.store = null;
+        assert.equal(body.getRow(data[0]), null);
+        assert.equal(passSize, 9)   // a pass keeps the updates of shown rows only, not one per hidden row
     });
 
     it('autoHeight follows the shown rows after a toggle, up to maxAutoHeight', () => {
@@ -369,5 +391,22 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         grid.maxAutoHeight = chrome + 100;
         grid.toggleGroup('B');
         assert.equal(grid.height, chrome + 100)
+    });
+
+    it('autoHeight: a cleared store fits the grid to no rows instead of throwing', () => {
+        const grid = host({groupBy: 'group', autoHeight: true, heightForRows: proto.heightForRows, fitHeight: proto.fitHeight});
+
+        grid.updateGroups();
+        grid.store = null;
+        grid.updateGroups();
+        assert.equal(grid.height, Grid.CHROME_HEIGHT + 1)
+    });
+
+    it('autoHeight: an initially empty store fits the grid on binding', () => {
+        const grid = host({groupBy: 'group', autoHeight: true, height: 400, heightForRows: proto.heightForRows, fitHeight: proto.fitHeight});
+
+        grid.store = {items: [], count: 0, sorters: [{property: 'group'}], on() {}};
+        proto.initGroups.call(grid);
+        assert.equal(grid.height, Grid.CHROME_HEIGHT + 1)
     });
 });

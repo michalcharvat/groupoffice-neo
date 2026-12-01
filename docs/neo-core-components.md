@@ -1776,12 +1776,14 @@ ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoi
 - Row pool: 0px rows put neo's `RowGeometry.minHeight` at 0, which sizes the row pool by pixels; `groupBody()` wraps
   the body's `updateAvailableRows()` so the pool holds what the viewport can show (smallest shown row: a header band).
   neo puts store row i in pool slot `i % pool`, which would need a slot per hidden row: while there are hidden rows,
-  the wrapped `createViewData()` collects the rows' `updateContent()` calls and `placeRows()` (run from the wrapped
-  `updateScrollHeight()`, which follows neo's row loop) gives the shown rows the slots, a row keeping the record it
-  shows; `body.getRow(record)` searches the pool. 3000 rows in three collapsed groups: 18 pooled rows. Locked
-  columns are not supported with groups (their ARIA row owns still assume `i % pool`).
+  the wrapped `createViewData()` collects the shown rows' `updateContent()` calls (hidden ones are dropped at once)
+  and `placeRows()` (run from the wrapped `updateScrollHeight()`, which follows neo's row loop) gives them the slots,
+  a row keeping the record it shows; `body.getRow(record)` searches the pool (null for a record no longer in the
+  store) and `getAriaRowOwns()` finds the locked regions' rows through it. 3000 rows in three collapsed groups: 18
+  pooled rows. neo's `body.getRowId(index)` / `getCellId(index, field)` still assume `i % pool`; nothing in GO calls them.
 - `autoHeight: true` (+ `maxAutoHeight` px, null = no limit): a grouped grid takes the height of its shown rows and
-  bands (`rowExtras`) after every `updateGroups()` (load, toggle, row height change) through `fitHeight()`; no empty
+  bands (`rowExtras`) after every `updateGroups()` (load, toggle, row height change, an empty or cleared store too)
+  through `fitHeight()`; no empty
   state, like `fitToRows()`; a `wrapText` row measured taller later is not refitted. For grids in detail cards (amd/suppliers invoices); ungrouped grids keep `fitToRows()`.
 - Limits: a `wrapText` column's measuring can give a hidden row a height again (blank
   space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).

@@ -920,7 +920,7 @@ class GridPanel extends GridContainer {
         me.groupStore = store;
         store.on(me.groupListeners);
 
-        store.count && update()
+        (store.count || me.autoHeight) && update()
     }
 
     /**
@@ -1004,9 +1004,40 @@ class GridPanel extends GridContainer {
             return updateScrollHeight.apply(this, args)
         };
 
-        // the slot of a row is no longer its index modulo the pool size
+        // the slot of a row is no longer its index modulo the pool size; a record that left the store
+        // (or a cleared store, which neo does not render again) has no row, like in neo's getRow()
         body.getRow = function(record) {
-            return me.collapsibleGroups ? this.items.find(row => row.record && row.record === record) || null : getRow.call(this, record)
+            if (!me.collapsibleGroups) {
+                return getRow.call(this, record)
+            }
+
+            const {store} = this; // a key lookup, not neo's indexOf() scan: also run per row by getAriaRowOwns()
+
+            return record && store?.getRow(store.getKey(record)) === record && this.items.find(row => row.record === record) || null
+        };
+
+        // the lead region's row owns the rows the locked regions show for its record, in any slot
+        const getAriaRowOwns = body.getAriaRowOwns;
+
+        body.getAriaRowOwns = function(rowIndex) {
+            const {gridContainer} = this,
+                  record          = me.collapsibleGroups && this.isAriaLeadRegion && this.store?.getAt(rowIndex);
+
+            // a stale lead row past the end of a shrunk store owns nothing (neo's modulo would name a slot)
+            if (me.collapsibleGroups && this.isAriaLeadRegion && !record) {
+                return null
+            }
+
+            if (!record || !gridContainer) {
+                return getAriaRowOwns.call(this, rowIndex)
+            }
+
+            const ids = [gridContainer.body, gridContainer.bodyEnd]
+                .filter(other => other && other !== this)
+                .map(other => other.getRow(record)?.id)
+                .filter(Boolean);
+
+            return ids.length ? ids.join(' ') : null
         };
 
         // neo rebuilds a row's cls from getRowClass() on every render, the row height measure too
@@ -1051,10 +1082,17 @@ class GridPanel extends GridContainer {
         const createVdom    = row.createVdom,
               updateContent = row.updateContent;
 
-        // collected during a pass of placeRows()
+        // collected during a pass of placeRows(); a pass over a large collapsed group keeps no
+        // options of its hidden rows
         row.updateContent = function(options) {
-            const pass = this.parent?.goRowPass;
-            pass ? pass.push(options) : updateContent.call(this, options)
+            const body = this.parent,
+                  pass = body?.goRowPass;
+
+            if (!pass) {
+                updateContent.call(this, options)
+            } else if (options.record && !me.hiddenRows.has(String(body.getRecordId(options.record)))) {
+                pass.push(options)
+            }
         };
 
         row.createVdom = function(silent = false, recycle = true) {
@@ -1087,7 +1125,7 @@ class GridPanel extends GridContainer {
               wanted = new Map(),
               free   = [];
 
-        body.goRowPass.forEach(options => options.record && !me.hiddenRows.has(String(body.getRecordId(options.record))) && wanted.set(options.record, options));
+        body.goRowPass.forEach(options => wanted.set(options.record, options)); // only shown rows (groupRow())
         body.goRowPass = null;
 
         body.items.forEach(row => {
@@ -1228,7 +1266,7 @@ class GridPanel extends GridContainer {
             hidden        = new Set(),
             field         = me.groupBy,
             body          = me.body,
-            records       = (store.items || []).filter(Boolean);
+            records       = (store?.items || []).filter(Boolean); // no store: no rows
 
         if (!rowGeometry || !body || me.isDestroyed) {
             return
@@ -1251,7 +1289,7 @@ class GridPanel extends GridContainer {
 
         // groups only make sense while the rows are sorted by the field; no field: the former
         // group rows get the row height again
-        if (field && store.sorters?.[0]?.property === field) {
+        if (field && store?.sorters?.[0]?.property === field) {
             let previous, group = [], isCollapsed = false;
 
             records.forEach((record, index) => {
