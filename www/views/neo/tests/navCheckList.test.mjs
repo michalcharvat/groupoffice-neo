@@ -5,6 +5,7 @@ import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
 import Store from '../node_modules/neo.mjs/src/data/Store.mjs';
 import VDomUtil from '../node_modules/neo.mjs/src/util/VDom.mjs';
+import ListModel from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
 import {setDataAndFireLoad} from '../src/data/setData.mjs';
 
 setup({appConfig: {name: 'test'}});
@@ -354,6 +355,22 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(events, [['1'], []])
     });
 
+    it('a programmatic clear keeps a selected row a search hides, setCheckedIds([]) clears it', async () => {
+        client.get = async (entity, ids) => ids.map(id => ({id}));
+        rowClick('1');
+        store.show([['2', 'Two']], {text: 'tw'});
+        await settle();
+        nav.list.selectionModel.deselectAll();
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+
+        nav.setCheckedIds([]);
+        store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), [])
+    });
+
     it('a clear followed by a load in the same tick still clears', async () => {
         rowClick('1');
         nav.list.selectionModel.deselectAll();
@@ -371,6 +388,144 @@ describe('GO.NavGrid singleSelect', () => {
         await Promise.resolve();
         assert.deepEqual(nav.getCheckedIds(), ['2']);
         assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    // a real click through neo's DOM event manager: delegates and listener priorities as in the browser
+    const domClick = (id, icon = false) => {
+        const item = VDomUtil.find(nav.list.vdom, nav.list.getItemId(id)).vdom,
+              // the rendered icon: the last tag of the row content
+              menu = item.cn.at(-1);
+
+        icon && assert.equal(menu.tag, 'i');
+        Neo.manager.DomEvent.fire({eventName: 'click', data: {path: [
+            ...icon ? [{id: menu.id, cls: menu.cls}] : [],
+            {id: item.id, cls: item.cls},
+            {id: nav.list.id, cls: nav.list.vdom.cls},
+            {id: nav.id, cls: nav.vdom.cls}
+        ]}})
+    };
+
+    it('a DOM click selects the row, then fires itemClick; a click on the row menu icon does neither', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', singleSelect: true, rowMenu: () => [], store: {module: FakeStore}});
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.on('itemClick', ({record}) => clicks.push([record.id, nav.getCheckedIds()[0]]));
+        nav.list.store.show(ROWS);
+
+        domClick('2');
+        assert.deepEqual(events, [['2']]);
+        await Promise.resolve();
+        assert.deepEqual(clicks, [['2', '2']]);
+
+        domClick('1', true);
+        await Promise.resolve();
+        assert.deepEqual(events, [['2']]);
+        assert.deepEqual(clicks, [['2', '2']]);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('merges a listConfig selection model and stays single select', async () => {
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', singleSelect: true, listConfig: {selectionModel: {toggleOnClick: true, singleSelect: false}}, store: {module: FakeStore}});
+        nav.on('selectionChange', ({ids}) => events.push(ids));
+        nav.list.store.show(ROWS);
+
+        assert.equal(nav.list.selectionModel.singleSelect, true);
+        assert.equal(nav.list.selectionModel.toggleOnClick, true);
+        domClick('1');
+        domClick('2');
+        domClick('2');
+        await Promise.resolve();
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+        assert.deepEqual(events, [['1'], ['2']])
+    });
+
+    it('passes a listConfig selection model instance through and makes it single select', async () => {
+        const model = Neo.create(ListModel, {singleSelect: false, toggleOnClick: true});
+
+        nav.destroy();
+        nav = Neo.create(NavCheckList, {appName: 'test', singleSelect: true, listConfig: {selectionModel: model}, store: {module: FakeStore}});
+        nav.list.store.show(ROWS);
+
+        assert.equal(nav.list.selectionModel, model);
+        assert.equal(model.singleSelect, true);
+        domClick('1');
+        domClick('2');
+        assert.deepEqual(nav.list.getCheckedIds(), ['2'])
+    });
+
+    it('a programmatic select() of several rows keeps one, as setCheckedIds() does', () => {
+        nav.list.selectionModel.select([nav.list.getItemId('2'), nav.list.getItemId('3')]);
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['2']);
+        assert.deepEqual(events, [['2']])
+    });
+
+    it('a clear, a load and a pick of the same row in one tick: the pick wins', async () => {
+        rowClick('1');
+        nav.list.selectionModel.deselectAll();
+        store.show(ROWS);
+        nav.list.selectionModel.select(nav.list.getItemId('1'));
+        await Promise.resolve();
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(nav.list.getCheckedIds(), ['1']);
+        assert.deepEqual(events, [['1']])
+    });
+
+    it('Enter on the focused row clicks it (neo\'s Navigator): selects it and fires itemClick', async () => {
+        // main's DomEvents builds the click path the App worker gets (App.onDomEvent())
+        const {default: DomEvents} = await import('../src/main/DomEvents.mjs'),
+              // the main thread addon; the App worker's remote stub owns its namespace here
+              stub                 = Neo.main.addon.Navigator;
+
+        delete Neo.main.addon.Navigator;
+
+        let Navigator;
+
+        try {
+            Navigator = (await import('../node_modules/neo.mjs/src/main/addon/Navigator.mjs')).default
+        } finally {
+            Neo.main.addon.Navigator = stub
+        }
+
+        const sendMessageToApp = DomEvents.sendMessageToApp,
+              navigator        = Navigator.prototype,
+              itemVdom         = VDomUtil.find(nav.list.vdom, nav.list.getItemId('2')).vdom,
+              el               = (tag, id, cls) => Object.assign(document.createElement(tag), {id, className: cls.join(' ')}),
+              root             = el('div', nav.id, nav.vdom.cls),
+              subject          = el('ul', nav.list.id, nav.list.vdom.cls),
+              row              = el('li', itemVdom.id, itemVdom.cls),
+              // what the list subscribes (list.Base afterSetMounted()); the keys given: jsdom has no layout to detect them
+              data             = {id: nav.list.id, selector: nav.list.getNavigableItemSelector(), nextKey: 'ArrowDown', previousKey: 'ArrowUp'};
+
+        // jsdom has no scrolling
+        row.scrollIntoView = () => {};
+        subject.append(row);
+        root.append(subject);
+        document.body.append(root);
+        DomEvents.sendMessageToApp = msg => msg.type === 'click' && Neo.manager.DomEvent.fire({eventName: msg.type, data: msg});
+        // the main thread's window globals the addon uses
+        const globals = ['getComputedStyle', 'Node', 'NodeFilter', 'MutationObserver'].filter(name => !(name in globalThis));
+
+        globals.forEach(name => globalThis[name] = document.defaultView[name]);
+
+        try {
+            navigator.subscribe(data);
+            row.focus();
+            assert.equal(data.activeItem, row, 'the focused row is the active item');
+            subject.dispatchEvent(new document.defaultView.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+            assert.deepEqual(events, [['2']]);
+            await Promise.resolve();
+            assert.deepEqual(clicks, ['2'])
+        } finally {
+            navigator.unsubscribe(data);
+            // the focus's selectionchange event comes later
+            await new Promise(resolve => setTimeout(resolve));
+            globals.forEach(name => delete globalThis[name]);
+            DomEvents.sendMessageToApp = sendMessageToApp;
+            root.remove()
+        }
     });
 
     it('fires no itemClick while the list disables selection', async () => {
