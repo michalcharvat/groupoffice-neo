@@ -1778,8 +1778,20 @@ ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoi
   another group field (`setGroupBy()`, state restore) or store starts over. Not saved in the grid state.
 - State keys: `GridPanel.groupKey()` (a string, `null` apart from the text "null"); another grid state
   (`switchState()`) starts over too.
-- Limits: 0px rows put neo's `RowGeometry.minHeight` at 0, which sizes the row pool by pixels; `groupBody()` wraps the
-  body's `updateAvailableRows()` so the pool holds the shown rows plus every hidden one (a pool slot per collapsed row:
-  fine for hundreds, not for 10,000s). A `wrapText` column's measuring can give a hidden row a height again (blank
+- Row pool: 0px rows put neo's `RowGeometry.minHeight` at 0, which sizes the row pool by pixels; `groupBody()` wraps
+  the body's `updateAvailableRows()` so the pool holds what the viewport can show (smallest shown row: a header band).
+  neo puts store row i in pool slot `i % pool`, which would need a slot per hidden row: while there are hidden rows,
+  the wrapped `createViewData()` collects the shown rows' `updateContent()` calls (hidden ones are dropped at once)
+  and `placeRows()` (run from the wrapped `updateScrollHeight()`, which follows neo's row loop) gives them the slots,
+  a row keeping the record it shows; `body.getRow(record)` looks the row up in the body's record -> row map
+  (`goRowByRecord`, kept by `trackRow()`), null for a record the store (its filtered projection) no longer holds, and
+  `getAriaRowOwns()` finds the locked regions' rows through it. 3000 rows in three collapsed groups: 18
+  pooled rows. neo's `body.getRowId(index)` / `getCellId(index, field)` still assume `i % pool`; nothing in GO calls them.
+- `autoHeight: true` (+ `maxAutoHeight` px, null = no limit): a grouped grid takes the height of its shown rows and
+  bands: `fitHeight()` reads the view's `RowGeometry.totalHeight` after every `updateGroups()` (load, toggle, row
+  height change, an empty or cleared store too) and after neo's `view.refreshRowGeometry()` (a measured `wrapText`
+  row); no empty state, like `fitToRows()`. For grids in detail cards (amd/suppliers invoices); ungrouped grids keep `fitToRows()`.
+- Limits: a `wrapText` column's measuring can give a hidden row a height again (blank
   space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).
-- Tests: `tests/gridSummary.test.mjs` ("collapsible groups"); Dev demo `table` ("Totals").
+- Tests: `tests/gridSummary.test.mjs` ("collapsible groups", pool and autoHeight too); Dev demo `table` ("Totals",
+  3000 rows, autoHeight up to 400px).

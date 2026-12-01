@@ -76,8 +76,13 @@ import {copyOnClick} from '../clipboard.mjs';
  * loads, `expandGroup(value)` / `toggleGroup(value, collapse)` open or close one from code (e.g.
  * the newest group after a load). A collapsed group keeps its header and subtotal; groups keep
  * their state over a reload, a new group field, state or store starts over. The rows of a collapsed
- * group stay in the store at 0px (shortcut: neo's row pool grows by one row per collapsed row,
- * and wrapText measuring can give one a height again; a local store filter would avoid both).
+ * group stay in the store at 0px and take no row of neo's render pool (placeRows()); shortcut:
+ * wrapText measuring can give one a height again, a local store filter would avoid it.
+ *
+ * `autoHeight: true` sizes a grouped grid to what it shows (headers, open rows, summary lines) after
+ * every load and toggle, up to `maxAutoHeight` px, then it scrolls (a grid in a detail card):
+ *
+ *     {module: GridPanel, groupBy: 'year', collapsibleGroups: true, autoHeight: true, maxAutoHeight: 600}
  *
  * Summary lines (ExtJS GroupSummary / GridSummary): `groupSummary: true` adds a subtotal line below
  * the last row of each group (while grouped), `gridSummary: true` a total line below the last row.
@@ -282,6 +287,17 @@ class GridPanel extends GridContainer {
          */
         startCollapsed: false,
         /**
+         * A grouped grid (groupBy) takes the height of what it shows: group headers, the rows of open
+         * groups, summary lines; again after a load or a group toggle (a grid in a detail card)
+         * @member {Boolean} autoHeight=false
+         */
+        autoHeight: false,
+        /**
+         * With autoHeight: the most px the grid grows to, then its rows scroll; null for no limit
+         * @member {Number|null} maxAutoHeight=null
+         */
+        maxAutoHeight: null,
+        /**
          * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a bar below the rows
          * @member {Boolean} totalDisplay=false
          */
@@ -482,6 +498,18 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary autoHeight: sizes the grid to its rows as the view's RowGeometry holds them (bands,
+     * 0px rows of collapsed groups, measured wrapText rows), up to maxAutoHeight.
+     * @protected
+     */
+    fitHeight() {
+        const me     = this,
+              height = GridPanel.CHROME_HEIGHT + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + 1;
+
+        me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
+    }
+
+    /**
      * Triggered after the emptyText config got changed
      * @param {String|null} value
      * @param {String|null} oldValue
@@ -502,9 +530,9 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Shows or hides the empty state: CSS pseudo elements of the root (go-grid-empty) render the
-     * data-empty-icon and data-empty-text attributes, so the text is never HTML and neo's
-     * container keeps its own children
+     * @summary Shows or hides the empty state (not in a fitted or autoHeight grid): CSS pseudo
+     * elements of the root (go-grid-empty) render the data-empty-icon and data-empty-text
+     * attributes, so the text is never HTML and neo's container keeps its own children
      * @protected
      */
     updateEmptyState() {
@@ -512,7 +540,7 @@ class GridPanel extends GridContainer {
             {store} = me,
             vdom    = me.vdom,
             // a fitted grid (detail card) is too low for it, its owner shows its own text
-            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && me.fittedRows === null && !me.emptyLoadFailed && !me.emptyLoading;
+            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && me.fittedRows === null && !me.autoHeight && !me.emptyLoadFailed && !me.emptyLoading;
 
         if (!vdom || me.isDestroyed) {
             return
@@ -556,7 +584,8 @@ class GridPanel extends GridContainer {
             me.sizedRows   = new Map();
             me.summaryRows = new Map();
             me.resetGroupState();
-            value?.count && me.updateGroups()
+            // autoHeight: an empty store shrinks the grid too
+            (value?.count || me.autoHeight) && me.updateGroups()
         }
 
         // a failed load leaves the records of the previous one: their empty state is no answer
@@ -887,7 +916,7 @@ class GridPanel extends GridContainer {
         me.groupStore = store;
         store.on(me.groupListeners);
 
-        store.count && update()
+        (store.count || me.autoHeight) && update()
     }
 
     /**
@@ -906,7 +935,15 @@ class GridPanel extends GridContainer {
             return result
         };
 
-        view.bodies.forEach(body => me.groupBody(body))
+        view.bodies.forEach(body => me.groupBody(body));
+
+        // autoHeight: a measured (wrapText) row height changes the fit too
+        const refreshRowGeometry = view.refreshRowGeometry;
+
+        view.refreshRowGeometry = function(...args) {
+            refreshRowGeometry.apply(this, args);
+            me.autoHeight && me.groupListeners && me.fitHeight()
+        }
     }
 
     /**
@@ -922,7 +959,8 @@ class GridPanel extends GridContainer {
             return
         }
 
-        body.goGrouped = true;
+        body.goGrouped     = true;
+        body.goRowByRecord = new Map(); // record -> the row showing it (groupRow()), for getRow()
 
         // a click on a header is not a click on its row. Body binds its click listeners at
         // construction; isEditorEvent() is looked up per event
@@ -937,13 +975,90 @@ class GridPanel extends GridContainer {
         const updateAvailableRows = body.updateAvailableRows;
 
         body.updateAvailableRows = function(...args) {
-            updateAvailableRows.apply(this, args);
-
-            // also after the last expand: neo's RowGeometry keeps a 0px minimum
+            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
+            // (a row per px) would build that pool before a correction. The rows of collapsed groups
+            // take no slot (placeRows())
             if (me.collapsibleGroups && this.availableHeight > 0) {
                 const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
-                this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1 + me.hiddenRows.size
+                this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1
+            } else {
+                updateAvailableRows.apply(this, args)
             }
+        };
+
+        // neo renders store row i in pool slot i % pool size, which needs a slot per 0px row of a
+        // collapsed group: while there are any, a pass collects the rows' updates and placeRows()
+        // gives the shown rows the slots. updateScrollHeight() follows the pass's row loop.
+        const createViewData     = body.createViewData,
+              updateScrollHeight = body.updateScrollHeight,
+              getRow             = body.getRow;
+
+        body.createViewData = function(...args) {
+            const outer = this.goRowPass;
+            this.goRowPass = me.hiddenRows?.size ? [] : null;
+
+            try {
+                return createViewData.apply(this, args)
+            } finally {
+                this.goRowPass = outer
+            }
+        };
+
+        body.updateScrollHeight = function(...args) {
+            this.goRowPass && me.placeRows(this);
+            return updateScrollHeight.apply(this, args)
+        };
+
+        // the slot of a row is no longer its index modulo the pool size; a record that left the store
+        // (or a cleared store, which neo does not render again) has no row, like in neo's getRow()
+        body.getRow = function(record) {
+            if (!me.collapsibleGroups) {
+                return getRow.call(this, record)
+            }
+
+            // key lookups, not neo's indexOf() scan or a pool scan: also run per row by getAriaRowOwns().
+            // The store's map holds the rows of its active projection (store.getRow() also filtered-out ones)
+            const {store} = this,
+                  key     = record && store?.getKey(record),
+                  row     = key !== undefined && this.goRowByRecord.get(record);
+
+            return row && !row.isDestroyed && row.record === record && store.map.get(key) === record ? row : null
+        };
+
+        // neo names a cell by the modulo slot of its row index and the cell binding of pool row 0: name the
+        // cell the row placeRows() gave the record binds to the field
+        const getCellId = body.getCellId;
+
+        body.getCellId = function(rowIndex, dataField) {
+            const id     = getCellId.call(this, rowIndex, dataField),
+                  slotId = this.getRowId(rowIndex),
+                  row    = me.collapsibleGroups && typeof id === 'string' && id.startsWith(slotId + '__') && this.getRow(this.store?.getAt(rowIndex));
+
+            return row ? row.vdom?.cn?.find(node => node.data?.field === dataField && node.id?.includes('__cell-'))?.id ?? row.id + id.slice(slotId.length) : id
+        };
+
+        // the lead region's row owns the rows the locked regions show for its record, in any slot
+        const getAriaRowOwns = body.getAriaRowOwns;
+
+        body.getAriaRowOwns = function(rowIndex) {
+            const {gridContainer} = this,
+                  record          = me.collapsibleGroups && this.isAriaLeadRegion && this.store?.getAt(rowIndex);
+
+            // a stale lead row past the end of a shrunk store owns nothing (neo's modulo would name a slot)
+            if (me.collapsibleGroups && this.isAriaLeadRegion && !record) {
+                return null
+            }
+
+            if (!record || !gridContainer) {
+                return getAriaRowOwns.call(this, rowIndex)
+            }
+
+            const ids = [gridContainer.body, gridContainer.bodyEnd]
+                .filter(other => other && other !== this)
+                .map(other => other.getRow(record)?.id)
+                .filter(Boolean);
+
+            return ids.length ? ids.join(' ') : null
         };
 
         // neo rebuilds a row's cls from getRowClass() on every render, the row height measure too
@@ -962,6 +1077,8 @@ class GridPanel extends GridContainer {
         body.createRowPool = function(...args) {
             const result = createRowPool.apply(this, args);
             this.items.forEach(row => me.groupRow(row));
+            // a shrinking pool destroys rows without updateContent()
+            this.goRowByRecord.forEach((row, record, map) => row.isDestroyed && map.delete(record));
             return result
         };
 
@@ -984,8 +1101,25 @@ class GridPanel extends GridContainer {
         }
 
         row.goGrouped = true;
+        row.parent?.goRowByRecord && me.trackRow(row.parent, row, null);
 
-        const createVdom = row.createVdom;
+        const createVdom    = row.createVdom,
+              updateContent = row.updateContent;
+
+        // collected during a pass of placeRows(); a pass over a large collapsed group keeps no
+        // options of its hidden rows
+        row.updateContent = function(options) {
+            const body = this.parent,
+                  pass = body?.goRowPass;
+
+            if (!pass) {
+                const previous = this.record;
+                updateContent.call(this, options);
+                body && me.trackRow(body, this, previous)
+            } else if (options.record && !me.hiddenRows.has(String(body.getRecordId(options.record)))) {
+                pass.push(options)
+            }
+        };
 
         row.createVdom = function(silent = false, recycle = true) {
             // silent: the band goes in before the update. neo 14 marks the body dirty on a silent
@@ -1003,6 +1137,52 @@ class GridPanel extends GridContainer {
                 this.update()
             }
         }
+    }
+
+    /**
+     * @summary Keeps a body's record -> row map (getRow()) after a row changed its record.
+     * @param {Neo.grid.Body} body
+     * @param {Neo.grid.Row} row
+     * @param {Object|null} previous the record the row showed before
+     * @protected
+     */
+    trackRow(body, row, previous) {
+        const map = body.goRowByRecord;
+
+        previous !== row.record && map.get(previous) === row && map.delete(previous);
+        row.record && map.set(row.record, row)
+    }
+
+    /**
+     * @summary Gives the rows a body pass wants shown its pool slots, skipping the 0px rows of
+     * collapsed groups: a row keeps the record it shows (no render while scrolling), the other
+     * records take the free rows, rows left over render empty.
+     * @param {Neo.grid.Body} body during createViewData() with its collected row updates (goRowPass)
+     * @protected
+     */
+    placeRows(body) {
+        const me     = this,
+              wanted = new Map(),
+              free   = [];
+
+        body.goRowPass.forEach(options => wanted.set(options.record, options)); // only shown rows (groupRow())
+        body.goRowPass = null;
+
+        body.items.forEach(row => {
+            const options = row.record && wanted.get(row.record);
+
+            if (options) {
+                wanted.delete(row.record);
+                row.updateContent(options)
+            } else {
+                free.push(row)
+            }
+        });
+
+        // the pool counts the rows a viewport can show, so wanted fits; a row without a slot is left out
+        let next = 0;
+        wanted.forEach(options => next < free.length && free[next++].updateContent(options));
+        free.slice(next).forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}))
     }
 
     /**
@@ -1127,7 +1307,7 @@ class GridPanel extends GridContainer {
             hidden        = new Set(),
             field         = me.groupBy,
             body          = me.body,
-            records       = (store.items || []).filter(Boolean);
+            records       = (store?.items || []).filter(Boolean); // no store: no rows
 
         if (!rowGeometry || !body || me.isDestroyed) {
             return
@@ -1150,7 +1330,7 @@ class GridPanel extends GridContainer {
 
         // groups only make sense while the rows are sorted by the field; no field: the former
         // group rows get the row height again
-        if (field && store.sorters?.[0]?.property === field) {
+        if (field && store?.sorters?.[0]?.property === field) {
             let previous, group = [], isCollapsed = false;
 
             records.forEach((record, index) => {
@@ -1215,9 +1395,7 @@ class GridPanel extends GridContainer {
         me.summaryRows = summaries;
 
         heights.size && view.setRowHeights(heights);
-
-        // the row pool follows the number of 0px rows (groupBody())
-        changed && view.bodies.forEach(item => item.goGrouped && item.updateAvailableRows());
+        me.autoHeight && me.fitHeight();
 
         // the rows that gained or lost a band render again; summary values may have changed
         (changed || all || hadSummaries || summaries.size) && view.bodies.forEach(item => item.createViewData(false, true))
