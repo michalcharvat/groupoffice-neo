@@ -163,4 +163,40 @@ describe('GO.form.Fieldset', () => {
         assert.deepEqual(fired, [], 'no insert event for the legend');
         field.destroy();
     });
+
+    it('keeps its legend through removeAt() and remove()', () => {
+        const set = create(Fieldset, {title: 'A', collapsible: true, items: [{ntype: 'component'}]}),
+              {legend} = set;
+
+        assert.equal(set.removeAt(0), null);
+        assert.equal(set.remove(legend), null);
+        assert.ok(!legend.isDestroyed);
+        assert.equal(set.items[0], legend);
+
+        set.toggle();
+        assert.equal(toggleOf(set)['aria-expanded'], 'false');
+
+        set.removeAt(1);
+        assert.deepEqual(set.items, [legend]);
+    });
+
+    it('toggleAll() skips fieldsets detached by removeAll(false)', () => {
+        const box   = create(Container, {items: [fieldset('A', [], {collapsible: true})]}),
+              child = box.items[0];
+
+        box.removeAll(false);
+        roots.push(child);
+        assert.equal(Fieldset.toggleAll(box), null);
+        assert.equal(child.collapsed, false);
+    });
+
+    it('keeps its legend when removeAll() throws', () => {
+        const set = create(Fieldset, {title: 'A', collapsible: true}),
+              {legend} = set;
+
+        set.items.push({module: Object});   // an unloaded lazy config: base removeAll() calls destroy() on it
+        assert.throws(() => set.removeAll());
+        assert.equal(set.items[0], legend);
+        assert.equal(toggleOf(set).tag, 'button');
+    });
 });

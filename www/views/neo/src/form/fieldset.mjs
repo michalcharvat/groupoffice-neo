@@ -1,4 +1,3 @@
-import ComponentManager from '../../node_modules/neo.mjs/src/manager/Component.mjs';
 import Container        from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import NeoArray         from '../../node_modules/neo.mjs/src/util/Array.mjs';
 import {t}              from '../Translate.mjs';
@@ -148,10 +147,31 @@ class Fieldset extends Container {
             return super.removeAll(destroyItems, silent)
         }
 
-        me.removeAt(index, false, true, true);
-        super.removeAll(destroyItems, silent);
-        // silent: no insert event for our own legend; the update removeAll() started renders it
-        me.insert(0, me.legend, true)
+        // removeAt() keeps the legend in, so take it out by hand
+        me.items.splice(index, 1);
+        me.getVdomItemsRoot().cn.splice(index, 1);
+        try {
+            super.removeAll(destroyItems, silent)
+        } finally {
+            // silent: no insert event for our own legend; the update removeAll() started renders it
+            me.insert(0, me.legend, true)
+        }
+    }
+
+    /**
+     * @summary Removes an item, but never the legend: without it a folded fieldset could not be unfolded.
+     * @param {Number} index
+     * @param {Boolean} destroyItem=true
+     * @param {Boolean} silent=false
+     * @param {Boolean} keepMounted=false
+     * @returns {Neo.component.Base|Object|null}
+     */
+    removeAt(index, destroyItem=true, silent=false, keepMounted=false) {
+        if (this.legend && this.items[index] === this.legend) {
+            return null
+        }
+
+        return super.removeAt(index, destroyItem, silent, keepMounted)
     }
 
     /**
@@ -221,7 +241,16 @@ class Fieldset extends Container {
      * @returns {Boolean|null} the new collapsed state, null when there is no collapsible fieldset
      */
     static toggleAll(container) {
-        const sets = ComponentManager.getChildComponents(container).filter(c => c instanceof Fieldset && c.collapsible);
+        // the current items, not the component manager: it still finds children detached by removeAll(false)
+        const sets = [],
+              walk = cmp => cmp.items?.forEach(item => {
+                  if (item instanceof Neo.component.Base) {
+                      item instanceof Fieldset && item.collapsible && sets.push(item);
+                      walk(item)
+                  }
+              });
+
+        walk(container);
 
         if (!sets.length) {
             return null
