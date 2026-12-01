@@ -6,7 +6,10 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: Grid} = await import('../src/grid/GridPanel.mjs');
+const {default: Grid}        = await import('../src/grid/GridPanel.mjs'),
+      {default: Store}       = await import('../node_modules/neo.mjs/src/data/Store.mjs'),
+      {default: Body}        = await import('../node_modules/neo.mjs/src/grid/Body.mjs'),
+      {default: RowGeometry} = await import('../node_modules/neo.mjs/src/grid/RowGeometry.mjs');
 
 const proto   = Grid.prototype,
       records = [
@@ -27,9 +30,8 @@ const proto   = Grid.prototype,
  * @returns {Object}
  */
 function host(config) {
-    const heights = [];
-
-    return {
+    const heights = [],
+          grid    = {
         ...config,
         allColumns : columns,
         rowHeight  : 35,
@@ -44,12 +46,27 @@ function host(config) {
         hiddenRows     : new Set(),
         heights,
         body       : {getRecordId: record => record.id},
-        view       : {rowGeometry: {}, bodies: [], setRowHeights: map => heights.push(map)},
+        view       : {rowGeometry: {get totalHeight() {return geometryTotal(this.grid)}}, bodies: [], setRowHeights: map => heights.push(map)},
         store      : {items: records, sorters: [{property: 'group'}]},
         hasSummaries: proto.hasSummaries,
         summaryData : proto.summaryData,
         updateGroups(all) {proto.updateGroups.call(this, all)}
-    }
+    };
+
+    grid.view.rowGeometry.grid = grid;
+    return grid
+}
+
+/**
+ * @summary The RowGeometry total of a host(): the last height set per row, 35px for the others.
+ * @param {Object} grid
+ * @returns {Number}
+ */
+function geometryTotal(grid) {
+    const known = new Map();
+
+    grid.heights.forEach(batch => batch.forEach((height, id) => known.set(id, height)));
+    return (grid.store?.items || []).reduce((sum, record) => sum + (known.get(record.id) ?? 35), 0)
 }
 
 describe('GO.grid.GridPanel summary lines', () => {
@@ -309,11 +326,12 @@ describe('GO.grid.GridPanel collapsible groups', () => {
                   collapsibleGroups: true, rowHeight: 35, dp: 0.875,
                   hiddenRows: new Set(Array.from({length: hidden}, (_, i) => String(i + 1))),
                   groupRow  : proto.groupRow,
+                  trackRow  : proto.trackRow,
                   placeRows(body) {passSize = body.goRowPass.length; proto.placeRows.call(this, body)}
               },
               body   = {
                   availableHeight: 300, bufferRowRange: 3, items: [],
-                  store          : {getKey: record => record.id, getRow: key => data.find(record => record.id === key), getAt: index => data[index]},
+                  store          : {getKey: record => record.id, get map() {return new Map(data.map(record => [record.id, record]))}, getAt: index => data[index]},
                   getRecordId    : record => record.id,
                   isEditorEvent  : () => false,
                   getRowClass    : () => [],
@@ -361,6 +379,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         const end = {items: [], store: body.store, getRow: () => 'neo', getAriaRowOwns: () => 'neo'};
         proto.groupBody.call(grid, end);
         end.items = [{id: 'end-0', record: null}, {id: 'end-1', record: data.at(-1)}];
+        end.items.forEach(row => proto.trackRow.call(grid, end, row, null));
         Object.assign(body, {isAriaLeadRegion: true, gridContainer: {body, bodyEnd: end}});
         assert.equal(body.getAriaRowOwns(data.length - 1), 'end-1');
         assert.equal(body.getAriaRowOwns(0), null);
@@ -393,6 +412,21 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         assert.equal(grid.height, chrome + 100)
     });
 
+    it('autoHeight refits after neo measured a wrapped row taller', () => {
+        const grid = host({groupBy: 'group', autoHeight: true, fitHeight: proto.fitHeight, groupListeners: {}});
+
+        Object.assign(grid.view, {updateBodies() {}, refreshRowGeometry() {}});
+        proto.hookBodies.call(grid);
+        grid.updateGroups();
+
+        const before = grid.height;
+
+        // neo's measure pass: View.setRowHeights() -> refreshRowGeometry()
+        grid.view.setRowHeights(new Map([[3, 35 + band + 40]]));
+        grid.view.refreshRowGeometry();
+        assert.equal(grid.height, before + 40)
+    });
+
     it('autoHeight: a cleared store fits the grid to no rows instead of throwing', () => {
         const grid = host({groupBy: 'group', autoHeight: true, heightForRows: proto.heightForRows, fitHeight: proto.fitHeight});
 
@@ -408,5 +442,82 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         grid.store = {items: [], count: 0, sorters: [{property: 'group'}], on() {}};
         proto.initGroups.call(grid);
         assert.equal(grid.height, Grid.CHROME_HEIGHT + 1)
+    });
+
+    it('a real neo body scrolled across a collapsed group shows only open rows, a filtered-out record has no row', () => {
+        const hidden = 500,
+              data   = [{id: 'a', group: 'A'}, ...Array.from({length: hidden}, (_, i) => ({id: 'a' + i, group: 'A'})),
+                        ...Array.from({length: 30}, (_, i) => ({id: 'b' + i, group: 'B'}))],
+              store  = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id', type: 'String'}, {name: 'group'}]}, data}),
+              geometry = Neo.create(RowGeometry, {store, estimate: 35, getRecordId: record => body.getRecordId(record)}),
+              body   = Neo.create(Body, {appName: 'test', windowId: 1, store, gridContainer: {view: {rowGeometry: geometry}, getPlugin: () => null, rowHeight: 35}}),
+              grid   = {
+                  collapsibleGroups: true, rowHeight: 35, dp: 0.875,
+                  // keyed like updateGroups(): neo's row key (internal id)
+                  hiddenRows: new Set(data.slice(1, hidden + 1).map(record => String(body.getRecordId(store.get(record.id))))),
+                  groupRow: proto.groupRow, trackRow: proto.trackRow, placeRows: proto.placeRows
+              };
+
+        const hiddenIds = new Set(data.slice(1, hidden + 1).map(record => record.id));
+        geometry.setHeights(new Map(data.slice(1, hidden + 1).map(record => [body.getRecordId(store.get(record.id)), 0])));
+
+        // neo builds Rows from the grid's columns; stand-ins record what each one shows
+        body.createRowPool = function() {
+            while (this.items.length < this.availableRows + 2 * this.bufferRowRange) {
+                const row = {parent: this, record: null, rowIndex: -1, createVdom() {}, updateContent({record, rowIndex}) {this.record = record; this.rowIndex = rowIndex}};
+                this.items.push(row);
+                proto.groupRow.call(grid, row)
+            }
+        };
+        body.updateScrollHeight = () => {};
+        body.columnPositions.add({dataField: 'id', x: 0, width: 100});
+        body._containerWidth = 100;
+        proto.groupBody.call(grid, body);
+        body.availableHeight = 300;
+        body.updateAvailableRows();
+
+        const shown = () => body.items.filter(row => row.record).map(row => row.record.id),
+              check = () => {
+                  const ids = shown(), pool = body.items.length;
+
+                  assert.ok(pool <= body.availableRows + 2 * body.bufferRowRange, 'pool ' + pool);
+                  assert.ok(ids.every(id => !hiddenIds.has(id)), 'no hidden row in the pool');
+                  // every open row in the viewport has a row of its own
+                  const first = geometry.indexAt(body.scrollTop), last = geometry.indexAt(body.scrollTop + body.availableHeight);
+                  for (let i = first; i <= Math.min(last, data.length - 1); i++) {   // the last row partly visible too
+                      hiddenIds.has(data[i].id) || assert.ok(ids.includes(data[i].id), data[i].id + ' shown')
+                  }
+                  assert.equal(new Set(ids).size, ids.length)
+              };
+
+        body.createViewData();
+        check();
+        assert.ok(shown().includes('a') && shown().includes('b0'));
+
+        // scroll into B past the collapsed group and back over its boundary
+        [200, 700, 35, 0].forEach(top => {
+            body.scrollTop  = top;
+            body.startIndex = geometry.indexAt(top);
+            body.createViewData();
+            check()
+        });
+
+        assert.equal(body.getRow(store.get('b0')).record.id, 'b0');
+        assert.equal(body.getRow(store.get('a3')), null);
+
+        // a record filtered out while the body's pass is deferred (a running vdom update) keeps its
+        // pool row, but has no row: neo's store.getRow() still finds it among all records
+        const b1 = store.get('b1');
+        body.skipCreateViewData = true;
+        store.filters = [{property: 'id', operator: '!==', value: 'b1'}];
+        body.skipCreateViewData = false;
+        assert.equal(store.count, data.length - 1);
+        assert.ok(body.items.some(row => row.record === b1));
+        assert.equal(body.getRow(b1), null);
+
+        body.items.length = 0;   // stand-ins, nothing to destroy
+        body.destroy();
+        geometry.destroy();
+        store.destroy()
     });
 });

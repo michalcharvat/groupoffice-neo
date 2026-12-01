@@ -1778,13 +1778,14 @@ ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoi
   neo puts store row i in pool slot `i % pool`, which would need a slot per hidden row: while there are hidden rows,
   the wrapped `createViewData()` collects the shown rows' `updateContent()` calls (hidden ones are dropped at once)
   and `placeRows()` (run from the wrapped `updateScrollHeight()`, which follows neo's row loop) gives them the slots,
-  a row keeping the record it shows; `body.getRow(record)` searches the pool (null for a record no longer in the
-  store) and `getAriaRowOwns()` finds the locked regions' rows through it. 3000 rows in three collapsed groups: 18
+  a row keeping the record it shows; `body.getRow(record)` looks the row up in the body's record -> row map
+  (`goRowByRecord`, kept by `trackRow()`), null for a record the store (its filtered projection) no longer holds, and
+  `getAriaRowOwns()` finds the locked regions' rows through it. 3000 rows in three collapsed groups: 18
   pooled rows. neo's `body.getRowId(index)` / `getCellId(index, field)` still assume `i % pool`; nothing in GO calls them.
 - `autoHeight: true` (+ `maxAutoHeight` px, null = no limit): a grouped grid takes the height of its shown rows and
-  bands (`rowExtras`) after every `updateGroups()` (load, toggle, row height change, an empty or cleared store too)
-  through `fitHeight()`; no empty
-  state, like `fitToRows()`; a `wrapText` row measured taller later is not refitted. For grids in detail cards (amd/suppliers invoices); ungrouped grids keep `fitToRows()`.
+  bands: `fitHeight()` reads the view's `RowGeometry.totalHeight` after every `updateGroups()` (load, toggle, row
+  height change, an empty or cleared store too) and after neo's `view.refreshRowGeometry()` (a measured `wrapText`
+  row); no empty state, like `fitToRows()`. For grids in detail cards (amd/suppliers invoices); ungrouped grids keep `fitToRows()`.
 - Limits: a `wrapText` column's measuring can give a hidden row a height again (blank
   space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).
 - Tests: `tests/gridSummary.test.mjs` ("collapsible groups", pool and autoHeight too); Dev demo `table` ("Totals",

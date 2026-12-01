@@ -498,17 +498,13 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary autoHeight: sizes the grid to its rows and their bands (rowExtras of updateGroups()),
-     * up to maxAutoHeight.
-     * @param {Number} count rows in the store
+     * @summary autoHeight: sizes the grid to its rows as the view's RowGeometry holds them (bands,
+     * 0px rows of collapsed groups, measured wrapText rows), up to maxAutoHeight.
      * @protected
      */
-    fitHeight(count) {
-        // shortcut: counts rowHeight per row, a wrapText row neo measures taller later is not refitted;
-        // use the view's RowGeometry total and refit after measuring when a grouped grid wraps text
+    fitHeight() {
         const me     = this,
-              extras = [...me.rowExtras.values()].reduce((sum, extra) => sum + extra, 0),
-              height = me.heightForRows(count) + extras;
+              height = GridPanel.CHROME_HEIGHT + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + 1;
 
         me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
     }
@@ -939,7 +935,15 @@ class GridPanel extends GridContainer {
             return result
         };
 
-        view.bodies.forEach(body => me.groupBody(body))
+        view.bodies.forEach(body => me.groupBody(body));
+
+        // autoHeight: a measured (wrapText) row height changes the fit too
+        const refreshRowGeometry = view.refreshRowGeometry;
+
+        view.refreshRowGeometry = function(...args) {
+            refreshRowGeometry.apply(this, args);
+            me.autoHeight && me.groupListeners && me.fitHeight()
+        }
     }
 
     /**
@@ -955,7 +959,8 @@ class GridPanel extends GridContainer {
             return
         }
 
-        body.goGrouped = true;
+        body.goGrouped     = true;
+        body.goRowByRecord = new Map(); // record -> the row showing it (groupRow()), for getRow()
 
         // a click on a header is not a click on its row. Body binds its click listeners at
         // construction; isEditorEvent() is looked up per event
@@ -1011,9 +1016,13 @@ class GridPanel extends GridContainer {
                 return getRow.call(this, record)
             }
 
-            const {store} = this; // a key lookup, not neo's indexOf() scan: also run per row by getAriaRowOwns()
+            // key lookups, not neo's indexOf() scan or a pool scan: also run per row by getAriaRowOwns().
+            // The store's map holds the rows of its active projection (store.getRow() also filtered-out ones)
+            const {store} = this,
+                  key     = record && store?.getKey(record),
+                  row     = key !== undefined && this.goRowByRecord.get(record);
 
-            return record && store?.getRow(store.getKey(record)) === record && this.items.find(row => row.record === record) || null
+            return row && !row.isDestroyed && row.record === record && store.map.get(key) === record ? row : null
         };
 
         // the lead region's row owns the rows the locked regions show for its record, in any slot
@@ -1056,6 +1065,8 @@ class GridPanel extends GridContainer {
         body.createRowPool = function(...args) {
             const result = createRowPool.apply(this, args);
             this.items.forEach(row => me.groupRow(row));
+            // a shrinking pool destroys rows without updateContent()
+            this.goRowByRecord.forEach((row, record, map) => row.isDestroyed && map.delete(record));
             return result
         };
 
@@ -1078,6 +1089,7 @@ class GridPanel extends GridContainer {
         }
 
         row.goGrouped = true;
+        row.parent?.goRowByRecord && me.trackRow(row.parent, row, null);
 
         const createVdom    = row.createVdom,
               updateContent = row.updateContent;
@@ -1089,7 +1101,9 @@ class GridPanel extends GridContainer {
                   pass = body?.goRowPass;
 
             if (!pass) {
-                updateContent.call(this, options)
+                const previous = this.record;
+                updateContent.call(this, options);
+                body && me.trackRow(body, this, previous)
             } else if (options.record && !me.hiddenRows.has(String(body.getRecordId(options.record)))) {
                 pass.push(options)
             }
@@ -1111,6 +1125,20 @@ class GridPanel extends GridContainer {
                 this.update()
             }
         }
+    }
+
+    /**
+     * @summary Keeps a body's record -> row map (getRow()) after a row changed its record.
+     * @param {Neo.grid.Body} body
+     * @param {Neo.grid.Row} row
+     * @param {Object|null} previous the record the row showed before
+     * @protected
+     */
+    trackRow(body, row, previous) {
+        const map = body.goRowByRecord;
+
+        previous !== row.record && map.get(previous) === row && map.delete(previous);
+        row.record && map.set(row.record, row)
     }
 
     /**
@@ -1354,7 +1382,7 @@ class GridPanel extends GridContainer {
         me.summaryRows = summaries;
 
         heights.size && view.setRowHeights(heights);
-        me.autoHeight && me.fitHeight(records.length);
+        me.autoHeight && me.fitHeight();
 
         // the rows that gained or lost a band render again; summary values may have changed
         (changed || all || hadSummaries || summaries.size) && view.bodies.forEach(item => item.createViewData(false, true))
