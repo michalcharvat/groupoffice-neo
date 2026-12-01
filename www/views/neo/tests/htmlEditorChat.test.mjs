@@ -156,6 +156,7 @@ describe('HtmlEditor chat composer mode', () => {
                 hideResize          : () => {},
                 markActiveMention   : () => {},
                 sync                : () => {},
+                submit              : EditorAddon.prototype.submit,
                 pickMention         : (item, index) => picked.push(index)
             };
         });
@@ -332,8 +333,68 @@ describe('HtmlEditor chat composer mode', () => {
             type('@J');
             addon.showMentions({id: 'ed', query: 'J', items: [], failed: true});
             type('@Ja');
+            addon.showMentions({id: 'ed', query: 'Ja', items: [], failed: true});
+            type('@Jan');
 
-            assert.deepEqual(queries, ['', 'J', 'Ja']);
+            assert.deepEqual(queries, ['', 'J', 'Ja', 'Jan']);
+        });
+
+        describe('chat: Enter while a lookup is pending', () => {
+            let sent;
+            const enter = () => addon.onMentionKey(addon.map.ed, {key: 'Enter', preventDefault() {}, stopPropagation() {}});
+
+            beforeEach(() => {
+                sent = [];
+                addon.submit = id => sent.push('htmlSubmit:' + id);
+            });
+
+            it('Backspace after a miss asks again: Enter before the answer waits, a miss then submits', () => {
+                type('@Jane');
+                type('@Jane\u00a0');
+                type('@Jane\u00a0Dx');
+                addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+                type('@Jane\u00a0D');
+
+                // the list is hidden by the miss, the new lookup is pending
+                assert.equal(addon.map.ed.mentionMenu, undefined);
+                assert.equal(enter(), true);
+                assert.deepEqual(sent, []);
+
+                addon.showMentions({id: 'ed', query: 'Jane D', items: []});
+                assert.deepEqual(sent, ['htmlSubmit:ed']);
+            });
+
+            it('found names after a held Enter open the list for a pick, nothing is sent', () => {
+                const picked = [];
+                addon.pickMention = (item, index) => picked.push(item.mentionItems[index].value);
+
+                type('@Jane');
+                type('@Jane\u00a0');
+                type('@Jane\u00a0Dx');
+                addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+                type('@Jane\u00a0D');
+                assert.equal(enter(), true);
+                addon.showMentions({id: 'ed', query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
+
+                assert.deepEqual(sent, []);
+                assert.deepEqual(picked, []);
+                assert.equal(enter(), true);
+                assert.deepEqual(picked, ['5']);
+                addon.map.ed.mentionMenu.remove();
+            });
+
+            it('a failed answer after a held Enter submits; typing on before the answer drops the held Enter', () => {
+                type('@Ja');
+                enter();
+                addon.showMentions({id: 'ed', query: 'Ja', items: [], failed: true});
+                assert.deepEqual(sent, ['htmlSubmit:ed']);
+
+                type('@Jo');
+                enter();
+                type('@Jox');
+                addon.showMentions({id: 'ed', query: 'Jox', items: []});
+                assert.deepEqual(sent, ['htmlSubmit:ed']);
+            });
         });
 
         it('a miss of fewer than 2 characters is asked again (a provider may wait for more), a longer one is cached', () => {
