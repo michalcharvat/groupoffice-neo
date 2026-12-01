@@ -1,5 +1,6 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 import assert from 'node:assert/strict';
+import {JSDOM} from '../../../node_modules/jsdom/lib/api.js';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -474,57 +475,68 @@ describe('GO.NavGrid singleSelect', () => {
     });
 
     it('Enter on the focused row clicks it (neo\'s Navigator): selects it and fires itemClick', async () => {
-        // main's DomEvents builds the click path the App worker gets (App.onDomEvent())
-        const {default: DomEvents} = await import('../src/main/DomEvents.mjs'),
-              // the main thread addon; the App worker's remote stub owns its namespace here
-              stub                 = Neo.main.addon.Navigator;
+        // a private window, the global one while the test runs: the Navigator finds the row by id in `document`,
+        // and the run must not depend on the document another test file left behind
+        const win     = new JSDOM('<body></body>').window,
+              names   = ['window', 'document', 'getComputedStyle', 'Node', 'NodeFilter', 'MutationObserver', 'MouseEvent'],
+              saved   = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
+              restore = () => saved.forEach(([name, desc]) => desc ? Object.defineProperty(globalThis, name, desc) : delete globalThis[name]);
 
-        delete Neo.main.addon.Navigator;
+        names.forEach(name => Object.defineProperty(globalThis, name, {value: name === 'window' ? win : win[name], configurable: true, writable: true}));
 
-        let Navigator;
+        // the App worker's remote stubs own the main thread namespaces here: set aside while the real ones load
+        const stubs = [[Neo.main, 'DomAccess'], [Neo.main, 'DomEvents'], [Neo.main.addon, 'Navigator']].map(([ns, name]) => [ns, name, ns[name]]);
 
-        try {
-            Navigator = (await import('../node_modules/neo.mjs/src/main/addon/Navigator.mjs')).default
-        } finally {
-            Neo.main.addon.Navigator = stub
-        }
-
-        const sendMessageToApp = DomEvents.sendMessageToApp,
-              navigator        = Navigator.prototype,
-              itemVdom         = VDomUtil.find(nav.list.vdom, nav.list.getItemId('2')).vdom,
-              el               = (tag, id, cls) => Object.assign(document.createElement(tag), {id, className: cls.join(' ')}),
-              root             = el('div', nav.id, nav.vdom.cls),
-              subject          = el('ul', nav.list.id, nav.list.vdom.cls),
-              row              = el('li', itemVdom.id, itemVdom.cls),
-              // what the list subscribes (list.Base afterSetMounted()); the keys given: jsdom has no layout to detect them
-              data             = {id: nav.list.id, selector: nav.list.getNavigableItemSelector(), nextKey: 'ArrowDown', previousKey: 'ArrowUp'};
-
-        // jsdom has no scrolling
-        row.scrollIntoView = () => {};
-        subject.append(row);
-        root.append(subject);
-        document.body.append(root);
-        DomEvents.sendMessageToApp = msg => msg.type === 'click' && Neo.manager.DomEvent.fire({eventName: msg.type, data: msg});
-        // the main thread's window globals the addon uses
-        const globals = ['getComputedStyle', 'Node', 'NodeFilter', 'MutationObserver'].filter(name => !(name in globalThis));
-
-        globals.forEach(name => globalThis[name] = document.defaultView[name]);
+        let DomEvents, sendMessageToApp, navigator, data;
 
         try {
+            stubs.forEach(([ns, name]) => delete ns[name]);
+
+            try {
+                // main's DomEvents builds the click path the App worker gets (App.onDomEvent())
+                DomEvents = (await import('../src/main/DomEvents.mjs')).default;
+                navigator = (await import('../node_modules/neo.mjs/src/main/addon/Navigator.mjs')).default.prototype
+            } finally {
+                stubs.forEach(([ns, name, stub]) => stub === undefined ? delete ns[name] : ns[name] = stub)
+            }
+
+            const itemVdom = VDomUtil.find(nav.list.vdom, nav.list.getItemId('2')).vdom,
+                  el       = (tag, id, cls) => Object.assign(win.document.createElement(tag), {id, className: cls.join(' ')}),
+                  root     = el('div', nav.id, nav.vdom.cls),
+                  subject  = el('ul', nav.list.id, nav.list.vdom.cls),
+                  row      = el('li', itemVdom.id, itemVdom.cls);
+
+            // jsdom has no scrolling
+            row.scrollIntoView = () => {};
+            subject.append(row);
+            root.append(subject);
+            win.document.body.append(root);
+            // what neo's DomEvents adds to document.body on DOMContentLoaded (addGlobalDomListeners()), which a
+            // jsdom document made before DomEvents does not fire; the private window dies with the test
+            win.document.body.addEventListener('click', event => DomEvents.onClick(event));
+            sendMessageToApp = DomEvents.sendMessageToApp;
+            DomEvents.sendMessageToApp = msg => msg.type === 'click' && Neo.manager.DomEvent.fire({eventName: msg.type, data: msg});
+
+            // what the list subscribes (list.Base afterSetMounted()); the keys given: jsdom has no layout to detect them
+            data = {id: nav.list.id, selector: nav.list.getNavigableItemSelector(), nextKey: 'ArrowDown', previousKey: 'ArrowUp'};
             navigator.subscribe(data);
             row.focus();
             assert.equal(data.activeItem, row, 'the focused row is the active item');
-            subject.dispatchEvent(new document.defaultView.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+            // the key event's target is the focused row, as in a browser
+            row.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
             assert.deepEqual(events, [['2']]);
             await Promise.resolve();
             assert.deepEqual(clicks, ['2'])
         } finally {
-            navigator.unsubscribe(data);
-            // the focus's selectionchange event comes later
-            await new Promise(resolve => setTimeout(resolve));
-            globals.forEach(name => delete globalThis[name]);
-            DomEvents.sendMessageToApp = sendMessageToApp;
-            root.remove()
+            try {
+                data && navigator.unsubscribe(data);
+                // the focus's selectionchange event comes later
+                await new Promise(resolve => setTimeout(resolve))
+            } finally {
+                sendMessageToApp && (DomEvents.sendMessageToApp = sendMessageToApp);
+                restore();
+                win.close()
+            }
         }
     });
 
