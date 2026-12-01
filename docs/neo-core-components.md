@@ -1658,7 +1658,12 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
   (not a list item: selection and arrows skip it). A plain store keeps `totalCount` 0: the total is
   `max(totalCount, count)`.
 - `deleteRecords()` remembers the next record before the delete, reloads, selects it with `selectRow()` and fires
-  `navigate` {record, afterDelete: true} (`navigateOnRowClick`). Only when a deleted row was selected.
+  `navigate` {record, afterDelete: true} (`navigateOnRowClick`). Only when a deleted row was still selected when
+  the server answered (a row the user picked during the request or the reload stays selected). Then it fires
+  `deleted` {entity, ids, next} (next: the row actually selected, null: none). `GO.grid.EntityList` relays it and,
+  unless the grid navigated to next, calls `ModulePanel.leaveDeletedRecords(entity, ids)`: a detail still showing
+  a deleted record empties, the hash goes back to the module root (only while it still is that record's hash) and a
+  phone on the east panel shows the center. `selectRow()` stops once the grid got another store.
 - `GO.grid.RowSelectionModel` (multiSelect) overrides `onNavKeyRow()`: neo's multi select model adds the next row
   on an arrow key; GO moves a single selection like ExtJS, so `navigate` works in multiSelect grids too.
 - State (GOUI Table format): `columnSort` (column keys), `sort` as JMAP `{property, isAscending}` (server names via
