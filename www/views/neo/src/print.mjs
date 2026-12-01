@@ -14,7 +14,8 @@ import {escapeHtml}    from './Format.mjs';
 const ADDON = 'WS/Print';
 
 /**
- * Grids print as a table of all loaded rows (gridHtml()): a buffered grid renders only the rows in view.
+ * Grids print as a table of all loaded rows (gridHtml()): a buffered grid renders only the rows in view. The table
+ * replaces only the rows and their header (ariaWrapper): a search toolbar or footer text of the grid stays.
  * @param {Neo.component.Base} component a mounted component
  * @param {Object} [options]
  * @param {String} [options.title] document title, the file name when saving as PDF
@@ -34,7 +35,7 @@ export async function print(component, {title} = {}) {
           Scheduler = Neo.ns('Neo.scheduler.Container'),
           grids     = !Grid ? [] : [component, ...ComponentManager.getChildComponents(component)]
               .filter(item => item instanceof Grid && !(Scheduler && item instanceof Scheduler) && item.mounted && !item.hidden && item.store)
-              .map(grid => ({id: grid.id, html: gridHtml(grid)}));
+              .map(grid => ({id: grid.ariaWrapper?.id ?? grid.id, html: gridHtml(grid)}));
 
     return Neo.ns('GO.main.addon.Print').print({grids, id, title, windowId})
 }
@@ -42,13 +43,15 @@ export async function print(component, {title} = {}) {
 /**
  * @summary A grid as a plain table: the shown columns over every loaded record of its store, cells by the
  * column renderers. GO.grid.GridPanel groups: a group start gets its header row, the rows of a collapsed group
- * are left out (hiddenRows, collapsedStarts), summary lines (summaryRows) follow their row.
+ * are left out (hiddenRows, collapsedStarts), summary lines (summaryRows) follow their row. A column whose cellCls
+ * is go-print-hide is left out whole (header, cells, summary); a cell hidden per row keeps its place (PRINT_CSS), so
+ * the other values stay under their heading.
  * @param {Neo.grid.Container} grid
  * @returns {String} HTML
  */
 export function gridHtml(grid) {
     const columns = [...grid.lockedStartColumns || [], ...grid.centerColumns || [], ...grid.lockedEndColumns || []]
-              .filter(column => column.dataField),
+              .filter(column => column.dataField && !(typeof column.cellCls !== 'function' && [].concat(column.cellCls).join(' ').split(/\s+/).includes('go-print-hide'))),
           {store} = grid,
           keyOf   = record => String(grid.body ? grid.body.getRecordId(record) : store.getKey(record)),
           rows    = [];
@@ -88,8 +91,8 @@ function alignOf(column) {
 }
 
 /**
- * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: renderer output that is not markup
- * (a component, vdom) prints as the escaped value; column.cellCls and the renderer's cls stay (go-print-hide).
+ * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: vdom output prints as its markup (vdomHtml()),
+ * a component as the escaped value; column.cellCls and the renderer's cls stay (go-print-hide).
  * @returns {String} the td
  */
 function cellHtml(grid, column, record, rowIndex, columnIndex) {
@@ -131,13 +134,55 @@ function cellHtml(grid, column, record, rowIndex, columnIndex) {
         return td(escapeHtml(out))
     }
 
-    (out.html || out.text) && out.cls && cls.push(...[].concat(out.cls));
-
-    if ('html' in out) {
-        return td(out.html || '')
+    if (typeof out.createVdomReference === 'function') {
+        return td(escapeHtml(value))
     }
 
-    return td(escapeHtml('text' in out ? out.text : value))
+    // like the grid: an object with html or text is the cell, any other vdom goes into it
+    if (Array.isArray(out) || !(out.html || out.text)) {
+        return td(vdomHtml(out))
+    }
+
+    out.cls && cls.push(...[].concat(out.cls));
+
+    return td(out.html ? String(out.html) : escapeHtml(out.text))
+}
+
+/**
+ * @summary Renderer vdom as HTML: tags, classes, title, alt, an image's src, html and escaped text; no other
+ * attributes (no handlers, no styles).
+ * @param {Object|Object[]|String} node
+ * @returns {String}
+ */
+export function vdomHtml(node) {
+    if (node == null || typeof node === 'boolean') {
+        return ''
+    }
+
+    if (Array.isArray(node)) {
+        return node.map(vdomHtml).join('')
+    }
+
+    if (typeof node !== 'object') {
+        return escapeHtml(node)
+    }
+
+    // removed nodes, references to components
+    if (node.removeDom || node.componentId) {
+        return ''
+    }
+
+    const inner = node.html != null ? String(node.html) : node.text != null ? escapeHtml(node.text) : vdomHtml(node.cn || node.children);
+
+    if (node.vtype === 'text') {
+        return inner
+    }
+
+    const tag = /^[a-z][a-z0-9-]*$/i.test(node.tag || '') ? node.tag : 'div',
+          cls   = [].concat(node.cls || node.className || []).join(' '),
+          attrs = {class: cls, title: node.title, alt: node.alt, src: tag.toLowerCase() === 'img' && !/^\s*javascript:/i.test(node.src || '') ? node.src : null};
+
+    return `<${tag}${Object.entries(attrs).map(([name, value]) => value || value === 0 ? ` ${name}="${escapeHtml(value)}"` : '').join('')}>${inner}</${tag}>`
 }
 
 /**

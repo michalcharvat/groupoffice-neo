@@ -9,7 +9,8 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * matching), so the page itself is not changed while the print dialog is open.
  * Buttons (except `.go-print-show`), inputs and `.go-print-hide` are left out,
  * scrolled content is printed in full and dark mode prints light. Grids come as tables of all their loaded rows
- * from the app worker (gridHtml() in src/print.mjs) and replace the grid's buffered DOM.
+ * from the app worker (gridHtml() in src/print.mjs) and replace the grid's buffered rows and column headers; the rest
+ * of the grid (search toolbar, footer text) prints around them.
  *
  * Loaded per window: await Neo.Main.importAddon({name: 'WS/Print', windowId})
  */
@@ -220,11 +221,14 @@ html, body {display: block !important; height: auto !important; overflow: visibl
 .go-print-ancestor > *, .go-print-ancestor > * * {overflow: visible !important; max-height: none !important;}
 .go-print-ancestor > * {position: static !important; width: auto !important; height: auto !important; flex: none !important;}
 button:not(.go-print-show), input, textarea, select, .go-print-hide {display: none !important;}
+.neo-grid-container:not(.go-print-hide):has(> .go-print-grid) {display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important;}
+.neo-grid-container > .go-print-grid ~ .neo-grid-horizontal-scrollbar, .neo-grid-container > .go-print-grid ~ .neo-grid-vertical-scrollbar {display: none !important;}
 .go-print-grid {width: 100%; border-collapse: collapse; font-size: 12px;}
 .go-print-grid th, .go-print-grid td {padding: 4px 6px; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top;}
 .go-print-grid thead {display: table-header-group;}
 .go-print-grid tr {break-inside: avoid;}
 .go-print-grid .go-print-summary td {font-weight: bold;}
+.go-print-grid td.go-print-hide {display: table-cell !important; visibility: hidden;}
 * {-webkit-print-color-adjust: exact; print-color-adjust: exact;}
 `;
 

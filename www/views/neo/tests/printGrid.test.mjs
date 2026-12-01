@@ -7,7 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {gridHtml}        = await import('../src/print.mjs'),
+const {gridHtml, print} = await import('../src/print.mjs'),
       {replaceElements} = await import('../src/main/addon/Print.mjs'),
       Print             = (await import('../src/main/addon/Print.mjs')).default;
 
@@ -109,25 +109,52 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
 
     it('keeps column.cellCls and the renderer cls on the cells', () => {
         const grid = fakeGrid({centerColumns: [
-                  {dataField: 'name', cellCls: 'go-print-hide', renderer: ({value}) => value},
+                  {dataField: 'name', cellCls: 'neg', renderer: ({value}) => value},
                   {dataField: 'price', cellCls: ({record}) => record.id === 1 ? ['neg', 'x"y'] : null, renderer: ({value}) => ({html: String(value), cls: ['go-print-hide']})}
               ]}),
               doc  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document,
               rows = doc.querySelectorAll('tbody tr');
 
-        assert.equal(rows[0].cells[0].className, 'go-print-hide');
+        assert.equal(rows[0].cells[0].className, 'neg');
         assert.deepEqual([...rows[0].cells[1].classList], ['neg', 'x"y', 'go-print-hide']);
         assert.equal(rows[1].cells[1].className, 'go-print-hide')
     });
 
+    it('leaves out a column whose cellCls is go-print-hide: header, cells and summary', () => {
+        const grid = fakeGrid({
+                  centerColumns: [{dataField: 'name', cellCls: ['amount go-print-hide']}, {dataField: 'price'}],
+                  summaryRows  : new Map([['45', [{type: 'grid'}]]]),
+                  renderSummary: column => column.dataField + ' sum'
+              }),
+              doc  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document;
+
+        assert.deepEqual([...doc.querySelectorAll('thead th')].map(cell => cell.textContent), ['Price & VAT']);
+        assert.deepEqual([...doc.querySelector('tbody tr').cells].map(cell => cell.textContent), ['0']);
+        assert.deepEqual([...doc.querySelector('tr.go-print-summary').cells].map(cell => cell.textContent), ['price sum'])
+    });
+
+    it('prints vdom renderer output with nested children as the grid shows it, escaped', () => {
+        const grid = fakeGrid({centerColumns: [{dataField: 'supplierId', renderer: ({record}) => ({
+                  cls: ['supplier'],
+                  cn : [{tag: 'i', cls: 'go-icon', text: 'business'}, {tag: 'span', cn: [{vtype: 'text', text: `<b>Acme ${record.id}</b>`}]},
+                      {tag: 'img onerror=x', html: '<em>ok</em>'}, {componentId: 'c1'}, null,
+                      {tag: 'img', src: 'p.png', alt: 'Photo "1"', onerror: 'x'}, {tag: 'img', src: 'javascript:x'}]
+              })}]}),
+              td   = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelector('tbody td');
+
+        assert.equal(td.innerHTML, '<div class="supplier"><i class="go-icon">business</i><span>&lt;b&gt;Acme 1&lt;/b&gt;</span><div><em>ok</em></div>' +
+            '<img alt="Photo &quot;1&quot;" src="p.png"><img></div>');
+        assert.equal(td.textContent, 'business<b>Acme 1</b>ok')
+    });
+
     it('keeps column.cellCls on a component column and when the renderer fails', () => {
         const grid = fakeGrid({centerColumns: [
-                  {dataField: 'name', cellDepth: 1, cellCls: 'go-print-hide', renderer: () => assert.fail('component renderer called')},
+                  {dataField: 'name', cellDepth: 1, cellCls: 'neg', renderer: () => assert.fail('component renderer called')},
                   {dataField: 'price', cellCls: () => ['go-print-hide'], renderer: () => {throw new Error('x')}}
               ]}),
               row  = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelector('tbody tr');
 
-        assert.equal(row.cells[0].className, 'go-print-hide');
+        assert.equal(row.cells[0].className, 'neg');
         assert.equal(row.cells[1].className, 'go-print-hide');
         assert.equal(row.cells[1].textContent, '0')
     });
@@ -161,6 +188,35 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         } finally {
             globalThis.document = old
         }
+    });
+
+    it('print() replaces only the rows and headers (ariaWrapper), the grid keeps its toolbar and footer', async () => {
+        const sent   = {},
+              {Main} = Neo,
+              grids  = Neo.ns('Neo.grid', true),
+              addons = Neo.ns('GO.main.addon', true),
+              old    = {Container: grids.Container, Print: addons.Print};
+
+        class Grid {}
+        grids.Container = Grid;
+        Neo.Main = {importAddon: async () => {}};
+        addons.Print = {print: data => Object.assign(sent, data)};
+
+        const grid = Object.assign(new Grid(), fakeGrid(), {id: 'grid', ariaWrapper: {id: 'aria'}, mounted: true});
+
+        try {
+            await print(grid);
+            assert.deepEqual(sent.grids.map(item => item.id), ['aria'])
+        } finally {
+            Neo.Main = Main;
+            grids.Container = old.Container;
+            addons.Print = old.Print
+        }
+
+        const doc = new JSDOM('<body><div id="grid" class="neo-grid-container"><div class="tb">Offers</div><div id="aria">rows</div><div class="footer">45 items</div></div></body>').window.document;
+
+        assert.equal(replaceElements(doc.getElementById('grid'), [{id: 'aria', html: '<table class="go-print-grid"></table>'}]),
+            '<div id="grid" class="neo-grid-container"><div class="tb">Offers</div><table class="go-print-grid"></table><div class="footer">45 items</div></div>')
     });
 
     it('replaceElements() keeps a grid marked go-print-hide', () => {
