@@ -137,6 +137,17 @@ describe('HtmlEditor chat composer mode', () => {
         ]);
     });
 
+    it('the plugin answers a mention query with its request number', async () => {
+        const field = Neo.create(HtmlEditor, {appName: 'test', plugins: [{module: HtmlEditorMentionPlugin, provider: async () => []}]}),
+              got   = [];
+        // the editor's window and main thread addon
+        Object.defineProperties(field, {editorWindowId: {value: 1}, addon: {value: {showMentions: async data => got.push(data)}}});
+
+        await field.mentionPlugin.onMentionQuery({id: field.id, query: 'Ja', request: 4});
+
+        assert.deepEqual(got.map(({query, request}) => ({query, request})), [{query: 'Ja', request: 4}]);
+    });
+
     describe('main addon onKeyDown() with submitOnEnter', () => {
         let sent, picked, addon;
 
@@ -224,14 +235,18 @@ describe('HtmlEditor chat composer mode', () => {
     });
 
     describe('main addon checkMention() / showMentions()', () => {
-        let queries, addon, text;
+        let queries, request, addon, text;
         const editor = {contains: () => true, contentEditable: 'true', removeAttribute() {}};
 
         beforeEach(() => {
             queries = [];
+            request = undefined;
             const {sendMessageToApp, getPathFromElement} = DomEvents,
                   {getSelection, document}               = globalThis;
-            DomEvents.sendMessageToApp   = msg => queries.push(msg.query);
+            DomEvents.sendMessageToApp   = msg => {
+                queries.push(msg.query);
+                request = msg.request
+            };
             DomEvents.getPathFromElement = () => [];
             text = {nodeType: 3, textContent: '', get length() { return this.textContent.length }};
             // the caret at the end of the one text node; the editor has the focus
@@ -244,6 +259,7 @@ describe('HtmlEditor chat composer mode', () => {
 
             addon = Object.assign(Object.create(EditorAddon.prototype), {
                 map              : {ed: {mentions: true, submitOnEnter: true, editor, root: {closest: () => null}, labels: {}}},
+                mentionRequests  : 0,
                 positionMentions : () => {},
                 markActiveMention: () => {}
             });
@@ -253,6 +269,8 @@ describe('HtmlEditor chat composer mode', () => {
             text.textContent = value;
             addon.checkMention('ed')
         };
+        // the worker's answer to the last "mentionQuery" sent
+        const answer = data => addon.showMentions({id: 'ed', request, ...data});
 
         it('queries display names with Unicode letters and words after a space; "@ noon" and "mail@x" are none', () => {
             type('Hi @Jiří');
@@ -270,7 +288,7 @@ describe('HtmlEditor chat composer mode', () => {
             type('@Jane D');
             addon.map.ed.mention = {node: text, start: 0, query: 'Jane ', length: '@Jane '.length};
             type('@Jane D');
-            addon.showMentions({id: 'ed', query: 'Jane D', items: []});
+            answer({query: 'Jane D', items: []});
 
             assert.equal(addon.map.ed.mention.miss, 'Jane D');
             assert.equal(addon.map.ed.mentionMenu, undefined);
@@ -293,14 +311,14 @@ describe('HtmlEditor chat composer mode', () => {
             type('@Jane');
             type('@Jane\u00a0');
             type('@Jane\u00a0Dx');
-            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+            answer({query: 'Jane Dx', items: []});
             // no list: Enter is not a mention key (the composer submits)
             assert.equal(enter(), false);
 
             type('@Jane\u00a0Dxy');
             type('@Jane\u00a0Dx');
             type('@Jane\u00a0D');
-            addon.showMentions({id: 'ed', query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
+            answer({query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
 
             assert.equal(enter(), true);
             assert.deepEqual(queries, ['Jane', 'Jane ', 'Jane Dx', 'Jane D']);
@@ -315,7 +333,7 @@ describe('HtmlEditor chat composer mode', () => {
             at(8);
             addon.map.ed.mention = {node: text, start: 0, query: 'Jane D', length: 8};
             addon.checkMention('ed');
-            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+            answer({query: 'Jane Dx', items: []});
             // Delete removes the period: same query
             text.textContent = '@Jane\u00a0Dx';
             addon.checkMention('ed');
@@ -329,11 +347,11 @@ describe('HtmlEditor chat composer mode', () => {
 
         it('a failed lookup is not a miss: the next character asks again, also after a bare "@"', () => {
             type('@');
-            addon.showMentions({id: 'ed', query: '', items: [], failed: true});
+            answer({query: '', items: [], failed: true});
             type('@J');
-            addon.showMentions({id: 'ed', query: 'J', items: [], failed: true});
+            answer({query: 'J', items: [], failed: true});
             type('@Ja');
-            addon.showMentions({id: 'ed', query: 'Ja', items: [], failed: true});
+            answer({query: 'Ja', items: [], failed: true});
             type('@Jan');
 
             assert.deepEqual(queries, ['', 'J', 'Ja', 'Jan']);
@@ -352,7 +370,7 @@ describe('HtmlEditor chat composer mode', () => {
                 type('@Jane');
                 type('@Jane\u00a0');
                 type('@Jane\u00a0Dx');
-                addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+                answer({query: 'Jane Dx', items: []});
                 type('@Jane\u00a0D');
 
                 // the list is hidden by the miss, the new lookup is pending
@@ -360,7 +378,7 @@ describe('HtmlEditor chat composer mode', () => {
                 assert.equal(enter(), true);
                 assert.deepEqual(sent, []);
 
-                addon.showMentions({id: 'ed', query: 'Jane D', items: []});
+                answer({query: 'Jane D', items: []});
                 assert.deepEqual(sent, ['htmlSubmit:ed']);
             });
 
@@ -371,10 +389,10 @@ describe('HtmlEditor chat composer mode', () => {
                 type('@Jane');
                 type('@Jane\u00a0');
                 type('@Jane\u00a0Dx');
-                addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+                answer({query: 'Jane Dx', items: []});
                 type('@Jane\u00a0D');
                 assert.equal(enter(), true);
-                addon.showMentions({id: 'ed', query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
+                answer({query: 'Jane D', items: [{value: '5', display: 'Jane Doe'}]});
 
                 assert.deepEqual(sent, []);
                 assert.deepEqual(picked, []);
@@ -386,31 +404,72 @@ describe('HtmlEditor chat composer mode', () => {
             it('a failed answer after a held Enter submits; typing on before the answer drops the held Enter', () => {
                 type('@Ja');
                 enter();
-                addon.showMentions({id: 'ed', query: 'Ja', items: [], failed: true});
+                answer({query: 'Ja', items: [], failed: true});
                 assert.deepEqual(sent, ['htmlSubmit:ed']);
 
                 type('@Jo');
                 enter();
                 type('@Jox');
-                addon.showMentions({id: 'ed', query: 'Jox', items: []});
+                answer({query: 'Jox', items: []});
                 assert.deepEqual(sent, ['htmlSubmit:ed']);
+            });
+
+            it('an edit that keeps the query (Delete after the caret) drops the held Enter', () => {
+                Object.assign(addon, {scheduleSync() {}, positionResize() {}});
+                globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 3});
+
+                text.textContent = '@Ja\u00a0please review';
+                addon.onInput('ed');
+                enter();
+                // Delete removes the space after the caret: the lookup of "Ja" stays
+                text.textContent = '@Japlease review';
+                addon.onInput('ed');
+                answer({query: 'Ja', items: []});
+
+                assert.deepEqual(queries, ['Ja']);
+                assert.deepEqual(sent, []);
+            });
+
+            it('an answer of an earlier lookup of the same text neither sends nor drops the held Enter', () => {
+                type('@Ja');
+                const first = request;
+                type('@Jan');
+                type('@Ja');
+                enter();
+                // the first "Ja" lookup fails late
+                addon.showMentions({id: 'ed', query: 'Ja', request: first, items: [], failed: true});
+                assert.deepEqual(sent, []);
+
+                answer({query: 'Ja', items: []});
+                assert.deepEqual(sent, ['htmlSubmit:ed']);
+            });
+
+            it('setValue() drops the held Enter with the replaced text', () => {
+                Object.assign(addon, {readValue: () => '<p>@Ja</p>', fill() {}, updateToolbar() {}});
+
+                type('@Ja');
+                enter();
+                addon.setValue({id: 'ed', value: ''});
+                answer({query: 'Ja', items: []});
+
+                assert.deepEqual(sent, []);
             });
         });
 
         it('a miss of fewer than 2 characters is asked again (a provider may wait for more), a longer one is cached', () => {
             type('@');
-            addon.showMentions({id: 'ed', query: '', items: []});
+            answer({query: '', items: []});
             type('@J');
-            addon.showMentions({id: 'ed', query: 'J', items: []});
+            answer({query: 'J', items: []});
             type('@Ja');
-            addon.showMentions({id: 'ed', query: 'Ja', items: [{value: 'Jane', display: 'Jane'}]});
+            answer({query: 'Ja', items: [{value: 'Jane', display: 'Jane'}]});
 
             assert.deepEqual(queries, ['', 'J', 'Ja']);
             assert.deepEqual(addon.map.ed.mentionItems.map(i => i.value), ['Jane']);
 
             // a miss of 2 characters is cached: longer text asks nothing
             type('@Jx');
-            addon.showMentions({id: 'ed', query: 'Jx', items: []});
+            answer({query: 'Jx', items: []});
             type('@Jxy');
 
             assert.deepEqual(queries, ['', 'J', 'Ja', 'Jx']);
@@ -418,7 +477,7 @@ describe('HtmlEditor chat composer mode', () => {
 
             // one character outside the BMP (two UTF-16 units) is still one character: retried
             type('@\u{20BB7}');
-            addon.showMentions({id: 'ed', query: '\u{20BB7}', items: []});
+            answer({query: '\u{20BB7}', items: []});
             type('@\u{20BB7}\u7530');
 
             assert.deepEqual(queries.slice(-2), ['\u{20BB7}', '\u{20BB7}\u7530']);
@@ -428,7 +487,7 @@ describe('HtmlEditor chat composer mode', () => {
             text.textContent = '@Jane.';
             globalThis.getSelection = () => ({rangeCount: 1, isCollapsed: true, anchorNode: text, anchorOffset: 5});
             addon.checkMention('ed');
-            addon.showMentions({id: 'ed', query: 'Jane', items: [], failed: true});
+            answer({query: 'Jane', items: [], failed: true});
             text.textContent = '@Jane';
             addon.checkMention('ed');
 
@@ -444,7 +503,7 @@ describe('HtmlEditor chat composer mode', () => {
 
             type('@Jane\u00a0');
             type('@Jane\u00a0Dx');
-            addon.showMentions({id: 'ed', query: 'Jane Dx', items: []});
+            answer({query: 'Jane Dx', items: []});
 
             const key = init => {
                 const e = {prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {}, ...init};
@@ -462,7 +521,7 @@ describe('HtmlEditor chat composer mode', () => {
             addon.map.ed.submitOnEnter = false;
             addon.map.ed.labels        = {noResults: 'Nothing'};
             type('@jx');
-            addon.showMentions({id: 'ed', query: 'jx', items: []});
+            answer({query: 'jx', items: []});
 
             assert.equal(addon.map.ed.mention.query, 'jx');
             assert.equal(addon.map.ed.mentionMenu.isConnected, true);
@@ -479,7 +538,7 @@ describe('HtmlEditor chat composer mode', () => {
 
         it('words typed after a picked mention ask nothing', () => {
             type('@jane');
-            addon.showMentions({id: 'ed', query: 'jane', items: [{value: 'jane'}]});
+            answer({query: 'jane', items: [{value: 'jane'}]});
             // pickMention() hides the list; insertText leaves "@jane" + NBSP
             addon.hideMentions(addon.map.ed);
             type('@jane\u00a0');
@@ -493,7 +552,7 @@ describe('HtmlEditor chat composer mode', () => {
             type('@Jane\u00a0');
             type('@Jane\u00a0Doe');
             // the provider decides: no matches hide the list, the next word then asks nothing
-            addon.showMentions({id: 'ed', query: 'Jane Doe', items: []});
+            answer({query: 'Jane Doe', items: []});
             type('@Jane\u00a0Doe please');
 
             assert.deepEqual(queries, ['Jane', 'Jane ', 'Jane Doe']);
@@ -526,7 +585,7 @@ describe('HtmlEditor chat composer mode', () => {
         it('comments (no submitOnEnter): a space after "@username" ends the query as before', () => {
             addon.map.ed.submitOnEnter = false;
             type('@jane');
-            addon.showMentions({id: 'ed', query: 'jane', items: [{value: 'jane'}]});
+            answer({query: 'jane', items: [{value: 'jane'}]});
             type('@jane\u00a0');
 
             assert.deepEqual(queries, ['jane']);
@@ -541,10 +600,10 @@ describe('HtmlEditor chat composer mode', () => {
             addon.pickMention = (item, index) => picked.push(item.mentionItems[index].value);
 
             type('@ja');
-            addon.showMentions({id: 'ed', query: 'ja', items: [{value: 'jack'}, {value: 'jane'}]});
+            answer({query: 'ja', items: [{value: 'jack'}, {value: 'jane'}]});
             type('@jan');
             click(0);
-            addon.showMentions({id: 'ed', query: 'jan', items: [{value: 'jane'}]});
+            answer({query: 'jan', items: [{value: 'jane'}]});
             click(0);
 
             assert.deepEqual(picked, ['jane']);

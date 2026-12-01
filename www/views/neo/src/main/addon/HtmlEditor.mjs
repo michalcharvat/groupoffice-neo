@@ -97,10 +97,18 @@ class HtmlEditor extends Base {
 
     /**
      * field id → {root, editor, linkBar, linkInput, range, timer, labels, listeners,
-     * mentions, mention, mentionMenu, mentionItems, mentionActive, mentionSuppress, mentionPending, mentionSubmit}
+     * mentions, mention, mentionMenu, mentionItems, mentionActive, mentionSuppress, mentionPending, mentionSubmit,
+     * mentionRequest}
      * @member {Object} map={}
      */
     map = {}
+
+    /**
+     * Number of the last "mentionQuery" of all editors: an answer to an editor that was
+     * removed and created again under its id matches no newer lookup
+     * @member {Number} mentionRequests=0
+     */
+    mentionRequests = 0
 
     construct(config) {
         super.construct(config);
@@ -162,11 +170,7 @@ class HtmlEditor extends Base {
             item.listeners.push(() => el.removeEventListener(type, fn, options))
         };
 
-        on(item.editor, 'input', () => {
-            me.scheduleSync(id);
-            me.checkMention(id);
-            me.positionResize(item)
-        });
+        on(item.editor, 'input', () => me.onInput(id));
         on(item.editor, 'blur', e => {
             me.hideMentions(item);
             // the resize handle took the focus
@@ -309,6 +313,8 @@ class HtmlEditor extends Base {
 
         if (item && this.readValue(item) !== (value || '')) {
             clearTimeout(item.timer);
+            // the "@name" and an Enter held for it belong to the replaced text
+            this.hideMentions(item);
             this.fill(item.editor, value, item.blobUrl);
             this.updateToolbar(id)
         }
@@ -789,6 +795,20 @@ class HtmlEditor extends Base {
             path: DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
             type: 'htmlSubmit'
         })
+    }
+
+    /**
+     * @summary Any edit: syncs the value, drops an Enter held for a mention lookup (the text it was
+     * pressed on changed, also when the lookup stays) and looks for "@name".
+     * @param {String} id
+     */
+    onInput(id) {
+        const item = this.map[id];
+
+        item.mentionSubmit = false;
+        this.scheduleSync(id);
+        this.checkMention(id);
+        this.positionResize(item)
     }
 
     onSelectionChange() {
@@ -1435,16 +1455,18 @@ class HtmlEditor extends Base {
         }
 
         // the shown names are for the old text until the worker answers: not pickable; the changed text
-        // drops an Enter held for the previous answer
+        // drops an Enter held for the previous answer. The request number ties the answer to this lookup
         item.mentionPending = true;
         item.mentionSubmit  = false;
+        item.mentionRequest = ++this.mentionRequests;
         item.mentionMenu?.isConnected && this.positionMentions(item);
 
         DomEvents.sendMessageToApp({
             id,
-            path : DomEvents.getPathFromElement(item.root).map(e => DomEvents.getTargetData(e)),
-            query: state.query,
-            type : 'mentionQuery'
+            path   : DomEvents.getPathFromElement(item.root).map(e => DomEvents.getTargetData(e)),
+            query  : state.query,
+            request: item.mentionRequest,
+            type   : 'mentionQuery'
         })
     }
 
@@ -1453,13 +1475,15 @@ class HtmlEditor extends Base {
      * @param {Object} data
      * @param {String} data.id
      * @param {String} data.query the name they are for
+     * @param {Number} data.request the "mentionQuery" request they answer: an older one is ignored
      * @param {Object[]} data.items {value, display, sub}: value is typed after the "@"
      * @param {Boolean} [data.failed] the lookup failed: no items, but not a miss
      */
-    showMentions({id, query, items = [], failed = false}) {
+    showMentions({id, query, request, items = [], failed = false}) {
         const item = this.map[id];
 
-        if (!item?.mention || item.mention.query !== query || document.activeElement !== item.editor) {
+        // an answer of an earlier lookup of the same text (typed on, then back) neither sends a held Enter nor shows names
+        if (!item?.mention || item.mention.query !== query || request !== item.mentionRequest || document.activeElement !== item.editor) {
             return
         }
 
