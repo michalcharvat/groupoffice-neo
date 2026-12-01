@@ -1,13 +1,14 @@
-:where(.neo-theme-go) {
-    --sem-color-border-default : var(--fg-line);
-    --sem-color-border-subtle  : var(--fg-divider);
-    --sem-color-border-focus   : var(--fg-main);
-    --sem-color-surface-neutral-active : var(--bg-pressed);
-    --sem-color-surface-neutral-hover  : var(--bg-hover);
-    --sem-color-surface-neutral-default: var(--bg-low);
-    --sem-color-surface-primary-background: var(--bg-selected);
-    --sem-color-text-primary-default: var(--fg-text);
-    --sem-typo-body-lineHeight: #{go.dp(20)};
+// neo 14.1 colour roles → GO (on the theme class itself, see Core.scss)
+.neo-theme-go {
+    --neo-color-border-default           : var(--fg-line);
+    --neo-color-border-subtle            : var(--fg-divider);
+    --neo-color-focus-ring               : var(--fg-main);
+    --neo-color-background-neutral-active: var(--bg-pressed);
+    --neo-color-background-neutral-hover : var(--bg-hover);
+    --neo-color-background-surface       : var(--bg-low);
+    --neo-color-background-selected      : var(--bg-selected);
+    --neo-color-text-default             : var(--fg-text);
+    --neo-line-height-normal             : #{go.dp(20)};
 }
 
 // Status colours of GO's neo views (var(--c-danger, #c62828) and the like). GO has no such token,

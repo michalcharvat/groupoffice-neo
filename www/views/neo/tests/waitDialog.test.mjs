@@ -229,6 +229,9 @@ describe('GO.TextWindow', () => {
         };
 
         try {
+            // neo 14.1's dialog loads its Resizable plugin through trap(), which rejects with Neo.isDestroyed
+            // (swallowed by neo in a browser) when the dialog is closed before it arrives
+            await tick();
             win.close();
             assert.equal(win.isDestroyed, true);
             answer('late');

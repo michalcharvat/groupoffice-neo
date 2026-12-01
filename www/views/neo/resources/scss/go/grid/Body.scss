@@ -1,7 +1,7 @@
 :where(.neo-theme-go) {
-    --grid-cell-background-color-hover            : var(--bg-hover);
-    --grid-rowmodel-selected-cell-background-color: var(--bg-selected);
-    --grid-rowmodel-selected-cell-color           : var(--fg-selected);
-    --grid-cellmodel-selected-cell-background-color: var(--bg-selected);
-    --grid-cellmodel-selected-cell-color          : var(--fg-selected);
+    --neo-grid-cell-background-color-hover            : var(--bg-hover);
+    --neo-grid-rowmodel-cell-background-color-selected: var(--bg-selected);
+    --neo-grid-rowmodel-cell-color-selected           : var(--fg-selected);
+    --neo-grid-cellmodel-cell-background-color-selected: var(--bg-selected);
+    --neo-grid-cellmodel-cell-color-selected          : var(--fg-selected);
 }

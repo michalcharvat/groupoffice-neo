@@ -743,12 +743,19 @@ class GridPanel extends GridContainer {
             config = {...config, store: {...config.store, properties: [...properties, 'customFields']}}
         }
 
+        // neo 14.1 renamed grid viewConfig to view and throws on viewConfig (also null); module grids still pass it
+        if ('viewConfig' in config) {
+            const {viewConfig, ...rest} = config;
+
+            config = {...rest, view: {...viewConfig, ...GridPanel.toViewConfig(rest.view)}}
+        }
+
         super.construct({
             rowHeight: GridPanel.rowHeightFor(config.rowLines || 1, dp),
             // group headers make the first row of a group taller
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
-            ...(config.multiSelect ? {viewConfig: {...config.viewConfig, selectionModel: {module: RowSelectionModel}}} : {}),
+            ...(config.multiSelect ? {view: {...GridPanel.toViewConfig(config.view), selectionModel: {module: RowSelectionModel}}} : {}),
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
             ...(config.totalDisplay || config.showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),

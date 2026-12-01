@@ -1,10 +1,10 @@
 // GOUI <hr class="goui-draghandle">: 5 x borderWidth wide, 1px fg-border line in the middle,
 // -2px margins so the panels touch
 :where(.neo-theme-go) {
-    --splitter-background-color : transparent;
-    --splitter-border           : none;
-    --splitter-border-radius    : 0;
-    --splitter-hover-color      : transparent; // GOUI: only the cursor changes
-    --splitter-margin-horizontal: -2px 0;
-    --splitter-margin-vertical  : 0 -2px;
+    --neo-splitter-background-color : transparent;
+    --neo-splitter-border           : none;
+    --neo-splitter-border-radius    : 0;
+    --neo-splitter-background-color-hover      : transparent; // GOUI: only the cursor changes
+    --neo-splitter-margin-horizontal: -2px 0;
+    --neo-splitter-margin-vertical  : 0 -2px;
 }

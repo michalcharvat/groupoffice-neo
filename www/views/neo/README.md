@@ -96,12 +96,14 @@ The reference is GO 26's GOUI module UI (e.g. Notes), not the ExtJS Paper theme.
 - **Theme**: `Neo.php` sets `themes: ['neo-theme-go']`. neo loads only the first theme's
   class on `<body>` and scopes every value sheet to it, so there is no runtime inheritance.
   neo.mjs 14 ships plain CSS and its theme build reads only `.css`, so GO's SCSS is compiled
-  first: `buildScripts/generateGoTheme.mjs` copies neo's `resources/css/theme-neo-light` to
+  first: `buildScripts/generateGoTheme.mjs` copies neo's `resources/css/theme-neo` (14.1: light and dark in one folder) to
   `resources/css/theme-go` (gitignored) re-scoped to `.neo-theme-go`, appends the compiled
   `resources/scss/go/<same path>.scss` to each file (the token overlays
   `go/design-tokens/Core.scss`, `Semantic.scss` go into `Global.css`: neo 14 declares its tokens
   there), and compiles `resources/scss/src/**` to `resources/css/src/**`. Overlays get
-  `go.dp()`/`go.sp()` (GOUI units) and may `@use` GO SCSS.
+  `go.dp()`/`go.sp()` (GOUI units) and may `@use` GO SCSS. After neo's build,
+  `buildScripts/layerGoTheme.mjs` moves GO's sheets into neo's `neo.rules` cascade layer
+  (docs/neo-core-components.md, "neo.mjs upgrades").
 - **GO tokens**: `go/Global.scss` `@use`s `go/goui-theme/_theme.scss`, a copy of GOUI's
   `groupoffice-core/style/_theme.scss`, so `--fg-main`, `--bg-mid`, `--density`, … are GO's own (incl. `body.dark`). neo tokens
   (`--purple-*`, `--sem-*`, `--button-*`, `--grid-*`, …) point at them. `<html>` font-size

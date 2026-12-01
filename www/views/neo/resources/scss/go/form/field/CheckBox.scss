@@ -1,8 +1,8 @@
 @use "../../go";
 
 :where(.neo-theme-go) {
-    --checkboxfield-color        : var(--fg-secondary-text);
-    --checkboxfield-color-checked: var(--fg-main);
+    --neo-checkboxfield-color        : var(--fg-secondary-text);
+    --neo-checkboxfield-color-selected: var(--fg-main);
 }
 
 // GOUI checkbox (views/goui/goui/style/_form.scss %boxgroup, `.check.box`): an outlined
@@ -34,7 +34,7 @@
 
         // tick (GOUI clip-path)
         &::after {
-            background-color: var(--checkboxfield-color-checked);
+            background-color: var(--neo-checkboxfield-color-selected);
             clip-path       : polygon(39.375% 74.375%, 16% 51%, 20.48% 46.52%, 39.33% 65.37%, 79.33% 25.37%, 83.81% 29.85%);
             content         : '';
             inset           : -.2rem;
@@ -55,18 +55,18 @@
 
     // neo colours the icon glyph; the box and the tick need the colour themselves
     &.neo-invalid .neo-checkbox-icon {
-        border-color: var(--textfield-border-color-invalid);
+        border-color: var(--neo-textfield-border-color-invalid);
 
         &::after {
-            background-color: var(--textfield-border-color-invalid);
+            background-color: var(--neo-textfield-border-color-invalid);
         }
     }
 
     &.neo-invalid.neo-use-alert-state .neo-checkbox-icon {
-        border-color: var(--textfield-border-color-alert);
+        border-color: var(--neo-textfield-border-color-alert);
 
         &::after {
-            background-color: var(--textfield-border-color-alert);
+            background-color: var(--neo-textfield-border-color-alert);
         }
     }
 

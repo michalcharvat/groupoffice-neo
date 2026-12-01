@@ -23,6 +23,13 @@ class Neo {
 	use SingletonTrait;
 
 	/**
+	 * neo.mjs's cascade layers, weakest first (LAYER_ORDER in neo.mjs buildScripts/util/themeCssLayers.mjs,
+	 * checked by tests/neoLayers.test.mjs). The page declares them before its own sheets join `neo.rules`:
+	 * the first declaration of a layer fixes its place.
+	 */
+	private const CSS_LAYERS = ['neo.vendor', 'neo.roles', 'neo.base', 'neo.theme', 'neo.rules', 'neo.apps.base', 'neo.apps.theme', 'neo.apps.rules'];
+
+	/**
 	 * Whether this page renders the neo client (see Webclient::current())
 	 */
 	public static function enabled(): bool
@@ -409,12 +416,15 @@ class Neo {
 	<title><?= htmlspecialchars(GO::config()->title) ?></title>
 	<base href="<?= $neo ?>apps/go/">
 	<link rel="icon" href="<?= $root ?>favicon.ico">
-<?php foreach ($this->iconStylesheets($root) as $css): ?>
-	<link rel="stylesheet" href="<?= htmlspecialchars($css) ?>">
+<?php /* neo 14.1 puts its sheets in cascade layers, and an unlayered sheet beats every layer. Font Awesome and
+	the modules' sheets join neo's `neo.rules`, like theme-go (buildScripts/layerGoTheme.mjs), so they compete
+	with neo's rules by selector weight and order as before 14.1 */ ?>
+	<style>
+		@layer <?= implode(', ', self::CSS_LAYERS) ?>;
+<?php foreach (array_merge($this->iconStylesheets($root), array_map(fn($css) => $root . $css, $this->moduleFiles('style.css'))) as $css): ?>
+		@import url(<?= json_encode($css, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>) layer(neo.rules);
 <?php endforeach; ?>
-<?php foreach ($this->moduleFiles('style.css') as $css): ?>
-	<link rel="stylesheet" href="<?= $root . $css ?>">
-<?php endforeach; ?>
+	</style>
 	<style><?= $this->brandingCss($root) ?></style>
 </head>
 <body class="<?= $theme['scheme'] ?>">

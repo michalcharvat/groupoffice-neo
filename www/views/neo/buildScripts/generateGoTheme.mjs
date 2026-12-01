@@ -5,9 +5,9 @@
 // GO keeps Sass as its source (GOUI units dp()/sp(), the GOUI theme), so this script writes:
 //
 // - resources/css/theme-go: neo has no theme inheritance at runtime: only the first theme's
-//   class lands on <body> and every value sheet is scoped to it. So theme-go is theme-neo-light
-//   re-scoped to .neo-theme-go, with the compiled GO values of resources/scss/go/<same path>.scss
-//   appended to each file. GO overlays without a neo-light counterpart become their own file.
+//   class lands on <body> and every value sheet is scoped to it. So theme-go is theme-neo (14.1: light
+//   and dark in one folder, the light scheme is used) re-scoped to .neo-theme-go, with the compiled GO values of resources/scss/go/<same path>.scss
+//   appended to each file. GO overlays without a theme-neo counterpart become their own file.
 //   neo 14 declares its design tokens in Global.css itself, so the GO token overlays
 //   (go/design-tokens/Core.scss, Semantic.scss) are appended there, before go/Global.scss.
 // - resources/css/src: resources/scss/src compiled file by file (structural styles of GO classes).
@@ -20,7 +20,7 @@ import {pathToFileURL}   from 'node:url';
 import * as sass         from 'sass';
 
 const root     = path.resolve(import.meta.dirname, '..'),
-      base     = path.join(root, 'node_modules/neo.mjs/resources/css/theme-neo-light'),
+      base     = path.join(root, 'node_modules/neo.mjs/resources/css/theme-neo'),
       scss     = path.join(root, 'resources/scss'),
       overlay  = path.join(scss, 'go'),
       srcScss  = path.join(scss, 'src'),
@@ -82,6 +82,10 @@ function write(file, css) {
 }
 
 fs.rmSync(target, {recursive: true, force: true});
+// neo's theme build leaves sheets of an older build in dist; layerGoTheme.mjs would find them without a layer
+for (const dir of ['theme-go', 'src/apps/go']) {
+    fs.rmSync(path.resolve(import.meta.dirname, '../dist/development/css', dir), {recursive: true, force: true})
+}
 
 const baseFiles    = walk(base, '.css', skipDirs),
       overlayFiles = walk(overlay, '.scss').filter(f => !tokens.includes(f)),
@@ -111,5 +115,5 @@ for (const relPath of srcFiles) {
     write(path.join(target, 'src', relPath.replace(/\.scss$/, '.css')), compile(path.join(srcScss, relPath)))
 }
 
-console.log(`theme-go: ${baseFiles.length} neo-light files, ${overlayFiles.length + tokens.length} GO overlays; ` +
+console.log(`theme-go: ${baseFiles.length} theme-neo files, ${overlayFiles.length + tokens.length} GO overlays; ` +
     `src: ${srcFiles.length} files → ${target}`);

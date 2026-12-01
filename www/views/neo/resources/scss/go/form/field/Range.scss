@@ -10,6 +10,6 @@
 
 // neo's light-only literals: GO tokens (body.dark)
 :where(.neo-theme-go) {
-    --rangefield-thumb-background: var(--fg-main);
-    --rangefield-track-background: var(--fg-line);
+    --neo-rangefield-thumb-background: var(--fg-main);
+    --neo-rangefield-track-background: var(--fg-line);
 }

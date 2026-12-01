@@ -288,8 +288,9 @@ function staticScan() {
  * @returns {Object[]} [{file, line, prop, value}]
  */
 function neoTokenScan() {
-    const neoTheme = path.join(root, 'node_modules/neo.mjs/resources/css/theme-neo-light'),
-          mapped   = new Set(),
+    // neo 14.1: the component bindings live in theme-base, theme-neo re-values some of them
+    const neoThemes = ['theme-base', 'theme-neo'].map(dir => path.join(root, 'node_modules/neo.mjs/resources/css', dir)),
+          mapped    = new Set(),
           used     = new Set();
 
     for (const f of walk(path.join(root, 'resources/scss/go'), ['.scss'])) {
@@ -302,8 +303,7 @@ function neoTokenScan() {
         }
     }
 
-    return [...used].sort().flatMap(rel => {
-        const file = path.join(neoTheme, rel);
+    return [...used].sort().flatMap(rel => neoThemes.map(dir => path.join(dir, rel))).flatMap(file => {
 
         return !fs.existsSync(file) ? [] : fs.readFileSync(file, 'utf8').split('\n').flatMap((line, i) => {
             const m = /^\s*(--[\w-]+)\s*:\s*([^;]+);/.exec(line);
@@ -402,7 +402,9 @@ function findRule({index, prop}) {
                 rules.push({rule, href, sel})
             }
 
-            rule.cssRules && collect(rule.cssRules, href, sel || parent)
+            rule.cssRules && collect(rule.cssRules, href, sel || parent);
+            // Neo.php @imports Font Awesome and the module sheets (cascade layer neo.rules)
+            rule.styleSheet && collect(rule.styleSheet.cssRules, rule.styleSheet.href)
         }
     }
 
@@ -462,8 +464,8 @@ function ruleOrigin(href, selector) {
         return mod ? 'module ' + mod[1] : href.replace(/^https?:\/\/[^/]+/, '')
     }
 
-    // a rule from neo's own sheet (theme-go is theme-neo-light re-scoped) is neo's default
-    const neoFile = path.join(root, 'node_modules/neo.mjs/resources/css', dist[1] === 'theme-go' ? 'theme-neo-light' : 'src', dist[2]),
+    // a rule from neo's own sheet (theme-go is theme-neo re-scoped) is neo's default
+    const neoFile = path.join(root, 'node_modules/neo.mjs/resources/css', dist[1] === 'theme-go' ? 'theme-neo' : 'src', dist[2]),
           squash  = s => s.replace(/\s+/g, '').replace(/neo-theme-go/g, 'neo-theme-neo-light');
 
     if (fs.existsSync(neoFile) && squash(fs.readFileSync(neoFile, 'utf8')).includes(squash(selector.split(',')[0]))) {

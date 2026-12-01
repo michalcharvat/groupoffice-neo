@@ -1,28 +1,33 @@
 // GOUI form field "control pit": 1px outline, radius dp(8), white input, focus = GO main
 :where(.neo-theme-go) {
-    --textfield-border-color         : var(--fg-outline);
-    --textfield-border-color-active  : var(--fg-main);
-    --textfield-border-color-hovered : var(--fg-outline);
-    --textfield-border-color-disabled: var(--fg-divider);
-    --textfield-border-color-readonly: var(--fg-outline);
-    --textfield-border-color-invalid : var(--border-error);
-    --textfield-border-radius        : #{go.dp(8)};
-    --textfield-input-background-color: var(--bg-input);
-    --textfield-input-background-color-readonly: var(--bg-low);
-    --textfield-input-color          : var(--fg-text);
+    --neo-textfield-border-color         : var(--fg-outline);
+    --neo-textfield-border-color-active  : var(--fg-main);
+    --neo-textfield-border-color-hover : var(--fg-outline);
+    --neo-textfield-border-color-disabled: var(--fg-divider);
+    --neo-textfield-border-color-readonly: var(--fg-outline);
+    --neo-textfield-border-color-invalid : var(--border-error);
+    --neo-textfield-border-radius        : #{go.dp(8)};
+    --neo-textfield-input-background-color: var(--bg-input);
+    --neo-textfield-input-background-color-readonly: var(--bg-low);
+    --neo-textfield-input-color          : var(--fg-text);
     // neo's light-only literals: GO tokens (body.dark)
-    --textfield-input-background-color-disabled: var(--bg-input);
-    --textfield-input-color-disabled : var(--fg-text);
-    --textfield-input-color-readonly : var(--fg-text);
-    --textfield-label-color-disabled : var(--fg-secondary-text);
-    --textfield-label-color-readonly : var(--fg-secondary-text);
-    --textfield-input-font           : 400 #{go.sp(16)}/#{go.dp(24)} var(--font-family);
-    --textfield-input-height         : #{go.dp(46)};
-    --textfield-input-padding        : #{go.dp(11)} #{go.dp(14)};
-    --textfield-input-placeholder-color: var(--fg-secondary-text);
-    --textfield-label-color          : var(--fg-secondary-text);
-    --textfield-sublabel-color       : var(--fg-secondary-text);
-    --textfield-sublabel-font-size   : #{go.sp(12)};
+    --neo-textfield-input-background-color-disabled: var(--bg-input);
+    --neo-textfield-input-color-disabled : var(--fg-text);
+    --neo-textfield-input-color-readonly : var(--fg-text);
+    --neo-textfield-label-color-disabled : var(--fg-secondary-text);
+    --neo-textfield-label-color-readonly : var(--fg-secondary-text);
+    --neo-textfield-input-font-family    : var(--font-family);
+    --neo-textfield-input-font-size      : #{go.sp(16)};
+    --neo-textfield-input-font-weight    : 400;
+    --neo-textfield-input-line-height    : #{go.dp(24)};
+    --neo-textfield-input-height         : #{go.dp(46)};
+    --neo-textfield-input-padding        : #{go.dp(11)} #{go.dp(14)};
+    // 14.1 pads a textarea with its own variable; 14.0 gave it the 16px left padding of an inline-label input
+    --neo-textarea-input-padding         : #{go.dp(11)} #{go.dp(14)} #{go.dp(11)} 16px;
+    --neo-textfield-input-placeholder-color: var(--fg-secondary-text);
+    --neo-textfield-label-color          : var(--fg-secondary-text);
+    --neo-textfield-sublabel-color       : var(--fg-secondary-text);
+    --neo-textfield-sublabel-font-size   : #{go.sp(12)};
 }
 
 // The textarea's outline is drawn by its label wrapper, which overlays it: paint the input
@@ -42,11 +47,25 @@
 :root body .neo-textfield.label-inline:not(.neo-textarea):not(.neo-focus):not(.neo-has-content) .neo-textfield-label {
     color     : color-mix(in srgb, var(--fg-text) 45%, transparent);
     // 1lh: the label's own line height (px); a rem value is off by the root font size
-    margin-top: calc((var(--textfield-input-height) - 1lh) / 2);
+    margin-top: calc((var(--neo-textfield-input-height) - 1lh) / 2);
 }
 
 :root body .neo-textfield.label-inline .neo-textfield-label {
+    padding-inline: 0; // 14.1 pads the inline label by 4px
     transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// 14.0's floated label: the label scaled to 70 % above the outline; 14.1 shrinks its font-size instead and
+// places it lower
+:root body .neo-textfield.label-inline:is(.neo-focus, .neo-has-content) .neo-textfield-label {
+    font-size: inherit;
+    transform: translateX(4px) translateY(calc(-62% - 0.5 * var(--neo-textfield-border-width))) scale(.7);
+}
+
+// 14.1 stretches the outline of an inline-label field that its container makes taller (flex: 1 in a
+// column) to the field's height; 14.0 kept it at the input's height
+:root body .neo-textfield.label-inline:not(.neo-textarea) > :is(.neo-input-wrapper, .neo-label-wrapper) {
+    height: var(--neo-textfield-box-height);
 }
 
 /* neo's own placeholder text (placeholderText) in the same lighter tone */
