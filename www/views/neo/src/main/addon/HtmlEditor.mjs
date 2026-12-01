@@ -27,7 +27,7 @@ import {isSubmitEnter} from '../htmlEditorKeys.mjs';
  * "insertimage"). The server attaches the blobs it finds in the HTML (Blob::parse()).
  *
  * Chat composer: with submitOnEnter, Enter (not Shift+Enter, not while the mention
- * suggestions show) sends the HTML and then "htmlSubmit"; with dropFiles, files dropped
+ * suggestions show; while they are asked it waits for the answer) sends the HTML and then "htmlSubmit"; with dropFiles, files dropped
  * on the editor go to the worker as "htmlDropFiles" {files} instead of into the text.
  * A picked mention is reported as "mentionPick" {value, display}.
  */
@@ -97,10 +97,18 @@ class HtmlEditor extends Base {
 
     /**
      * field id → {root, editor, linkBar, linkInput, range, timer, labels, listeners,
-     * mentions, mention, mentionMenu, mentionItems, mentionActive, mentionSuppress}
+     * mentions, mention, mentionMenu, mentionItems, mentionActive, mentionSuppress, mentionPending, mentionSubmit,
+     * mentionRequest}
      * @member {Object} map={}
      */
     map = {}
+
+    /**
+     * Number of the last "mentionQuery" of all editors: an answer to an editor that was
+     * removed and created again under its id matches no newer lookup
+     * @member {Number} mentionRequests=0
+     */
+    mentionRequests = 0
 
     construct(config) {
         super.construct(config);
@@ -162,11 +170,7 @@ class HtmlEditor extends Base {
             item.listeners.push(() => el.removeEventListener(type, fn, options))
         };
 
-        on(item.editor, 'input', () => {
-            me.scheduleSync(id);
-            me.checkMention(id);
-            me.positionResize(item)
-        });
+        on(item.editor, 'input', () => me.onInput(id));
         on(item.editor, 'blur', e => {
             me.hideMentions(item);
             // the resize handle took the focus
@@ -309,6 +313,8 @@ class HtmlEditor extends Base {
 
         if (item && this.readValue(item) !== (value || '')) {
             clearTimeout(item.timer);
+            // the "@name" and an Enter held for it belong to the replaced text
+            this.hideMentions(item);
             this.fill(item.editor, value, item.blobUrl);
             this.updateToolbar(id)
         }
@@ -372,6 +378,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the files change the draft without an input event: an Enter held for a mention lookup must not send it
+        item.mentionSubmit = false;
 
         if (e.type === 'drop') {
             this.setCaretFromPoint(item, e.clientX, e.clientY)
@@ -398,6 +406,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the files go with the draft: an Enter held for a mention lookup must not send it without them
+        item.mentionSubmit = false;
         // an upload area around the editor (enableDragDrop) must not upload them again
         e.stopPropagation();
         // ...but its drag state (highlight, hover timer) ends with the drop: DragDrop finishes on dragend
@@ -542,7 +552,9 @@ class HtmlEditor extends Base {
                 img.dataset.blobId = blobId;
                 img.removeAttribute('data-upload')
             } else {
-                img.remove()
+                img.remove();
+                // the draft lost the image without an input event: an Enter held for a mention lookup must not send it
+                item.mentionSubmit = false
             }
 
             if (item.objectUrls.has(url)) {
@@ -569,6 +581,8 @@ class HtmlEditor extends Base {
         }
 
         e.preventDefault();
+        // the images are inserted later (FileReader): an Enter held for a mention lookup must not send before
+        this.map[id] && (this.map[id].mentionSubmit = false);
 
         files.forEach(file => {
             const reader = new FileReader();
@@ -764,13 +778,7 @@ class HtmlEditor extends Base {
 
         if (item.submitOnEnter && isSubmitEnter(e)) {
             e.preventDefault();
-            // the worker gets the HTML before the submit
-            this.sync(id);
-            DomEvents.sendMessageToApp({
-                id,
-                path: DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
-                type: 'htmlSubmit'
-            });
+            this.submit(id);
             return
         }
 
@@ -779,6 +787,36 @@ class HtmlEditor extends Base {
             e.preventDefault();
             this.exec(id, e.shiftKey ? 'outdent' : 'indent')
         }
+    }
+
+    /**
+     * @summary Chat composer: sends the HTML, then "htmlSubmit".
+     * @param {String} id
+     */
+    submit(id) {
+        const item = this.map[id];
+
+        // the worker gets the HTML before the submit
+        this.sync(id);
+        DomEvents.sendMessageToApp({
+            id,
+            path: DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
+            type: 'htmlSubmit'
+        })
+    }
+
+    /**
+     * @summary Any edit: syncs the value, drops an Enter held for a mention lookup (the text it was
+     * pressed on changed, also when the lookup stays) and looks for "@name".
+     * @param {String} id
+     */
+    onInput(id) {
+        const item = this.map[id];
+
+        item.mentionSubmit = false;
+        this.scheduleSync(id);
+        this.checkMention(id);
+        this.positionResize(item)
     }
 
     onSelectionChange() {
@@ -1424,15 +1462,19 @@ class HtmlEditor extends Base {
             return
         }
 
-        // the shown names are for the old text until the worker answers: not pickable
+        // the shown names are for the old text until the worker answers: not pickable; the changed text
+        // drops an Enter held for the previous answer. The request number ties the answer to this lookup
         item.mentionPending = true;
+        item.mentionSubmit  = false;
+        item.mentionRequest = ++this.mentionRequests;
         item.mentionMenu?.isConnected && this.positionMentions(item);
 
         DomEvents.sendMessageToApp({
             id,
-            path : DomEvents.getPathFromElement(item.root).map(e => DomEvents.getTargetData(e)),
-            query: state.query,
-            type : 'mentionQuery'
+            path   : DomEvents.getPathFromElement(item.root).map(e => DomEvents.getTargetData(e)),
+            query  : state.query,
+            request: item.mentionRequest,
+            type   : 'mentionQuery'
         })
     }
 
@@ -1441,13 +1483,15 @@ class HtmlEditor extends Base {
      * @param {Object} data
      * @param {String} data.id
      * @param {String} data.query the name they are for
+     * @param {Number} data.request the "mentionQuery" request they answer: an older one is ignored
      * @param {Object[]} data.items {value, display, sub}: value is typed after the "@"
      * @param {Boolean} [data.failed] the lookup failed: no items, but not a miss
      */
-    showMentions({id, query, items = [], failed = false}) {
+    showMentions({id, query, request, items = [], failed = false}) {
         const item = this.map[id];
 
-        if (!item?.mention || item.mention.query !== query || document.activeElement !== item.editor) {
+        // an answer of an earlier lookup of the same text (typed on, then back) neither sends a held Enter nor shows names
+        if (!item?.mention || item.mention.query !== query || request !== item.mentionRequest || document.activeElement !== item.editor) {
             return
         }
 
@@ -1455,14 +1499,19 @@ class HtmlEditor extends Base {
         // (with its miss) so that a correction by Backspace asks again, see checkMention(). A miss shorter
         // than 2 characters (a provider may wait for more) or a failed lookup blocks no later query: miss null
         if (!items.length && item.submitOnEnter) {
-            const mention = item.mention;
+            const mention = item.mention,
+                  submit  = item.mentionSubmit;
 
             this.hideMentions(item);
             item.mention = {...mention, miss: failed || [...query].length < 2 ? null : query};
+            // Enter pressed while asked: no name to resolve, send now
+            submit && this.submit(id);
             return
         }
 
+        // Enter pressed while asked: the user picks from the found names
         item.mentionPending = false;
+        item.mentionSubmit  = false;
         item.mentionItems   = items;
         item.mentionActive = 0;
 
@@ -1564,6 +1613,7 @@ class HtmlEditor extends Base {
         item.mention        = null;
         item.mentionItems   = null;
         item.mentionPending = false;
+        item.mentionSubmit  = false;
         item.mentionMenu?.remove();
         item.editor.removeAttribute('aria-activedescendant')
     }
@@ -1587,6 +1637,15 @@ class HtmlEditor extends Base {
         if (e.key === 'Escape') {
             item.mentionSuppress = {node: item.mention.node, start: item.mention.start};
             this.hideMentions(item);
+            e.preventDefault();
+            e.stopPropagation();
+            return true
+        }
+
+        // chat: Enter while the names of the changed text are asked (the list open with old names, hidden
+        // by a miss or not shown yet) must not send it without the mention's id: held for showMentions()
+        if (item.mentionPending && item.submitOnEnter && isSubmitEnter(e)) {
+            item.mentionSubmit = true;
             e.preventDefault();
             e.stopPropagation();
             return true
