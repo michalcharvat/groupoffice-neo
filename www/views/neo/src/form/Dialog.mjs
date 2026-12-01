@@ -4,6 +4,7 @@ import CreateLinkButton from '../links/CreateLinkButton.mjs';
 import LinkBrowseButton from '../links/LinkBrowserButton.mjs';
 import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import EntityPanel from './EntityPanel.mjs';
+import Fieldset       from './fieldset.mjs';
 import Window         from '../Window.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import TabContainer   from '../../node_modules/neo.mjs/src/tab/Container.mjs';
@@ -720,11 +721,18 @@ class Dialog extends Window {
             return
         }
 
-        const cardContainer = me.cards.getCardContainer();
+        const cardContainer = me.cards.getCardContainer(),
+              unfolded      = [];
         let cmp = field;
 
         while (cmp && cmp.parentId !== cardContainer.id) {
-            cmp = Neo.getComponent(cmp.parentId)
+            cmp = Neo.getComponent(cmp.parentId);
+
+            // a field inside a folded fieldset is hidden and cannot take focus
+            if (cmp instanceof Fieldset && cmp.collapsed) {
+                cmp.collapsed = false;
+                unfolded.push(cmp)
+            }
         }
 
         const index = cmp ? cardContainer.items.indexOf(cmp) : -1;
@@ -733,6 +741,9 @@ class Dialog extends Window {
             // a field in a still hidden card cannot take focus; rejects when the window closes meanwhile
             await cardContainer.promiseUpdate().catch(() => {})
         }
+
+        // after the card switch: a removed inactive card mounts only then; rejects when the window closes
+        await Promise.all(unfolded.map(set => set.promiseUpdate().catch(() => {})));
 
         if (me.isDestroyed) {
             return

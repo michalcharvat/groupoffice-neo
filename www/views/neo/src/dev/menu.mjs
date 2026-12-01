@@ -33,6 +33,7 @@ export default [
     {id: 'form/EditorJsField',   text: 'EditorJsField',      level: 2, status: 'done', demo: 'EditorJsField', neo: 'GO.form.EditorJsField, GO.main.addon.EditorJs', goui: 'classic: sf/editorjs EditorField.js'},
     {id: 'form/DateTime',        text: 'Date and time',      level: 2, status: 'done', demo: 'DateTime', neo: 'GO.form.DateField, DateTimeField, DateRangeField, DurationField', goui: 'form/DateTimePage.ts'},
     {id: 'form/DisplayField',    text: 'DisplayField',       level: 2, status: 'done', demo: 'DisplayField',  neo: 'neo form/field/Display',  goui: 'form/DisplayFieldPage.ts'},
+    {id: 'form/Fieldset',        text: 'Fieldset',           level: 2, status: 'done', demo: 'Fieldset', neo: 'GO.form.Fieldset, fieldset()', goui: 'classic: Ext.form.FieldSet (collapsible)'},
     {id: 'form/HtmlField',       text: 'HtmlField',          level: 2, status: 'done', demo: 'HtmlField', neo: 'GO.form.HtmlEditor', goui: 'form/HtmlFieldPage.ts'},
     {id: 'form/MarkdownField',   text: 'MarkdownField',      level: 2, status: 'done', demo: 'MarkdownField', neo: 'GO.form.MarkdownField, src/Markdown.mjs', goui: 'groupoffice-core/script/components/form/MarkdownField.ts'},
     {id: 'form/ListField',       text: 'ListField',          level: 2, status: 'done', demo: 'ListField', neo: 'GO.form.ListField', goui: 'goui/script/component/form/ListField.ts'},

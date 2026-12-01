@@ -6,7 +6,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: FormWindow} = await import('../src/form/Dialog.mjs');
+const {default: FormWindow} = await import('../src/form/Dialog.mjs'),
+      {default: Fieldset}   = await import('../src/form/fieldset.mjs');
 
 const proto = FormWindow.prototype;
 
@@ -51,5 +52,51 @@ describe('GO.form.Dialog refused save', () => {
         assert.equal(win.error, 'You have errors in your form. The invalid fields are marked.');
         assert.equal(win.cards.activeIndex, 1);
         assert.deepEqual(focused, ['f__input']);
+    });
+
+    it('unfolds a folded fieldset on an inactive card, focuses after the card switch and the fieldset update', async () => {
+        let cardRendered, setRendered;
+        const cardContainer = {id: 'cc', items: [], promiseUpdate: () => new Promise(r => cardRendered = r)},
+              tab1          = {id: 't1', parentId: 'cc'},
+              tab2          = {id: 't2', parentId: 'cc'},
+              set           = Neo.create(Fieldset, {appName: 'test', windowId: 1, parentId: 't2', title: 'Group', collapsible: true, collapsed: true}),
+              focused       = [],
+              field         = {id: 'f', parentId: set.id, focus: id => focused.push([id, set.collapsed])},
+              getComponent  = Neo.getComponent,
+              tick          = () => new Promise(r => setTimeout(r, 5));
+
+        cardContainer.items.push(tab1, tab2);
+        set.promiseUpdate = () => new Promise(r => setRendered = r);
+
+        const win = {
+            cards            : {activeIndex: 0, getCardContainer: () => cardContainer},
+            form             : {findFirstInvalid: async () => field},
+            focusFirstInvalid: proto.focusFirstInvalid
+        };
+
+        Neo.getComponent = id => ({t1: tab1, t2: tab2, cc: cardContainer, [set.id]: set})[id];
+
+        try {
+            const done = win.focusFirstInvalid();
+
+            await tick();
+            assert.equal(win.cards.activeIndex, 1);
+            assert.equal(set.collapsed, false);
+            assert.equal(setRendered, undefined, 'the fieldset update waits for the card switch');
+            assert.deepEqual(focused, []);
+
+            cardRendered();
+            await tick();
+            assert.ok(setRendered, 'the fieldset update is awaited once the card is rendered');
+            assert.deepEqual(focused, [], 'no focus before the unfolded fieldset is rendered');
+
+            setRendered();
+            await done;
+        } finally {
+            Neo.getComponent = getComponent;
+            set.destroy()
+        }
+
+        assert.deepEqual(focused, [['f', false]]);
     });
 });
