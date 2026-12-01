@@ -1,11 +1,11 @@
 // GOUI .goui-toolbar: flex row, gap dp(8), padding dp(8) dp(16)
 :where(.neo-theme-go) {
-    --toolbar-background-color: transparent;
-    --toolbar-padding         : #{go.dp(8)} #{go.dp(16)};
+    --neo-toolbar-background-color: transparent;
+    --neo-toolbar-padding         : #{go.dp(8)} #{go.dp(16)};
 
     // neo 14 sizes toolbar buttons from these (toolbar/Base.css); keep GO's button size
-    --toolbar-button-height   : #{go.dp(48)};
-    --toolbar-button-min-width: 0;
-    --toolbar-button-padding  : 0 #{go.dp(18)};
-    --toolbar-button-font-size: #{go.sp(16)};
+    --neo-toolbar-button-height   : #{go.dp(48)};
+    --neo-toolbar-button-min-width: 0;
+    --neo-toolbar-button-padding  : 0 #{go.dp(18)};
+    --neo-toolbar-button-font-size: #{go.sp(16)};
 }

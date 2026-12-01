@@ -6,7 +6,7 @@
     --neo-timeline-border-color      : var(--fg-line);
     --neo-timeline-tick-border-color : var(--fg-divider);
     // also declared by timeline/Column.scss: each sheet loads with its own class
-    --neo-timeline-non-working-bg    : color-mix(in srgb, var(--fg-text) 5%, transparent);
-    --neo-timeline-non-working-border: var(--fg-divider);
+    --neo-timeline-non-working-background    : color-mix(in srgb, var(--fg-text) 5%, transparent);
+    --neo-timeline-non-working-border-color: var(--fg-divider);
     --neo-timeline-now-color         : color-mix(in srgb, var(--hue-red) 70%, var(--fg-text)); // the today label needs text contrast
 }

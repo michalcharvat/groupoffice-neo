@@ -1,48 +1,53 @@
-// neo core palette and scales → GO (groupoffice-core/style/_theme.scss, GOUI dp/sp)
-:where(.neo-theme-go) {
-    --core-fontfamily-sans     : var(--font-family);
-    --core-fontsize-body       : #{go.sp(16)};
-    --core-fontsize-h1         : #{go.sp(24)};
-    --core-fontsize-h2         : #{go.sp(20)};
-    --core-fontsize-h3         : #{go.sp(18)};
-    --core-fontsize-label      : #{go.sp(16)};
-    --core-fontsize-small      : #{go.sp(12)};
-    --core-fontweight-medium   : 700; // Lato in GO: regular and bold only
-    --core-fontweight-semibold : 700;
-    --core-lineheight-paragraph: 1.25;
+// neo 14.1 roles and palette → GO (groupoffice-core/style/_theme.scss, GOUI dp/sp). Not :where():
+// neo's palette and roles in the same sheet are declared on the theme class itself
+.neo-theme-go {
+    --neo-font-family-sans     : var(--font-family);
+    --neo-font-size-body       : #{go.sp(16)};
+    --neo-font-size-heading-1  : #{go.sp(24)};
+    --neo-font-size-heading-2  : #{go.sp(20)};
+    --neo-font-size-heading-3  : #{go.sp(18)};
+    --neo-font-size-caption    : #{go.sp(12)};
+    // neo's rem sizes are for a 16px root (GO's is 10px): 14.0's literal, e.g. the checkbox icon
+    --neo-font-size-small      : 14px;
+    --neo-font-size-code       : 14px;
+    --neo-font-weight-medium   : 700; // Lato in GO: regular and bold only
+    --neo-font-weight-semibold : 700;
 
-    // GO main (blue) where neo uses its purple accent
-    --purple-100: var(--bg-main);
-    --purple-200: var(--bg-focus);
-    --purple-300: var(--fg-main);
-    --purple-400: var(--fg-main);
-    --purple-500: var(--fg-main);
-    --purple-600: var(--fg-main);
-    --purple-700: var(--fg-main);
-
-    // GO primary (teal) where neo uses green
-    --green-50 : var(--bg-main);
-    --green-400: var(--c-primary);
-    --green-500: var(--c-primary);
-    --green-600: var(--c-primary);
-
-    --gray-50 : var(--bg-low);
-    --gray-100: var(--fg-divider);
-    --gray-200: var(--fg-line);
-    --gray-300: var(--fg-secondary-text);
-    --gray-700: var(--fg-secondary-text);
-    --gray-900: var(--fg-text);
-    --black   : var(--fg-text);
-    --white   : var(--bg-lowest);
-
-    --borderradius-4: #{go.dp(4)};
-    --borderradius-8: #{go.dp(8)};
-
-    @each $n in 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 {
-        --spacing-#{$n}: #{go.dp($n)};
+    // GO main (blue) where neo uses its accent (and brand) palette
+    @each $slot in accent, brand {
+        --neo-palette-#{$slot}-100: var(--bg-main);
+        --neo-palette-#{$slot}-200: var(--bg-focus);
+        @each $grade in 300, 400, 500, 600, 700 {
+            --neo-palette-#{$slot}-#{$grade}: var(--fg-main);
+        }
     }
 
-    @each $n in 2, 4, 8, 16, 24, 32, 48, 56 {
-        --height-#{$n}: #{go.dp($n)};
+    // GO primary (teal) where neo uses its success palette
+    --neo-palette-success-50 : var(--bg-main);
+    --neo-palette-success-400: var(--c-primary);
+    --neo-palette-success-500: var(--c-primary);
+    --neo-palette-success-600: var(--c-primary);
+
+    --neo-palette-neutral-50 : var(--bg-low);
+    --neo-palette-neutral-100: var(--fg-divider);
+    --neo-palette-neutral-200: var(--fg-line);
+    --neo-palette-neutral-300: var(--fg-secondary-text);
+    --neo-palette-neutral-700: var(--fg-secondary-text);
+    --neo-palette-neutral-900: var(--fg-text);
+    --neo-palette-black      : var(--fg-text);
+    --neo-palette-white      : var(--bg-lowest);
+
+    --neo-radius-small : #{go.dp(4)};
+    --neo-radius-medium: #{go.dp(8)};
+
+    // neo's space scale is step x 4px: --neo-space-1 = 4px
+    @each $step, $n in ('0-5': 2, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96) {
+        --neo-space-#{$step}: #{go.dp($n)};
     }
+
+    // 14.0's --height-24/32/48 (buttons, tabs, tooltips); the switch, a 24px literal in 14.0, sets its own
+    --neo-control-height-small : #{go.dp(24)};
+    --neo-control-height-medium: #{go.dp(32)};
+    --neo-control-height-large : #{go.dp(48)};
+
 }

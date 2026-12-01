@@ -4,106 +4,106 @@
 //   ui 'ghost'                 = GO default button: flat, text colour inherited
 //   ui 'secondary'             = GO "outlined"
 :where(.neo-theme-go) {
-    --button-height            : #{go.dp(48)}; // dp(11) padding + dp(24) line + 1px borders, like form fields
-    --button-margin            : 0;
-    --button-padding           : 0 #{go.dp(18)};
-    --button-min-width         : 0;
-    --button-text-font-family  : var(--font-family);
-    --button-text-font-size    : #{go.sp(16)};
-    --button-text-font-weight  : 700;
-    --button-text-line-height  : #{go.dp(24)};
-    --button-border-radius     : #{go.dp(12)};
-    --button-glyph-margin      : 0 #{go.dp(8)} 0 0;
-    --button-ripple-background-color: var(--bg-pressed);
+    --neo-button-height            : #{go.dp(48)}; // dp(11) padding + dp(24) line + 1px borders, like form fields
+    --neo-button-margin            : 0;
+    --neo-button-padding           : 0 #{go.dp(18)};
+    --neo-button-min-width         : 0;
+    --neo-button-text-font-family  : var(--font-family);
+    --neo-button-text-font-size    : #{go.sp(16)};
+    --neo-button-text-font-weight  : 700;
+    --neo-button-text-line-height  : #{go.dp(24)};
+    --neo-button-border-radius     : #{go.dp(12)};
+    --neo-button-glyph-margin      : 0 #{go.dp(8)} 0 0;
+    --neo-button-ripple-background-color: var(--bg-pressed);
     // GOUI *[disabled]: opacity .6, else a disabled ghost button looks active; neo reads one per ui
-    --button-opacity-disabled          : .6;
-    --button-primary-opacity-disabled  : .6;
-    --button-secondary-opacity-disabled: .6;
+    --neo-button-opacity-disabled          : .6;
+    --neo-button-primary-opacity-disabled  : .6;
+    --neo-button-secondary-opacity-disabled: .6;
 
-    --button-background-color         : var(--c-primary);
-    --button-background-color-hover   : var(--c-primary);
-    --button-background-color-active  : var(--c-primary);
-    --button-background-color-disabled: var(--bg-hover);
-    --button-border                   : 1px solid var(--c-primary);
-    --button-border-hover             : 1px solid var(--c-primary);
-    --button-border-active            : 1px solid var(--c-primary);
-    --button-border-disabled          : 1px solid transparent;
-    --button-text-color               : white;
-    --button-text-color-hover         : white;
-    --button-text-color-active        : white;
-    --button-text-color-disabled      : var(--fg-secondary-text);
-    --button-glyph-color              : white;
-    --button-glyph-color-hover        : white;
-    --button-glyph-color-active       : white;
-    --button-glyph-color-disabled     : var(--fg-secondary-text);
+    --neo-button-background-color         : var(--c-primary);
+    --neo-button-background-color-hover   : var(--c-primary);
+    --neo-button-background-color-active  : var(--c-primary);
+    --neo-button-background-color-disabled: var(--bg-hover);
+    --neo-button-border                   : 1px solid var(--c-primary);
+    --neo-button-border-hover             : 1px solid var(--c-primary);
+    --neo-button-border-active            : 1px solid var(--c-primary);
+    --neo-button-border-disabled          : 1px solid transparent;
+    --neo-button-color               : white;
+    --neo-button-color-hover         : white;
+    --neo-button-color-active        : white;
+    --neo-button-color-disabled      : var(--fg-secondary-text);
+    --neo-button-glyph-color              : white;
+    --neo-button-glyph-color-hover        : white;
+    --neo-button-glyph-color-active       : white;
+    --neo-button-glyph-color-disabled     : var(--fg-secondary-text);
 
     // neo 14 recolours a pressed button from --button-*-pressed; up to 13.4 only its border
     // changed. Keep the rest colours: GO styles a pressed state where it wants one
     // (e.g. CalendarMain .go-cal-view-buttons)
-    --button-background-color-pressed : var(--c-primary);
-    --button-border-pressed           : none; // as neo-light 13.4
-    --button-text-color-pressed       : white;
-    --button-glyph-color-pressed      : white;
+    --neo-button-background-color-pressed : var(--c-primary);
+    --neo-button-border-pressed           : none; // as neo-light 13.4
+    --neo-button-color-pressed       : white;
+    --neo-button-glyph-color-pressed      : white;
 
-    --button-primary-background-color         : var(--c-primary);
-    --button-primary-background-color-hover   : var(--c-primary);
-    --button-primary-background-color-active  : var(--c-primary);
-    --button-primary-background-color-pressed : var(--c-primary);
-    --button-primary-background-color-disabled: var(--bg-hover);
-    --button-primary-border                   : 1px solid var(--c-primary);
-    --button-primary-border-hover             : 1px solid var(--c-primary);
-    --button-primary-border-active            : 1px solid var(--c-primary);
-    --button-primary-border-pressed           : none; // as the plain button in 13.4
-    --button-primary-border-disabled          : 1px solid transparent;
-    --button-primary-text-color               : white;
-    --button-primary-text-color-hover         : white;
-    --button-primary-text-color-active        : white;
-    --button-primary-text-color-pressed       : white;
-    --button-primary-text-color-disabled      : var(--fg-secondary-text);
-    --button-primary-glyph-color              : white;
-    --button-primary-glyph-color-hover        : white;
-    --button-primary-glyph-color-active       : white;
-    --button-primary-glyph-color-pressed      : white;
-    --button-primary-glyph-color-disabled     : var(--fg-secondary-text);
-    --button-primary-ripple-background-color  : var(--bg-pressed);
+    --neo-button-primary-background-color         : var(--c-primary);
+    --neo-button-primary-background-color-hover   : var(--c-primary);
+    --neo-button-primary-background-color-active  : var(--c-primary);
+    --neo-button-primary-background-color-pressed : var(--c-primary);
+    --neo-button-primary-background-color-disabled: var(--bg-hover);
+    --neo-button-primary-border                   : 1px solid var(--c-primary);
+    --neo-button-primary-border-hover             : 1px solid var(--c-primary);
+    --neo-button-primary-border-active            : 1px solid var(--c-primary);
+    --neo-button-primary-border-pressed           : none; // as the plain button in 13.4
+    --neo-button-primary-border-disabled          : 1px solid transparent;
+    --neo-button-primary-color               : white;
+    --neo-button-primary-color-hover         : white;
+    --neo-button-primary-color-active        : white;
+    --neo-button-primary-color-pressed       : white;
+    --neo-button-primary-color-disabled      : var(--fg-secondary-text);
+    --neo-button-primary-glyph-color              : white;
+    --neo-button-primary-glyph-color-hover        : white;
+    --neo-button-primary-glyph-color-active       : white;
+    --neo-button-primary-glyph-color-pressed      : white;
+    --neo-button-primary-glyph-color-disabled     : var(--fg-secondary-text);
+    --neo-button-primary-ripple-background-color  : var(--bg-pressed);
 
-    --button-ghost-background-color         : transparent;
-    --button-ghost-background-color-hover   : var(--bg-hover);
-    --button-ghost-background-color-active  : var(--bg-focus);
-    --button-ghost-background-color-disabled: transparent;
-    --button-ghost-border                   : 1px solid transparent;
-    --button-ghost-border-hover             : 1px solid transparent;
-    --button-ghost-border-active            : 1px solid transparent;
-    --button-ghost-border-disabled          : 1px solid transparent;
-    --button-ghost-border-pressed           : 1px solid transparent;
-    --button-ghost-text-color               : inherit;
-    --button-ghost-text-color-hover         : inherit;
-    --button-ghost-text-color-active        : inherit;
-    --button-ghost-text-color-disabled      : var(--fg-secondary-text);
-    --button-ghost-glyph-color              : inherit;
-    --button-ghost-glyph-color-hover        : inherit;
-    --button-ghost-glyph-color-active       : inherit;
-    --button-ghost-glyph-color-disabled     : var(--fg-secondary-text);
-    --button-ghost-background-color-pressed : transparent;
-    --button-ghost-text-color-pressed       : inherit;
-    --button-ghost-glyph-color-pressed      : inherit;
-    --button-ghost-ripple-background-color  : var(--bg-pressed);
+    --neo-button-ghost-background-color         : transparent;
+    --neo-button-ghost-background-color-hover   : var(--bg-hover);
+    --neo-button-ghost-background-color-active  : var(--bg-focus);
+    --neo-button-ghost-background-color-disabled: transparent;
+    --neo-button-ghost-border                   : 1px solid transparent;
+    --neo-button-ghost-border-hover             : 1px solid transparent;
+    --neo-button-ghost-border-active            : 1px solid transparent;
+    --neo-button-ghost-border-disabled          : 1px solid transparent;
+    --neo-button-ghost-border-pressed           : 1px solid transparent;
+    --neo-button-ghost-color               : inherit;
+    --neo-button-ghost-color-hover         : inherit;
+    --neo-button-ghost-color-active        : inherit;
+    --neo-button-ghost-color-disabled      : var(--fg-secondary-text);
+    --neo-button-ghost-glyph-color              : inherit;
+    --neo-button-ghost-glyph-color-hover        : inherit;
+    --neo-button-ghost-glyph-color-active       : inherit;
+    --neo-button-ghost-glyph-color-disabled     : var(--fg-secondary-text);
+    --neo-button-ghost-background-color-pressed : transparent;
+    --neo-button-ghost-color-pressed       : inherit;
+    --neo-button-ghost-glyph-color-pressed      : inherit;
+    --neo-button-ghost-ripple-background-color  : var(--bg-pressed);
 
-    --button-secondary-background-color      : transparent;
-    --button-secondary-background-color-hover: var(--bg-hover);
-    --button-secondary-border                : 1px solid var(--fg-outline);
-    --button-secondary-border-hover          : 1px solid var(--fg-outline);
-    --button-secondary-text-color            : inherit;
-    --button-secondary-text-color-hover      : inherit;
-    --button-secondary-glyph-color           : inherit;
-    --button-secondary-glyph-color-hover     : inherit;
-    --button-secondary-background-color-pressed: transparent;
-    --button-secondary-border-pressed          : 1px solid var(--fg-outline);
-    --button-secondary-text-color-pressed      : inherit;
-    --button-secondary-glyph-color-pressed     : inherit;
+    --neo-button-secondary-background-color      : transparent;
+    --neo-button-secondary-background-color-hover: var(--bg-hover);
+    --neo-button-secondary-border                : 1px solid var(--fg-outline);
+    --neo-button-secondary-border-hover          : 1px solid var(--fg-outline);
+    --neo-button-secondary-color            : inherit;
+    --neo-button-secondary-color-hover      : inherit;
+    --neo-button-secondary-glyph-color           : inherit;
+    --neo-button-secondary-glyph-color-hover     : inherit;
+    --neo-button-secondary-background-color-pressed: transparent;
+    --neo-button-secondary-border-pressed          : 1px solid var(--fg-outline);
+    --neo-button-secondary-color-pressed      : inherit;
+    --neo-button-secondary-glyph-color-pressed     : inherit;
     // 13.4 resolved these to nothing: text and glyph kept the button colour
-    --button-secondary-text-color-disabled     : inherit;
-    --button-secondary-glyph-color-disabled    : inherit;
+    --neo-button-secondary-color-disabled     : inherit;
+    --neo-button-secondary-glyph-color-disabled    : inherit;
 }
 
 // a <button> takes the UA's "buttontext" (black) instead of inheriting, and ghost and secondary
@@ -116,10 +116,10 @@
 // neo 14 draws a pressed button's hover from its pressed background: keep GO's hover
 .neo-theme-go .neo-button.pressed {
     &.neo-button-ghost {
-        --button-ghost-background-color-hover: var(--bg-hover);
+        --neo-button-ghost-background-color-hover: var(--bg-hover);
     }
 
     &.neo-button-secondary {
-        --button-secondary-background-color-hover: var(--bg-hover);
+        --neo-button-secondary-background-color-hover: var(--bg-hover);
     }
 }

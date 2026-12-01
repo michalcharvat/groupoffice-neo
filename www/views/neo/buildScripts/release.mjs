@@ -18,7 +18,7 @@
 // 1. every .mjs/.js of the shell (apps, src), of neo.mjs/src and of all module views/neo folders
 //    minified with Terser, with the options of neo's dist/esm build (exports keep their names);
 // 2. the theme CSS (dist/development) minified with cssnano, without source maps, and only
-//    the themes GO loads (theme-go and the structural src sheets);
+//    the themes GO loads (theme-go, neo's theme-base bindings and the structural src sheets);
 // 3. node_modules without the build tools, neo.mjs, pdf.js, CodeMirror and Leaflet trimmed to what the
 //    page loads (neo.mjs/src, pdf.js build and data folders, CodeMirror lib, addon, mode and theme, Leaflet dist).
 //
@@ -44,8 +44,8 @@ const
     // resolved, so a symlink to a checkout's www can't hide its .git from the guard below
     www     = fs.realpathSync(path.resolve(args.find(arg => !arg.startsWith('--')) || path.join(neo, '../..'))),
     neoDir  = path.join(www, 'views/neo'),
-    // the themes GO loads (Neo.php: themes ['neo-theme-go']) plus neo's structural sheets
-    themes  = ['src', 'theme-go'],
+    // the themes GO loads (Neo.php: themes ['neo-theme-go']) plus neo's theme-base bindings and structural sheets
+    themes  = ['src', 'theme-base', 'theme-go'],
     failures = [];
 
 if (fs.existsSync(path.join(www, '.git')) || fs.existsSync(path.join(www, '..', '.git'))) {
@@ -171,6 +171,7 @@ async function minifyThemes() {
     // the theme map lists the sheets per theme: keep it to the folders that are still there
     const prune = node => Array.isArray(node)
         ? node.filter(theme => themes.includes(theme))
+        : Object(node) !== node ? node // 14.1's `schemes`: theme → 'light' | 'dark'
         : Object.fromEntries(Object.entries(node).map(([key, value]) => [key, prune(value)]));
 
     for (const themeMap of maps) {

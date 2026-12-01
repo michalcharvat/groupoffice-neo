@@ -37,10 +37,10 @@
        Top only: left tab bars (My account, go-settings-cards) keep their own width.
        The padding keeps the pressed tab's underline (3px below the button) inside the scroll box. */
     .go-form-window .go-form-cards > .neo-tab-header-toolbar.neo-dock-top {
-        margin-bottom  : calc(var(--tab-strip-height) * -1);
+        margin-bottom  : calc(var(--neo-tab-strip-height) * -1);
         min-width      : 0;
         overflow-x     : auto;
-        padding-bottom : var(--tab-strip-height);
+        padding-bottom : var(--neo-tab-strip-height);
         scrollbar-width: thin;
 
         > .neo-button {

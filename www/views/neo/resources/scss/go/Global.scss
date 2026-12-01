@@ -55,11 +55,11 @@ html.compact {
 }
 
 :where(.neo-theme-go) {
-    --neo-background-color: var(--bg-low);
-    --neo-color           : var(--fg-text);
-    --neo-font-family     : var(--font-family);
+    --neo-global-background-color: var(--bg-low);
+    --neo-global-color           : var(--fg-text);
+    --neo-global-font-family     : var(--font-family);
 
-    --global-paragraph-color: var(--fg-text);
+    --neo-global-paragraph-color: var(--fg-text);
 }
 
 .neo-theme-go {

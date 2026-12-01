@@ -117,7 +117,7 @@
 
 // neo's light-only literals: GO tokens (body.dark)
 :where(.neo-theme-go) {
-    --trigger-background-color-hover: var(--bg-hover);
-    --trigger-color                 : var(--fg-secondary-text);
-    --trigger-color-hover           : var(--fg-main);
+    --neo-trigger-background-color-hover: var(--bg-hover);
+    --neo-trigger-color                 : var(--fg-secondary-text);
+    --neo-trigger-color-hover           : var(--fg-main);
 }

@@ -2,7 +2,7 @@
 :where(.neo-theme-go) {
     --neo-timeline-editor-background           : var(--bg-lowest);
     --neo-timeline-editor-border-color         : var(--fg-line);
-    --neo-timeline-editor-shadow               : var(--dialog-box-shadow, 0 12px 32px rgba(0, 0, 0, .28));
+    --neo-timeline-editor-box-shadow               : var(--neo-dialog-box-shadow, 0 12px 32px rgba(0, 0, 0, .28));
     --neo-timeline-editor-color                : var(--fg-text);
     --neo-timeline-editor-font-family          : var(--font-family);
     --neo-timeline-editor-accent-color         : var(--c-primary);

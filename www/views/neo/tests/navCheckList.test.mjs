@@ -495,7 +495,8 @@ describe('GO.NavGrid singleSelect', () => {
             try {
                 // main's DomEvents builds the click path the App worker gets (App.onDomEvent())
                 DomEvents = (await import('../src/main/DomEvents.mjs')).default;
-                navigator = (await import('../node_modules/neo.mjs/src/main/addon/Navigator.mjs')).default.prototype
+                // 14.1 keeps the subscriptions in an instance field
+                navigator = Object.assign(Object.create((await import('../node_modules/neo.mjs/src/main/addon/Navigator.mjs')).default.prototype), {subscriptions: new Map()})
             } finally {
                 stubs.forEach(([ns, name, stub]) => stub === undefined ? delete ns[name] : ns[name] = stub)
             }

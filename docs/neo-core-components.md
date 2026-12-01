@@ -286,13 +286,59 @@ column). Give such a grid `grid-auto-rows: max-content; align-content: start`.
 
 ## neo.mjs upgrades
 
-`neo.mjs` is pinned in `views/neo/package.json` (14.0.0 since 2026-11-24; read the release
+`neo.mjs` is pinned in `views/neo/package.json` (14.1.0 since 2026-12-01; read the release
 notes' "Upgrading from" section and diff `src/` of both versions). After a
 bump run `npm install`, `npm run build-themes` and check what we patch or override against the
 new neo source. Compare with the old version side by side: a second container on another port
 with a worktree of the previous commit (same database, a clone of the data folder) and
 screenshots of the same pages (`magick compare -metric AE -fuzz 3%`); a 13.4 → 14 diff of a page
-was below 0.1 % of its pixels after the fixes.
+was below 0.1 % of its pixels after the fixes. A variable GO sets that neo stopped reading fails
+silently: list the custom properties set in `resources/scss/go` that neither the new neo CSS nor GO reads
+but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
+
+14.1 (2026-12-01):
+
+- Theme folders: `theme-neo-light` / `-dark` became one `theme-neo` (`light-dark()` values; GO uses its light
+  scheme, `generateGoTheme.mjs`), the component bindings moved to `theme-base` (`[class*="neo-theme-"]`), the
+  `--sem-*` / `--cmp-*` families are gone and every engine variable got the `--neo-` prefix. GO's SCSS was
+  renamed with neo's `buildScripts/util/rename-theme-variables.mjs --root .` (run it from `views/neo`; `--check`
+  lists leftovers, the two dynamic templates in `src/dev/demo/Layout.mjs` are GO tokens). `release.mjs` ships
+  `theme-base`, `auditDarkMode.mjs` scans `theme-base` + `theme-neo`.
+- Cascade layers: neo puts each built sheet in a layer by its folder (`LAYER_ORDER` in
+  `buildScripts/util/themeCssLayers.mjs`: a theme's `Global.css` → `neo.roles`, widget sheets → `neo.theme`,
+  `css/src` → `neo.rules`, `css/src/apps` → `neo.apps.rules`), and an unlayered sheet beats every layer.
+  GO's sheets were written for unlayered 14.0 (selector weight, then order), so `buildScripts/layerGoTheme.mjs`
+  (last step of `build-themes`) moves theme-go and `src/apps/go` into `neo.rules`, and `Neo.php` declares the
+  layer order (`CSS_LAYERS`, `tests/neoLayers.test.mjs` compares it with neo's) and imports Font Awesome and
+  the modules' `style.css` into `neo.rules` too (`auditDarkMode.mjs` follows the imports).
+  `generateGoTheme.mjs` empties `dist/development/css/theme-go` and `src/apps/go` first: neo's build leaves
+  the sheets of an older build there, without a layer. `release.mjs` keeps the theme map's new `schemes`. Unlayered Font Awesome `.fa {display}` showed the hidden tab
+  icons; the `src/apps` sheets in `neo.apps.rules` let `.go-icon {font-size}` beat
+  `.neo-theme-go .go-field-tool .go-icon`; module sheets unlayered gave `.go-field {margin}` over neo's
+  `.neo-form-container > :last-child`.
+- Roles (`design-tokens/Core.scss`, `Semantic.scss`): control sizes come from `--neo-control-height-*` and
+  rem-based `--neo-font-size-*`, written for a 16px root (GO's is 10px × font scale). GO maps the heights to
+  14.0's `--height-24/32/48` (dp), `--neo-font-size-small` / `-code` to 14px (checkbox and radio icons); the
+  switch pins `--neo-switchfield-height: 24px` (a literal in 14.0).
+- Dialog (`dialog/Base.scss`): 14.1 paints the containers of a `.neo-dialog` with the dialog background;
+  GO sets `--neo-container-background-color: transparent` there and restores 14.0's mask colour.
+- Text fields (`form/field/Text.scss`): textarea padding (`--neo-textarea-input-padding`), no 4px
+  `padding-inline` on an inline label, wrappers sized to the box (14.1 sets `height: 100%`), and 14.0's
+  floated label (`scale(.7)`; 14.1 shrinks `font-size` to `.7em` and sets it lower).
+- Grid: `viewConfig` is `view` now and a leftover `viewConfig` throws. `GO.grid.GridPanel` maps a caller's
+  `viewConfig` (also `null`) to `view` and keeps a view class shorthand (`toViewConfig()`) (sf/mcp
+  `callLogList`, amd/diary `EventSelectorDialog` still pass it; `tests/gridViewConfig.test.mjs`).
+- Tree grid helper lines sit under the expander chevrons (upstream fix, accepted). The VDom worker is off by
+  default (`useVdomWorker`), GO keeps the default.
+- Tests: `Navigator` keeps `subscriptions` in an instance field (`navCheckList.test.mjs` sets it);
+  `dialog.Base` loads its Resizable plugin through `trap()`, which rejects with `Neo.isDestroyed` when the
+  dialog closes in the same tick (`waitDialog.test.mjs` waits a tick).
+- Unchanged in 14.1, checked: DomEvents (`getTargetData`, `getSelectionPath`, `getPathFromElement`,
+  `onMouseEnter/Leave`, `onScroll`, `testPathInclusion`; `domEventListener` adds pointerenter/leave, GO
+  wraps it), Text `afterSetAutoComplete`, Button `syncNativeDisabledState`, Dialog `close` (GO calls super),
+  `closeOrHide`, `getFocusReturnTarget`, `onKeyDownEscape`, `getFirstField`, grid Body `createRowPool` /
+  `isEditorEvent`, Row `createVdom`, Store `beforeSetData` / `afterSetData`, RecordFactory, `dock/Workspace.mjs`.
+- Result: module pages, dark theme, dialogs, grid scroll and workspace drag ≤ 0.14 % of pixels against 14.0.
 
 - Themes (14): neo ships plain CSS, `generateGoTheme.mjs` compiles GO's SCSS into
   `resources/css` before neo's build (README "GO look"). neo 14 reads new variable families

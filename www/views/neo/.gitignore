@@ -1,6 +1,7 @@
 node_modules/
 dist/
 resources/theme-map.json
+resources/theme-hooks.json
 test/credentials.local
 resources/css/
 # generated up to neo.mjs 13.4
