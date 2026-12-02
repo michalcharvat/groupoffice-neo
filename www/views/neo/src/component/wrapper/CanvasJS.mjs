@@ -68,12 +68,16 @@ class CanvasJS extends Component {
             height: '100%'
         },
         /**
-         * Maps the Neo theme onto the CanvasJS theme a chart is created in; a theme not listed keeps CanvasJS' default
+         * Maps the Neo theme onto the CanvasJS theme a chart is created in; a theme not listed keeps CanvasJS' default,
+         * and a theme in the options (`chartConfig.theme`, updateChart(), setProperty()) wins over the map.
+         * neo-theme-go is light and dark in one: the addon picks the theme from `body.dark` (the user's colour scheme,
+         * "system" following the OS) and redraws the chart when it changes.
          * @member {Object} themeMap
          */
         themeMap: {
             'neo-theme-cyberpunk': 'dark2',
             'neo-theme-dark'     : 'dark2',
+            'neo-theme-go'       : {dark: 'dark2', darkClass: 'dark', light: 'light2'},
             'neo-theme-light'    : 'light2',
             'neo-theme-neo-dark' : 'dark2',
             'neo-theme-neo-light': 'light2'
@@ -334,7 +338,8 @@ class CanvasJS extends Component {
     }
 
     /**
-     * @summary The CanvasJS theme of the Neo theme ({@link #themeMap}).
+     * @summary The CanvasJS theme of the Neo theme ({@link #themeMap}); the addon uses it only while the options set
+     * no theme (`chartConfig.theme`, updateChart(), setProperty()).
      * @returns {String|Object|null} a theme name, or {light, dark, darkClass} for the addon to follow
      * @protected
      */

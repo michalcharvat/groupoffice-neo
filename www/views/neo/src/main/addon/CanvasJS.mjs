@@ -11,7 +11,8 @@ import {applyChanges, enableCrosshair, mergeChanges, nearestIndex, resolveOption
  * - Options arrive as JSON; formatter names are turned into functions by resolveOptions() (src/main/canvasJsOptions.mjs).
  *   Formatter `event` sends the CanvasJS event to the worker as the DOM event `canvasJsEvent` {name, dataPoint, …}.
  * - A chart draws again when its host changes size (ResizeObserver).
- * - Theme: a CanvasJS theme name, or {light, dark, darkClass}: the dark theme while `<body>` has darkClass, followed live.
+ * - Theme: a CanvasJS theme name, or {light, dark, darkClass}: the dark theme while `<body>` has darkClass, followed live;
+ *   only while the options set no theme of their own.
  * - Crosshair group: hovering a chart shows the crosshair and tool tip at the same x on the other charts of its
  *   group (in this window), each at its nearest data point; leaving hides them. All in the main thread.
  *
@@ -153,14 +154,17 @@ class CanvasJS extends Base {
             opts.culture = me.registerCulture(culture)
         }
 
-        if (theme) {
+        // a theme in the options (chartConfig or an updateChart() change) wins over the mapped one
+        const follow = !!theme && typeof theme === 'object' && !opts.theme;
+
+        if (theme && !opts.theme) {
             opts.theme = me.resolveTheme(theme)
         }
 
         crosshairGroup && enableCrosshair(opts);
 
         chart = new globalThis.CanvasJS.Chart(host, opts);
-        entry = me.charts[id] = {chart, ctx, theme, crosshairGroup, host, observer: null, frame: 0};
+        entry = me.charts[id] = {chart, ctx, theme, follow, crosshairGroup, host, observer: null, frame: 0};
 
         if (crosshairGroup) {
             entry.onMove  = e => me.syncCrosshair(id, e);
@@ -176,7 +180,7 @@ class CanvasJS extends Base {
         });
         entry.observer.observe(host);
 
-        theme && typeof theme === 'object' && me.watchTheme();
+        follow && me.watchTheme();
 
         return true
     }
@@ -207,7 +211,8 @@ class CanvasJS extends Base {
             entry.onMove  && entry.host.removeEventListener('mousemove', entry.onMove);
             entry.onLeave && entry.host.removeEventListener('mouseleave', entry.onLeave);
             entry.chart.destroy?.();
-            delete this.charts[id]
+            delete this.charts[id];
+            this.unwatchTheme()
         }
     }
 
@@ -275,6 +280,7 @@ class CanvasJS extends Base {
               scope = keys.reduce((o, k) => o[k] ??= {}, entry.chart.options);
 
         scope[last] = resolveOptions(value, entry.ctx, last);
+        path === 'theme' && this.setCallerTheme(entry, scope[last]);
         entry.chart.render();
         return true
     }
@@ -351,6 +357,7 @@ class CanvasJS extends Base {
         if (entry) {
             // CanvasJS keeps its options object: change it in place
             applyChanges(entry.chart.options, changes, (value, key) => resolveOptions(value, entry.ctx, key));
+            changes && 'theme' in changes && me.setCallerTheme(entry, changes.theme);
             // a replaced axisX lost the crosshair create() turned on
             entry.crosshairGroup && enableCrosshair(entry.chart.options);
             entry.chart.options.data = resolveOptions(data || [], entry.ctx);
@@ -367,8 +374,8 @@ class CanvasJS extends Base {
         let me = this;
 
         me.themeObserver ??= new MutationObserver(() => {
-            Object.values(me.charts).forEach(({chart, theme}) => {
-                if (theme && typeof theme === 'object') {
+            Object.values(me.charts).forEach(({chart, theme, follow}) => {
+                if (follow) {
                     const name = me.resolveTheme(theme);
 
                     if (chart.options.theme !== name) {
@@ -380,6 +387,35 @@ class CanvasJS extends Base {
         });
 
         me.themeObserver.observe(document.body, {attributes: true, attributeFilter: ['class']})
+    }
+
+    /**
+     * @summary Stops watching the body's class once no chart follows it.
+     */
+    unwatchTheme() {
+        let me = this;
+
+        if (me.themeObserver && !Object.values(me.charts).some(entry => entry.follow)) {
+            me.themeObserver.disconnect();
+            me.themeObserver = null
+        }
+    }
+
+    /**
+     * @summary A theme the caller set on a drawn chart stays on a colour scheme switch; removed (null), the chart
+     * takes the mapped theme again and follows the colour scheme.
+     * @param {Object} entry chart entry of {@link #charts}
+     * @param {String|null} value the caller's CanvasJS theme
+     */
+    setCallerTheme(entry, value) {
+        let me = this;
+
+        if (!value && entry.theme) {
+            entry.chart.options.theme = me.resolveTheme(entry.theme)
+        }
+
+        entry.follow = !value && !!entry.theme && typeof entry.theme === 'object';
+        entry.follow ? me.watchTheme() : me.unwatchTheme()
     }
 }
 

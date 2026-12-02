@@ -108,14 +108,6 @@ class Chart extends CanvasJS {
         text && cn.push({cls: ['go-empty'], text});
         me.update()
     }
-
-    /**
-     * @summary Light or dark CanvasJS theme, picked and followed by the addon from `body.dark`.
-     * @returns {Object}
-     */
-    resolveTheme() {
-        return {dark: 'dark2', darkClass: 'dark', light: 'light2'}
-    }
 }
 
 export default Neo.setupClass(Chart);
