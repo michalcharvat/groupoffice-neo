@@ -28,6 +28,11 @@ class WebRtc extends Page {
      */
     token = null
     /**
+     * Counts start() calls: a start overtaken by a newer one of the same call leaves its peers alone
+     * @member {Number} starts=0
+     */
+    starts = 0
+    /**
      * @member {Boolean} muted=false
      */
     muted = false
@@ -108,6 +113,7 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
      */
     async start() {
         const me     = this,
+              start  = ++me.starts,
               result = await webRtc.capture({windowId: me.windowId});
 
         // left while the permission prompt was open
@@ -127,7 +133,7 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
               share   = me.running() && await webRtc.bindScreenShare(me.id + '-share');
 
         // hung up (or started again) meanwhile: leave the peers to the running call
-        if (me.isDestroyed || !me.running() || me.token !== result.token) {
+        if (me.isDestroyed || !me.running() || me.token !== result.token || me.starts !== start) {
             return
         }
 
@@ -169,7 +175,7 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
             webRtc.on('track',           ({key, kind})  => me.log(`track ${key}: ${kind}`)),
             webRtc.on('connectionState', ({key, state}) => me.log(`connectionState ${key}: ${state} (${candidates} candidates)`)),
             webRtc.on('trackEnded',      ({kind})       => me.log(`trackEnded ${kind}`)),
-            webRtc.on('screenShareStarted', ()          => me.log('screenShareStarted')),
+            webRtc.on('screenShareStarted', ({failed}) => me.log('screenShareStarted' + (failed ? ', not seen by ' + failed.join(', ') : ''))),
             webRtc.on('screenShareEnded',   ({reason, failed}) => me.log('screenShareEnded ' + reason + (failed ? ', refused by ' + failed.join(', ') : ''))),
             webRtc.on('screenShareFailed',  ({code})    => me.log('screenShareFailed ' + code)),
             webRtc.on('ended',           ({reason})     => {me.log('ended ' + reason); me.unlisten()})

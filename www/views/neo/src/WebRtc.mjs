@@ -47,13 +47,13 @@ const ADDON = 'WS/WebRtc';
  *     await WebRtc.videoInputCount() > 1 && showSwitchButton();
  *     await WebRtc.switchCamera();                     // the next camera, {ok} or {ok: false, code}; `failed`: peer keys that refused it
  *     await WebRtc.bindScreenShare(button.id);         // false: the browser can't share; else each click toggles
- *     WebRtc.on('screenShareStarted', () => button.pressed = true);
+ *     WebRtc.on('screenShareStarted', ({failed}) => button.pressed = true);  // failed: peers that can't see it (audio-only call)
  *     WebRtc.on('screenShareEnded', ({reason, failed}) => button.pressed = false);  // 'stopped' or 'ended' (browser); failed: peers without the camera
- *     WebRtc.on('screenShareFailed', ({code}) => ...);  // a cancelled picker is 'denied'
+ *     WebRtc.on('screenShareFailed', ({code}) => ...);  // a cancelled picker is 'denied'; 'noVideo': no peer can see it
  *
  * The share button's click is handled in the owner window (getDisplayMedia() needs the click's user
- * activation), so give it no handler of its own. An audio-only call has no video sender: sharing or switching
- * then changes only the preview and later peers.
+ * activation), so give it no handler of its own. A peer of an audio-only call has no video sender: switching then
+ * changes only the preview and later peers, and sharing is refused when no peer could see it.
  *
  * Shown with GO.component.Video (`stream: 'local'` or a peer key).
  */

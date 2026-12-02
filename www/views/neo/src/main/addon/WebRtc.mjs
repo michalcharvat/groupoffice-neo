@@ -49,8 +49,9 @@ function errorCode(e) {
  * peers, every peer's video sender (replaceTrack) and the video toggle follow it. The camera can be switched to the
  * next video input, keeping the toggle. getDisplayMedia() needs the click's user activation, which a round trip
  * through the App worker may lose (Safari), so the addon listens to the share button's clicks itself
- * (bindScreenShare()). Events: `screenShareStarted`, `screenShareEnded` {reason: 'stopped' (the button) or
- * 'ended' (the browser's own stop)}, `screenShareFailed` {code} (a cancelled picker is `denied`).
+ * (bindScreenShare()). Events: `screenShareStarted` {failed: peers without a video sender, if any},
+ * `screenShareEnded` {reason: 'stopped' (the button) or 'ended' (the browser's own stop)}, `screenShareFailed` {code}
+ * (a cancelled picker is `denied`; `noVideo`: no peer of an audio-only call could see the screen).
  *
  * Loaded per window by GO.WebRtc and GO.component.Video:
  *     await Neo.Main.importAddon({name: 'WS/WebRtc', windowId})
@@ -217,10 +218,11 @@ class WebRtc extends Base {
 
         // the camera toggle also covers the shared screen
         if (me.token === token && key === 'local' && kind === 'video') {
-            me.videoEnabled = enabled;
             me.screen && tracks.push(me.screen.track);
             // the camera a running switch took out of the stream: peers may still send it
-            me.switchRequest?.old && tracks.push(me.switchRequest.old)
+            me.switchRequest?.old && tracks.push(me.switchRequest.old);
+            // a toggle that found no video (audio-only call) must not turn off a later screen share
+            tracks.length && (me.videoEnabled = enabled)
         }
 
         tracks.forEach(track => track.enabled = enabled);
@@ -417,10 +419,13 @@ class WebRtc extends Base {
                     throw e
                 }
 
+                // a camera a failed earlier switch closed was already reported
+                const wasLive = old.readyState !== 'ended';
+
                 old.stop();
                 oldStopped = true;
                 stream = await navigator.mediaDevices.getUserMedia(constraints).catch(e => {
-                    live() && me.send(token, 'trackEnded', {kind: 'video'});
+                    wasLive && live() && me.send(token, 'trackEnded', {kind: 'video'});
                     throw e
                 })
             }
@@ -435,7 +440,8 @@ class WebRtc extends Base {
 
             track.enabled = me.videoEnabled;
             track.addEventListener('ended', () => {
-                me.streams.local === local && local.getTracks().includes(track) && me.send(token, 'trackEnded', {kind: 'video'})
+                // during the switch the old camera may still come back: the switch reports it
+                me.switchRequest !== request && me.streams.local === local && local.getTracks().includes(track) && me.send(token, 'trackEnded', {kind: 'video'})
             });
 
             old && local.removeTrack(old);
@@ -467,8 +473,9 @@ class WebRtc extends Base {
 
             old?.stop();
 
-            // no camera left: the new one's trackEnded told the worker
+            // no camera left: the trackEnded the listener held back
             if (track.readyState === 'ended') {
+                me.send(token, 'trackEnded', {kind: 'video'});
                 return {ok: false, code: 'failed'}
             }
 
@@ -528,6 +535,12 @@ class WebRtc extends Base {
             return
         }
 
+        // an audio-only call: no peer has a video sender to show the screen on
+        if (me.noVideoPeer()) {
+            me.send(token, 'screenShareFailed', {code: 'noVideo'});
+            return
+        }
+
         const request = me.screenRequest = {};
 
         let stream;
@@ -545,6 +558,14 @@ class WebRtc extends Base {
         // the session ended while the picker was open
         if (me.screenRequest !== request || me.token !== token) {
             stream.getTracks().forEach(track => track.stop());
+            return
+        }
+
+        // the first peer of an audio-only call joined while the picker was open
+        if (me.noVideoPeer()) {
+            me.screenRequest = null;
+            stream.getTracks().forEach(track => track.stop());
+            me.send(token, 'screenShareFailed', {code: 'noVideo'});
             return
         }
 
@@ -568,7 +589,20 @@ class WebRtc extends Base {
             return
         }
 
-        me.screen?.track === track && me.send(token, 'screenShareStarted')
+        // peers of an audio-only call that joined before an earlier share have no video sender
+        const blind = Object.keys(me.peers).filter(key => !me.peers[key].video);
+
+        me.screen?.track === track && me.send(token, 'screenShareStarted', blind.length ? {failed: blind} : {})
+    }
+
+    /**
+     * @summary Whether there are peers and none of them has a video sender (an audio-only call).
+     * @returns {Boolean}
+     */
+    noVideoPeer() {
+        const peers = Object.values(this.peers);
+
+        return peers.length > 0 && !peers.some(peer => peer.video)
     }
 
     /**

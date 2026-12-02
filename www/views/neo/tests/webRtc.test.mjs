@@ -713,10 +713,10 @@ describe('GO.main.addon.WebRtc peers', () => {
 function fakeTrack(kind, deviceId = null) {
     const track = {
         kind, enabled: true, stopped: false, listeners: [],
-        stop() {track.stopped = true},
+        stop() {track.stopped = true; track.readyState = 'ended'},
         getSettings: () => ({deviceId}),
         addEventListener(type, fn) {type === 'ended' && track.listeners.push(fn)},
-        end() {track.stopped = true; track.listeners.forEach(fn => fn())}
+        end() {track.stopped = true; track.readyState = 'ended'; track.listeners.forEach(fn => fn())}
     };
     return track
 }
@@ -843,7 +843,15 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(local.getVideoTracks()[0], camera)
     });
 
-    it('shares the screen on every video sender and new peers, keeps camera off, reverts on the browser stop', async () => {
+    it('shares the screen on every video sender, new peers and the preview, keeps camera off, reverts on the browser stop', async () => {
+        const preview = document.createElement('video');
+        preview.id   = 'preview-1';
+        preview.play = async () => {};
+        document.body.appendChild(preview);
+        addon.attach({id: 'preview-1', key: 'local'});
+        assert.equal(preview.srcObject, local);
+        assert.equal(preview.hasAttribute('data-screen'), false);
+
         peer('a');
         addon.setTrackEnabled({token, kind: 'video', enabled: false});
 
@@ -852,6 +860,8 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
 
         await addon.toggleScreenShare(token);
 
+        assert.equal(preview.srcObject, media.screen, 'the preview shows the screen');
+        assert.equal(preview.hasAttribute('data-screen'), true, 'not mirrored');
         assert.equal(sender(0).track, screen);
         assert.equal(screen.enabled, false);
         assert.equal(addon.activeVideo(), screen);
@@ -871,6 +881,9 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         await flush();
 
         const cameraNow = local.getVideoTracks()[0];
+        assert.equal(preview.srcObject, local, 'the preview shows the camera again');
+        assert.equal(preview.hasAttribute('data-screen'), false, 'mirrored again');
+        preview.remove();
         assert.equal(sender(0).track, cameraNow);
         assert.equal(sender(1).track, cameraNow);
         assert.equal(cameraNow.enabled, true);
@@ -1126,7 +1139,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(local.getVideoTracks()[0].getSettings().deviceId, 'back')
     });
 
-    it('a new camera that ends while the peers take it: back to the old one', async () => {
+    it('a new camera that ends while the peers take it: back to the old one, no trackEnded', async () => {
         peer('a');
         let release;
         sender(0).replaceTrack = next => new Promise(resolve => release = () => {sender(0).track = next; resolve()});
@@ -1134,30 +1147,106 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         const switched = addon.switchCamera({token});
         await flush();
         const next = local.getVideoTracks().find(track => track !== camera);
-        next.readyState = 'ended';
+        next.end();
+        assert.deepEqual(sent, [], 'held back while the old camera may come back');
         sender(0).replaceTrack = async track => {sender(0).track = track};
         release();
 
         assert.deepEqual(await switched, {ok: false, code: 'failed', failed: []});
         assert.equal(local.getVideoTracks()[0], camera);
-        assert.equal(sender(0).track, camera)
+        assert.equal(sender(0).track, camera);
+        assert.deepEqual(sent, [])
     });
 
-    it('a new camera that ends after the old one was closed (one camera at a time) fails the switch', async () => {
+    it('a new camera that ends after the old one was closed (one camera at a time) fails the switch, one trackEnded', async () => {
         const open = media.getUserMedia;
-        let first = true;
+        let first = true, release;
         media.getUserMedia = async constraints => {
             if (first) {
                 first = false;
                 throw Object.assign(new Error('busy'), {name: 'NotReadableError'})
             }
-            const stream = await open(constraints);
-            stream.getVideoTracks()[0].readyState = 'ended';
-            return stream
+            return open(constraints)
         };
         peer('a');
+        sender(0).replaceTrack = () => new Promise(resolve => release = resolve);
 
-        assert.deepEqual(await addon.switchCamera({token}), {ok: false, code: 'failed'})
+        const switched = addon.switchCamera({token});
+        await flush();
+        local.getVideoTracks()[0].end();
+        release();
+
+        assert.deepEqual(await switched, {ok: false, code: 'failed'});
+        assert.deepEqual(sent, [[token, 'trackEnded', {kind: 'video'}]]);
+
+        // after the switch the listener reports on its own
+        sent.length = 0;
+        local.getVideoTracks()[0].listeners.forEach(fn => fn());
+        assert.deepEqual(sent, [[token, 'trackEnded', {kind: 'video'}]])
+    });
+
+    it('an audio-only call: refuses sharing before the picker when no peer has a video sender', async () => {
+        local.removeTrack(camera);
+        peer('a');
+        let calls = 0;
+        media.getDisplayMedia = () => {calls++; return Promise.resolve(fakeStream([fakeTrack('video')]))};
+
+        await addon.toggleScreenShare(token);
+
+        assert.equal(calls, 0);
+        assert.equal(addon.screen, null);
+        assert.deepEqual(sent, [[token, 'screenShareFailed', {code: 'noVideo'}]])
+    });
+
+    it('an audio-only call: the first peer joining while the picker is open fails the share', async () => {
+        local.removeTrack(camera);
+        const screen = fakeTrack('video');
+        let pick;
+        media.getDisplayMedia = () => new Promise(resolve => pick = resolve);
+
+        const shared = addon.toggleScreenShare(token);
+        peer('a');
+        pick(fakeStream([screen]));
+        await shared;
+
+        assert.equal(screen.stopped, true);
+        assert.equal(addon.screen, null);
+        assert.equal(addon.screenRequest, null);
+        assert.deepEqual(sent, [[token, 'screenShareFailed', {code: 'noVideo'}]])
+    });
+
+    it('an audio-only call: camera off without a video track does not turn off a later screen share', async () => {
+        local.removeTrack(camera);
+        assert.equal(addon.setTrackEnabled({token, kind: 'video', enabled: false}), false);
+
+        const screen = fakeTrack('video');
+        media.screen = fakeStream([screen]);
+        await addon.toggleScreenShare(token);
+
+        assert.equal(screen.enabled, true)
+    });
+
+    it('a camera closed by a failed switch (one camera at a time) is reported once, not again on the next try', async () => {
+        media.getUserMedia = async () => {throw Object.assign(new Error('busy'), {name: 'NotReadableError'})};
+
+        assert.equal((await addon.switchCamera({token})).code, 'inUse');
+        assert.equal((await addon.switchCamera({token})).code, 'inUse');
+        assert.deepEqual(sent, [[token, 'trackEnded', {kind: 'video'}]])
+    });
+
+    it('an audio-only call: screenShareStarted reports the peers without a video sender', async () => {
+        local.removeTrack(camera);
+        peer('a');
+        // a peer that joins while the screen is shared gets a video sender
+        addon.screen = {stream: fakeStream([]), track: fakeTrack('video')};
+        peer('b');
+        addon.screen = null;
+        media.screen = fakeStream([fakeTrack('video')]);
+
+        await addon.toggleScreenShare(token);
+
+        assert.equal(sender(1).track, media.screen.getVideoTracks()[0]);
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {failed: ['a']}]])
     });
 
     it('the old camera ending while it is switched out sends no trackEnded', async () => {
