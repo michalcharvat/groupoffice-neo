@@ -45,6 +45,13 @@ function errorCode(e) {
  * `iceCandidate` {key, candidate: {candidate, sdpMid, sdpMLineIndex, usernameFragment}}, `track` {key, kind},
  * `connectionState` {key, state}.
  *
+ * The **active video source** is the screen while it is shared, else the camera: the preview (`'local'`), new
+ * peers, every peer's video sender (replaceTrack) and the video toggle follow it. The camera can be switched to the
+ * next video input, keeping the toggle. getDisplayMedia() needs the click's user activation, which a round trip
+ * through the App worker may lose (Safari), so the addon listens to the share button's clicks itself
+ * (bindScreenShare()). Events: `screenShareStarted`, `screenShareEnded` {reason: 'stopped' (the button) or
+ * 'ended' (the browser's own stop)}, `screenShareFailed` {code} (a cancelled picker is `denied`).
+ *
  * Loaded per window by GO.WebRtc and GO.component.Video:
  *     await Neo.Main.importAddon({name: 'WS/WebRtc', windowId})
  *
@@ -60,6 +67,7 @@ class WebRtc extends Base {
             app: [
                 'addIceCandidate',
                 'attach',
+                'bindScreenShare',
                 'capture',
                 'closePeer',
                 'createAnswer',
@@ -68,7 +76,9 @@ class WebRtc extends Base {
                 'detach',
                 'setRemoteDescription',
                 'setTrackEnabled',
-                'stopAll'
+                'stopAll',
+                'switchCamera',
+                'videoInputCount'
             ]
         }
     }
@@ -104,6 +114,36 @@ class WebRtc extends Base {
      * @member {Object} videos={}
      */
     videos = {}
+    /**
+     * The shared screen {stream, track}, null while not sharing
+     * @member {Object|null} screen=null
+     */
+    screen = null
+    /**
+     * The getDisplayMedia() call waiting for the picker: a newer one or stopAll() drops its result
+     * @member {Object|null} screenRequest=null
+     */
+    screenRequest = null
+    /**
+     * element id of a screen share button → its session token
+     * @member {Object} shareButtons={}
+     */
+    shareButtons = {}
+    /**
+     * The video toggle (camera off): kept by a camera switch and given to a shared screen
+     * @member {Boolean} videoEnabled=true
+     */
+    videoEnabled = true
+    /**
+     * The running camera switch: stopAll() drops it, so the next session can switch at once
+     * @member {Object|null} switchRequest=null
+     */
+    switchRequest = null
+    /**
+     * The document's click listener of bindScreenShare(), added once
+     * @member {Function|null} onShareClick=null
+     */
+    onShareClick = null
 
     /**
      * @summary Captures camera and / or microphone as the stream `'local'` and starts the session of the token.
@@ -125,8 +165,10 @@ class WebRtc extends Base {
             return {ok: false, code: 'noMediaDevices'}
         }
 
+        const newSession = me.token !== token;
+
         // a new session ends the previous one of this window
-        me.token !== token && me.stopAll({});
+        newSession && me.stopAll({});
         me.token      = token;
         me.receiverId = receiverId;
 
@@ -153,6 +195,9 @@ class WebRtc extends Base {
             track.addEventListener('ended', () => me.streams.local === stream && me.send(token, 'trackEnded', {kind: track.kind}))
         });
 
+        // a new session starts with the camera on; a new capture of the same one keeps camera off
+        newSession && (me.videoEnabled = true);
+        stream.getTracks().forEach(track => track.kind === 'video' && (track.enabled = me.videoEnabled));
         me.setStream('local', stream);
 
         return {ok: true, audio: stream.getAudioTracks().length > 0, video: stream.getVideoTracks().length > 0}
@@ -168,7 +213,14 @@ class WebRtc extends Base {
      * @returns {Boolean} false when the session, the stream or a track of the kind is not there
      */
     setTrackEnabled({token, kind, enabled, key = 'local'}) {
-        const tracks = (this.token === token && this.streams[key]?.getTracks().filter(track => track.kind === kind)) || [];
+        let me     = this,
+            tracks = (me.token === token && me.streams[key]?.getTracks().filter(track => track.kind === kind)) || [];
+
+        // the camera toggle also covers the shared screen
+        if (me.token === token && key === 'local' && kind === 'video') {
+            me.videoEnabled = enabled;
+            me.screen && tracks.push(me.screen.track)
+        }
 
         tracks.forEach(track => track.enabled = enabled);
 
@@ -189,6 +241,12 @@ class WebRtc extends Base {
         }
 
         me.closePeer({token: me.token});
+
+        me.screen?.stream.getTracks().forEach(track => track.stop());
+        me.screen        = null;
+        me.screenRequest = null;
+        me.switchRequest = null;
+        me.shareButtons  = {};
 
         Object.keys(me.streams).forEach(key => {
             me.streams[key].getTracks().forEach(track => track.stop());
@@ -229,10 +287,15 @@ class WebRtc extends Base {
         let close;
         // the browser drops an operation still running when the connection closes, without settling it
         const closed = new Promise(resolve => close = resolve),
-              peer   = me.peers[key] = {pc, queue: [], closed, close},
+              peer   = me.peers[key] = {pc, queue: [], closed, close, video: null},
               live   = () => me.peers[key] === peer;
 
-        me.streams.local?.getTracks().forEach(track => pc.addTrack(track, me.streams.local));
+        const local = me.streams.local,
+              video = me.activeVideo();
+
+        local.getTracks().forEach(track => track.kind === 'audio' && pc.addTrack(track, local));
+        // the sender replaceTrack() switches between camera and screen; an audio-only call has none
+        video && (peer.video = pc.addTrack(video, local));
 
         pc.addEventListener('icecandidate', ({candidate}) => {
             // null: gathering is complete
@@ -257,6 +320,232 @@ class WebRtc extends Base {
         });
 
         return true
+    }
+
+    /**
+     * @summary The track the peers send as video: the shared screen, else the camera.
+     * @returns {MediaStreamTrack|null}
+     */
+    activeVideo() {
+        return this.screen?.track || this.streams.local?.getTracks().find(track => track.kind === 'video') || null
+    }
+
+    /**
+     * @summary Puts the active video source on every peer's video sender and into the preview.
+     * @returns {Promise<Boolean>} false when a sender refused the track
+     */
+    async useVideo() {
+        let me    = this,
+            track = me.activeVideo();
+
+        Object.entries(me.videos).forEach(([id, video]) => video.key === 'local' && me.show(id));
+
+        const results = await Promise.all(Object.entries(me.peers).map(([key, peer]) => peer.video?.replaceTrack(track).then(() => true, e => {
+            console.warn('WebRtc: video of ' + key, e);
+            return false
+        })));
+
+        return !results.includes(false)
+    }
+
+    /**
+     * @summary The number of video inputs (cameras) of the device; before the permission the browser may
+     * report fewer.
+     * @returns {Promise<Number>}
+     */
+    async videoInputCount() {
+        try {
+            return (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput').length
+        } catch (e) {
+            return 0
+        }
+    }
+
+    /**
+     * @summary Switches the camera to the next video input. The new track keeps the video toggle and replaces
+     * the old one in the local stream and, unless the screen is shared, on every peer.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @returns {Promise<Object>} {ok: true} or {ok: false, code}; `notFound` with fewer than two cameras
+     */
+    async switchCamera({token}) {
+        let me    = this,
+            local = me.streams.local;
+
+        if (me.token !== token || !local || me.switchRequest) {
+            return {ok: false, code: 'failed'}
+        }
+
+        const request = me.switchRequest = {},
+              live    = () => me.switchRequest === request && me.token === token && me.streams.local === local;
+
+        try {
+            const old     = local.getTracks().find(track => track.kind === 'video'),
+                  devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput');
+
+            // hung up meanwhile: open no camera
+            if (!live()) {
+                return {ok: false, code: 'aborted'}
+            }
+
+            if (devices.length < 2) {
+                return {ok: false, code: 'notFound'}
+            }
+
+            const current     = old?.getSettings().deviceId,
+                  next        = devices[(devices.findIndex(device => device.deviceId === current) + 1) % devices.length],
+                  constraints = {video: {deviceId: {exact: next.deviceId}}};
+
+            let stream;
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints)
+            } catch (e) {
+                // phones open one camera at a time
+                if (e?.name !== 'NotReadableError' || !old || !live()) {
+                    throw e
+                }
+
+                old.stop();
+                stream = await navigator.mediaDevices.getUserMedia(constraints).catch(e => {
+                    live() && me.send(token, 'trackEnded', {kind: 'video'});
+                    throw e
+                })
+            }
+
+            const track = stream.getVideoTracks()[0];
+
+            // the session ended while the camera opened
+            if (!live()) {
+                stream.getTracks().forEach(track => track.stop());
+                return {ok: false, code: 'aborted'}
+            }
+
+            track.enabled = me.videoEnabled;
+            track.addEventListener('ended', () => {
+                me.streams.local === local && local.getTracks().includes(track) && me.send(token, 'trackEnded', {kind: 'video'})
+            });
+
+            if (old) {
+                local.removeTrack(old);
+                old.stop()
+            }
+
+            local.addTrack(track);
+            me.useVideo();
+
+            return {ok: true}
+        } catch (e) {
+            return {ok: false, code: me.token === token ? errorCode(e) : 'aborted'}
+        } finally {
+            me.switchRequest === request && (me.switchRequest = null)
+        }
+    }
+
+    /**
+     * @summary Makes a button share the screen on click and stop sharing on the next one. The addon listens to
+     * the click itself: getDisplayMedia() runs in its user activation.
+     * @param {Object} data
+     * @param {Number} data.token
+     * @param {String} data.id element id of the button
+     * @returns {Boolean} false without the session or getDisplayMedia() (the browser can't share a screen)
+     */
+    bindScreenShare({token, id}) {
+        let me = this;
+
+        if (me.token !== token || !id || !navigator.mediaDevices?.getDisplayMedia) {
+            return false
+        }
+
+        // one listener on the document: the button's element may be rendered again
+        if (!me.onShareClick) {
+            me.onShareClick = e => {
+                const id = Object.keys(me.shareButtons).find(id => DomAccess.getElement(id)?.contains(e.target));
+
+                id && me.shareButtons[id] === me.token && me.toggleScreenShare(me.token)
+            };
+            document.addEventListener('click', me.onShareClick, true)
+        }
+
+        me.shareButtons[id] = token;
+
+        return true
+    }
+
+    /**
+     * @summary Shares the screen, or stops sharing. Must be called in a click's user activation.
+     * @param {Number} token
+     * @returns {Promise<void>}
+     */
+    async toggleScreenShare(token) {
+        let me = this;
+
+        if (me.screen) {
+            me.endScreenShare('stopped');
+            return
+        }
+
+        // the picker is open
+        if (me.screenRequest || !me.streams.local) {
+            return
+        }
+
+        const request = me.screenRequest = {};
+
+        let stream;
+
+        try {
+            stream = await navigator.mediaDevices.getDisplayMedia({video: true, audio: false})
+        } catch (e) {
+            if (me.screenRequest === request) {
+                me.screenRequest = null;
+                me.send(token, 'screenShareFailed', {code: errorCode(e)})
+            }
+            return
+        }
+
+        // the session ended while the picker was open
+        if (me.screenRequest !== request || me.token !== token) {
+            stream.getTracks().forEach(track => track.stop());
+            return
+        }
+
+        const track = stream.getVideoTracks()[0];
+
+        me.screenRequest = null;
+        me.screen        = {stream, track};
+        track.enabled    = me.videoEnabled;
+        // the browser's own "Stop sharing"
+        track.addEventListener('ended', () => me.screen?.track === track && me.endScreenShare('ended'));
+
+        // a peer that kept the camera while the preview shows the screen would mislead: go back to the camera
+        if (!await me.useVideo()) {
+            if (me.screen?.track === track) {
+                me.screen = null;
+                stream.getTracks().forEach(track => track.stop());
+                await me.useVideo();
+                me.send(token, 'screenShareFailed', {code: 'failed'})
+            }
+            return
+        }
+
+        me.screen?.track === track && me.send(token, 'screenShareStarted')
+    }
+
+    /**
+     * @summary Stops sharing the screen; the camera is the video source again.
+     * @param {String} reason 'stopped' or 'ended'
+     */
+    endScreenShare(reason) {
+        let me     = this,
+            screen = me.screen;
+
+        if (screen) {
+            me.screen = null;
+            screen.stream.getTracks().forEach(track => track.stop());
+            me.useVideo();
+            me.send(me.token, 'screenShareEnded', {reason})
+        }
     }
 
     /**
@@ -429,7 +718,11 @@ class WebRtc extends Base {
             return
         }
 
-        const stream = this.streams[video.key] || null;
+        // the preview shows the shared screen, not mirrored (Video.scss)
+        const screen = video.key === 'local' && this.screen,
+              stream = screen ? screen.stream : (this.streams[video.key] || null);
+
+        el.toggleAttribute?.('data-screen', !!screen);
 
         if (el.srcObject !== stream) {
             el.srcObject = stream;
