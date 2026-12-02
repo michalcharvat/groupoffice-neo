@@ -117,4 +117,24 @@ describe('route links', () => {
             assert.equal(replaced, 1)
         });
     });
+
+    describe('GO.main.addon.History pushRoute()', () => {
+        let saved;
+
+        beforeEach(() => saved = Object.getOwnPropertyDescriptor(globalThis, 'location'));
+        afterEach(() => saved ? Object.defineProperty(globalThis, 'location', saved) : delete globalThis.location);
+
+        it('adds an entry only while the hash is still ifHash', () => {
+            const {location, history} = new JSDOM('', {url: 'https://go.test/#suppliers/merge'}).window;
+
+            Object.defineProperty(globalThis, 'location', {value: location, configurable: true});
+            assert.equal(History.prototype.pushRoute({value: 'suppliers/7', ifHash: 'other'}), false);
+            assert.equal(location.hash, '#suppliers/merge');
+            assert.equal(History.prototype.pushRoute({value: 'suppliers/7', ifHash: 'suppliers/merge'}), true);
+            assert.equal(location.hash, '#suppliers/7');
+            assert.equal(history.length, 2);
+            assert.equal(History.prototype.pushRoute({value: 'notes'}), true);
+            assert.equal(location.hash, '#notes')
+        });
+    });
 });

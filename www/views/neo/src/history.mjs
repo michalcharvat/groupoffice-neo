@@ -32,6 +32,19 @@ export async function replaceRoute(windowId, value, {ifHash} = {}) {
 }
 
 /**
+ * Set the hash of a window with a new history entry (as Neo.Main.setRoute()), the old hash stays reachable with Back
+ * @param {String} windowId
+ * @param {String} value hash without "#"
+ * @param {Object} [options]
+ * @param {String} [options.ifHash] set only while the window's hash (without "#") is still this one, checked on
+ *     the main thread in the same task: a Back or click meanwhile wins over a decision made on an older hash
+ * @returns {Promise<Boolean>} false: skipped because of ifHash
+ */
+export async function pushRoute(windowId, value, {ifHash} = {}) {
+    return (await addon(windowId)).pushRoute({value, windowId, ...ifHash !== undefined && {ifHash}})
+}
+
+/**
  * Open a URL in a new browser tab without window.opener
  * @param {String} windowId the window the user clicked in
  * @param {String} url

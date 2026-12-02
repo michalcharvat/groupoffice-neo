@@ -6,6 +6,8 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * - replaceRoute(): a new hash without a history entry. neo's Neo.Main.setRoute() assigns
  *   location.hash, which adds one: a hash that is only rewritten (an entity alias, the
  *   "classic/…" hash of a link) would then come back on Back and run again.
+ * - pushRoute(): a new hash with a history entry, but only while the hash is still the one the App
+ *   worker decided on: checked and set in one main thread task, so a Back meanwhile wins
  * - openTab(): a new browser tab without window.opener (the classic client, docs/neo-switch.md D3)
  * - openWindow(): this page at another hash in a new browser window of the size of this one, e.g. a
  *   workspace for a second monitor; it joins the shared App worker as a window of its own
@@ -26,7 +28,7 @@ class History extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['isWindowClosed', 'openTab', 'openWindow', 'removeQuery', 'replaceLocation', 'replaceRoute']
+            app: ['isWindowClosed', 'openTab', 'openWindow', 'pushRoute', 'removeQuery', 'replaceLocation', 'replaceRoute']
         }
     }
 
@@ -166,6 +168,24 @@ class History extends Base {
         (names || []).forEach(name => url.searchParams.delete(name));
 
         url.href !== location.href && history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+    }
+
+    /**
+     * @param {Object} data
+     * @param {String} data.value hash without "#"
+     * @param {String} [data.ifHash] only when the window's hash (without "#") is still this one: the
+     *     App worker decided on an older hash, a route set meanwhile (Back, a click) wins
+     * @returns {Boolean} false: not set because the hash changed meanwhile
+     */
+    pushRoute({value, ifHash}) {
+        // raw on both sides, as replaceRoute()
+        if (ifHash !== undefined && location.hash.replace(/^#/, '') !== ifHash) {
+            return false
+        }
+
+        // as Neo.Main.setRoute(): a history entry, hashchange routes neo's HashHistory
+        location.hash = value;
+        return true
     }
 
     /**
