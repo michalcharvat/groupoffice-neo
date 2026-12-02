@@ -1709,10 +1709,12 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
   `max(totalCount, count)`.
 - `deleteRecords()` remembers the next record before the delete, reloads, selects it with `selectRow()` and fires
   `navigate` {record, afterDelete: true} (`navigateOnRowClick`). Only when a deleted row was still selected when
-  the server answered (a row the user picked during the request or the reload stays selected). Then it fires
+  the server answered (a row the user picked or Ctrl-clicked to the selection during the request, or picked during
+  the reload, stays selected; the deleted rows and the rest of the old selection leave). Then it fires
   `deleted` {entity, ids, next} (next: the row actually selected, null: none). `GO.grid.EntityList` relays it and,
   unless the grid navigated to next, calls `ModulePanel.leaveDeletedRecords(entity, ids)`: a detail still showing
-  a deleted record empties, the hash goes back to the module root (only while it still is that record's hash) and a
+  a deleted record empties, the hash goes back to the module root (only while it still is that record's hash; a
+  visible detail filled by `setRecord()` empties also when the hash is the module root) and a
   phone on the east panel shows the center. `selectRow()` stops once the grid got another store.
 - `GO.grid.RowSelectionModel` (multiSelect) overrides `onNavKeyRow()`: neo's multi select model adds the next row
   on an arrow key; GO moves a single selection like ExtJS, so `navigate` works in multiSelect grids too.
