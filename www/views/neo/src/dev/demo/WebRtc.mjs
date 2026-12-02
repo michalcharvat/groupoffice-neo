@@ -28,6 +28,11 @@ class WebRtc extends Page {
      */
     token = null
     /**
+     * Counts start() calls: a start overtaken by a newer one of the same call leaves its peers alone
+     * @member {Number} starts=0
+     */
+    starts = 0
+    /**
      * @member {Boolean} muted=false
      */
     muted = false
@@ -37,7 +42,7 @@ class WebRtc extends Page {
     cameraOff = false
 
     /**
-     * @summary Text, the API example, the videos and the buttons
+     * @summary Text, the API example, the videos and the buttons (Share screen works after Start)
      * @returns {Object[]}
      */
     pageItems() {
@@ -55,7 +60,12 @@ WebRtc.on('iceCandidate', ({key, candidate}) => signal(key, candidate));  // {ca
 WebRtc.addIceCandidate(userId, candidate);    // queued until the remote description is set
 WebRtc.on('connectionState', ({key, state}) => …);
 WebRtc.on('track', ({key, kind}) => …);       // {module: Video, stream: key}
-WebRtc.closePeer(userId);                     // closePeer(): all; stop(): everything`),
+WebRtc.closePeer(userId);                     // closePeer(): all; stop(): everything
+
+await WebRtc.videoInputCount();               // switch button only with 2+
+await WebRtc.switchCamera();                  // next camera, camera off stays
+await WebRtc.bindScreenShare(button.id);      // the addon handles the click (user activation)
+WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (browser)`),
             h3(t('Try it')),
             {
                 ntype : 'container',
@@ -65,6 +75,9 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
                     {module: Button, ui: 'secondary', text: t('Start'),               handler: () => me.start()},
                     {module: Button, ui: 'secondary', text: t('Mute') + ' / ' + t('Unmute'), handler: () => me.toggle('audio')},
                     {module: Button, ui: 'secondary', text: t('Camera off') + ' / on', handler: () => me.toggle('video')},
+                    {module: Button, ui: 'secondary', text: t('Switch camera'),       handler: () => me.switchCamera()},
+                    // no handler: the addon listens to its clicks (bindScreenShare)
+                    {module: Button, ui: 'secondary', text: t('Share screen'),        id: me.id + '-share'},
                     {module: Button, ui: 'secondary', text: t('Close') + ' b',         handler: () => me.running() && webRtc.closePeer('b')},
                     {module: Button, ui: 'secondary', text: t('Hang up'),             handler: () => me.running() && webRtc.stop('stopped', me.token)}
                 ]
@@ -100,6 +113,7 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
      */
     async start() {
         const me     = this,
+              start  = ++me.starts,
               result = await webRtc.capture({windowId: me.windowId});
 
         // left while the permission prompt was open
@@ -114,6 +128,16 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
         }
 
         me.listen(result.token);
+
+        const cameras = await webRtc.videoInputCount(),
+              share   = me.running() && await webRtc.bindScreenShare(me.id + '-share');
+
+        // hung up (or started again) meanwhile: leave the peers to the running call
+        if (me.isDestroyed || !me.running() || me.token !== result.token || me.starts !== start) {
+            return
+        }
+
+        me.log('cameras ' + cameras + ', screen share ' + (share ? 'bound' : 'not supported'));
 
         const ok = await webRtc.createPeer('a', []) && await webRtc.createPeer('b', []),
               offer = ok && await webRtc.createOffer('a');
@@ -151,6 +175,9 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
             webRtc.on('track',           ({key, kind})  => me.log(`track ${key}: ${kind}`)),
             webRtc.on('connectionState', ({key, state}) => me.log(`connectionState ${key}: ${state} (${candidates} candidates)`)),
             webRtc.on('trackEnded',      ({kind})       => me.log(`trackEnded ${kind}`)),
+            webRtc.on('screenShareStarted', ({failed}) => me.log('screenShareStarted' + (failed ? ', not seen by ' + failed.join(', ') : ''))),
+            webRtc.on('screenShareEnded',   ({reason, failed}) => me.log('screenShareEnded ' + reason + (failed ? ', refused by ' + failed.join(', ') : ''))),
+            webRtc.on('screenShareFailed',  ({code})    => me.log('screenShareFailed ' + code)),
             webRtc.on('ended',           ({reason})     => {me.log('ended ' + reason); me.unlisten()})
         ]
     }
@@ -162,6 +189,18 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
         this.offs.forEach(off => off());
         this.offs  = [];
         this.token = null
+    }
+
+    /**
+     * @summary Switches to the next camera
+     * @returns {Promise<void>}
+     */
+    async switchCamera() {
+        if (this.running()) {
+            const result = await webRtc.switchCamera();
+
+            this.log('switchCamera ' + (result.ok ? 'ok' : result.code) + (result.failed ? ', refused by ' + result.failed.join(', ') : ''))
+        }
     }
 
     /**

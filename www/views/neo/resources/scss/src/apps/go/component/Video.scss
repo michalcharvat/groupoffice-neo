@@ -6,7 +6,8 @@
     display   : block;
     object-fit: cover;
 
-    &.go-video-mirror {
+    // the addon sets data-screen while the preview shows a shared screen
+    &.go-video-mirror:not([data-screen]) {
         transform: scaleX(-1);
     }
 

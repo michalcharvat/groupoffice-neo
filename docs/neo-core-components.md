@@ -1322,6 +1322,37 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   just closed or replaced. An offer, answer or remote description still running when its peer closes resolves
   null / false (the browser leaves it unsettled). The
   signalling itself (who offers, relaying SDP / ICE, a buffer before the peer exists) is the module's (card W2).
+- **Devices and screen share** (card A3, same two classes): the **active video source** is the shared screen, else
+  the camera; the preview (`'local'`, not mirrored while it shows the screen: `data-screen` on the `<video>`), new
+  peers, every peer's video sender (`replaceTrack`, the sender `addTrack` returned) and `setTrackEnabled('video')`
+  follow it, and the video toggle is kept across a switch and given to a new screen. `videoInputCount()`,
+  `switchCamera()` → `{ok}` / `{ok: false, code}` (next `videoinput` by `getSettings().deviceId`, `notFound` with
+  fewer than two; opens the new camera first and, on `NotReadableError` (phones open one camera at a time), stops
+  the old one and tries again; if that fails too, `trackEnded` {kind: 'video'}). `bindScreenShare(buttonId)`: the
+  addon listens to clicks on that element itself (one capture-phase listener on the document, so a re-rendered
+  button still works) and calls `getDisplayMedia({video: true})` inside the click, as the user activation may not
+  survive a round trip through the App worker (Safari is strict; Chromium accepts it within 5 s); each click
+  toggles, false without `getDisplayMedia` (hide the button). Events `screenShareStarted`, `screenShareEnded`
+  {reason: `stopped` (the button) or `ended` (the browser's own stop)}, `screenShareFailed` {code} (a cancelled
+  picker is `denied`). A picker answer after the session ended is stopped. An audio-only call has no video sender:
+  sharing / switching change only the preview and later peers (classic limit, row 12). A second `capture()` in a
+  running session keeps camera off, but running peers keep sending the old (stopped) tracks: capture once per call
+  (open since A1). If a sender refuses the screen (`replaceTrack`), every peer goes back to the camera and
+  `screenShareFailed` {code: 'failed'} fires. Every replacement is awaited, raced with the peer's close (a closing
+  peer's `replaceTrack()` may never settle; its failure is ignored). A switch keeps the old camera running until
+  every peer took the new one (camera off meanwhile covers it too): a refusal brings the old one back everywhere,
+  `{ok: false, code: 'failed', failed: [keys]}` (also the peers that then refuse the old one); if the old one was
+  already closed or ended (`NotReadableError` path) the new one stays, `{ok: true, failed}`. A switch while sharing
+  asks no peer. A refusing peer that closed before the others finished does not count. A new camera that ended
+  during the switch brings the old one back, or fails the switch when the old one is closed. Known limit: overlapping
+  passes (stop sharing, then a switch before the first pass settles) can list in `failed` a peer that a later pass
+  fixed; the list is advisory.
+  Stopping a share stops the screen at once (privacy); a peer that refuses the camera is listed in
+  `screenShareEnded` {reason, failed} and shows no picture. `stopAll()` turns the video toggle back on, so
+  overlapping captures of the next session start with the camera on. Verified in headless
+  Chromium (`--use-fake-device-for-media-stream=device-count=2`, `--auto-select-desktop-capture-source=Entire
+  screen`) on the dev demo: switch with camera off, share via a real click, camera on while sharing, browser stop,
+  button stop, a rejected picker, hang up.
 - **`GO.WebRtc`** (`src/WebRtc.mjs`, App worker, one per shared worker): `capture({windowId, audio, video})` →
   `{ok, audio, video, token}` or `{ok: false, code}`; `setTrackEnabled(kind, enabled)` (false without such a
   track); `stop(reason, token)` (pass the capture's token: a late stop of an old call leaves a newer one);
@@ -1341,8 +1372,8 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
 - Tests: `tests/webRtc.test.mjs`: the worker side with a fake addon, and the addon's peer part with a fake
   `RTCPeerConnection` (importing a main thread addon that uses DomAccess / DomEvents under mocha: set the App
   worker's remote proxies `Neo.main.DomAccess` / `DomEvents` aside and give a jsdom window while it loads, see the
-  top of the file). Dev demo `#dev/core/WebRtc`: two peers in one window (loopback, no ICE servers), mute, camera
-  off, close one peer, hang up. Headless Chromium needs `--use-fake-ui-for-media-stream
+  top of the file). Dev demo `#dev/core/WebRtc` (admin, debugger on): two peers in one window (loopback, no ICE
+  servers), mute, camera off, switch camera, share screen, close one peer, hang up. Headless Chromium needs `--use-fake-ui-for-media-stream
   --use-fake-device-for-media-stream` and, to connect with host candidates only,
   `--disable-features=WebRtcHideLocalIpsWithMdns` (with mDNS candidates it stays `connecting`).
 

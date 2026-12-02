@@ -41,6 +41,20 @@ const ADDON = 'WS/WebRtc';
  * `track` {key, kind} (the remote stream shows in a GO.component.Video with `stream: key`), `connectionState`
  * {key, state} (RTCPeerConnection.connectionState). stop() closes every peer.
  *
+ * Devices and screen share. The active video source (the shared screen, else the camera) is what the preview,
+ * new peers and setTrackEnabled('video') use; mute and camera off survive a switch:
+ *
+ *     await WebRtc.videoInputCount() > 1 && showSwitchButton();
+ *     await WebRtc.switchCamera();                     // the next camera, {ok} or {ok: false, code}; `failed`: peer keys that refused it
+ *     await WebRtc.bindScreenShare(button.id);         // false: the browser can't share; else each click toggles
+ *     WebRtc.on('screenShareStarted', ({failed}) => button.pressed = true);  // failed: peers that can't see it (audio-only call)
+ *     WebRtc.on('screenShareEnded', ({reason, failed}) => button.pressed = false);  // 'stopped' or 'ended' (browser); failed: peers without the camera
+ *     WebRtc.on('screenShareFailed', ({code}) => ...);  // a cancelled picker is 'denied'; 'noVideo': no peer can see it
+ *
+ * The share button's click is handled in the owner window (getDisplayMedia() needs the click's user
+ * activation), so give it no handler of its own. A peer of an audio-only call has no video sender: switching then
+ * changes only the preview and later peers, and sharing is refused when no peer could see it.
+ *
  * Shown with GO.component.Video (`stream: 'local'` or a peer key).
  */
 class WebRtc {
@@ -253,6 +267,32 @@ class WebRtc {
      */
     async setTrackEnabled(kind, enabled) {
         return !!await this.#call('setTrackEnabled', {kind, enabled}, false)
+    }
+
+    /**
+     * @summary The number of cameras of the owner window's device.
+     * @returns {Promise<Number>} 0 without a session
+     */
+    async videoInputCount() {
+        return await this.#call('videoInputCount', {}, 0) || 0
+    }
+
+    /**
+     * @summary Switches the camera to the next video input; mute and camera off stay.
+     * @returns {Promise<Object>} {ok: true} or {ok: false, code} (`notFound` with fewer than two cameras)
+     */
+    async switchCamera() {
+        return await this.#call('switchCamera', {}, null) || {ok: false, code: 'aborted'}
+    }
+
+    /**
+     * @summary Makes a button in the owner window share the screen on click and stop on the next click. Call it
+     * once the button is rendered; it holds until the session ends.
+     * @param {String} buttonId the button's element id
+     * @returns {Promise<Boolean>} false without a session or when the browser can't share a screen
+     */
+    async bindScreenShare(buttonId) {
+        return !!await this.#call('bindScreenShare', {id: buttonId}, false)
     }
 
     /**
