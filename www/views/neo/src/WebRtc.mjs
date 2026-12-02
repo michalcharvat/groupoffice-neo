@@ -45,10 +45,10 @@ const ADDON = 'WS/WebRtc';
  * new peers and setTrackEnabled('video') use; mute and camera off survive a switch:
  *
  *     await WebRtc.videoInputCount() > 1 && showSwitchButton();
- *     await WebRtc.switchCamera();                     // the next camera, {ok} or {ok: false, code}
+ *     await WebRtc.switchCamera();                     // the next camera, {ok} or {ok: false, code}; `failed`: peer keys that refused it
  *     await WebRtc.bindScreenShare(button.id);         // false: the browser can't share; else each click toggles
  *     WebRtc.on('screenShareStarted', () => button.pressed = true);
- *     WebRtc.on('screenShareEnded', ({reason}) => button.pressed = false);  // 'stopped' or 'ended' (browser)
+ *     WebRtc.on('screenShareEnded', ({reason, failed}) => button.pressed = false);  // 'stopped' or 'ended' (browser); failed: peers without the camera
  *     WebRtc.on('screenShareFailed', ({code}) => ...);  // a cancelled picker is 'denied'
  *
  * The share button's click is handled in the owner window (getDisplayMedia() needs the click's user

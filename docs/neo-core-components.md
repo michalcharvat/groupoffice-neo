@@ -1338,7 +1338,18 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   sharing / switching change only the preview and later peers (classic limit, row 12). A second `capture()` in a
   running session keeps camera off, but running peers keep sending the old (stopped) tracks: capture once per call
   (open since A1). If a sender refuses the screen (`replaceTrack`), every peer goes back to the camera and
-  `screenShareFailed` {code: 'failed'} fires. Verified in headless
+  `screenShareFailed` {code: 'failed'} fires. Every replacement is awaited, raced with the peer's close (a closing
+  peer's `replaceTrack()` may never settle; its failure is ignored). A switch keeps the old camera running until
+  every peer took the new one (camera off meanwhile covers it too): a refusal brings the old one back everywhere,
+  `{ok: false, code: 'failed', failed: [keys]}` (also the peers that then refuse the old one); if the old one was
+  already closed or ended (`NotReadableError` path) the new one stays, `{ok: true, failed}`. A switch while sharing
+  asks no peer. A refusing peer that closed before the others finished does not count. A new camera that ended
+  during the switch brings the old one back, or fails the switch when the old one is closed. Known limit: overlapping
+  passes (stop sharing, then a switch before the first pass settles) can list in `failed` a peer that a later pass
+  fixed; the list is advisory.
+  Stopping a share stops the screen at once (privacy); a peer that refuses the camera is listed in
+  `screenShareEnded` {reason, failed} and shows no picture. `stopAll()` turns the video toggle back on, so
+  overlapping captures of the next session start with the camera on. Verified in headless
   Chromium (`--use-fake-device-for-media-stream=device-count=2`, `--auto-select-desktop-capture-source=Entire
   screen`) on the dev demo: switch with camera off, share via a real click, camera on while sharing, browser stop,
   button stop, a rejected picker, hang up.

@@ -725,13 +725,14 @@ function fakeStream(tracks) {
     return {
         getTracks     : () => [...tracks],
         getVideoTracks: () => tracks.filter(track => track.kind === 'video'),
+        getAudioTracks: () => tracks.filter(track => track.kind === 'audio'),
         addTrack      : track => tracks.push(track),
         removeTrack   : track => tracks.splice(tracks.indexOf(track), 1)
     }
 }
 
 describe('GO.main.addon.WebRtc devices and screen share', () => {
-    let addon, sent, rtc, devices, camera, mic, local, media, error;
+    let addon, sent, rtc, devices, camera, mic, local, media, error, warn;
     const token = 5;
 
     before(() => {
@@ -767,15 +768,22 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
             videos: {}, screen: null, screenRequest: null, shareButtons: {}, videoEnabled: true, switchRequest: null});
         addon.send = (t, event, data = {}) => sent.push([t, event, data]);
         error = console.error;
-        console.error = () => {}
+        warn  = console.warn;
+        console.error = console.warn = () => {}
     });
 
     afterEach(() => {
-        console.error = error
+        console.error = error;
+        console.warn  = warn
     });
 
     const sender = i => FakePeerConnection.all[i].senders.find(s => s.track.kind === 'video'),
-          peer   = key => addon.createPeer({token, key});
+          peer   = key => addon.createPeer({token, key}),
+          flush  = () => new Promise(resolve => setTimeout(resolve)),
+          refuse = (i, keep) => sender(i).replaceTrack = async next => {
+              if (next !== keep) throw new Error('refused');
+              sender(i).track = next
+          };
 
     it('counts the video inputs', async () => {
         assert.equal(await addon.videoInputCount(), 2);
@@ -860,6 +868,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(sender(0).track, screen);
 
         screen.end();
+        await flush();
 
         const cameraNow = local.getVideoTracks()[0];
         assert.equal(sender(0).track, cameraNow);
@@ -946,6 +955,258 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(screen.stopped, true);
         assert.equal(sender(0).track, camera);
         assert.deepEqual(sent, [[token, 'screenShareFailed', {code: 'failed'}]])
+    });
+
+    it('a peer refusing the new camera: the old one comes back on every peer and in the preview', async () => {
+        peer('a');
+        peer('b');
+        refuse(1, camera);
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: false, code: 'failed', failed: ['b']});
+
+        assert.equal(local.getVideoTracks()[0], camera);
+        assert.equal(local.getVideoTracks().length, 1);
+        assert.equal(camera.stopped, false);
+        assert.equal(sender(0).track, camera);
+        assert.equal(sender(1).track, camera)
+    });
+
+    it('a peer refusing the new camera after the old one was closed (one camera at a time): the new one stays, the peer is reported', async () => {
+        const open = media.getUserMedia;
+        let first = true;
+        media.getUserMedia = async constraints => {
+            if (first) {
+                first = false;
+                throw Object.assign(new Error('busy'), {name: 'NotReadableError'})
+            }
+            return open(constraints)
+        };
+        peer('a');
+        peer('b');
+        refuse(1, camera);
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: true, failed: ['b']});
+
+        const next = local.getVideoTracks()[0];
+        assert.equal(next.getSettings().deviceId, 'back');
+        assert.equal(next.stopped, false);
+        assert.equal(sender(0).track, next)
+    });
+
+    it('a hang up while the peers take the new camera stops both cameras', async () => {
+        peer('a');
+        let release;
+        sender(0).replaceTrack = () => new Promise(resolve => release = resolve);
+
+        const switched = addon.switchCamera({token});
+        await flush();
+        const next = local.getVideoTracks().find(track => track !== camera);
+
+        addon.stopAll({token});
+        release();
+
+        assert.deepEqual(await switched, {ok: false, code: 'aborted'});
+        assert.equal(next.stopped, true);
+        assert.equal(camera.stopped, true)
+    });
+
+    it('a peer refusing the camera when sharing stops: the screen stops anyway, screenShareEnded reports the peer', async () => {
+        peer('a');
+        peer('b');
+        const screen = fakeTrack('video');
+        media.screen = fakeStream([screen]);
+        await addon.toggleScreenShare(token);
+
+        refuse(1, screen);
+        await addon.toggleScreenShare(token);
+
+        assert.equal(screen.stopped, true);
+        assert.equal(addon.screen, null);
+        assert.equal(sender(0).track, camera);
+        assert.deepEqual(sent.at(-1), [token, 'screenShareEnded', {reason: 'stopped', failed: ['b']}])
+    });
+
+    it('a peer closing while its sender switches neither blocks nor rolls back the others', async () => {
+        peer('a');
+        peer('b');
+        peer('c');
+        // b never settles (the browser drops it on close), c rejects once closed
+        sender(1).replaceTrack = () => new Promise(() => {});
+        let rejectC;
+        sender(2).replaceTrack = () => new Promise((resolve, reject) => rejectC = reject);
+        const screen = fakeTrack('video');
+        media.screen = fakeStream([screen]);
+
+        const shared = addon.toggleScreenShare(token);
+        await flush();
+        addon.closePeer({token, key: 'b'});
+        addon.closePeer({token, key: 'c'});
+        rejectC(new Error('closed'));
+        await shared;
+
+        assert.equal(addon.screen?.track, screen);
+        assert.equal(sender(0).track, screen);
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {}]]);
+
+        // the same for a camera switch
+        peer('d');
+        await addon.toggleScreenShare(token);
+        sender(3).replaceTrack = () => new Promise(() => {});
+        const switched = addon.switchCamera({token});
+        await flush();
+        addon.closePeer({token, key: 'd'});
+        assert.deepEqual(await switched, {ok: true})
+    });
+
+    it('camera off while the peers still take the new camera also turns off the old one, also after going back to it', async () => {
+        peer('a');
+        let reject;
+        sender(0).replaceTrack = () => new Promise((resolve, r) => reject = r);
+
+        const switched = addon.switchCamera({token});
+        await flush();
+        addon.setTrackEnabled({token, kind: 'video', enabled: false});
+        assert.equal(camera.enabled, false, 'the peer still sends the old camera');
+
+        reject(new Error('refused'));
+        sender(0).replaceTrack = async next => {sender(0).track = next};
+        assert.deepEqual(await switched, {ok: false, code: 'failed', failed: ['a']});
+        assert.equal(local.getVideoTracks()[0], camera);
+        assert.equal(camera.enabled, false)
+    });
+
+    it('going back to the old camera reports the peers that refuse it as well', async () => {
+        peer('a');
+        peer('b');
+        sender(0).replaceTrack = async next => {
+            if (next === camera) throw new Error('refused');
+            sender(0).track = next
+        };
+        refuse(1, camera);
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: false, code: 'failed', failed: ['b', 'a']})
+    });
+
+    it('a refusing peer that closes before the others finish does not roll back the screen', async () => {
+        peer('a');
+        peer('b');
+        sender(0).replaceTrack = async () => {throw new Error('refused')};
+        let release;
+        sender(1).replaceTrack = next => new Promise(resolve => release = () => {sender(1).track = next; resolve()});
+        const screen = fakeTrack('video');
+        media.screen = fakeStream([screen]);
+
+        const shared = addon.toggleScreenShare(token);
+        await flush();
+        addon.closePeer({token, key: 'a'});
+        release();
+        await shared;
+
+        assert.equal(addon.screen?.track, screen);
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {}]])
+    });
+
+    it('a switch while sharing asks no peer: a peer refusing the screen does not fail it', async () => {
+        peer('a');
+        const screen = fakeTrack('video');
+        media.screen = fakeStream([screen]);
+        await addon.toggleScreenShare(token);
+        sender(0).replaceTrack = async () => {throw new Error('refused')};
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: true});
+        assert.equal(camera.stopped, true)
+    });
+
+    it('an old camera that already ended (a failed earlier switch) is not restored', async () => {
+        peer('a');
+        camera.readyState = 'ended';
+        refuse(0, camera);
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: true, failed: ['a']});
+        assert.equal(local.getVideoTracks()[0].getSettings().deviceId, 'back')
+    });
+
+    it('a new camera that ends while the peers take it: back to the old one', async () => {
+        peer('a');
+        let release;
+        sender(0).replaceTrack = next => new Promise(resolve => release = () => {sender(0).track = next; resolve()});
+
+        const switched = addon.switchCamera({token});
+        await flush();
+        const next = local.getVideoTracks().find(track => track !== camera);
+        next.readyState = 'ended';
+        sender(0).replaceTrack = async track => {sender(0).track = track};
+        release();
+
+        assert.deepEqual(await switched, {ok: false, code: 'failed', failed: []});
+        assert.equal(local.getVideoTracks()[0], camera);
+        assert.equal(sender(0).track, camera)
+    });
+
+    it('a new camera that ends after the old one was closed (one camera at a time) fails the switch', async () => {
+        const open = media.getUserMedia;
+        let first = true;
+        media.getUserMedia = async constraints => {
+            if (first) {
+                first = false;
+                throw Object.assign(new Error('busy'), {name: 'NotReadableError'})
+            }
+            const stream = await open(constraints);
+            stream.getVideoTracks()[0].readyState = 'ended';
+            return stream
+        };
+        peer('a');
+
+        assert.deepEqual(await addon.switchCamera({token}), {ok: false, code: 'failed'})
+    });
+
+    it('the old camera ending while it is switched out sends no trackEnded', async () => {
+        const secure = globalThis.isSecureContext;
+        globalThis.isSecureContext = true;
+        const old = fakeTrack('video', 'front');
+        media.getUserMedia = async ({video}) => fakeStream(video === true ? [old] : [fakeTrack('video', video.deviceId.exact)]);
+
+        try {
+            await addon.capture({token, receiverId: 'view-1'});
+            peer('a');
+            let release;
+            sender(0).replaceTrack = () => new Promise(resolve => release = resolve);
+
+            const switched = addon.switchCamera({token});
+            await flush();
+            old.end();
+            release();
+
+            assert.deepEqual(await switched, {ok: true});
+            assert.deepEqual(sent, [])
+        } finally {
+            globalThis.isSecureContext = secure
+        }
+    });
+
+    it('a camera-off session that ended: overlapping captures of the next session start with the camera on', async () => {
+        const secure = globalThis.isSecureContext;
+        globalThis.isSecureContext = true;
+        const opened = [];
+        media.getUserMedia = () => new Promise(resolve => opened.push(resolve));
+
+        try {
+            addon.setTrackEnabled({token, kind: 'video', enabled: false});
+            addon.stopAll({token});
+
+            const first  = addon.capture({token: token + 1, receiverId: 'view-1'}),
+                  second = addon.capture({token: token + 1, receiverId: 'view-1'});
+            const video  = fakeTrack('video');
+
+            opened[0](fakeStream([fakeTrack('video')]));
+            opened[1](fakeStream([fakeTrack('audio'), video]));
+
+            assert.deepEqual(await first, {ok: false, code: 'aborted'});
+            assert.equal((await second).ok, true);
+            assert.equal(video.enabled, true)
+        } finally {
+            globalThis.isSecureContext = secure
+        }
     });
 
     it('a bound button calls getDisplayMedia() in the click itself, also for a click on its icon', () => {

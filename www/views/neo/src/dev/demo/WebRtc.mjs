@@ -170,7 +170,7 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
             webRtc.on('connectionState', ({key, state}) => me.log(`connectionState ${key}: ${state} (${candidates} candidates)`)),
             webRtc.on('trackEnded',      ({kind})       => me.log(`trackEnded ${kind}`)),
             webRtc.on('screenShareStarted', ()          => me.log('screenShareStarted')),
-            webRtc.on('screenShareEnded',   ({reason})  => me.log('screenShareEnded ' + reason)),
+            webRtc.on('screenShareEnded',   ({reason, failed}) => me.log('screenShareEnded ' + reason + (failed ? ', refused by ' + failed.join(', ') : ''))),
             webRtc.on('screenShareFailed',  ({code})    => me.log('screenShareFailed ' + code)),
             webRtc.on('ended',           ({reason})     => {me.log('ended ' + reason); me.unlisten()})
         ]
@@ -193,7 +193,7 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
         if (this.running()) {
             const result = await webRtc.switchCamera();
 
-            this.log('switchCamera ' + (result.ok ? 'ok' : result.code))
+            this.log('switchCamera ' + (result.ok ? 'ok' : result.code) + (result.failed ? ', refused by ' + result.failed.join(', ') : ''))
         }
     }
 

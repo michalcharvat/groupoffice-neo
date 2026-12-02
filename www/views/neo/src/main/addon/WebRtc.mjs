@@ -192,11 +192,10 @@ class WebRtc extends Base {
 
         stream.getTracks().forEach(track => {
             // device unplugged, permission revoked
-            track.addEventListener('ended', () => me.streams.local === stream && me.send(token, 'trackEnded', {kind: track.kind}))
+            track.addEventListener('ended', () => me.streams.local === stream && stream.getTracks().includes(track) && me.send(token, 'trackEnded', {kind: track.kind}))
         });
 
-        // a new session starts with the camera on; a new capture of the same one keeps camera off
-        newSession && (me.videoEnabled = true);
+        // a new capture of the session keeps camera off; stopAll() turned it on for a new session
         stream.getTracks().forEach(track => track.kind === 'video' && (track.enabled = me.videoEnabled));
         me.setStream('local', stream);
 
@@ -219,7 +218,9 @@ class WebRtc extends Base {
         // the camera toggle also covers the shared screen
         if (me.token === token && key === 'local' && kind === 'video') {
             me.videoEnabled = enabled;
-            me.screen && tracks.push(me.screen.track)
+            me.screen && tracks.push(me.screen.track);
+            // the camera a running switch took out of the stream: peers may still send it
+            me.switchRequest?.old && tracks.push(me.switchRequest.old)
         }
 
         tracks.forEach(track => track.enabled = enabled);
@@ -247,6 +248,8 @@ class WebRtc extends Base {
         me.screenRequest = null;
         me.switchRequest = null;
         me.shareButtons  = {};
+        // the next session starts with the camera on
+        me.videoEnabled  = true;
 
         Object.keys(me.streams).forEach(key => {
             me.streams[key].getTracks().forEach(track => track.stop());
@@ -331,8 +334,9 @@ class WebRtc extends Base {
     }
 
     /**
-     * @summary Puts the active video source on every peer's video sender and into the preview.
-     * @returns {Promise<Boolean>} false when a sender refused the track
+     * @summary Puts the active video source on every peer's video sender and into the preview. A refusing
+     * sender keeps its track. A peer that closes meanwhile counts as done: its replaceTrack() may never settle.
+     * @returns {Promise<String[]>} the keys of the open peers whose sender refused the track
      */
     async useVideo() {
         let me    = this,
@@ -340,12 +344,14 @@ class WebRtc extends Base {
 
         Object.entries(me.videos).forEach(([id, video]) => video.key === 'local' && me.show(id));
 
-        const results = await Promise.all(Object.entries(me.peers).map(([key, peer]) => peer.video?.replaceTrack(track).then(() => true, e => {
-            console.warn('WebRtc: video of ' + key, e);
-            return false
-        })));
+        const results = await Promise.all(Object.entries(me.peers).map(([key, peer]) => peer.video &&
+            Promise.race([peer.video.replaceTrack(track), peer.closed]).then(() => null, e => {
+                console.warn('WebRtc: video of ' + key, e);
+                return [key, peer]
+            })));
 
-        return !results.includes(false)
+        // a peer that closed or was replaced by the end no longer counts
+        return results.filter(result => result && me.peers[result[0]] === result[1]).map(([key]) => key)
     }
 
     /**
@@ -363,10 +369,14 @@ class WebRtc extends Base {
 
     /**
      * @summary Switches the camera to the next video input. The new track keeps the video toggle and replaces
-     * the old one in the local stream and, unless the screen is shared, on every peer.
+     * the old one in the local stream and, unless the screen is shared, on every peer. When a peer refuses it,
+     * the old camera comes back everywhere; when the old camera was already closed (one camera at a time), the
+     * new one stays and the refusing peers are reported.
      * @param {Object} data
      * @param {Number} data.token
-     * @returns {Promise<Object>} {ok: true} or {ok: false, code}; `notFound` with fewer than two cameras
+     * @returns {Promise<Object>} {ok: true}, {ok: true, failed: [peer keys]} (old camera closed),
+     * {ok: false, code: 'failed', failed: [peer keys]} (switched back) or {ok: false, code}; `notFound` with fewer
+     * than two cameras
      */
     async switchCamera({token}) {
         let me    = this,
@@ -396,7 +406,8 @@ class WebRtc extends Base {
                   next        = devices[(devices.findIndex(device => device.deviceId === current) + 1) % devices.length],
                   constraints = {video: {deviceId: {exact: next.deviceId}}};
 
-            let stream;
+            let stream,
+                oldStopped = false;
 
             try {
                 stream = await navigator.mediaDevices.getUserMedia(constraints)
@@ -407,6 +418,7 @@ class WebRtc extends Base {
                 }
 
                 old.stop();
+                oldStopped = true;
                 stream = await navigator.mediaDevices.getUserMedia(constraints).catch(e => {
                     live() && me.send(token, 'trackEnded', {kind: 'video'});
                     throw e
@@ -426,15 +438,41 @@ class WebRtc extends Base {
                 me.streams.local === local && local.getTracks().includes(track) && me.send(token, 'trackEnded', {kind: 'video'})
             });
 
-            if (old) {
-                local.removeTrack(old);
-                old.stop()
+            old && local.removeTrack(old);
+            local.addTrack(track);
+            request.old = old;
+
+            // the old camera runs until every peer took the new one; while sharing, the peers send the screen
+            const peers  = Object.assign(Object.create(null), me.peers),
+                  failed = me.screen ? [] : await me.useVideo();
+
+            if (!live()) {
+                track.stop();
+                old?.stop();
+                return {ok: false, code: 'aborted'}
             }
 
-            local.addTrack(track);
-            me.useVideo();
+            // an old camera that ended (a failed earlier switch) is not worth going back to
+            // the new camera may also have been unplugged meanwhile
+            if ((failed.length || track.readyState === 'ended') && old && !oldStopped && old.readyState !== 'ended') {
+                local.removeTrack(track);
+                local.addTrack(old);
+                old.enabled = me.videoEnabled;
+                track.stop();
+                // a peer that refuses the old camera again has no picture: report it too
+                const lost = await me.useVideo();
+                // a peer closed and opened again under its key meanwhile started on the old camera
+                return {ok: false, code: 'failed', failed: [...new Set([...failed.filter(key => me.peers[key] === peers[key]), ...lost])]}
+            }
 
-            return {ok: true}
+            old?.stop();
+
+            // no camera left: the new one's trackEnded told the worker
+            if (track.readyState === 'ended') {
+                return {ok: false, code: 'failed'}
+            }
+
+            return failed.length ? {ok: true, failed} : {ok: true}
         } catch (e) {
             return {ok: false, code: me.token === token ? errorCode(e) : 'aborted'}
         } finally {
@@ -481,7 +519,7 @@ class WebRtc extends Base {
         let me = this;
 
         if (me.screen) {
-            me.endScreenShare('stopped');
+            await me.endScreenShare('stopped');
             return
         }
 
@@ -519,12 +557,13 @@ class WebRtc extends Base {
         track.addEventListener('ended', () => me.screen?.track === track && me.endScreenShare('ended'));
 
         // a peer that kept the camera while the preview shows the screen would mislead: go back to the camera
-        if (!await me.useVideo()) {
+        if ((await me.useVideo()).length) {
             if (me.screen?.track === track) {
                 me.screen = null;
                 stream.getTracks().forEach(track => track.stop());
-                await me.useVideo();
-                me.send(token, 'screenShareFailed', {code: 'failed'})
+                // a peer that refuses the camera again has no picture
+                const lost = await me.useVideo();
+                me.send(token, 'screenShareFailed', lost.length ? {code: 'failed', failed: lost} : {code: 'failed'})
             }
             return
         }
@@ -533,18 +572,23 @@ class WebRtc extends Base {
     }
 
     /**
-     * @summary Stops sharing the screen; the camera is the video source again.
+     * @summary Stops sharing the screen at once; the camera is the video source again. A peer that refuses the
+     * camera keeps the stopped screen track (no picture) and is reported in `failed`.
      * @param {String} reason 'stopped' or 'ended'
+     * @returns {Promise<void>}
      */
-    endScreenShare(reason) {
+    async endScreenShare(reason) {
         let me     = this,
-            screen = me.screen;
+            screen = me.screen,
+            token  = me.token;
 
         if (screen) {
             me.screen = null;
             screen.stream.getTracks().forEach(track => track.stop());
-            me.useVideo();
-            me.send(me.token, 'screenShareEnded', {reason})
+
+            const failed = await me.useVideo();
+
+            me.send(token, 'screenShareEnded', failed.length ? {reason, failed} : {reason})
         }
     }
 
