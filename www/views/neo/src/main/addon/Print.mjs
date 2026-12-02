@@ -8,7 +8,9 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * and the classes of its ancestors (theme selectors like `.neo-theme-go .x` keep
  * matching), so the page itself is not changed while the print dialog is open.
  * Buttons (except `.go-print-show`), inputs and `.go-print-hide` are left out,
- * scrolled content is printed in full and dark mode prints light.
+ * scrolled content is printed in full and dark mode prints light. Grids come as tables of all their loaded rows
+ * from the app worker (gridHtml() in src/print.mjs) and replace the grid's buffered rows and column headers; the rest
+ * of the grid (search toolbar, footer text) prints around them.
  *
  * Loaded per window: await Neo.Main.importAddon({name: 'WS/Print', windowId})
  */
@@ -38,9 +40,10 @@ class Print extends Base {
      * @param {Object} data
      * @param {String} data.id    DOM id of the element to print
      * @param {String} [data.title] document title, the file name when saving as PDF
+     * @param {Object[]} [data.grids] {id, html}: the HTML that prints in place of the element of that DOM id
      * @returns {Boolean} false when the element is not in this window
      */
-    print({id, title}) {
+    print({grids = [], id, title}) {
         const el = document.getElementById(id);
 
         if (!el) {
@@ -55,9 +58,12 @@ class Print extends Base {
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
         frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        // no allow-scripts: the copy holds renderer HTML of rows that never rendered, a <script> or onerror in it
+        // must stay inert; same origin keeps its style sheets loading and print() callable from here
+        frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
 
         frame.addEventListener('load', () => this.printFrame(frame, title), {once: true});
-        frame.srcdoc = this.buildHtml(el, title);
+        frame.srcdoc = this.buildHtml(el, title, grids);
         document.body.appendChild(frame);
 
         return true
@@ -106,9 +112,10 @@ class Print extends Base {
     /**
      * @param {HTMLElement} el
      * @param {String} [title]
+     * @param {Object[]} [grids] see print()
      * @returns {String} the iframe document
      */
-    buildHtml(el, title) {
+    buildHtml(el, title, grids = []) {
         const root      = document.documentElement,
               ancestors = [];
 
@@ -121,7 +128,7 @@ class Print extends Base {
 
         bodyCls.includes('light') || bodyCls.push('light');
 
-        let html = el.outerHTML;
+        let html = replaceElements(el, grids);
 
         for (let i = ancestors.length - 1; i >= 0; i--) {
             html = `<div class="go-print-ancestor ${escapeAttr(ancestors[i])}">${html}</div>`
@@ -214,8 +221,47 @@ html, body {display: block !important; height: auto !important; overflow: visibl
 .go-print-ancestor > *, .go-print-ancestor > * * {overflow: visible !important; max-height: none !important;}
 .go-print-ancestor > * {position: static !important; width: auto !important; height: auto !important; flex: none !important;}
 button:not(.go-print-show), input, textarea, select, .go-print-hide {display: none !important;}
+.neo-grid-container:not(.go-print-hide):has(> .go-print-grid) {display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important;}
+.neo-grid-container > .go-print-grid ~ .neo-grid-horizontal-scrollbar, .neo-grid-container > .go-print-grid ~ .neo-grid-vertical-scrollbar {display: none !important;}
+.go-print-grid {width: 100%; border-collapse: collapse; font-size: 12px;}
+.go-print-grid th, .go-print-grid td {padding: 4px 6px; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top;}
+.go-print-grid thead {display: table-header-group;}
+.go-print-grid tr {break-inside: avoid;}
+.go-print-grid .go-print-summary td {font-weight: bold;}
+.go-print-grid td.go-print-hide {display: table-cell !important; visibility: hidden;}
 * {-webkit-print-color-adjust: exact; print-color-adjust: exact;}
 `;
+
+/**
+ * @summary The outer HTML of el, with the descendants (or el itself) of the given ids replaced; the page is not changed.
+ * @param {HTMLElement} el
+ * @param {Object[]} replacements {id, html}
+ * @returns {String}
+ */
+export function replaceElements(el, replacements) {
+    if (!replacements.length) {
+        return el.outerHTML
+    }
+
+    // a document without a window: an <img onerror> in the grid HTML loads nothing and runs nothing here
+    const doc  = el.ownerDocument.implementation.createHTMLDocument(''),
+          wrap = doc.createElement('div');
+
+    wrap.appendChild(doc.importNode(el, true));
+
+    replacements.forEach(({id, html}) => {
+        const node = [...wrap.querySelectorAll('[id]')].find(item => item.id === id),
+              tpl  = doc.createElement('template');
+
+        // a grid left out of the print stays left out
+        if (node && !node.matches('.go-print-hide')) {
+            tpl.innerHTML = html;
+            node.replaceWith(tpl.content)
+        }
+    });
+
+    return wrap.innerHTML
+}
 
 /**
  * @param {String} value

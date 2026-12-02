@@ -8,9 +8,15 @@
  *
  *     await printUrl(me.windowId, goUrl(client.apiUrl + 'download.php?blob=' + blobId + '&inline=1'))
  */
-const ADDON = 'WS/Print';
+import ComponentManager from '../node_modules/neo.mjs/src/manager/Component.mjs';
+import {escapeHtml}    from './Format.mjs';
+
+const ADDON     = 'WS/Print',
+      VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
 /**
+ * Grids print as a table of all loaded rows (gridHtml()): a buffered grid renders only the rows in view. The table
+ * replaces only the rows and their header (ariaWrapper): a search toolbar or footer text of the grid stays.
  * @param {Neo.component.Base} component a mounted component
  * @param {Object} [options]
  * @param {String} [options.title] document title, the file name when saving as PDF
@@ -25,7 +31,176 @@ export async function print(component, {title} = {}) {
 
     // idempotent; not getAddon(): it caches per windowId, a reloaded tab keeps its id but not its addons
     await Neo.Main.importAddon({name: ADDON, windowId});
-    return Neo.ns('GO.main.addon.Print').print({id, title, windowId})
+    const Grid      = Neo.ns('Neo.grid.Container'),
+          // its timeline renders vdom bars, which a table cannot show: it prints its DOM
+          Scheduler = Neo.ns('Neo.scheduler.Container'),
+          grids     = !Grid ? [] : [component, ...ComponentManager.getChildComponents(component)]
+              .filter(item => item instanceof Grid && !(Scheduler && item instanceof Scheduler) && item.mounted && !item.hidden && item.store)
+              .map(grid => ({id: grid.ariaWrapper?.id ?? grid.id, html: gridHtml(grid)}));
+
+    return Neo.ns('GO.main.addon.Print').print({grids, id, title, windowId})
+}
+
+/**
+ * @summary A grid as a plain table: the shown columns over every loaded record of its store, cells by the
+ * column renderers. GO.grid.GridPanel groups: a group start gets its header row, the rows of a collapsed group
+ * are left out (hiddenRows, collapsedStarts), summary lines (summaryRows) follow their row. A column whose cellCls
+ * is go-print-hide is left out whole (header, cells, summary); a cell hidden per row keeps its place (PRINT_CSS), so
+ * the other values stay under their heading.
+ * @param {Neo.grid.Container} grid
+ * @returns {String} HTML
+ */
+export function gridHtml(grid) {
+    const columns = [...grid.lockedStartColumns || [], ...grid.centerColumns || [], ...grid.lockedEndColumns || []]
+              .filter(column => column.dataField && !(typeof column.cellCls !== 'function' && [].concat(column.cellCls).join(' ').split(/\s+/).includes('go-print-hide'))),
+          {store} = grid,
+          keyOf   = record => String(grid.body ? grid.body.getRecordId(record) : store.getKey(record)),
+          rows    = [];
+
+    store.items.forEach((item, rowIndex) => {
+        // a record like the grid renders: Turbo mode stores hold raw objects until getAt() hydrates them
+        const record = store.getAt?.(rowIndex) ?? item,
+              key    = keyOf(record);
+
+        if (grid.groupStarts?.has(key)) {
+            rows.push(`<tr class="go-print-group"><th colspan="${columns.length}">${grid.renderGroup(record)}</th></tr>`)
+        }
+
+        // the start row of a collapsed group shows only its header
+        if (!grid.hiddenRows?.has(key) && !grid.collapsedStarts?.has(key)) {
+            rows.push('<tr>' + columns.map((column, columnIndex) => cellHtml(grid, column, record, rowIndex, columnIndex)).join('') + '</tr>')
+        }
+
+        grid.summaryRows?.get(key)?.forEach(line => {
+            rows.push('<tr class="go-print-summary">' + columns.map(column =>
+                `<td${alignOf(column)}>${grid.renderSummary(column, line)}</td>`
+            ).join('') + '</tr>')
+        })
+    });
+
+    const head = columns.map(column => `<th${alignOf(column)}>${escapeHtml(grid.headerWrapper?.getButton(column.dataField)?.text ?? '')}</th>`).join('');
+
+    return `<table class="go-print-grid"><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>`
+}
+
+/**
+ * @param {Object} column
+ * @returns {String} the style attribute of a center or right aligned column
+ */
+function alignOf(column) {
+    return column.cellAlign && column.cellAlign !== 'left' ? ` style="text-align:${column.cellAlign}"` : ''
+}
+
+/**
+ * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: vdom output and a component (its vdom) print
+ * as their markup (vdomHtml()); column.cellCls and the renderer's cls stay (go-print-hide).
+ * @returns {String} the td
+ */
+function cellHtml(grid, column, record, rowIndex, columnIndex) {
+    const value  = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField],
+          scope  = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
+          // row: a component column's cellRenderer creates its component under it (parentComponent, theme)
+          config = {column, columnIndex, dataField: column.dataField, gridContainer: grid, record, row: grid.body, rowIndex, store: grid.store, value: value ?? ''},
+          cls    = [],
+          td     = html => `<td${cls.length ? ` class="${escapeHtml(cls.join(' '))}"` : ''}${alignOf(column)}>${html}</td>`;
+
+    // every path keeps the column's classes: a go-print-hide cell stays hidden also when its renderer fails
+    try {
+        const extraCls = typeof column.cellCls === 'function' ? column.cellCls.call(scope, config) : column.cellCls;
+
+        extraCls && cls.push(...[].concat(extraCls))
+    } catch (e) {}
+
+    if (typeof column.renderer !== 'function') {
+        return td(escapeHtml(value))
+    }
+
+    // components registered from here on were created by the renderer for this print
+    const registered = ComponentManager.items.length;
+    let out;
+
+    try {
+        out = column.renderer.call(scope, config)
+    } catch (e) {
+        return td(escapeHtml(value))
+    }
+
+    if (out == null) {
+        return td('')
+    }
+
+    if (typeof out === 'string' || typeof out === 'number' || out instanceof Date) {
+        return td(String(out))
+    }
+
+    if (typeof out !== 'object') {
+        return td(escapeHtml(out))
+    }
+
+    // a component (a component column, a renderer that builds one) prints as it renders
+    if (typeof out.createVdomReference === 'function') {
+        const html = vdomHtml(out.vdom);
+
+        // a component the app owns (a rendered cell, a cached one) stays; shortcut: a renderer that first creates and
+        // caches a component during the print loses it, check the renderer's cache here if one appears
+        ComponentManager.items.indexOf(out) >= registered && out.destroy?.();
+
+        return td(html)
+    }
+
+    // like the grid: an object with html or text is the cell, any other vdom goes into it
+    if (Array.isArray(out) || !(out.html || out.text)) {
+        return td(vdomHtml(out))
+    }
+
+    out.cls && cls.push(...[].concat(out.cls));
+
+    return td(out.html ? String(out.html) : escapeHtml(out.text))
+}
+
+/**
+ * @summary Renderer vdom as HTML: tags, classes, title, alt, value and max of a progress or meter, an image's src, html and
+ * escaped text, child components by their vdom; no other attributes (no handlers, no styles).
+ * @param {Object|Object[]|String} node
+ * @returns {String}
+ */
+export function vdomHtml(node) {
+    if (node == null || typeof node === 'boolean') {
+        return ''
+    }
+
+    if (Array.isArray(node)) {
+        return node.map(vdomHtml).join('')
+    }
+
+    if (typeof node !== 'object') {
+        return escapeHtml(node)
+    }
+
+    if (node.removeDom) {
+        return ''
+    }
+
+    // a child component of a container: its own vdom
+    if (node.componentId) {
+        return vdomHtml(ComponentManager.get(node.componentId)?.vdom)
+    }
+
+    const inner = node.html != null ? String(node.html) : node.text != null ? escapeHtml(node.text) : vdomHtml(node.cn || node.children);
+
+    if (node.vtype === 'text') {
+        return inner
+    }
+
+    const tag = /^[a-z][a-z0-9-]*$/i.test(node.tag || '') ? node.tag : 'div',
+          cls   = [].concat(node.cls || node.className || []).join(' '),
+          gauge = /^(progress|meter)$/i.test(tag),
+          attrs = {class: cls, title: node.title, alt: node.alt, value: gauge ? node.value : null, max: gauge ? node.max : null, src: tag.toLowerCase() === 'img' && !/^\s*javascript:/i.test(node.src || '') ? node.src : null};
+
+    const open = `<${tag}${Object.entries(attrs).map(([name, value]) => value || value === 0 ? ` ${name}="${escapeHtml(value)}"` : '').join('')}>`;
+
+    // a closing tag of a void element parses as another one (</br> is a second <br>)
+    return VOID_TAGS.has(tag.toLowerCase()) ? open : `${open}${inner}</${tag}>`
 }
 
 /**
