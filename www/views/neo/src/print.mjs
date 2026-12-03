@@ -68,7 +68,7 @@ export function gridHtml(grid) {
 
         // the start row of a collapsed group shows only its header
         if (!grid.hiddenRows?.has(key) && !grid.collapsedStarts?.has(key)) {
-            rows.push('<tr>' + columns.map((column, columnIndex) => cellHtml(grid, column, record, rowIndex, columnIndex)).join('') + '</tr>')
+            rows.push('<tr>' + columns.map(column => cellHtml(grid, column, record, rowIndex)).join('') + '</tr>')
         }
 
         grid.summaryRows?.get(key)?.forEach(line => {
@@ -85,24 +85,34 @@ export function gridHtml(grid) {
 
 /**
  * @param {Object} column
- * @returns {String} the style attribute of a center or right aligned column
+ * @param {String} [css] more style, a renderer's: after the alignment, so it wins like on screen
+ * @returns {String} the style attribute of a center or right aligned column or with css
  */
-function alignOf(column) {
-    return column.cellAlign && column.cellAlign !== 'left' ? ` style="text-align:${column.cellAlign}"` : ''
+function alignOf(column, css = '') {
+    css = (column.cellAlign && column.cellAlign !== 'left' ? `text-align:${column.cellAlign};` : '') + css;
+
+    return css ? ` style="${escapeHtml(css)}"` : ''
 }
 
 /**
  * @summary A cell like Neo.grid.Row#applyRendererOutput() renders it: vdom output and a component (its vdom) print
- * as their markup (vdomHtml()); column.cellCls and the renderer's cls stay (go-print-hide).
+ * as their markup (vdomHtml()); column.cellCls, the renderer's cls and style stay (go-print-hide, display: none).
+ * Like Neo.grid.Row, the renderer gets the row of the column's body and the column's index in its region.
  * @returns {String} the td
  */
-function cellHtml(grid, column, record, rowIndex, columnIndex) {
-    const value  = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField],
-          scope  = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
-          // row: a component column's cellRenderer creates its component under it (parentComponent, theme)
-          config = {column, columnIndex, dataField: column.dataField, gridContainer: grid, record, row: grid.body, rowIndex, store: grid.store, value: value ?? ''},
-          cls    = [],
-          td     = html => `<td${cls.length ? ` class="${escapeHtml(cls.join(' '))}"` : ''}${alignOf(column)}>${html}</td>`;
+function cellHtml(grid, column, record, rowIndex) {
+    const value   = column.getRecordValue ? column.getRecordValue(record) : record[column.dataField],
+          scope   = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
+          locked  = column.locked === 'start' ? 'Start' : column.locked === 'end' ? 'End' : '',
+          body    = locked ? grid.view?.['body' + locked] : grid.body,
+          // a row out of view is not rendered: another row of the body, so row.getCellId() and row.theme still work;
+          // a component column's cellRenderer creates its component under it (parentComponent, theme)
+          row     = body?.getRow?.(record) ?? body?.items?.[0] ?? body,
+          columns = (locked ? grid['locked' + locked + 'Columns'] : grid.centerColumns) || [],
+          config  = {column, columnIndex: columns.indexOf(column), dataField: column.dataField, gridContainer: grid, record, row, rowIndex, store: grid.store, value: value ?? ''},
+          cls     = [];
+    let style = '';
+    const td = html => `<td${cls.length ? ` class="${escapeHtml(cls.join(' '))}"` : ''}${alignOf(column, style)}>${html}</td>`;
 
     // every path keeps the column's classes: a go-print-hide cell stays hidden also when its renderer fails
     try {
@@ -154,6 +164,8 @@ function cellHtml(grid, column, record, rowIndex, columnIndex) {
     }
 
     out.cls && cls.push(...[].concat(out.cls));
+    // a cell the renderer hides keeps its table slot, so the next values stay under their headings (td.go-print-hide)
+    out.style && (style = (typeof out.style === 'string' ? out.style : Neo.createStyles(out.style)).replace(/display\s*:\s*none/gi, 'visibility:hidden'));
 
     return td(out.html ? String(out.html) : escapeHtml(out.text))
 }

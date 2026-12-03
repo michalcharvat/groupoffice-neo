@@ -125,6 +125,32 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(rows[1].cells[1].className, 'go-print-hide')
     });
 
+    it('keeps the renderer style and passes the row of the column body and the index in its region, like Neo.grid.Row', () => {
+        const row    = id => ({id, getCellId: dataField => `${id}__${dataField}`}),
+              locked = {dataField: 'id', locked: 'start', renderer: ({columnIndex, row}) => `${columnIndex}:${row.getCellId('id')}`},
+              grid   = fakeGrid({
+                  lockedStartColumns: [locked],
+                  centerColumns     : [
+                      {dataField: 'name', renderer: ({columnIndex, row}) => `${columnIndex}:${row.getCellId('name')}`},
+                      {dataField: 'price', cellAlign: 'right', renderer: ({value}) => ({html: String(value), style: {display: 'none', fontWeight: 'bold'}})},
+                      {dataField: 'name', renderer: () => ({text: 'after', style: 'display: none'})}
+                  ],
+                  body: {getRecordId: record => record.id, getRow: record => record.id === 1 ? row('r1') : null, items: [row('r0')]},
+                  view: {bodyStart: {getRow: () => null, items: [row('s0')]}}
+              }),
+              rows   = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelectorAll('tbody tr');
+
+        assert.deepEqual([...rows[0].cells].slice(0, 2).map(cell => cell.textContent), ['0:s0__id', '0:r1__name']);
+        assert.equal(rows[1].cells[1].textContent, '0:r0__name');
+        // hidden, not left out: the next cell stays under its heading
+        assert.equal(rows[0].cells.length, 4);
+        assert.equal(rows[0].cells[2].style.visibility, 'hidden');
+        assert.equal(rows[0].cells[2].style.display, '');
+        assert.equal(rows[0].cells[3].style.visibility, 'hidden');
+        assert.equal(rows[0].cells[2].style.fontWeight, 'bold');
+        assert.equal(rows[0].cells[2].style.textAlign, 'right')
+    });
+
     it('leaves out a column whose cellCls is go-print-hide: header, cells and summary', () => {
         const grid = fakeGrid({
                   centerColumns: [{dataField: 'name', cellCls: ['amount go-print-hide']}, {dataField: 'price'}],
