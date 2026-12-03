@@ -510,7 +510,9 @@ class JmapComboBox extends ComboBox {
 
         me.programmaticValueChange = true;
         me.updateInputValueFromValue(me._value);
-        me.programmaticValueChange = false
+        me.programmaticValueChange = false;
+        // neo's afterSetInputValue() flushes the input only through a changed cls (none with a placeholderText)
+        me.update()
     }
 
     onConstructed() {

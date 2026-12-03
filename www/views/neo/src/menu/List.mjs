@@ -201,10 +201,25 @@ class List extends MenuList {
     }
 
     /**
+     * @summary Fires `destroy` first: neo fires no such event, and a field that opened the menu
+     * (GO.form.SelectField, DateRangeField, RecurrenceField) lets go of it on this one. Removes the DOM of
+     * a floating menu that is still shown.
      * @param {...*} args
      */
     destroy(...args) {
-        this.destroyUploads();
+        let me                                     = this,
+            {mounted, mountFlight, vdom, windowId} = me,
+            remove                                 = () => Neo.applyDeltas(windowId, {action: 'removeNode', id: vdom.id});
+
+        me.fire('destroy', {component: me});
+        me.destroyUploads();
+
+        // neo leaves the DOM of a floating menu destroyed while shown (options changed, its field destroyed), and
+        // a mount flight landing after destroy() skips its unmount; destroy(true) removes the node itself
+        if (me.floating && !args[0]) {
+            mounted ? remove() : mountFlight?.then(remove, Neo.emptyFn)
+        }
+
         super.destroy(...args)
     }
 
