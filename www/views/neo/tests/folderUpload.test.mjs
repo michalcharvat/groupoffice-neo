@@ -17,16 +17,32 @@ const {droppedFiles, readEntries}            = await import('../src/main/dropped
 // The main thread addon may import DomAccess and DomEvents: their namespaces hold the App worker's remote proxies
 // (set aside while they load), and they listen on the document and the window when created (a jsdom one).
 const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEvents},
-      bootWindow = new JSDOM('').window,
-      hadWindow  = 'window' in globalThis,
-      hadDoc     = 'document' in globalThis;
+      bootWindow = new JSDOM('').window;
 Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
-hadDoc    || (globalThis.document = bootWindow.document);
-hadWindow || (globalThis.window = bootWindow);
-const {default: FileChooser} = await import('../src/main/addon/FileChooser.mjs');
-hadWindow || delete globalThis.window;
-hadDoc    || delete globalThis.document;
-Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name]);
+let FileChooser;
+// a global that is there but undefined counts as absent: it gets jsdom, then its own state back
+const restoreWindow = globalThis.window   ? () => {} : setGlobal('window', bootWindow),
+      restoreDoc    = globalThis.document ? () => {} : setGlobal('document', bootWindow.document);
+try {
+    ({default: FileChooser} = await import('../src/main/addon/FileChooser.mjs'))
+} finally {
+    restoreDoc();
+    restoreWindow();
+    Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name])
+}
+
+/**
+ * Sets an own global, returns a function that puts back what was there: the same own property, or none
+ * (an inherited one shows through again).
+ * @param {String} name
+ * @param {*} value
+ * @returns {Function}
+ */
+function setGlobal(name, value) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
+    return () => old ? Object.defineProperty(globalThis, name, old) : delete globalThis[name]
+}
 
 /** FileSystemFileEntry */
 const fileEntry = fullPath => ({isFile: true, fullPath, file: ok => ok({name: fullPath.split('/').pop()})});
@@ -169,7 +185,6 @@ describe('folder upload', () => {
 
     it('UploadButton with the real FileChooser: the same file chosen twice fires `files` twice', async () => {
         const Main     = Neo.Main,
-              document = globalThis.document,
               button   = Neo.create(UploadButton, {}),
               id       = button.getInputId(),
               dom      = new JSDOM(`<body><input type="file" class="go-upload-input" id="${id}"><input type="file" id="other"></body>`),
@@ -180,12 +195,12 @@ describe('folder upload', () => {
 
         // an input chosen in before the addon loaded is emptied when it loads
         idlUtils.implForWrapper(doc.getElementById(id)).files.push(idlUtils.implForWrapper(file));
-        globalThis.document = doc;
+        const restoreDoc = setGlobal('document', doc);
         let addon;
         try {
             addon = Neo.create(FileChooser)
         } finally {
-            document === undefined ? delete globalThis.document : (globalThis.document = document)
+            restoreDoc()
         }
         assert.equal(doc.getElementById(id).files.length, 0, 'emptied when the addon loads');
 
@@ -228,6 +243,22 @@ describe('folder upload', () => {
             addon.destroy();
             button.destroy()
         }
+    });
+
+    it('FileChooser destroyed: its document listener is gone, a choice stays in the input', () => {
+        const dom   = new JSDOM('<body><input type="file" class="go-upload-input" id="up"></body>'),
+              input = dom.window.document.getElementById('up'),
+              restoreDoc = setGlobal('document', dom.window.document);
+
+        try {
+            Neo.create(FileChooser).destroy()
+        } finally {
+            restoreDoc()
+        }
+
+        idlUtils.implForWrapper(input).files.push(idlUtils.implForWrapper(new dom.window.File(['{}'], 'a.json')));
+        input.dispatchEvent(new dom.window.Event('change', {bubbles: true}));
+        assert.equal(input.files.length, 1)
     });
 
     it('UploadButton drops its Space registration on unmount and destroy, in the window it was made in', () => {
