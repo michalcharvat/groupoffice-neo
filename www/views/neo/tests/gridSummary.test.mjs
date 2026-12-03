@@ -327,6 +327,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
                   hiddenRows: new Set(Array.from({length: hidden}, (_, i) => String(i + 1))),
                   groupRow  : proto.groupRow,
                   trackRow  : proto.trackRow,
+                  minShownRowHeight: proto.minShownRowHeight,
                   placeRows(body) {passSize = body.goRowPass.length; proto.placeRows.call(this, body)}
               },
               body   = {
@@ -456,7 +457,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
                   collapsibleGroups: true, rowHeight: 35, dp: 0.875,
                   // keyed like updateGroups(): neo's row key (internal id)
                   hiddenRows: new Set(data.slice(1, hidden + 1).map(record => String(body.getRecordId(store.get(record.id))))),
-                  groupRow: proto.groupRow, trackRow: proto.trackRow, placeRows: proto.placeRows
+                  groupRow: proto.groupRow, trackRow: proto.trackRow, placeRows: proto.placeRows, minShownRowHeight: proto.minShownRowHeight
               };
 
         const hiddenIds = new Set(data.slice(1, hidden + 1).map(record => record.id));
@@ -551,6 +552,74 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         assert.equal(body.getRow(b1), null);
 
         body.items.length = 0;   // stand-ins, nothing to destroy
+        body.destroy();
+        geometry.destroy();
+        store.destroy()
+    });
+
+    it('rows shorter than a band after a collapsed group still fill the viewport; a hidden record has no cell id', () => {
+        const hidden = 100,
+              data   = [{id: 'a', group: 'A'}, ...Array.from({length: hidden}, (_, i) => ({id: 'a' + i, group: 'A'})),
+                        ...Array.from({length: 200}, (_, i) => ({id: 'b' + i, group: 'B'}))],
+              store    = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id', type: 'String'}, {name: 'group'}]}, data}),
+              geometry = Neo.create(RowGeometry, {store, estimate: 35, getRecordId: record => body.getRecordId(record)}),
+              body     = Neo.create(Body, {appName: 'test', windowId: 1, store, gridContainer: {view: {rowGeometry: geometry}, getPlugin: () => null, rowHeight: 35}}),
+              grid     = {
+                  collapsibleGroups: true, rowHeight: 35, dp: 0.875,
+                  hiddenRows: new Set(data.slice(1, hidden + 1).map(record => String(body.getRecordId(store.get(record.id))))),
+                  groupRow: proto.groupRow, trackRow: proto.trackRow, placeRows: proto.placeRows, minShownRowHeight: proto.minShownRowHeight
+              },
+              idOf     = id => body.getRecordId(store.get(id));
+
+        // the collapsed header is a band, its rows 0px, the open group's rows 10px
+        geometry.setHeights(new Map(data.map((record, index) => [idOf(record.id), index === 0 ? band : index <= hidden ? 0 : 10])));
+
+        body.createRowPool = function() {
+            const size = this.availableRows + 2 * this.bufferRowRange;
+
+            while (this.items.length < size) {
+                const id  = `${this.id}__row-${this.items.length}`,
+                      row = {id, parent: this, record: null, rowIndex: -1, vdom: {cn: [{id: id + '__cell-0', data: {field: 'id'}}]},
+                             createVdom() {}, updateContent({record, rowIndex}) {this.record = record; this.rowIndex = rowIndex}};
+                this.items.push(row);
+                proto.groupRow.call(grid, row)
+            }
+        };
+        body.gridContainer.columns = {get: field => field === 'id' ? {dataField: 'id', hideMode: 'removeDom'} : null};
+        body.updateScrollHeight = () => {};
+        body.columnPositions.add({dataField: 'id', x: 0, width: 100});
+        body._containerWidth = 100;
+        proto.groupBody.call(grid, body);
+        body.availableHeight = 300;
+        body.updateAvailableRows();
+        assert.equal(body.availableRows, 31);   // ceil(300 / 10) + 1
+        body.createRowPool();
+
+        // scrolled to the 10px rows right after the collapsed group: the viewport shows rows 102-132
+        body.scrollTop  = band + 10;
+        body.startIndex = geometry.indexAt(body.scrollTop);
+        body.createViewData();
+
+        const ids = body.items.filter(row => row.record).map(row => row.record.id);
+
+        for (let i = geometry.indexAt(body.scrollTop); i <= geometry.indexAt(body.scrollTop + body.availableHeight); i++) {
+            assert.ok(ids.includes(data[i].id), data[i].id + ' shown')
+        }
+
+        // hidden index 1 and the open record placeRows() put in the slot neo names for index 1 do not share a cell id
+        const slot = body.items.find(row => row.id === body.getRowId(1));
+        assert.ok(slot.rowIndex > hidden, 'an open record in the slot of index 1');
+        assert.equal(body.getCellId(1, 'id'), null);
+        assert.equal(body.getCellId(slot.rowIndex, 'id'), slot.vdom.cn[0].id);
+
+        // a filter that takes the 10px rows away keeps the pool: neo does not size it again when they return
+        store.filters = [{property: 'group', value: 'A'}];
+        grid.shownRowMinFresh = false;
+        body.updateAvailableRows();
+        assert.equal(body.availableRows, 31);
+        store.filters = [];
+
+        body.items.length = 0;
         body.destroy();
         geometry.destroy();
         store.destroy()
