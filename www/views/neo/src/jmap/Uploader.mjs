@@ -44,8 +44,28 @@ export class Uploader {
     /** items waiting for a free slot */
     #queue = []
     #running = 0
+    /** items uploading now */
+    #uploading = new Set()
     /** {windowId: {items, panel, showTimer, hideTimer, appName}} */
     #batches = new Map()
+    /** unsubscribe callbacks of the client listeners */
+    #unlisten = []
+
+    constructor() {
+        // a file chosen by one account is never sent under another (shared worker: another tab logged in)
+        const abortOthers = () => [...this.#queue, ...this.#uploading].forEach(item =>
+            item.userId !== client.session?.userId && this.#abortItem(item));
+
+        this.#unlisten = [client.on('userChanged', abortOthers), client.on('logout', abortOthers)]
+    }
+
+    /**
+     * Stops listening to the client (for an uploader other than the shared default one)
+     */
+    destroy() {
+        this.#unlisten.forEach(fn => fn());
+        this.#unlisten = []
+    }
 
     /**
      * @param {*} error
@@ -93,6 +113,7 @@ export class Uploader {
             size      : file.size || 0,
             loaded    : 0,
             status    : 'queued',
+            userId    : client.session?.userId,
             controller: new AbortController()
         };
 
@@ -117,8 +138,14 @@ export class Uploader {
      * @returns {Promise<Object[]>} the blobs of the files that were uploaded, in order
      */
     async uploadMany(files, {component}={}) {
-        const results = await Promise.allSettled([...files].map(file => this.upload(file, {component}))),
+        const userId  = client.session?.userId,
+              results = await Promise.allSettled([...files].map(file => this.upload(file, {component}))),
               blobs   = [];
+
+        // the account switched before the batch finished: blobs uploaded earlier belong to the previous one
+        if (userId !== client.session?.userId) {
+            return blobs
+        }
 
         results.forEach(result => {
             if (result.status === 'fulfilled') {
@@ -232,7 +259,14 @@ export class Uploader {
     async #start(item) {
         const batch = this.#batches.get(item.windowId);
 
+        // the session switched accounts while it was queued; userChanged only comes once the new user is read
+        if (item.userId !== client.session?.userId) {
+            this.#settle(item, 'aborted', null, new DOMException('Upload aborted', 'AbortError'));
+            return
+        }
+
         this.#running++;
+        this.#uploading.add(item);
         item.status = 'uploading';
         batch && this.#refresh(batch);
 
@@ -245,6 +279,11 @@ export class Uploader {
                 }
             });
 
+            // finished after the switch, before userChanged: the blob is the previous account's
+            if (item.userId !== client.session?.userId) {
+                throw new DOMException('Upload aborted', 'AbortError')
+            }
+
             const subfolder = subfolderOf(item.file);
 
             // a blob with the same content keeps the name it was first uploaded with
@@ -256,6 +295,7 @@ export class Uploader {
         } catch (e) {
             this.#settle(item, Uploader.isAbort(e) ? 'aborted' : 'failed', null, e)
         } finally {
+            this.#uploading.delete(item);
             this.#running--;
             this.#next()
         }

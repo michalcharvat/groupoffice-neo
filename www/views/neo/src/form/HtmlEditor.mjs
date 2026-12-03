@@ -2,6 +2,7 @@ import Field                from '../../node_modules/neo.mjs/src/form/field/Base
 import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
+import {escapeHtml}         from '../Format.mjs';
 import {t}                  from '../Translate.mjs';
 
 /**
@@ -158,6 +159,10 @@ class HtmlEditor extends Field {
      * @member {Number} #generation=0
      */
     #generation = 0
+    /** destroyInstance() of the last closed editor: true once its HTML is back, false when it never came */
+    #closing = null
+    /** createInstance() of the editor being created, until the field knows it */
+    #opening = null
     /**
      * Window whose editor the value just came from: no echo back to it
      * @member {String|null} #valueSource=null
@@ -394,7 +399,8 @@ class HtmlEditor extends Field {
 
         let me = this;
 
-        if (oldValue && me.#editorWindowId === oldValue) {
+        // also while an editor is still being created in the old window: it is stale now
+        if (oldValue) {
             me.#generation++;
             me.destroyEditor();
             me.mounted && me.createEditor()
@@ -419,9 +425,16 @@ class HtmlEditor extends Field {
                 return
             }
 
+            // a closing editor (popout) hands back its last HTML first: the new one starts with it
+            await me.#closing;
+
+            if (me.isDestroyed || !me.mounted || me.windowId !== windowId || generation !== me.#generation) {
+                return
+            }
+
             const sent = me.value || '';
 
-            await me.addon.createInstance({
+            const creating = me.addon.createInstance({
                 id      : me.id,
                 labels  : me.getEditorLabels(),
                 mentions: !!me.mentionPlugin,
@@ -434,6 +447,10 @@ class HtmlEditor extends Field {
                 value   : sent,
                 windowId
             });
+
+            // settles after the continuation below has set #editorWindowId
+            me.#opening = creating.then(() => {}, () => {});
+            await creating;
 
             if (generation === me.#generation && !me.isDestroyed) {
                 me.#editorWindowId = windowId;
@@ -449,7 +466,7 @@ class HtmlEditor extends Field {
             } else {
                 // unmounted, moved or destroyed meanwhile: destroyEditor() did not know
                 // this instance yet, remove it from its window
-                me.addon.destroyInstance({id: me.id, token: generation, windowId}).catch(() => {})
+                me.#close(windowId, generation)
             }
         } catch (e) {
             e !== Neo.isDestroyed && console.error('HtmlField: editor failed', e)
@@ -468,10 +485,27 @@ class HtmlEditor extends Field {
         }
 
         me.#editorWindowId = null;
+        me.#close(windowId)
+    }
 
-        me.addon.destroyInstance({id: me.id, windowId}).then(html => {
-            typeof html === 'string' && !me.isDestroyed && me.applyEditorValue(html, windowId)
-        }).catch(() => {})
+    /**
+     * @summary Removes an editor from its window and takes its last HTML; `#closing` settles with true once it
+     * is back, false when it never came.
+     * @param {String} windowId
+     * @param {Number|null} [token=null] only the instance of this createEditor() run (it may already be replaced)
+     */
+    #close(windowId, token = null) {
+        let me = this;
+
+        me.#closing = me.addon.destroyInstance({id: me.id, token, windowId}).then(html => {
+            if (typeof html !== 'string') {
+                // an instance of a stale run that is gone (never made, replaced) had nothing to hand back
+                return token !== null
+            }
+
+            !me.isDestroyed && me.applyEditorValue(html, windowId);
+            return true
+        }).catch(() => false)
     }
 
     /**
@@ -533,14 +567,16 @@ class HtmlEditor extends Field {
             return
         }
 
-        const upload = Promise.all(data.files.map(file => uploader.upload(file, {component: me}).catch(e => {
+        const userId = client.session?.userId,
+              upload = Promise.all(data.files.map(file => uploader.upload(file, {component: me}).catch(e => {
             if (!Uploader.isAbort(e)) {
                 console.error(e);
                 me.isDestroyed || notifyError(me, new Error(t('Failed to upload {name}').replace('{name}', file.name)))
             }
             return null
         }))).then(blobs => {
-            blobs = blobs.filter(Boolean);
+            // the account switched before the whole drop settled: earlier blobs belong to the previous one
+            blobs = userId === client.session?.userId ? blobs.filter(Boolean) : [];
             blobs.length && !me.isDestroyed && me.fire('filesDropped', {component: me, blobs})
         });
 
@@ -643,6 +679,65 @@ class HtmlEditor extends Field {
         }
 
         return me.value || ''
+    }
+
+    /**
+     * @summary Replaces the content only when the editor still holds `expected`, checked and changed in one step
+     * of the editor, so a keystroke can't get lost in between (e.g. clearing the sent text of a chat message:
+     * `flush()`, send, then `replaceIfUnchanged(sentHtml)`; on false compute the rest from the returned value
+     * and try again).
+     * @param {String} expected HTML from flush()
+     * @param {Object} [options]
+     * @param {String} [options.value=''] the new HTML
+     * @param {String} [options.text=''] plain text typed at its end, the caret stays behind it
+     * @returns {Promise<{replaced: Boolean, value: String}>} value: the field's HTML after the call; rejects when
+     * the editor did not answer (window gone, an editor without replaceValue such as MarkdownField's)
+     */
+    async replaceIfUnchanged(expected, {value = '', text = ''} = {}) {
+        let me = this;
+
+        let closing, opening, closed;
+
+        // an editor closing (popout, unmount) still hands back its last HTML, one opening may already take
+        // keystrokes; either can start while waiting
+        while (closing !== me.#closing || opening !== me.#opening) {
+            closing = me.#closing;
+            opening = me.#opening;
+            closed  = await closing;
+            await opening
+        }
+
+        const windowId = me.#editorWindowId;
+
+        if (!windowId) {
+            // the closed editor's last contents never came back: the value may miss what was typed
+            if (closed === false) {
+                throw new Error('HtmlEditor: the closed editor did not hand back its content')
+            }
+
+            const replaced = (me.value || '') === (expected || '');
+
+            // lines like the mounted editor appends them
+            replaced && (me.value = value + escapeHtml(text).replace(/\n/g, '<br>'));
+            return {replaced, value: me.value || ''}
+        }
+
+        const result = await me.addon.replaceValue({id: me.id, expected, value, text, windowId});
+
+        if (!result) {
+            throw new Error('HtmlEditor: the editor is gone')
+        }
+
+        if (windowId === me.#editorWindowId) {
+            me.applyEditorValue(result.value, windowId)
+        } else {
+            // closed during the call: its last HTML, read after the replace, is the value
+            if (await me.#closing === false) {
+                throw new Error('HtmlEditor: the closed editor did not hand back its content')
+            }
+        }
+
+        return {replaced: result.replaced, value: me.value || ''}
     }
 
     isEmpty() {
