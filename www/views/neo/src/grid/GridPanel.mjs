@@ -948,9 +948,39 @@ class GridPanel extends GridContainer {
         const refreshRowGeometry = view.refreshRowGeometry;
 
         view.refreshRowGeometry = function(...args) {
+            me.shownRowMinFresh = false; // heights changed: the bodies' updateAvailableRows() scan again, once
             refreshRowGeometry.apply(this, args);
             me.autoHeight && me.groupListeners && me.fitHeight()
         }
+    }
+
+    /**
+     * @summary The height of the shortest row with a height (the 0px rows of collapsed groups left out)
+     * this grid has shown, for sizing a body's row pool. It only goes down: a filter that takes the short
+     * rows away and brings them back reruns no pool sizing. Scanned once per row geometry refresh, not per body.
+     * shortcut: a density change to taller rows keeps the larger pool, recreate the grid if that ever matters
+     * @param {Neo.grid.RowGeometry} [geometry]
+     * @param {Number} fallback the height without a known row
+     * @returns {Number}
+     * @protected
+     */
+    minShownRowHeight(geometry, fallback) {
+        let me = this;
+
+        if (geometry && !me.shownRowMinFresh) {
+            // neo's own minimum, unless a 0px row hides the others
+            let min = geometry.minHeight > 0 ? geometry.minHeight : Infinity;
+
+            for (let i = 0, count = min === Infinity ? geometry.store?.items?.length || 0 : 0; i < count; i++) {
+                const height = geometry.heightAt(i);
+                height > 0 && height < min && (min = height)
+            }
+
+            me.shownRowMin      = Math.min(me.shownRowMin ?? Infinity, min);
+            me.shownRowMinFresh = true
+        }
+
+        return me.shownRowMin < Infinity ? me.shownRowMin : fallback
     }
 
     /**
@@ -984,10 +1014,10 @@ class GridPanel extends GridContainer {
         body.updateAvailableRows = function(...args) {
             // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
             // (a row per px) would build that pool before a correction. The rows of collapsed groups
-            // take no slot (placeRows())
+            // take no slot (placeRows()), so the pool goes by the shortest row that has a height
             if (me.collapsibleGroups && this.availableHeight > 0) {
                 const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
-                this.availableRows = Math.ceil(this.availableHeight / Math.min(band, me.rowHeight || band)) + 1
+                this.availableRows = Math.ceil(this.availableHeight / me.minShownRowHeight(this.rowGeometry, Math.min(band, me.rowHeight || band))) + 1
             } else {
                 updateAvailableRows.apply(this, args)
             }
@@ -1037,6 +1067,13 @@ class GridPanel extends GridContainer {
         const getCellId = body.getCellId;
 
         body.getCellId = function(rowIndex, dataField) {
+            const record = me.collapsibleGroups && me.hiddenRows.size && this.store?.getAt(rowIndex);
+
+            // a hidden row of a collapsed group has no row, its modulo slot shows another record
+            if (record && me.hiddenRows.has(String(this.getRecordId(record)))) {
+                return null
+            }
+
             const id     = getCellId.call(this, rowIndex, dataField),
                   slotId = this.getRowId(rowIndex),
                   row    = me.collapsibleGroups && typeof id === 'string' && id.startsWith(slotId + '__') && this.getRow(this.store?.getAt(rowIndex));
