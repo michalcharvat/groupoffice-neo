@@ -2607,8 +2607,16 @@ class GridPanel extends GridContainer {
               store    = me.store,
               entity   = store.entity,
               allowed  = (records || []).filter(record => record && me.canDelete(record)),
+              // selection ids are the view's row ids (neo-record-N with useInternalId) and a load gives each row a
+              // new one: compare entity ids, row ids of rows a load replaced through the map taken before it
+              rowIds   = new Map(),
+              remember = () => (store.items || []).forEach(record => rowIds.set(String(me.view.getRecordId(record)), String(record.id))),
+              entityId = id => {
+                  const record = store.get(id);
+                  return record ? String(record.id) : rowIds.get(String(id)) ?? null
+              },
               // the selection before the request: a row added to it meanwhile is the user's new pick
-              before   = (me.view?.selectionModel?.selectedRows || []).map(String),
+              before   = (remember(), me.view?.selectionModel?.selectedRows || []).map(entityId),
               result   = await destroyEntities(me, entity, allowed, {displayField: me.entityActions?.displayField}),
               deleted  = !!result;
 
@@ -2616,18 +2624,21 @@ class GridPanel extends GridContainer {
         if (deleted && !me.isDestroyed && me.store !== store) {
             me.fire('deleted', {entity, ids: [...result.destroyed], next: null})
         } else if (deleted && !me.isDestroyed) {
+            remember();
+
             // the selection now: a row the user picked while the request ran stays selected
             const sm       = me.view.selectionModel,
-                  // ids, also of a row in a collapsed group (getSelectedRecords() leaves those out)
-                  selected = (sm.selectedRows || []).map(String),
                   gone     = allowed.filter(record => result.destroyed.includes(String(record.id))),
-                  hit      = gone.some(record => selected.includes(String(record.id))),
+                  goneIds  = new Set(gone.map(record => String(record.id))),
+                  // ids, also of a row in a collapsed group (getSelectedRecords() leaves those out)
+                  selected = (sm.selectedRows || []).map(entityId),
+                  hit      = selected.some(id => goneIds.has(id)),
                   // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
                   next     = hit ? me.nextRecordAfter(gone) : null;
 
             // a row Ctrl-clicked while the request ran stays (and selects no next below), the rest leaves
             // shortcut: a row selected before and toggled off and on meanwhile leaves too; watch selectionChange if users hit it
-            const keep = hit ? (sm.selectedRows || []).filter(id => !before.includes(String(id)) && !gone.some(record => String(record.id) === String(id))) : [];
+            const keep = hit ? (sm.selectedRows || []).filter((id, i) => selected[i] != null && !before.includes(selected[i]) && !goneIds.has(selected[i])) : [];
 
             // GO's multi-select model has setSelection() and clear(), neo's single-row model deselectAllRows()
             if (hit && keep.length && sm.setSelection) {
@@ -2642,25 +2653,44 @@ class GridPanel extends GridContainer {
                 return deleted
             }
 
-            // a deleted row the user clicked again during the reload (also beside a newly picked row) leaves here
-            // the view may have replaced its selection model during the reload: clicks went to the new one
-            const now    = me.view.selectionModel,
-                  isGone = id => gone.some(record => String(record.id) === String(id)),
-                  left   = me.store === store ? (now.selectedRows || []).filter(id => !isGone(id)) : null;
+            // the reload replaced the rows: what stays selected (a kept pick, a row clicked during the reload) moves to
+            // its new row id; a deleted row the user clicked again leaves. The view may have replaced its selection
+            // model during the reload: clicks went to the new one
+            // shortcut: a second load in between (a push during the confirmation or the reload) leaves its row ids
+            // unknown to rowIds, so a pick on them is not seen; remember() per store load if users hit it
+            const now     = me.view.selectionModel,
+                  current = now.selectedRows || [],
+                  // read before the selection changes below: clear() also resets the anchor
+                  anchor  = now.anchorId,
+                  rows    = me.store !== store ? null : [...new Set(current.map(entityId))]
+                      .filter(id => id != null && !goneIds.has(id)).map(id => store.get(id)).filter(Boolean)
+                      .map(record => me.view.getRecordId(record));
 
-            if (left && left.length < now.selectedRows.length) {
-                left.length && now.setSelection ? now.setSelection(left) : (now.clear ? now.clear() : now.deselectAllRows?.());
+            if (rows && (rows.length !== current.length || rows.some((id, i) => String(id) !== String(current[i])))) {
+                if (!rows.length) {
+                    now.clear ? now.clear() : now.deselectAllRows?.()
+                } else if (now.setSelection) {
+                    now.setSelection(rows)
+                } else {
+                    // one selectionChange with the moved row (deselectAllRows() would report an empty selection)
+                    [...current].forEach(id => now.deselectRow(id, true));
+                    now.selectRow(rows[0]);
+                    now.fireRowSelectionChange?.()
+                }
             }
 
-            // arrow keys move from the anchor: not from a row that is gone (also one setSelection(keep) dropped)
-            if (left && now.anchorId != null && isGone(now.anchorId)) {
-                now.anchorId = null
+            // arrow keys move from the anchor: to its row's new id, not from a row that is gone
+            if (rows && anchor != null) {
+                const anchorId = entityId(anchor),
+                      record   = anchorId != null && !goneIds.has(anchorId) ? store.get(anchorId) : null;
+
+                now.anchorId = record ? me.view.getRecordId(record) : null
             }
 
             // another store meanwhile: its row with the same id is not the next one; a row the user
             // picked during the reload stays selected (a deleted row picked again does not count);
             // once the user changed the selection during the request, their later deselect stands too
-            const picked       = keep.length > 0 || (now.selectedRows || []).some(id => store.get(id)),
+            const picked       = keep.length > 0 || rows?.length > 0,
                   selectedNext = me.store === store && !picked ? await me.selectNextAfterDelete(next) : null;
 
             me.isDestroyed || me.fire('deleted', {entity, ids: [...result.destroyed], next: selectedNext})

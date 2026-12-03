@@ -27,11 +27,13 @@ function fakeGrid(entityActions, selected = [], items = []) {
         selectedAfter: null,
         fired        : [],
         // the reload leaves the rows that were not deleted
-        store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id))},
-        view         : {selectionModel: {
-            get selectedRows() {return grid.selection.map(record => record.id)},
+        // neo's store finds a row by entity id and by its internal id
+        store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id) || rowId(r) === String(id))},
+        // like Body useInternalId: the selection holds row ids (neo-record-N), not entity ids
+        view         : {getRecordId: rowId, selectionModel: {
+            get selectedRows() {return grid.selection.map(rowId)},
             clear: () => {grid.cleared++; grid.selection = []},
-            setSelection: ids => grid.selection = ids.map(id => grid.store.get(id) || {id})
+            setSelection: ids => grid.selection = ids.map(id => grid.store.get(id) || rowRecords.get(String(id)) || {id})
         }},
         // like GridPanel: the selection holds rows read back from the store (fixtures may select rows it lacks)
         selection    : selected,
@@ -52,13 +54,25 @@ function fakeGrid(entityActions, selected = [], items = []) {
         fire              : (name, data) => grid.fired.push([name, data]),
         reloadEntities    : async () => {
             grid.reloads++;
-            grid.store.items = grid.store.items.filter(r => !destroyed.some(d => d.destroy.includes(r.id)))
+            // like a neo store load: new record objects, so new row ids
+            grid.store.items = grid.store.items.filter(r => !destroyed.some(d => d.destroy.includes(r.id))).map(r => ({...r}))
         }
     };
 
     ['canEdit', 'canDelete', 'deleteRecords', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete'].forEach(name => grid[name] = proto[name]);
     return grid
 }
+
+// the view's row id of a record: neo's internal id, new for every record object (a reload makes new ones)
+const rowIds     = new WeakMap(),
+      rowRecords = new Map(),
+      rowId      = record => {
+          if (!rowIds.has(record)) {
+              rowIds.set(record, `neo-record-${rowRecords.size + 1}`);
+              rowRecords.set(rowIds.get(record), record)
+          }
+          return rowIds.get(record)
+      };
 
 // module level: the fake grid's reload drops the destroyed rows
 let destroyed = [];
@@ -275,6 +289,8 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.equal(grid.cleared, 0);
         assert.equal(grid.selectedAfter, null);
         assert.deepEqual(grid.getSelectedRecords(), [rows[2]]);
+        // the reload replaced the row: the selection follows it to its new row id
+        assert.deepEqual(grid.view.selectionModel.selectedRows, [rowId(grid.store.get(3))]);
         assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
     });
 
@@ -331,7 +347,7 @@ describe('GO.grid.GridPanel entity actions', () => {
 
         grid.reloadEntities = async () => {
             // the view replaced its selection model meanwhile; the Ctrl-click left the anchor on the deleted row
-            grid.view.selectionModel = Object.create(grid.view.selectionModel, {anchorId: {value: 1, writable: true}});
+            grid.view.selectionModel = Object.create(grid.view.selectionModel, {anchorId: {value: rowId(rows[0]), writable: true}});
             grid.selection = [rows[2], rows[0]];
             return reload()
         };
@@ -353,7 +369,7 @@ describe('GO.grid.GridPanel entity actions', () => {
         // during the request: C picked, then the deleted A Ctrl-clicked (anchor on A)
         client.call = async (...args) => {
             grid.selection = [rows[2], rows[0]];
-            grid.view.selectionModel.anchorId = 1;
+            grid.view.selectionModel.anchorId = rowId(rows[0]);
             return send(...args)
         };
 
@@ -362,6 +378,54 @@ describe('GO.grid.GridPanel entity actions', () => {
 
         assert.deepEqual(grid.getSelectedRecords().map(r => r.id), [3]);
         assert.equal(grid.view.selectionModel.anchorId, null);
+    });
+
+    it('moves an anchor on a surviving row to its new row id also when clear() resets it', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities;
+
+        // like GO.grid.RowSelectionModel: clear() drops the anchor too
+        grid.reloadEntities = async () => {
+            grid.view.selectionModel = Object.create(grid.view.selectionModel, {
+                anchorId: {value: rowId(rows[2]), writable: true},
+                clear   : {value() {grid.selection = []; this.anchorId = null}}
+            });
+            // the deleted row clicked again; the anchor stayed on C after a Ctrl-click on and off
+            grid.selection = [rows[0]];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+
+        assert.equal(grid.view.selectionModel.anchorId, rowId(grid.store.get(3)));
+    });
+
+    it('moves a pick of a single row grid to its new row id with one selectionChange of that row', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities,
+              events = [];
+
+        // neo's own row model: no setSelection(); deselectAllRows() would report an empty selection
+        grid.view.selectionModel = {
+            get selectedRows() {return grid.selection.map(rowId)},
+            deselectAllRows: () => {grid.selection = []; events.push([])},
+            deselectRow    : id => grid.selection = grid.selection.filter(r => rowId(r) !== id),
+            selectRow      : id => grid.selection = [grid.store.get(id)],
+            fireRowSelectionChange() {events.push(this.selectedRows)}
+        };
+        grid.reloadEntities = async () => {
+            grid.selection = [rows[2]];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+
+        assert.deepEqual(grid.view.selectionModel.selectedRows, [rowId(grid.store.get(3))]);
+        // the empty one is the clear before the reload
+        assert.deepEqual(events, [[], [rowId(grid.store.get(3))]]);
+        assert.equal(grid.selectedAfter, null);
     });
 
     it('stops after the reload when the grid was closed meanwhile', async () => {
@@ -394,7 +458,28 @@ describe('GO.grid.GridPanel entity actions', () => {
         await grid.deleteRecords([rows[0]]);
         assert.equal(grid.cleared, 1);
         assert.deepEqual(grid.getSelectedRecords(), [rows[2]]);
+        // the click went to the row the reload replaced: it moves to the new row's id
+        assert.deepEqual(grid.view.selectionModel.selectedRows, [rowId(grid.store.get(3))]);
         assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
+    });
+
+    it('treats a row picked again after a refresh during the confirmation as the selected row', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows),
+              ask  = ConfirmDialog.ask;
+
+        // a push refresh while the dialog is open replaces the rows; the user selects A's new instance
+        ConfirmDialog.ask = async (...args) => {
+            grid.store.items = grid.store.items.map(r => ({...r}));
+            grid.selection   = [grid.store.get(1)];
+            return ask(...args)
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        ConfirmDialog.ask = ask;
+
+        assert.deepEqual(grid.selectedAfter, [grid.store.get(2)]);
+        assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]);
     });
 
     it('selects the next row when the user picked the deleted row again during the reload', async () => {
