@@ -27,6 +27,11 @@ class Card extends Container {
          */
         stateId: null,
         /**
+         * Starts collapsed while stateId has no saved state (ExtJS `collapsed: true` with `stateful`)
+         * @member {Boolean} collapsed=false
+         */
+        collapsed: false,
+        /**
          * Entities whose changes reload the card
          * @member {String[]} watch=[]
          */
@@ -80,15 +85,16 @@ class Card extends Container {
                 text : me.title
             }, ...me.createTools(), {
                 module   : Button,
-                icon     : 'expand_less',
+                icon     : me.collapsed ? 'expand_more' : 'expand_less',
                 reference: 'collapseButton',
-                tooltip  : t('Collapse'),
+                tooltip  : me.collapsed ? t('Expand') : t('Collapse'),
                 handler  : () => me.setCollapsed(!me.collapsed)
             }]
         }, {
             ntype    : 'container',
             reference: 'body',
             cls      : ['go-detail-card-body'],
+            hidden   : me.collapsed,
             layout   : {ntype: 'vbox', align: 'stretch'},
             // the card grows with its content: no item shrinks (a squeezed button row clips)
             items    : me.createBody().map(item => ({flex: 'none', ...item}))
@@ -105,13 +111,19 @@ class Card extends Container {
         }
     }
 
-    async onConstructed() {
+    onConstructed() {
         super.onConstructed();
+        this.restoreCollapsed()
+    }
 
+    /**
+     * Applies the saved collapsed state of stateId; without one the `collapsed` config stays
+     */
+    async restoreCollapsed() {
         let me = this;
 
         if (me.stateId) {
-            const {collapsed} = await getState(me.stateId, me.windowId);
+            const {collapsed = me.collapsed} = await getState(me.stateId, me.windowId);
             me.isDestroyed || me.setCollapsed(!!collapsed, false)
         }
     }

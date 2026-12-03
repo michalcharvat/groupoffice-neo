@@ -163,3 +163,38 @@ describe('Custom field detail extras', () => {
         assert.equal(type.detailHtml({}, ''), null)
     })
 });
+
+describe('GO.detail.Card collapsed default', () => {
+    let getAddon, stored;
+
+    before(() => {
+        const app = Neo.ns('Neo.worker.App', true);
+        getAddon     = app.getAddon;
+        app.getAddon = async () => ({readLocalStorageItem: async ({key}) => ({value: stored[key] ?? null})})
+    });
+
+    after(() => Neo.worker.App.getAddon = getAddon);
+
+    async function restore(collapsed, saved) {
+        const {default: Card} = await import('../src/detail/Card.mjs'),
+              card = {stateId: 'c', windowId: 'w', collapsed, isDestroyed: false, applied: null,
+                      setCollapsed: (value, save) => card.applied = [value, save]};
+
+        stored = saved === undefined ? {} : {'state-c': JSON.stringify(saved)};
+        await Card.prototype.restoreCollapsed.call(card);
+        return card.applied
+    }
+
+    it('keeps the collapsed config without a saved state, and the saved state wins', async () => {
+        const prev = [client.session, client.user];
+        client.session = client.user = null;
+        try {
+            assert.deepEqual(await restore(true), [true, false]);
+            assert.deepEqual(await restore(false), [false, false]);
+            assert.deepEqual(await restore(true, {collapsed: false}), [false, false]);
+            assert.deepEqual(await restore(false, {collapsed: true}), [true, false])
+        } finally {
+            [client.session, client.user] = prev
+        }
+    })
+});
