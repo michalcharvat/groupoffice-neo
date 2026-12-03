@@ -131,6 +131,41 @@ describe('GO.tree.TreePanel', () => {
         assert.deepEqual(positions, [0, 2, 4]);
     });
 
+    it('pages by the rows the provider consumed, also over a page without nodes', async () => {
+        const positions = [];
+
+        // a page of 2 query rows of which /get returned 1, then one of which it returned none
+        tree = create((node, {position}) => {
+            positions.push(position);
+            const pages = {0: ['1'], 2: [], 4: ['5']};
+            return {nodes: pages[position].map(id => ({id, text: id, children: []})), hasMore: position + 2 < 5, consumed: position < 4 ? 2 : 1}
+        });
+        await tree.reload();
+        assert.deepEqual(ids(tree), ['1', '__more__']);
+
+        await tree.loadMore(null);
+        assert.deepEqual(ids(tree), ['1', '__more__']);
+
+        tree.selectNode = () => {};
+        assert.equal((await tree.openPath(['5'])).id, '5');
+        assert.deepEqual(ids(tree), ['1', '5']);
+        assert.deepEqual(positions, [0, 2, 4]);
+    });
+
+    it('a node moved out of a paged level moves its next page up one', async () => {
+        const positions = [];
+
+        tree = create((node, {position}) => {
+            positions.push(position);
+            return node ? [] : {nodes: [{id: 'a', text: 'a', children: []}, {id: 'b', text: 'b', children: []}].slice(position, position + 2), hasMore: true}
+        });
+        await tree.reload();
+        tree.moveNode('a', 'b');
+        await tree.loadMore(null);
+
+        assert.deepEqual(positions, [0, 1])
+    });
+
     it('a page whose nodes are shown already ends the paging', async () => {
         tree = create(() => ({nodes: [{id: '1', text: '1', children: []}], hasMore: true}));
         await tree.reload();

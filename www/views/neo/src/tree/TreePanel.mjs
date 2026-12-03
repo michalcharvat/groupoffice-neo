@@ -46,8 +46,9 @@ const copyNodes = children => children.map(child => ({
  *   setBadge(id, badge) changes it
  *
  * Paging (ExtJS FolderTreeLoader position / pageSize): a provider may return
- * {nodes, hasMore} instead of the array. With hasMore the level ends in a "Show more..."
- * row that asks the provider for the next page with `position` = the nodes loaded so far.
+ * {nodes, hasMore, consumed?} instead of the array. With hasMore the level ends in a "Show more..."
+ * row that asks the provider for the next page with `position` = the rows its pages consumed so far:
+ * `consumed` per page (default nodes.length), e.g. the query ids when the get returned fewer rows.
  *
  * openPath(ids) expands down a path of node ids (root first), loading levels and pages on
  * the way, and selects the last node (e.g. a deep link to a folder).
@@ -261,8 +262,8 @@ class TreePanel extends List {
     staleIds = new Set()
     /** load counter: a reload drops older answers */
     generation = 0
-    /** children arrays (and roots) the provider has more pages of */
-    moreLists = new WeakSet()
+    /** children array (or roots) the provider has more pages of → `position` of its next page */
+    moreLists = new WeakMap()
     /** node or children array → the running load of its children or next page */
     pending = new Map()
     /** the last reload() */
@@ -604,6 +605,7 @@ class TreePanel extends List {
         // a node whose children aren't loaded yet gets them from the provider on expand
         if (parent && !Array.isArray(parent.children)) {
             from.splice(from.indexOf(node), 1);
+            me.shiftPosition(from);
             me.unregister(node);
             // a load running now may have started before the move was saved
             me.loadingIds.has(parent.id) && me.staleIds.add(parent.id);
@@ -614,6 +616,8 @@ class TreePanel extends List {
         from.splice(from.indexOf(node), 1);
 
         const to = siblings(parent);
+
+        to !== from && me.shiftPosition(from);
 
         to.splice(position === 'on' ? to.length : to.indexOf(target) + (position === 'after' ? 1 : 0), 0, node);
         me.parents.set(node.id, parent);
@@ -1227,16 +1231,26 @@ class TreePanel extends List {
     }
 
     /**
+     * @summary A saved move took a loaded node out of a paged level: its later rows move up one on
+     * the server. (A node moved into a paged level may come again on a next page; it isn't added twice.)
+     * @param {Object[]} list children array or roots
+     * @protected
+     */
+    shiftPosition(list) {
+        this.moreLists.has(list) && this.moreLists.set(list, this.moreLists.get(list) - 1)
+    }
+
+    /**
      * @param {Object|null} node
-     * @param {Number} [position=0] nodes of this level loaded so far (paging)
-     * @returns {Promise<Object[]>} the provider's nodes (copies), in moreLists when it has more
+     * @param {Number} [position=0] rows of this level the provider consumed so far (paging)
+     * @returns {Promise<Object[]>} the provider's nodes (copies), in moreLists with the next position when it has more
      * @protected
      */
     async provide(node, position=0) {
         const result = await this.nodeProvider?.(node, {position}) || [],
               list   = copyNodes(Array.isArray(result) ? result : result.nodes || []);
 
-        !this.isDestroyed && !Array.isArray(result) && result.hasMore && this.moreLists.add(list);
+        !this.isDestroyed && !Array.isArray(result) && result.hasMore && this.moreLists.set(list, position + (result.consumed ?? list.length));
 
         return list
     }
@@ -1260,6 +1274,7 @@ class TreePanel extends List {
         }
 
         const moreId     = me.moreId(parent),
+              position   = me.moreLists.get(list),
               generation = me.generation,
               promise    = (async () => {
                   let page;
@@ -1268,7 +1283,7 @@ class TreePanel extends List {
                   me.updateItem(moreId);
 
                   try {
-                      page = await me.provide(parent, list.length)
+                      page = await me.provide(parent, position)
                   } finally {
                       // destroy() deletes the instance fields
                       if (!me.isDestroyed) {
@@ -1287,7 +1302,9 @@ class TreePanel extends List {
                   const fresh = page.filter(node => !me.nodes.has(node.id));
 
                   list.push(...fresh);
-                  (!fresh.length || !me.moreLists.has(page)) && me.moreLists.delete(list);
+                  // a page that doesn't move on or brings shown nodes only ends it; an empty page
+                  // (get dropped its ids) goes on
+                  me.moreLists.get(page) > position && (fresh.length || !page.length) ? me.moreLists.set(list, me.moreLists.get(page)) : me.moreLists.delete(list);
                   me.register(fresh, parent);
 
                   try {
@@ -1341,14 +1358,14 @@ class TreePanel extends List {
             const id     = String(ids[i]),
                   parent = node;
 
-            // the node may be on a later page of its level; stop when a page adds nothing
+            // the node may be on a later page of its level; stop when a page does not move on
             // (the level was replaced or removed meanwhile)
             for (let list = parent ? parent.children : me.roots; !me.isDestroyed && !me.getNode(id) && me.moreLists.has(list);) {
-                const before = list.length;
+                const before = me.moreLists.get(list);
 
                 await me.loadMore(parent ? parent.id : null);
 
-                if (list.length === before) {
+                if (me.isDestroyed || me.moreLists.get(list) === before) {
                     break
                 }
             }
