@@ -131,12 +131,279 @@ describe('GO.tree.TreePanel', () => {
         assert.deepEqual(positions, [0, 2, 4]);
     });
 
-    it('a page whose nodes are shown already ends the paging', async () => {
-        tree = create(() => ({nodes: [{id: '1', text: '1', children: []}], hasMore: true}));
+    it('without consumed, a page whose nodes are shown already ends the paging, also in openPath()', async () => {
+        let calls = 0;
+
+        tree = create(() => (calls++, {nodes: [{id: '1', text: '1', children: []}], hasMore: true}));
         await tree.reload();
         await tree.loadMore(null);
 
         assert.deepEqual(ids(tree), ['1']);
+
+        await tree.reload();
+        calls = 0;
+        assert.equal(await tree.openPath(['missing']), null);
+        assert.equal(calls, 1);
+    });
+
+    it('a parent whose child page brought no nodes but has more keeps its expander', async () => {
+        let lastEmpty = false;
+
+        tree = create((node, {position}) => node
+            ? (position && !lastEmpty ? {nodes: [{id: 'c', text: 'C', children: []}], hasMore: false, consumed: 1} : {nodes: [], hasMore: !position, consumed: 1})
+            : [{id: 'p', text: 'P', expanded: true}]);
+        await tree.reload();
+
+        const caret = () => find(tree.createItemContent(tree.store.get('p')), 'go-tree-caret');
+
+        assert.deepEqual(ids(tree), ['p', '__more__p']);
+        assert.ok(!caret().cls.includes('go-tree-leaf'));
+        assert.equal(caret().text, 'expand_more');
+
+        await tree.loadMore('p');
+        assert.deepEqual(ids(tree), ['p', 'c']);
+
+        // the last page empty too: the parent becomes a leaf
+        lastEmpty = true;
+        await tree.reloadNode('p');
+        assert.ok(!caret().cls.includes('go-tree-leaf'));
+        await tree.loadMore('p');
+        assert.deepEqual(ids(tree), ['p']);
+        assert.ok(tree.store.get('p').state.includes('leaf'));
+        assert.equal(caret().text, '');
+    });
+
+    it('pages by the rows the provider consumed, also over a page without nodes', async () => {
+        const positions = [];
+
+        // a page of 2 query rows of which /get returned 1, then one of which it returned none
+        tree = create((node, {position}) => {
+            positions.push(position);
+            const pages = {0: ['1'], 2: [], 4: ['5']};
+            return {nodes: pages[position].map(id => ({id, text: id, children: []})), hasMore: position + 2 < 5, consumed: position < 4 ? 2 : 1}
+        });
+        await tree.reload();
+        assert.deepEqual(ids(tree), ['1', '__more__']);
+
+        await tree.loadMore(null);
+        assert.deepEqual(ids(tree), ['1', '__more__']);
+
+        tree.selectNode = () => {};
+        assert.equal((await tree.openPath(['5'])).id, '5');
+        assert.deepEqual(ids(tree), ['1', '5']);
+        assert.deepEqual(positions, [0, 2, 4]);
+    });
+
+    it('a node moved out of a paged level moves its next page up one', async () => {
+        const positions = [];
+
+        tree = create((node, {position}) => {
+            positions.push(position);
+            return node ? [] : {nodes: [{id: 'a', text: 'a', children: []}, {id: 'b', text: 'b', children: []}].slice(position, position + 2), hasMore: true}
+        });
+        await tree.reload();
+        tree.moveNode('a', 'b');
+        await tree.loadMore(null);
+
+        assert.deepEqual(positions, [0, 1])
+    });
+
+    it('a page of shown nodes only that moves on keeps paging', async () => {
+        // page size 1: a child of A moved to the roots before A brings A again at position 1
+        let server = ['A', 'B'];
+        const positions = [];
+
+        tree = create((node, {position}) => {
+            if (node) {
+                return [{id: 'c', text: 'c', children: []}]
+            }
+            positions.push(position);
+            return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length, consumed: 1}
+        });
+        await tree.reload();
+        await tree.expand('A');
+        tree.moveNode('c', 'A', 'before');
+        server = ['c', 'A', 'B'];
+
+        assert.equal(await tree.loadMore(null), true);
+        assert.deepEqual(ids(tree), ['c', 'A', '__more__']);
+        await tree.loadMore(null);
+        assert.deepEqual(ids(tree), ['c', 'A', 'B']);
+        assert.deepEqual(positions, [0, 1, 2]);
+    });
+
+    it('a page that does not move on ends paging, the first one too', async () => {
+        tree = create(() => ({nodes: [], hasMore: true, consumed: 0}));
+        await tree.reload();
+        assert.deepEqual(ids(tree), []);
+        assert.equal(await tree.loadMore(null), undefined);
+        tree.destroy();
+
+        tree = create((node, {position}) => position ? {nodes: [], hasMore: true, consumed: 0} : {nodes: [{id: 'a', text: 'a'}], hasMore: true});
+        await tree.reload();
+        assert.deepEqual(ids(tree), ['a', '__more__']);
+        assert.equal(await tree.loadMore(null), false);
+        assert.deepEqual(ids(tree), ['a']);
+    });
+
+    it('a move into a paged level while a page loads drops the page and reads it again', async () => {
+        // page size 2, roots A B C D, children x y of A
+        let server = ['A', 'B', 'C', 'D'], release;
+        const positions = [];
+
+        tree = create(async (node, {position}) => {
+            if (node) {
+                return node.id === 'A' ? [{id: 'x', text: 'x'}, {id: 'y', text: 'y'}] : []
+            }
+            positions.push(position);
+            const page = {nodes: server.slice(position, position + 2).map(id => ({id, text: id})), hasMore: position + 2 < server.length, consumed: Math.min(2, server.length - position)};
+            positions.length === 2 && await new Promise(resolve => release = resolve);
+            return page
+        });
+        await tree.reload();
+        await tree.expand('A');
+        tree.moveNode('x', 'A', 'before');
+        server = ['x', 'A', 'B', 'C', 'D'];
+
+        const loading = tree.loadMore(null);
+        await new Promise(resolve => setTimeout(resolve));
+        tree.moveNode('y', 'B', 'after');
+        server = ['x', 'A', 'B', 'y', 'C', 'D'];
+        release();
+        await loading;
+        while (await tree.loadMore(null));
+
+        assert.deepEqual(tree.roots.map(node => node.id), ['x', 'A', 'B', 'y', 'C', 'D']);
+    });
+
+    for (const readsAfter of [false, true]) {
+        it(`a move out of the level while a page loads drops the page and reads again from the shifted position (provider reads ${readsAfter ? 'after' : 'before'} the move)`, async () => {
+            let server = ['a', 'b', 'c', 'd', 'e'], release;
+            const positions = [];
+
+            tree = create(async (node, {position}) => {
+                if (node) {
+                    return []
+                }
+                positions.push(position);
+                const read = () => ({nodes: server.slice(position, position + 2).map(id => ({id, text: id, children: []})), hasMore: position + 2 < server.length});
+                let page = read();
+                if (positions.length === 2) {
+                    await new Promise(resolve => release = resolve);
+                    readsAfter && (page = read());
+                }
+                return page
+            });
+            await tree.reload();
+
+            const loading = tree.loadMore(null);
+            await new Promise(resolve => setTimeout(resolve));
+            tree.moveNode('a', 'b');
+            server = ['b', 'c', 'd', 'e'];
+            release();
+            assert.equal(await loading, true);
+            while (await tree.loadMore(null));
+
+            assert.deepEqual(positions, [0, 2, 1, 3]);
+            assert.deepEqual(ids(tree), ['b', 'c', 'd', 'e']);
+        });
+    }
+
+    describe('saved moves never make paging skip a root (page size 1, roots A B C, child x of A)', () => {
+        let server;
+
+        const pageTree = () => {
+            server = ['A', 'B', 'C'];
+            tree = create((node, {position}) => {
+                if (node) {
+                    return node.id === 'A' ? [{id: 'x', text: 'x'}] : []
+                }
+                return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length, consumed: 1}
+            });
+            return tree.reload()
+        };
+
+        const rootsAfterPaging = async () => {
+            while (await tree.loadMore(null));
+            return tree.roots.map(node => node.id)
+        };
+
+        it('x moved to the roots and back before paging', async () => {
+            await pageTree();
+            await tree.expand('A');
+            tree.moveNode('x', null);
+            tree.moveNode('x', 'A');
+
+            assert.deepEqual(await rootsAfterPaging(), ['A', 'B', 'C']);
+        });
+
+        it('x moved before A, a page, x moved back', async () => {
+            await pageTree();
+            await tree.expand('A');
+            tree.moveNode('x', 'A', 'before');
+            server = ['x', 'A', 'B', 'C'];
+            await tree.loadMore(null);
+            tree.moveNode('x', 'A');
+            server = ['A', 'B', 'C'];
+
+            assert.deepEqual(await rootsAfterPaging(), ['A', 'B', 'C']);
+        });
+
+        it('A moved to the end of the roots', async () => {
+            await pageTree();
+            tree.moveNode('A', null);
+            server = ['B', 'C', 'A'];
+
+            assert.deepEqual(await rootsAfterPaging(), ['B', 'C', 'A']);
+        });
+
+        it('A moved to the end of the roots at position 0 while a page that reads A loads', async () => {
+            let release;
+
+            await pageTree();
+            await tree.expand('A');
+            tree.moveNode('x', null);
+            tree.moveNode('x', 'A');
+            const provider = tree.nodeProvider;
+            tree.nodeProvider = async (node, options) => {
+                const page = provider(node, options);
+                await new Promise(resolve => release = resolve);
+                return page
+            };
+            const loading = tree.loadMore(null);
+            await new Promise(resolve => setTimeout(resolve));
+            tree.moveNode('A', null);
+            server = ['B', 'C', 'A'];
+            tree.nodeProvider = provider;
+            release();
+            await loading;
+
+            assert.deepEqual(await rootsAfterPaging(), ['B', 'C', 'A']);
+        });
+
+        it('A moved under x (children not loaded) while a page that brings A again loads', async () => {
+            let release;
+
+            await pageTree();
+            await tree.expand('A');
+            tree.moveNode('x', 'A', 'before');
+            server = ['x', 'A', 'B', 'C'];
+            const provider = tree.nodeProvider;
+            tree.nodeProvider = async (node, options) => {
+                const page = provider(node, options);
+                await new Promise(resolve => release = resolve);
+                return page
+            };
+            const loading = tree.loadMore(null);
+            await new Promise(resolve => setTimeout(resolve));
+            tree.moveNode('A', 'x');
+            server = ['x', 'B', 'C'];
+            tree.nodeProvider = provider;
+            release();
+            await loading;
+
+            assert.deepEqual(await rootsAfterPaging(), ['x', 'B', 'C']);
+        });
     });
 
     it('a badge change is part of the row state, also in reloadNode()', async () => {

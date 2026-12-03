@@ -49,7 +49,7 @@ describe('GO.tree.EntityLoader', () => {
         calls    = [];
         client.queryGet = async (entity, args) => {
             calls.push({entity, ...args});
-            return {list: [{id: 1, name: 'A <b>'}, {id: 2, name: 'B'}], total: 3}
+            return {list: [{id: 1, name: 'A <b>'}, {id: 2, name: 'B'}], total: 3, ids: [1, 2]}
         }
     });
 
@@ -71,6 +71,15 @@ describe('GO.tree.EntityLoader', () => {
         assert.equal(calls[0].limit, 2);
         assert.equal(result.hasMore, true);
         assert.equal(result.nodes.length, 2)
+    });
+
+    it('pages by the query ids when /get leaves one out', async () => {
+        client.queryGet = async () => ({list: [{id: 3, name: 'C'}], total: 4, ids: [3, 4]});
+        const result = await entityLoader({entity: 'Folder', limit: 2})(null, {position: 2});
+
+        assert.equal(result.consumed, 2);
+        assert.equal(result.hasMore, false);
+        assert.equal(result.nodes.length, 1)
     });
 });
 
