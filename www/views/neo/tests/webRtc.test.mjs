@@ -710,9 +710,11 @@ describe('GO.main.addon.WebRtc peers', () => {
 /**
  * A fake MediaStreamTrack: stop() fires no "ended", as in the browser; end() is the browser's own stop
  */
+let trackCount = 0;
+
 function fakeTrack(kind, deviceId = null) {
     const track = {
-        kind, enabled: true, stopped: false, listeners: [],
+        id: 'track-' + ++trackCount, kind, enabled: true, stopped: false, listeners: [],
         stop() {track.stopped = true; track.readyState = 'ended'},
         getSettings: () => ({deviceId}),
         addEventListener(type, fn) {type === 'ended' && track.listeners.push(fn)},
@@ -888,8 +890,8 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(sender(1).track, cameraNow);
         assert.equal(cameraNow.enabled, true);
         assert.deepEqual(sent.map(([, event, data]) => [event, data]), [
-            ['screenShareStarted', {}],
-            ['screenShareEnded', {reason: 'ended'}]
+            ['screenShareStarted', {trackId: screen.id}],
+            ['screenShareEnded', {trackId: screen.id, reason: 'ended'}]
         ])
     });
 
@@ -903,7 +905,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
 
         assert.equal(screen.stopped, true);
         assert.equal(sender(0).track, camera);
-        assert.deepEqual(sent.at(-1), [token, 'screenShareEnded', {reason: 'stopped'}]);
+        assert.deepEqual(sent.at(-1), [token, 'screenShareEnded', {trackId: screen.id, reason: 'stopped'}]);
 
         const again = fakeTrack('video');
         media.screen = fakeStream([again]);
@@ -1036,7 +1038,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         assert.equal(screen.stopped, true);
         assert.equal(addon.screen, null);
         assert.equal(sender(0).track, camera);
-        assert.deepEqual(sent.at(-1), [token, 'screenShareEnded', {reason: 'stopped', failed: ['b']}])
+        assert.deepEqual(sent.at(-1), [token, 'screenShareEnded', {trackId: screen.id, reason: 'stopped', failed: ['b']}])
     });
 
     it('a peer closing while its sender switches neither blocks nor rolls back the others', async () => {
@@ -1059,7 +1061,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
 
         assert.equal(addon.screen?.track, screen);
         assert.equal(sender(0).track, screen);
-        assert.deepEqual(sent, [[token, 'screenShareStarted', {}]]);
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {trackId: screen.id}]]);
 
         // the same for a camera switch
         peer('d');
@@ -1116,7 +1118,7 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         await shared;
 
         assert.equal(addon.screen?.track, screen);
-        assert.deepEqual(sent, [[token, 'screenShareStarted', {}]])
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {trackId: screen.id}]])
     });
 
     it('a switch while sharing asks no peer: a peer refusing the screen does not fail it', async () => {
@@ -1245,8 +1247,37 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
 
         await addon.toggleScreenShare(token);
 
-        assert.equal(sender(1).track, media.screen.getVideoTracks()[0]);
-        assert.deepEqual(sent, [[token, 'screenShareStarted', {failed: ['a']}]])
+        const screen = media.screen.getVideoTracks()[0];
+        assert.equal(sender(1).track, screen);
+        assert.deepEqual(sent, [[token, 'screenShareStarted', {trackId: screen.id, failed: ['a']}]])
+    });
+
+    it('a share that ends before it was announced sends its own trackId, also after a newer share started', async () => {
+        peer('a');
+        const pending = [];
+        sender(0).replaceTrack = next => new Promise(resolve => pending.push(() => {sender(0).track = next; resolve()}));
+        const first = fakeTrack('video');
+        media.screen = fakeStream([first]);
+
+        const sharing = addon.toggleScreenShare(token);
+        await flush();
+        // the browser's stop while the peers still take the screen: its end waits for the camera on the peer
+        first.end();
+        assert.equal(pending.length, 2);
+
+        const second = fakeTrack('video');
+        media.screen = fakeStream([second]);
+        sender(0).replaceTrack = async next => {sender(0).track = next};
+        await addon.toggleScreenShare(token);
+        pending.forEach(release => release());
+        await sharing;
+        await flush();
+
+        assert.deepEqual(sent.map(([, event, data]) => [event, data]), [
+            ['screenShareStarted', {trackId: second.id}],
+            ['screenShareEnded', {trackId: first.id, reason: 'ended'}]
+        ]);
+        assert.notEqual(first.id, second.id)
     });
 
     it('the old camera ending while it is switched out sends no trackEnded', async () => {

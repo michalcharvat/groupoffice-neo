@@ -49,9 +49,12 @@ function errorCode(e) {
  * peers, every peer's video sender (replaceTrack) and the video toggle follow it. The camera can be switched to the
  * next video input, keeping the toggle. getDisplayMedia() needs the click's user activation, which a round trip
  * through the App worker may lose (Safari), so the addon listens to the share button's clicks itself
- * (bindScreenShare()). Events: `screenShareStarted` {failed: peers without a video sender, if any},
- * `screenShareEnded` {reason: 'stopped' (the button) or 'ended' (the browser's own stop)}, `screenShareFailed` {code}
- * (a cancelled picker is `denied`; `noVideo`: no peer of an audio-only call could see the screen).
+ * (bindScreenShare()). Events: `screenShareStarted` {trackId, failed: peers without a video sender, if any},
+ * `screenShareEnded` {trackId, reason: 'stopped' (the button) or 'ended' (the browser's own stop), failed: peers
+ * that refuse the camera, if any}, `screenShareFailed` {code}
+ * (a cancelled picker is `denied`; `noVideo`: no peer of an audio-only call could see the screen). `trackId` (the
+ * screen track's id) names the share: a share that ends before it was announced sends only its `screenShareEnded`,
+ * possibly after a newer share's `screenShareStarted`.
  *
  * Loaded per window by GO.WebRtc and GO.component.Video:
  *     await Neo.Main.importAddon({name: 'WS/WebRtc', windowId})
@@ -592,7 +595,7 @@ class WebRtc extends Base {
         // peers of an audio-only call that joined before an earlier share have no video sender
         const blind = Object.keys(me.peers).filter(key => !me.peers[key].video);
 
-        me.screen?.track === track && me.send(token, 'screenShareStarted', blind.length ? {failed: blind} : {})
+        me.screen?.track === track && me.send(token, 'screenShareStarted', blind.length ? {trackId: track.id, failed: blind} : {trackId: track.id})
     }
 
     /**
@@ -620,9 +623,10 @@ class WebRtc extends Base {
             me.screen = null;
             screen.stream.getTracks().forEach(track => track.stop());
 
-            const failed = await me.useVideo();
+            const failed  = await me.useVideo(),
+                  trackId = screen.track.id;
 
-            me.send(token, 'screenShareEnded', failed.length ? {reason, failed} : {reason})
+            me.send(token, 'screenShareEnded', failed.length ? {trackId, reason, failed} : {trackId, reason})
         }
     }
 
