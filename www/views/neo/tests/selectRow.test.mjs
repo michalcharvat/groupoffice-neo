@@ -36,6 +36,19 @@ describe('GO.grid selectRow()', () => {
         assert.deepEqual(grid.view.selectionModel.selectedRows, []);
     });
 
+    it('selects the row by its new row id when a load replaced the rows during the first wait', async () => {
+        const rows = [{id: 2, rid: 'r1'}],
+              grid = fakeGrid(rows);
+        let waits = 0;
+
+        grid.store.get       = id => rows.find(row => String(row.id) === String(id) || row.rid === id);
+        grid.view.getRecordId = record => record.rid;
+        grid.timeout          = async () => ++waits === 1 ? (rows[0] = {id: 2, rid: 'r2'}) : (grid.isDestroyed = true);
+
+        await selectRow(grid, 'r1');
+        assert.deepEqual(grid.view.selectionModel.selectedRows, ['r2']);
+    });
+
     it('selects the row and calls onSelected', async () => {
         const grid = fakeGrid([{id: 2}]);
         let called = 0;

@@ -15,7 +15,9 @@
  */
 export async function selectRow(grid, recordId, onSelected) {
     // the store's own key: a deep link passes the id as a string, the grid selects numbers
-    const found = grid.store.get(recordId);
+    const found = grid.store.get(recordId),
+          // a load (push refresh) during the wait below gives the row a new row id: find it again by entity id
+          key   = found ? found.id : recordId;
     found && (recordId = grid.view.getRecordId(found));
 
     const sm         = grid.view.selectionModel,
@@ -29,8 +31,12 @@ export async function selectRow(grid, recordId, onSelected) {
 
     // called from a store load listener: let the grid finish its own load handling first
     await grid.timeout(50);
+
+    const record = current() ? store.get(key) : null;
+    record && (recordId = grid.view.getRecordId(record));
+
     // gone, or the user clicked a row meanwhile
-    if (!current() || !store.get(recordId) || userPicked()) {
+    if (!record || userPicked()) {
         return
     }
 
