@@ -105,9 +105,13 @@ function cellHtml(grid, column, record, rowIndex) {
           scope   = column.rendererScope === 'me' || column.rendererScope === 'this' ? column : column.rendererScope || grid,
           locked  = column.locked === 'start' ? 'Start' : column.locked === 'end' ? 'End' : '',
           body    = locked ? grid.view?.['body' + locked] : grid.body,
-          // a row out of view is not rendered: another row of the body, so row.getCellId() and row.theme still work;
-          // a component column's cellRenderer creates its component under it (parentComponent, theme)
-          row     = body?.getRow?.(record) ?? body?.items?.[0] ?? body,
+          // a row out of view is not rendered: another row of the body carrying this record and row index, so
+          // row.record, row.getCellId() and row.theme still work; a component column's cellRenderer creates its
+          // component under it (parentComponent, theme)
+          // getRow() also answers for the index just past the mounted rows, with a row of another record
+          mounted = body?.getRow?.(record),
+          pooled  = body?.items?.[0],
+          row     = mounted?.record === record ? mounted : pooled ? Object.create(pooled, {record: {value: record}, rowIndex: {value: rowIndex}}) : body,
           columns = (locked ? grid['locked' + locked + 'Columns'] : grid.centerColumns) || [],
           config  = {column, columnIndex: columns.indexOf(column), dataField: column.dataField, gridContainer: grid, record, row, rowIndex, store: grid.store, value: value ?? ''},
           cls     = [];
@@ -164,10 +168,23 @@ function cellHtml(grid, column, record, rowIndex) {
     }
 
     out.cls && cls.push(...[].concat(out.cls));
-    // a cell the renderer hides keeps its table slot, so the next values stay under their headings (td.go-print-hide)
-    out.style && (style = (typeof out.style === 'string' ? out.style : Neo.createStyles(out.style)).replace(/display\s*:\s*none/gi, 'visibility:hidden'));
 
-    return td(out.html ? String(out.html) : escapeHtml(out.text))
+    let hidden = false;
+
+    if (out.style) {
+        // shortcut: a plain declaration split, no CSS parser (quoted ';', escapes, var(), invalid values); use the
+        // browser's CSSStyleDeclaration in the main thread if a renderer ever returns such a style string
+        const decls   = (typeof out.style === 'string' ? out.style : Neo.createStyles(out.style)).replace(/\/\*[\s\S]*?\*\//g, '').split(';'),
+              display = decls.filter(decl => /^\s*display\s*:/i.test(decl)),
+              last    = display.findLast(decl => /!\s*important/i.test(decl)) ?? display.at(-1);
+
+        hidden = /:\s*none\b/i.test(last ?? '');
+        // a td keeps display: table-cell; a cell the renderer hides keeps its slot empty, so the next values stay under
+        // their headings whatever else the style says (visibility: visible)
+        style  = decls.filter(decl => !display.includes(decl)).join(';')
+    }
+
+    return td(hidden ? '' : out.html ? String(out.html) : escapeHtml(out.text))
 }
 
 /**

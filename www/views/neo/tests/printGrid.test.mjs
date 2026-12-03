@@ -126,27 +126,37 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
     });
 
     it('keeps the renderer style and passes the row of the column body and the index in its region, like Neo.grid.Row', () => {
-        const row    = id => ({id, getCellId: dataField => `${id}__${dataField}`}),
+        const row    = id => ({id, record: null, getCellId(dataField) {return `${this.id}__${dataField}`}}),
               locked = {dataField: 'id', locked: 'start', renderer: ({columnIndex, row}) => `${columnIndex}:${row.getCellId('id')}`},
               grid   = fakeGrid({
                   lockedStartColumns: [locked],
                   centerColumns     : [
-                      {dataField: 'name', renderer: ({columnIndex, row}) => `${columnIndex}:${row.getCellId('name')}`},
+                      {dataField: 'name', renderer: ({columnIndex, record, row}) => `${columnIndex}:${row.getCellId('name')}:${row.record === record}`},
                       {dataField: 'price', cellAlign: 'right', renderer: ({value}) => ({html: String(value), style: {display: 'none', fontWeight: 'bold'}})},
-                      {dataField: 'name', renderer: () => ({text: 'after', style: 'display: none'})}
+                      {dataField: 'name', renderer: () => ({text: 'after', style: 'display: none; visibility: visible'})},
+                      {dataField: 'name', renderer: () => ({text: 'shown', style: 'display: none; display: block; color: red'})},
+                      {dataField: 'name', renderer: () => ({text: 'x', style: 'color: red; /* hide */ display: none ! important; display: block'})}
                   ],
-                  body: {getRecordId: record => record.id, getRow: record => record.id === 1 ? row('r1') : null, items: [row('r0')]},
+                  body: {getRecordId: record => record.id, getRow: record => record.id === 1 ? {...row('r1'), record} : record.id === 2 ? row('stale') : null, items: [row('r0')]},
                   view: {bodyStart: {getRow: () => null, items: [row('s0')]}}
               }),
               rows   = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelectorAll('tbody tr');
 
-        assert.deepEqual([...rows[0].cells].slice(0, 2).map(cell => cell.textContent), ['0:s0__id', '0:r1__name']);
-        assert.equal(rows[1].cells[1].textContent, '0:r0__name');
-        // hidden, not left out: the next cell stays under its heading
-        assert.equal(rows[0].cells.length, 4);
-        assert.equal(rows[0].cells[2].style.visibility, 'hidden');
+        assert.deepEqual([...rows[0].cells].slice(0, 2).map(cell => cell.textContent), ['0:s0__id', '0:r1__name:true']);
+        // an offscreen record gets a pooled row that carries it
+        assert.equal(rows[1].cells[1].textContent, '0:r0__name:true');
+        // hidden, not left out: the cell stays empty in its slot, the next cell stays under its heading
+        assert.equal(rows[0].cells.length, 6);
+        assert.equal(rows[0].cells[5].textContent, '');
+        assert.equal(rows[0].cells[5].style.display, '');
+        assert.equal(rows[0].cells[5].style.color, 'red');
+        assert.equal(rows[0].cells[2].textContent, '');
         assert.equal(rows[0].cells[2].style.display, '');
-        assert.equal(rows[0].cells[3].style.visibility, 'hidden');
+        assert.equal(rows[0].cells[3].textContent, '');
+        assert.equal(rows[0].cells[3].style.visibility, 'visible');
+        assert.equal(rows[0].cells[4].textContent, 'shown');
+        assert.equal(rows[0].cells[4].style.display, '');
+        assert.equal(rows[0].cells[4].style.color, 'red');
         assert.equal(rows[0].cells[2].style.fontWeight, 'bold');
         assert.equal(rows[0].cells[2].style.textAlign, 'right')
     });
