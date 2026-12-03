@@ -76,6 +76,17 @@ describe('GO.Window animated close', () => {
         assert.deepEqual([state.closes, state.destroys], [1, 1])
     });
 
+    // the target lives in the opener (1), or is not mounted in a window (null)
+    [1, null].forEach(targetWindowId => it(`a target in window ${targetWindowId} (popped-out dialog) closes at once, in its own window`, () => {
+        const state = create(new Promise(() => {}), {windowId: 2}), {win} = state; // the measurement never answers
+        Object.defineProperty(win, 'animateTarget', {value: {windowId: targetWindowId}});
+
+        win.close();
+        assert.equal(win.isDestroyed, true);
+        assert.equal(win.windowId, 2);
+        assert.deepEqual([state.closes, state.destroys], [1, 1])
+    }));
+
     it('a sheet closes at once, also when a close listener closes it again', () => {
         const state = create(undefined, {presentation: 'sheet'}), {win} = state;
 
