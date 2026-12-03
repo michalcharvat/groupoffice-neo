@@ -28,7 +28,13 @@ function fakeGrid(entityActions, selected = [], items = []) {
         fired        : [],
         // the reload leaves the rows that were not deleted
         // neo's store finds a row by entity id and by its internal id
-        store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id) || rowId(r) === String(id))},
+        store        : {entity: 'Group', items, get: id => grid.store.items.find(r => String(r.id) === String(id) || rowId(r) === String(id)),
+            listeners: [], on(l) {this.listeners.push(l)}, un(l) {this.listeners = this.listeners.filter(x => x !== l)},
+            // a push refresh: beforeLoad, then new record objects (new row ids)
+            push(keep = () => true) {
+                grid.store.listeners.forEach(l => l.beforeLoad?.());
+                grid.store.items = grid.store.items.filter(keep).map(r => ({...r}))
+            }},
         // like Body useInternalId: the selection holds row ids (neo-record-N), not entity ids
         view         : {getRecordId: rowId, selectionModel: {
             get selectedRows() {return grid.selection.map(rowId)},
@@ -54,12 +60,13 @@ function fakeGrid(entityActions, selected = [], items = []) {
         fire              : (name, data) => grid.fired.push([name, data]),
         reloadEntities    : async () => {
             grid.reloads++;
+            grid.store.listeners?.forEach(l => l.beforeLoad?.());
             // like a neo store load: new record objects, so new row ids
             grid.store.items = grid.store.items.filter(r => !destroyed.some(d => d.destroy.includes(r.id))).map(r => ({...r}))
         }
     };
 
-    ['canEdit', 'canDelete', 'deleteRecords', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete'].forEach(name => grid[name] = proto[name]);
+    ['canEdit', 'canDelete', 'deleteRecords', 'deleteAndReselect', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete'].forEach(name => grid[name] = proto[name]);
     return grid
 }
 
@@ -480,6 +487,127 @@ describe('GO.grid.GridPanel entity actions', () => {
 
         assert.deepEqual(grid.selectedAfter, [grid.store.get(2)]);
         assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]);
+    });
+
+    it('selects the successor when a push refresh removed the deleted row before the response', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[0]], rows),
+              call = client.call;
+
+        client.call = async (...args) => {
+            grid.store.push(r => r.id !== 1);
+            return call(...args)
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.selectedAfter, [grid.store.get(2)]);
+        assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]);
+        assert.deepEqual(grid.store.listeners, []);
+    });
+
+    it('selects the refused row as successor when a push refresh removed the deleted one first', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[0], rows[1]], rows),
+              call = client.call;
+
+        refuse[2]   = {type: 'forbidden'};
+        client.call = async (...args) => {
+            grid.store.push(r => r.id !== 1);
+            return call(...args)
+        };
+
+        await grid.deleteRecords([rows[0], rows[1]]);
+        assert.deepEqual(grid.selectedAfter, [grid.store.get(2)]);
+    });
+
+    it('selects the first surviving row when a push refresh removed the deleted row and its successor', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[0]], rows),
+              call = client.call;
+
+        client.call = async (...args) => {
+            grid.store.push(r => r.id === 3);
+            return call(...args)
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.selectedAfter, [grid.store.get(3)]);
+        assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(3)}]);
+    });
+
+    it('selects the first surviving row when a push refresh during the reload removed the successor', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities;
+
+        grid.reloadEntities = async () => {
+            grid.store.push(r => r.id !== 2);
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(3)}]);
+    });
+
+    // a push load superseded the reload and never fires load or loadError: the store was destroyed, or the push was
+    // deferred until an edit made meanwhile is saved
+    [['the store is destroyed', store => store.isDestroyed = true],
+     ['the push waits for a save', store => store.saving = new Promise(() => {})]].forEach(([when, stall]) => {
+        it(`fires deleted once without waiting for a superseding push load when ${when}`, async () => {
+            const rows = [{id: 1}, {id: 2}, {id: 3}],
+                  grid = fakeGrid({}, [rows[0]], rows);
+
+            grid.reloadEntities = async () => {
+                grid.reloads++;
+                grid.store.listeners.forEach(l => l.beforeLoad?.());
+                grid.emptyLoading = true;
+                stall(grid.store)
+            };
+
+            assert.equal(await grid.deleteRecords([rows[0]]), true);
+            assert.deepEqual(grid.fired.filter(([name]) => name === 'deleted'),
+                [['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]]);
+            assert.deepEqual(grid.store.listeners, []);
+        });
+    });
+
+    it('unsubscribes from the store when the confirmation rejects', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        ConfirmDialog.ask = async () => {throw new Error('dialog')};
+
+        await assert.rejects(grid.deleteRecords([rows[0]]), /dialog/);
+        assert.deepEqual(grid.store.listeners, []);
+        assert.deepEqual(grid.fired, []);
+    });
+
+    it('unsubscribes from the store when a deleted listener throws', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows);
+
+        grid.fire = name => {if (name === 'deleted') throw new Error('listener')};
+
+        await assert.rejects(grid.deleteRecords([rows[0]]), /listener/);
+        assert.deepEqual(grid.store.listeners, []);
+    });
+
+    it('keeps a row picked between a push refresh and the delete reload', async () => {
+        const rows   = [{id: 1}, {id: 2}, {id: 3}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities;
+
+        // a push refresh during the reload, then a click on C's intermediate row before the reload ends
+        grid.reloadEntities = async () => {
+            grid.store.push();
+            grid.selection = [grid.store.get(3)];
+            return reload()
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        assert.deepEqual(grid.view.selectionModel.selectedRows, [rowId(grid.store.get(3))]);
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
     });
 
     it('selects the next row when the user picked the deleted row again during the reload', async () => {
