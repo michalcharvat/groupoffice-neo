@@ -355,8 +355,11 @@ class Dialog extends Window {
               card    = share > -1 ? cards.insert(share, item) : cards.add(item);
 
         // neo's insert keeps the index, not the card: the open Permissions card stays open (not for a card it already
-        // had, nor when the tabs activate inserted cards)
-        share > -1 && active >= share && items.length > count && !cards.activateInsertedTabs && (cards.activeIndex = active + 1);
+        // had). With activateInsertedTabs the index must change first, an unchanged one does not update the layout.
+        if (share > -1 && active >= share && items.length > count) {
+            cards.activeIndex = active + 1;
+            cards.activateInsertedTabs && (cards.activeIndex = share)
+        }
 
         this.updateCardMenu();
         return card

@@ -82,13 +82,16 @@ describe('GO.form.Dialog addCard', () => {
         assert.deepEqual(win.names(), ['General', 'Visible to', 'Groups']);
     });
 
-    it('leaves the inserted card active with activateInsertedTabs', () => {
+    it('leaves the inserted card active with activateInsertedTabs', async () => {
         const win = fakeWindow(['General', 'Permissions'], 1);
 
         win.cards.activateInsertedTabs = true;
         win.addCard({header: {text: 'Log'}});
         assert.deepEqual(win.names(), ['General', 'Log', 'Permissions']);
         assert.equal(win.cards.activeIndex, 1);
+        await new Promise(r => setTimeout(r, 20));
+        // only the Log panel is shown (neo leaves the layout alone while the index stays 1)
+        assert.deepEqual(win.cards.getCardContainer().items.map(c => c.wrapperCls.includes('neo-active-item')), [false, true, false]);
     });
 
     it('takes only a SharePanel of the card itself, also in a config, as Permissions', () => {
