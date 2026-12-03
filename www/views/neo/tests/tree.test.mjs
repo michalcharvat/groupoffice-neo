@@ -166,7 +166,7 @@ describe('GO.tree.TreePanel', () => {
         assert.deepEqual(positions, [0, 1])
     });
 
-    it('a page of shown nodes only that moves on keeps paging, one that does not move on ends it', async () => {
+    it('a page of shown nodes only that moves on keeps paging', async () => {
         // page size 1: a child of A moved to the roots before A brings A again at position 1
         let server = ['A', 'B'];
         const positions = [];
@@ -188,11 +188,50 @@ describe('GO.tree.TreePanel', () => {
         await tree.loadMore(null);
         assert.deepEqual(ids(tree), ['c', 'A', 'B']);
         assert.deepEqual(positions, [0, 1, 2]);
+    });
 
+    it('a page that does not move on ends paging, the first one too', async () => {
         tree = create(() => ({nodes: [], hasMore: true, consumed: 0}));
         await tree.reload();
-        assert.equal(await tree.loadMore(null), false);
         assert.deepEqual(ids(tree), []);
+        assert.equal(await tree.loadMore(null), undefined);
+        tree.destroy();
+
+        tree = create((node, {position}) => position ? {nodes: [], hasMore: true, consumed: 0} : {nodes: [{id: 'a', text: 'a'}], hasMore: true});
+        await tree.reload();
+        assert.deepEqual(ids(tree), ['a', '__more__']);
+        assert.equal(await tree.loadMore(null), false);
+        assert.deepEqual(ids(tree), ['a']);
+    });
+
+    it('a move into a paged level while a page loads drops the page and reads it again', async () => {
+        // page size 2, roots A B C D, children x y of A
+        let server = ['A', 'B', 'C', 'D'], release;
+        const positions = [];
+
+        tree = create(async (node, {position}) => {
+            if (node) {
+                return node.id === 'A' ? [{id: 'x', text: 'x'}, {id: 'y', text: 'y'}] : []
+            }
+            positions.push(position);
+            const page = {nodes: server.slice(position, position + 2).map(id => ({id, text: id})), hasMore: position + 2 < server.length};
+            positions.length === 2 && await new Promise(resolve => release = resolve);
+            return page
+        });
+        await tree.reload();
+        await tree.expand('A');
+        tree.moveNode('x', 'A', 'before');
+        server = ['x', 'A', 'B', 'C', 'D'];
+
+        const loading = tree.loadMore(null);
+        await new Promise(resolve => setTimeout(resolve));
+        tree.moveNode('y', 'B', 'after');
+        server = ['x', 'A', 'B', 'y', 'C', 'D'];
+        release();
+        await loading;
+        while (await tree.loadMore(null));
+
+        assert.deepEqual(tree.roots.map(node => node.id), ['x', 'A', 'B', 'y', 'C', 'D']);
     });
 
     for (const readsAfter of [false, true]) {
@@ -273,7 +312,7 @@ describe('GO.tree.TreePanel', () => {
             tree.moveNode('A', null);
             server = ['B', 'C', 'A'];
 
-            assert.deepEqual(await rootsAfterPaging(), ['A', 'B', 'C']);
+            assert.deepEqual(await rootsAfterPaging(), ['B', 'C', 'A']);
         });
 
         it('A moved to the end of the roots at position 0 while a page that reads A loads', async () => {
@@ -297,7 +336,7 @@ describe('GO.tree.TreePanel', () => {
             release();
             await loading;
 
-            assert.deepEqual(await rootsAfterPaging(), ['A', 'B', 'C']);
+            assert.deepEqual(await rootsAfterPaging(), ['B', 'C', 'A']);
         });
 
         it('A moved under x (children not loaded) while a page that brings A again loads', async () => {

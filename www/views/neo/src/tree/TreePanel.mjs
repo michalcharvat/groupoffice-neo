@@ -623,6 +623,8 @@ class TreePanel extends List {
         const to = siblings(parent);
 
         me.shiftPosition(from);
+        // a page of the target level loading now may have been read before the move: it is read again
+        to !== from && me.moreLists.has(to) && me.moveCounts.set(to, (me.moveCounts.get(to) || 0) + 1);
 
         to.splice(position === 'on' ? to.length : to.indexOf(target) + (position === 'after' ? 1 : 0), 0, node);
         me.parents.set(node.id, parent);
@@ -1262,7 +1264,10 @@ class TreePanel extends List {
         const result = await this.nodeProvider?.(node, {position}) || [],
               list   = copyNodes(Array.isArray(result) ? result : result.nodes || []);
 
-        !this.isDestroyed && !Array.isArray(result) && result.hasMore && this.moreLists.set(list, position + (result.consumed ?? list.length));
+        const next = position + (result.consumed ?? list.length);
+
+        // a page that doesn't move on ends paging, also the first one
+        !this.isDestroyed && !Array.isArray(result) && result.hasMore && next > position && this.moreLists.set(list, next);
 
         return list
     }
@@ -1315,10 +1320,21 @@ class TreePanel extends List {
                   // read before or after it and the page may bring the moved node back, so it is dropped
                   // and read again from the shifted position
                   const moved = me.moveCounts.get(list) !== moves,
-                        fresh = moved ? [] : page.filter(node => !me.nodes.has(node.id));
+                        fresh = [];
 
-                  // nodes shown already (the level changed between pages) aren't added twice
-                  list.push(...fresh);
+                  // a node of this level shown already (moved there between pages) goes to its server
+                  // place on the page; one shown on another level isn't added twice
+                  moved || page.forEach(node => {
+                      const shown = me.getNode(node.id);
+
+                      if (!shown) {
+                          fresh.push(node);
+                          list.push(node)
+                      } else if (list.includes(shown)) {
+                          list.splice(list.indexOf(shown), 1);
+                          list.push(shown)
+                      }
+                  });
                   // a page that moves on keeps paging, also when it brought shown nodes only or none
                   // (get dropped its ids); a page that doesn't move on ends it
                   advanced = moved || me.moreLists.get(page) > position;
