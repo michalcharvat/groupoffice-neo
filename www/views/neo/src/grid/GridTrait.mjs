@@ -121,19 +121,20 @@ class GridTrait extends Base {
      * @summary The record to select once `records` are gone: the first one after the last of them,
      * else the last one before them (ExtJS selectNextAfterDelete()).
      * @param {Object[]} records
+     * @param {Object[]} [items] the rows to look in, default the store's
+     * @param {Function} [isThere] whether a row may be picked, default every row
      * @returns {Object|null}
      */
-    nextRecordAfter(records) {
-        const items = this.store?.items || [],
-              ids   = new Set((records || []).map(record => String(record?.id))),
-              last  = items.findLastIndex(record => ids.has(String(record.id)));
+    nextRecordAfter(records, items = this.store?.items || [], isThere = () => true) {
+        const ids  = new Set((records || []).map(record => String(record?.id))),
+              last = items.findLastIndex(record => ids.has(String(record.id))),
+              pick = record => !ids.has(String(record.id)) && isThere(record);
 
         if (last < 0) {
             return null
         }
 
-        return items.slice(last + 1).find(record => !ids.has(String(record.id))) ||
-            items.slice(0, last).findLast(record => !ids.has(String(record.id))) || null
+        return items.slice(last + 1).find(pick) || items.slice(0, last).findLast(pick) || null
     }
 
     /**
