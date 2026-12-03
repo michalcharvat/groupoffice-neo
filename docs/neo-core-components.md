@@ -722,6 +722,14 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
 - Tabs of cards: `win.setCardDisabled(card, true)` turns the tab of a card off (e.g. child grids until the
   entity is saved: `win.setCardDisabled(card, !win.form.currentId)`), `win.setCardHidden(card, true)` hides
   it. `card` is what `addCard()` returned or its reference. When the card was active, the first visible, enabled card takes over.
+- The Permissions card (a plain `addCard()` card with a `GO.permissions.SharePanel` as its own item,
+  `Dialog.isPermissionsCard()`) stays last, as classic `movePermissionsPanelToEnd()`: `addCard()` after it (custom
+  field cards, a module's `onFormWindow` cards) inserts before it, and an open Permissions card stays open. A panel
+  class of its own that holds a SharePanel (My Account's "Visible to") is not moved (2026-12-03).
+- Loading, creating and Apply set only the named fields (`EntityPanel.applyData()` → `resetNamedFields()`, classic
+  `BasicForm.setValues()`): an unnamed field, such as the search box of a list in a card, keeps its text; neo's
+  `reset()` would empty it. `reset()` itself keeps the neo contract (fills and clears every field)
+  (2026-12-03, `tests/formWindowCards.test.mjs`).
 - `EntityPanel.isSameValue()` compares an array value row by row and a row only on the keys the field
   gives (`getSubmitValue()`), ids as strings: a stored row with keys without a field (`memberId`,
   `latitude`) or a row combo that turned `1` into `"1"` after resolving its record is not a change. Maps

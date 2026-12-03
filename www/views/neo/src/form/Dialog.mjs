@@ -5,6 +5,7 @@ import LinkBrowseButton from '../links/LinkBrowserButton.mjs';
 import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import EntityPanel from './EntityPanel.mjs';
 import Fieldset       from './fieldset.mjs';
+import SharePanel     from '../permissions/SharePanel.mjs';
 import Window         from '../Window.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import TabContainer   from '../../node_modules/neo.mjs/src/tab/Container.mjs';
@@ -333,20 +334,49 @@ class Dialog extends Window {
     }
 
     /**
-     * Adds a card; the tab bar shows from two cards on
+     * Adds a card; the tab bar shows from two cards on. The Permissions card (the one holding a
+     * GO.permissions.SharePanel) stays last, as classic movePermissionsPanelToEnd(): later cards, e.g. of a module's
+     * onFormWindow, go before it.
      * @param {Object} config item config, header: {text}
      * @returns {Neo.component.Base}
      */
     addCard(config) {
-        const card = this.cards.add({
-            module: Container,
-            cls   : ['go-form-card'],
-            layout: {ntype: 'vbox', align: 'stretch'},
-            ...config
-        });
+        const {cards} = this,
+              items   = cards.getCardContainer().items,
+              count   = items.length,
+              share   = items.findIndex(Dialog.isPermissionsCard),
+              item    = {
+                  module: Container,
+                  cls   : ['go-form-card'],
+                  layout: {ntype: 'vbox', align: 'stretch'},
+                  ...config
+              },
+              active  = cards.activeIndex,
+              card    = share > -1 ? cards.insert(share, item) : cards.add(item);
+
+        // neo's insert keeps the index, not the card: the open Permissions card stays open (not for a card it already
+        // had). With activateInsertedTabs the index must change first, an unchanged one does not update the layout.
+        if (share > -1 && active >= share && items.length > count) {
+            cards.activeIndex = active + 1;
+            cards.activateInsertedTabs && (cards.activeIndex = share)
+        }
 
         this.updateCardMenu();
         return card
+    }
+
+    /**
+     * @summary Whether a card is the Permissions card: a plain card (addCard()'s Container) with a SharePanel (or
+     * subclass) as one of its own items. A panel class of its own that holds one is not (My Account's "Visible to",
+     * as classic, which looked for the SharePanel tab itself). Takes a card or a lazy card's config.
+     * @param {Neo.component.Base|Object} card
+     * @returns {Boolean}
+     */
+    static isPermissionsCard(card) {
+        const plain = card?.module ? card.module === Container : card?.constructor === Container;
+
+        return plain && Array.isArray(card.items) && card.items.some(item => item instanceof SharePanel ||
+            item?.module === SharePanel || item?.module?.prototype instanceof SharePanel)
     }
 
     /**
