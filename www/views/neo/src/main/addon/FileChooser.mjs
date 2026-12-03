@@ -33,12 +33,18 @@ class FileChooser extends Base {
 
     /**
      * @summary Empties the file input with this id, so the same file can be chosen again.
+     * Only while it holds the chosen files: a gone input, or another one under the same id, is left alone.
      * @param {Object} data
      * @param {String} data.id
+     * @param {Object[]} data.files name, size, lastModified and webkitRelativePath of each chosen file
      */
-    reset({id}) {
-        const input = document.getElementById(id);
-        input && (input.value = '')
+    reset({id, files}) {
+        const input = document.getElementById(id),
+              held  = [...input?.files || []],
+              same  = held.length === files.length && held.every((file, i) =>
+                  ['name', 'size', 'lastModified', 'webkitRelativePath'].every(key => file[key] === files[i][key]));
+
+        held.length && same && (input.value = '')
     }
 }
 

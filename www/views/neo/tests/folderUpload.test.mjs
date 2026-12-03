@@ -1,5 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 import assert from 'node:assert/strict';
+import {JSDOM} from '../../../node_modules/jsdom/lib/api.js';
+import idlUtils from '../../../node_modules/jsdom/lib/generated/idl/utils.js';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -12,6 +14,17 @@ const {droppedFiles, readEntries}            = await import('../src/main/dropped
       {default: uploader, subfolderOf}       = await import('../src/jmap/Uploader.mjs'),
       {default: OverwriteDialog}             = await import('../src/view/OverwriteDialog.mjs'),
       {default: UploadButton}                = await import('../src/component/UploadButton.mjs');
+// The main thread addon may import DomAccess and DomEvents: their namespaces hold the App worker's remote proxies
+// (set aside while they load), and they listen on the document and the window when created (a jsdom one).
+const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEvents},
+      bootWindow = new JSDOM('').window,
+      hadWindow  = 'window' in globalThis;
+Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
+globalThis.document ??= bootWindow.document;
+hadWindow || (globalThis.window = bootWindow);
+const {default: FileChooser} = await import('../src/main/addon/FileChooser.mjs');
+hadWindow || delete globalThis.window;
+Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name]);
 
 /** FileSystemFileEntry */
 const fileEntry = fullPath => ({isFile: true, fullPath, file: ok => ok({name: fullPath.split('/').pop()})});
@@ -151,6 +164,108 @@ describe('folder upload', () => {
             Neo.Main = main;
             delete Neo.ns('GO.main.addon').FileChooser;
             button.destroy()
+        }
+    });
+
+    it('UploadButton with the real FileChooser: the same file chosen twice fires `files` twice', async () => {
+        const Main     = Neo.Main,
+              document = globalThis.document,
+              button   = Neo.create(UploadButton, {}),
+              addon    = Neo.create(FileChooser),
+              id       = button.getInputId(),
+              dom      = new JSDOM(`<body><input type="file" id="${id}"></body>`),
+              file     = new dom.window.File(['{}'], 'a.json'),
+              fired    = [];
+
+        // like a browser: a change only when the selection differs from what the input holds
+        const choose = (input, chosen) => {
+            const list = idlUtils.implForWrapper(input).files;
+
+            if (list.length === 1 && list[0] === idlUtils.implForWrapper(chosen)) {
+                return null
+            }
+
+            list.length = 0;
+            list.push(idlUtils.implForWrapper(chosen));
+            return button.onInputChange({files: [...input.files]})
+        };
+
+        globalThis.document = dom.window.document;
+        Neo.Main = {importAddon: async () => true};
+        Neo.ns('GO.main.addon', true).FileChooser = addon;
+
+        try {
+            button.on('files', ({files}) => fired.push(files[0].name));
+
+            choose(dom.window.document.getElementById(id), file);
+            assert.deepEqual(fired, ['a.json'], '`files` at once, before the reset');
+            await new Promise(r => setTimeout(r));
+            assert.equal(dom.window.document.getElementById(id).files.length, 0, 'emptied after the choice');
+            assert.ok(choose(dom.window.document.getElementById(id), file), 'the same file is a change again');
+            await new Promise(r => setTimeout(r));
+            assert.deepEqual(fired, ['a.json', 'a.json']);
+
+            // a listener of `files` replaces the input under the same id, with another choice: the reset leaves it
+            button.on('files', () => {
+                const replacement = dom.window.document.createElement('input');
+                replacement.type = 'file';
+                dom.window.document.getElementById(id).replaceWith(replacement);
+                replacement.id = id;
+                idlUtils.implForWrapper(replacement).files.push(idlUtils.implForWrapper(file));
+            });
+            await choose(dom.window.document.getElementById(id), new dom.window.File(['{}'], 'b.json'));
+            await new Promise(r => setTimeout(r));
+            assert.equal(dom.window.document.getElementById(id).files.length, 1, 'the replacement keeps its file');
+
+            // the same name, size and date in another folder is another selection
+            const other = new dom.window.File(['{}'], 'a.json', {lastModified: file.lastModified});
+            Object.defineProperty(other, 'webkitRelativePath', {value: 'B/a.json'});
+            const held = idlUtils.implForWrapper(dom.window.document.getElementById(id)).files;
+            held.length = 0;
+            held.push(idlUtils.implForWrapper(other));
+            addon.reset({id, files: [{name: 'a.json', size: 2, lastModified: file.lastModified, webkitRelativePath: 'A/a.json'}]});
+            assert.equal(dom.window.document.getElementById(id).files.length, 1, 'another folder: kept');
+
+            dom.window.document.getElementById(id).remove();
+            addon.reset({id, files: [{name: 'a.json', size: 2, lastModified: file.lastModified, webkitRelativePath: ''}]});
+            assert.deepEqual(fired, ['a.json', 'a.json', 'b.json'], 'a gone input: no-op')
+        } finally {
+            globalThis.document = document;
+            Neo.Main = Main;
+            delete Neo.ns('GO.main.addon').FileChooser;
+            button.destroy()
+        }
+    });
+
+    it('UploadButton drops its Space registration on unmount and destroy, in the window it was made in', () => {
+        const main   = Neo.main.DomEvents,
+              Main   = Neo.Main,
+              calls  = [],
+              button = Neo.create(UploadButton, {windowId: 1});
+
+        Neo.Main = {importAddon: async ({windowId}) => calls.push(['importAddon', windowId])};
+
+        Neo.main.DomEvents = {
+            registerPreventDefaultKeys  : ({id, keys, windowId}) => calls.push(['register', id, windowId, keys]),
+            unregisterPreventDefaultKeys: ({id, windowId}) => calls.push(['unregister', id, windowId])
+        };
+
+        try {
+            const {id} = button;
+
+            button.mounted = true;
+            button.windowId = 2; // moved while mounted: the unmount drops the registration of window 1
+            button.mounted = false;
+            button.mounted = true;
+            button.destroy();
+
+            assert.deepEqual(calls, [
+                ['register', id, 1, [' ']], ['importAddon', 1], ['unregister', id, 1],
+                ['register', id, 2, [' ']], ['importAddon', 2], ['unregister', id, 2]
+            ])
+        } finally {
+            Neo.Main           = Main;
+            Neo.main.DomEvents = main
         }
     });
 

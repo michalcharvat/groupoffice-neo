@@ -114,16 +114,35 @@ class UploadButton extends Component {
     }
 
     /**
-     * @summary Space on the label opens the chooser and must not scroll its container as well.
+     * The window the Space registration of the label was made in
+     * @member {Number|null} #keysWindowId=null
+     */
+    #keysWindowId = null
+
+    /**
+     * @summary Space on the label opens the chooser and must not scroll its container as well:
+     * registered in the window the label mounts in, dropped when it unmounts (also on a move to another window).
+     * Loads the addon WS/FileChooser, so the input is emptied right after a choice.
      * @param {Boolean} value
      * @param {Boolean} oldValue
      */
     afterSetMounted(value, oldValue) {
         super.afterSetMounted(value, oldValue);
 
-        const {id, windowId} = this;
+        // a `mounted` listener may have destroyed or unmounted the button
+        if (this.isDestroyed || this.mounted !== value) {
+            return
+        }
 
-        value && Promise.resolve(Neo.main.DomEvents?.registerPreventDefaultKeys({id, keys: [' '], windowId})).catch(() => {})
+        this.unregisterKeys();
+
+        if (value) {
+            const {id, windowId} = this;
+
+            this.#keysWindowId = windowId;
+            Promise.resolve(Neo.main.DomEvents?.registerPreventDefaultKeys({id, keys: [' '], windowId})).catch(() => {});
+            Neo.Main.importAddon({name: 'WS/FileChooser', windowId}).catch(() => {})
+        }
     }
 
     /**
@@ -131,10 +150,21 @@ class UploadButton extends Component {
      * @param {...*} args
      */
     destroy(...args) {
-        const {id, windowId} = this;
-
-        Promise.resolve(Neo.main.DomEvents?.unregisterPreventDefaultKeys({id, windowId})).catch(() => {});
+        this.unregisterKeys();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Drops the Space registration of the label in the window it was made in.
+     * @protected
+     */
+    unregisterKeys() {
+        const windowId = this.#keysWindowId;
+
+        if (windowId !== null) {
+            this.#keysWindowId = null;
+            Promise.resolve(Neo.main.DomEvents?.unregisterPreventDefaultKeys({id: this.id, windowId})).catch(() => {})
+        }
     }
 
     /**
@@ -158,15 +188,16 @@ class UploadButton extends Component {
     /**
      * @summary Calls a method of the main-thread addon WS/FileChooser on the file input.
      * @param {String} method 'open' or 'reset'
+     * @param {Object} [data] more arguments of the method
      * @returns {Promise<void>}
      * @protected
      */
-    callFileChooser(method) {
+    callFileChooser(method, data) {
         const {windowId} = this,
               id         = this.getInputId();
 
         return Neo.Main.importAddon({name: 'WS/FileChooser', windowId})
-            .then(() => Neo.ns('GO.main.addon.FileChooser')[method]({id, windowId}))
+            .then(() => Neo.ns('GO.main.addon.FileChooser')[method]({...data, id, windowId}))
             .catch(e => console.error('GO.component.UploadButton file chooser', e))
     }
 
@@ -191,8 +222,10 @@ class UploadButton extends Component {
         }
 
         files = [...files];
-        // the files are in the worker already; reset before `files`, whose listener may destroy the button (GO.menu.List)
-        me.callFileChooser('reset');
+        // `files` at once (a listener reads the current record); the reset runs meanwhile and empties the input
+        // only while it holds these files: a listener may destroy the button and mount another input under its id
+        me.callFileChooser('reset', {files: files.map(({name, size, lastModified, webkitRelativePath}) =>
+            ({name, size, lastModified, webkitRelativePath}))});
         me.fire('files', {files});
 
         if (me.autoUpload) {
