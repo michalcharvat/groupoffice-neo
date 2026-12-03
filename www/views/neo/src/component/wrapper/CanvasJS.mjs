@@ -60,6 +60,11 @@ class CanvasJS extends Component {
          */
         fallbackPath: null,
         /**
+         * Hour cycle of the date formatters ('h23', 'h12'); null: the locale's
+         * @member {String|null} hourCycle=null
+         */
+        hourCycle: null,
+        /**
          * Locale of the named formatters; null: the browser's
          * @member {String|null} locale=null
          */
@@ -265,6 +270,7 @@ class CanvasJS extends Component {
                 culture       : me.culture,
                 downloadPath  : me.downloadPath,
                 fallbackPath  : me.fallbackPath,
+                hourCycle     : me.hourCycle,
                 locale        : me.locale,
                 options       : me.getOptions(),
                 theme         : me.resolveTheme(),

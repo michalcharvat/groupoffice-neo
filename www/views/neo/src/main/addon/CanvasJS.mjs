@@ -118,15 +118,16 @@ class CanvasJS extends Base {
      * @param {Object|null} [data.culture]      CanvasJS culture info (texts of the export menu, separators)
      * @param {String|null} [data.locale]       locale of the named formatters
      * @param {String|null} [data.timeZone]     time zone of the date formatters
+     * @param {String|null} [data.hourCycle]    hour cycle of the date formatters ('h23', 'h12')
      * @param {String|null} [data.downloadPath]
      * @param {String|null} [data.fallbackPath]
      * @param {String|null} [data.crosshairGroup] charts with the same group show each other's crosshair
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
-    async create({id, options, theme = null, culture = null, locale = null, timeZone = null, downloadPath, fallbackPath, crosshairGroup = null}) {
+    async create({id, options, theme = null, culture = null, locale = null, timeZone = null, hourCycle = null, downloadPath, fallbackPath, crosshairGroup = null}) {
         let me    = this,
             token = me.tokens[id] = {},
-            ctx   = {locale, timeZone, emit: (name, eventData) => me.emit(id, name, eventData)},
+            ctx   = {locale, timeZone, hourCycle, emit: (name, eventData) => me.emit(id, name, eventData)},
             host, opts, chart, entry;
 
         // data buffered for an earlier create is older than these options

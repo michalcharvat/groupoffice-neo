@@ -62,7 +62,7 @@ class ChartDemo extends Page {
                     title  : {text: 'Temperature', fontSize: 16},
                     axisX  : {labelFormatter: 'date'},
                     axisY  : {suffix: ' °C', labelFormatter: {formatter: 'number', maximumFractionDigits: 1}},
-                    toolTip: {shared: true, contentFormatter: {formatter: 'template', template: '{name}: {y:number} °C, {x:dateTime}'}},
+                    toolTip: {shared: true, contentFormatter: {formatter: 'template', header: '<strong>{x:dateTime}</strong>', template: '{name}: {y:number} °C'}},
                     legend : {cursor: 'pointer', itemclick: 'toggleSeries'}
                 },
                 chartData: sampleSeries(1),
@@ -104,9 +104,11 @@ class ChartDemo extends Page {
             output(),
             code(`{module: Chart, style: {height: '360px'},
  chartConfig: {zoomEnabled: true, exportEnabled: true,
-     axisX  : {labelFormatter: 'date'},                    // date, dateTime, time, number: Intl in the user's language / time zone
+     axisX  : {labelFormatter: 'date'},                    // date, dateTime, time, number: Intl in the user's language / time zone,
+                                                           // times in the hour cycle of the user's time format
      axisY  : {labelFormatter: {formatter: 'number', maximumFractionDigits: 1}},
-     toolTip: {contentFormatter: {formatter: 'template', template: '{name}: {y:number} °C, {x:dateTime}'}},
+     toolTip: {shared: true, contentFormatter: {formatter: 'template',
+         header: '<strong>{x:dateTime}</strong>', template: '{name}: {y:number} °C'}},   // header: once, from the first entry
      legend : {itemclick: 'toggleSeries'}},
  chartData: [{type: 'line', xValueType: 'dateTime', click: 'event', dataPoints}],
  listeners: {chartEvent: ({name, dataPoint, dataSeriesIndex}) => …, loadError: ({error}) => …}}

@@ -5,7 +5,7 @@
  *
  *     axisX  : {labelFormatter: 'date'}                                // or {formatter: 'date', dateStyle: 'long'}
  *     axisY  : {labelFormatter: {formatter: 'number', maximumFractionDigits: 1}}
- *     toolTip: {contentFormatter: {formatter: 'template', template: '{name}: {y:number} °C, {x:dateTime}'}}
+ *     toolTip: {contentFormatter: {formatter: 'template', header: '<strong>{x:dateTime}</strong>', template: '{name}: {y:number} °C'}}
  *     legend : {itemclick: 'toggleSeries'}
  *     data   : [{type: 'line', click: 'event', dataPoints: […]}]        // 'event': a chartEvent in the worker
  *
@@ -40,7 +40,8 @@ function escapeHtml(value) {
  * @returns {Function} (opts, ctx) → (e → String)
  */
 const dateFormatter = defaults => (opts, ctx) => {
-    const format = new Intl.DateTimeFormat(ctx.locale || undefined, {...defaults, timeZone: ctx.timeZone || undefined, ...opts});
+    const format = new Intl.DateTimeFormat(ctx.locale || undefined,
+        {...defaults, timeZone: ctx.timeZone || undefined, hourCycle: ctx.hourCycle || undefined, ...opts});
 
     return e => {
         const value = valueOf(e);
@@ -49,7 +50,7 @@ const dateFormatter = defaults => (opts, ctx) => {
 };
 
 /**
- * Named formatters: name → (options of the spec, ctx {locale, timeZone, emit}) → the function CanvasJS calls.
+ * Named formatters: name → (options of the spec, ctx {locale, timeZone, hourCycle, emit}) → the function CanvasJS calls.
  * A main thread addon or module may add its own.
  * @type {Object<String, Function>}
  */
@@ -70,9 +71,10 @@ export const formatters = {
     /**
      * "{name}: {y:number}": data point fields (dot paths), `name` of the series, `value` and `label` of an axis
      * label; ":formatter" formats a field with another formatter. One line per tool tip entry, values escaped;
-     * the template itself is HTML written by the developer, never user input.
+     * `header` is a template rendered once from the first entry above those lines (e.g. '{x:dateTime}' of a
+     * shared tool tip). Both are HTML written by the developer, never user input.
      */
-    template({template = ''}, ctx) {
+    template({template = '', header = ''}, ctx) {
         const cache = {},
               field = (vars, path, name) => {
                   let value = path.split('.').reduce((o, k) => o?.[k], vars);
@@ -84,10 +86,18 @@ export const formatters = {
                   return escapeHtml(value)
               };
 
-        return e => (e.entries || [e]).map(entry => {
+        const render = (tpl, entry) => {
             const vars = {name: entry.dataSeries?.name, value: entry.value, label: entry.label, ...entry.dataPoint};
-            return template.replace(/\{([\w.]+)(?::(\w+))?}/g, (m, path, name) => field(vars, path, name))
-        }).join('<br>')
+            return tpl.replace(/\{([\w.]+)(?::(\w+))?}/g, (m, path, name) => field(vars, path, name))
+        };
+
+        return e => {
+            const entries = e.entries || [e],
+                  lines   = entries.map(entry => render(template, entry));
+
+            header && entries.length && lines.unshift(render(header, entries[0]));
+            return lines.join('<br>')
+        }
     },
 
     /** Legend item click: hides or shows its series */
@@ -118,6 +128,18 @@ function cloneable(value) {
 }
 
 /**
+ * @summary Hour cycle of a PHP date() time format (User.timeFormat): 'h12' only for g / h without G / H, else
+ * 'h23' (GO's default time format is 24 hour, also when the format is empty or missing).
+ * @param {String|null} timeFormat
+ * @returns {String} 'h23' or 'h12'
+ */
+export function hourCycleOf(timeFormat) {
+    const format = (timeFormat || '').replace(/\\./g, ''); // \H is a literal H
+
+    return /[gh]/.test(format) && !/[GH]/.test(format) ? 'h12' : 'h23'
+}
+
+/**
  * @summary The plain, postable part of a CanvasJS event (no chart or series objects).
  * @param {Object} e
  * @returns {Object} {dataPoint, dataPointIndex, dataSeriesIndex, seriesName, trigger, axisX, axisY}
@@ -141,7 +163,7 @@ export function eventData(e) {
  * @summary The function for a formatter spec.
  * @param {String} key option name
  * @param {String|Object} spec name, or {formatter: name, ...options}
- * @param {Object} ctx {locale, timeZone, emit(name, data)}
+ * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
  * @returns {Function|undefined} undefined for an unknown formatter (CanvasJS then uses its default)
  */
 function createFunction(key, spec, ctx) {
@@ -159,7 +181,7 @@ function createFunction(key, spec, ctx) {
 /**
  * @summary Copies options and puts the functions in for the formatter specs of FUNCTION_KEYS.
  * @param {*} value options, data series or one option value
- * @param {Object} ctx {locale, timeZone, emit(name, data)}
+ * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
  * @param {String} [key] option name of value
  * @returns {*}
  */

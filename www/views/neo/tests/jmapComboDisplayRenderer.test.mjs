@@ -52,6 +52,19 @@ describe('JmapComboBox displayRenderer', () => {
         field.destroy()
     });
 
+    it('updates the input once the text of a preset id arrives, also with a placeholderText (no cls change)', async () => {
+        const field = combo({placeholderText: 'Choose a flag'});
+        const updated = [];
+
+        field.value = 1;
+        field.update = () => updated.push(field.getInputEl().value);
+        await tick();
+
+        assert.equal(field.inputValue, 'Malta (MT), MID: 215');
+        assert.ok(updated.includes('Malta (MT), MID: 215'), 'an update sends the resolved text to the DOM');
+        field.destroy()
+    });
+
     it('shows "Not found or no access!" for an entity that is not found, not the renderer, and keeps the id', async () => {
         const field = combo();
 

@@ -500,6 +500,17 @@ class JmapStore extends Store {
     }
 
     /**
+     * @summary Whether the store holds the records of its current query (filter, sort, queryArgs):
+     * loaded, not loading, and not left over from another query after a failed or emptied load.
+     * A direct clear() is not tracked: neo's own setData() runs it on every load.
+     * @returns {Boolean}
+     */
+    showsCurrentQuery() {
+        // isLoaded: emptyScope() keeps loadedQueryKey but drops the records
+        return !this.isLoading && this.isLoaded && this.queryKey() !== null && this.queryKey() === this.loadedQueryKey
+    }
+
+    /**
      * @summary Whether loadMore() has records to fetch (records a local filter hides count as loaded).
      * @returns {Boolean}
      */
@@ -595,7 +606,8 @@ class JmapStore extends Store {
             position   = pageSize && !scrollLoad ? (me.currentPage - 1) * pageSize : 0,
             generation = me.loadGeneration = (me.loadGeneration || 0) + 1,
             // owner of isLoading: a loadMore() started by the load event takes it over
-            token      = me.loadToken = {};
+            token      = me.loadToken = {},
+            replacing  = false;
 
         me.isLoading = true;
         me.fire('beforeLoad', {});
@@ -637,6 +649,7 @@ class JmapStore extends Store {
             me.totalCount = total;
             me.isLoading  = false;
             me.isLoaded   = true;
+            replacing     = true;
             // the server's records replace the edited ones (not on neo's load event: sorting and adding fire it too).
             // neo ignores data equal to the last data it got, edited records or not: empty the store first, as
             // part of the load: isLoading holds back neo's load event of the removal, not its mutate event
@@ -657,6 +670,9 @@ class JmapStore extends Store {
             setDataAndFireLoad(me, list);
             return me.items
         } catch (e) {
+            // the old records may be gone already: they belong to no query
+            replacing && (me.loadedQueryKey = null);
+
             if (generation === me.loadGeneration && !me.isDestroyed) {
                 me.fire('loadError', {error: e})
             }
