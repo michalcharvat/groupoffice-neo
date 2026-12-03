@@ -113,6 +113,22 @@ describe('GO.menu.List destroy while shown', () => {
         assert.deepEqual(removed, [{action: 'removeNode', id}], 'only neo\'s own removal')
     });
 
+    it('removes it again once a mount flight landed after destroy(true) (a button replacing a menu still mounting)', async () => {
+        const menu = floatingMenu(),
+              id   = menu.vdom.id;
+        let land;
+
+        menu.parentId    = 'document.body';
+        menu.mountFlight = new Promise(resolve => land = resolve);
+        menu.destroy(true, false);
+        assert.deepEqual(removed, [{action: 'removeNode', id}], 'neo\'s own removal, before the insert lands');
+
+        land();
+        await menu.mountFlight;
+        await null;
+        assert.deepEqual(removed, [{action: 'removeNode', id}, {action: 'removeNode', id}])
+    });
+
     it('removes nothing for a menu that is not shown', () => {
         floatingMenu().destroy();
         createMenu().destroy();

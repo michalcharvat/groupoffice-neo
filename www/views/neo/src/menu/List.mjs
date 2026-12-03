@@ -214,10 +214,10 @@ class List extends MenuList {
         me.fire('destroy', {component: me});
         me.destroyUploads();
 
-        // neo leaves the DOM of a floating menu destroyed while shown (options changed, its field destroyed), and
-        // a mount flight landing after destroy() skips its unmount; destroy(true) removes the node itself
-        if (me.floating && !args[0]) {
-            mounted ? remove() : mountFlight?.then(remove, Neo.emptyFn)
+        // neo leaves the DOM of a floating menu destroyed while shown (options changed, its field destroyed);
+        // destroy(true) removes a mounted node itself, but a mount flight landing after destroy() inserts it again
+        if (me.floating) {
+            mounted ? !args[0] && remove() : mountFlight?.then(remove, Neo.emptyFn)
         }
 
         super.destroy(...args)
