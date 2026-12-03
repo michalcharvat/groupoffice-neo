@@ -110,7 +110,8 @@ function cellHtml(grid, column, record, rowIndex) {
           // component under it (parentComponent, theme)
           // getRow() also answers for the index just past the mounted rows, with a row of another record
           mounted = body?.getRow?.(record),
-          pooled  = body?.items?.[0],
+          // Neo picks the pooled row by rowIndex % pool size, so getCellId() gives the id the screen would
+          pooled  = body?.items?.length ? body.items[rowIndex % body.items.length] : null,
           row     = mounted?.record === record ? mounted : pooled ? Object.create(pooled, {record: {value: record}, rowIndex: {value: rowIndex}}) : body,
           columns = (locked ? grid['locked' + locked + 'Columns'] : grid.centerColumns) || [],
           config  = {column, columnIndex: columns.indexOf(column), dataField: column.dataField, gridContainer: grid, record, row, rowIndex, store: grid.store, value: value ?? ''},
@@ -169,27 +170,37 @@ function cellHtml(grid, column, record, rowIndex) {
 
     out.cls && cls.push(...[].concat(out.cls));
 
-    let hidden = false;
+    // a td keeps display: table-cell; a cell the renderer hides keeps its slot empty, so the next values stay under
+    // their headings whatever else the style says (visibility: visible)
+    const {hidden, rest} = displayOf(out.style);
 
-    if (out.style) {
-        // shortcut: a plain declaration split, no CSS parser (quoted ';', escapes, var(), invalid values); use the
-        // browser's CSSStyleDeclaration in the main thread if a renderer ever returns such a style string
-        const decls   = (typeof out.style === 'string' ? out.style : Neo.createStyles(out.style)).replace(/\/\*[\s\S]*?\*\//g, '').split(';'),
-              display = decls.filter(decl => /^\s*display\s*:/i.test(decl)),
-              last    = display.findLast(decl => /!\s*important/i.test(decl)) ?? display.at(-1);
-
-        hidden = /:\s*none\b/i.test(last ?? '');
-        // a td keeps display: table-cell; a cell the renderer hides keeps its slot empty, so the next values stay under
-        // their headings whatever else the style says (visibility: visible)
-        style  = decls.filter(decl => !display.includes(decl)).join(';')
-    }
+    style = rest;
 
     return td(hidden ? '' : out.html ? String(out.html) : escapeHtml(out.text))
 }
 
 /**
+ * @summary The effective display of a vdom style: the last display declaration, an !important one before it wins.
+ * @param {Object|String} [style]
+ * @returns {{hidden: Boolean, rest: String}} hidden for display: none, rest the other declarations
+ */
+function displayOf(style) {
+    if (!style) {
+        return {hidden: false, rest: ''}
+    }
+
+    // shortcut: a plain declaration split, no CSS parser (quoted ';', escapes, var(), invalid values); use the
+    // browser's CSSStyleDeclaration in the main thread if a renderer ever returns such a style string
+    const decls   = (typeof style === 'string' ? style : Neo.createStyles(style)).replace(/\/\*[\s\S]*?\*\//g, '').split(';'),
+          display = decls.filter(decl => /^\s*display\s*:/i.test(decl)),
+          last    = display.findLast(decl => /!\s*important/i.test(decl)) ?? display.at(-1);
+
+    return {hidden: /:\s*none\b/i.test(last ?? ''), rest: decls.filter(decl => !display.includes(decl)).join(';')}
+}
+
+/**
  * @summary Renderer vdom as HTML: tags, classes, title, alt, value and max of a progress or meter, an image's src, html and
- * escaped text, child components by their vdom; no other attributes (no handlers, no styles).
+ * escaped text, child components by their vdom; a node hidden by display: none prints nothing; no other attributes (no handlers, no styles).
  * @param {Object|Object[]|String} node
  * @returns {String}
  */
@@ -217,8 +228,14 @@ export function vdomHtml(node) {
 
     const inner = node.html != null ? String(node.html) : node.text != null ? escapeHtml(node.text) : vdomHtml(node.cn || node.children);
 
-    if (node.vtype === 'text') {
+    // a text node and a fragment have no element of their own: their style hides nothing
+    if (node.vtype === 'text' || node.tag === 'fragment') {
         return inner
+    }
+
+    // like on screen: an element the style hides prints nothing, with its children
+    if (displayOf(node.style).hidden) {
+        return ''
     }
 
     const tag = /^[a-z][a-z0-9-]*$/i.test(node.tag || '') ? node.tag : 'div',

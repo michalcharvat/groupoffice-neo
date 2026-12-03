@@ -137,14 +137,14 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
                       {dataField: 'name', renderer: () => ({text: 'shown', style: 'display: none; display: block; color: red'})},
                       {dataField: 'name', renderer: () => ({text: 'x', style: 'color: red; /* hide */ display: none ! important; display: block'})}
                   ],
-                  body: {getRecordId: record => record.id, getRow: record => record.id === 1 ? {...row('r1'), record} : record.id === 2 ? row('stale') : null, items: [row('r0')]},
+                  body: {getRecordId: record => record.id, getRow: record => record.id === 1 ? {...row('r1'), record} : record.id === 2 ? row('stale') : null, items: [row('r0'), row('r1'), row('r2')]},
                   view: {bodyStart: {getRow: () => null, items: [row('s0')]}}
               }),
               rows   = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelectorAll('tbody tr');
 
         assert.deepEqual([...rows[0].cells].slice(0, 2).map(cell => cell.textContent), ['0:s0__id', '0:r1__name:true']);
-        // an offscreen record gets a pooled row that carries it
-        assert.equal(rows[1].cells[1].textContent, '0:r0__name:true');
+        // an offscreen record gets the pooled row Neo would use (rowIndex % pool size), carrying the record
+        assert.deepEqual([1, 2, 3, 4].map(i => rows[i].cells[1].textContent), ['0:r1__name:true', '0:r2__name:true', '0:r0__name:true', '0:r1__name:true']);
         // hidden, not left out: the cell stays empty in its slot, the next cell stays under its heading
         assert.equal(rows[0].cells.length, 6);
         assert.equal(rows[0].cells[5].textContent, '');
@@ -241,6 +241,19 @@ describe('print of grids (gridHtml(), replaceElements())', () => {
         assert.equal(cells[1].querySelector('progress').getAttribute('value'), '20');
         assert.equal(ComponentManager.items.length, before);
         grid.centerColumns[1].destroy()
+    });
+
+    it('prints nothing of vdom output or a vdom child hidden by display: none', () => {
+        const grid  = fakeGrid({centerColumns: [
+                  {dataField: 'name', renderer: () => ({style: {display: 'none'}, cn: [{text: 'Hidden'}]})},
+                  {dataField: 'name', renderer: () => ({cn: [{tag: 'span', text: 'shown'}, {tag: 'span', style: 'display: none', text: 'gone'}]})},
+                  {dataField: 'name', renderer: () => ({style: 'display: none; display: block', cn: [{text: 'block'}]})},
+                  {dataField: 'name', renderer: () => ({cn: [{tag: 'fragment', style: {display: 'none'}, cn: [{tag: 'b', text: 'Total'}]}]})}
+              ]}),
+              cells = new JSDOM(`<body>${gridHtml(grid)}</body>`).window.document.querySelector('tbody tr').cells;
+
+        assert.deepEqual([...cells].map(cell => cell.textContent), ['', 'shown', 'block', 'Total']);
+        assert.equal(cells[3].innerHTML, '<div><b>Total</b></div>')
     });
 
     it('vdomHtml() writes void elements without a closing tag', () => {
