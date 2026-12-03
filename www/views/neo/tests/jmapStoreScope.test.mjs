@@ -66,6 +66,9 @@ describe('JmapStore scopeKeys', () => {
         assert.equal(store.isLoaded, false);
         assert.equal(store.isLoading, false);
         assert.equal(queries.length, 2);
+
+        store.jmapFilter = {vessel: 7};
+        assert.equal(store.showsCurrentQuery(), false, 'emptied, same scope again without a load');
     });
 
     it('loadMore() queries nothing without a scope', async () => {
@@ -213,6 +216,30 @@ describe('JmapStore loadMore', () => {
         await store.load();
         store.jmapSort = [{property: 'b', isAscending: true}, {property: 'a', isAscending: true}];
         assert.notEqual(store.queryKey(), store.loadedQueryKey);
+    });
+
+    it('showsCurrentQuery(): true after a load, false while loading and after a failed load of a new query', async () => {
+        assert.equal(store.showsCurrentQuery(), false, 'never loaded');
+        await store.load();
+        assert.equal(store.showsCurrentQuery(), true);
+
+        const running = store.load();
+        assert.equal(store.showsCurrentQuery(), false, 'loading');
+        await running;
+        assert.equal(store.showsCurrentQuery(), true);
+
+        store.jmapSort = [{property: 'number', isAscending: true}];
+        client.queryGet = async () => {throw new Error('aborted')};
+        await assert.rejects(store.load());
+        assert.equal(store.showsCurrentQuery(), false, 'records of the old sort');
+    });
+
+    it('showsCurrentQuery() is false when installing the new records fails', async () => {
+        await store.load();
+        store.jmapSort = [{property: 'number', isAscending: true}];
+        store.on('load', () => {throw new Error('listener')});
+        await assert.rejects(store.load());
+        assert.equal(store.showsCurrentQuery(), false);
     });
 
     it('labels the loaded records with the query a beforeLoad listener changed', async () => {
