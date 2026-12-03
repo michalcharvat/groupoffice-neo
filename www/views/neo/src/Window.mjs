@@ -165,6 +165,12 @@ class Window extends BaseDialog {
     isClosing = false
 
     /**
+     * Whether close() started neo's animateHide(), which ends with a second close(false)
+     * @member {Boolean} animatingClose=false
+     */
+    animatingClose = false
+
+    /**
      * The popup window that is waiting for a drag out of the page to end before it adopts the
      * dialog (popOut(), endPopOutDrag())
      * @member {GO.view.PopupView|null} pendingAdopt=null
@@ -206,7 +212,17 @@ class Window extends BaseDialog {
         const me                           = this,
               {id, modal, popup, windowId} = me;
 
-        if (me.isClosing || me.isDestroyed) {
+        if (me.isDestroyed) {
+            return
+        }
+
+        if (me.isClosing) {
+            // the end of an animated close: neo's animateHide() calls closeOrHide(false)
+            if (me.animatingClose && args[0] === false) {
+                me.animatingClose = false;
+                super.close(false)
+            }
+
             return
         }
 
@@ -222,6 +238,7 @@ class Window extends BaseDialog {
         const animate  = args[0] ?? !!me.animateTargetId,
               unmasked = modal && Neo.applyDeltas(windowId, {id: me.vdom.id || id, cls: {remove: ['neo-modal']}, ...(animate ? {} : {style: {visibility: 'hidden'}})});
 
+        me.animatingClose = animate && me.presentation !== 'sheet'; // neo closes a sheet at once
         super.close(...args);
 
         unmasked && unmasked
@@ -267,7 +284,7 @@ class Window extends BaseDialog {
             // a window the dialog is leaving (returnToPage()) does not take it along
             if (windowId === me.windowId && !me.returning) {
                 me.popup = null; // gone already
-                me.close()
+                me.close(false) // nothing left to animate in, and it ends an animated close the window took along
             } else if (windowId === me.pageState?.windowId && !me.returning) {
                 // the page is gone: the dialog stays in its window, without "Return to page"
                 me.pageState = null;
@@ -283,8 +300,8 @@ class Window extends BaseDialog {
         super.destroy(...args)
     }
 
-    closeOrHide() {
-        this.close()
+    closeOrHide(...args) {
+        this.close(...args)
     }
 
     /**
