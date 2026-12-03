@@ -139,7 +139,7 @@ class HtmlEditor extends Field {
             {cls: ['go-htmleditor-label'], removeDom: true},
             {cls: ['go-htmleditor-toolbar'], role: 'toolbar', cn: []},
             {cls: ['go-htmleditor-linkbar']},
-            {cls: ['go-htmleditor-editor'], contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true'}
+            {cls: ['go-htmleditor-editor'], contenteditable: 'false', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true'}
         ]}
     }
 
@@ -161,6 +161,8 @@ class HtmlEditor extends Field {
     #generation = 0
     /** settles once the last createEditor() run opened its editor, gave up, or closed its superseded instance */
     #created = null
+    /** window of a createInstance() call not answered yet: it carries the readOnly flag of its start */
+    #creatingWindowId = null
     /** destroyInstance() of the last closed editor: true once its HTML is back, false when it never came */
     #closing = null
     /** createInstance() of the editor being created, until the field knows it */
@@ -360,9 +362,33 @@ class HtmlEditor extends Field {
         let me = this;
 
         // the toolbar stays in the DOM (hidden by CSS): the addon holds its nodes
-        me.editorNode.contenteditable = value ? 'false' : 'true';
-        me.update();
+        me.syncReadOnly();
         me.toggleCls('go-readonly', value)
+    }
+
+    /**
+     * @summary Makes the editor node editable only while it holds this field's editor: text typed into a node
+     * the addon has not filled yet (a move waits for the old window's editor) would be replaced by the value.
+     * The addon sets it too: it unlocks the node when it fills it, before this vdom update lands.
+     */
+    syncReadOnly() {
+        let me       = this,
+            windowId = me.#editorWindowId;
+
+        me.editorNode.contenteditable = windowId && !me.readOnly ? 'true' : 'false';
+        me.update();
+        me.syncAddonReadOnly()
+    }
+
+    /**
+     * @summary Sends the readOnly flag to the addon, also while its editor is being created: that one got the
+     * flag of its start. The addon ignores it without an instance.
+     */
+    syncAddonReadOnly() {
+        let me       = this,
+            windowId = me.#editorWindowId || me.#creatingWindowId;
+
+        windowId && me.addon.setReadOnly({id: me.id, value: !!me.readOnly, windowId}).catch(() => {})
     }
 
     afterSetValue(value, oldValue) {
@@ -452,6 +478,7 @@ class HtmlEditor extends Field {
                 id      : me.id,
                 labels  : me.getEditorLabels(),
                 mentions: !!me.mentionPlugin,
+                readOnly: !!me.readOnly,
                 pasteImages: !!me.pasteImages,
                 uploadImages: !!me.imageUpload,
                 blobUrl : client.apiUrl + 'download.php?blob=',
@@ -464,12 +491,18 @@ class HtmlEditor extends Field {
 
             // settles after the continuation below has set #editorWindowId
             me.#opening = creating.then(() => {}, () => {});
-            await creating;
+            me.#creatingWindowId = windowId;
+            creating.finally(() => me.#creatingWindowId === windowId && (me.#creatingWindowId = null)).catch(() => {});
+
+            if (await creating === false) {
+                // the field's DOM was missing: no editor, the node stays locked
+                return
+            }
 
             if (generation === me.#generation && !me.isDestroyed) {
                 me.#editorWindowId = windowId;
-                // subclasses whose editor node needs the readOnly flag from the addon
-                me.syncReadOnly?.();
+                // editable now that the addon filled the node (subclasses: the readOnly flag goes to the addon)
+                me.syncReadOnly();
 
                 // value set while the editor was being created
                 (me.value || '') !== sent && me.addon.setValue({id: me.id, value: me.value || '', windowId}).catch(() => {});
@@ -501,6 +534,7 @@ class HtmlEditor extends Field {
         }
 
         me.#editorWindowId = null;
+        me.syncReadOnly();
         me.#close(windowId)
     }
 

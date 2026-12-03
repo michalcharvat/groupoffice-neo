@@ -90,6 +90,7 @@ class HtmlEditor extends Base {
                 'insertText',
                 'replaceValue',
                 'setImageBlob',
+                'setReadOnly',
                 'setValue',
                 'showMentions'
             ]
@@ -132,7 +133,7 @@ class HtmlEditor extends Base {
      * @param {Boolean} [data.dropFiles] dropped files go to the worker ("htmlDropFiles"), not into the text
      * @returns {Boolean} false when the field's DOM is missing
      */
-    createInstance({id, value = '', labels = {}, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
+    createInstance({id, value = '', labels = {}, readOnly = false, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
         let me   = this,
             root = DomAccess.getElement(id);
 
@@ -163,6 +164,9 @@ class HtmlEditor extends Base {
         };
 
         me.fill(item.editor, value, blobUrl);
+        // the field renders the node locked until it is filled; unlocked here, in the same step as the
+        // toolbar, not later by the field's vdom update: a command or focus in between would miss the editor
+        me.setReadOnly({id, value: readOnly});
         me.buildLinkBar(item);
         me.buildTableBar(item);
 
@@ -241,6 +245,8 @@ class HtmlEditor extends Base {
         item.mentionMenu?.remove();
         item.resize?.frame.remove();
         delete this.map[id];
+        // a keystroke after the HTML is read would be lost: a stale instance may sit on a remounted node
+        item.editor.contentEditable = 'false';
 
         const html = this.readValue(item);
 
@@ -304,6 +310,17 @@ class HtmlEditor extends Base {
         this.saveRange(item);
         this.sync(id);
         return inserted
+    }
+
+    /**
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {Boolean} data.value
+     */
+    setReadOnly({id, value}) {
+        const item = this.map[id];
+
+        item && (item.editor.contentEditable = value ? 'false' : 'true')
     }
 
     /**

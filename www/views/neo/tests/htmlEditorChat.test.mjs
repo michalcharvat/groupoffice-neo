@@ -669,7 +669,7 @@ describe('HtmlEditor chat composer mode', () => {
               sent = [];
         let areaDrops = 0, dragEnds = 0, inserted = 0;
 
-        doc.body.innerHTML = '<div id="area"><div id="ed"><div id="ed__editor" contenteditable="true"></div></div></div>';
+        doc.body.innerHTML = '<div id="area"><div id="ed"><div id="ed__editor" contenteditable="false"></div></div></div>';
         doc.getElementById('area').addEventListener('drop', () => areaDrops++);
         const onDragEnd = () => dragEnds++;
         doc.addEventListener('dragend', onDragEnd);
@@ -688,6 +688,8 @@ describe('HtmlEditor chat composer mode', () => {
 
         try {
             addon.createInstance({id: 'ed', dropFiles: true, uploadImages: true, labels: {}});
+            // rendered locked, unlocked by the addon in the step that fills it
+            assert.equal(doc.getElementById('ed__editor').contentEditable, 'true');
 
             const file = new privateWindow.File(['x'], 'photo.png', {type: 'image/png'}),
                   drop = new privateWindow.Event('drop', {bubbles: true, cancelable: true});
@@ -701,12 +703,49 @@ describe('HtmlEditor chat composer mode', () => {
             assert.equal(dragEnds, 1);
             assert.equal(inserted, 0);
             assert.equal(doc.getElementById('ed__editor').innerHTML, '');
+
+            // its node stays in the DOM (a remount may reuse it): locked, a keystroke there would be lost
+            addon.destroyInstance({id: 'ed'});
+            assert.equal(doc.getElementById('ed__editor').contentEditable, 'false');
         } finally {
             addon.destroyInstance({id: 'ed'});
             doc.removeEventListener('dragend', onDragEnd);
             Object.assign(DomEvents, {sendMessageToApp, getPathFromElement});
             names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name]);
             doc.body.innerHTML = ''
+        }
+    });
+
+    it('main addon: a value and a paste of many top-level nodes reach the editor whole and in order (argument limit)', function () {
+        this.timeout(30000);
+        // above V8's ~125000 arguments of a spread call
+        const count = 130000,
+              names = ['document', 'DOMParser'],
+              saved = Object.fromEntries(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])),
+              value = '<p>first</p>' + '<br>'.repeat(count) + '<p>last</p>',
+              text  = Array.from({length: count / 2}, (_, i) => 'l' + i).join('\n');
+        names.forEach(name => Object.defineProperty(globalThis, name, {value: privateWindow[name], configurable: true, writable: true}));
+
+        // a fresh editor each: jsdom updates a read childNodes list on every later change (quadratic)
+        const editor = () => privateWindow.document.createElement('div'),
+              filled = editor(),
+              pasted = editor(),
+              addon  = Object.create(EditorAddon.prototype);
+        // fill() and the append stay real; the rest of the editor is not part of this
+        Object.assign(addon, {map: {ed: {editor: pasted}}, readValue: () => '', hideMentions() {}, updateToolbar() {}, sync() {}});
+
+        try {
+            addon.fill(filled, value);
+            assert.equal(filled.childNodes.length, count + 2);
+            assert.deepEqual([filled.firstChild.textContent, filled.childNodes[1].nodeName, filled.lastChild.textContent], ['first', 'BR', 'last']);
+
+            assert.equal(addon.replaceValue({id: 'ed', expected: '', value: '<p>a</p>', text}).replaced, true);
+            const nodes = pasted.childNodes;
+            assert.equal(nodes.length, count);
+            assert.deepEqual([nodes[0].outerHTML, nodes[1].textContent, nodes[2].nodeName, nodes[3].textContent, pasted.lastChild.textContent],
+                ['<p>a</p>', 'l0', 'BR', 'l1', 'l' + (count / 2 - 1)])
+        } finally {
+            names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name])
         }
     });
 });
