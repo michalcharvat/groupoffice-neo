@@ -2713,14 +2713,9 @@ class GridPanel extends GridContainer {
             }
             await me.reloadEntities();
 
-            // a push load started during the reload superseded it (load() resolves without its rows): wait for the
-            // newest load. shortcut: a push load dropped for an edit made meanwhile ends only with its rerun after the save
-            while (!me.isDestroyed && me.store === store && me.emptyLoading) {
-                await new Promise(resolve => {
-                    const done = {load: () => (store.un(done), resolve()), loadError: () => (store.un(done), resolve()), scope: me};
-                    store.on(done)
-                })
-            }
+            // shortcut: a push load that superseded the reload (load() resolves without its rows) is not waited for, it may
+            // never end (store destroyed, push deferred until a save): the successor comes from the rows the store has now.
+            // A row that push then removes leaves the selection; wait with a bounded store event if users hit it
 
             // closed during the reload: its view and selection model are torn down
             if (me.isDestroyed) {

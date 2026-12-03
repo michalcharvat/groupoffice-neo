@@ -549,25 +549,26 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(3)}]);
     });
 
-    it('waits for a push load that superseded the delete reload before it picks the successor', async () => {
-        const rows = [{id: 1}, {id: 2}, {id: 3}],
-              grid = fakeGrid({}, [rows[0]], rows);
+    // a push load superseded the reload and never fires load or loadError: the store was destroyed, or the push was
+    // deferred until an edit made meanwhile is saved
+    [['the store is destroyed', store => store.isDestroyed = true],
+     ['the push waits for a save', store => store.saving = new Promise(() => {})]].forEach(([when, stall]) => {
+        it(`fires deleted once without waiting for a superseding push load when ${when}`, async () => {
+            const rows = [{id: 1}, {id: 2}, {id: 3}],
+                  grid = fakeGrid({}, [rows[0]], rows);
 
-        // the push starts during the reload, whose rows then never come; the push's rows lack B
-        grid.reloadEntities = async () => {
-            grid.reloads++;
-            grid.store.listeners.forEach(l => l.beforeLoad?.());
-            grid.emptyLoading = true;
-            setTimeout(() => {
-                grid.store.items  = grid.store.items.filter(r => r.id === 3).map(r => ({...r}));
-                grid.emptyLoading = false;
-                grid.store.listeners.forEach(l => l.load?.())
-            })
-        };
+            grid.reloadEntities = async () => {
+                grid.reloads++;
+                grid.store.listeners.forEach(l => l.beforeLoad?.());
+                grid.emptyLoading = true;
+                stall(grid.store)
+            };
 
-        await grid.deleteRecords([rows[0]]);
-        assert.deepEqual(grid.fired.at(-1), ['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(3)}]);
-        assert.deepEqual(grid.store.listeners, []);
+            assert.equal(await grid.deleteRecords([rows[0]]), true);
+            assert.deepEqual(grid.fired.filter(([name]) => name === 'deleted'),
+                [['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]]);
+            assert.deepEqual(grid.store.listeners, []);
+        });
     });
 
     it('unsubscribes from the store when the confirmation rejects', async () => {
