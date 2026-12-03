@@ -1015,12 +1015,15 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
 
         const switched = addon.switchCamera({token});
         await flush();
-        const next = local.getVideoTracks().find(track => track !== camera);
+        const next    = local.getVideoTracks().find(track => track !== camera),
+              request = addon.switchRequest;
 
+        assert.equal(request.old, camera, 'held while the peers switch');
         addon.stopAll({token});
         release();
 
         assert.deepEqual(await switched, {ok: false, code: 'aborted'});
+        assert.equal(request.old, null, 'the settled switch lets the old camera go');
         assert.equal(next.stopped, true);
         assert.equal(camera.stopped, true)
     });
@@ -1337,7 +1340,13 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
         button.id = 'share-1';
         button.appendChild(icon);
         document.body.appendChild(button);
+        let toggles = 0;
         media.getDisplayMedia = () => {calls++; return new Promise(() => {})};
+        // a second document listener would toggle twice per click; the second call starts no capture (one runs)
+        addon.toggleScreenShare = function(...args) {
+            toggles++;
+            return Object.getPrototypeOf(this).toggleScreenShare.apply(this, args)
+        };
 
         try {
             assert.equal(addon.bindScreenShare({token: token + 1, id: 'share-1'}), false);
@@ -1358,8 +1367,10 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
             assert.equal(addon.bindScreenShare({token, id: 'share-1'}), true);
             button.click();
             assert.equal(calls, 2);
+            assert.equal(toggles, 2, 'one toggle per click');
             addon.stopAll({token})
         } finally {
+            delete addon.toggleScreenShare;
             button.remove()
         }
     });
