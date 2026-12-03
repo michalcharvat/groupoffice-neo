@@ -111,9 +111,12 @@ class Card extends Container {
         }
     }
 
+    /**
+     * @returns {Promise<void>} resolves once the saved collapsed state is applied
+     */
     onConstructed() {
         super.onConstructed();
-        this.restoreCollapsed()
+        return this.restoreCollapsed()
     }
 
     /**
@@ -124,7 +127,8 @@ class Card extends Container {
 
         if (me.stateId) {
             const {collapsed = me.collapsed} = await getState(me.stateId, me.windowId);
-            me.isDestroyed || me.setCollapsed(!!collapsed, false)
+            // a toggle during the read is newer than the saved state
+            me.isDestroyed || me.toggled || me.setCollapsed(!!collapsed, false)
         }
     }
 
@@ -155,6 +159,7 @@ class Card extends Container {
         let me     = this,
             button = me.getReference('collapseButton');
 
+        me.toggled   = me.toggled || save;
         me.collapsed = collapsed;
         me.getReference('body').hidden = collapsed;
         button.icon    = collapsed ? 'expand_more' : 'expand_less';
