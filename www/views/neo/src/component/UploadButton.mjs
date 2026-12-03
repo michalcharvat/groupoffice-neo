@@ -15,6 +15,9 @@ import {t} from '../Translate.mjs';
  *     {module: UploadButton, icon: 'upload'} // the glyph of the classic button, none by default (classic core is text only)
  *     {module: UploadButton, directory: true, buttonText: 'Upload folder'} // a folder with all its files
  *
+ * The label is a focusable button: Enter and Space open the chooser (main-thread addon WS/FileChooser).
+ * After each choice the input is emptied, so choosing the same file again fires `files` again.
+ *
  * In `directory` mode (ExtJS go.util.openFileDialog `directory`) the chooser picks a folder;
  * every file has its path in `webkitRelativePath`, and GO.jmap.Uploader gives its blob the
  * `subfolder` (the chosen folder and the folders below it, as an array of names).
@@ -48,11 +51,16 @@ class UploadButton extends Component {
          */
         buttonText_: t('Upload'),
         /**
+         * The label is focusable and opens the chooser on Enter and Space
+         * @member {String} role='button'
+         */
+        role: 'button',
+        /**
          * Material Symbols ligature before the text, e.g. 'upload'
          * @member {String|null} icon_=null
          */
         icon_: null,
-        _vdom: {tag: 'label', cn: [
+        _vdom: {tag: 'label', tabIndex: 0, cn: [
             {tag: 'input', type: 'file', multiple: true, cls: ['go-upload-input'], tabIndex: -1},
             {tag: 'span', cls: ['neo-button-glyph', 'go-icon'], text: '', removeDom: true, 'aria-hidden': true},
             {tag: 'span', cls: ['neo-button-text'], text: ''}
@@ -74,11 +82,12 @@ class UploadButton extends Component {
         me.accept && (me.vdom.cn[0].accept = me.accept);
         me.directory && (me.vdom.cn[0].webkitdirectory = true);
         // an icon-only button is named by its tooltip
-        !me.buttonText && typeof config.tooltip === 'string' && (me.vdom.cn[0]['aria-label'] = config.tooltip);
+        !me.buttonText && typeof config.tooltip === 'string' && (me.vdom['aria-label'] = config.tooltip);
 
         me.addDomListeners([{
-            change: me.onInputChange,
-            scope : me
+            change : me.onInputChange,
+            keydown: me.onKeyDown,
+            scope  : me
         }])
     }
 
@@ -98,8 +107,34 @@ class UploadButton extends Component {
     afterSetDisabled(value, oldValue) {
         super.afterSetDisabled(value, oldValue);
 
-        this.vdom.cn[0].disabled = value || null;
+        this.vdom.cn[0].disabled   = value || null;
+        this.vdom.tabIndex         = value ? -1 : 0;
+        this.vdom['aria-disabled'] = value || null;
         this.update()
+    }
+
+    /**
+     * @summary Space on the label opens the chooser and must not scroll its container as well.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        const {id, windowId} = this;
+
+        value && Promise.resolve(Neo.main.DomEvents?.registerPreventDefaultKeys({id, keys: [' '], windowId})).catch(() => {})
+    }
+
+    /**
+     * @summary Drops the Space registration of the label.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        const {id, windowId} = this;
+
+        Promise.resolve(Neo.main.DomEvents?.unregisterPreventDefaultKeys({id, windowId})).catch(() => {});
+        super.destroy(...args)
     }
 
     /**
@@ -120,6 +155,34 @@ class UploadButton extends Component {
         this.update()
     }
 
+    /**
+     * @summary Calls a method of the main-thread addon WS/FileChooser on the file input.
+     * @param {String} method 'open' or 'reset'
+     * @returns {Promise<void>}
+     * @protected
+     */
+    callFileChooser(method) {
+        const {windowId} = this,
+              id         = this.getInputId();
+
+        return Neo.Main.importAddon({name: 'WS/FileChooser', windowId})
+            .then(() => Neo.ns('GO.main.addon.FileChooser')[method]({id, windowId}))
+            .catch(e => console.error('GO.component.UploadButton file chooser', e))
+    }
+
+    /**
+     * @summary Enter and Space open the chooser, like a click on the label.
+     * @param {Object} data keydown data
+     */
+    onKeyDown({key}) {
+        (key === 'Enter' || key === ' ') && !this.disabled && this.callFileChooser('open')
+    }
+
+    /**
+     * @summary Fires `files` with the chosen files and empties the input; with `autoUpload` uploads them.
+     * @param {Object} data change data
+     * @returns {Promise<void>}
+     */
     async onInputChange({files}) {
         let me = this;
 
@@ -128,6 +191,8 @@ class UploadButton extends Component {
         }
 
         files = [...files];
+        // the files are in the worker already; reset before `files`, whose listener may destroy the button (GO.menu.List)
+        me.callFileChooser('reset');
         me.fire('files', {files});
 
         if (me.autoUpload) {

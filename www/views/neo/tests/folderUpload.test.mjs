@@ -103,9 +103,55 @@ describe('folder upload', () => {
 
         assert.equal(button.vdom.cn[0].webkitdirectory, true);
         assert.equal(plain.vdom.cn[0].webkitdirectory, undefined);
-        assert.equal(Neo.create(UploadButton, {buttonText: '', tooltip: 'Upload folder'}).vdom.cn[0]['aria-label'], 'Upload folder', 'icon-only: named by its tooltip');
+        assert.equal(Neo.create(UploadButton, {buttonText: '', tooltip: 'Upload folder'}).vdom['aria-label'], 'Upload folder', 'icon-only: named by its tooltip');
         button.destroy();
         plain.destroy()
+    });
+
+    it('UploadButton is a keyboard button and empties its input after each choice', async () => {
+        const main  = Neo.Main,
+              calls = [],
+              button = Neo.create(UploadButton, {});
+
+        Neo.Main = {importAddon: async () => true};
+        Neo.ns('GO.main.addon', true).FileChooser = {
+            open : async ({id}) => calls.push(['open', id]),
+            reset: async ({id}) => calls.push(['reset', id])
+        };
+
+        try {
+            const id    = button.getInputId(),
+                  fired = [];
+
+            assert.equal(button.vdom.role, 'button');
+            assert.equal(button.vdom.tabIndex, 0, 'Tab reaches it');
+
+            button.on('files', ({files}) => fired.push(files.length));
+            await button.onInputChange({files: [{name: 'a.json'}]});
+            await button.onInputChange({files: [{name: 'a.json'}]});
+            await new Promise(r => setTimeout(r));
+            assert.deepEqual(fired, [1, 1]);
+            assert.deepEqual(calls, [['reset', id], ['reset', id]], 'the same file can be chosen again');
+
+            calls.length = 0;
+            button.onKeyDown({key: 'Enter'});
+            button.onKeyDown({key: ' '});
+            button.onKeyDown({key: 'a'});
+            await new Promise(r => setTimeout(r));
+            assert.deepEqual(calls, [['open', id], ['open', id]]);
+
+            calls.length    = 0;
+            button.disabled = true;
+            button.onKeyDown({key: 'Enter'});
+            await new Promise(r => setTimeout(r));
+            assert.deepEqual(calls, [], 'disabled: no chooser');
+            assert.equal(button.vdom.tabIndex, -1, 'disabled: out of the Tab order');
+            assert.equal(button.vdom['aria-disabled'], true, 'disabled: announced as unavailable')
+        } finally {
+            Neo.Main = main;
+            delete Neo.ns('GO.main.addon').FileChooser;
+            button.destroy()
+        }
     });
 
     it('OverwriteDialog lists the files not stored as text', () => {
