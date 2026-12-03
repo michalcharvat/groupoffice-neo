@@ -17,7 +17,10 @@ describe('Text trim config', () => {
         return field
     }
 
-    const type = (field, value) => field.onInputValueChange({value});
+    const type  = (field, value) => field.onInputValueChange({value}),
+          // like neo's FocusManager: containsFocus first, then the handler
+          focus = field => {field.containsFocus = true; field.onFocusEnter({path: []})},
+          blur  = field => {field.containsFocus = false; field.onFocusLeave({oldPath: []})};
 
     it('trim: false keeps spaces while typing, after blur and on reset', () => {
         const field       = create({trim: false}),
@@ -27,20 +30,24 @@ describe('Text trim config', () => {
         field.on('change', ({value}) => changes.push(value));
         field.on('userChange', ({value, oldValue}) => userChanges.push([oldValue, value]));
 
+        focus(field);
         type(field, ' a ');
         assert.equal(field.value, ' a ');
         assert.equal(field.getInputEl().value, ' a ');
         assert.equal(field.reportedInputValue, ' a ', 'a render on its way does not write a stale input back');
         assert.deepEqual(changes, [' a ']);
 
-        field.onFocusLeave({oldPath: []});
+        blur(field);
         assert.equal(field.value, ' a ');
         assert.equal(field.getInputEl().value, ' a ');
         assert.deepEqual(changes, [' a '], 'blur fires no change');
 
         // a deliberate removal of the space is an edit
+        focus(field);
         type(field, 'a ');
         assert.equal(field.value, 'a ');
+        blur(field);
+        assert.equal(field.getInputEl().value, 'a ', 'kept in the input after blur');
         assert.deepEqual(userChanges, [[null, ' a '], [' a ', 'a ']]);
 
         field.reset(' kg');
@@ -48,6 +55,7 @@ describe('Text trim config', () => {
         assert.equal(field.getInputEl().value, ' kg');
 
         // a programmatic set after typing reaches the input, no typed spelling kept over it
+        focus(field);
         type(field, ' b ');
         field.value = 'b';
         assert.equal(field.getInputEl().value, 'b')
@@ -56,11 +64,12 @@ describe('Text trim config', () => {
     it('default trims as neo does', () => {
         const field = create();
 
+        focus(field);
         type(field, ' a ');
         assert.equal(field.value, 'a');
         assert.equal(field.getInputEl().value, ' a ', 'typed spaces stay in the input while typing');
 
-        field.onFocusLeave({oldPath: []});
+        blur(field);
         assert.equal(field.value, 'a');
         assert.equal(field.getInputEl().value, 'a')
     });

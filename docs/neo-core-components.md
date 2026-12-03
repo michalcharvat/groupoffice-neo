@@ -1113,6 +1113,9 @@ The user's number formats sit in `userFormat` (`src/Format.mjs`) next to the dat
   `a.normal-link` in a new tab, `<br>`; a small regex in place of the vendor Autolinker).
 - `src/util/Object.mjs` (go.util.Object): `applyPath(obj, 'a.list[].b', v)`, `fetchPath(obj, 'a.list[1].b')`.
 - `src/util/QuoteStripper.mjs` (go.util.QuoteStripper): `new QuoteStripper(html).getBodyWithoutQuote() / getQuote()`.
+- `src/util/latestLookup.mjs` (no ExtJS counterpart, came from amd/fleet `VesselCrewDialog`): an async lookup a pick
+  starts (`run(isCurrent => …)`), made stale by a later pick or a clear (`drop()`); a Save awaits only the current one
+  (`await wait(() => alive)` → `{waited, ok}`). Tests: `tests/latestLookup.test.mjs`.
 - `src/grid/DateColumn.mjs`: GO.grid.GridPanel column types with the ExtJS xtypes, `{type: 'datecolumn', dateOnly,
   shortDate}`, `{type: 'numbercolumn', decimals}`, `{type: 'valutacolumn', decimals}`. A column class's static
   `columnDefaults(config)` goes under the config in `GridPanel.visibleColumns()`, so the header button gets the
