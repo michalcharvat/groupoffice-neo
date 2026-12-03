@@ -163,3 +163,79 @@ describe('Custom field detail extras', () => {
         assert.equal(type.detailHtml({}, ''), null)
     })
 });
+
+describe('GO.detail.Card collapsed default', () => {
+    let getAddon, stored;
+
+    before(() => {
+        const app = Neo.ns('Neo.worker.App', true);
+        getAddon     = app.getAddon;
+        app.getAddon = async () => ({readLocalStorageItem: async ({key}) => ({value: stored[key] ?? null})})
+    });
+
+    after(() => Neo.worker.App.getAddon = getAddon);
+
+    async function restore(collapsed, saved, toggled=false) {
+        const {default: Card} = await import('../src/detail/Card.mjs'),
+              card = {stateId: 'c', windowId: 'w', collapsed, toggled, isDestroyed: false, applied: null,
+                      setCollapsed: (value, save) => card.applied = [value, save]};
+
+        stored = saved === undefined ? {} : {'state-c': JSON.stringify(saved)};
+        await Card.prototype.restoreCollapsed.call(card);
+        return card.applied
+    }
+
+    it('keeps the collapsed config without a saved state, and the saved state wins', async () => {
+        const prev = [client.session, client.user];
+        client.session = client.user = null;
+        try {
+            assert.deepEqual(await restore(true), [true, false]);
+            assert.deepEqual(await restore(false), [false, false]);
+            assert.deepEqual(await restore(true, {collapsed: false}), [false, false]);
+            assert.deepEqual(await restore(false, {collapsed: true}), [true, false]);
+            assert.equal(await restore(true, {collapsed: true}, true), null, 'a toggle during the read wins')
+        } finally {
+            [client.session, client.user] = prev
+        }
+    });
+
+    it('onConstructed() returns the restore, so a subclass that awaits it sees the saved state', async () => {
+        const {default: Card} = await import('../src/detail/Card.mjs'),
+              prev = [client.session, client.user];
+
+        class AwaitingCard extends Card {
+            static config = {className: 'Test.AwaitingCard'}
+
+            onConstructed() {
+                this.ready = super.onConstructed().then(() => this.seen = this.collapsed)
+            }
+
+            // the unmounted body cannot be hidden in jsdom: record the restored value only
+            setCollapsed(collapsed) {
+                this.collapsed = collapsed
+            }
+        }
+
+        client.session = client.user = null;
+        stored = {'state-c': JSON.stringify({collapsed: true})};
+        try {
+            const card = Neo.create(Neo.setupClass(AwaitingCard), {appName: 'test', stateId: 'c'});
+            await card.ready;
+            assert.equal(card.seen, true);
+            card.destroy()
+        } finally {
+            [client.session, client.user] = prev
+        }
+    });
+
+    it('collapsed: true without stateId hides the body and offers Expand', async () => {
+        const {default: Card} = await import('../src/detail/Card.mjs'),
+              card   = Neo.create(Card, {appName: 'test', collapsed: true}),
+              button = card.getReference('collapseButton');
+
+        assert.equal(card.getReference('body').hidden, true);
+        assert.equal(button.icon, 'expand_more');
+        assert.equal(button.tooltip.text, 'Expand');
+        card.destroy()
+    })
+});
