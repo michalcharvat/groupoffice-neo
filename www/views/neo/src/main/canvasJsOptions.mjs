@@ -128,6 +128,18 @@ function cloneable(value) {
 }
 
 /**
+ * @summary Hour cycle of a PHP date() time format (User.timeFormat): 'h12' only for g / h without G / H, else
+ * 'h23' (GO's default time format is 24 hour, also when the format is empty or missing).
+ * @param {String|null} timeFormat
+ * @returns {String} 'h23' or 'h12'
+ */
+export function hourCycleOf(timeFormat) {
+    const format = (timeFormat || '').replace(/\\./g, ''); // \H is a literal H
+
+    return /[gh]/.test(format) && !/[GH]/.test(format) ? 'h12' : 'h23'
+}
+
+/**
  * @summary The plain, postable part of a CanvasJS event (no chart or series objects).
  * @param {Object} e
  * @returns {Object} {dataPoint, dataPointIndex, dataSeriesIndex, seriesName, trigger, axisX, axisY}
