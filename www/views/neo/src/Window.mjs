@@ -235,11 +235,15 @@ class Window extends BaseDialog {
         // Hide it in the same delta: the mask goes first, and a dialog still on screen for a
         // frame without it flashes its border and shadow.
         // (Not when animating to an animateTarget: the dialog has to stay visible for that.)
-        const animate  = args[0] ?? !!me.animateTargetId,
+        // A target in another window (a popped-out dialog, its target in the opener) is not
+        // animated to: neo's animateHide() would move the dialog's windowId to the target's,
+        // and the popup's disconnect would no longer end the close.
+        const target   = me.animateTarget,
+              animate  = (args[0] ?? !!me.animateTargetId) && (!target || target.windowId === windowId),
               unmasked = modal && Neo.applyDeltas(windowId, {id: me.vdom.id || id, cls: {remove: ['neo-modal']}, ...(animate ? {} : {style: {visibility: 'hidden'}})});
 
         me.animatingClose = animate && me.presentation !== 'sheet'; // neo closes a sheet at once
-        super.close(...args);
+        super.close(animate);
 
         unmasked && unmasked
             .catch(() => {}) // window gone
