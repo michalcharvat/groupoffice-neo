@@ -28,10 +28,10 @@ class WebRtc extends Page {
      */
     token = null
     /**
-     * Counts start() calls: a start overtaken by a newer one of the same call leaves its peers alone
-     * @member {Number} starts=0
+     * Whether start() runs: a second Start click meanwhile is ignored, so one start creates the peers
+     * @member {Boolean} starting=false
      */
-    starts = 0
+    starting = false
     /**
      * @member {Boolean} muted=false
      */
@@ -112,8 +112,25 @@ WebRtc.on('screenShareEnded', ({trackId, reason}) => …); // 'stopped' or 'ende
      * @returns {Promise<void>}
      */
     async start() {
+        const me = this;
+
+        if (!me.starting) {
+            me.starting = true;
+
+            try {
+                await me.connect()
+            } finally {
+                me.starting = false
+            }
+        }
+    }
+
+    /**
+     * @summary The body of start()
+     * @returns {Promise<void>}
+     */
+    async connect() {
         const me     = this,
-              start  = ++me.starts,
               result = await webRtc.capture({windowId: me.windowId});
 
         // left while the permission prompt was open
@@ -132,8 +149,8 @@ WebRtc.on('screenShareEnded', ({trackId, reason}) => …); // 'stopped' or 'ende
         const cameras = await webRtc.videoInputCount(),
               share   = me.running() && await webRtc.bindScreenShare(me.id + '-share');
 
-        // hung up (or started again) meanwhile: leave the peers to the running call
-        if (me.isDestroyed || !me.running() || me.token !== result.token || me.starts !== start) {
+        // hung up meanwhile: leave the peers to the running call
+        if (me.isDestroyed || !me.running() || me.token !== result.token) {
             return
         }
 

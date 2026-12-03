@@ -1350,9 +1350,59 @@ describe('GO.main.addon.WebRtc devices and screen share', () => {
             addon.stopAll({token});
             addon.token = token;
             button.click();
-            assert.equal(calls, 1)
+            assert.equal(calls, 1);
+            assert.equal(addon.onShareClick, null, 'stopAll() removes the document listener');
+
+            // the next session binds again, with one listener
+            addon.streams.local = local;
+            assert.equal(addon.bindScreenShare({token, id: 'share-1'}), true);
+            button.click();
+            assert.equal(calls, 2);
+            addon.stopAll({token})
         } finally {
             button.remove()
+        }
+    });
+});
+
+describe('GO.dev.demo.WebRtc', () => {
+    it('a second Start while the first runs is ignored: the first creates the peers', async () => {
+        const {default: Demo} = await import('../src/dev/demo/WebRtc.mjs'),
+              names   = ['capture', 'videoInputCount', 'bindScreenShare', 'createPeer', 'createOffer', 'createAnswer', 'setRemoteDescription', 'on'],
+              saved   = Object.fromEntries(names.map(name => [name, Object.getOwnPropertyDescriptor(WebRtc, name)])),
+              peers   = [],
+              logs    = [];
+        let counted,
+            captures = 0;
+
+        Object.defineProperty(WebRtc, 'token', {configurable: true, value: 7});
+        Object.assign(WebRtc, {
+            on                  : () => () => {},
+            bindScreenShare     : async () => true,
+            // the second click comes while the first start counts the cameras
+            videoInputCount     : () => new Promise(resolve => counted = resolve),
+            createPeer          : async key => peers.push(key),
+            createOffer         : async () => 'offer',
+            createAnswer        : async () => 'answer',
+            setRemoteDescription: async () => true
+        });
+
+        const me = {starting: false, token: null, offs: [], windowId: 'w1', id: 'demo', log: text => logs.push(text)};
+        Object.setPrototypeOf(me, Demo.prototype);
+
+        try {
+            WebRtc.capture = async () => (captures++, {ok: true, token: 7});
+            const first = me.start();
+            await tick();
+            await me.start();
+            counted(1);
+            await first;
+            assert.equal(captures, 1);
+            assert.deepEqual(peers, ['a', 'b']);
+            assert.equal(me.starting, false)
+        } finally {
+            delete WebRtc.token;
+            names.forEach(name => saved[name] ? Object.defineProperty(WebRtc, name, saved[name]) : delete WebRtc[name])
         }
     });
 });

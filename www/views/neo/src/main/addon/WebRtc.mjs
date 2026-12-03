@@ -253,6 +253,8 @@ class WebRtc extends Base {
         me.screenRequest = null;
         me.switchRequest = null;
         me.shareButtons  = {};
+        me.onShareClick && document.removeEventListener('click', me.onShareClick, true);
+        me.onShareClick  = null;
         // the next session starts with the camera on
         me.videoEnabled  = true;
 
@@ -486,6 +488,8 @@ class WebRtc extends Base {
         } catch (e) {
             return {ok: false, code: me.token === token ? errorCode(e) : 'aborted'}
         } finally {
+            // the new camera's ended listener keeps the request: let the old camera go
+            request.old = null;
             me.switchRequest === request && (me.switchRequest = null)
         }
     }
