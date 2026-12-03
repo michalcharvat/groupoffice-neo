@@ -131,17 +131,18 @@ class EntityPanel extends FormContainer {
         me.entityData = data;
         // fields the extensions add get the values and are part of the unmodified state
         await loadFormExtensions(me.extensions, data);
-        await me.reset(data);
+        await me.resetNamedFields(data);
         await me.clearServerErrors();
         me.originalValues = await me.collectValues()
     }
 
     /**
-     * @summary Sets the named fields to values. Unnamed fields keep their value (classic BasicForm.setValues()):
-     * neo's reset() would empty them too, e.g. the search box of a list in a card after Apply.
+     * @summary Load / Apply: sets the named fields to values. Unnamed fields keep their value (classic BasicForm.setValues()):
+     * reset() would empty them too, e.g. the search box of a list in a card after Apply.
      * @param {Object} [values={}]
+     * @protected
      */
-    async reset(values = {}) {
+    async resetNamedFields(values = {}) {
         (await this.getFields()).forEach(field => {
             field.name && field.reset(Neo.nsWithArrays(this.getFieldPath(field), false, values))
         })

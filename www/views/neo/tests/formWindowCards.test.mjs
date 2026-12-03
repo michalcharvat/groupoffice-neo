@@ -13,6 +13,10 @@ const {default: SharePanel}   = await import('../src/permissions/SharePanel.mjs'
 const {default: Container}    = await import('../node_modules/neo.mjs/src/container/Base.mjs');
 const {default: TabContainer} = await import('../node_modules/neo.mjs/src/tab/Container.mjs');
 const {default: VisibleTo}    = await import('../src/usersettings/VisibleToPanel.mjs');
+const {default: TextField}    = await import('../node_modules/neo.mjs/src/form/field/Text.mjs');
+
+// components a test made, destroyed after it
+const roots = [];
 
 /**
  * A stand-in for a Dialog around a real neo TabContainer; Permissions holds a SharePanel as its own item
@@ -21,6 +25,7 @@ function fakeWindow(names, activeIndex = 0) {
     const cards = Neo.create(TabContainer, {removeInactiveCards: false, items: [{module: Container, header: {text: names[0]}}]}),
           win   = {cards, updateCardMenu() {}, addCard: FormWindow.prototype.addCard};
 
+    roots.push(cards);
     names.slice(1).forEach(text => win.addCard({header: {text}, ...text === 'Permissions' && {items: [{module: SharePanel}]}}));
     cards.activeIndex = activeIndex;
     win.names = () => cards.getCardContainer().items.map((c, i) => cards.getTabAtIndex(i).text);
@@ -34,6 +39,7 @@ describe('GO.form.Dialog addCard', () => {
     // the test setup has no Neo.getComponent of its own, neo's tab strip needs one (as tests/fieldset.test.mjs)
     before(() => {getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id)});
     after(() => Neo.getComponent = getComponent);
+    afterEach(() => roots.splice(0).forEach(cmp => cmp.destroy()));
 
     it('appends without a Permissions card', () => {
         const win = fakeWindow(['General']);
@@ -93,18 +99,38 @@ describe('GO.form.Dialog addCard', () => {
     });
 });
 
-describe('GO.form.EntityPanel reset', () => {
-    it('sets named fields and leaves unnamed ones (a list search in a card) alone', async () => {
-        const reset  = [],
-              field  = (name, formGroup) => ({name, formGroup, id: 'id-' + name, reset: value => reset.push([name, value])}),
-              search = {id: 'search', reset: () => reset.push(['search'])},
-              panel  = {
-                  getFields   : async () => [field('name'), field('city', 'address'), search],
-                  getFieldPath: EntityPanel.prototype.getFieldPath,
-                  reset       : EntityPanel.prototype.reset
-              };
+describe('GO.form.EntityPanel values', () => {
+    let getComponent;
 
-        await panel.reset({name: 'Baltic', address: {city: 'Riga'}});
-        assert.deepEqual(reset, [['name', 'Baltic'], ['city', 'Riga']]);
+    before(() => {getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id)});
+    after(() => Neo.getComponent = getComponent);
+    afterEach(() => roots.splice(0).forEach(cmp => cmp.destroy()));
+
+    // a named field, one in a formGroup and an unnamed one with id 'search' (a list's search box in a card)
+    async function panel() {
+        const form = Neo.create(EntityPanel, {appName: 'test', windowId: 1, items: [
+            {module: TextField, name: 'name'},
+            {module: Container, formGroup: 'address', items: [{module: TextField, name: 'city'}]},
+            {module: TextField, id: 'search', value: 'abc'}
+        ]});
+
+        roots.push(form);
+        return {form, values: async () => (await form.getFields()).map(f => f.value)}
+    }
+
+    it('load / Apply set the named fields and leave unnamed ones alone (classic BasicForm.setValues)', async () => {
+        const {form, values} = await panel();
+
+        await form.applyData({name: 'Baltic', address: {city: 'Riga'}});
+        assert.deepEqual(await values(), ['Baltic', 'Riga', 'abc']);
+    });
+
+    it('reset() keeps the neo contract: it fills and clears unnamed fields too', async () => {
+        const {form, values} = await panel();
+
+        await form.reset({search: 'xyz'});
+        assert.deepEqual(await values(), [null, null, 'xyz']);
+        await form.reset();
+        assert.deepEqual(await values(), [null, null, null]);
     });
 });
