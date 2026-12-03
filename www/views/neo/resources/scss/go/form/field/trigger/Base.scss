@@ -66,6 +66,13 @@
         font-size: 2rem;
     }
 
+    // GO.form.ComboBox create trigger (ExtJS createDialog "+")
+    .neo-input-wrapper .neo-field-trigger.go-combobox-create::before,
+    .neo-input-wrapper .neo-field-trigger.fa-plus::before {
+        content  : 'add';
+        font-size: 2rem;
+    }
+
     .neo-input-wrapper .neo-field-trigger.fa-search::before,
     .neo-input-wrapper .neo-field-trigger.fa-magnifying-glass::before {
         content: 'search';
