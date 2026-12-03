@@ -21,9 +21,11 @@ const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEven
 Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
 let FileChooser;
 // a global that is there but undefined counts as absent: it gets jsdom, then its own state back
-const restoreWindow = globalThis.window   ? () => {} : setGlobal('window', bootWindow),
-      restoreDoc    = globalThis.document ? () => {} : setGlobal('document', bootWindow.document);
+let restoreWindow = () => {},
+    restoreDoc    = () => {};
 try {
+    globalThis.window   || (restoreWindow = setGlobal('window', bootWindow));
+    globalThis.document || (restoreDoc = setGlobal('document', bootWindow.document));
     ({default: FileChooser} = await import('../src/main/addon/FileChooser.mjs'))
 } finally {
     restoreDoc();
@@ -33,14 +35,15 @@ try {
 
 /**
  * Sets an own global, returns a function that puts back what was there: the same own property, or none
- * (an inherited one shows through again).
+ * (an inherited one shows through again). A writable data property keeps its flags: a non-configurable one
+ * takes a new value, not new flags.
  * @param {String} name
  * @param {*} value
  * @returns {Function}
  */
 function setGlobal(name, value) {
     const old = Object.getOwnPropertyDescriptor(globalThis, name);
-    Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
+    Object.defineProperty(globalThis, name, old?.writable ? {...old, value} : {value, configurable: true, writable: true});
     return () => old ? Object.defineProperty(globalThis, name, old) : delete globalThis[name]
 }
 
@@ -251,7 +254,10 @@ describe('folder upload', () => {
               restoreDoc = setGlobal('document', dom.window.document);
 
         try {
-            Neo.create(FileChooser).destroy()
+            const addon = Neo.create(FileChooser);
+            // the global document changed meanwhile: destroy() still removes the listener of the original one
+            setGlobal('document', new JSDOM('').window.document);
+            addon.destroy()
         } finally {
             restoreDoc()
         }
