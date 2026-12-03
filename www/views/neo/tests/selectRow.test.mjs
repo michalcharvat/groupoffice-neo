@@ -49,6 +49,64 @@ describe('GO.grid selectRow()', () => {
         assert.deepEqual(grid.view.selectionModel.selectedRows, ['r2']);
     });
 
+    it('selects the row by its new row id when the user clicked it before a load replaced the rows', async () => {
+        const rows = [{id: 1, rid: 'r1'}, {id: 2, rid: 'r2'}],
+              grid = fakeGrid(rows);
+        let waits = 0, called = 0;
+
+        grid.store.items      = rows;
+        grid.store.get        = id => rows.find(row => String(row.id) === String(id) || row.rid === id);
+        grid.view.getRecordId = record => record.rid;
+        // the user clicks the row, then a push load gives every row a new row id; the old one stays selected
+        grid.timeout          = async () => {
+            if (++waits === 1) {
+                grid.view.selectionModel.selectedRows.push('r2');
+                grid.view.selectionModel.anchorId = 'r2';
+                rows.splice(0, 2, {id: 1, rid: 'r3'}, {id: 2, rid: 'r4'})
+            } else {
+                grid.isDestroyed = true
+            }
+        };
+
+        await selectRow(grid, 2, () => called++);
+        assert.equal(called, 1);
+        assert.deepEqual(grid.view.selectionModel.selectedRows, ['r4']);
+        assert.equal(grid.view.selectionModel.anchorId, 'r4');
+    });
+
+    it('keeps a click on the row selected before when a load replaced the rows during the wait', async () => {
+        const rows = [{id: 1, rid: 'r1'}, {id: 2, rid: 'r2'}],
+              grid = fakeGrid(rows);
+        let called = 0;
+
+        grid.view.selectionModel.selectedRows.push('r1');
+        grid.store.items      = rows;
+        grid.store.get        = id => rows.find(row => String(row.id) === String(id) || row.rid === id);
+        grid.view.getRecordId = record => record.rid;
+        // a push load gives new row ids, then the user clicks row 1 (its new row id) again
+        grid.timeout          = async () => {
+            rows.splice(0, 2, {id: 1, rid: 'r3'}, {id: 2, rid: 'r4'});
+            grid.view.selectionModel.selectedRows.splice(0, 1, 'r3')
+        };
+
+        await selectRow(grid, 2, () => called++);
+        assert.equal(called, 0);
+        assert.deepEqual(grid.view.selectionModel.selectedRows, ['r3']);
+    });
+
+    it('selects nothing when the user clicked another row during the wait', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid(rows);
+        let called = 0;
+
+        grid.store.items  = rows;
+        grid.beforeSelect = () => grid.view.selectionModel.selectedRows.push(1);
+
+        await selectRow(grid, 2, () => called++);
+        assert.equal(called, 0);
+        assert.deepEqual(grid.view.selectionModel.selectedRows, [1]);
+    });
+
     it('selects the row and calls onSelected', async () => {
         const grid = fakeGrid([{id: 2}]);
         let called = 0;

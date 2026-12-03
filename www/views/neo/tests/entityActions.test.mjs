@@ -66,7 +66,7 @@ function fakeGrid(entityActions, selected = [], items = []) {
         }
     };
 
-    ['canEdit', 'canDelete', 'deleteRecords', 'deleteAndReselect', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete'].forEach(name => grid[name] = proto[name]);
+    ['canEdit', 'canDelete', 'deleteRecords', 'deleteAndReselect', 'deleteSelectedMenuItem', 'recordsWith', 'nextRecordAfter', 'selectNextAfterDelete', 'removeDeleteListeners'].forEach(name => grid[name] = proto[name]);
     return grid
 }
 
@@ -569,6 +569,28 @@ describe('GO.grid.GridPanel entity actions', () => {
                 [['deleted', {entity: 'Group', ids: ['1'], next: grid.store.get(2)}]]);
             assert.deepEqual(grid.store.listeners, []);
         });
+    });
+
+    it('unsubscribes from the store when the grid is closed while the request runs', async () => {
+        const rows = [{id: 1}, {id: 2}],
+              grid = fakeGrid({}, [rows[0]], rows),
+              call = client.call;
+        let release;
+
+        client.call = (...args) => new Promise(resolve => release = () => resolve(call(...args)));
+
+        const done = grid.deleteRecords([rows[0]]);
+        await new Promise(resolve => setTimeout(resolve));
+        assert.equal(grid.store.listeners.length, 1);
+
+        // destroy() calls it
+        grid.removeDeleteListeners();
+        grid.isDestroyed = true;
+        assert.deepEqual(grid.store.listeners, []);
+
+        release();
+        assert.equal(await done, true);
+        assert.deepEqual(grid.fired, []);
     });
 
     it('unsubscribes from the store when the confirmation rejects', async () => {

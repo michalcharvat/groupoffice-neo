@@ -786,7 +786,15 @@ class GridPanel extends GridContainer {
         this.groupListeners && this.groupStore?.un(this.groupListeners);
         // the store they were added to, also when the grid got another one since
         this.customFieldNameListeners && this.customFieldNameStore?.un?.(this.customFieldNameListeners);
+        this.removeDeleteListeners();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Removes the store listeners of deletes still running: a surviving store must not keep the grid.
+     */
+    removeDeleteListeners() {
+        this.deleteListenerRemovers?.forEach(remove => remove())
     }
 
     /**
@@ -2657,14 +2665,19 @@ class GridPanel extends GridContainer {
               listener = {beforeLoad: remember, scope: me};
 
         // the selection before the request: a row added to it meanwhile is the user's new pick
+        const removers = me.deleteListenerRemovers ||= new Set(),
+              remove   = () => {store.un?.(listener); removers.delete(remove)};
+
         remember();
         store.on?.(listener);
+        // closing the grid while the request runs removes it too (destroy())
+        removers.add(remove);
 
         // also a rejected confirmation or a throwing handler must not leave the store holding the grid
         try {
             return await me.deleteAndReselect(store, entity, allowed, entityId, remember, listener)
         } finally {
-            store.un?.(listener)
+            remove()
         }
     }
 
