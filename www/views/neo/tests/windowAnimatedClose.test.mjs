@@ -52,6 +52,16 @@ describe('GO.Window animated close', () => {
         assert.deepEqual([state.closes, state.destroys], [1, 1])
     });
 
+    it('a missing animation target still ends in destroy(), with one close event', async () => {
+        const state = create(Promise.resolve([{height: 1, left: 0, top: 0, width: 1}, null])), {win} = state;
+
+        win.close();
+        await state.destroyed;
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(win.isDestroyed, true);
+        assert.deepEqual([state.closes, state.destroys], [1, 1])
+    });
+
     it('a disconnect of its window during the animation ends it', () => {
         const {on} = Neo.currentWorker; // the test worker drops listeners: keep the window's own
         let disconnect;

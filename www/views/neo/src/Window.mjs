@@ -305,6 +305,19 @@ class Window extends BaseDialog {
     }
 
     /**
+     * An animation that fails (its target or the dialog gone before the measurement) still ends
+     * the close: neo's animateHide() would stop before its closeOrHide(false), and the dialog
+     * would stay open with isClosing set, deaf to further close clicks.
+     */
+    async animateHide(...args) {
+        try {
+            await super.animateHide(...args)
+        } catch (e) {
+            this.close(false)
+        }
+    }
+
+    /**
      * A dialog opened from a menu (avatar menu → My account) took the focus from a menu
      * item of a floating menu that unmounted on the click. Giving it back mounts the menu
      * again: it flashes at its button. Keep neo's focus return for everything else.
