@@ -2637,6 +2637,11 @@ class GridPanel extends GridContainer {
             }
             await me.reloadEntities();
 
+            // closed during the reload: its view and selection model are torn down
+            if (me.isDestroyed) {
+                return deleted
+            }
+
             // a deleted row the user clicked again during the reload (also beside a newly picked row) leaves here
             // the view may have replaced its selection model during the reload: clicks went to the new one
             const now    = me.view.selectionModel,
@@ -2645,10 +2650,11 @@ class GridPanel extends GridContainer {
 
             if (left && left.length < now.selectedRows.length) {
                 left.length && now.setSelection ? now.setSelection(left) : (now.clear ? now.clear() : now.deselectAllRows?.());
-                // arrow keys move from the anchor: not from a row that is gone
-                if (now.anchorId != null && isGone(now.anchorId)) {
-                    now.anchorId = null
-                }
+            }
+
+            // arrow keys move from the anchor: not from a row that is gone (also one setSelection(keep) dropped)
+            if (left && now.anchorId != null && isGone(now.anchorId)) {
+                now.anchorId = null
             }
 
             // another store meanwhile: its row with the same id is not the next one; a row the user

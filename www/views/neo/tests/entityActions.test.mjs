@@ -344,6 +344,43 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.deepEqual(grid.fired, [['deleted', {entity: 'Group', ids: ['1'], next: null}]]);
     });
 
+    it('clears an anchor left on a deleted row that the kept selection already dropped', async () => {
+        const rows = [{id: 1}, {id: 2}, {id: 3}],
+              grid = fakeGrid({}, [rows[0]], rows),
+              send = client.call;
+
+        grid.view.selectionModel = Object.create(grid.view.selectionModel, {anchorId: {value: null, writable: true}});
+        // during the request: C picked, then the deleted A Ctrl-clicked (anchor on A)
+        client.call = async (...args) => {
+            grid.selection = [rows[2], rows[0]];
+            grid.view.selectionModel.anchorId = 1;
+            return send(...args)
+        };
+
+        await grid.deleteRecords([rows[0]]);
+        client.call = send;
+
+        assert.deepEqual(grid.getSelectedRecords().map(r => r.id), [3]);
+        assert.equal(grid.view.selectionModel.anchorId, null);
+    });
+
+    it('stops after the reload when the grid was closed meanwhile', async () => {
+        const rows   = [{id: 1}, {id: 2}],
+              grid   = fakeGrid({}, [rows[0]], rows),
+              reload = grid.reloadEntities;
+
+        grid.reloadEntities = async () => {
+            await reload();
+            grid.isDestroyed = true;
+            // a torn-down view
+            grid.view = null
+        };
+
+        assert.equal(await grid.deleteRecords([rows[0]]), true);
+        assert.equal(grid.selectedAfter, null);
+        assert.deepEqual(grid.fired, []);
+    });
+
     it('keeps a row the user picked during the reload and selects no next', async () => {
         const rows   = [{id: 1}, {id: 2}, {id: 3}],
               grid   = fakeGrid({}, [rows[0]], rows),
