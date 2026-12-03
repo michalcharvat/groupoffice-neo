@@ -2652,13 +2652,19 @@ class GridPanel extends GridContainer {
                   const record = store.get(id);
                   return record ? String(record.id) : rowIds.get(String(id)) ?? null
               },
+              // a push refresh during the request or the reload replaces the rows the user may have clicked:
+              // remember each set of row ids before a load replaces it
+              listener = {beforeLoad: remember, scope: me},
               // the selection before the request: a row added to it meanwhile is the user's new pick
-              before   = (remember(), me.view?.selectionModel?.selectedRows || []).map(entityId),
+              before   = (remember(), store.on?.(listener), me.view?.selectionModel?.selectedRows || []).map(entityId),
+              // the row order while the rows are there: a push refresh during the request may remove them
+              order    = [...(store.items || [])],
               result   = await destroyEntities(me, entity, allowed, {displayField: me.entityActions?.displayField}),
               deleted  = !!result;
 
         // another store meanwhile: its selection and rows are not the ones deleted
         if (deleted && !me.isDestroyed && me.store !== store) {
+            store.un?.(listener);
             me.fire('deleted', {entity, ids: [...result.destroyed], next: null})
         } else if (deleted && !me.isDestroyed) {
             remember();
@@ -2671,7 +2677,7 @@ class GridPanel extends GridContainer {
                   selected = (sm.selectedRows || []).map(entityId),
                   hit      = selected.some(id => goneIds.has(id)),
                   // ExtJS selectNextAfterDelete(): the row that takes the place of a deleted selected one (store not reloaded yet)
-                  next     = hit ? me.nextRecordAfter(gone) : null;
+                  next     = hit ? me.nextRecordAfter(gone) || me.nextRecordAfter.call({store: {items: order}}, gone) : null;
 
             // a row Ctrl-clicked while the request ran stays (and selects no next below), the rest leaves
             // shortcut: a row selected before and toggled off and on meanwhile leaves too; watch selectionChange if users hit it
@@ -2687,14 +2693,13 @@ class GridPanel extends GridContainer {
 
             // closed during the reload: its view and selection model are torn down
             if (me.isDestroyed) {
+                store.un?.(listener);
                 return deleted
             }
 
             // the reload replaced the rows: what stays selected (a kept pick, a row clicked during the reload) moves to
             // its new row id; a deleted row the user clicked again leaves. The view may have replaced its selection
             // model during the reload: clicks went to the new one
-            // shortcut: a second load in between (a push during the confirmation or the reload) leaves its row ids
-            // unknown to rowIds, so a pick on them is not seen; remember() per store load if users hit it
             const now     = me.view.selectionModel,
                   current = now.selectedRows || [],
                   // read before the selection changes below: clear() also resets the anchor
@@ -2730,9 +2735,12 @@ class GridPanel extends GridContainer {
             const picked       = keep.length > 0 || rows?.length > 0,
                   selectedNext = me.store === store && !picked ? await me.selectNextAfterDelete(next) : null;
 
+            // before the event: a throwing listener must not leave the subscription behind
+            store.un?.(listener);
             me.isDestroyed || me.fire('deleted', {entity, ids: [...result.destroyed], next: selectedNext})
         }
 
+        store.un?.(listener);
         return deleted
     }
 
