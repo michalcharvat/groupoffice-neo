@@ -137,6 +137,17 @@ class EntityPanel extends FormContainer {
     }
 
     /**
+     * @summary Sets the named fields to values. Unnamed fields keep their value (classic BasicForm.setValues()):
+     * neo's reset() would empty them too, e.g. the search box of a list in a card after Apply.
+     * @param {Object} [values={}]
+     */
+    async reset(values = {}) {
+        (await this.getFields()).forEach(field => {
+            field.name && field.reset(Neo.nsWithArrays(this.getFieldPath(field), false, values))
+        })
+    }
+
+    /**
      * @summary Current submit values by field path
      * @returns {Promise<Object>} path → value
      * @protected
