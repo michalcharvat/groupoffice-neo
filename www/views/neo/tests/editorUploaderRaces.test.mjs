@@ -20,7 +20,10 @@ describe('HtmlEditor replace only when unchanged', () => {
 
     beforeEach(() => {
         const saved = Object.getOwnPropertyDescriptor(globalThis, 'document');
-        globalThis.document = {activeElement: 'editor', createElement: tag => `<${tag}>`};
+        globalThis.document = {activeElement: 'editor', createElement: tag => `<${tag}>`, createDocumentFragment: () => {
+            const nodes = [];
+            return {nodes, append: (...n) => nodes.push(...n)}
+        }};
         restoreDoc = () => saved ? Object.defineProperty(globalThis, 'document', saved) : delete globalThis.document
     });
 
@@ -41,7 +44,11 @@ describe('HtmlEditor replace only when unchanged', () => {
 
         addon.map = {ed: {range: {}, editor: {
             contains: node => focused && node === 'editor',
-            append  : (...nodes) => { calls.push(['append', ...nodes]); addon.html += nodes.join('') }
+            append  : (...nodes) => {
+                calls.push(['append', ...nodes.flatMap(n => n.nodes ?? [n])]);
+                addon.args = nodes.length;
+                addon.html += nodes.flatMap(n => n.nodes ?? [n]).join('')
+            }
         }}};
 
         return addon
@@ -62,6 +69,15 @@ describe('HtmlEditor replace only when unchanged', () => {
 
         assert.deepEqual(result, {replaced: true, value: 'a<br>b'});
         assert.deepEqual(addon.calls, [['setValue', ''], ['append', 'a', '<br>', 'b'], ['sync']])
+    });
+
+    it('addon: a paste of many lines is appended as one node, not one argument per line', () => {
+        const addon = stubAddon('<p>sent</p>', {focused: false}),
+              text  = Array(300000).fill('x').join('\n');
+
+        assert.equal(addon.replaceValue({id: 'ed', expected: '<p>sent</p>', text}).replaced, true);
+        assert.equal(addon.args, 1);
+        assert.equal(addon.html, text.replace(/\n/g, '<br>'))
     });
 
     it('addon: text the browser refused to insert is appended, not lost', () => {
@@ -261,6 +277,86 @@ describe('HtmlEditor races with mount and unmount', () => {
             await tick();
 
             assert.deepEqual(windows, ['w1', 'w3'])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('a move while the old editor is being created: the new one opens only after the old one handed back its HTML', async () => {
+        let created;
+        const opened = [],
+              f      = field({
+                  createInstance : ({windowId, value}) => (opened.push([windowId, value]),
+                      windowId === 'w1' ? new Promise(resolve => created = resolve) : Promise.resolve()),
+                  setValue       : async () => {},
+                  destroyInstance: async ({token}) => token === null ? null : 'sent!'
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            await tick();
+            assert.deepEqual(opened, [['w1', 'sent']], 'no editor in w2 while w1 may still hand back a keystroke');
+
+            created();
+            await tick();
+            await tick();
+            assert.deepEqual(opened, [['w1', 'sent'], ['w2', 'sent!']]);
+
+            // typed in w2 and closed: the old editor has nothing left to hand back over it
+            f.onHtmlChange({id: f.id, value: 'sent!?'});
+            assert.equal(f.value, 'sent!?')
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('a run superseded while it waited does not load the addon in its window', async () => {
+        let created;
+        const imported = [],
+              f        = field({
+                  createInstance : ({windowId}) => windowId === 'w1' ? new Promise(resolve => created = resolve) : Promise.resolve(),
+                  destroyInstance: async () => null
+              });
+
+        Neo.Main.importAddon = async ({windowId}) => imported.push(windowId);
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            f.windowId = 'w3';
+            created();
+            await tick();
+            await tick();
+
+            assert.deepEqual(imported, ['w1', 'w3'])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('editors created and superseded one after another hand back their HTML in that order', async () => {
+        const resolves = {},
+              f        = field({
+                  createInstance : ({windowId}) => new Promise(resolve => resolves[windowId] = resolve),
+                  destroyInstance: async ({windowId, token}) => token === null ? null : {w1: 'sent!', w2: 'never'}[windowId]
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            await tick();
+            f.mounted = false;
+            await tick();
+            resolves.w1();
+            await tick();
+            await tick();
+
+            assert.equal(resolves.w2, undefined, 'unmounted before its turn: w2 never gets an editor');
+            assert.equal(f.value, 'sent!')
         } finally {
             f.destroy()
         }

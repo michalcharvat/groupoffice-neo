@@ -159,6 +159,8 @@ class HtmlEditor extends Field {
      * @member {Number} #generation=0
      */
     #generation = 0
+    /** settles once the last createEditor() run opened its editor, gave up, or closed its superseded instance */
+    #created = null
     /** destroyInstance() of the last closed editor: true once its HTML is back, false when it never came */
     #closing = null
     /** createInstance() of the editor being created, until the field knows it */
@@ -414,9 +416,21 @@ class HtmlEditor extends Field {
     async createEditor() {
         let me         = this,
             generation = me.#generation,
-            {windowId} = me;
+            {windowId} = me,
+            previous   = me.#created,
+            settle;
+
+        me.#created = new Promise(resolve => settle = resolve);
 
         try {
+            // a run still creating its editor in an old window (move, remount) closes it first: its last HTML
+            // comes back before this editor exists, never later over what is typed here
+            await previous;
+
+            if (me.isDestroyed || !me.mounted || me.windowId !== windowId || generation !== me.#generation) {
+                return
+            }
+
             // not Neo.currentWorker.getAddon(): it caches per windowId, and a reloaded
             // tab keeps its windowId but not its addons. importAddon() is idempotent.
             await Neo.Main.importAddon({name: me.addonName, windowId});
@@ -470,6 +484,8 @@ class HtmlEditor extends Field {
             }
         } catch (e) {
             e !== Neo.isDestroyed && console.error('HtmlField: editor failed', e)
+        } finally {
+            settle()
         }
     }
 

@@ -352,8 +352,16 @@ class HtmlEditor extends Base {
         text && (item.range = null);
 
         if (!text || !item.editor.contains(document.activeElement) || !this.insertText({id, text})) {
-            text && item.editor.append(...String(text).split('\n').flatMap((line, i) =>
-                i ? [document.createElement('br'), line] : [line]));
+            if (text) {
+                // one node: a long paste as separate append() arguments would exceed the argument limit
+                const fragment = document.createDocumentFragment();
+
+                String(text).split('\n').forEach((line, i) => {
+                    i && fragment.append(document.createElement('br'));
+                    fragment.append(line)
+                });
+                item.editor.append(fragment)
+            }
             this.sync(id)
         }
 
@@ -391,7 +399,11 @@ class HtmlEditor extends Base {
             }
         });
 
-        editor.replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node, true)))
+        // one node: a long text as separate arguments would exceed the argument limit
+        const fragment = document.createDocumentFragment();
+
+        doc.body.childNodes.forEach(node => fragment.append(document.importNode(node, true)));
+        editor.replaceChildren(fragment)
     }
 
     /**
