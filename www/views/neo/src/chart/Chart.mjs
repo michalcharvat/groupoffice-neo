@@ -1,6 +1,7 @@
 import CanvasJS      from '../component/wrapper/CanvasJS.mjs';
 import client        from '../jmap/Client.mjs';
 import {userFormat}  from '../Format.mjs';
+import {hourCycleOf} from '../main/canvasJsOptions.mjs';
 import {goUrl}       from '../pdf/PdfViewer.mjs';
 import {language, lookup, t} from '../Translate.mjs';
 
@@ -39,8 +40,7 @@ class Chart extends CanvasJS {
         me.downloadPath ??= goUrl(LIBRARY);
         me.locale       ??= language().replace('_', '-');
         me.timeZone     ??= client.user?.timezone || null;
-        // PHP date(): G / H are 24 hour, g / h 12 hour
-        me.hourCycle    ??= /[GH]/.test(userFormat.timeFormat) ? 'h23' : 'h12';
+        me.hourCycle    ??= hourCycleOf(userFormat.timeFormat);
         me.culture      ??= me.defaultCulture()
     }
 

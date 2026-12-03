@@ -1,7 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 // src/main/canvasJsOptions.mjs: formatter names in CanvasJS options become functions on the main thread
 import assert from 'node:assert/strict';
-import {applyChanges, enableCrosshair, eventData, mergeChanges, nearestIndex, resolveOptions} from '../src/main/canvasJsOptions.mjs';
+import {applyChanges, enableCrosshair, eventData, hourCycleOf, mergeChanges, nearestIndex, resolveOptions} from '../src/main/canvasJsOptions.mjs';
 
 const ctx = {locale: 'en-US', timeZone: 'UTC'};
 
@@ -51,6 +51,18 @@ describe('canvasJsOptions (GO.chart.Chart)', () => {
         assert.equal(axisX.labelFormatter({value: at}), '20:05');
         assert.equal(axisY.labelFormatter({value: at}), '8:05 PM');
         assert.equal(resolveOptions({axisX: {labelFormatter: 'time'}}, ctx).axisX.labelFormatter({value: at}), '8:05 PM');
+    });
+
+    it('hourCycleOf: 12 hour only for g / h, 24 hour otherwise and for an empty format', () => {
+        assert.equal(hourCycleOf('G:i'), 'h23');
+        assert.equal(hourCycleOf('H:i'), 'h23');
+        assert.equal(hourCycleOf('g:i a'), 'h12');
+        assert.equal(hourCycleOf('h:i A'), 'h12');
+        assert.equal(hourCycleOf(null), 'h23');
+        assert.equal(hourCycleOf(undefined), 'h23');
+        assert.equal(hourCycleOf(''), 'h23');
+        assert.equal(hourCycleOf('g:i \\H'), 'h12');
+        assert.equal(hourCycleOf('i \\h'), 'h23');
     });
 
     it('template: header once from the first entry, in ctx.hourCycle', () => {
