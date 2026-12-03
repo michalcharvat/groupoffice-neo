@@ -39,8 +39,19 @@ class FileChooser extends Base {
      */
     construct(config) {
         super.construct(config);
-        document.addEventListener('change', this.onChange.bind(this));
+        const listener = this.onChange.bind(this);
+        document.addEventListener('change', listener);
+        this.removeListener = document.removeEventListener.bind(document, 'change', listener);
         document.querySelectorAll('input.go-upload-input').forEach(target => this.onChange({target}))
+    }
+
+    /**
+     * @summary Removes the document listener, so a recreated addon does not add a second one.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        this.removeListener?.();
+        super.destroy(...args)
     }
 
     /**
