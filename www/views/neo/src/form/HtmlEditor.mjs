@@ -2,6 +2,7 @@ import Field                from '../../node_modules/neo.mjs/src/form/field/Base
 import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
+import {escapeHtml}         from '../Format.mjs';
 import {t}                  from '../Translate.mjs';
 
 /**
@@ -158,6 +159,8 @@ class HtmlEditor extends Field {
      * @member {Number} #generation=0
      */
     #generation = 0
+    /** destroyInstance() of the last closed editor, until its HTML is back */
+    #closing = null
     /**
      * Window whose editor the value just came from: no echo back to it
      * @member {String|null} #valueSource=null
@@ -469,7 +472,7 @@ class HtmlEditor extends Field {
 
         me.#editorWindowId = null;
 
-        me.addon.destroyInstance({id: me.id, windowId}).then(html => {
+        me.#closing = me.addon.destroyInstance({id: me.id, windowId}).then(html => {
             typeof html === 'string' && !me.isDestroyed && me.applyEditorValue(html, windowId)
         }).catch(() => {})
     }
@@ -643,6 +646,45 @@ class HtmlEditor extends Field {
         }
 
         return me.value || ''
+    }
+
+    /**
+     * @summary Replaces the content only when the editor still holds `expected`, checked and changed in one step
+     * of the editor, so a keystroke can't get lost in between (e.g. clearing the sent text of a chat message:
+     * `flush()`, send, then `replaceIfUnchanged(sentHtml)`; on false compute the rest from the returned value
+     * and try again).
+     * @param {String} expected HTML from flush()
+     * @param {Object} [options]
+     * @param {String} [options.value=''] the new HTML
+     * @param {String} [options.text=''] plain text typed at its end, the caret stays behind it
+     * @returns {Promise<{replaced: Boolean, value: String}>} value: the field's HTML after the call; rejects when
+     * the editor did not answer (window gone, an editor without replaceValue such as MarkdownField's)
+     */
+    async replaceIfUnchanged(expected, {value = '', text = ''} = {}) {
+        let me = this;
+
+        // an editor closing (popout, unmount) still hands back its last HTML
+        await me.#closing;
+
+        const windowId = me.#editorWindowId;
+
+        if (!windowId) {
+            const replaced = (me.value || '') === (expected || '');
+
+            // shortcut: without an editor the text's line breaks are not converted like typed ones
+            replaced && (me.value = value + escapeHtml(text));
+            return {replaced, value: me.value || ''}
+        }
+
+        const result = await me.addon.replaceValue({id: me.id, expected, value, text, windowId});
+
+        if (!result) {
+            throw new Error('HtmlEditor: the editor is gone')
+        }
+
+        windowId === me.#editorWindowId && me.applyEditorValue(result.value, windowId);
+
+        return {replaced: result.replaced, value: me.value || ''}
     }
 
     isEmpty() {

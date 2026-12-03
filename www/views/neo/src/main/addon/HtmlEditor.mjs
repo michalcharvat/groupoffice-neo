@@ -88,6 +88,7 @@ class HtmlEditor extends Base {
                 'focus',
                 'getValue',
                 'insertText',
+                'replaceValue',
                 'setImageBlob',
                 'setValue',
                 'showMentions'
@@ -281,12 +282,13 @@ class HtmlEditor extends Base {
      * @param {Object} data
      * @param {String} data.id
      * @param {String} data.text
+     * @returns {Boolean} false when the browser did not insert it (e.g. read-only)
      */
     insertText({id, text}) {
         const item = this.map[id];
 
         if (!item) {
-            return
+            return false
         }
 
         this.restoreRange(item);
@@ -298,9 +300,10 @@ class HtmlEditor extends Base {
         }
 
         // insertText keeps the browser's undo stack
-        document.execCommand('insertText', false, String(text ?? ''));
+        const inserted = document.execCommand('insertText', false, String(text ?? ''));
         this.saveRange(item);
-        this.sync(id)
+        this.sync(id);
+        return inserted
     }
 
     /**
@@ -318,6 +321,43 @@ class HtmlEditor extends Base {
             this.fill(item.editor, value, item.blobUrl);
             this.updateToolbar(id)
         }
+    }
+
+    /**
+     * @summary Replaces the content only when it is still `expected`, in one step of the main thread: no keystroke
+     * can land between the check and the change (a getValue() and a setValue() of the App worker leave a gap).
+     * The text is typed at the end of the new content, where the caret then stays; into an editor without the focus
+     * it is appended as lines, the focus stays where the user is.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} data.expected HTML the editor must hold (getValue())
+     * @param {String} [data.value=''] HTML
+     * @param {String} [data.text=''] plain text
+     * @returns {{replaced: Boolean, value: String}|null} value: the HTML now in the editor; null without the editor
+     */
+    replaceValue({id, expected, value = '', text = ''}) {
+        const item = this.map[id];
+
+        if (!item) {
+            return null
+        }
+
+        if (this.readValue(item) !== (expected || '')) {
+            return {replaced: false, value: this.readValue(item)}
+        }
+
+        this.setValue({id, value});
+
+        // the range of the old content is gone
+        text && (item.range = null);
+
+        if (!text || !item.editor.contains(document.activeElement) || !this.insertText({id, text})) {
+            text && item.editor.append(...String(text).split('\n').flatMap((line, i) =>
+                i ? [document.createElement('br'), line] : [line]));
+            this.sync(id)
+        }
+
+        return {replaced: true, value: this.readValue(item)}
     }
 
     /**
