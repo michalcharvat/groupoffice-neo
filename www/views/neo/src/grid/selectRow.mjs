@@ -25,9 +25,16 @@ export async function selectRow(grid, recordId, onSelected) {
           generation = grid.goSelectGeneration = (grid.goSelectGeneration || 0) + 1,
           // another store meanwhile: its row with that id is another record
           current    = () => !grid.isDestroyed && grid.goSelectGeneration === generation && grid.store === store,
+          // row id → entity id of the rows now: a load during the wait replaces the row ids a click selected
+          rowEntity  = new Map((store.items || []).map(row => [String(grid.view.getRecordId(row)), String(row.id)])),
+          entityOf   = id => {
+              const row = store.get(id);
+              return row ? String(row.id) : rowEntity.get(String(id)) ?? null
+          },
           before     = [...sm.selectedRows],
-          // a row the user selected since this call (rows selected before are replaced)
-          userPicked = () => sm.selectedRows.some(id => id !== recordId && !before.includes(id));
+          // a row the user selected since this call (rows selected before are replaced), by entity id:
+          // a click on this row before a load replaced it is no other pick
+          userPicked = () => sm.selectedRows.some(id => !before.includes(id) && entityOf(id) !== String(key));
 
     // called from a store load listener: let the grid finish its own load handling first
     await grid.timeout(50);
@@ -43,6 +50,8 @@ export async function selectRow(grid, recordId, onSelected) {
     // only this row, also in a multi select grid (GO.grid.RowSelectionModel)
     [...sm.selectedRows].forEach(id => id !== recordId && sm.deselectRow(id));
     sm.isSelectedRow(recordId) || sm.selectRow(recordId);
+    // a click on the row before a load replaced it left the anchor (GO.grid.RowSelectionModel) on its old row id
+    sm.anchorId != null && entityOf(sm.anchorId) === String(key) && (sm.anchorId = recordId);
     onSelected?.();
 
     for (let attempt = 0; attempt < 10; attempt++) {
