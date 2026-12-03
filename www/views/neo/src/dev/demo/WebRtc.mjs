@@ -65,7 +65,7 @@ WebRtc.closePeer(userId);                     // closePeer(): all; stop(): every
 await WebRtc.videoInputCount();               // switch button only with 2+
 await WebRtc.switchCamera();                  // next camera, camera off stays
 await WebRtc.bindScreenShare(button.id);      // the addon handles the click (user activation)
-WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (browser)`),
+WebRtc.on('screenShareEnded', ({trackId, reason}) => …); // 'stopped' or 'ended' (browser); trackId: the share`),
             h3(t('Try it')),
             {
                 ntype : 'container',
@@ -175,8 +175,8 @@ WebRtc.on('screenShareEnded', ({reason}) => …); // 'stopped' or 'ended' (brows
             webRtc.on('track',           ({key, kind})  => me.log(`track ${key}: ${kind}`)),
             webRtc.on('connectionState', ({key, state}) => me.log(`connectionState ${key}: ${state} (${candidates} candidates)`)),
             webRtc.on('trackEnded',      ({kind})       => me.log(`trackEnded ${kind}`)),
-            webRtc.on('screenShareStarted', ({failed}) => me.log('screenShareStarted' + (failed ? ', not seen by ' + failed.join(', ') : ''))),
-            webRtc.on('screenShareEnded',   ({reason, failed}) => me.log('screenShareEnded ' + reason + (failed ? ', refused by ' + failed.join(', ') : ''))),
+            webRtc.on('screenShareStarted', ({trackId, failed}) => me.log('screenShareStarted ' + trackId + (failed ? ', not seen by ' + failed.join(', ') : ''))),
+            webRtc.on('screenShareEnded',   ({trackId, reason, failed}) => me.log('screenShareEnded ' + trackId + ' ' + reason + (failed ? ', refused by ' + failed.join(', ') : ''))),
             webRtc.on('screenShareFailed',  ({code})    => me.log('screenShareFailed ' + code)),
             webRtc.on('ended',           ({reason})     => {me.log('ended ' + reason); me.unlisten()})
         ]
