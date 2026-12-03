@@ -28,11 +28,11 @@ import client from '../jmap/Client.mjs';
  * @param {Number}          [config.limit]     page size; a level then ends in "Show more..."
  * @param {Function}        [config.text]      (data) => node text, plain text (default data.name)
  * @param {Function}        [config.node]      (data, parent) => extra node config
- * @returns {Function} (parent, {position}) => Promise<Object[]|{nodes, hasMore}>
+ * @returns {Function} (parent, {position}) => Promise<Object[]|{nodes, hasMore, consumed}>
  */
 export function entityLoader({entity, filter, sort, properties, limit, text = data => data.name ?? '', node}) {
     return async (parent, {position = 0} = {}) => {
-        const {list, total} = await client.queryGet(entity, {
+        const {list, total, ids} = await client.queryGet(entity, {
                   filter: typeof filter === 'function' ? filter(parent) : filter,
                   sort, properties, limit, position
               }),
@@ -44,6 +44,9 @@ export function entityLoader({entity, filter, sort, properties, limit, text = da
                   ...node?.(data, parent)
               }));
 
-        return limit ? {nodes, hasMore: position + list.length < total} : nodes
+        // page by the query ids: /get leaves out ids it can't return (deleted or no access meanwhile)
+        // shortcut: offset paging, a row deleted (or filtered out) before the current position between two pages
+        // shifts the rest up and skips one row; upgrade to a sort-key cursor (anchor) when that matters
+        return limit ? {nodes, hasMore: position + ids.length < total, consumed: ids.length} : nodes
     }
 }

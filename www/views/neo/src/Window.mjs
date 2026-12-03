@@ -165,6 +165,12 @@ class Window extends BaseDialog {
     isClosing = false
 
     /**
+     * Whether close() started neo's animateHide(), which ends with a second close(false)
+     * @member {Boolean} animatingClose=false
+     */
+    animatingClose = false
+
+    /**
      * The popup window that is waiting for a drag out of the page to end before it adopts the
      * dialog (popOut(), endPopOutDrag())
      * @member {GO.view.PopupView|null} pendingAdopt=null
@@ -206,7 +212,17 @@ class Window extends BaseDialog {
         const me                           = this,
               {id, modal, popup, windowId} = me;
 
-        if (me.isClosing || me.isDestroyed) {
+        if (me.isDestroyed) {
+            return
+        }
+
+        if (me.isClosing) {
+            // the end of an animated close: neo's animateHide() calls closeOrHide(false)
+            if (me.animatingClose && args[0] === false) {
+                me.animatingClose = false;
+                super.close(false)
+            }
+
             return
         }
 
@@ -219,10 +235,15 @@ class Window extends BaseDialog {
         // Hide it in the same delta: the mask goes first, and a dialog still on screen for a
         // frame without it flashes its border and shadow.
         // (Not when animating to an animateTarget: the dialog has to stay visible for that.)
-        const animate  = args[0] ?? !!me.animateTargetId,
+        // A target in another window (a popped-out dialog, its target in the opener) is not
+        // animated to: neo's animateHide() would move the dialog's windowId to the target's,
+        // and the popup's disconnect would no longer end the close.
+        const target   = me.animateTarget,
+              animate  = (args[0] ?? !!me.animateTargetId) && (!target || target.windowId === windowId),
               unmasked = modal && Neo.applyDeltas(windowId, {id: me.vdom.id || id, cls: {remove: ['neo-modal']}, ...(animate ? {} : {style: {visibility: 'hidden'}})});
 
-        super.close(...args);
+        me.animatingClose = animate && me.presentation !== 'sheet'; // neo closes a sheet at once
+        super.close(animate);
 
         unmasked && unmasked
             .catch(() => {}) // window gone
@@ -267,7 +288,7 @@ class Window extends BaseDialog {
             // a window the dialog is leaving (returnToPage()) does not take it along
             if (windowId === me.windowId && !me.returning) {
                 me.popup = null; // gone already
-                me.close()
+                me.close(false) // nothing left to animate in, and it ends an animated close the window took along
             } else if (windowId === me.pageState?.windowId && !me.returning) {
                 // the page is gone: the dialog stays in its window, without "Return to page"
                 me.pageState = null;
@@ -283,8 +304,21 @@ class Window extends BaseDialog {
         super.destroy(...args)
     }
 
-    closeOrHide() {
-        this.close()
+    closeOrHide(...args) {
+        this.close(...args)
+    }
+
+    /**
+     * An animation that fails (its target or the dialog gone before the measurement) still ends
+     * the close: neo's animateHide() would stop before its closeOrHide(false), and the dialog
+     * would stay open with isClosing set, deaf to further close clicks.
+     */
+    async animateHide(...args) {
+        try {
+            await super.animateHide(...args)
+        } catch (e) {
+            this.close(false)
+        }
     }
 
     /**
