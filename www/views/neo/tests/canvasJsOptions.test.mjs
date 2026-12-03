@@ -43,6 +43,28 @@ describe('canvasJsOptions (GO.chart.Chart)', () => {
         ]}), '&lt;b&gt;Air&lt;/b&gt;: 1,000.5 °C<br>Water: 2 ');
     });
 
+    it('date formatters use ctx.hourCycle unless the spec sets its own', () => {
+        const at = Date.UTC(2026, 10, 28, 20, 5),
+              {axisX, axisY} = resolveOptions({axisX: {labelFormatter: 'time'}, axisY: {labelFormatter: {formatter: 'time', hourCycle: 'h12'}}},
+                  {...ctx, hourCycle: 'h23'});
+
+        assert.equal(axisX.labelFormatter({value: at}), '20:05');
+        assert.equal(axisY.labelFormatter({value: at}), '8:05 PM');
+        assert.equal(resolveOptions({axisX: {labelFormatter: 'time'}}, ctx).axisX.labelFormatter({value: at}), '8:05 PM');
+    });
+
+    it('template: header once from the first entry, in ctx.hourCycle', () => {
+        const {toolTip} = resolveOptions({toolTip: {contentFormatter: {formatter: 'template', header: '<b>{x:time}</b>', template: '{name}: {y}'}}},
+                  {...ctx, hourCycle: 'h23'}),
+              x = Date.UTC(2026, 10, 28, 20, 5);
+
+        assert.equal(toolTip.contentFormatter({entries: [
+            {dataSeries: {name: 'Air'}, dataPoint: {x, y: 1}},
+            {dataSeries: {name: 'Water'}, dataPoint: {x, y: 2}}
+        ]}), '<b>20:05</b><br>Air: 1<br>Water: 2');
+        assert.equal(toolTip.contentFormatter({entries: []}), '');
+    });
+
     it('event sends plain data to ctx.emit, unknown formatters are left to CanvasJS', () => {
         const sent = [],
               out  = resolveOptions({data: [{click: 'event', mouseover: 'nope'}]}, {...ctx, emit: (name, data) => sent.push([name, data])});
