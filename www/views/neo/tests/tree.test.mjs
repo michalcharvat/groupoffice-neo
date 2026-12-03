@@ -131,6 +131,48 @@ describe('GO.tree.TreePanel', () => {
         assert.deepEqual(positions, [0, 2, 4]);
     });
 
+    it('without consumed, a page whose nodes are shown already ends the paging, also in openPath()', async () => {
+        let calls = 0;
+
+        tree = create(() => (calls++, {nodes: [{id: '1', text: '1', children: []}], hasMore: true}));
+        await tree.reload();
+        await tree.loadMore(null);
+
+        assert.deepEqual(ids(tree), ['1']);
+
+        await tree.reload();
+        calls = 0;
+        assert.equal(await tree.openPath(['missing']), null);
+        assert.equal(calls, 1);
+    });
+
+    it('a parent whose child page brought no nodes but has more keeps its expander', async () => {
+        let lastEmpty = false;
+
+        tree = create((node, {position}) => node
+            ? (position && !lastEmpty ? {nodes: [{id: 'c', text: 'C', children: []}], hasMore: false, consumed: 1} : {nodes: [], hasMore: !position, consumed: 1})
+            : [{id: 'p', text: 'P', expanded: true}]);
+        await tree.reload();
+
+        const caret = () => find(tree.createItemContent(tree.store.get('p')), 'go-tree-caret');
+
+        assert.deepEqual(ids(tree), ['p', '__more__p']);
+        assert.ok(!caret().cls.includes('go-tree-leaf'));
+        assert.equal(caret().text, 'expand_more');
+
+        await tree.loadMore('p');
+        assert.deepEqual(ids(tree), ['p', 'c']);
+
+        // the last page empty too: the parent becomes a leaf
+        lastEmpty = true;
+        await tree.reloadNode('p');
+        assert.ok(!caret().cls.includes('go-tree-leaf'));
+        await tree.loadMore('p');
+        assert.deepEqual(ids(tree), ['p']);
+        assert.ok(tree.store.get('p').state.includes('leaf'));
+        assert.equal(caret().text, '');
+    });
+
     it('pages by the rows the provider consumed, also over a page without nodes', async () => {
         const positions = [];
 
@@ -176,7 +218,7 @@ describe('GO.tree.TreePanel', () => {
                 return [{id: 'c', text: 'c', children: []}]
             }
             positions.push(position);
-            return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length}
+            return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length, consumed: 1}
         });
         await tree.reload();
         await tree.expand('A');
@@ -214,7 +256,7 @@ describe('GO.tree.TreePanel', () => {
                 return node.id === 'A' ? [{id: 'x', text: 'x'}, {id: 'y', text: 'y'}] : []
             }
             positions.push(position);
-            const page = {nodes: server.slice(position, position + 2).map(id => ({id, text: id})), hasMore: position + 2 < server.length};
+            const page = {nodes: server.slice(position, position + 2).map(id => ({id, text: id})), hasMore: position + 2 < server.length, consumed: Math.min(2, server.length - position)};
             positions.length === 2 && await new Promise(resolve => release = resolve);
             return page
         });
@@ -276,7 +318,7 @@ describe('GO.tree.TreePanel', () => {
                 if (node) {
                     return node.id === 'A' ? [{id: 'x', text: 'x'}] : []
                 }
-                return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length}
+                return {nodes: server.slice(position, position + 1).map(id => ({id, text: id})), hasMore: position + 1 < server.length, consumed: 1}
             });
             return tree.reload()
         };

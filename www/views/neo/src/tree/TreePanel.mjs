@@ -51,7 +51,7 @@ const copyNodes = children => children.map(child => ({
  * `consumed` per page (default nodes.length), e.g. the query ids when the get returned fewer rows.
  * A saved move of a node of a paged level (also within it) lowers its position by one (re-reading shown rows is harmless,
  * skipping one is not) and drops a page that was loading meanwhile; paging ends on a page that
- * doesn't move the position on.
+ * doesn't move the position on, without `consumed` also on a page without a new node.
  *
  * openPath(ids) expands down a path of node ids (root first), loading levels and pages on
  * the way, and selects the last node (e.g. a deep link to a folder).
@@ -267,6 +267,8 @@ class TreePanel extends List {
     generation = 0
     /** children array (or roots) the provider has more pages of → `position` of its next page */
     moreLists = new WeakMap()
+    /** pages of a provider that reports no `consumed`: their position counts the nodes, so a page without a new node ends paging */
+    countedPages = new WeakSet()
     /** paged children array (or roots) → saved moves of its nodes, to drop a page that loaded meanwhile */
     moveCounts = new WeakMap()
     /** node or children array → the running load of its children or next page */
@@ -1266,8 +1268,11 @@ class TreePanel extends List {
 
         const next = position + (result.consumed ?? list.length);
 
-        // a page that doesn't move on ends paging, also the first one
-        !this.isDestroyed && !Array.isArray(result) && result.hasMore && next > position && this.moreLists.set(list, next);
+        // a page that doesn't move on ends paging, also the first one; destroy() deletes the instance fields
+        if (!this.isDestroyed && !Array.isArray(result) && result.hasMore && next > position) {
+            this.moreLists.set(list, next);
+            result.consumed === undefined && this.countedPages.add(list)
+        }
 
         return list
     }
@@ -1336,8 +1341,10 @@ class TreePanel extends List {
                       }
                   });
                   // a page that moves on keeps paging, also when it brought shown nodes only or none
-                  // (get dropped its ids); a page that doesn't move on ends it
-                  advanced = moved || me.moreLists.get(page) > position;
+                  // (get dropped its ids); a page that doesn't move on ends it. Without `consumed` the
+                  // position counts nodes, so there a page without a new node ends it (a provider
+                  // repeating its last page would page forever)
+                  advanced = moved || (me.moreLists.get(page) > position && (fresh.length > 0 || !me.countedPages.has(page)));
                   moved || (advanced ? me.moreLists.set(list, me.moreLists.get(page)) : me.moreLists.delete(list));
                   me.register(fresh, parent);
 
@@ -1348,7 +1355,8 @@ class TreePanel extends List {
                       !me.isDestroyed && generation === me.generation && me.refresh()
                   }
 
-                  return advanced
+                  // a reload or updateNode() may have replaced the level while the children loaded
+                  return advanced && !me.isDestroyed && (parent ? parent.children : me.roots) === list && me.moreLists.has(list)
               })();
 
         me.pending.set(list, promise);
@@ -2063,7 +2071,7 @@ class TreePanel extends List {
         return [
             String(me.badgeOf(node) ?? ''),
             me.hasNodeMenu(node) ? 'menu' : '',
-            Array.isArray(node.children) && !node.children.length ? 'leaf' : '',
+            me.isLeaf(node) ? 'leaf' : '',
             me.expandedIds.has(node.id) ? 'expanded' : '',
             me.loadingIds.has(node.id) ? 'loading' : '',
             node.check === undefined ? '' : (node.check ? 'checked' : 'unchecked'),
@@ -2097,11 +2105,20 @@ class TreePanel extends List {
         return typeof id === 'string' && id.startsWith(MORE) && !this.nodes.has(id)
     }
 
+    /**
+     * @param {Object} node
+     * @returns {Boolean} no children and no next page of them (a page may bring none: get left its ids out)
+     * @protected
+     */
+    isLeaf(node) {
+        return Array.isArray(node.children) && !node.children.length && !this.moreLists.has(node.children)
+    }
+
     createItemContent(record) {
         let me       = this,
             node     = me.getNode(record.id) || {},
             level    = record.level || 0,
-            isLeaf   = Array.isArray(node.children) && !node.children.length,
+            isLeaf   = me.isLeaf(node),
             expanded = me.expandedIds.has(node.id),
             loading  = me.loadingIds.has(node.id),
             icon     = node.icon || me.defaultIcon,
