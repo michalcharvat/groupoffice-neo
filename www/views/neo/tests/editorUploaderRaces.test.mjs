@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: HtmlEditor}           = await import('../src/form/HtmlEditor.mjs'),
+      {default: MarkdownField}        = await import('../src/form/MarkdownField.mjs'),
       {default: client}               = await import('../src/jmap/Client.mjs'),
       {default: uploader, Uploader}   = await import('../src/jmap/Uploader.mjs');
 // the main-thread addon registers the real DomAccess: keep setup()'s mock
@@ -20,7 +21,10 @@ describe('HtmlEditor replace only when unchanged', () => {
 
     beforeEach(() => {
         const saved = Object.getOwnPropertyDescriptor(globalThis, 'document');
-        globalThis.document = {activeElement: 'editor', createElement: tag => `<${tag}>`};
+        globalThis.document = {activeElement: 'editor', createElement: tag => `<${tag}>`, createDocumentFragment: () => {
+            const nodes = [];
+            return {nodes, append: (...n) => nodes.push(...n)}
+        }};
         restoreDoc = () => saved ? Object.defineProperty(globalThis, 'document', saved) : delete globalThis.document
     });
 
@@ -41,7 +45,11 @@ describe('HtmlEditor replace only when unchanged', () => {
 
         addon.map = {ed: {range: {}, editor: {
             contains: node => focused && node === 'editor',
-            append  : (...nodes) => { calls.push(['append', ...nodes]); addon.html += nodes.join('') }
+            append  : (...nodes) => {
+                calls.push(['append', ...nodes.flatMap(n => n.nodes ?? [n])]);
+                addon.args = nodes.length;
+                addon.html += nodes.flatMap(n => n.nodes ?? [n]).join('')
+            }
         }}};
 
         return addon
@@ -62,6 +70,15 @@ describe('HtmlEditor replace only when unchanged', () => {
 
         assert.deepEqual(result, {replaced: true, value: 'a<br>b'});
         assert.deepEqual(addon.calls, [['setValue', ''], ['append', 'a', '<br>', 'b'], ['sync']])
+    });
+
+    it('addon: a paste of many lines is appended as one node, not one argument per line', () => {
+        const addon = stubAddon('<p>sent</p>', {focused: false}),
+              text  = Array(300000).fill('x').join('\n');
+
+        assert.equal(addon.replaceValue({id: 'ed', expected: '<p>sent</p>', text}).replaced, true);
+        assert.equal(addon.args, 1);
+        assert.equal(addon.html, text.replace(/\n/g, '<br>'))
     });
 
     it('addon: text the browser refused to insert is appended, not lost', () => {
@@ -98,7 +115,7 @@ describe('HtmlEditor replace only when unchanged', () => {
                   importAddon = Neo.Main.importAddon;
 
             Neo.Main.importAddon = async () => {};
-            Object.defineProperty(field, 'addon', {value: {createInstance: async () => {}, destroyInstance}});
+            Object.defineProperty(field, 'addon', {value: {createInstance: async () => {}, setReadOnly: async () => {}, destroyInstance}});
 
             try {
                 field.mounted = true;
@@ -122,6 +139,7 @@ describe('HtmlEditor replace only when unchanged', () => {
         Neo.Main.importAddon = async () => {};
         Object.defineProperty(field, 'addon', {value: {
             createInstance : async () => {},
+            setReadOnly    : async () => {},
             replaceValue   : async () => null,
             // typed in the editor after the last sync
             destroyInstance: () => new Promise(resolve => closed = () => resolve('<p>a, typed</p>'))
@@ -157,7 +175,7 @@ describe('HtmlEditor races with mount and unmount', () => {
 
     function field(addon) {
         const f = Neo.create(HtmlEditor, {appName: 'test', value: 'sent', windowId: 'w1'});
-        Object.defineProperty(f, 'addon', {value: addon});
+        Object.defineProperty(f, 'addon', {value: {setReadOnly: async () => {}, ...addon}});
         return f
     }
 
@@ -261,6 +279,185 @@ describe('HtmlEditor races with mount and unmount', () => {
             await tick();
 
             assert.deepEqual(windows, ['w1', 'w3'])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('a move while the old editor is being created: the new one opens only after the old one handed back its HTML', async () => {
+        let created;
+        const opened = [],
+              f      = field({
+                  createInstance : ({windowId, value}) => (opened.push([windowId, value]),
+                      windowId === 'w1' ? new Promise(resolve => created = resolve) : Promise.resolve()),
+                  setValue       : async () => {},
+                  destroyInstance: async ({token}) => token === null ? null : 'sent!'
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            assert.equal(f.editorNode.contenteditable, 'false', 'nothing to type into before the addon filled the node');
+            f.windowId = 'w2';
+            await tick();
+            assert.deepEqual(opened, [['w1', 'sent']], 'no editor in w2 while w1 may still hand back a keystroke');
+            assert.equal(f.editorNode.contenteditable, 'false', 'w2 takes no keystroke that createInstance() would erase');
+
+            created();
+            await tick();
+            await tick();
+            assert.deepEqual(opened, [['w1', 'sent'], ['w2', 'sent!']]);
+            assert.equal(f.editorNode.contenteditable, 'true', 'editable once filled');
+
+            // typed in w2 and closed: the old editor has nothing left to hand back over it
+            f.onHtmlChange({id: f.id, value: 'sent!?'});
+            assert.equal(f.value, 'sent!?')
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('an editor whose DOM was missing (createInstance() false) stays locked and takes no focus', async () => {
+        const focused = [],
+              f       = field({createInstance: async () => false, focus: async () => focused.push(1), destroyInstance: async () => null});
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.focus();
+            await tick();
+
+            assert.equal(f.editorWindowId, null);
+            assert.equal(f.editorNode.contenteditable, 'false');
+            assert.deepEqual(focused, [])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('the addon gets the readOnly flag that holds once its editor exists, also when it changed meanwhile', async () => {
+        let created;
+        const calls = [],
+              f     = field({
+                  createInstance: ({readOnly}) => (calls.push(['create', readOnly]), new Promise(resolve => created = resolve)),
+                  setReadOnly   : async ({value}) => calls.push(['setReadOnly', value]),
+                  destroyInstance: async () => null
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.readOnly = true;
+            created();
+            await tick();
+
+            // at once to the pending instance (the addon may already have unlocked it), again once it exists
+            assert.deepEqual(calls, [['create', false], ['setReadOnly', true], ['setReadOnly', true]]);
+            assert.equal(f.editorNode.contenteditable, 'false')
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('a readOnly set before the addon is loaded goes with createInstance(), not to an addon that is not there', async () => {
+        let imported;
+        const calls = [],
+              f     = field({
+                  createInstance: async ({readOnly}) => calls.push(['create', readOnly]),
+                  setReadOnly   : async ({value}) => calls.push(['setReadOnly', value]),
+                  destroyInstance: async () => null
+              });
+
+        Neo.Main.importAddon = () => new Promise(resolve => imported = resolve);
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.readOnly = true;
+            imported();
+            await tick();
+
+            assert.deepEqual(calls, [['create', true], ['setReadOnly', true]])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('MarkdownField: the textarea is read-only until its editor is filled, again during a move', async () => {
+        let created;
+        const m = Neo.create(MarkdownField, {appName: 'test', value: 'sent', windowId: 'w1'});
+        Object.defineProperty(m, 'addon', {value: {
+            createInstance : ({windowId}) => windowId === 'w1' ? new Promise(resolve => created = resolve) : Promise.resolve(),
+            setReadOnly    : async () => {},
+            destroyInstance: async ({token}) => token === null ? null : 'sent!'
+        }});
+
+        try {
+            assert.equal(m.editorNode.readonly, true);
+            m.mounted = true;
+            await tick();
+            m.windowId = 'w2';
+            await tick();
+            assert.equal(m.editorNode.readonly, true, 'w2 takes no keystroke that createInstance() would erase');
+
+            created();
+            await tick();
+            await tick();
+            assert.equal(m.editorWindowId, 'w2');
+            assert.equal(m.editorNode.readonly, null);
+
+            m.readOnly = true;
+            assert.equal(m.editorNode.readonly, true)
+        } finally {
+            m.destroy()
+        }
+    });
+
+    it('a run superseded while it waited does not load the addon in its window', async () => {
+        let created;
+        const imported = [],
+              f        = field({
+                  createInstance : ({windowId}) => windowId === 'w1' ? new Promise(resolve => created = resolve) : Promise.resolve(),
+                  destroyInstance: async () => null
+              });
+
+        Neo.Main.importAddon = async ({windowId}) => imported.push(windowId);
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            f.windowId = 'w3';
+            created();
+            await tick();
+            await tick();
+
+            assert.deepEqual(imported, ['w1', 'w3'])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('editors created and superseded one after another hand back their HTML in that order', async () => {
+        const resolves = {},
+              f        = field({
+                  createInstance : ({windowId}) => new Promise(resolve => resolves[windowId] = resolve),
+                  destroyInstance: async ({windowId, token}) => token === null ? null : {w1: 'sent!', w2: 'never'}[windowId]
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            await tick();
+            f.mounted = false;
+            await tick();
+            resolves.w1();
+            await tick();
+            await tick();
+
+            assert.equal(resolves.w2, undefined, 'unmounted before its turn: w2 never gets an editor');
+            assert.equal(f.value, 'sent!')
         } finally {
             f.destroy()
         }

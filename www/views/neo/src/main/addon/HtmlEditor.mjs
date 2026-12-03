@@ -90,6 +90,7 @@ class HtmlEditor extends Base {
                 'insertText',
                 'replaceValue',
                 'setImageBlob',
+                'setReadOnly',
                 'setValue',
                 'showMentions'
             ]
@@ -132,7 +133,7 @@ class HtmlEditor extends Base {
      * @param {Boolean} [data.dropFiles] dropped files go to the worker ("htmlDropFiles"), not into the text
      * @returns {Boolean} false when the field's DOM is missing
      */
-    createInstance({id, value = '', labels = {}, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
+    createInstance({id, value = '', labels = {}, readOnly = false, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
         let me   = this,
             root = DomAccess.getElement(id);
 
@@ -163,6 +164,9 @@ class HtmlEditor extends Base {
         };
 
         me.fill(item.editor, value, blobUrl);
+        // the field renders the node locked until it is filled; unlocked here, in the same step as the
+        // toolbar, not later by the field's vdom update: a command or focus in between would miss the editor
+        me.setReadOnly({id, value: readOnly});
         me.buildLinkBar(item);
         me.buildTableBar(item);
 
@@ -241,6 +245,8 @@ class HtmlEditor extends Base {
         item.mentionMenu?.remove();
         item.resize?.frame.remove();
         delete this.map[id];
+        // a keystroke after the HTML is read would be lost: a stale instance may sit on a remounted node
+        item.editor.contentEditable = 'false';
 
         const html = this.readValue(item);
 
@@ -309,6 +315,17 @@ class HtmlEditor extends Base {
     /**
      * @param {Object} data
      * @param {String} data.id
+     * @param {Boolean} data.value
+     */
+    setReadOnly({id, value}) {
+        const item = this.map[id];
+
+        item && (item.editor.contentEditable = value ? 'false' : 'true')
+    }
+
+    /**
+     * @param {Object} data
+     * @param {String} data.id
      * @param {String} data.value HTML
      */
     setValue({id, value}) {
@@ -352,8 +369,16 @@ class HtmlEditor extends Base {
         text && (item.range = null);
 
         if (!text || !item.editor.contains(document.activeElement) || !this.insertText({id, text})) {
-            text && item.editor.append(...String(text).split('\n').flatMap((line, i) =>
-                i ? [document.createElement('br'), line] : [line]));
+            if (text) {
+                // one node: a long paste as separate append() arguments would exceed the argument limit
+                const fragment = document.createDocumentFragment();
+
+                String(text).split('\n').forEach((line, i) => {
+                    i && fragment.append(document.createElement('br'));
+                    fragment.append(line)
+                });
+                item.editor.append(fragment)
+            }
             this.sync(id)
         }
 
@@ -391,7 +416,11 @@ class HtmlEditor extends Base {
             }
         });
 
-        editor.replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node, true)))
+        // one node: a long text as separate arguments would exceed the argument limit
+        const fragment = document.createDocumentFragment();
+
+        doc.body.childNodes.forEach(node => fragment.append(document.importNode(node, true)));
+        editor.replaceChildren(fragment)
     }
 
     /**

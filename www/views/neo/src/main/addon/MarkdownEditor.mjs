@@ -59,7 +59,7 @@ class MarkdownEditor extends Base {
      * @param {Number} [data.token] identifies this instance for destroyInstance()
      * @returns {Boolean} false when the field's DOM is missing
      */
-    createInstance({id, value = '', token = null}) {
+    createInstance({id, value = '', readOnly = false, token = null}) {
         let me   = this,
             root = DomAccess.getElement(id);
 
@@ -77,6 +77,8 @@ class MarkdownEditor extends Base {
         const item = me.map[id] = {editor, listeners: [], root, timer: null, token};
 
         editor.value = value || '';
+        // rendered read-only until filled: unlocked here, not later by the field's vdom update
+        editor.readOnly = !!readOnly;
 
         const on = (el, type, fn) => {
             el.addEventListener(type, fn);
@@ -119,6 +121,8 @@ class MarkdownEditor extends Base {
         clearTimeout(item.timer);
         item.listeners.forEach(off => off());
         delete this.map[id];
+        // a keystroke after the text is read would be lost: a stale instance may sit on a remounted node
+        item.editor.readOnly = true;
 
         return item.editor.value
     }

@@ -68,7 +68,7 @@ class MarkdownField extends HtmlEditor {
         {cn: [
             {cls: ['go-htmleditor-label'], removeDom: true},
             {cls: ['go-htmleditor-toolbar'], role: 'toolbar', cn: []},
-            {tag: 'textarea', cls: ['go-markdownfield-editor'], spellcheck: 'true'},
+            {tag: 'textarea', cls: ['go-markdownfield-editor'], readonly: true, spellcheck: 'true'},
             {cls: ['go-markdownfield-preview', 'go-markdown'], removeDom: true},
             {cls: ['go-markdownfield-status']}
         ]}
@@ -159,19 +159,20 @@ class MarkdownField extends HtmlEditor {
     afterSetReadOnly(value, oldValue) {
         let me = this;
 
-        me.editorNode.readonly = value || null;
-        me.update();
         me.toggleCls('go-readonly', value);
         me.syncReadOnly()
     }
 
     /**
-     * The addon sets the textarea's readOnly (the vdom attribute alone does not reach it)
+     * The textarea is read-only until the addon filled it (typing there would be replaced by the value);
+     * the addon sets its readOnly too (the vdom attribute alone does not reach it)
      */
     syncReadOnly() {
-        const me = this, windowId = me.editorWindowId;
+        const me = this;
 
-        windowId && me.addon.setReadOnly({id: me.id, value: me.readOnly, windowId}).catch(() => {})
+        me.editorNode.readonly = !me.editorWindowId || me.readOnly || null;
+        me.update();
+        me.syncAddonReadOnly()
     }
 
     afterSetValue(value, oldValue) {
