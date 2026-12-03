@@ -374,6 +374,10 @@ but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
   addon reads `target.id` of an observed form. Check those methods after a bump. Tests
   `tests/domEventsForm.test.mjs` (jsdom has no named-field properties, the test defines them).
 - `src/form/textAutoComplete.mjs`: replaces `Text.afterSetAutoComplete` (string values).
+- `src/form/textTrim.mjs`: Text config `trim` (default true, neo's trimming unchanged). `trim: false` keeps the
+  value exactly as typed (' kg' stays ' kg' while typing, after a blur and a reset), for values where spaces
+  matter; an emptied field is still `emptyValue` (null unless set to ''). Wraps `onInputValueChange`, `onFocusLeave` and `getInputElValue`; their `trim: false` branches are
+  14.1's bodies without the trim, compare after a bump. Tests `tests/textTrim.test.mjs`.
 - `src/form/noNativeSubmit.mjs`: every `button.Base` root `<button>` gets `type="button"` (via
   `syncNativeDisabledState`; 14 sets it only on the plain button, not on tab headers, table headers
   or the split button, which then submit a FormWindow: native validation of hidden required fields,

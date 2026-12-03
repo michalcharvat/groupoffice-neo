@@ -3,6 +3,7 @@ import ModuleRegistry from '../../src/ModuleRegistry.mjs';
 import {load}  from '../../src/Translate.mjs';
 import '../../src/form/textAutoComplete.mjs';
 import '../../src/form/textReadOnly.mjs';
+import '../../src/form/textTrim.mjs';
 import '../../src/form/noNativeSubmit.mjs';
 import '../../src/data/stringFieldsKeepTags.mjs';
 
