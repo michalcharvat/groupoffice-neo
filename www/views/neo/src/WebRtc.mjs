@@ -48,6 +48,7 @@ const ADDON = 'WS/WebRtc';
  *     await WebRtc.switchCamera();                     // the next camera, {ok} or {ok: false, code}; `failed`: peer keys that refused it
  *     await WebRtc.bindScreenShare(button.id);         // false: the browser can't share; else each click toggles
  *     // trackId names the share: an end may follow a newer share's start (it ended before it was announced)
+ *     let shared = null;  // trackId of the current share
  *     WebRtc.on('screenShareStarted', ({trackId, failed}) => {shared = trackId; button.pressed = true});  // failed: peers that can't see it (audio-only call)
  *     WebRtc.on('screenShareEnded', ({trackId, reason, failed}) => trackId === shared && (button.pressed = false));  // 'stopped' or 'ended' (browser); failed: peers without the camera
  *     WebRtc.on('screenShareFailed', ({code}) => ...);  // a cancelled picker is 'denied'; 'noVideo': no peer can see it
