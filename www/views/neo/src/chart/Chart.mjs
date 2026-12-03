@@ -1,5 +1,7 @@
 import CanvasJS      from '../component/wrapper/CanvasJS.mjs';
 import client        from '../jmap/Client.mjs';
+import {userFormat}  from '../Format.mjs';
+import {hourCycleOf} from '../main/canvasJsOptions.mjs';
 import {goUrl}       from '../pdf/PdfViewer.mjs';
 import {language, lookup, t} from '../Translate.mjs';
 
@@ -11,8 +13,8 @@ const LIBRARY = 'go/modules/sf/canvasjs/views/canvasjs.min.js?v=3.17.9';
 /**
  * @summary A CanvasJS chart in GO's look: light2 / dark2 following the user's colour scheme (`body.dark`, set by
  * Preferences.applyTheme), a transparent background, translated export menu and month / day names, the
- * formatters in the user's language and time zone. CanvasJS comes from the sf/canvasjs module only; without it
- * the chart shows a message (no CDN request).
+ * formatters in the user's language, time zone and hour cycle (User.timeFormat). CanvasJS comes from the
+ * sf/canvasjs module only; without it the chart shows a message (no CDN request).
  *
  *     {module: Chart, chartConfig: {axisX: {labelFormatter: 'date'}, toolTip: {contentFormatter: {formatter: 'template', template: '{name}: {y:number}'}}},
  *      chartData: [{type: 'line', name: t('Temperature'), xValueType: 'dateTime', click: 'event', dataPoints}],
@@ -28,7 +30,7 @@ class Chart extends CanvasJS {
     }
 
     /**
-     * @summary Sets the library path, culture, locale and time zone of the user.
+     * @summary Sets the library path, culture, locale, time zone and hour cycle of the user.
      */
     onConstructed() {
         super.onConstructed();
@@ -38,6 +40,7 @@ class Chart extends CanvasJS {
         me.downloadPath ??= goUrl(LIBRARY);
         me.locale       ??= language().replace('_', '-');
         me.timeZone     ??= client.user?.timezone || null;
+        me.hourCycle    ??= hourCycleOf(userFormat.timeFormat);
         me.culture      ??= me.defaultCulture()
     }
 
