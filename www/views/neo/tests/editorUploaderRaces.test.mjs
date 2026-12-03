@@ -8,7 +8,7 @@ setup({appConfig: {name: 'test'}});
 
 const {default: HtmlEditor}           = await import('../src/form/HtmlEditor.mjs'),
       {default: client}               = await import('../src/jmap/Client.mjs'),
-      {Uploader}                      = await import('../src/jmap/Uploader.mjs');
+      {default: uploader, Uploader}   = await import('../src/jmap/Uploader.mjs');
 // the main-thread addon registers the real DomAccess: keep setup()'s mock
 const domAccessMock = Neo.main.DomAccess;
 delete Neo.main.DomAccess;
@@ -84,8 +84,35 @@ describe('HtmlEditor replace only when unchanged', () => {
 
         assert.deepEqual(await field.replaceIfUnchanged('<p>b</p>'), {replaced: false, value: '<p>a</p>'});
         assert.deepEqual(await field.replaceIfUnchanged('<p>a</p>', {text: '<b>'}), {replaced: true, value: '&lt;b&gt;'});
+        assert.deepEqual(await field.replaceIfUnchanged('&lt;b&gt;', {text: 'a\nb'}), {replaced: true, value: 'a<br>b'},
+            'lines like the mounted editor');
         field.destroy()
     });
+
+    for (const [label, destroyInstance] of [
+        ['rejects', () => Promise.reject(new Error('window gone'))],
+        ['returns no HTML', async () => undefined]
+    ]) {
+        it(`field: a closed editor whose destroyInstance() ${label} is not replaced blindly`, async () => {
+            const field       = Neo.create(HtmlEditor, {appName: 'test', value: '<p>a</p>', windowId: 'w1'}),
+                  importAddon = Neo.Main.importAddon;
+
+            Neo.Main.importAddon = async () => {};
+            Object.defineProperty(field, 'addon', {value: {createInstance: async () => {}, destroyInstance}});
+
+            try {
+                field.mounted = true;
+                await new Promise(resolve => setTimeout(resolve, 0));
+                field.mounted = false;
+
+                await assert.rejects(field.replaceIfUnchanged('<p>a</p>'), /did not hand back/);
+                assert.equal(field.value, '<p>a</p>', 'the draft is kept')
+            } finally {
+                Neo.Main.importAddon = importAddon;
+                field.destroy()
+            }
+        })
+    }
 
     it('field: an editor that does not answer rejects; a closing editor hands back its HTML first', async () => {
         const field  = Neo.create(HtmlEditor, {appName: 'test', value: '<p>a</p>', windowId: 'w1'}),
@@ -116,20 +143,229 @@ describe('HtmlEditor replace only when unchanged', () => {
     });
 });
 
-describe('Uploader and an account switch', () => {
-    let original;
+describe('HtmlEditor races with mount and unmount', () => {
+    let importAddon;
 
     beforeEach(() => {
-        original = {session: client.session, upload: client.upload};
+        importAddon = Neo.Main.importAddon;
+        Neo.Main.importAddon = async () => {}
+    });
+
+    afterEach(() => Neo.Main.importAddon = importAddon);
+
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+    function field(addon) {
+        const f = Neo.create(HtmlEditor, {appName: 'test', value: 'sent', windowId: 'w1'});
+        Object.defineProperty(f, 'addon', {value: addon});
+        return f
+    }
+
+    it('a replace while the editor is being created goes to the editor, not to the worker value', async () => {
+        let created;
+        const calls = [],
+              f     = field({
+                  createInstance: () => new Promise(resolve => created = resolve),
+                  setValue      : async ({value}) => calls.push(['setValue', value]),
+                  replaceValue  : async ({expected}) => (calls.push(['replaceValue', expected]), {replaced: false, value: 'sent!'}),
+                  destroyInstance: async () => 'sent!'
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            const result = f.replaceIfUnchanged('sent');
+            created();
+
+            assert.deepEqual(await result, {replaced: false, value: 'sent!'});
+            assert.deepEqual(calls, [['replaceValue', 'sent']], 'no blind setValue erasing a keystroke')
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('an unmount right after the call starts is waited for', async () => {
+        const f = field({createInstance: async () => {}, destroyInstance: async () => 'sent!'});
+
+        try {
+            f.mounted = true;
+            await tick();
+            const result = f.replaceIfUnchanged('sent');
+            f.mounted = false;
+
+            assert.deepEqual(await result, {replaced: false, value: 'sent!'})
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('an editor closed during replaceValue gives the value it handed back', async () => {
+        let answer, closed;
+        const f = field({
+            createInstance : async () => {},
+            replaceValue   : () => new Promise(resolve => answer = resolve),
+            destroyInstance: () => new Promise(resolve => closed = () => resolve('sent!'))
+        });
+
+        try {
+            f.mounted = true;
+            await tick();
+            const result = f.replaceIfUnchanged('sent');
+            await tick();
+            f.mounted = false;
+            answer({replaced: false, value: 'sent!'});
+            await tick();
+            closed();
+
+            assert.deepEqual(await result, {replaced: false, value: 'sent!'})
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('an editor unmounted while it was being created hands back its HTML', async () => {
+        let created;
+        const f = field({
+            createInstance : () => new Promise(resolve => created = resolve),
+            destroyInstance: async ({token}) => token === null ? null : 'sent!'
+        });
+
+        try {
+            f.mounted = true;
+            await tick();
+            const result = f.replaceIfUnchanged('sent');
+            f.mounted = false;
+            created();
+
+            assert.deepEqual(await result, {replaced: false, value: 'sent!'})
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('two quick moves still create the editor in the last window', async () => {
+        const windows = [];
+        let closed;
+        const f = field({
+            createInstance : async ({windowId}) => windows.push(windowId),
+            destroyInstance: () => new Promise(resolve => closed = () => resolve('sent'))
+        });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            f.windowId = 'w3';
+            closed();
+            await tick();
+            await tick();
+
+            assert.deepEqual(windows, ['w1', 'w3'])
+        } finally {
+            f.destroy()
+        }
+    });
+
+    it('a popout editor starts with the HTML the closed one handed back', async () => {
+        let closed;
+        const values = [],
+              f      = field({
+                  createInstance : async ({value}) => values.push(value),
+                  destroyInstance: () => new Promise(resolve => closed = () => resolve('sent!'))
+              });
+
+        try {
+            f.mounted = true;
+            await tick();
+            f.windowId = 'w2';
+            await tick();
+            closed();
+            await tick();
+
+            assert.deepEqual(values, ['sent', 'sent!'])
+        } finally {
+            f.destroy()
+        }
+    });
+});
+
+describe('Uploader and an account switch', () => {
+    let original, uploaders;
+
+    const track = uploader => (uploaders.push(uploader), uploader);
+
+    beforeEach(() => {
+        original  = {session: client.session, upload: client.upload};
+        uploaders = [];
         client.session = {userId: 1, capabilities: {maxConcurrentUpload: 1}}
     });
 
     afterEach(() => {
+        uploaders.forEach(uploader => uploader.destroy());
         Object.assign(client, original)
     });
 
+    it('destroy() removes its client listeners', async () => {
+        const uploader = new Uploader();
+        let signal;
+
+        client.upload = (file, options) => (signal = options.signal, new Promise(() => {}));
+        uploader.upload({name: 'a.txt', size: 1}).catch(() => {});
+        uploader.destroy();
+
+        // a listening uploader would abort the running upload here
+        client.session = {userId: 2, capabilities: {maxConcurrentUpload: 1}};
+        client.fire('userChanged', client.session);
+        client.fire('logout');
+        assert.equal(signal.aborted, false)
+    });
+
+    it('a drop on the editor hands out nothing when the account switched before it settled', async () => {
+        const upload = uploader.upload,
+              f      = Neo.create(HtmlEditor, {appName: 'test', dropFiles: true}),
+              got    = [];
+        let finishB;
+
+        uploader.upload = file => file.name === 'a.txt'
+            ? Promise.resolve({id: 'blobA'})
+            : new Promise((resolve, reject) => finishB = reject);
+        f.on('filesDropped', data => got.push(data));
+
+        try {
+            f.onHtmlDropFiles({id: f.id, files: [{name: 'a.txt'}, {name: 'b.txt'}]});
+            await new Promise(resolve => setTimeout(resolve, 0));
+            client.session = {userId: 2, capabilities: {maxConcurrentUpload: 2}};
+            finishB(new DOMException('Upload aborted', 'AbortError'));
+            await Promise.all(f.uploads);
+
+            assert.deepEqual(got, [])
+        } finally {
+            uploader.upload = upload;
+            f.destroy()
+        }
+    });
+
+    it('uploadMany() hands out nothing when the account switched before the batch settled', async () => {
+        const uploader = track(new Uploader());
+        let finishB;
+
+        client.session = {userId: 1, capabilities: {maxConcurrentUpload: 2}};
+        client.upload = file => file.name === 'a.txt'
+            ? Promise.resolve({id: 'blobA'})
+            : new Promise((resolve, reject) => finishB = reject);
+
+        const many = uploader.uploadMany([{name: 'a.txt', size: 1}, {name: 'b.txt', size: 1}]);
+
+        // A is done, then the account switches and B aborts
+        await new Promise(resolve => setTimeout(resolve, 0));
+        client.session = {userId: 2, capabilities: {maxConcurrentUpload: 2}};
+        finishB(new DOMException('Upload aborted', 'AbortError'));
+
+        assert.deepEqual(await many, [], "A's blob of the previous account is not handed out")
+    });
+
     it('a queued file of the previous account is not sent; a running one is aborted on userChanged', async () => {
-        const uploader = new Uploader(),
+        const uploader = track(new Uploader()),
               signals  = [];
 
         client.upload = (file, {signal}) => new Promise((resolve, reject) => {
@@ -153,7 +389,7 @@ describe('Uploader and an account switch', () => {
     });
 
     it('a queued file whose account changed before userChanged fired is dropped when its turn comes', async () => {
-        const uploader = new Uploader();
+        const uploader = track(new Uploader());
         let finish;
 
         client.upload = () => new Promise(resolve => finish = resolve);

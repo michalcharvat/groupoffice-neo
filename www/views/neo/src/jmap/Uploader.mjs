@@ -48,14 +48,23 @@ export class Uploader {
     #uploading = new Set()
     /** {windowId: {items, panel, showTimer, hideTimer, appName}} */
     #batches = new Map()
+    /** unsubscribe callbacks of the client listeners */
+    #unlisten = []
 
     constructor() {
         // a file chosen by one account is never sent under another (shared worker: another tab logged in)
         const abortOthers = () => [...this.#queue, ...this.#uploading].forEach(item =>
             item.userId !== client.session?.userId && this.#abortItem(item));
 
-        client.on('userChanged', abortOthers);
-        client.on('logout', abortOthers)
+        this.#unlisten = [client.on('userChanged', abortOthers), client.on('logout', abortOthers)]
+    }
+
+    /**
+     * Stops listening to the client (for an uploader other than the shared default one)
+     */
+    destroy() {
+        this.#unlisten.forEach(fn => fn());
+        this.#unlisten = []
     }
 
     /**
@@ -129,8 +138,14 @@ export class Uploader {
      * @returns {Promise<Object[]>} the blobs of the files that were uploaded, in order
      */
     async uploadMany(files, {component}={}) {
-        const results = await Promise.allSettled([...files].map(file => this.upload(file, {component}))),
+        const userId  = client.session?.userId,
+              results = await Promise.allSettled([...files].map(file => this.upload(file, {component}))),
               blobs   = [];
+
+        // the account switched before the batch finished: blobs uploaded earlier belong to the previous one
+        if (userId !== client.session?.userId) {
+            return blobs
+        }
 
         results.forEach(result => {
             if (result.status === 'fulfilled') {
