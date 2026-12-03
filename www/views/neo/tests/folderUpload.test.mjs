@@ -18,12 +18,14 @@ const {droppedFiles, readEntries}            = await import('../src/main/dropped
 // (set aside while they load), and they listen on the document and the window when created (a jsdom one).
 const proxies    = {DomAccess: Neo.main?.DomAccess, DomEvents: Neo.main?.DomEvents},
       bootWindow = new JSDOM('').window,
-      hadWindow  = 'window' in globalThis;
+      hadWindow  = 'window' in globalThis,
+      hadDoc     = 'document' in globalThis;
 Object.keys(proxies).forEach(name => delete Neo.main?.[name]);
-globalThis.document ??= bootWindow.document;
+hadDoc    || (globalThis.document = bootWindow.document);
 hadWindow || (globalThis.window = bootWindow);
 const {default: FileChooser} = await import('../src/main/addon/FileChooser.mjs');
 hadWindow || delete globalThis.window;
+hadDoc    || delete globalThis.document;
 Object.entries(proxies).forEach(([name, proxy]) => proxy ? (Neo.main[name] = proxy) : delete Neo.main[name]);
 
 /** FileSystemFileEntry */
@@ -128,8 +130,7 @@ describe('folder upload', () => {
 
         Neo.Main = {importAddon: async () => true};
         Neo.ns('GO.main.addon', true).FileChooser = {
-            open : async ({id}) => calls.push(['open', id]),
-            reset: async ({id}) => calls.push(['reset', id])
+            open: async ({id}) => calls.push(['open', id])
         };
 
         try {
@@ -144,9 +145,8 @@ describe('folder upload', () => {
             await button.onInputChange({files: [{name: 'a.json'}]});
             await new Promise(r => setTimeout(r));
             assert.deepEqual(fired, [1, 1]);
-            assert.deepEqual(calls, [['reset', id], ['reset', id]], 'the same file can be chosen again');
+            assert.deepEqual(calls, [], 'no round trip after a choice: the addon empties the input');
 
-            calls.length = 0;
             button.onKeyDown({key: 'Enter'});
             button.onKeyDown({key: ' '});
             button.onKeyDown({key: 'a'});
@@ -171,68 +171,61 @@ describe('folder upload', () => {
         const Main     = Neo.Main,
               document = globalThis.document,
               button   = Neo.create(UploadButton, {}),
-              addon    = Neo.create(FileChooser),
               id       = button.getInputId(),
-              dom      = new JSDOM(`<body><input type="file" id="${id}"></body>`),
+              dom      = new JSDOM(`<body><input type="file" class="go-upload-input" id="${id}"><input type="file" id="other"></body>`),
+              doc      = dom.window.document,
               file     = new dom.window.File(['{}'], 'a.json'),
-              fired    = [];
+              fired    = [],
+              sent     = [];
+
+        // an input chosen in before the addon loaded is emptied when it loads
+        idlUtils.implForWrapper(doc.getElementById(id)).files.push(idlUtils.implForWrapper(file));
+        globalThis.document = doc;
+        let addon;
+        try {
+            addon = Neo.create(FileChooser)
+        } finally {
+            document === undefined ? delete globalThis.document : (globalThis.document = document)
+        }
+        assert.equal(doc.getElementById(id).files.length, 0, 'emptied when the addon loads');
+
+        // Neo.main.DomEvents on the body: sends the files to the App worker (a copy, like postMessage)
+        doc.body.addEventListener('change', ({target}) => sent.push([target, [...target.files]]));
 
         // like a browser: a change only when the selection differs from what the input holds
         const choose = (input, chosen) => {
             const list = idlUtils.implForWrapper(input).files;
 
             if (list.length === 1 && list[0] === idlUtils.implForWrapper(chosen)) {
-                return null
+                return false
             }
 
             list.length = 0;
             list.push(idlUtils.implForWrapper(chosen));
-            return button.onInputChange({files: [...input.files]})
+            input.dispatchEvent(new dom.window.Event('change', {bubbles: true}));
+            return true
         };
 
-        globalThis.document = dom.window.document;
         Neo.Main = {importAddon: async () => true};
         Neo.ns('GO.main.addon', true).FileChooser = addon;
 
         try {
             button.on('files', ({files}) => fired.push(files[0].name));
 
-            choose(dom.window.document.getElementById(id), file);
-            assert.deepEqual(fired, ['a.json'], '`files` at once, before the reset');
-            await new Promise(r => setTimeout(r));
-            assert.equal(dom.window.document.getElementById(id).files.length, 0, 'emptied after the choice');
-            assert.ok(choose(dom.window.document.getElementById(id), file), 'the same file is a change again');
-            await new Promise(r => setTimeout(r));
+            assert.ok(choose(doc.getElementById(id), file));
+            assert.equal(doc.getElementById(id).files.length, 0, 'emptied in the same task, after the files were sent');
+            assert.ok(choose(doc.getElementById(id), file), 'the same file is a change again');
+            for (const [, files] of sent) {
+                await button.onInputChange({files})
+            }
             assert.deepEqual(fired, ['a.json', 'a.json']);
 
-            // a listener of `files` replaces the input under the same id, with another choice: the reset leaves it
-            button.on('files', () => {
-                const replacement = dom.window.document.createElement('input');
-                replacement.type = 'file';
-                dom.window.document.getElementById(id).replaceWith(replacement);
-                replacement.id = id;
-                idlUtils.implForWrapper(replacement).files.push(idlUtils.implForWrapper(file));
-            });
-            await choose(dom.window.document.getElementById(id), new dom.window.File(['{}'], 'b.json'));
-            await new Promise(r => setTimeout(r));
-            assert.equal(dom.window.document.getElementById(id).files.length, 1, 'the replacement keeps its file');
-
-            // the same name, size and date in another folder is another selection
-            const other = new dom.window.File(['{}'], 'a.json', {lastModified: file.lastModified});
-            Object.defineProperty(other, 'webkitRelativePath', {value: 'B/a.json'});
-            const held = idlUtils.implForWrapper(dom.window.document.getElementById(id)).files;
-            held.length = 0;
-            held.push(idlUtils.implForWrapper(other));
-            addon.reset({id, files: [{name: 'a.json', size: 2, lastModified: file.lastModified, webkitRelativePath: 'A/a.json'}]});
-            assert.equal(dom.window.document.getElementById(id).files.length, 1, 'another folder: kept');
-
-            dom.window.document.getElementById(id).remove();
-            addon.reset({id, files: [{name: 'a.json', size: 2, lastModified: file.lastModified, webkitRelativePath: ''}]});
-            assert.deepEqual(fired, ['a.json', 'a.json', 'b.json'], 'a gone input: no-op')
+            assert.ok(choose(doc.getElementById('other'), file));
+            assert.equal(doc.getElementById('other').files.length, 1, 'another file input is left alone')
         } finally {
-            globalThis.document = document;
             Neo.Main = Main;
             delete Neo.ns('GO.main.addon').FileChooser;
+            addon.destroy();
             button.destroy()
         }
     });

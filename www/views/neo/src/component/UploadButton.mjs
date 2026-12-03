@@ -122,7 +122,7 @@ class UploadButton extends Component {
     /**
      * @summary Space on the label opens the chooser and must not scroll its container as well:
      * registered in the window the label mounts in, dropped when it unmounts (also on a move to another window).
-     * Loads the addon WS/FileChooser, so the input is emptied right after a choice.
+     * Loads the addon WS/FileChooser, which empties the input on the main thread right after a choice.
      * @param {Boolean} value
      * @param {Boolean} oldValue
      */
@@ -187,17 +187,16 @@ class UploadButton extends Component {
 
     /**
      * @summary Calls a method of the main-thread addon WS/FileChooser on the file input.
-     * @param {String} method 'open' or 'reset'
-     * @param {Object} [data] more arguments of the method
+     * @param {String} method 'open'
      * @returns {Promise<void>}
      * @protected
      */
-    callFileChooser(method, data) {
+    callFileChooser(method) {
         const {windowId} = this,
               id         = this.getInputId();
 
         return Neo.Main.importAddon({name: 'WS/FileChooser', windowId})
-            .then(() => Neo.ns('GO.main.addon.FileChooser')[method]({...data, id, windowId}))
+            .then(() => Neo.ns('GO.main.addon.FileChooser')[method]({id, windowId}))
             .catch(e => console.error('GO.component.UploadButton file chooser', e))
     }
 
@@ -210,7 +209,8 @@ class UploadButton extends Component {
     }
 
     /**
-     * @summary Fires `files` with the chosen files and empties the input; with `autoUpload` uploads them.
+     * @summary Fires `files` with the chosen files; with `autoUpload` uploads them.
+     * The main-thread addon WS/FileChooser has already emptied the input, so the same file fires again.
      * @param {Object} data change data
      * @returns {Promise<void>}
      */
@@ -222,10 +222,6 @@ class UploadButton extends Component {
         }
 
         files = [...files];
-        // `files` at once (a listener reads the current record); the reset runs meanwhile and empties the input
-        // only while it holds these files: a listener may destroy the button and mount another input under its id
-        me.callFileChooser('reset', {files: files.map(({name, size, lastModified, webkitRelativePath}) =>
-            ({name, size, lastModified, webkitRelativePath}))});
         me.fire('files', {files});
 
         if (me.autoUpload) {

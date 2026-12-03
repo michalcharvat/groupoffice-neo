@@ -6,7 +6,8 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * A pointer click opens it through a `<label>`; a key press (GO.menu.List upload item, Enter) has no label
  * to click, so the worker asks this addon to click the input. The key press still counts as the user's
  * gesture (transient activation), the round trip takes milliseconds. An input keeps its chosen files, so
- * choosing the same file again fires no `change`: GO.component.UploadButton resets it after each choice.
+ * choosing the same file again fires no `change`: this addon empties every GO.component.UploadButton input
+ * (`go-upload-input`) right after its `change` reached the App worker, in the same task, with no round trip.
  * Loaded per window:
  *     await Neo.Main.importAddon({name: 'WS/FileChooser', windowId})
  * @class GO.main.addon.FileChooser
@@ -18,7 +19,7 @@ class FileChooser extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['open', 'reset']
+            app: ['open']
         }
     }
 
@@ -32,19 +33,23 @@ class FileChooser extends Base {
     }
 
     /**
-     * @summary Empties the file input with this id, so the same file can be chosen again.
-     * Only while it holds the chosen files: a gone input, or another one under the same id, is left alone.
-     * @param {Object} data
-     * @param {String} data.id
-     * @param {Object[]} data.files name, size, lastModified and webkitRelativePath of each chosen file
+     * @summary Listens for `change` on the document, after Neo.main.DomEvents on the body sent the chosen files.
+     * An input that already holds files was chosen in before this addon loaded: its `change` was sent, so empty it.
+     * @param {Object} config
      */
-    reset({id, files}) {
-        const input = document.getElementById(id),
-              held  = [...input?.files || []],
-              same  = held.length === files.length && held.every((file, i) =>
-                  ['name', 'size', 'lastModified', 'webkitRelativePath'].every(key => file[key] === files[i][key]));
+    construct(config) {
+        super.construct(config);
+        document.addEventListener('change', this.onChange.bind(this));
+        document.querySelectorAll('input.go-upload-input').forEach(target => this.onChange({target}))
+    }
 
-        held.length && same && (input.value = '')
+    /**
+     * @summary Empties an upload input once its files were sent (postMessage copies them at once),
+     * so the same file can be chosen again.
+     * @param {Event} event
+     */
+    onChange({target}) {
+        target.classList?.contains('go-upload-input') && target.files?.length && (target.value = '')
     }
 }
 
