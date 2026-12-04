@@ -271,13 +271,35 @@ describe('GO.grid.EntityList', () => {
         });
     });
 
-    it('externalSearch: search() without a toolbar sets the latest search through applySearch', async () => {
-        const applied = [],
-              store   = {entity: 'Note', setFilter: async () => assert.fail('applySearch replaces setFilter')},
-              list    = fakeList({toolbar: {applySearch(filter) { applied.push(filter); assert.equal(this, list) }}});
+    it('externalSearch: builds no toolbar; search() sets the latest search through applySearch', async () => {
+        const {default: ListToolbar} = await import('../src/grid/ListToolbar.mjs'),
+              built   = [],
+              applied = [],
+              {construct, setGrid} = ListToolbar.prototype;
 
-        list.getReference = name => name === 'grid' ? {store} : null;
-        ['search', 'cancelSearch'].forEach(name => list[name] = proto[name]);
+        ListToolbar.prototype.construct = function(...args) { built.push('construct'); return construct.apply(this, args) };
+        ListToolbar.prototype.setGrid   = function(...args) { built.push('setGrid'); return setGrid.apply(this, args) };
+
+        const {default: JmapStore} = await import('../src/data/JmapStore.mjs'),
+              store = Neo.create(JmapStore, {entity: 'Note', autoLoad: false});
+
+        let list;
+        try {
+            list = Neo.create(EntityList, {
+                externalSearch: true,
+                // a plain component for the grid: a real grid needs a rendered DOM
+                grid          : {module: Neo.component.Base, store},
+                toolbar       : {applySearch(filter) { applied.push(filter); assert.equal(this, list) }}
+            });
+        } finally {
+            Object.assign(ListToolbar.prototype, {construct, setGrid})
+        }
+
+        assert.deepEqual(built, [], 'no ListToolbar built or bound to the grid');
+        assert.equal(list.getReference('listToolbar'), null);
+        assert.equal(list.getReference('addButton'), null);
+
+        store.setFilter = async () => assert.fail('applySearch replaces setFilter');
 
         list.search('a');
         await list.search('ab');
@@ -287,6 +309,8 @@ describe('GO.grid.EntityList', () => {
         list.cancelSearch();
         await running;
         assert.equal(applied.length, 1, 'cancelSearch() dropped it');
+        list.destroy();
+        store.destroy();
     });
 
         it('relays deleted and lets the module panel leave the shown record unless the grid navigated to the next row', () => {
