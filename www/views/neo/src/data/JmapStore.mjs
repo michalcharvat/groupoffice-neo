@@ -587,16 +587,17 @@ class JmapStore extends Store {
                 queryArgs : me.queryArgs
             });
 
-            const data    = await me.resolveRelations(list),
-                  records = me.toRecords ? me.toRecords(list) : list;
+            const data = await me.resolveRelations(list);
 
             // a load() (filter, sort, push) replaced the records meanwhile; it owns isLoading
             if (me.isDestroyed || generation !== me.loadGeneration) {
                 return null
             }
 
+            const records = me.toRecords ? me.toRecords(list) : list;
+
             // the query may overlap after a change on the server: the loaded records stay
-            const added = records.filter(record => !(me.allItems || me).get(record.id));
+            const added = records.filter(record => !(me.allItems || me).get(record[me.getKeyProperty()]));
 
             added.forEach(record => data.has(String(record.id)) && me.relationData.set(String(record.id), data.get(String(record.id))));
             me.totalCount  = total;
@@ -639,7 +640,7 @@ class JmapStore extends Store {
         let me         = this,
             changes    = me.changeCount,
             scrollLoad = me.scrollLoad,
-            pageSize   = scrollLoad && opts.keepCount ? Math.max(me.pageSize, me.toRecords ? me.entityCount : me.count) : me.pageSize,
+            pageSize   = scrollLoad && opts.keepCount && me.pageSize ? Math.max(me.pageSize, me.toRecords ? me.entityCount : me.count) : me.pageSize,
             position   = pageSize && !scrollLoad ? (me.currentPage - 1) * pageSize : 0,
             generation = me.loadGeneration = (me.loadGeneration || 0) + 1,
             // owner of isLoading: a loadMore() started by the load event takes it over
@@ -665,8 +666,7 @@ class JmapStore extends Store {
                 queryArgs : me.queryArgs
             });
 
-            const data    = await me.resolveRelations(list),
-                  records = me.toRecords ? me.toRecords(list) : list;
+            const data = await me.resolveRelations(list);
 
             // destroyed, or a newer load (paging, search, push) was started meanwhile
             if (me.isDestroyed || generation !== me.loadGeneration) {
@@ -684,6 +684,8 @@ class JmapStore extends Store {
                 me._currentPage = Math.ceil(total / pageSize);
                 return me.load(opts)
             }
+
+            const records = me.toRecords ? me.toRecords(list) : list;
 
             // before the load event: scrollLoad may ask for more right away
             me.totalCount  = total;
@@ -722,7 +724,13 @@ class JmapStore extends Store {
             replacing && (me.loadedQueryKey = null);
 
             if (generation === me.loadGeneration && !me.isDestroyed) {
-                me.fire('loadError', {error: e})
+                me.fire('loadError', {error: e});
+
+                // a push came while the first load ran: try once more, pushes are ignored until a load succeeds
+                if (me.pushPending && !me.isLoaded) {
+                    me.pushPending = false;
+                    me.load(opts).catch(() => {})
+                }
             }
             throw e
         } finally {

@@ -102,4 +102,103 @@ describe('JmapStore toRecords and pushes during the first load', () => {
         await new Promise(resolve => setTimeout(resolve, 20));
         assert.equal(queries.length, 2);
     });
+    it('toRecords with an unlimited page: a push reload stays unlimited and shows a new entity', async () => {
+        let total = 1;
+        client.queryGet = async (entity, params) => {
+            queries.push(params);
+            const list = Array.from({length: total}, (v, i) => ({id: String(i + 1), files: ['a']}));
+            return {list: params.limit ? list.slice(0, params.limit) : list, total}
+        };
+        store = Neo.create(JmapStore, {
+            entity    : 'SfChatMessage',
+            autoLoad  : false,
+            scrollLoad: true,
+            pageSize  : 0,
+            model     : {fields: [{name: 'id'}, {name: 'name'}]},
+            toRecords : list => list.flatMap(m => m.files.map(name => ({id: m.id + ':' + name, name})))
+        });
+
+        await store.load();
+        total = 2;
+        client.fire('stateChange', {changed: ['SfChatMessage']});
+        await new Promise(resolve => setTimeout(resolve, 20));
+        assert.equal(queries[1].limit, undefined, 'no limit at the old entity count');
+        assert.deepEqual(store.items.map(r => r.id), ['1:a', '2:a']);
+    });
+
+    it('a late response skips toRecords', async () => {
+        const calls = [];
+        store = Neo.create(JmapStore, {
+            entity    : 'SfChatMessage',
+            autoLoad  : false,
+            scrollLoad: true,
+            pageSize  : 1,
+            model     : {fields: [{name: 'id'}, {name: 'name'}]},
+            toRecords : list => (calls.push(list[0].id), list.map(m => ({id: m.id + ':a', name: 'a'})))
+        });
+
+        await store.load();
+        const more = store.loadMore();
+        // a newer load replaces the page loadMore() asked for
+        const load = store.load();
+        assert.equal(await more, null);
+        await load;
+        assert.deepEqual(calls, ['1', '1'], 'not for the late page 2');
+
+        // a load overtaken by another load
+        calls.length = 0;
+        const old = store.load();
+        await store.load();
+        assert.equal(await old, null);
+        assert.deepEqual(calls, ['1']);
+    });
+
+    it('a failed first load is retried once after a push that came during it', async () => {
+        let fail = 2;
+        const answer = client.queryGet;
+        client.queryGet = async (entity, params) => {
+            const result = await answer(entity, params);
+            if (fail-- > 0) {
+                throw new Error('offline')
+            }
+            return result
+        };
+        store = Neo.create(JmapStore, {entity: 'Note', autoLoad: false, model: {fields: [{name: 'id'}]}});
+
+        const running = store.load();
+        client.fire('stateChange', {changed: ['Note']});
+        await assert.rejects(running);
+        await new Promise(resolve => setTimeout(resolve, 20));
+        assert.equal(queries.length, 2, 'retried once, the retry failed too');
+        assert.equal(store.isLoading, false);
+        assert.equal(store.pushPending, false);
+
+        // a push during the next first load that succeeds: reloaded after it, not retried
+        const next = store.load();
+        client.fire('stateChange', {changed: ['Note']});
+        await next;
+        await new Promise(resolve => setTimeout(resolve, 20));
+        assert.equal(queries.length, 4);
+        assert.equal(store.isLoaded, true);
+    });
+    it('toRecords: loadMore() keeps a row whose key equals a loaded entity id', async () => {
+        client.queryGet = async (entity, params) => {
+            queries.push(params);
+            const id = String(params.position + 1);
+            return {list: [{id, file: String(params.position + 2)}], total: 2}
+        };
+        store = Neo.create(JmapStore, {
+            entity     : 'SfChatMessage',
+            autoLoad   : false,
+            scrollLoad : true,
+            pageSize   : 1,
+            keyProperty: 'file',
+            model      : {fields: [{name: 'id'}, {name: 'file'}]},
+            toRecords  : list => list.map(m => ({id: m.id, file: m.file}))
+        });
+
+        await store.load();
+        await store.loadMore();
+        assert.deepEqual(store.items.map(r => r.file), ['2', '3']);
+    });
 });
