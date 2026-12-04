@@ -5,7 +5,8 @@ import JmapStore   from '../data/JmapStore.mjs';
 import client      from '../jmap/Client.mjs';
 import {t}         from '../Translate.mjs';
 import GridPanel   from './GridPanel.mjs';
-import ListToolbar from './ListToolbar.mjs';
+import {searchFilter} from '../filter/filterTypes.mjs';
+import ListToolbar, {QUERY_FILTERS} from './ListToolbar.mjs';
 
 /**
  * @summary The default entity list a module drops in: GO.grid.ListToolbar (start items, search,
@@ -48,14 +49,16 @@ import ListToolbar from './ListToolbar.mjs';
  * not navigate to a row in their place (next null, or navigateOnRowClick: false), the GO.modules.ModulePanel around the list leaves a deleted record its
  * detail shows (leaveDeletedRecords(): detail emptied, hash back to the module root).
  *
- * A search outside the list (a module header search): hide the toolbar and call search(text); before setting a
- * filter that replaces the search (another channel …) call cancelSearch(), so a running search can't overwrite it:
+ * A search outside the list (a module header search): `externalSearch: true` builds no toolbar (no Add, no ⋮);
+ * call search(text), parsed by `toolbar.searchFilters` and set through `toolbar.applySearch` as the toolbar would.
+ * Before setting a filter that replaces the search (another channel …) call cancelSearch(), so a running search
+ * can't overwrite it:
  *
- *     {module: EntityList, toolbar: {hidden: true, applySearch: filter => store.setFilter(filter)}, …}
+ *     {module: EntityList, externalSearch: true, toolbar: {applySearch: filter => store.setFilter(filter)}, …}
  *     list.search('report');
  *     list.cancelSearch(); store.setFilter({channelId: 5, text: undefined});
  *
- * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
+ * References inside: `listToolbar`, `addButton` (not with externalSearch), `grid` (and those of GO.grid.ListToolbar).
  * Events: navigate {record}, deleted {entity, ids, next}.
  * @class GO.grid.EntityList
  * @extends Neo.container.Base
@@ -87,6 +90,12 @@ class EntityList extends Container {
          * @member {Object} toolbar={}
          */
         toolbar: {},
+        /**
+         * No GO.grid.ListToolbar: the search comes from outside through search(text); `toolbar` gives
+         * only its searchFilters and applySearch (called on the list)
+         * @member {Boolean} externalSearch=false
+         */
+        externalSearch: false,
         /**
          * Items left of the search
          * @member {Object[]} tbarStart=[]
@@ -139,7 +148,7 @@ class EntityList extends Container {
 
         me.ownsStore = own;
 
-        me.items = [{
+        me.items = [...me.externalSearch ? [] : [{
             module       : ListToolbar,
             flex         : 'none',
             // JSON: every entity has its converter; xlsx / csv / html only where the entity has them
@@ -158,7 +167,7 @@ class EntityList extends Container {
                 disabled : !me.mayAdd && me.addDenied === 'disable',
                 handler  : () => me.onAdd()
             }, ...me.tbarEnd]
-        }, {
+        }], {
             module            : GridPanel,
             flex              : 1,
             multiSelect       : true,
@@ -185,7 +194,7 @@ class EntityList extends Container {
         // the store made here; the grid may get another one later
         me.ownStore = me.ownsStore ? store : null;
 
-        me.getReference('listToolbar').setGrid(grid);
+        me.getReference('listToolbar')?.setGrid(grid);
         grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
         grid.on('deleted', data => me.isDestroyed || me.onGridDeleted(data));
 
@@ -263,19 +272,39 @@ class EntityList extends Container {
 
     /**
      * @summary Runs a search as the toolbar's search field does (GO.grid.ListToolbar#search()), e.g. from a header
-     * search while the toolbar is hidden.
+     * search (externalSearch); only the latest search counts.
      * @param {String} text
      * @returns {Promise<void>}
      */
-    search(text) {
-        return this.getReference('listToolbar').search(text || '')
+    async search(text) {
+        const me      = this,
+              toolbar = me.getReference('listToolbar');
+
+        if (toolbar) {
+            return toolbar.search(text || '')
+        }
+
+        const store = me.getGrid().store,
+              gen   = me.searchGen = (me.searchGen || 0) + 1,
+              {searchFilters = QUERY_FILTERS, applySearch} = me.toolbar,
+              filter = await searchFilter(text || '', searchFilters, store.entity);
+
+        if (gen !== me.searchGen || me.isDestroyed || me.getGrid().store !== store || store.isDestroyed) {
+            return
+        }
+
+        try {
+            await (applySearch ? applySearch.call(me, filter) : store.setFilter(filter))
+        } catch (e) {}
     }
 
     /**
      * @summary Drops the answer of a running search(): a filter set after this call wins over it.
      */
     cancelSearch() {
-        this.getReference('listToolbar').cancelSearch()
+        const toolbar = this.getReference('listToolbar');
+
+        toolbar ? toolbar.cancelSearch() : this.searchGen = (this.searchGen || 0) + 1
     }
 
     /**

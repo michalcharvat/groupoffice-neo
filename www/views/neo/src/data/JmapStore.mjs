@@ -558,7 +558,22 @@ class JmapStore extends Store {
      * @summary scrollLoad: appends the next pageSize records (nothing without a scope)
      * @returns {Promise<Object[]|null>} the added records
      */
-    async loadMore() {
+    loadMore() {
+        const me      = this,
+              running = me.isLoading,
+              promise = me.fetchMore();
+
+        // the request this call started (isLoading is set before fetchMore()'s first await): load() awaits it
+        !running && me.isLoading && (me.moreRequest = {token: me.loadToken, promise});
+        return promise
+    }
+
+    /**
+     * @summary loadMore() without remembering its request
+     * @returns {Promise<Object[]|null>}
+     * @protected
+     */
+    async fetchMore() {
         let me = this;
 
         if (!me.hasMore() || me.isLoading || !me.hasScope()) {
@@ -645,7 +660,9 @@ class JmapStore extends Store {
             generation = me.loadGeneration = (me.loadGeneration || 0) + 1,
             // owner of isLoading: a loadMore() started by the load event takes it over
             token      = me.loadToken = {},
-            replacing  = false;
+            replacing  = false,
+            // toRecords: the first page had entities but no rows, loadMore() continues after the try
+            continuation = false;
 
         // this load queries after any push so far, unless a save needs the reload after it
         !me.changes.size && !me.saving && (me.pushPending = false);
@@ -679,8 +696,9 @@ class JmapStore extends Store {
                 return null
             }
 
-            // the page shrank away (e.g. its last note was deleted): go to the last page
-            if (!list.length && position > 0 && total > 0) {
+            // the page shrank away (e.g. its last note was deleted): go to the last page. By the query's ids:
+            // Entity/get may leave out all of them, and a page that stays the same would load forever
+            if (!(ids || list).length && position > 0 && total > 0 && Math.ceil(total / pageSize) !== me.currentPage) {
                 me._currentPage = Math.ceil(total / pageSize);
                 return me.load(opts)
             }
@@ -714,11 +732,14 @@ class JmapStore extends Store {
             // a push that came while the first load ran
             if (me.pushPending && !me.isDestroyed) {
                 me.pushReload()
-            } else if (me.toRecords && !records.length && me.entityCount && me.hasMore()) {
+            } else {
                 // entities without rows: the grid asks for more only on new rows
-                me.loadMore().catch(() => {})
+                continuation = !!(me.toRecords && !records.length && me.entityCount && me.hasMore());
             }
-            return me.items
+
+            if (!continuation) {
+                return me.items
+            }
         } catch (e) {
             // the old records may be gone already: they belong to no query
             replacing && (me.loadedQueryKey = null);
@@ -738,6 +759,12 @@ class JmapStore extends Store {
                 me.isLoading = false
             }
         }
+
+        // awaited: its error reaches the caller; null when a newer load replaced it. A load listener (the grid's
+        // scroll edge) may have started it already
+        const more = me.isLoading && me.moreRequest?.token === me.loadToken ? me.moreRequest.promise : me.loadMore();
+
+        return (await more) && me.items
     }
 }
 

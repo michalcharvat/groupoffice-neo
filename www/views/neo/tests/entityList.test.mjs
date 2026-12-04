@@ -271,7 +271,25 @@ describe('GO.grid.EntityList', () => {
         });
     });
 
-    it('relays deleted and lets the module panel leave the shown record unless the grid navigated to the next row', () => {
+    it('externalSearch: search() without a toolbar sets the latest search through applySearch', async () => {
+        const applied = [],
+              store   = {entity: 'Note', setFilter: async () => assert.fail('applySearch replaces setFilter')},
+              list    = fakeList({toolbar: {applySearch(filter) { applied.push(filter); assert.equal(this, list) }}});
+
+        list.getReference = name => name === 'grid' ? {store} : null;
+        ['search', 'cancelSearch'].forEach(name => list[name] = proto[name]);
+
+        list.search('a');
+        await list.search('ab');
+        assert.deepEqual(applied, [{text: 'ab', search: undefined}], 'only the latest search');
+
+        const running = list.search('abc');
+        list.cancelSearch();
+        await running;
+        assert.equal(applied.length, 1, 'cancelSearch() dropped it');
+    });
+
+        it('relays deleted and lets the module panel leave the shown record unless the grid navigated to the next row', () => {
         const fired = [],
               left  = [],
               list  = fakeList({
