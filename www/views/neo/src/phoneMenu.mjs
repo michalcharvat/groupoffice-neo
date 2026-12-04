@@ -15,7 +15,7 @@ import {callto} from './util.mjs';
  *     ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon: 'notifications',
  *         handler: async ({number, name}, owner) => {
  *             await client.call('sf/ntfy/Ntfy/sendCallToMe', {number, name});
- *             notify(owner, t('Sent to your phone'))
+ *             owner.isDestroyed || notify(owner, t('Sent to your phone'))
  *         }}]});
  *
  *     phoneClick(this, {target: linkDomId, entity: 'Contact', id: contact.id, number, name: contact.name})
@@ -44,14 +44,18 @@ export function phoneMenuItems(owner, phone, actions) {
               try {
                   await fn()
               } catch (e) {
-                  notifyError(owner, e)
+                  // the view closed while the action was pending: no toast in a window it left
+                  owner.isDestroyed || notifyError(owner, e)
               }
           };
 
     return [
         {text: t('Call'), icon: 'phone', handler: () => callto(owner, args.number)},
-        {text: t('Copy to clipboard'), icon: 'content_copy', handler: safe(async () => notify(owner,
-            await writeText(owner.windowId, args.number) ? t('Phone copied to clipboard') : t('Sorry, the text could not be copied to the clipboard')))},
+        {text: t('Copy to clipboard'), icon: 'content_copy', handler: safe(async () => {
+            const copied = await writeText(owner.windowId, args.number);
+
+            owner.isDestroyed || notify(owner, copied ? t('Phone copied to clipboard') : t('Sorry, the text could not be copied to the clipboard'))
+        })},
         ...actions.map(({text, icon, handler}) => ({text, icon, handler: safe(() => handler(args, owner))}))
     ]
 }

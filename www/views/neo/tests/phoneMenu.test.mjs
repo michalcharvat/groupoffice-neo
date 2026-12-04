@@ -10,6 +10,7 @@ const {default: client}         = await import('../src/jmap/Client.mjs');
 const {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
 const {default: MenuList}       = await import('../src/menu/List.mjs');
 const {phoneClick, phoneDigits, phoneMenuItems} = await import('../src/phoneMenu.mjs');
+const {notify}                  = await import('../src/Notify.mjs');
 
 describe('GO phone number menu (phoneActions)', () => {
     const owner = {appName: 'test', windowId: 1};
@@ -83,5 +84,68 @@ describe('GO phone number menu (phoneActions)', () => {
         } finally {
             Neo.toast = origToast
         }
-    })
+    });
+
+    it('a handler toasts through the owner it gets', async () => {
+        const toasts = [], origToast = Neo.toast;
+
+        Neo.toast = args => toasts.push(args);
+
+        try {
+            const items = phoneMenuItems(owner, {number: '1'}, [{text: 'Send', handler: async (args, o) => {
+                await Promise.resolve();
+                o.isDestroyed || notify(o, 'Sent to your phone')
+            }}]);
+
+            await items[2].handler();
+            assert.deepEqual(toasts.map(t => [t.msg, t.appName, t.windowId]), [['Sent to your phone', 'test', 1]])
+        } finally {
+            Neo.toast = origToast
+        }
+    });
+
+    it('no error toast when the owner was destroyed before the action failed', async () => {
+        const toasts = [], origToast = Neo.toast, owner = {appName: 'test', windowId: 1};
+        let reject;
+
+        Neo.toast = args => toasts.push(args.msg);
+
+        try {
+            const pending = phoneMenuItems(owner, {number: '1'}, [{text: 'Send', handler: () => new Promise((_, r) => reject = r)}])[2].handler();
+
+            owner.isDestroyed = true;
+            reject(new Error('no topic'));
+            await pending;
+            assert.deepEqual(toasts, [])
+        } finally {
+            Neo.toast = origToast
+        }
+    });
+
+    for (const copied of [true, false]) {
+        it(`no copy toast when the owner was destroyed before the clipboard answered (${copied})`, async () => {
+            const toasts = [], origToast = Neo.toast, origImport = Neo.Main.importAddon,
+                  writer = Neo.ns('GO.main.addon.ClipboardWriter', true), origWrite = writer.writeText,
+                  owner = {appName: 'test', windowId: 1};
+            let resolve;
+
+            Neo.toast            = args => toasts.push(args.msg);
+            Neo.Main.importAddon = async () => {};
+            writer.writeText     = () => new Promise(r => resolve = r);
+
+            try {
+                const pending = phoneMenuItems(owner, {number: '1'}, [])[1].handler();
+
+                await new Promise(r => setTimeout(r));
+                owner.isDestroyed = true;
+                resolve(copied);
+                await pending;
+                assert.deepEqual(toasts, [])
+            } finally {
+                Neo.toast = origToast;
+                Neo.Main.importAddon = origImport;
+                writer.writeText = origWrite
+            }
+        })
+    }
 });
