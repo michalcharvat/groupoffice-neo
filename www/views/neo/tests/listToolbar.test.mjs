@@ -38,7 +38,7 @@ function fakeToolbar(config = {}, selected = []) {
         ...config
     };
 
-    ['search', 'moreMenuItems', 'onSelectionChange'].forEach(name => toolbar[name] = proto[name]);
+    ['search', 'cancelSearch', 'moreMenuItems', 'onSelectionChange'].forEach(name => toolbar[name] = proto[name]);
     return toolbar
 }
 
@@ -68,6 +68,15 @@ describe('GO.grid.ListToolbar', () => {
 
         await Promise.all([first, second]);
         assert.deepEqual(toolbar.filters, [{text: 'ab', search: undefined}]);
+    });
+
+    it('cancelSearch() drops a running search', async () => {
+        const toolbar = fakeToolbar(),
+              running = toolbar.search('a');
+
+        toolbar.cancelSearch();
+        await running;
+        assert.deepEqual(toolbar.filters, []);
     });
 
     it('hands the search filter to applySearch instead of the store', async () => {

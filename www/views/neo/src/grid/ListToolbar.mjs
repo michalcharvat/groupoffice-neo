@@ -211,6 +211,13 @@ class ListToolbar extends Container {
     }
 
     /**
+     * @summary Drops the answer of a running search: a filter set after this call wins over it.
+     */
+    cancelSearch() {
+        this.searchGen = (this.searchGen || 0) + 1
+    }
+
+    /**
      * @summary The ⋮ items: moreItems() of the export and delete selected items, or both. Both are
      * disabled while the store has no scope (JmapStore scopeKeys): the export would send the filter without it.
      * @returns {Object[]} menu items

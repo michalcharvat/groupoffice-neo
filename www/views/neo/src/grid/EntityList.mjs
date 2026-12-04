@@ -48,6 +48,13 @@ import ListToolbar from './ListToolbar.mjs';
  * not navigate to a row in their place (next null, or navigateOnRowClick: false), the GO.modules.ModulePanel around the list leaves a deleted record its
  * detail shows (leaveDeletedRecords(): detail emptied, hash back to the module root).
  *
+ * A search outside the list (a module header search): hide the toolbar and call search(text); before setting a
+ * filter that replaces the search (another channel …) call cancelSearch(), so a running search can't overwrite it:
+ *
+ *     {module: EntityList, toolbar: {hidden: true, applySearch: filter => store.setFilter(filter)}, …}
+ *     list.search('report');
+ *     list.cancelSearch(); store.setFilter({channelId: 5, text: undefined});
+ *
  * References inside: `listToolbar`, `addButton`, `grid` (and those of GO.grid.ListToolbar).
  * Events: navigate {record}, deleted {entity, ids, next}.
  * @class GO.grid.EntityList
@@ -252,6 +259,23 @@ class EntityList extends Container {
      */
     getGrid() {
         return this.getReference('grid')
+    }
+
+    /**
+     * @summary Runs a search as the toolbar's search field does (GO.grid.ListToolbar#search()), e.g. from a header
+     * search while the toolbar is hidden.
+     * @param {String} text
+     * @returns {Promise<void>}
+     */
+    search(text) {
+        return this.getReference('listToolbar').search(text || '')
+    }
+
+    /**
+     * @summary Drops the answer of a running search(): a filter set after this call wins over it.
+     */
+    cancelSearch() {
+        this.getReference('listToolbar').cancelSearch()
     }
 
     /**
