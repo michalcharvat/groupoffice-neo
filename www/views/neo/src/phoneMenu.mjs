@@ -9,10 +9,14 @@ import {callto} from './util.mjs';
  * A click on a phone number (ExtJS go.util.callto() and the modules that replace it).
  *
  * Without `phoneActions` of the modules the user has access to it calls the number; with them a menu
- * at the link offers Call, Copy to clipboard and the module items:
+ * at the link offers Call, Copy to clipboard and the module items. A handler gets the phone and the
+ * owner, so it can notify(owner, ...) in the window of the click:
  *
  *     ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon: 'notifications',
- *         handler: ({entity, id, number, name}) => client.call('Ntfy/sendCallToMe', {number, name})}]});
+ *         handler: async ({number, name}, owner) => {
+ *             await client.call('sf/ntfy/Ntfy/sendCallToMe', {number, name});
+ *             notify(owner, t('Sent to your phone'))
+ *         }}]});
  *
  *     phoneClick(this, {target: linkDomId, entity: 'Contact', id: contact.id, number, name: contact.name})
  */
@@ -30,7 +34,7 @@ export function phoneDigits(number) {
  * @summary The menu items for a phone number: Call, Copy to clipboard, then the module actions.
  * @param {Object} owner component {appName, windowId}
  * @param {Object} phone {entity, id, number, name}
- * @param {Object[]} actions phoneActions items {text, icon, handler}
+ * @param {Object[]} actions phoneActions items {text, icon, handler(phone, owner)}
  * @returns {Object[]} GO.menu.List items
  */
 export function phoneMenuItems(owner, phone, actions) {
@@ -48,7 +52,7 @@ export function phoneMenuItems(owner, phone, actions) {
         {text: t('Call'), icon: 'phone', handler: () => callto(owner, args.number)},
         {text: t('Copy to clipboard'), icon: 'content_copy', handler: safe(async () => notify(owner,
             await writeText(owner.windowId, args.number) ? t('Phone copied to clipboard') : t('Sorry, the text could not be copied to the clipboard')))},
-        ...actions.map(({text, icon, handler}) => ({text, icon, handler: safe(() => handler(args))}))
+        ...actions.map(({text, icon, handler}) => ({text, icon, handler: safe(() => handler(args, owner))}))
     ]
 }
 

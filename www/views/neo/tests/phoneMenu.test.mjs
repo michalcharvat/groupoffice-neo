@@ -46,11 +46,11 @@ describe('GO phone number menu (phoneActions)', () => {
         assert.equal(shown, null)
     });
 
-    it('shows Call, Copy and the module items of accessible modules, handlers get the stripped number', async () => {
+    it('shows Call, Copy and the module items of accessible modules, handlers get the stripped number and the owner', async () => {
         const got = [];
 
         ModuleRegistry.register({package: 'sf', name: 'demo', capability: 'go:sf:demo',
-            phoneActions: [{text: 'Demo', icon: 'star', handler: args => got.push(args)}]});
+            phoneActions: [{text: 'Demo', icon: 'star', handler: (args, o) => got.push(args, o)}]});
         ModuleRegistry.register({package: 'sf', name: 'secret', capability: 'go:sf:secret',
             phoneActions: [{text: 'Hidden', handler: () => {}}]});
 
@@ -59,7 +59,8 @@ describe('GO phone number menu (phoneActions)', () => {
         assert.equal(shown.target, 'link-1');
         assert.deepEqual(shown.items.map(i => i.text), ['Call', 'Copy to clipboard', 'Demo']);
         shown.items[2].handler({});
-        assert.deepEqual(got, [{entity: 'Contact', id: 5, number: '+31612', name: 'Jane'}]);
+        assert.deepEqual(got, [{entity: 'Contact', id: 5, number: '+31612', name: 'Jane'}, owner]);
+        assert.equal(got[1], owner);
         shown.items[0].handler();
         await Promise.resolve();
         assert.deepEqual(opened, ['tel:+31612'])
