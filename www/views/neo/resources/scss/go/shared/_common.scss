@@ -47,6 +47,22 @@
     .go-dialog-buttons {
         gap    : .8rem;
         padding: .8rem 1.6rem 1.6rem;
+
+        // long labels (ConfirmDialog.choose()) wrap to the next row instead of shrinking the
+        // buttons, whose nowrap text then ran over their side padding. .neo-toolbar outweighs
+        // neo's .neo-flex-wrap-nowrap; min-width because the hbox sets flex: 0 1 auto inline
+        &.neo-toolbar {
+            flex-wrap: wrap;
+        }
+
+        > .neo-button {
+            min-width: fit-content;
+        }
+    }
+
+    // a wrapped choice stays right-aligned like the row above ('->' fills only that row)
+    .go-confirm-dialog .go-dialog-buttons.neo-toolbar {
+        justify-content: flex-end;
     }
 
     // GOUI ".check.box input" (goui/style/_form.scss): dp(20) box, 1px outline, ticked in the
