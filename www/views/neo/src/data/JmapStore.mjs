@@ -233,6 +233,7 @@ class JmapStore extends Store {
     /**
      * @summary Reloads after a server change, unless changes are unsaved or a save runs: then once the save is done
      * and nothing is left to save.
+     * @returns {Promise<Object[]|null>|undefined} the reload; undefined when it waits for a save
      * @protected
      */
     pushReload() {
@@ -245,7 +246,10 @@ class JmapStore extends Store {
 
         me.pushPending = false;
         // failures fire loadError; keep what was scrolled into view
-        me.load({keepCount: true, push: true}).catch(() => {})
+        const promise = me.load({keepCount: true, push: true});
+
+        promise.catch(() => {});
+        return promise
     }
 
     /**
@@ -569,6 +573,15 @@ class JmapStore extends Store {
     }
 
     /**
+     * @summary The running loadMore() request, if it still owns isLoading
+     * @returns {Promise<Object[]|null>|null}
+     * @protected
+     */
+    runningMore() {
+        return this.isLoading && this.moreRequest?.token === this.loadToken ? this.moreRequest.promise : null
+    }
+
+    /**
      * @summary loadMore() without remembering its request
      * @returns {Promise<Object[]|null>}
      * @protected
@@ -623,7 +636,8 @@ class JmapStore extends Store {
             // a continuation keeps the grid's scroll
             me.asContinuation(() => me.add(added));
             me.fire('loadMore', {records});
-            return me.toRecords && !added.length && (ids || list).length && me.hasMore() ? me.loadMore() : records
+            // a loadMore listener may have started the next page already: chain onto it
+            return me.toRecords && !added.length && (ids || list).length && me.hasMore() ? me.runningMore() || me.loadMore() : records
         } catch (e) {
             if (generation === me.loadGeneration && !me.isDestroyed) {
                 me.loadToken === token && (me.isLoading = false);
@@ -662,7 +676,9 @@ class JmapStore extends Store {
             token      = me.loadToken = {},
             replacing  = false,
             // toRecords: the first page had entities but no rows, loadMore() continues after the try
-            continuation = false;
+            continuation = false,
+            // a push that came while the first load ran: its reload
+            replay;
 
         // this load queries after any push so far, unless a save needs the reload after it
         !me.changes.size && !me.saving && (me.pushPending = false);
@@ -730,12 +746,10 @@ class JmapStore extends Store {
             // fires the load event, also for an empty list or records equal to the old ones
             setDataAndFireLoad(me, records);
             // a push that came while the first load ran
-            if (me.pushPending && !me.isDestroyed) {
-                me.pushReload()
-            } else {
-                // entities without rows: the grid asks for more only on new rows
-                continuation = !!(me.toRecords && !records.length && me.entityCount && me.hasMore());
-            }
+            replay = me.pushPending && !me.isDestroyed && me.pushReload();
+            // entities without rows: the grid asks for more only on new rows. The replay may bring rows this
+            // response's total did not count yet
+            continuation = !!(me.toRecords && !records.length && (replay || me.entityCount && me.hasMore()));
 
             if (!continuation) {
                 return me.items
@@ -760,9 +774,9 @@ class JmapStore extends Store {
             }
         }
 
-        // awaited: its error reaches the caller; null when a newer load replaced it. A load listener (the grid's
-        // scroll edge) may have started it already
-        const more = me.isLoading && me.moreRequest?.token === me.loadToken ? me.moreRequest.promise : me.loadMore();
+        // awaited: its error reaches the caller; null when a newer load replaced it. The push replay continues
+        // itself; a load listener (the grid's scroll edge) may have started the continuation already
+        const more = replay || me.runningMore() || me.loadMore();
 
         return (await more) && me.items
     }

@@ -121,7 +121,73 @@ describe('JmapStore toRecords and pushes during the first load', () => {
         assert.equal(queries.length, 2, 'one continuation');
     });
 
-        it('numbered paging: a last page whose entities Entity/get leaves out loads once, not forever', async () => {
+    it('toRecords: two pages without rows and a loadMore listener starting page 3: load() awaits page 3', async () => {
+        let fail = false;
+        client.queryGet = async (entity, params) => {
+            queries.push(params);
+            await new Promise(resolve => setTimeout(resolve, 5));
+            if (fail && params.position === 2) {
+                throw new Error('offline')
+            }
+            const id = String(params.position + 1);
+            return {list: [{id, files: id === '3' ? ['a'] : []}], total: 3}
+        };
+        const create = () => {
+            store?.destroy();
+            store = Neo.create(JmapStore, {
+                entity    : 'SfChatMessage',
+                autoLoad  : false,
+                scrollLoad: true,
+                pageSize  : 1,
+                model     : {fields: [{name: 'id'}, {name: 'name'}]},
+                toRecords : list => list.flatMap(m => m.files.map(name => ({id: m.id + ':' + name, name})))
+            });
+            // as the grid asking for more after rows came
+            store.on('loadMore', () => store.hasMore() && store.loadMore().catch(() => {}));
+        };
+
+        create();
+        const items = await store.load();
+        assert.deepEqual(queries.map(q => q.position), [0, 1, 2]);
+        assert.deepEqual(items.map(r => r.id), ['3:a']);
+        assert.equal(store.isLoading, false);
+
+        fail = true;
+        queries.length = 0;
+        create();
+        await assert.rejects(store.load(), /offline/);
+        assert.deepEqual(queries.map(q => q.position), [0, 1, 2]);
+    });
+
+    it('toRecords: a push during a first page without rows: load() awaits the reload', async () => {
+        let total = 1;
+        client.queryGet = async (entity, params) => {
+            queries.push(params);
+            // the server's snapshot when the query arrives: the first query does not see the pushed entity
+            const count = total,
+                  list  = Array.from({length: count}, (v, i) => ({id: String(i + 1), files: i ? ['a'] : []}));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            return {list: list.slice(params.position, params.position + params.limit), total: count}
+        };
+        store = Neo.create(JmapStore, {
+            entity    : 'SfChatMessage',
+            autoLoad  : false,
+            scrollLoad: true,
+            pageSize  : 1,
+            model     : {fields: [{name: 'id'}, {name: 'name'}]},
+            toRecords : list => list.flatMap(m => m.files.map(name => ({id: m.id + ':' + name, name})))
+        });
+
+        const running = store.load();
+        total = 2;
+        client.fire('stateChange', {changed: ['SfChatMessage']});
+        const items = await running;
+        assert.equal(store.isLoading, false);
+        assert.deepEqual(queries.map(q => q.position), [0, 0, 1], 'the replay, then its continuation');
+        assert.deepEqual(items.map(r => r.id), ['2:a']);
+    });
+
+    it('numbered paging: a last page whose entities Entity/get leaves out loads once, not forever', async () => {
         client.queryGet = async (entity, params) => {
             queries.push(params);
             // page 2 of 2: the query has an id, Entity/get returns nothing
