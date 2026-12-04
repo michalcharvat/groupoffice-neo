@@ -1258,13 +1258,19 @@ in the shape of its ExtJS Module.js, from its `Index.mjs`:
 `phoneClick(owner, {target, entity, id, number, name})` calls the number (`util.mjs` `callto()`) when no
 module the user has access to registers `phoneActions`; with any it shows a `GO.menu.List` at `target`
 (the DOM id of the link): Call, Copy to clipboard (`clipboard.mjs` `writeText()` + "Phone copied to
-clipboard"), then the module items. Handlers get `{entity, id, number, name}`, the number stripped to
-digits and `+` (`phoneDigits()`, as ExtJS `ContactDetail.js`). A second click on the same link closes the menu;
-a failing handler (rejected promise) shows the error.
+clipboard"), then the module items. Handlers get `({entity, id, number, name}, owner)`, the number stripped to
+digits and `+` (`phoneDigits()`, as ExtJS `ContactDetail.js`); `owner` lets a handler `notify(owner, …)` in the
+window of the click (classic `go.Notifier.flyout`). A second click on the same link closes the menu;
+a failing handler (rejected promise) shows the error. When the owner was destroyed while the action was pending
+(the contact view closed), core shows neither the error nor the copy toast; a handler that toasts itself checks
+`owner.isDestroyed` the same way.
 
 ```js
 ModuleRegistry.register({..., phoneActions: [{text: t('Send to my phone'), icon: 'notifications',
-    handler: ({number, name}) => client.call('Ntfy/sendCallToMe', {number, name})}]});
+    handler: async ({number, name}, owner) => {
+        await client.call('sf/ntfy/Ntfy/sendCallToMe', {number, name});
+        owner.isDestroyed || notify(owner, t('Sent to your phone'))
+    }}]});
 ```
 
 The address book's `ContactDetail` uses it for its phone links (click, Enter and Space); a link needs an

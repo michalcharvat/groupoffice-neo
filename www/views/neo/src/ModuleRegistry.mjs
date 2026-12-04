@@ -72,8 +72,9 @@ import client from './jmap/Client.mjs';
  *     rtm: {onRescanComplete: args => {}},
  *     // optional: items of the phone number menu (src/phoneMenu.mjs, ExtJS modules replacing go.util.callto):
  *     // with any, a click on a contact's phone number shows Call, Copy to clipboard and these items instead
- *     // of calling it. number has everything but digits and "+" stripped.
- *     phoneActions: [{text: 'Send to my phone', icon: 'notifications', handler: ({entity, id, number, name}) => {}}],
+ *     // of calling it. number has everything but digits and "+" stripped; owner is the component of the
+ *     // click (notify(owner, ...) toasts in its window).
+ *     phoneActions: [{text: 'Send to my phone', icon: 'notifications', handler: ({entity, id, number, name}, owner) => {}}],
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)
