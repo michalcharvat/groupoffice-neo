@@ -1,5 +1,7 @@
 # PHPUnit in neo card containers
 
+Browser tests (Playwright with the Neural Link, `www/views/neo/e2e/`): `docs/neo-neural-link.md`.
+
 A neo board card gets its test container from `~/.claude/scripts/neo-card-container.sh <card id>`. Its web
 config (`config.go26neo.php`) points at the shared dev database `groupoffice_neo` on db26, so PHPUnit must never
 use that config.

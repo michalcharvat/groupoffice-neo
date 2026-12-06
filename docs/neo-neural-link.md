@@ -45,8 +45,55 @@ exposes them regardless of this switch.
 - Headless: Playwright on `http://localhost:8027`, login by POST `/api/auth.php` with the
   credentials from `www/views/neo/test/credentials.local`, then reload; the worker connects within a second.
 
+## Playwright tests (`www/views/neo/e2e/`, since 2026-12-06, neo.mjs 14.1.0)
+
+neo browser tests live in this repository, next to the client: `www/views/neo/e2e/` (`*.spec.mjs`, config
+`e2e/playwright.config.mjs`, `@playwright/test` is a devDependency of `www/views/neo`). Not in the untracked
+ExtJS runner `~/Projects/groupoffice26/tests/e2e`: its role setup logs in to the classic UI, and neo.mjs's
+helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES modules ignore `NODE_PATH`).
+
+- **Run:** from `www/views/neo` (after `npm install`; headless Chromium: `npx playwright install chromium`):
+
+  ```sh
+  # run the neo browser tests against a card container
+  GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  ```
+
+  `GO_URL` defaults to `http://localhost:8027/`; the config refuses any host but `localhost` (the tests send
+  real credentials; the license refuses `127.0.0.1` anyway).
+  `NEO_CREDENTIALS` defaults to `www/views/neo/test/credentials.local`, which only the main checkout has (not in
+  git), so a card worktree points at the main checkout's file. It logs in as `username`/`password` (neotest).
+- **How it works** (`e2e/neuralLink.mjs`): neo.mjs ships the fixture in
+  `node_modules/neo.mjs/test/playwright/dedicatedWorkerNeuralLink.mjs` (`runDedicatedWorkerNeuralLink`). With
+  `Neo.config.allowAiClientInTests` the App worker loads the Neural Link services without a WebSocket (no bridge,
+  no MCP server, `useAiClient` is not consulted), and the test calls them through
+  `Neo.ai.Client#handleTestRequest` with its own `{agentId, sessionId}` pair. Playwright does not list
+  SharedWorkers, so neo.mjs attaches GO's shared App worker through a browser CDP session (Chromium only). neo.mjs
+  sets the flag by routing `neo-config.json`; GO prints `Neo.config` into the page (`Neo.php`), so our fixture
+  routes the page document and adds `"allowAiClientInTests":true` there. The server never sends it.
+- **Write a test:** import `{test, expect, login}` from `./neuralLink.mjs`, call `login(page)` (the login form; with
+  a `/api/auth.php` session and `goto('/')` the first tree read still showed the login view), then `const app = await
+  neuralLink.connectToApp('go')` and use the `nlApp` methods (`getComponentTree(rootId, depth, lean)`,
+  `queryComponent(selector, properties)`, `getComponent(id, properties)`, `inspectStore`, `callMethod`,
+  `setRoute`, `simulateEvent`, ...; list in `dedicatedWorkerNeuralLink.mjs`, `buildAppConnectionSurface`). Example:
+  `e2e/viewport.spec.mjs`.
+- **Gotchas:** `depth` of `get_component_tree` counts the root as level 1 (depth 1 has no `items`). After login
+  the `GO.view.LoginView` stays in the Viewport, hidden; `GO.view.MainView` is added next to it. The fixture
+  releases the CDP session when the page loads a new document (not on a hash change), so connect after the page
+  has loaded, and connect again after a full reload. neo.mjs's `test/playwright` helpers are not public API: check `e2e/` after a neo.mjs
+  upgrade.
+- **Checked:** without the injected flag the first call fails with "handleTestRequest needs
+  config.allowAiClientInTests".
+
+## During card work
+
+- To look around, try a change live or find the component behind a bug, use the `neural-link` MCP tools against
+  the dev instance or the card container (setup above; needs `debug` and `neuralLink` in that config and a GO tab
+  open in a browser on the same machine).
+- To keep a check, write it as a spec in `www/views/neo/e2e/` and run it against the card container: the
+  assertion reads the component tree and stores, not CSS selectors. Report the run in the card's evidence.
+
 ## Not done yet
 
-- Using the Neural Link inside `tests/e2e` (`allowAiClientInTests` + `Neo.ai.Client#handleTestRequest`).
 - `neo-agent-skills` is not installed: it is the toolkit for contributing to neo.mjs itself and its AGENTS.md
   rules (ticket IDs, `add_memory`, its own PR flow) clash with ours.
