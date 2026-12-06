@@ -9,6 +9,7 @@ setup({appConfig: {name: 'test'}});
 const {default: Panel}         = await import('../src/detail/Panel.mjs'),
       {default: Button}        = await import('../src/button/Button.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
+      {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
       {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs');
 
 const proto = Panel.prototype;
@@ -43,6 +44,8 @@ function fakePanel(config = {}) {
               getReference: name => refs[name],
               fire        : (name, data) => panel.fired.push({name, data}),
               renderRecord: record => panel.rendered.push(record),
+              cls         : new Set(['go-detail-no-record', 'go-detail-nothing-selected']),
+              toggleCls   : (cls, add) => add ? panel.cls.add(cls) : panel.cls.delete(cls),
               ...config
           };
 
@@ -60,6 +63,53 @@ describe('GO.detail.Panel', () => {
         client.get        = get;
         client.call       = call;
         ConfirmDialog.ask = ask;
+    });
+
+    it('shows the empty state only while nothing is selected, loading or gone', async () => {
+        const panel = fakePanel(),
+              {refs} = panel,
+              // [empty state, "Not found", cards hidden]
+              shown = () => [panel.cls.has('go-detail-nothing-selected'), !refs.notFound.hidden, panel.cls.has('go-detail-no-record')];
+
+        panel.setRecord({id: 5, permissionLevel: 10});
+        assert.deepEqual(shown(), [false, false, false]);
+
+        panel.setRecord(null);
+        assert.deepEqual(shown(), [true, false, true]);
+
+        let resolve;
+        client.get = () => new Promise(r => resolve = r);
+        const loading = panel.load(7);
+        // loading: neither the hint nor the cards
+        assert.deepEqual(shown(), [false, false, true]);
+        resolve([]);
+        await loading;
+        assert.deepEqual(shown(), [false, true, true]);
+
+        await panel.load(null);
+        assert.deepEqual(shown(), [true, false, true]);
+    });
+
+    it('takes the empty icon from the module in the className, else a generic one', () => {
+        class BoatDetail extends Panel {
+            static config = {className: 'GO.emptystatetest.view.BoatDetail'}
+        }
+        Neo.setupClass(BoatDetail);
+        ModuleRegistry.register({name: 'emptystatetest', icon: 'sailing'});
+
+        const empty = (cls, config) => {
+            const {vdom} = Neo.create(cls, {appName: 'test', ...config}).getReference('empty');
+            return [vdom.cn[0].text, vdom.cn[1].text]
+        };
+
+        try {
+            assert.deepEqual(empty(BoatDetail), ['sailing', 'Select an item to see its details']);
+            assert.deepEqual(empty(BoatDetail, {emptyIcon: 'anchor', emptyText: 'Pick a boat'}), ['anchor', 'Pick a boat']);
+            // GO.detail.Panel itself: no module
+            assert.equal(empty(Panel)[0], 'description');
+        } finally {
+            ModuleRegistry.unregister('emptystatetest')
+        }
     });
 
     it('enables edit and delete by permission level and points the cards to the record', () => {

@@ -4,6 +4,7 @@ import Button          from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton    from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import Splitter        from '../../../../../views/neo/src/component/Splitter.mjs';
+import EmptyState      from '../../../../../views/neo/src/component/EmptyState.mjs';
 import GridPanel       from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import JsonStore       from '../../../../../views/neo/src/data/JsonStore.mjs';
 import client          from '../../../../../views/neo/src/jmap/Client.mjs';
@@ -178,11 +179,10 @@ class DevicesMain extends Container {
                     handler  : () => me.showDevice(me.device?.id)
                 }]
             }, {
-                ntype    : 'component',
-                reference: 'empty',
-                cls      : ['go-empty'],
-                flex     : 1,
-                text     : coreT('No items to display')
+                module    : EmptyState,
+                reference : 'empty',
+                flex      : 1,
+                moduleName: 'zpushadmin'
             }, {
                 ntype    : 'container',
                 reference: 'details',
@@ -297,6 +297,7 @@ class DevicesMain extends Container {
     }
 
     /**
+     * @summary Shows the details or, with no device selected, the empty state.
      * @param {Boolean} shown
      * @protected
      */
@@ -304,7 +305,8 @@ class DevicesMain extends Container {
         let me = this;
 
         me.getReference('details').hidden = !shown;
-        me.getReference('empty').hidden   = shown;
+        // a selected device that loads or failed shows no empty state
+        me.getReference('empty').hidden   = shown || !!me.device;
 
         ['resyncButton', 'editButton', 'reloadButton'].forEach(ref => me.getReference(ref).disabled = !shown)
     }
