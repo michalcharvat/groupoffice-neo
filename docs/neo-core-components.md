@@ -256,8 +256,8 @@ Owner rule (docs/neo-code-style.md "Modules compose, core styles"): modules don'
 they compose core components. This table merges the two module audits (`docs/neo-detail-grid-audit.md` of
 the amd neo branch: proposals 1-19 and A-W; of the sf neo branch: C1-C13) into one list. Users are the
 modules that today carry their own CSS for it. Size: S = a class or a helper, M = a config with logic,
-L = a component. Status: **batch 1** = built in this card (2026-12-06), **exists** = core already had it,
-**batch 2** = still to build. Module code is not switched here; separate cards switch the modules.
+L = a component. Status: **batch 1** / **batch 2** = built in those cards (both 2026-12-06), **exists** = core already had it,
+**batch 3** = still to build. Module code is not switched here; separate cards switch the modules.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
@@ -277,24 +277,25 @@ L = a component. Status: **batch 1** = built in this card (2026-12-06), **exists
 | Empty state `GO.component.EmptyState` | `emptyText`, GOUI `emptyStateHtml` | fleet, formbuilder, iot | openvpn, workspaces (C6) | – | exists (a72b681cc4) |
 | Display field: neo `form/field/Display`, `labelPosition: 'inline'` (demo `#dev/form/DisplayField`) | `displayfield` | crew, dms, pms | mcp connector URL | – | exists |
 | Field hint `.go-field-hint` | ExtJS hint | formbuilder | ntfy test result | – | exists |
-| Detail sub-heading cell / `.display-panel-heading` | `.display-panel-heading` | crew, fleet, pms | – | S | batch 2 |
-| Detail name header (title, subtitle, large avatar) / Panel head slot | `go-detail-view-avatar`, namePanel | crew, suppliers; core ContactDetail | mcp (C4) | M | batch 2 |
-| Equal widths the 12 classes can't express (5, 7 columns) | – | formbuilder | – | S | batch 2 |
+| Detail sub-heading `headingHtml()` / `{heading}` in cellsHtml | `.display-panel-heading` | crew, fleet, pms | – | S | batch 2 |
+| Detail name header `nameHeaderHtml()` (title, subtitle, large avatar, aside); also the Panel head slot and profile card | `go-detail-view-avatar`, namePanel, chat `profileTpl` | crew, suppliers; core ContactDetail | mcp (C4), chat (C13) | M | batch 2 |
+| Equal widths `go-cols-5`, `-7` … `-11`; responsive `go-detail-stack` card | – (classic one column on phones) | formbuilder | – | S | batch 2 |
 | Read-only tag chip `tagHtml(name, color)` | tags outside ChipsField | diary | – | S | batch 2 |
-| Fieldset divider between siblings | `_ext.scss` fieldset + fieldset | crew, dms | – | S | batch 2 |
-| FormGroup `pad`, row divider, `addButtonText` | go.form.FormGroup | formbuilder, iot, pms, portcall | – | M | batch 2 |
-| RadioGroup / CheckboxGroup `columns` | Ext `columns` | formbuilder | – | M | batch 2 |
-| GridPanel: `.go-row-menu` nesting bug (⋮ cursor only in empty grids) | – | crew (workaround) | – | S | batch 2, a bug |
-| GridPanel: row tint, pointer with `navigateOnRowClick`, checkbox column, action column, `iconText`/`link` renderers, footer summary, disabled rows, `rowLines: false` + index letter | RowActions, actioncolumn | crew, diary, dms, invoices, pms, portcall, suppliers | – | L | batch 2 |
-| Toolbar: toggle pressed look, text item, separator, gap; texts hidden below a width | buttongroup, tbtext | diary, fleet, invoices, iot, portcall | openvpn, wireguard (C7); core bookmarks | M | batch 2 |
-| Notice / info box `GO.component.Notice` (info, success, warning) | `.info` | dms, invoices, pms | – | S | batch 2 |
-| Link button, `a[role=button]` pointer, routeLink `icon` | – | crew, diary, portcall | – | S | batch 2 |
-| Clickable cell with a trailing action | tours step row | – | tours (C1) | S | batch 2 |
-| Principal chip, generic avatar rules, presence dot | `.go-history-user`, `presence-online` | crew, suppliers | chat (C11) | S | batch 2 |
-| QR code display | QrDialog, OTP | – | wireguard (C8) | S | batch 2 |
-| Round icon button with label, plain button, profile card | call actions, chat rows, `profileTpl` | – | webrtc (C10), chat (C12, C13) | M | batch 2 |
-| CardRow (equal cards in a row, stacked when narrow) | `.iot-output-row` | iot | – | S | batch 2 |
-| Smaller: CodeField `fit`, FilesPanel per-file actions, TreePanel node `iconCls`/status colours/disabled, two-line combo item, FilePreview paper, scrollable ConfirmDialog message, BlobField `clearable: false`, multiselect Window hint, CheckList `secondaryField`, Map `layerControl: false`, settings panel in a fieldset, grab cursor on draggable rows, signature image helper, responsive list/preview split, scheduler point items and group rows, ModulePanel east width | – | crew, diary, dms, formbuilder, iot, pms, portcall, ports | – | S–L | batch 2 |
+| Fieldset divider between siblings (`go-fieldsets-divided` on the parent) | `_ext.scss` fieldset ~ fieldset | crew, dms | – | S | batch 2 |
+| FormGroup `pad` (inset + row divider), `addButtonText` | go.form.FormGroup | formbuilder, iot, pms, portcall | – | M | batch 2 |
+| RadioGroup / CheckboxGroup `columns`, CheckboxGroup `plain` | Ext `columns` | formbuilder | – | M | batch 2 |
+| GridPanel: `.go-row-menu` nesting bug (⋮ cursor only in empty grids) | – | crew (workaround) | – | S | batch 2, fixed |
+| GridPanel: row tints (`rowCls` + `go-row-*`), pointer with `navigateOnRowClick`, `actionColumn()`, `iconText`/`link` renderers, `rowDisabled`, `go-grid-no-lines`; footer summary (`gridSummary`), checkbox column (`type: 'check'`, `multiSelect`) and index letter (`groupBy`) existed | RowActions, actioncolumn | crew, diary, dms, invoices, pms, portcall, suppliers | – | L | batch 2 |
+| Toolbar: Button `enableToggle` (pressed look), `go-toolbar-text`, `go-toolbar-separator`, `go-toolbar-compact` / `-md` (texts hidden below 576 / 860px); gap dp(8) existed | buttongroup, tbtext | diary, fleet, invoices, iot, portcall | openvpn, wireguard (C7); core bookmarks | M | batch 2 |
+| Notice / info box `GO.component.Notice` (info, success, warning, danger) | `.info` | dms, invoices, pms | – | S | batch 2 |
+| Link button `go-link-button`, `a[role=button]` pointer, routeLink `{icon}` | – | crew, diary, portcall | – | S | batch 2 |
+| Clickable cell with a trailing action (cellHtml `{id, action}`) | tours step row | – | tours (C1) | S | batch 2 |
+| Principal chip `principalHtml()`, generic avatar rules (`go-avatar-large`, img, icon), presence dot (`{online}`) | `.go-history-user`, `presence-online` | crew, suppliers | chat (C11) | S | batch 2 |
+| QR code display `.go-qr` | QrDialog, OTP | – | wireguard (C8) | S | batch 2 |
+| Round icon button `go-round-button`, plain button `go-plain-button` (profile card: name header) | call actions, chat rows | – | webrtc (C10), chat (C12) | M | batch 2 |
+| CardRow `.go-card-row` (equal cards in a row, stacked when narrow) | `.iot-output-row` | iot | – | S | batch 2 |
+| Smaller, done: scrollable ConfirmDialog message, grab cursor `go-grab` | – | dms, crew | – | S | batch 2 |
+| Smaller, left: CodeField `fit`, FilesPanel per-file actions, TreePanel node `iconCls`/status colours/disabled, two-line combo item, FilePreview paper, BlobField `clearable: false`, multiselect Window hint, CheckList `secondaryField`, Map `layerControl: false`, settings panel in a fieldset, signature image helper, responsive list/preview split, scheduler point items and group rows, ModulePanel east width | – | crew, diary, dms, formbuilder, iot, pms, portcall, ports | – | S–L | batch 3 |
 
 ### Batch 1: what modules write instead of their own CSS
 
@@ -340,6 +341,70 @@ Theme: `go/shared/_text.scss` (text, status, swatch, `.go-pre`, `.go-table`), `g
   `{ntype: 'component', tag: 'pre', cls: ['go-pre', 'go-pre-scroll'], text: config}` (`go-pre-scroll` caps at 30rem).
 - **`.go-table`**: a plain data table in a dialog (formbuilder answer tables); in a detail card use `tableHtml()`.
 - **Toolbar title**: `.go-toolbar-title` now ends a long title in an ellipsis; no module rule needed.
+
+### Batch 2: what modules write instead of their own CSS
+
+Theme: `go/shared/_components.scss` (avatars, principal, tag, Notice, QR, card row, plain / link / round
+buttons, toggle look, toolbar items), `go/shared/_detail-grid.scss` (heading, name header, `go-cols-N`,
+`go-detail-stack`, clickable cells), `apps/go/grid/GridPanel.scss`, `apps/go/form/{FormGroup,CheckboxGroup,Fieldset}.scss`.
+Demo `#dev/modulecomponents` (admins, debug); tests `tests/coreComponents2.test.mjs`, browser spec
+`e2e/moduleComponents.spec.mjs` (`NEO_SCREENSHOTS=<folder>` saves the page light and dark). Text that a module
+passes as `text` / title is escaped, `{html}` and `avatar` / `aside` markup are trusted.
+
+- **Sub-heading** (crew certificate categories, pms `.go-pms-checklist-name`, fleet PMS headings):
+  `cellsHtml([..., {heading: t('Checklist')}, ...])` or `headingHtml(text)`; starts a new row, inset like the cells.
+- **Name header** (crew MemberDetail, suppliers detail header, mcp `.go-mcp-call-head`, chat profile card; core
+  ContactDetail could follow): `card.setHtml(nameHeaderHtml({avatar: avatarHtml(name, ['go-avatar-large']),
+  title: name, subtitle: rank, aside: routeLink(route, t('Open'), {icon: 'open_in_new'})}) + cellsHtml(cells))`.
+- **Equal columns / responsive** (formbuilder `width: 100/n %`, `Neo.config.hasTouchEvents`): cells
+  `'s1 pad go-cols-5'` (5, 7–11); the card `cls: ['go-detail-stack']` puts every cell under the other below 480px
+  of card width, instead of asking for a touch device.
+- **Clickable cell** (tours `.sf-tours-step-row`, `.sf-tours-step-play`):
+  `['s12 pad', null, step.title, {id: index, action: {icon: 'play_arrow', title: t('Play'), name: 'play'}}]`;
+  a `click` listener with `delegate: '.go-cell-clickable'` reads `data.path` (the `.go-cell-action` node is in the
+  path for a click on the button). The button is hidden until hover or focus, shown on touch screens.
+  shortcut: the cell itself is mouse only, the keyboard reaches the action button; give the primary action a
+  button (or a routeLink in the value) where keyboard users need it.
+- **Tags** (diary grid and detail tags, locations): `tagHtml(tag.name, tag.color)`.
+- **Principals** (crew voyage detail, planning; chat avatars): `import {principalHtml, principalAvatarHtml} from
+  '…/views/neo/src/form/PrincipalList.mjs'`; `principalHtml(user)`, `principalAvatarHtml(user, [], {online:
+  Rtm.isOnline(user.id)})` for the presence dot. Avatars: `go-avatar-large` (4.8rem), `img.go-avatar` covers.
+- **Notice** (dms form update bar, pms batch note / carry-out block, invoices pay headline):
+  `{module: Notice, type: 'warning', text: t('…')}` (`import Notice from '…/views/neo/src/component/Notice.mjs'`);
+  types info, success, warning, danger; `icon` overrides. `.go-systemsettings-info` stays for the settings panels.
+- **Toolbar** (diary DateRangeBar, fleet settings, iot dashboard, invoices BankPaymentSelectorDialog, openvpn /
+  wireguard `@container` icon-only rules): `{module: Button, icon: 'map', text: t('Map'), enableToggle: true,
+  handler() {showMap(this.pressed)}}` (the handler gets the DOM event, the button is `this`; for a segmented
+  choice keep `.go-segments`), `{ntype: 'component',
+  cls: ['go-toolbar-text'], text}`, `{ntype: 'component', cls: ['go-toolbar-separator']}`, toolbar
+  `cls: ['go-toolbar-compact']` (below 576px) or `'go-toolbar-compact-md'` (below 860px); the toolbar must get its
+  width from its parent.
+- **Buttons** (portcall View event and downloads, webrtc call actions, chat whole-row buttons):
+  `cls: ['go-link-button']`, `cls: ['go-round-button', 'go-success']`, a plain `<button class="go-plain-button">`
+  in markup or `{ntype: 'component', tag: 'button', cls: ['go-plain-button']}`. A link with an icon:
+  `routeLink(route, escapeHtml(text), {icon: 'map'})`; `<a role="button">` gets the pointer.
+- **Card row** (iot `.iot-output-row`): a container with `cls: ['go-card-row']` around `go-card`s.
+- **QR code** (wireguard `.go-wireguard-qr`): `{ntype: 'image', cls: ['go-qr'], src}` (Neo.component.Image; a
+  plain component drops `src`), or `<img class="go-qr">` in markup; white quiet
+  zone in both themes.
+- **Grid** (crew `.go-row-menu` workaround: delete it; invoices states, portcall CrewChangeGrid, suppliers cards,
+  pms JobGroupChooseDialog, invoices pair button, suppliers numbers, pms DmsBrowser):
+  `rowCls: r => r.overdue ? 'go-row-danger' : null` (also `-success`, `-warning`, `-info`),
+  `rowDisabled: r => !r.selectable`, `GridPanel.actionColumn({icon: 'link', title: t('Pair'), handler: (record,
+  grid) => …, hidden: r => r.paired})`, `{dataField: 'name', icon: r => r.icon, renderer: ColumnRenderers.iconText}`,
+  `{dataField: 'number', route: r => 'suppliers/supplier/' + r.id, renderer: ColumnRenderers.link}` (or `href` for
+  http(s) / mailto), grid `cls: ['go-grid-no-lines']`. `navigateOnRowClick` now shows the pointer itself. A
+  disabled row ignores clicks and shows no action button; the arrow keys can still select it (noted in
+  GridPanel.scss). A link or action button in a row does not also fire `navigate`.
+- **FormGroup** (formbuilder record rows and "Add …" buttons, iot notification / output rows, pms answers,
+  portcall offsigners): `{module: FormGroup, pad: true, addButtonText: t('Add notification'), buildField}`; the
+  button adds `addValue()` (an empty row) and stays below the rows.
+- **Radio / Checkbox columns** (formbuilder `RadioGroupField`, CheckboxGroup type): `columns: 3`; CheckboxGroup
+  `plain: true` for real checkboxes instead of toggle buttons.
+- **Fieldset divider** (crew MemberDialog, MemberVoyageDialog, dms envelope chapters): `cls: ['go-fieldsets-divided']`
+  on the container whose fieldsets follow each other (framed fieldsets keep their gap instead).
+- **Grab cursor** (crew RankListPanel, core ModuleSortWindow): `cls: ['go-grab']` on what is dragged.
+- **ConfirmDialog**: a long message scrolls (max 60vh); dms dropped values need no own rule.
 
 ## GO.modules.ModulePanel widths (2026-11-25)
 

@@ -555,4 +555,6 @@ If you did not request a new password please delete this mail.',
   'No camera or microphone was found' => 'No camera or microphone was found',
   'The camera or the microphone is used by another application' => 'The camera or the microphone is used by another application',
   'The camera or the microphone could not be started' => 'The camera or the microphone could not be started',
+  'Online' => 'Online',
+  'Offline' => 'Offline',
 );

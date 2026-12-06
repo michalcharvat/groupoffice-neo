@@ -6,6 +6,15 @@
         opacity: .4;
     }
 
+    // cls go-grab on a row or item the user drags (classic RankListPanel, ModuleSortWindow)
+    .go-grab {
+        cursor: grab;
+
+        &:active {
+            cursor: grabbing;
+        }
+    }
+
     .go-drop-over {
         outline       : .2rem dashed var(--c-primary);
         outline-offset: -.2rem;

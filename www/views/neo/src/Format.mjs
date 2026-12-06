@@ -395,6 +395,13 @@ export function dotHtml(tone, title = '') {
 }
 
 /**
+ * @summary A hex colour of the data, with or without '#'.
+ * @param {*} color
+ * @returns {String|null} the hex digits, null for anything that is no hex colour
+ */
+const hexColor = color => /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim())?.[1] ?? null;
+
+/**
  * @summary A colour of the data (a job status, a tag colour) as a 16px square; `round: true` for a
  * circle. Takes a hex colour with or without '#' (GO stores it without); anything else leaves the
  * swatch empty, so user data never reaches the style attribute.
@@ -403,10 +410,25 @@ export function dotHtml(tone, title = '') {
  * @returns {String} HTML
  */
 export function swatchHtml(color, {round = false, title = ''} = {}) {
-    const hex   = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim()),
-          style = hex ? ` style="background-color:#${hex[1]}"` : '';
+    const hex   = hexColor(color),
+          style = hex ? ` style="background-color:#${hex}"` : '';
 
     return `<span class="go-swatch${round ? ' go-swatch-round' : ''}"${style}${title ? ` title="${escapeHtml(title)}"` : ''}></span>`
+}
+
+/**
+ * @summary A read-only tag chip (diary tags and locations; the chips of GO.form.ChipsField without the
+ * remove button): the name on its colour with readable text, a neutral chip without a hex colour.
+ * @param {String} name
+ * @param {String} [color] hex, with or without '#'
+ * @returns {String} HTML
+ */
+export function tagHtml(name, color = null) {
+    // without alpha: the text colour is chosen for an opaque background
+    const hex   = hexColor(color)?.slice(0, 6),
+          style = hex ? ` style="background-color:#${hex};color:${isLightColor(hex) ? '#000' : '#fff'}"` : '';
+
+    return `<span class="go-tag"${style}>${escapeHtml(name)}</span>`
 }
 
 /**

@@ -20,7 +20,11 @@ import FormContainer from './FormContainer.mjs';
  *         {value: 1, label: 'Admins'}, {value: 2, label: 'Everyone'}
  *     ]}
  *
- * An option may carry more checkbox config (disabled, listeners, …).
+ * An option may carry more checkbox config (disabled, listeners, …). `columns: 3` lines the options up
+ * in three equal columns (ExtJS CheckboxGroup columns), `plain: true` shows plain checkboxes instead
+ * of toggle buttons (ExtJS look, for longer option texts).
+ *
+ *     {module: CheckboxGroup, name: 'answers', columns: 2, plain: true, options: [...]}
  * @class GO.form.CheckboxGroup
  * @extends GO.form.FormContainer
  */
@@ -50,6 +54,17 @@ class CheckboxGroup extends FormContainer {
          * @reactive
          */
         options_: [],
+        /**
+         * Options in this many equal columns, row by row (ExtJS columns); null: side by side, wrapping
+         * @member {Number|null} columns_=null
+         * @reactive
+         */
+        columns_: null,
+        /**
+         * Plain checkboxes (ExtJS look) instead of toggle buttons (GOUI type "button")
+         * @member {Boolean} plain=false
+         */
+        plain: false,
         items: [{
             ntype    : 'component',
             tag      : 'h3',
@@ -89,6 +104,20 @@ class CheckboxGroup extends FormContainer {
     }
 
     /**
+     * @summary Lines the options up in equal columns.
+     * @param {Number|null} value
+     * @protected
+     */
+    afterSetColumns(value) {
+        const group = this.getReference('group');
+
+        if (group) {
+            group.toggleCls('go-columns', value > 0);
+            group.style = {...group.style, gridTemplateColumns: value > 0 ? `repeat(${parseInt(value, 10)}, minmax(0, 1fr))` : null}
+        }
+    }
+
+    /**
      * @summary Builds one checkbox per option; in a group with a name they have no name of their own.
      * @param {Object[]} value
      * @protected
@@ -101,7 +130,7 @@ class CheckboxGroup extends FormContainer {
             group.removeAll();
             group.add((value || []).map(({label, value: optionValue, ...option}) => ({
                 module        : BoolCheckBox,
-                cls           : ['go-checkboxgroup-option'],
+                cls           : [this.plain ? 'go-checkboxgroup-plain-option' : 'go-checkboxgroup-option'],
                 flex          : 'none',
                 valueLabel    : label ?? '',
                 ...option,
@@ -123,6 +152,7 @@ class CheckboxGroup extends FormContainer {
 
         me.afterSetLabel(me.label);
         me.afterSetOptions(me.options);
+        me.afterSetColumns(me.columns);
         pending && me.applyValue(pending.value, pending.reset)
     }
 

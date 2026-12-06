@@ -74,7 +74,8 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
 - **Write a test:** import from `go-neo-e2e` (the fixture `e2e/neuralLink.mjs`; alias in `e2e/tsconfig.json`,
   which the config passes to Playwright, so a spec in any folder needs no relative path), call `login(page)` (the
   login form; with a `/api/auth.php` session and `goto('/')` the first tree read still showed the login view),
-  then `const app = await neuralLink.connectToApp('go')`. `app` has the `nlApp` methods (`getComponent(id,
+  then `const app = await neuralLink.connectToApp('go')`. `login(page, credentials('admin_'))` logs in as
+  the administrator of the credentials file (`admin_username` / `admin_password`), e.g. for the Dev module. `app` has the `nlApp` methods (`getComponent(id,
   properties)` with dotted paths such as `store.count`, `queryComponent(selector, properties)`, `callMethod(id,
   method, args)`, `setProperties`, `inspectStore`, `setRoute`, ...; list in `dedicatedWorkerNeuralLink.mjs`,
   `buildAppConnectionSurface`). Helpers in `neuralLink.mjs`, all return ids or plain JSON:

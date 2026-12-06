@@ -7,6 +7,10 @@ import MenuList  from '../menu/List.mjs';
  *
  *     {module: Button, icon: 'add', ui: 'primary'}   // GOUI cls "filled primary"
  *     {module: Button, icon: 'search', cls: ['small']} // GOUI cls "small"
+ *     {module: Button, icon: 'map', text: t('Map'), enableToggle: true, handler() {showMap(this.pressed)}} // ExtJS enableToggle
+ *
+ * Looks (go/shared/_components.scss): cls `go-link-button` (a link), `go-round-button` (icon in a circle,
+ * text below; with `go-success` / `go-danger` a coloured circle).
  */
 class Button extends NeoButton {
     static config = {
@@ -21,7 +25,37 @@ class Button extends NeoButton {
          * @member {String} ui='ghost'
          */
         ui: 'ghost',
-        useRippleEffect: false
+        useRippleEffect: false,
+        /**
+         * A click toggles `pressed` before the handler runs, shown in the pressed look (ExtJS enableToggle)
+         * @member {Boolean} enableToggle=false
+         */
+        enableToggle: false
+    }
+
+    /**
+     * @summary A toggle button starts unpressed (a Boolean, so it renders aria-pressed) with the pressed look.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        let me = this;
+
+        if (me.enableToggle) {
+            me.pressed === null && (me.pressed = false);
+            me.addCls('go-toggle')
+        }
+    }
+
+    /**
+     * @summary enableToggle: flips `pressed`, then neo runs the handler.
+     * @param {Object} data
+     */
+    onClick(data) {
+        // neo's onClick swallows the click that releases a held repeat; a toggle button has no repeat
+        this.enableToggle && (this.pressed = !this.pressed);
+        super.onClick(data)
     }
 
     /**

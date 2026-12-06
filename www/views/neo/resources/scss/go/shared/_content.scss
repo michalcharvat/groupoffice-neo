@@ -68,7 +68,19 @@
     color: var(--fg-main);
 }
 
-// src/links/routeLink.mjs: no href (see there), so no pointer of its own
-.go-route-link {
+// src/links/routeLink.mjs: no href (see there), so no pointer of its own; a[role=button] (a link that
+// runs an action) neither
+.go-route-link, a[role=button] {
     cursor: pointer;
+}
+
+// routeLink(route, html, {icon})
+.go-route-link-icon {
+    align-items: center;
+    display    : inline-flex;
+    gap        : .4rem;
+
+    > .go-icon {
+        font-size: 1.8rem;
+    }
 }

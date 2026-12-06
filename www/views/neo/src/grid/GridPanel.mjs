@@ -136,6 +136,18 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  *     rowCls: record => record.hasConflict ? 'go-row-conflict' : null
  *
+ * Row tints (classic row colours, invoices pay states): `rowCls` returning `go-row-success`,
+ * `go-row-warning`, `go-row-danger` or `go-row-info` tints the row's cells (a selected row keeps the
+ * selection colour). `rowDisabled: record => Boolean` greys a row out and ignores clicks on it
+ * (`go-row-disabled`). `cls: ['go-grid-no-lines']` drops the row dividers (address book cards);
+ * an index letter above each group of rows is `groupBy` with a `groupRenderer` of the first letter.
+ *
+ * Action column (ExtJS actioncolumn / RowActions): a focusable icon button per row; a click runs its
+ * handler and neither navigates nor opens the row menu.
+ *
+ *     columns: [..., GridPanel.actionColumn({icon: 'link', title: t('Pair'), handler: (record, grid) => pair(record),
+ *         hidden: record => record.paired})]
+ *
  * List wiring: `navigateOnRowClick` fires `navigate` {record} on a plain row click (not on the row
  * ⋮), `notifyLoadError` notifies a failed store load, and a store with `scrollLoad` loads more when
  * the body scrolls to its end.
@@ -354,7 +366,12 @@ class GridPanel extends GridContainer {
          * Read on every row render, so a record change re-evaluates it
          * @member {Function|null} rowCls=null
          */
-        rowCls: null
+        rowCls: null,
+        /**
+         * (record) => Boolean: a disabled row, greyed out, clicks on it ignored
+         * @member {Function|null} rowDisabled=null
+         */
+        rowDisabled: null
     }
 
     /**
@@ -1118,9 +1135,9 @@ class GridPanel extends GridContainer {
 
         body.getRowClass = function(record, rowIndex) {
             const cls   = getRowClass.call(this, record, rowIndex),
-                  extra = record && me.rowCls?.(record, rowIndex);
+                  extra = [].concat(record && me.rowCls?.(record, rowIndex) || [], record && me.rowDisabled?.(record) ? 'go-row-disabled' : []).filter(Boolean);
 
-            return extra ? [...cls, ...[].concat(extra).filter(Boolean)] : cls
+            return extra.length ? [...cls, ...extra] : cls
         };
 
         // rows are created when the pool grows (a taller grid)
@@ -1786,6 +1803,8 @@ class GridPanel extends GridContainer {
         ]);
 
         me.navigateOnRowClick && me.on('rowClick', me.onNavigateRowClick, me);
+        me.navigateOnRowClick && me.addCls('go-grid-navigate');
+        me.addDomListeners({click: me.onRowActionEvent, delegate: '.go-row-action', scope: me});
         // a store without scrollLoad has no more to load (JmapStore.hasMore())
         me.body?.on('scrollEdge', () => me.store?.scrollLoad && me.store.loadMore?.().catch(() => {}));
 
@@ -1798,7 +1817,7 @@ class GridPanel extends GridContainer {
         me.defaultGroupBy = me.groupBy;
 
         // rows that render a group band, a custom field row color or a rowCls
-        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.hasSummaries());
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowDisabled || me.hasSummaries());
         me.hookRows && me.hookBodies();
 
         (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups();
@@ -1894,7 +1913,8 @@ class GridPanel extends GridContainer {
         // DomEvents serialises tag names in lower case; any editable node on the path counts
         const editable = (data.path || [data.target]).some(node =>
             ['input', 'textarea', 'select'].includes(node?.tagName) || node?.isContentEditable ||
-            node?.cls?.includes('go-grid-group-collapsible'));    // the key toggles the group (onGroupHeaderEvent())
+            node?.cls?.includes('go-grid-group-collapsible') ||   // the key toggles the group (onGroupHeaderEvent())
+            node?.cls?.includes('go-row-action'));                 // the key clicks the action button of its own row
 
         // Enter edits the selected cell (GO.grid.CellEditing)
         if (editable || (data.key === 'Enter' && this.cellEditing)) {
@@ -2461,16 +2481,46 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary An action column (ExtJS actioncolumn): a focusable icon button in each row whose click
+     * runs `handler(record, grid)`; it neither navigates nor opens the row menu.
+     * @param {Object} config {icon, title, handler, hidden: record => Boolean, dataField = 'action', locked}
+     * @returns {Object} column config
+     */
+    static actionColumn({icon, title = '', handler, hidden = null, dataField = 'action', ...config}) {
+        return {
+            dataField, text: '', width: 48, sortable: false, hideable: false, cellAlign: 'center', goActionHandler: handler,
+            renderer : ({record, gridContainer}) => hidden?.(record) || gridContainer?.rowDisabled?.(record) ? '' :
+                `<button type="button" class="go-row-action" data-action="${escapeHtml(dataField)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i></button>`,
+            ...config
+        }
+    }
+
+    /**
+     * @summary Runs the handler of an actionColumn() button for its row.
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onRowActionEvent(data) {
+        const me     = this,
+              button = data.path?.find(node => node.cls?.includes('go-row-action')),
+              row    = data.path?.find(node => node.cls?.includes('neo-grid-row') && node.data?.recordId),
+              record = row && me.store.get(row.data.recordId),
+              column = button && me.allColumns.find(c => c.dataField === button.data?.action);
+
+        record && !me.rowDisabled?.(record) && column?.goActionHandler?.(record, me)
+    }
+
+    /**
      * @summary navigateOnRowClick: `navigate` {record} on a plain click. The selection model handles
      * the click first, so the row is the selected one.
      * @param {Object} event rowClick {data, record}
      * @protected
      */
     onNavigateRowClick({data, record}) {
-        // the ⋮ icon opens the row menu; the rest of its cell is a row click
-        const onMenu = data?.path?.some(node => node.cls?.includes('go-row-menu'));
+        // the ⋮ icon opens the row menu, an action button or a link does its own thing; the rest of a cell is a row click
+        const onMenu = data?.path?.some(node => node.cls?.includes('go-row-menu') || node.cls?.includes('go-row-action') || node.tagName === 'a');
 
-        record && !onMenu && !data?.ctrlKey && !data?.metaKey && !data?.shiftKey && this.fire('navigate', {record})
+        record && !onMenu && !this.rowDisabled?.(record) && !data?.ctrlKey && !data?.metaKey && !data?.shiftKey && this.fire('navigate', {record})
     }
 
     /**

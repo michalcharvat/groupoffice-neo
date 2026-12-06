@@ -1,0 +1,281 @@
+@use "../go";
+
+// Small components modules compose instead of styling their own screens (docs/neo-core-components.md,
+// "Module style audits", batch 2). Colours are GO tokens, so dark mode follows.
+.neo-theme-go {
+    // avatars beyond go-avatar / go-avatar-small (_common.scss): a picture fills its circle, an icon
+    // avatar centres its glyph, go-avatar-large for a detail name header (classic go-detail-view-avatar)
+    img.go-avatar {
+        object-fit: cover;
+    }
+
+    .go-avatar .go-icon {
+        font-size  : 2rem;
+        line-height: inherit;
+    }
+
+    .go-avatar.go-avatar-large {
+        font-size  : 2rem;
+        height     : 4.8rem;
+        line-height: 4.8rem;
+        width      : 4.8rem;
+
+        .go-icon {
+            font-size: 2.4rem;
+        }
+    }
+
+    // principalAvatarHtml(…, {online}): a presence dot on the avatar (classic chat presence-online)
+    .go-avatar-presence {
+        display : inline-block;
+        flex    : none;
+        position: relative;
+
+        > .go-avatar {
+            display: block;
+        }
+
+        &::after {
+            background-color: var(--fg-secondary-text);
+            border          : 2px solid var(--bg-lowest);
+            border-radius   : 50%;
+            bottom          : -1px;
+            content         : '';
+            height          : .8rem;
+            position        : absolute;
+            right           : -1px;
+            width           : .8rem;
+        }
+
+        &.go-online::after {
+            background-color: var(--c-success);
+        }
+    }
+
+    // principalHtml(): avatar and an ellipsised name (classic .go-history-user)
+    .go-principal {
+        align-items: center;
+        display    : inline-flex;
+        gap        : .8rem;
+        max-width  : 100%;
+        min-width  : 0;
+        vertical-align: middle;
+
+        > span:last-child {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+
+    // tagHtml(): a read-only chip, the look of GO.form.ChipsField chips
+    .go-tag {
+        background-color: var(--bg-mid);
+        border-radius   : 1.2rem;
+        display         : inline-block;
+        font-size       : go.sp(13);
+        line-height     : 2rem;
+        margin          : 0 .4rem .2rem 0;
+        max-width       : 100%;
+        overflow        : hidden;
+        padding         : 0 .8rem;
+        text-overflow   : ellipsis;
+        vertical-align  : middle;
+        white-space     : nowrap;
+    }
+
+    // GO.component.Notice (classic .info): an icon and a message in a tinted box
+    .go-notice {
+        align-items     : flex-start;
+        background-color: var(--bg-low);
+        border-radius   : go.dp(8);
+        display         : flex;
+        flex            : none;
+        gap             : go.dp(12);
+        padding         : go.dp(12) go.dp(16);
+
+        > .go-icon {
+            flex       : none;
+            font-size  : 2rem;
+            line-height: 2rem;
+        }
+
+        > .go-notice-text {
+            flex     : 1;
+            min-width: 0;
+        }
+
+        &.go-notice-info {
+            background-color: color-mix(in srgb, var(--c-primary) 12%, var(--bg-lowest));
+
+            > .go-icon { color: var(--c-primary); }
+        }
+
+        &.go-notice-success {
+            background-color: color-mix(in srgb, var(--c-success) 12%, var(--bg-lowest));
+
+            > .go-icon { color: var(--c-success); }
+        }
+
+        &.go-notice-warning {
+            background-color: color-mix(in srgb, var(--c-warning) 14%, var(--bg-lowest));
+
+            > .go-icon { color: var(--c-warning); }
+        }
+
+        &.go-notice-danger {
+            background-color: color-mix(in srgb, var(--c-danger) 12%, var(--bg-lowest));
+
+            > .go-icon { color: var(--c-danger); }
+        }
+    }
+
+    // a QR code (classic QrDialog, OTP): dark on a light quiet zone in both themes, so a phone reads it
+    .go-qr {
+        align-self      : center;
+        background-color: #fff; // dark-ok: a QR code needs a light quiet zone
+        border-radius   : go.dp(8);
+        box-sizing      : border-box;
+        display         : block;
+        height          : auto;
+        margin          : 0 auto;
+        max-width       : 100%;
+        padding         : go.dp(16);
+        width           : 28rem;
+    }
+
+    // equal cards side by side, stacked once a card would get narrower than 24rem (classic .iot-output-row)
+    .go-card-row {
+        display  : flex;
+        flex-wrap: wrap;
+        gap      : go.dp(16);
+
+        > * {
+            flex     : 1 1 24rem;
+            min-width: 0;
+        }
+    }
+
+    // a button without the button look: a whole row or a name that is clickable (chat rows, members)
+    .go-plain-button {
+        background: none;
+        border    : 0;
+        color     : inherit;
+        cursor    : pointer;
+        font      : inherit;
+        margin    : 0;
+        padding   : 0;
+        text-align: inherit;
+
+        &:focus-visible {
+            outline: .2rem solid var(--fg-main);
+        }
+    }
+
+    // cls go-link-button on a GO.button.Button: looks like a link (classic View event, downloads)
+    .neo-button.go-link-button {
+        --neo-button-height: auto;
+        border-color: transparent;
+        color       : var(--fg-main);
+        padding     : 0;
+
+        .neo-button-text {
+            font-weight: normal;
+        }
+
+        &:hover {
+            background-color: transparent;
+
+            .neo-button-text {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    // cls go-round-button on a GO.button.Button: the icon in a round button, the text below (call actions)
+    .neo-button.go-round-button {
+        --neo-button-height: auto;
+        background-color: transparent;
+        border          : 0;
+        flex-direction  : column;
+        gap             : go.dp(4);
+        padding         : 0;
+
+        .neo-button-glyph {
+            align-items     : center;
+            background-color: var(--bg-mid);
+            border-radius   : 50%;
+            display         : flex;
+            height          : 5.6rem;
+            justify-content : center;
+            margin          : 0;
+            width           : 5.6rem;
+        }
+
+        .neo-button-text {
+            font-size  : go.sp(13);
+            font-weight: normal;
+        }
+
+        &:hover .neo-button-glyph {
+            background-color: var(--bg-hover);
+        }
+
+        &.go-success .neo-button-glyph { background-color: var(--c-success); color: #fff; }
+        &.go-danger  .neo-button-glyph { background-color: var(--c-danger); color: #fff; }
+    }
+
+    // GO.button.Button enableToggle: the pressed look (ExtJS x-btn-pressed)
+    .neo-button.go-toggle.pressed {
+        background-color: var(--bg-selected);
+        color           : var(--fg-main);
+
+        .neo-button-glyph {
+            color: var(--fg-main);
+        }
+    }
+
+    // a text item between toolbar buttons (ExtJS tbtext)
+    .go-toolbar-text {
+        color      : var(--fg-secondary-text);
+        flex       : none;
+        white-space: nowrap;
+    }
+
+    // a separator between toolbar groups (ExtJS '-'): {ntype: 'component', cls: ['go-toolbar-separator']}
+    .go-toolbar-separator {
+        align-self : stretch;
+        border-left: 1px solid var(--fg-line);
+        flex       : none;
+        margin     : go.dp(8) go.dp(4);
+    }
+
+    // cls go-toolbar-compact (below 576px) / go-toolbar-compact-md (below 860px): buttons with an icon
+    // show only the icon; the text stays the accessible name. The toolbar must get its width from its
+    // parent (a stretched vbox item or flex), its own content no longer sizes it
+    .go-toolbar-compact, .go-toolbar-compact-md {
+        container-type: inline-size;
+    }
+}
+
+// visually hidden, still the accessible name (a mixin: @extend can't reach into @container)
+@mixin go-visually-hidden {
+    clip       : rect(0 0 0 0);
+    height     : 1px;
+    overflow   : hidden;
+    position   : absolute;
+    white-space: nowrap;
+    width      : 1px;
+}
+
+@container (width < 576px) {
+    .neo-theme-go .go-toolbar-compact .neo-button:has(> .neo-button-glyph) > .neo-button-text {
+        @include go-visually-hidden;
+    }
+}
+
+@container (width < 860px) {
+    .neo-theme-go .go-toolbar-compact-md .neo-button:has(> .neo-button-glyph) > .neo-button-text {
+        @include go-visually-hidden;
+    }
+}

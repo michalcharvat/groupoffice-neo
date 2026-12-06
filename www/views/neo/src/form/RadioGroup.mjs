@@ -13,7 +13,8 @@ import {t}           from '../Translate.mjs';
  *         {label: t('Unknown'), value: null}, {label: t('Male'), value: 'M'}, {label: t('Female'), value: 'F'}
  *     ]}
  *
- * ExtJS items {boxLabel, inputValue} are options {label, value}; ExtJS `columns: 1` is `vertical: true`.
+ * ExtJS items {boxLabel, inputValue} are options {label, value}; ExtJS `columns: 1` is `vertical: true`,
+ * `columns: 3` lines the options up in three equal columns (ExtJS RadioGroup columns).
  * @class GO.form.RadioGroup
  * @extends GO.form.FormContainer
  */
@@ -45,7 +46,12 @@ class RadioGroup extends FormContainer {
          * One option per line, otherwise side by side
          * @member {Boolean} vertical=false
          */
-        vertical: false
+        vertical: false,
+        /**
+         * Options in this many equal columns, row by row (ExtJS columns); null: side by side, wrapping
+         * @member {Number|null} columns=null
+         */
+        columns: null
     }
 
     /** The value of the last reset(): isDirty compares with it */
@@ -71,7 +77,8 @@ class RadioGroup extends FormContainer {
             text  : me.label || ''
         }, {
             ntype : 'container',
-            cls   : ['go-radiogroup-options'],
+            cls   : ['go-radiogroup-options', ...(me.columns > 0 ? ['go-columns'] : [])],
+            style : me.columns > 0 ? {gridTemplateColumns: `repeat(${parseInt(me.columns, 10)}, minmax(0, 1fr))`} : null,
             flex  : 'none',
             layout: me.vertical ? {ntype: 'vbox', align: 'start'} : {ntype: 'hbox', align: 'center', wrap: 'wrap'},
             items : me.options.map((option, index) => ({

@@ -61,3 +61,14 @@
         }
     }
 }
+
+// columns: n (ExtJS CheckboxGroup / RadioGroup columns): the options in n equal columns, row by row
+.neo-theme-go .go-checkboxgroup-group.go-columns {
+    column-gap: 1.6rem;
+    display   : grid; // grid-template-columns inline (columns)
+}
+
+// plain: true: ExtJS checkboxes, the label next to the box
+.neo-theme-go .go-checkboxgroup-plain-option .neo-checkbox-value-label {
+    margin: 0;
+}

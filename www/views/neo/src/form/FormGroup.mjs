@@ -41,6 +41,11 @@ import {t}              from '../Translate.mjs';
  *     {module: FormGroup, name: 'items', dragGroup: 'formItems',
  *         dropValue: ({id, ...value}) => value,       // a moved or copied item is a new one
  *         buildField: ...}
+ *
+ * ExtJS go.form.FormGroup look: `addButtonText` puts an "Add" button below the rows that adds an
+ * empty row (addValue()), `pad: true` gives the rows a dp(8) inset and a divider between them.
+ *
+ *     {module: FormGroup, name: 'notifications', pad: true, addButtonText: t('Add notification'), buildField: ...}
  */
 class FormGroup extends FormContainer {
     static config = {
@@ -68,11 +73,38 @@ class FormGroup extends FormContainer {
          * source is the FormGroup it came from
          * @member {Function|null} dropValue=null
          */
-        dropValue: null
+        dropValue: null,
+        /**
+         * Text of an "Add" button below the rows that adds an empty row (ExtJS addButtonText); null: no button
+         * @member {String|null} addButtonText=null
+         */
+        addButtonText: null,
+        /**
+         * Rows with a dp(8) inset and a divider between them (ExtJS pad)
+         * @member {Boolean} pad_=false
+         * @reactive
+         */
+        pad_: false
     }
 
     /** value at the last reset (isDirty) */
     originalValue = []
+
+    /**
+     * The "Add" button (addButtonText); rows go in before it
+     * @member {Neo.component.Base|null} addButton=null
+     * @protected
+     */
+    addButton = null
+
+    /**
+     * @summary Toggles the padded rows look.
+     * @param {Boolean} value
+     * @protected
+     */
+    afterSetPad(value) {
+        this.toggleCls('go-arrayfield-pad', !!value)
+    }
 
     /**
      * @summary Config of a button that removes its row
@@ -118,6 +150,15 @@ class FormGroup extends FormContainer {
         super.onConstructed();
 
         let me = this;
+
+        me.addButtonText && (me.addButton = me.add({
+            module : Button,
+            icon   : 'add',
+            text   : me.addButtonText,
+            cls    : ['go-arrayfield-add'],
+            flex   : 'none',
+            handler: () => me.addValue()
+        }));
 
         if (me.isSortable()) {
             // the direct rows only: an FormGroup in a row sorts its own (its own group too)
@@ -315,10 +356,11 @@ class FormGroup extends FormContainer {
     addRow(value, reset, index) {
         let me     = this,
             config = {...me.buildField(value), ...(reset ? {} : {value})},
-            before = index >= 0 && me.getRows()[index],
+            before = index >= 0 && me.getRows()[index] || me.addButton,
             row    = before ? me.insert(me.items.indexOf(before), config, true) : me.add(config, true);
 
-        // the drag selector of a sortable FormGroup
+        // the drag selector of a sortable FormGroup; go-arrayfield-item for the pad look
+        row.addWrapperCls('go-arrayfield-item');
         me.isSortable() && row.addWrapperCls('go-arrayfield-row');
         reset && row.reset(value);
 
