@@ -113,6 +113,10 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  *     {module: GridPanel, emptyText: t('No items to display'), emptyIcon: 'description'}
  *
+ * Store ownership: a store the grid makes from a `store` config
+ * (object or class) is the grid's own, destroyed when the grid gets another store or is destroyed,
+ * so a JmapStore stops following pushes. A store instance passed in is the caller's and stays.
+ *
  * Entity actions (ExtJS go.grid.GridPanel edit/delete, GOUI Table row menu), opt-in with
  * `entityActions` on a grid over a JmapStore: a double click or Enter opens the dialog, Delete
  * deletes the selected rows after a confirmation, a right click or the ⋮ of
@@ -581,6 +585,20 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Notes a store made here from a config or class: the grid destroys it (afterSetStore()).
+     * @param {Object|Neo.data.Store|null} value
+     * @param {Neo.data.Store|null} oldValue
+     * @returns {Neo.data.Store|null}
+     * @protected
+     */
+    beforeSetStore(value, oldValue) {
+        const store = super.beforeSetStore(value, oldValue);
+
+        store && store !== value && (this.ownStores ??= new Set()).add(store);
+        return store
+    }
+
+    /**
      * @summary Follows the store's loads for the empty state and GO.grid.GridTrait.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
@@ -614,7 +632,10 @@ class GridPanel extends GridContainer {
 
         me.emptyLoadFailed = false;
         me.emptyLoading    = false;
-        me.updateEmptyState()
+        me.updateEmptyState();
+
+        // replaced or let go in destroy(): a store made here goes with it, a caller's instance stays
+        me.ownStores?.delete(oldValue) && !oldValue.isDestroyed && oldValue.destroy()
     }
 
     /**

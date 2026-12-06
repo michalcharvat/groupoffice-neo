@@ -1219,6 +1219,19 @@ Opt-in, from amd/crew `entityList.mjs` `wireList()` and the notes / tasks / addr
 - `notifyLoadError: true`: a `loadError` of the grid's store becomes `notifyError(grid, error)`
   (not after the grid is destroyed). Other stores of the view (trees, lists) keep their own listener.
 
+## Store ownership in GO.grid.GridPanel (2026-12-07)
+
+- A store the grid makes from its `store` config (an object or a class) is the grid's own: `beforeSetStore()`
+  notes it, `afterSetStore()` destroys it when the grid gets another store or lets go of it in `destroy()`
+  (neo's grid container only sets `store = null`). A loaded JmapStore would otherwise keep following pushes.
+- A store instance passed in is the caller's and is never destroyed by the grid.
+- Owners need no `destroy()` that takes `getReference('grid').store` and destroys it; such leftovers are
+  harmless (neo's `destroy()` runs once, the second call is ignored) but can go. Tests:
+  `tests/gridStoreOwnership.test.mjs`.
+- Work that outlives the grid copes with a destroyed store: `JmapStore.save()` answered after the grid closed
+  resolves or rejects with the request and keeps nothing (`tests/cellEditing.test.mjs`); an Export submenu
+  opened before the store was replaced exports nothing (`exportMenuItem()`, `tests/exportStaleStore.test.mjs`).
+
 ## Column sizing on GO.grid.GridPanel (2026-11-28)
 
 The cells (and header buttons) carry the background, so the columns must fill the grid's width,
@@ -1328,7 +1341,8 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
   `columns` win, the static ones are used when it has none (a static `customFieldsEntity` also adds
   `customFields` to the store's properties). A dialog whose lazy import fails is notified
   (`openDialog()` resolves null), not an unhandled rejection.
-- A store config in `grid.store` is made by the list and destroyed with it; a store instance is not.
+- A store config in `grid.store` gets the list's JmapStore defaults; the grid makes it and destroys it (see
+  "Store ownership" below); a store instance is not destroyed.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
 - A search outside the list (sf/chat: the module header searches the shown tab): `externalSearch: true` builds no
   ListToolbar (no Add, no ⋮, no `listToolbar` / `addButton` references); `list.search(text)` parses it by
@@ -2078,8 +2092,8 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   its first editable cell, a bin column removes a row. Value: the rows with `fields` (default the columns'
   dataFields), in row order: its columns don't sort. An open edit is not in `getSubmitValue()`: it commits when
   the focus leaves it, and `validate()` commits it (an invalid draft makes the field invalid). `reset([])` goes
-  through `setDataAndFireLoad()`: neo skips `store.data = []` after rows were added. `destroy()` destroys the
-  store the grid created (`ownStore`), not a store instance passed in `gridConfig`.
+  through `setDataAndFireLoad()`: neo skips `store.data = []` after rows were added. The grid destroys the
+  store it created, not a store instance passed in `gridConfig`.
 - Rows edited in a dialog (crew VoyageContractGrid, dms risk hazards, pms job reports): `rowDialog` (a class created
   with `{appName, windowId, row, isNew, onSubmit}`, or a function called with that and `field`) puts a primary Add
   in a toolbar above the grid, the row ⋮ (`GridPanel.rowMenuColumn()`, no id: form rows have none) has Edit /

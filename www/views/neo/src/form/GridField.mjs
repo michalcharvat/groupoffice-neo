@@ -106,8 +106,6 @@ class GridField extends Container {
     originalValue = []
     /** next generated row key */
     rowKey = 0
-    /** the store the grid created for the rows, destroyed with the field */
-    ownStore = null
     /** {value, reset} set before the grid existed */
     pendingValue = null
     /** open row dialogs: they close with the field */
@@ -177,8 +175,6 @@ class GridField extends Container {
         }]]);
 
         grid = me.getGrid();
-        // a store instance in gridConfig is borrowed; a config or class made the grid create one
-        me.ownStore = Neo.typeOf(me.gridConfig?.store) === 'NeoInstance' ? null : grid.store;
 
         grid.on('cellClick', ({data, dataField, record}) => {
             if (!record) {
@@ -589,17 +585,13 @@ class GridField extends Container {
     }
 
     /**
-     * @summary Closes the open row dialogs, destroys the store the grid created for the rows (neo's grid only
-     * lets go of it), not a store instance `gridConfig` passed in.
+     * @summary Closes the open row dialogs (the grid destroys the store it made for the rows).
      * @param {...*} args
      */
     destroy(...args) {
-        const store = this.ownStore;
-
         this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
 
-        super.destroy(...args);
-        store && !store.isDestroyed && store.destroy()
+        super.destroy(...args)
     }
 
     /**

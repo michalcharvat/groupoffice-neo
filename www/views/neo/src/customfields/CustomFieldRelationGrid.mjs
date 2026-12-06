@@ -107,17 +107,6 @@ class CustomFieldRelationGrid extends Card {
     }
 
     /**
-     * @summary Destroys the store, which is the card's own.
-     * @param {...*} args
-     */
-    destroy(...args) {
-        const store = this.getReference?.('grid')?.store;
-
-        super.destroy(...args);
-        store && !store.isDestroyed && store.destroy()
-    }
-
-    /**
      * @summary Card.reload(): queries the entities whose custom field holds the shown entity's id.
      */
     reload() {

@@ -172,14 +172,6 @@ class DomainGridCard extends Container {
         })
     }
 
-    destroy(...args) {
-        const store = this.getReference?.('grid')?.store;
-
-        super.destroy(...args);
-        // the grid only detaches its store; this one is ours and watches the entity
-        store && !store.isDestroyed && store.destroy()
-    }
-
     /**
      * Shows the records of a domain, null: none
      * @param {String|null} domainId

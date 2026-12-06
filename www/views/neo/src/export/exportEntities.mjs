@@ -135,7 +135,8 @@ export function exportMenuItem(owner, {entity, formats, store = null, query = nu
         items   : [
             ...formats.filter(extension => all[extension]).map(extension => ({
                 ...all[extension],
-                handler: () => exportEntities(owner, {
+                // the grid destroyed the store (replaced while the menu was open): its filter is gone, export nothing
+                handler: () => store?.isDestroyed || exportEntities(owner, {
                     entity,
                     extension,
                     ids  : ids?.() || null,

@@ -304,7 +304,8 @@ class JmapStore extends Store {
         });
 
         // the saved values are the server's now: the next save compares with them
-        const saved = ids => ids.forEach(id => {
+        // a store destroyed meanwhile (its grid closed) keeps nothing: the request's result still stands
+        const saved = ids => me.isDestroyed || ids.forEach(id => {
             const loaded = me.relationData.get(String(id));
 
             // not when a load replaced the data meanwhile
@@ -329,7 +330,7 @@ class JmapStore extends Store {
             saved(Object.keys(e.response?.updated || {}));
             // changed again meanwhile: keep both; not when a load or a lost scope dropped the edited records, nor the
             // records the server updated (a partly failed set)
-            dropped === me.dropCount && pending.forEach((fields, id) => e.response?.updated && Object.hasOwn(e.response.updated, id) ||
+            dropped === me.dropCount && !me.isDestroyed && pending.forEach((fields, id) => e.response?.updated && Object.hasOwn(e.response.updated, id) ||
                 me.changes.set(id, new Set([...fields, ...(me.changes.get(id) || [])])));
             throw e
         }

@@ -217,12 +217,9 @@ class MailDomainsMain extends ModulePanel {
     }
 
     destroy(...args) {
-        const store = this.getReference?.('grid')?.store;
-
+        // the grid destroys its MailDomain store
         this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-        super.destroy(...args);
-        // the grid only detaches its store; this one is ours and watches MailDomain
-        store && !store.isDestroyed && store.destroy()
+        super.destroy(...args)
     }
 
     onConstructed() {
