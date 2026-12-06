@@ -7,11 +7,13 @@ import GridPanel     from '../../grid/GridPanel.mjs';
 import Notice        from '../../component/Notice.mjs';
 import PropertyList  from '../../detail/PropertyList.mjs';
 import RadioGroup    from '../../form/RadioGroup.mjs';
+import SelectField   from '../../form/SelectField.mjs';
+import AutocompleteField from '../../form/AutocompleteField.mjs';
 import Store         from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import TextField     from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Page, {h3, output, p} from './Page.mjs';
 import {avatarHtml, statusHtml, tagHtml} from '../../Format.mjs';
-import {cellsHtml, nameHeaderHtml} from '../../detail/cells.mjs';
+import {cellsHtml, clickableCellListeners, nameHeaderHtml, tableHtml} from '../../detail/cells.mjs';
 import {fieldset}    from '../../form/fieldset.mjs';
 import {principalAvatarHtml, principalHtml} from '../../form/PrincipalList.mjs';
 import {routeLink}   from '../../links/routeLink.mjs';
@@ -112,7 +114,8 @@ class ModuleComponents extends Page {
                     {id: 3, name: 'Overdue', state: 'danger', folder: false},
                     {id: 4, name: 'Matched', state: 'info', folder: true},
                     {id: 5, name: 'Locked (disabled)', state: 'disabled', folder: true},
-                    {id: 6, name: 'Plain', state: '', folder: false}
+                    {id: 6, name: 'Plain', state: '', folder: false},
+                    {id: 7, name: 'Unread (go-row-bold)', state: 'bold', folder: false}
                 ]},
                 columns           : [
                     {dataField: 'name', text: 'Name', flex: 1, icon: r => r.folder ? 'folder' : 'description', renderer: ColumnRenderers.iconText},
@@ -141,6 +144,20 @@ class ModuleComponents extends Page {
                             FormGroup.removeButton()
                         ]})
                     }]),
+                    fieldset('Options from the sf ports', [
+                        {module: TextField, name: 'title', labelText: 'Required text field', required: true},
+                        {module: SelectField, name: 'child', labelText: 'Child (detail + badge)', value: 1, options: [
+                            {value: 1, text: 'Anna Nováková', detail: 'ZŠ Praha 4', badge: '3'},
+                            {value: 2, text: 'Petr Novák', detail: 'Gymnázium Brno'}
+                        ]},
+                        {module: AutocompleteField, name: 'origin', labelText: 'Origin (free text)', forceSelection: false,
+                            displayField: 'text', valueProperty: 'text',
+                            fetch: async text => ['Praha', 'Brno', 'Ostrava'].filter(c => c.toLowerCase().includes(text.toLowerCase())).map(text => ({text}))},
+                        {module: Button, flex: 'none', text: 'Check items', menu: [
+                            {text: 'Show archived', checked: true, handler: () => me.log('archived toggled')},
+                            {text: 'Show hidden', checked: false}
+                        ]}
+                    ]),
                     fieldset('Answers', [{
                         module : CheckboxGroup, name: 'answers', label: 'Checked (plain, 3 columns)', columns: 3, plain: true,
                         options: ['Hull', 'Engine', 'Deck', 'Galley', 'Bridge', 'Cargo hold', 'Ballast'].map((label, value) => ({label, value}))
@@ -179,15 +196,14 @@ class ModuleComponents extends Page {
             ...['Hull', 'Engine', 'Deck', 'Galley', 'Bridge'].map((label, i) => [`s1 pad go-cols-5${i ? '' : ' go-row-start'}`, label, 'OK']),
             {heading: 'Steps (clickable cells)'},
             ['s12 pad', null, 'Step 1: open the module', {id: 1, action: {icon: 'play_arrow', title: 'Play', name: 'play'}}],
-            ['s12 pad', null, 'Step 2: add a record', {id: 2, action: {icon: 'play_arrow', title: 'Play', name: 'play'}}]
+            ['s12 pad', null, 'Step 2: add a record', {id: 2, action: {icon: 'play_arrow', title: 'Play', name: 'play'}}],
+            ['s12 pad', null, 'Step 3: no action button (Tab, Enter)', {id: 3}],
+            {heading: 'Wide table (tableHtml scroll)'},
+            ['s12 pad', null, {html: tableHtml(Array.from({length: 19}, (_, i) => `Column ${i + 1}`),
+                [Array.from({length: 19}, (_, i) => i ? String(1000 * i) : 'Škoda Octavia Combi')], {scroll: true}), block: true}]
         ]));
 
-        card.addDomListeners({click: data => {
-            const cell   = data.path.find(node => node.cls?.includes('go-cell-clickable')),
-                  action = data.path.find(node => node.cls?.includes('go-cell-action'));
-
-            me.log((action ? 'play step ' : 'open step ') + cell?.data?.id)
-        }, delegate: '.go-cell-clickable'});
+        card.addDomListeners(clickableCellListeners(({id, action}) => me.log((action ? 'play step ' : 'open step ') + id)));
 
         const form = me.getReference('form');
 

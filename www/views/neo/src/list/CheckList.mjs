@@ -36,11 +36,16 @@ class CheckList extends TextList {
         }
     }
 
+    /**
+     * @summary A check box, the item's HTML (TextList: itemRenderer or the escaped text), the secondary value and the row menu.
+     * @param {Object} record
+     * @returns {Object[]}
+     */
     createItemContent(record) {
         let secondary = this.secondaryField && record[this.secondaryField],
             content   = [
                 {tag: 'span', cls: ['go-check'], 'aria-hidden': true},
-                {tag: 'span', cls: ['go-check-list-text'], html: escapeHtml(String(record[this.displayField] ?? ''))}
+                {tag: 'span', cls: ['go-check-list-text'], html: super.createItemContent(record)}
             ];
 
         (secondary || secondary === 0) && content.push(

@@ -2,12 +2,19 @@ import Field    from './Field.mjs';
 import MenuList from '../menu/List.mjs';
 
 /**
- * GOUI SelectField: fixed options in the GO field box. Looks like the neo combo boxes
+ * @summary GOUI SelectField: fixed options in the GO field box. Looks like the neo combo boxes
  * (text and an expand trigger) and opens a GO menu, not the browser's select list. Option
  * values may be any scalar or null; the option is matched loosely ("30" == 30).
  *
  *     {module: SelectField, name: 'privacy', labelText: t('Visibility'),
  *      options: [{value: 'public', text: t('Public')}, {value: 'private', text: t('Private')}]}
+ *
+ * An option's `detail` shows as a second, muted line below its text in the list and `badge` as a count at
+ * its end (sf/bakalari child: name, school, unread messages); the field shows the text only.
+ *
+ *     options: children.map(c => ({value: c.id, text: c.label, detail: c.school, badge: c.unread || null}))
+ * @class GO.form.SelectField
+ * @extends GO.form.Field
  */
 class SelectField extends Field {
     static config = {
@@ -126,6 +133,7 @@ class SelectField extends Field {
 
         const menu = me.menu = MenuList.showAt({
             appName : me.appName,
+            cls     : ['go-menu', ...me.options.some(o => o.detail) ? ['go-menu-detail-below'] : []],
             windowId: me.windowId,
             target  : me.id,
             align   : {edgeAlign: 't0-b0', axisLock: true},
@@ -134,6 +142,8 @@ class SelectField extends Field {
                 id     : 'option-' + i,
                 // vdom text: neo escapes it
                 text   : o.text,
+                detail : o.detail ?? null,
+                badge  : o.badge ?? null,
                 // a blank icon on the others keeps the texts in line
                 icon   : i === selected ? 'check' : ' ',
                 // the field may have been locked while the menu was open

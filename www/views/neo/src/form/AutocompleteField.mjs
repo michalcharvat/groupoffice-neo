@@ -7,7 +7,7 @@ import {t}      from '../Translate.mjs';
 const BUFFER = 300;
 
 /**
- * GOUI AutocompleteField: a text box that suggests records while typing; picking one sets
+ * @summary GOUI AutocompleteField: a text box that suggests records while typing; picking one sets
  * the value (the record's id, or what pickerRecordToValue returns) and shows its text.
  * The ▾ button lists the suggestions for the current text, Enter picks the first one,
  * clearing the text clears the value.
@@ -22,7 +22,16 @@ const BUFFER = 300;
  *     {module: AutocompleteField, name: 'country', fetch: async text => COUNTRIES.filter(...),
  *      displayField: 'name', valueProperty: 'code', valueToText: code => NAMES[code]}
  *
+ * Free text (ExtJS editable combo with `forceSelection: false`, the trip origin of sf/drivelog): with
+ * `forceSelection: false` the value is the typed text and the records only suggest; picking one puts its
+ * value in, Enter keeps what was typed:
+ *
+ *     {module: AutocompleteField, name: 'origin', forceSelection: false, displayField: 'text', valueProperty: 'text',
+ *      fetch: async text => (await places()).filter(p => p.toLowerCase().includes(text.toLowerCase())).map(text => ({text}))}
+ *
  * Events: select ({record}) after a pick, besides change / userChange of the value.
+ * @class GO.form.AutocompleteField
+ * @extends GO.form.Field
  */
 class AutocompleteField extends Field {
     static config = {
@@ -82,7 +91,12 @@ class AutocompleteField extends Field {
         /**
          * @member {String} placeholder=''
          */
-        placeholder: ''
+        placeholder: '',
+        /**
+         * false: the typed text is the value, the suggestions only help (ExtJS combo forceSelection)
+         * @member {Boolean} forceSelection=true
+         */
+        forceSelection: true
     }
 
     /** Text in the input */
@@ -155,6 +169,7 @@ class AutocompleteField extends Field {
     }
 
     /**
+     * @summary The text of a value: valueToText(), the value itself for free text, else the entity's displayField.
      * @param {*} value
      * @returns {Promise<String|null>}
      * @protected
@@ -164,6 +179,11 @@ class AutocompleteField extends Field {
 
         if (me.valueToText) {
             return me.valueToText(value)
+        }
+
+        // free text: the value is the text
+        if (!me.forceSelection) {
+            return String(value)
         }
 
         if (me.entity && me.valueProperty === 'id') {
@@ -240,6 +260,10 @@ class AutocompleteField extends Field {
         return this.pickerRecordToValue ? this.pickerRecordToValue(record) : record[this.valueProperty]
     }
 
+    /**
+     * @summary Typing: free text becomes the value at once; the suggestions follow after a pause.
+     * @param {Object} data neo input event
+     */
     onInput({value}) {
         let me = this;
 
@@ -264,6 +288,12 @@ class AutocompleteField extends Field {
             return
         }
 
+        // free text: what was typed is the value (as typed, a form may trim it on save)
+        if (!me.forceSelection) {
+            me.shownValue = me.inputText;
+            me.userChange(me.inputText)
+        }
+
         me.bufferTimer = setTimeout(() => me.showMenu(), BUFFER)
     }
 
@@ -275,6 +305,10 @@ class AutocompleteField extends Field {
         return true
     }
 
+    /**
+     * @summary Enter picks the first suggestion (free text: keeps the text), Escape closes them, ArrowDown opens them.
+     * @param {Object} data neo keydown event
+     */
     onKeyDown({key}) {
         let me = this;
 
@@ -282,7 +316,12 @@ class AutocompleteField extends Field {
             return
         }
 
-        if (key === 'Enter' && me.inputText.trim()) {
+        if (key === 'Enter' && !me.forceSelection) {
+            // free text: Enter keeps the typed value and closes the suggestions
+            clearTimeout(me.bufferTimer);
+            me.queryGeneration++;
+            me.closeMenu()
+        } else if (key === 'Enter' && me.inputText.trim()) {
             clearTimeout(me.bufferTimer);
             me.pickFirst()
         } else if (key === 'Escape') {

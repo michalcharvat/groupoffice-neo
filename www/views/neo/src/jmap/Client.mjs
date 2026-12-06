@@ -235,14 +235,27 @@ class Client {
     }
 
     /**
-     * Queue one JMAP method call. Calls made in the same tick share one HTTP request.
+     * @summary Queues one JMAP method call. Calls made in the same tick share one HTTP request.
+     *
+     * `headers` are extra request headers (a credential the server reads from a header, sf/bakalari
+     * `X-Bakalari-Credentials`): such a call goes in a request of its own, so no other call carries them.
+     *
+     *     client.call('SfBakalariAccount/connect', params, {headers: {'X-Bakalari-Credentials': encoded}})
      * @param {String} method e.g. "Note/get"
      * @param {Object} args
+     * @param {Object} [options] {headers}
      * @returns {Promise<Object>} the method response arguments
      */
-    call(method, args={}) {
+    call(method, args={}, {headers=null}={}) {
         return new Promise((resolve, reject) => {
-            this.#queue.push({method, args, id: 'c' + (++this.#callId), resolve, reject});
+            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject};
+
+            if (headers) {
+                this.#send([call], headers);
+                return
+            }
+
+            this.#queue.push(call);
 
             if (!this.#flushScheduled) {
                 this.#flushScheduled = true;
@@ -712,18 +725,35 @@ class Client {
         this.fire('login', session)
     }
 
-    async #flush() {
+    /**
+     * @summary Sends the queued calls in one request.
+     * @returns {Promise<void>}
+     */
+    #flush() {
         const calls = this.#queue;
         this.#queue = [];
         this.#flushScheduled = false;
+        return this.#send(calls)
+    }
 
+    /**
+     * @summary Posts calls in one request and settles each call's promise.
+     * @param {Object[]} calls
+     * @param {Object|null} [headers] extra request headers; they don't replace the session's
+     */
+    async #send(calls, headers=null) {
         let responses;
+
+        // header names are case-insensitive: an extra "content-type" must not join the session's Content-Type
+        const session = this.#headers(),
+              taken   = new Set(Object.keys(session).map(name => name.toLowerCase())),
+              extra   = Object.fromEntries(Object.entries(headers || {}).filter(([name]) => !taken.has(name.toLowerCase())));
 
         try {
             const response = await fetch(this.apiUrl + 'jmap.php', {
                 method     : 'POST',
                 credentials: 'same-origin',
-                headers    : this.#headers(),
+                headers    : {...extra, ...session},
                 body       : JSON.stringify(calls.map(c => [c.method, c.args, c.id]))
             });
 

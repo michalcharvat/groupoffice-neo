@@ -45,11 +45,11 @@ describe('core components from the module style audits, batch 2', () => {
     it('cellHtml: {id, action} gives a clickable div cell with an escaped trailing action button', () => {
         const html = cellHtml('s12 pad', null, 'Step <1>', {id: '3"', action: {icon: 'play_arrow', title: 'Play', name: 'play'}});
 
-        assert.equal(html, '<div class="s12 pad go-cell-clickable" data-id="3&quot;"><span>Step &lt;1&gt;</span>'
+        assert.equal(html, '<div class="s12 pad go-cell-clickable" data-id="3&quot;" tabindex="0"><span>Step &lt;1&gt;</span>'
             + '<button type="button" class="go-cell-action" data-action="play" title="Play" aria-label="Play">'
             + '<i class="go-icon" aria-hidden="true">play_arrow</i></button></div>');
         // an id alone keeps the <p> cell
-        assert.equal(cellHtml('s6 pad', 'L', 'v', {id: 7}), '<p class="s6 pad go-cell-clickable" data-id="7"><label>L</label><span>v</span></p>')
+        assert.equal(cellHtml('s6 pad', 'L', 'v', {id: 7}), '<p class="s6 pad go-cell-clickable" data-id="7" tabindex="0" role="button"><label>L</label><span>v</span></p>')
     });
 
     it('nameHeaderHtml: title and subtitle escaped, avatar and aside trusted, no empty subtitle', () => {

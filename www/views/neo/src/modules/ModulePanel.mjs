@@ -15,7 +15,7 @@ import {t} from '../Translate.mjs';
  *     west | splitter | center | splitter | east
  *
  * Subclasses implement createWest(), createCenter() and createEast(), returning item configs.
- * Sizes are in dp like GOUI (west 300, center 500, east flexes); both splitters remember
+ * Sizes are in dp like GOUI (west 300, center `centerWidth` 500, east flexes); both splitters remember
  * the size under the GOUI state ids "<stateName>-west-splitter" and "<stateName>-center-splitter".
  * The east keeps at least 400dp (at most 45% of the module): a wide center, e.g. saved on a larger
  * screen, gives way down to its 300dp minimum, so a detail is not squeezed into two narrow columns.
@@ -49,7 +49,13 @@ class ModulePanel extends Container {
          * Start without the east panel and its splitter, the center flexes, see setEastHidden()
          * @member {Boolean} eastHidden=false
          */
-        eastHidden: false
+        eastHidden: false,
+        /**
+         * Width of the center in dp until the user drags its splitter (a wide call log, sf/asterisk);
+         * the east still keeps its minimum and the center gives way for it
+         * @member {Number} centerWidth=500
+         */
+        centerWidth: 500
     }
 
     /**
@@ -284,7 +290,7 @@ class ModulePanel extends Container {
             ...(width ? {width: `${width / 10}rem`} : {})
         });
 
-        const center = panel(me.createCenter(), ['go-center', 'go-active'], 500, 300);
+        const center = panel(me.createCenter(), ['go-center', 'go-active'], me.centerWidth, 300);
 
         // the flex layout only sets flex on an item that has a wrapperStyle
         if (me.eastHidden) {

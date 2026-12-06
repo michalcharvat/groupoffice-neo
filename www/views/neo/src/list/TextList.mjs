@@ -29,7 +29,9 @@ const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 're
  *     {module: CheckList, emptyText: t('No items found')}
  *
  * `displayRenderer(record)` returns the plain text of an item instead of its displayField
- * (GO.form.ComboBox passes its own).
+ * (GO.form.ComboBox passes its own). `itemRenderer(record)` returns trusted HTML instead (a small
+ * registration after a vehicle name, a star icon; also in GO.list.CheckList and so GO.NavGrid's
+ * `listConfig`): escape every value it puts in.
  *
  * Shared with GO.grid.GridPanel (GO.grid.GridTrait): `showMore` adds a "Show more..." item below the
  * rows while a scrollLoad JmapStore has more (ExtJS showMoreLoader, GO.NavGrid), and the select-all
@@ -78,7 +80,12 @@ class TextList extends List {
          * Plain text of an item instead of its displayField: record => String (escaped here)
          * @member {Function|null} displayRenderer=null
          */
-        displayRenderer: null
+        displayRenderer: null,
+        /**
+         * HTML of an item instead of its escaped text: record => String (trusted markup)
+         * @member {Function|null} itemRenderer=null
+         */
+        itemRenderer: null
     }
 
     /**
@@ -136,11 +143,15 @@ class TextList extends List {
     }
 
     /**
-     * @summary The escaped text of an item: displayRenderer(record), else its displayField
+     * @summary The HTML of an item: itemRenderer(record), else the escaped displayRenderer(record) or displayField
      * @param {Object} record
      * @returns {String} HTML
      */
     createItemContent(record) {
+        if (this.itemRenderer) {
+            return String(this.itemRenderer(record) ?? '')
+        }
+
         const text = this.displayRenderer ? this.displayRenderer(record) : record[this.displayField];
 
         return escapeHtml(String(text ?? ''))

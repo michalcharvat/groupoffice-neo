@@ -31,6 +31,10 @@ Neo.setupClass(Model);
  * An item's `badge` shows a count at its end (header main menu, see src/Badges.mjs).
  * An item's `image` (URL) shows a picture instead of the icon, e.g. a bookmark's logo.
  * An item's `detail` shows a muted text after its own, e.g. the address book of an organization.
+ * An item with `checked: true|false` is a check item (ExtJS menu checkitem): a check box icon in place of
+ * `icon`. The menu doesn't toggle it: the handler changes the state and the next menu shows it
+ * (`{text: t('Show archived'), checked: showArchived, handler: toggle}`). shortcut: no menuitemcheckbox /
+ * aria-checked, neo's menu has no `menu` role to hold them; add both together when the menu gets ARIA roles.
  *
  * An item with `upload` opens the browser's file chooser (UploadButton options `accept`, `multiple`,
  * `directory`, `autoUpload`); its `handler` gets `{files}` (File objects) once files are chosen, or with
@@ -101,7 +105,7 @@ class List extends MenuList {
         let me    = this,
             items = value || [];
 
-        me.itemIcons   = items.map(item => item?.icon || null);
+        me.itemIcons   = items.map(item => typeof item?.checked === 'boolean' ? (item.checked ? 'check_box' : 'check_box_outline_blank') : item?.icon || null);
         me.itemBadges  = items.map(item => item?.badge || null);
         me.itemImages  = items.map(item => item?.image || null);
         me.itemDetails = items.map(item => item?.detail || null);

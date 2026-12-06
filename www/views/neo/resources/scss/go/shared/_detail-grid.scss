@@ -17,7 +17,7 @@
 
     // a LinesCard of cells or a detail table: their own pad is the inset (classic), not body side padding too;
     // other tables keep it
-    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table, .go-detail-heading, .go-detail-name)) {
+    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table, .go-detail-table-scroll, .go-detail-heading, .go-detail-name)) {
         padding-left : 0;
         padding-right: 0;
     }
@@ -104,6 +104,16 @@
         &:has(> .go-cell-action) {
             padding-right: go.dp(48);
         }
+
+        // reachable by Tab (cellHtml tabindex), opened by Enter (clickableCellListeners())
+        &:focus-visible {
+            outline       : .2rem solid var(--fg-main);
+            outline-offset: -.2rem;
+        }
+
+        &:focus-visible > .go-cell-action {
+            opacity: 1;
+        }
     }
 
     .go-cell-action {
@@ -149,7 +159,7 @@
     }
 
     // a block cell holding a detail table: the table brings its own outer dp(16)
-    :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12):has(> .go-detail-table) {
+    :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12):has(> :is(.go-detail-table, .go-detail-table-scroll)) {
         padding-left : 0;
         padding-right: 0;
 
@@ -194,6 +204,22 @@
     .neo-theme-go .go-detail-card-body .go-stack,
     .neo-theme-go .go-detail-stack .go-detail-card-body :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12) {
         width: 100%;
+    }
+}
+
+// tableHtml(…, {scroll: true}): a wide table keeps its columns whole and scrolls sideways in its card
+// (classic grids scrolled; the drivelog yearly summary has 19 columns)
+.neo-theme-go .go-detail-table-scroll {
+    clear     : both;
+    overflow-x: auto;
+
+    > .go-detail-table {
+        min-width: 100%;
+        width    : max-content;
+
+        td {
+            overflow-wrap: normal;
+        }
     }
 }
 

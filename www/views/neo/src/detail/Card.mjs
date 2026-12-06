@@ -5,12 +5,19 @@ import {getState, setState} from '../State.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * Collapsible card of a detail view, like the panels go.detail.Panel adds below an
+ * @summary Collapsible card of a detail view, like the panels go.detail.Panel adds below an
  * entity (Comments, Files, History): a title row with a collapse button over a body.
  *
  * Subclasses implement createBody() (item configs), loadData(entity, entityId, record),
  * showData(data) and clearData().
  * They reload when the server reports a change of their `watch` entities.
+ *
+ * Configured `items` fill the body after createBody()'s, so a window or form gets a titled,
+ * collapsible block of its own components (no subclass needed):
+ *
+ *     {module: Card, title: t('Document lines'), items: [{module: GridPanel, …}]}
+ * @class GO.detail.Card
+ * @extends Neo.container.Base
  */
 class Card extends Container {
     static config = {
@@ -79,6 +86,9 @@ class Card extends Container {
 
         let me = this;
 
+        // the configured items go into the body; neo creates them only in onConstructed()
+        const bodyItems = [...me.createBody(), ...Array.isArray(config.items) ? config.items : []];
+
         me.items = [{
             ntype : 'container',
             cls   : ['go-detail-card-header'],
@@ -106,7 +116,8 @@ class Card extends Container {
             hidden   : me.collapsed,
             layout   : {ntype: 'vbox', align: 'stretch'},
             // the card grows with its content: no item shrinks (a squeezed button row clips)
-            items    : me.createBody().map(item => ({flex: 'none', ...item}))
+            // an instance is kept as it is: a copy would not be the component its owner holds
+            items    : bodyItems.map(item => Neo.typeOf(item) === 'NeoInstance' ? item : {flex: 'none', ...item})
         }];
 
         if (me.watch.length) {

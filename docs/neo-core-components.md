@@ -2137,3 +2137,31 @@ ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoi
   space). Arrow keys still move the selection through hidden rows. Space does not toggle (it would scroll the body).
 - Tests: `tests/gridSummary.test.mjs` ("collapsible groups", pool and autoHeight too); Dev demo `table` ("Totals",
   3000 rows, autoHeight up to 400px).
+
+## Core options from the sf neo ports (2026-12-06)
+
+The sf neo ports of bakalari, asterisk and drivelog (sf branch `neo`, port docs `bakalari/docs/neo-bakalari-port.md`,
+`asterisk/docs/neo-asterisk-port.md`, `docs/neo-drivelog-port.md` of the sf repo) listed 13 core gaps. One was there
+already, the rest are small options of existing components. Tests: `tests/sfPortGaps.test.mjs`.
+
+| Gap (port) | Core now | The port can drop |
+|---|---|---|
+| `client.call()` takes no headers (bakalari) | `client.call(method, args, {headers})`: the call goes in a request of its own with the extra headers; they cannot replace the session's (`Content-Type`, `X-CSRF-Token`) | `bakalari/views/neo/view/AccountDialog.mjs`: the own `fetch` of `jmap.php` |
+| Week grid with periods aligned across days (bakalari) | existing: `tableHtml()` with the periods as rows and the days as columns lines a period up across days (classic CSS subgrid); a lesson is `{html: cellHtml('pad', null, subject, {id})}`, `scroll: true` for a narrow card | `bakalari/views/neo/view/TimetablePanel.mjs`: the card row (optional, a layout choice) |
+| Bold unread row (bakalari) | `rowCls: r => r.read ? null : 'go-row-bold'` (GridPanel.scss, font-weight 600 like the email list) | `bakalari/views/neo/view/BakalariMain.mjs` (item list): the `<strong>` title renderer |
+| Two-line combo item with a badge (bakalari) | `SelectField` options take `detail` (second, muted line in the list) and `badge` (count at the end); the menu gets `go-menu-detail-below` | the child `SelectField` in `BakalariMain.mjs`: `label · school (unread)` text |
+| Keyboard on clickable cells (bakalari) | `cellHtml(…, {id})` cells have `tabindex="0"` (and `role="button"` without an action button) and a focus ring; `clickableCellListeners(handler)` gives the click and Enter listeners, `handler({id, action, event})` | `bakalari/views/neo/view/ItemDetail.mjs`, `TimetablePanel.mjs`: own click listeners on `.go-cell-clickable` |
+| ModulePanel center width fixed at 500 (asterisk) | `centerWidth` (dp, default 500) until the user drags the splitter; the east keeps its minimum | `asterisk/views/neo/view/AsteriskMain.mjs`: optional, `eastHidden` may stay |
+| `groupRenderer` gets only the first record (asterisk) | `groupRenderer({value, record, records})`: `records` are the group's loaded records; with a groupRenderer the headers render again after every load and record change | `AsteriskMain.callHeaderHtml()`: reading the store itself |
+| No required `*` on TextField / ComboBox (asterisk) | a neo text field or combo with `required: true` marks its label `*` like `GO.form.Field` (`:has(input:required)` in `go/form/field/Text.scss`) | nothing to drop: required fields of every port get it |
+| Free-text combo with suggestions (drivelog) | `AutocompleteField` `forceSelection: false`: the typed text is the value, the suggestions only help, Enter keeps the text | `drivelog/views/neo/view/SuggestField.mjs` (Trip, Fueling dialogs) |
+| Wide table does not scroll sideways (drivelog) | `tableHtml(…, {scroll: true})`: columns as wide as their content (no per-character breaks), a sideways scroller (`go-detail-table-scroll`) | `drivelog/views/neo/view/TaxSummaryPanel.mjs`: pass `scroll: true` |
+| `NavGrid.displayField` is text (drivelog) | `TextList` / `CheckList` `itemRenderer(record)` returns trusted HTML; NavGrid: `listConfig: {itemRenderer}`. `CheckList` now also follows `displayRenderer` | `DrivelogMain.mjs`: the `navName` text field of the west vehicles |
+| Menus have no check items (drivelog) | `GO.menu.List` item `checked: true\|false`: check box icon in place of `icon`; the handler toggles, the next menu shows it. No `menuitemcheckbox` / `aria-checked`: neo's menu has no `menu` role to hold them | `DrivelogMain.archivedItem()`: the icon swap |
+| `detail/Card` ignores `items` (drivelog) | configured `items` go into the body after `createBody()`'s: `{module: Card, title, items}` | `FuelInvoiceWindow.mjs` (and other `fieldset()` blocks where a collapsible card fits better) |
+
+Notes:
+
+- `clickableCellListeners()` skips Space on purpose: it scrolls the detail (as on the GridPanel group headers).
+- A `groupRenderer` re-renders the rows' bands on every group update (like summary lines); grids without one keep
+  rendering only when the groups change.

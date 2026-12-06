@@ -25,12 +25,10 @@ import {escapeHtml} from '../Format.mjs';
  *
  * A clickable cell (tours steps): the 4th entry `{id, action: {icon, title, name}}` gives the cell
  * `data-id`, a hover background and a trailing icon button (`data-action`, shown on hover and focus,
- * reachable by Tab). The module listens on its card:
+ * reachable by Tab). The cell itself is reachable by Tab too. The module listens on its card with
+ * clickableCellListeners(), which also opens a focused cell by Enter:
  *
- *     card.addDomListeners([
- *         {click: e => open(e.path.find(n => n.cls?.includes('go-cell-clickable')).data.id), delegate: '.go-cell-clickable'},
- *         {click: e => play(…), delegate: '.go-cell-action'}   // the action click is also a cell click: check data.path
- *     ])
+ *     card.addDomListeners(clickableCellListeners(({id, action}) => action === 'play' ? play(id) : open(id)))
  */
 
 /**
@@ -57,11 +55,43 @@ export function cellHtml(cls, label, value, {id = null, action = null} = {}) {
           button    = action ? `<button type="button" class="go-cell-action" data-action="${escapeHtml(action.name ?? '')}"`
               + ` title="${escapeHtml(action.title ?? '')}" aria-label="${escapeHtml(action.title ?? '')}"><i class="go-icon" aria-hidden="true">${escapeHtml(action.icon)}</i></button>` : '';
 
-    return `<${tag} class="${escapeHtml(cls)}${clickable ? ' go-cell-clickable' : ''}"${clickable ? ` data-id="${escapeHtml(id)}"` : ''}>`
+    // focusable for the keyboard; a cell with its own action button is no button itself (no nested controls)
+    return `<${tag} class="${escapeHtml(cls)}${clickable ? ' go-cell-clickable' : ''}"${clickable ? ` data-id="${escapeHtml(id)}" tabindex="0"${action ? '' : ' role="button"'}` : ''}>`
         + (label ? `<label>${toHtml(label)}</label>` : '')
         + (tag === 'p' || action ? `<span>${toHtml(value)}</span>` : toHtml(value))
         + button
         + `</${tag}>`
+}
+
+/**
+ * @summary DOM listeners of a component holding clickable cells (cellHtml() with `id`): a click on a cell, or
+ * Enter on a focused one (not Space: it scrolls the detail, as on GridPanel group headers), calls `handler({id, action, event})`; `action` is the `name` of the cell's
+ * action button when that was clicked, else null.
+ * @param {Function} handler ({id: String, action: String|null, event: Object}) => void
+ * @returns {Object[]} for addDomListeners()
+ */
+export function clickableCellListeners(handler) {
+    const cellOf = path => path?.find(node => node.cls?.includes('go-cell-clickable'));
+
+    return [{
+        click: event => {
+            const cell   = cellOf(event.path),
+                  button = event.path?.find(node => node.cls?.includes('go-cell-action'));
+
+            cell && handler({id: cell.data?.id ?? null, action: button ? button.data?.action ?? '' : null, event})
+        },
+        delegate: '.go-cell-clickable'
+    }, {
+        keydown: event => {
+            const cell = cellOf(event.path);
+
+            // only the focused cell itself (the cells have no DOM id): Enter on its action button clicks the button
+            if (cell && event.path[0] === cell && event.key === 'Enter') {
+                handler({id: cell.data?.id ?? null, action: null, event})
+            }
+        },
+        delegate: '.go-cell-clickable'
+    }]
 }
 
 /**
@@ -119,13 +149,19 @@ export function cellsHtml(cells) {
  *
  * A head or cell is text (escaped), {html} (trusted) or {text|html, cls} (`r` right aligns). Options:
  * `cls` on the table (`labels`: a dp(200) first column for label/value rows), `lines: false` leaves
- * out the row dividers (the head keeps its own, classic data head), `totals` a last row in bold below a stronger line (classic bold-line).
+ * out the row dividers (the head keeps its own, classic data head), `totals` a last row in bold below a stronger line (classic bold-line),
+ * `scroll: true` keeps the columns as wide as their content and scrolls the table sideways when it is wider
+ * than its card (a yearly summary of 19 columns) instead of breaking the texts.
+ *
+ * A timetable (sf/bakalari week) is a table too: the periods as rows, the days as columns, so a period lines up
+ * across the days (classic CSS subgrid); a lesson is `{html: cellHtml('pad', null, subject, {id: lesson.id})}`,
+ * opened by mouse and keyboard through clickableCellListeners().
  * @param {Array|null} heads column heads; null or [] for none
  * @param {Array[]} rows cells per row
- * @param {Object} [options] {cls, lines = true, totals}
+ * @param {Object} [options] {cls, lines = true, totals, scroll = false}
  * @returns {String} HTML
  */
-export function tableHtml(heads, rows, {cls = '', lines = true, totals = null} = {}) {
+export function tableHtml(heads, rows, {cls = '', lines = true, totals = null, scroll = false} = {}) {
     const cell = (tag, value) => {
         const {cls: own = ''} = value && typeof value === 'object' ? value : {},
               // {text} is always escaped, even an object; only {html} is trusted markup
@@ -135,9 +171,11 @@ export function tableHtml(heads, rows, {cls = '', lines = true, totals = null} =
     };
     const row = (cells, tag, rowCls) => `<tr${rowCls ? ` class="${rowCls}"` : ''}>${(cells || []).map(c => cell(tag, c)).join('')}</tr>`;
 
-    return `<table class="${escapeHtml(['go-detail-table', cls].filter(Boolean).join(' '))}">`
+    const table = `<table class="${escapeHtml(['go-detail-table', cls].filter(Boolean).join(' '))}">`
         + (heads?.length ? `<thead>${row(heads, 'th', 'line')}</thead>` : '')
         + `<tbody>${(rows || []).map(r => row(r, 'td', lines ? 'line' : '')).join('')}`
         + (totals ? row(totals, 'td', 'go-totals') : '')
-        + '</tbody></table>'
+        + '</tbody></table>';
+
+    return scroll ? `<div class="go-detail-table-scroll">${table}</div>` : table
 }
