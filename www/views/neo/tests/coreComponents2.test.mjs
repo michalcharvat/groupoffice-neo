@@ -56,7 +56,8 @@ describe('core components from the module style audits, batch 2', () => {
         assert.equal(nameHeaderHtml({avatar: '<span class="go-avatar"></span>', title: 'A & B', subtitle: '', aside: '<a>x</a>'}),
             '<div class="go-detail-name"><span class="go-avatar"></span><div class="go-detail-name-text"><h3>A &amp; B</h3></div>'
             + '<div class="go-detail-name-aside"><a>x</a></div></div>');
-        assert.match(nameHeaderHtml({title: 'T', subtitle: 'Captain'}), /<h4>Captain<\/h4>/)
+        assert.match(nameHeaderHtml({title: 'T', subtitle: 'a"b@example.test'}), /<h4 title="a&quot;b@example.test">a&quot;b@example.test<\/h4>/);
+        assert.match(nameHeaderHtml({title: 'T', subtitle: {html: '<a>x</a>'}}), /<h4><a>x<\/a><\/h4>/)
     });
 
     it('tagHtml: readable text on the tag colour, only hex colours reach the style', () => {
