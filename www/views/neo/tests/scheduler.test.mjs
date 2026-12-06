@@ -183,6 +183,18 @@ describe('GO.scheduler.Scheduler', () => {
             column.htmlValue = false
         });
 
+        it('puts a resource\'s cls on its rows in every body, go-scheduler-group on a row that is not bookable', () => {
+            const bodies = scheduler.view.bodies;
+
+            assert.ok(bodies.length >= 2);
+            bodies.forEach(body => {
+                const cls = body.getRowClass({id: 'c1', cls: ['company'], bookable: false}, 0);
+
+                assert.ok(cls.includes('neo-grid-row') && cls.includes('company') && cls.includes('go-scheduler-group'));
+                assert.ok(!body.getRowClass({id: 'r1', cls: null, bookable: true}, 0).includes('go-scheduler-group'))
+            })
+        });
+
         it('turns off drag, resize and the editor when read-only', () => {
             assert.equal(scheduler.barDraggable, false);
             assert.equal(scheduler.resizableBars, false);

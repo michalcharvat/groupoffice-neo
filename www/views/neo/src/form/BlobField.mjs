@@ -12,6 +12,9 @@ import {t}    from '../Translate.mjs';
  * the old file as if it were the new one.
  *
  *     {module: BlobField, name: 'logo', labelText: t('Logo'), accept: 'image/*'}
+ *
+ * Without `labelText` the field has no label element (a file in a row of other fields); `clearable: false`
+ * drops the remove button, so a file can only be replaced.
  */
 class BlobField extends Field {
     /** uploads running (flush() waits for them) */
@@ -29,6 +32,12 @@ class BlobField extends Field {
          * @member {String|null} labelText=null
          */
         labelText: null,
+        /**
+         * Show the remove button
+         * @member {Boolean} clearable_=true
+         * @reactive
+         */
+        clearable_: true,
         /**
          * File types the chooser offers
          * @member {String|null} accept=null
@@ -60,7 +69,8 @@ class BlobField extends Field {
         let me = this,
             cn = me.vdom.cn;
 
-        cn[0].text  = me.labelText || '';
+        cn[0].text      = me.labelText || '';
+        cn[0].removeDom = !me.labelText;
         cn[2].text  = t('None');
         cn[3].title = t('Upload');
         cn[4].title = t('Remove');
@@ -76,6 +86,15 @@ class BlobField extends Field {
 
     afterSetValue(value, oldValue) {
         super.afterSetValue(value, oldValue);
+        oldValue !== undefined && this.renderValue()
+    }
+
+    /**
+     * @summary Shows or hides the remove button.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetClearable(value, oldValue) {
         oldValue !== undefined && this.renderValue()
     }
 
@@ -142,7 +161,7 @@ class BlobField extends Field {
         link.removeDom  = !value;
         empty.removeDom = !!value;
         // also after a failed first upload: Remove discards it
-        clear.removeDom = !value && !me.uploadError;
+        clear.removeDom = !me.clearable || (!value && !me.uploadError);
         me.update()
     }
 

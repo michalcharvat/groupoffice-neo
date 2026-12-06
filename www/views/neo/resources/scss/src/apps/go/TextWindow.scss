@@ -14,16 +14,8 @@
         white-space  : pre-wrap;
     }
 
-    // the editor takes the window's height (CodeField editorHeight: '100%')
+    // the editor takes the window's height (CodeField fit)
     .go-text-window-code {
-        display       : flex;
-        flex-direction: column;
-        min-height    : 0;
-        padding       : .8rem 1.6rem;
-
-        .go-field-box {
-            flex      : 1 1 auto;
-            min-height: 0;
-        }
+        padding: .8rem 1.6rem;
     }
 }

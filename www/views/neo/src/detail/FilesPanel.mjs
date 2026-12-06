@@ -29,6 +29,13 @@ import {fmt, t} from '../Translate.mjs';
  *
  * In a form dialog the host calls setEntity(entityName, id, record) once the entity is saved;
  * until then the upload button is disabled.
+ *
+ * `fileActions` puts icon buttons after each file (a preview next to the download); a click fires
+ * `fileAction` with the action's name and the file's row of files/folder/list:
+ *
+ *     {module: FilesPanel, fileActions: [{name: 'preview', icon: 'visibility', title: t('Preview'),
+ *         hidden: file => file.extension === 'folder'}],
+ *      listeners: {fileAction: ({action, file}) => action === 'preview' && showPreview(file)}}
  */
 class FilesPanel extends Card {
     static config = {
@@ -46,8 +53,20 @@ class FilesPanel extends Card {
          * record => Boolean: "Browse files" is shown; null: always (with the files module)
          * @member {Function|null} canBrowse=null
          */
-        canBrowse: null
+        canBrowse: null,
+        /**
+         * Icon buttons after each file [{name, icon, title, hidden: file => Boolean}]; a click fires `fileAction`
+         * {action, file}
+         * @member {Object[]|null} fileActions=null
+         */
+        fileActions: null
     }
+
+    /**
+     * Rows of the shown files (files/folder/list results)
+     * @member {Object[]} files=[]
+     */
+    files = []
 
     /**
      * Uploads running
@@ -110,7 +129,10 @@ class FilesPanel extends Card {
         // a dialog may show the card before it has an entity: upload disabled
         me.updateAccess();
 
-        me.getReference('list').addDomListeners({click: me.onListClick, delegate: '.go-file', scope: me});
+        me.getReference('list').addDomListeners([
+            {click: me.onListClick, delegate: '.go-file', scope: me},
+            {click: me.onFileActionClick, delegate: '.go-file-action', scope: me}
+        ]);
 
         // ExtJS FilesDetailPanel: files dropped on the panel are uploaded (upload() checks canUpload)
         enableDragDrop(me, {files: true, onDrop: ({files}) => files?.length && me.upload(files)})
@@ -198,6 +220,19 @@ class FilesPanel extends Card {
     }
 
     /**
+     * @summary A button of `fileActions`: fires `fileAction` {action, file}.
+     * @param {Object} data the DOM event
+     */
+    onFileActionClick(data) {
+        const button = data.path.find(node => node.cls?.includes('go-file-action')),
+              // by id and kind, not by position: the list may have reloaded since the click (a folder and a file may share an id)
+              file   = button && this.files.find(f => String(f.id) === String(button.data?.fileId)
+                  && String(f.extension === 'folder') === String(button.data?.folder));
+
+        file && this.fire('fileAction', {action: button.data.action, file})
+    }
+
+    /**
      * @summary Lists the entity's folder (files/folder/list); buttons follow the new entity right away.
      * @param {String} entity
      * @param {String} entityId
@@ -229,16 +264,20 @@ class FilesPanel extends Card {
         const handled = !!ModuleRegistry.getConfigs('openFile').length;
 
         me.empty = !results.length;
+        me.files = results;
 
         me.getReference('list').html = results.map(f => {
             const isFolder = f.extension === 'folder',
                   href     = isFolder || handled ? null : client.legacyUrl('files/file/download', {id: f.id, inline: 1});
 
-            return `<a class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${isFolder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
+            const actions = (me.fileActions || []).filter(a => !a.hidden?.(f)).map(a =>
+                `<button type="button" class="go-file-action go-plain-button" data-action="${escapeHtml(a.name)}" data-file-id="${escapeHtml(f.id)}" data-folder="${f.extension === 'folder'}" title="${escapeHtml(a.title || '')}" aria-label="${escapeHtml(a.title || a.name)}"><i class="go-icon">${escapeHtml(a.icon)}</i></button>`).join('');
+
+            return (actions ? '<div class="go-file-row">' : '') + `<a class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${isFolder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
                 <i class="go-icon">${isFolder ? 'folder' : 'description'}</i>
                 <span class="go-file-text"><span>${escapeHtml(f.name)}</span>
                 <small title="${escapeHtml(formatUserDateTime(f.mtime))}">${escapeHtml(fmt(t('{name} at {date}'), {name: f.musername || '', date: isNaN(Date.parse(f.mtime)) ? (f.mtime || '') : smartDateTime(f.mtime)}))}</small></span>
-            </a>`
+            </a>` + (actions ? actions + '</div>' : '')
         }).join('');
 
         // the empty text follows canUpload
@@ -251,6 +290,7 @@ class FilesPanel extends Card {
     clearData() {
         this.folderId = null;
         this.empty    = false;
+        this.files    = [];
         this.getReference('list').html  = '';
         this.getReference('error').text = '';
         this.updateAccess()

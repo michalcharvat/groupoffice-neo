@@ -150,7 +150,8 @@
         flex-wrap: wrap;
         gap      : go.dp(16);
 
-        > * {
+        // also a GO.detail.Card, whose own sheet sets flex: none (it loads after this one)
+        > *, > .go-detail-card {
             flex     : 1 1 24rem;
             min-width: 0;
         }
@@ -223,6 +224,7 @@
 
         &.go-success .neo-button-glyph { background-color: var(--c-success); color: #fff; }
         &.go-danger  .neo-button-glyph { background-color: var(--c-danger); color: #fff; }
+        &.go-primary .neo-button-glyph { background-color: var(--c-primary); color: #fff; }
     }
 
     // GO.button.Button enableToggle: the pressed look (ExtJS x-btn-pressed)

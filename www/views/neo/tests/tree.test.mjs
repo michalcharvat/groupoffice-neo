@@ -54,6 +54,27 @@ describe('GO.tree.TreePanel', () => {
         assert.equal(find(content('b'), 'go-tree-badge').text, '5');
     });
 
+    it('puts a node\'s iconCls on its icon and marks a muted node, repainting on a change', async () => {
+        tree = create(() => [
+            {id: 'a', text: 'Trash', icon: 'delete', iconCls: 'go-danger', children: []},
+            {id: 'b', text: 'Old', icon: 'folder', iconCls: ['go-info'], muted: true, children: []}
+        ]);
+        await tree.reload();
+
+        const content = id => tree.createItemContent(tree.store.get(id)),
+              item    = id => tree.createItem(tree.store.get(id), tree.store.indexOf(tree.store.get(id)));
+
+        assert.deepEqual(find(content('a'), 'go-tree-icon').cls, ['go-icon', 'go-tree-icon', 'go-danger']);
+        assert.ok(find(content('b'), 'go-tree-icon').cls.includes('go-info'));
+        assert.ok(item('b').cls.includes('go-tree-muted'));
+        assert.ok(!item('a').cls.includes('go-tree-muted'));
+
+        const state = tree.store.get('a').state;
+        tree.updateNode('a', {iconCls: 'go-success'});
+        assert.notEqual(tree.store.get('a').state, state);
+        assert.ok(find(content('a'), 'go-tree-icon').cls.includes('go-success'))
+    });
+
     it('shows a row menu icon per nodeMenu and fires menu on its click', async () => {
         tree = create(() => [{id: 'a', text: 'A', children: []}, {id: 'b', text: 'B', children: []}], {nodeMenu: node => node.id === 'a'});
         await tree.reload();

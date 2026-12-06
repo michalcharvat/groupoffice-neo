@@ -92,7 +92,7 @@ class TextWindow extends Window {
             flex        : 1,
             mode        : me.mode,
             readOnly    : !me.save || !!me.load,
-            editorHeight: '100%',
+            fit         : true,
             value       : me.content
         } : {
             ntype    : 'component',

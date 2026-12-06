@@ -4,6 +4,7 @@
 .go-map {
     min-height: 0;
     background: var(--bg-low);
+    overflow  : hidden; // a map with cls go-card keeps the card's rounded corners
 
     // above Leaflet's panes (400) and controls (1000)
     > .neo-load-mask {

@@ -5,6 +5,7 @@
     flex-wrap  : wrap;
     gap        : .8rem;
     min-height : 4rem;
+    min-width  : 0; // in a row a long file name ends in "…"
 
     .go-blobfield-label {
         color    : var(--fg-secondary-text);
@@ -14,6 +15,7 @@
 
     .go-blobfield-link {
         color        : var(--fg-main);
+        min-width    : 0;
         overflow     : hidden;
         text-overflow: ellipsis;
         white-space  : nowrap;

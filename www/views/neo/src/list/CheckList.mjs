@@ -10,6 +10,9 @@ import {t} from '../Translate.mjs';
  * Clicking a row toggles it.
  *
  *     {module: CheckList, displayField: 'name', rowMenu: record => [{text: 'Edit', icon: 'edit', handler}]}
+ *
+ * `secondaryField` shows a second value in secondary text after the name (classic second column), e.g.
+ * `{displayField: 'name', secondaryField: 'isoName'}`.
  */
 class CheckList extends TextList {
     static config = {
@@ -21,6 +24,11 @@ class CheckList extends TextList {
          * @member {Function|null} rowMenu=null
          */
         rowMenu: null,
+        /**
+         * Field shown in secondary text after the name, null for none
+         * @member {String|null} secondaryField=null
+         */
+        secondaryField: null,
         selectionModel: {
             module       : ListModel,
             singleSelect : false,
@@ -29,10 +37,14 @@ class CheckList extends TextList {
     }
 
     createItemContent(record) {
-        let content = [
-            {tag: 'span', cls: ['go-check'], 'aria-hidden': true},
-            {tag: 'span', cls: ['go-check-list-text'], html: escapeHtml(String(record[this.displayField] ?? ''))}
-        ];
+        let secondary = this.secondaryField && record[this.secondaryField],
+            content   = [
+                {tag: 'span', cls: ['go-check'], 'aria-hidden': true},
+                {tag: 'span', cls: ['go-check-list-text'], html: escapeHtml(String(record[this.displayField] ?? ''))}
+            ];
+
+        (secondary || secondary === 0) && content.push(
+            {tag: 'span', cls: ['go-check-list-secondary'], html: escapeHtml(String(secondary))});
 
         if (this.rowMenu) {
             content.push({tag: 'i', cls: ['go-icon', 'go-row-menu'], text: 'more_vert', title: t('More options')})

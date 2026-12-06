@@ -43,6 +43,20 @@
         flex : none;
     }
 
+    // node.iconCls tones (a status per node, classic red / orange / green tree icons)
+    .go-tree-icon {
+        &.go-success { color: var(--c-success); }
+        &.go-warning { color: var(--c-warning); }
+        &.go-danger  { color: var(--c-danger); }
+        &.go-info    { color: var(--fg-main); }
+    }
+
+    // node.muted: an inactive item, still selectable
+    .go-tree-muted .go-tree-label {
+        color     : var(--fg-secondary-text);
+        font-style: italic;
+    }
+
     .go-tree-label {
         flex         : 1 1 auto;
         min-width    : 0;

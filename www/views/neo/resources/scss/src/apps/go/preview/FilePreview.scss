@@ -45,6 +45,12 @@
     }
 }
 
+// paper: the host's page is styled for print (dark text, no background), white in the dark theme too
+.go-filepreview-paper .go-filepreview-frame iframe {
+    background  : #fff;
+    color-scheme: light;
+}
+
 .go-filepreview-fallback .go-icon {
     font-size: 4.8rem;
 }

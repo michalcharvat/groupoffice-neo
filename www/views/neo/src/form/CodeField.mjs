@@ -16,6 +16,9 @@ const ADDON = 'WS/CodeMirror';
  *
  *     {module: CodeField, name: 'configuration', labelText: t('Configuration'), mode: 'json', editorHeight: 300}
  *
+ * `fit: true` makes the field fill its parent's height (classic layout 'fit', e.g. an editor tab or
+ * GO.TextWindow); the parent must give it one (a flex column, or a fixed height).
+ *
  * @class GO.form.CodeField
  * @extends GO.form.Field
  */
@@ -37,6 +40,12 @@ class CodeField extends Field {
          * @reactive
          */
         editorHeight_: 300,
+        /**
+         * Fill the parent's height: the editor takes what the label and hint leave (editorHeight is ignored)
+         * @member {Boolean} fit_=false
+         * @reactive
+         */
+        fit_: false,
         /**
          * The text
          * @member {String|null} value=null
@@ -121,7 +130,7 @@ class CodeField extends Field {
      */
     createControl() {
         let me     = this,
-            height = typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight;
+            height = me.fit ? '100%' : typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight;
 
         if (me.fallback) {
             return [{
@@ -144,6 +153,16 @@ class CodeField extends Field {
      * @param {Number|String} oldValue
      */
     afterSetEditorHeight(value, oldValue) {
+        oldValue !== undefined && this.renderControl()
+    }
+
+    /**
+     * @summary Fit on or off: the cls `go-codefield-fit` and the editor height.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetFit(value, oldValue) {
+        this.toggleCls('go-codefield-fit', !!value);
         oldValue !== undefined && this.renderControl()
     }
 

@@ -27,6 +27,14 @@
         }
     }
 
+    // a settings or entity list panel nested in a fieldset of another settings panel (sections of a
+    // module's System settings card): the card already pads and scrolls
+    .go-fieldset > .go-systemsettings-panel,
+    .go-fieldset > .go-entity-list-panel {
+        overflow: visible;
+        padding : 0;
+    }
+
     // fields locked in config.php
     .go-systemsettings-info {
         align-items     : center;

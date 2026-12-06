@@ -1,0 +1,38 @@
+// GO.scheduler.Scheduler: group rows (a resource with bookable: false) and point events (eventFields.point)
+.neo-theme-go .neo-scheduler {
+    // a parent row such as a company or a vessel (classic bold group rows)
+    // (the grid cells set their own weight)
+    .neo-grid-row.go-scheduler-group .neo-grid-cell {
+        font-weight: 600;
+    }
+
+    // a moment without an end: a dot in the bar's border colour, the title on hover (the bar's title). The bar keeps
+    // neo's lane (top, height), so points at the same moment stack like bars; the dot is centred in it
+    .go-scheduler-point {
+        background : transparent;
+        border     : 0;
+        margin-left: -6px;
+        max-width  : 12px;
+        min-width  : 12px;
+        padding    : 0;
+
+        &::before {
+            background   : var(--neo-timeline-bar-border-color);
+            border-radius: 50%;
+            content      : '';
+            height       : 12px;
+            left         : 0;
+            position     : absolute;
+            top          : calc(50% - 6px);
+            width        : 12px;
+        }
+
+        .neo-timeline-bar-label {
+            color   : transparent;
+            inset   : 0;
+            overflow: hidden;
+            padding : 0;
+            position: absolute;
+        }
+    }
+}

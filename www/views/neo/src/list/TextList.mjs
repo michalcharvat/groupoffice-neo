@@ -103,7 +103,8 @@ class TextList extends List {
                   items  = Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []),
                   names  = new Set();
 
-            [value.keyProperty || 'id', this.displayField, this.groupField].forEach(name => {
+            // secondaryField: GO.list.CheckList
+            [value.keyProperty || 'id', this.displayField, this.groupField, this.secondaryField].forEach(name => {
                 typeof name === 'string' && name && names.add(name.split('.')[0])
             });
 

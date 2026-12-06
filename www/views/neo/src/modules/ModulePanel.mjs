@@ -17,6 +17,8 @@ import {t} from '../Translate.mjs';
  * Subclasses implement createWest(), createCenter() and createEast(), returning item configs.
  * Sizes are in dp like GOUI (west 300, center 500, east flexes); both splitters remember
  * the size under the GOUI state ids "<stateName>-west-splitter" and "<stateName>-center-splitter".
+ * The east keeps at least 400dp (at most 45% of the module): a wide center, e.g. saved on a larger
+ * screen, gives way down to its 300dp minimum, so a detail is not squeezed into two narrow columns.
  *
  * Phone (GOUI "mobile-cards", CSS below $breakpointSmall): one panel at a time, the one
  * activatePanel() marked `go-active` (center at first). Subclasses activate the east panel
@@ -278,7 +280,7 @@ class ModulePanel extends Container {
             ...config,
             cls     : [...(config.cls || []), ...[cls].flat()],
             flex    : width ? 'none' : 1,
-            minWidth: `${minWidth / 10}rem`,
+            minWidth: typeof minWidth === 'number' ? `${minWidth / 10}rem` : minWidth,
             ...(width ? {width: `${width / 10}rem`} : {})
         });
 
@@ -295,7 +297,8 @@ class ModulePanel extends Container {
             {module: Splitter, reference: 'westSplitter', stateId: me.stateName && `${me.stateName}-west-splitter`},
             center,
             {module: Splitter, reference: 'centerSplitter', hidden: me.eastHidden, stateId: me.stateName && `${me.stateName}-center-splitter`},
-            {...panel(me.createEast(), 'go-east', 0, 140), hidden: me.eastHidden}
+            // classic gave the detail its own region width; here the center shrinks for it (ModulePanel.scss)
+            {...panel(me.createEast(), 'go-east', 0, 'min(40rem, 45%)'), hidden: me.eastHidden}
         ];
 
 

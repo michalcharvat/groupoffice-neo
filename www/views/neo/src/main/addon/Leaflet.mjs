@@ -146,6 +146,7 @@ class Leaflet extends Base {
      * @param {Boolean} data.cluster markers in clusters
      * @param {Boolean} data.mousePosition
      * @param {Boolean} data.measure
+     * @param {Boolean} data.layerControl false: no layer control
      * @param {Object[]} data.weather normalised weather overlays (normalizeWeather()), absolute URLs; a RainViewer one adds
      * the time control
      * @param {Boolean} data.drawExport draw control whose rectangle exports that part of the map as a PNG
@@ -153,7 +154,7 @@ class Leaflet extends Base {
      * draw {button, start, end, cancel, cancelTitle}
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
-    async create({id, baseUrl, center, zoom, layers = [], lines = [], markers = [], cluster = true, mousePosition = true, measure = true,
+    async create({id, baseUrl, center, zoom, layers = [], layerControl = true, lines = [], markers = [], cluster = true, mousePosition = true, measure = true,
                   weather = [], drawExport = false, texts = {}}) {
         let me    = this,
             token = me.tokens[id] = {},
@@ -195,7 +196,7 @@ class Leaflet extends Base {
             });
 
             // hideSingleBase: one base layer alone shows no choice, an overlay always can be switched
-            if (Object.keys(overlays).length || Object.keys(base).length > 1) {
+            if (layerControl && (Object.keys(overlays).length || Object.keys(base).length > 1)) {
                 L.control.layers(base, overlays, {hideSingleBase: true}).addTo(map)
             }
 

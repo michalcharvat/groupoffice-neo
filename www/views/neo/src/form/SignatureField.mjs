@@ -1,5 +1,6 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client from '../jmap/Client.mjs';
+import {escapeHtml} from '../Format.mjs';
 import {t}    from '../Translate.mjs';
 
 /** Main thread addon, src/main/addon/SignaturePad.mjs */
@@ -29,6 +30,22 @@ export function signatureImage(value) {
  */
 export function isSigned(value) {
     return !!value && typeof value === 'object' && ((Array.isArray(value.data) && value.data.length > 0) || !!signatureImage(value))
+}
+
+/**
+ * @summary A signature value as HTML for a detail: the image at the pad's size at most (`.go-signaturefield-img`),
+ * "Signed" for strokes without an image, '' when not signed.
+ *
+ *     cellsHtml([['s6 pad', t('Signature'), {html: signatureHtml(answer.signature)}]])
+ * @param {*} value {image, data}
+ * @returns {String}
+ */
+export function signatureHtml(value) {
+    const src = signatureImage(value);
+
+    // the image is a checked PNG data URL: no quotes or markup in it
+    return src ? `<img class="go-signaturefield-img" src="${src}" alt="${escapeHtml(t('Signature'))}">` :
+        isSigned(value) ? escapeHtml(t('Signed')) : ''
 }
 
 /**

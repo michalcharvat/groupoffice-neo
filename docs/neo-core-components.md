@@ -256,8 +256,8 @@ Owner rule (docs/neo-code-style.md "Modules compose, core styles"): modules don'
 they compose core components. This table merges the two module audits (`docs/neo-detail-grid-audit.md` of
 the amd neo branch: proposals 1-19 and A-W; of the sf neo branch: C1-C13) into one list. Users are the
 modules that today carry their own CSS for it. Size: S = a class or a helper, M = a config with logic,
-L = a component. Status: **batch 1** / **batch 2** = built in those cards (both 2026-12-06), **exists** = core already had it,
-**batch 3** = still to build. Module code is not switched here; separate cards switch the modules.
+L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **exists** = core already had it.
+Module code is not switched here; separate cards switch the modules.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
@@ -295,7 +295,22 @@ L = a component. Status: **batch 1** / **batch 2** = built in those cards (both 
 | Round icon button `go-round-button`, plain button `go-plain-button` (profile card: name header) | call actions, chat rows | – | webrtc (C10), chat (C12) | M | batch 2 |
 | CardRow `.go-card-row` (equal cards in a row, stacked when narrow) | `.iot-output-row` | iot | – | S | batch 2 |
 | Smaller, done: scrollable ConfirmDialog message, grab cursor `go-grab` | – | dms, crew | – | S | batch 2 |
-| Smaller, left: CodeField `fit`, FilesPanel per-file actions, TreePanel node `iconCls`/status colours/disabled, two-line combo item, FilePreview paper, BlobField `clearable: false`, multiselect Window hint, CheckList `secondaryField`, Map `layerControl: false`, settings panel in a fieldset, signature image helper, responsive list/preview split, scheduler point items and group rows, ModulePanel east width | – | crew, diary, dms, formbuilder, iot, pms, portcall, ports | – | S–L | batch 3 |
+| CodeField `fit` (fills the parent's height; GO.TextWindow uses it) | layout 'fit' | dms | – | S | batch 3 |
+| FilesPanel `fileActions` + `fileAction` event | – | crew (DialogFilesPanel preview) | – | S | batch 3 |
+| TreePanel node `iconCls` (tones) and `muted` | `x-tree-node-el.red` icons | dms (trash), pms (status) | – | S | batch 3 |
+| Two-line combo item | – | dms (DocumentPathList) | – | – | no component: `go-hint` line in the item html (done in dms, batch 2) |
+| FilePreview `paper` | – | dms (DocumentPreviewCard) | – | S | batch 3 |
+| BlobField `clearable: false`, no label element without `labelText` | – | portcall (DocumentSetDialog) | – | S | batch 3 |
+| multiselect Window `hint` | – | portcall (VesselSelectDialog) | – | S | batch 3 |
+| CheckList `secondaryField` | CountryGrid second column | ports (CountryList) | – | S | batch 3 |
+| Map `layerControl: false`, a map with `go-card` keeps its corners | – | ports, iot | – | S | batch 3 |
+| Settings panel nested in a fieldset (no second padding / scroller) | – | pms (SystemSettingsPanel) | – | S | batch 3 (CSS only) |
+| `signatureHtml()` / `.go-signaturefield-img`; `.go-ejs*` in shared CSS | – | formbuilder, pms | – | S | batch 3 |
+| `splitView()` (main, splitter, side; stacked below 720px) | Preview tab on mobile | crew (verification dialog), pms (DmsBrowser) | – | M | batch 3 |
+| Scheduler group rows (`bookable: false`, resource `cls` on the row) and `eventFields.point` | vis-timeline `type: 'point'` | diary, crew | – | M | batch 3 |
+| ModulePanel east keeps `min(40rem, 45%)`, the center shrinks | ExtJS east region width | pms, fleet (at 1024px) | – | S | batch 3 |
+| `go-card-row` with `GO.detail.Card` children, `go-round-button go-primary` | – | iot | webrtc (Video) | S | batch 3 |
+| Text field `suffix()` / `prefix()` (GO.form.AffixTrigger) | Material suffix | pms (ChecklistAnswersField unit) | – | S | batch 3 |
 
 ### Batch 1: what modules write instead of their own CSS
 
@@ -406,6 +421,59 @@ passes as `text` / title is escaped, `{html}` and `avatar` / `aside` markup are 
 - **Grab cursor** (crew RankListPanel, core ModuleSortWindow): `cls: ['go-grab']` on what is dragged.
 - **ConfirmDialog**: a long message scrolls (max 60vh); dms dropped values need no own rule.
 
+### Batch 3: what modules write instead of their own CSS
+
+Theme: the components' own sheets (`apps/go/form/{CodeField,BlobField,AffixTrigger}.scss`, `form/multiselect/Window.scss`,
+`list/CheckList.scss`, `tree/TreePanel.scss`, `detail/FilesPanel.scss`, `preview/FilePreview.scss`, `map/Map.scss`,
+`scheduler/Scheduler.scss`, `modules/ModulePanel.scss`) and shared `go/shared/_layout.scss` (`splitView()`),
+`_content.scss` (`.go-ejs*`, `.go-signaturefield-img`), `_settings-panel.scss`, `_components.scss`. Demo
+`#dev/modulecomponents3` (admins, debug); tests `tests/coreComponents3.test.mjs` (+ `scheduler`, `tree`), browser spec
+`e2e/moduleComponents3.spec.mjs` (`NEO_SCREENSHOTS=<folder>` saves the page light and dark).
+
+- **CodeField fit** (dms `.go-dms-editor-card .go-codefield` height rules): `{module: CodeField, fit: true, mode: 'text',
+  hideLabel: true}` in a parent with a height (a flex column such as a dialog card); `editorHeight` is then ignored.
+- **FilesPanel per-file actions** (crew `DialogFilesPanel` rewriting the list html, `.go-crew-file-row`): drop the
+  override; `fileActions: [{name: 'preview', icon: 'visibility', title: t('Preview'), hidden: f => f.extension === 'folder'}]`
+  and `listeners: {fileAction: ({action, file}) => …}` (`file` is the files/folder/list row).
+- **Tree node status** (dms `.go-dms-trash .go-tree-icon`, pms `.go-pms-status-*`): node `iconCls: 'go-danger'`
+  (`go-success`, `go-warning`, `go-info`), `muted: true` for a greyed italic label (still selectable). pms:
+  `{red: 'go-danger', orange: 'go-warning', green: 'go-success', 'status-disabled': 'go-info'}`, muted for disabled.
+- **Two-line combo item**: not a component; the item html gets a second `<div class="go-hint">` line (dms
+  DocumentPathList does so since batch 2).
+- **FilePreview paper** (dms `.go-filepreview-frame iframe {background: #fff}`): `{module: FilePreview, paper: true}`.
+- **BlobField in a row** (portcall `.go-portcall-document-row .go-blobfield*`): `{module: BlobField, clearable: false}`
+  without `labelText` (no label element; a long name ends in "…").
+- **Window hint** (portcall `.go-portcall-portlet-hint` item): `EntitySelectDialog.ask({…, hint: t('Leave empty to show all assets.')})`.
+- **CheckList second value** (ports `CountryList` + `.go-ports-iso`): `{module: CheckList, displayField: 'name',
+  secondaryField: 'isoName'}`, drop the createItemContent override.
+- **Map** (ports `.go-ports-detail-map` overflow and `.leaflet-control-layers`, iot `.go-iot-map-view …`):
+  `{module: Map, cls: ['go-card'], layerControl: false}`; the map clips to its corners itself.
+- **Settings panel in a fieldset** (pms `.go-pms-systemsettings .go-fieldset > .go-systemsettings-panel`): nothing to
+  set; a `go-systemsettings-panel` or `go-entity-list-panel` directly in a `.go-fieldset` loses its padding and scroller.
+- **Signature in a detail** (formbuilder `.go-fb-signature-img`, pms): `import {signatureHtml} from
+  '…/views/neo/src/form/SignatureField.mjs'`; `{html: signatureHtml(answer)}` (image, else "Signed", else '').
+  `.go-ejs*` (editorJsToHtml() output) moved from the EditorJsField sheet to `go/shared/_content.scss`, so a detail
+  without an editor field gets them: formbuilder drops its copy.
+- **Split view** (crew `.go-crew-verification-*` + `@media`, pms `.go-pms-dms-browser-body` `@media`):
+  `import {splitView} from '…/views/neo/src/component/splitView.mjs'`;
+  `splitView(form, {module: PdfViewer, reference: 'preview'}, {stateId: '…-preview-panel', sideWidth: 600})`,
+  pms `splitView(preview, list, {sideFirst: true, sideWidth: 400, stateId})`. Stacked below 720px of the split's own
+  width (`stackedMainHeight` / `stackedSideHeight`, default 50vh / 40vh), the split scrolls.
+- **Scheduler** (diary `.go-diary-point*`, crew `.go-crew-planning-company/-vessel`): `eventFields: {…, point: r =>
+  !r.endDate}` draws a dot centred on the start with the title on hover (no end and no one-minute trick needed);
+  resources with `bookable: false` are bold group rows, and a resource's `cls` now reaches its row (it did not before).
+- **Card row of detail cards** (iot dashboard: `.go-card-row > *` lost to `.go-detail-card {flex: none}`): fixed in
+  core; a container with `cls: ['go-card-row']` needs `layout: null` (a neo vbox would stack the cards).
+- **Round button primary** (sf/webrtc Video's own rule): `cls: ['go-round-button', 'go-primary']`.
+- **Suffix / prefix** (pms ChecklistAnswersField unit as a component after the Comment field): `import {suffix, prefix}
+  from '…/views/neo/src/form/AffixTrigger.mjs'`; `{module: TextField, name: 'comment', triggers: [suffix(question.unit)]}`,
+  `triggers: [prefix('€')]`. The text sits inside the field box after (before) the input, so the field keeps the
+  width of its neighbours; secondary colour, not in the value, named in the input's `aria-describedby`, stays on a
+  read-only field. For a field that already has triggers, add it to them.
+- **ModulePanel east width**: see "GO.modules.ModulePanel widths" below.
+- **Detail table head** (note on f25c415264): a very long unbreakable head word can widen a `tableHtml()` table beyond
+  its card; accepted (heads keep words whole), the cells still wrap.
+
 ## GO.modules.ModulePanel widths (2026-11-25)
 
 `GO.modules.ModulePanel` follows the module's own width (`container-type: inline-size`,
@@ -424,6 +492,11 @@ center splitter are hidden and the center flexes over the free width (`flex: 1 1
 `wrapperStyle`, so an item config `flex` does nothing there). `activatePanel('east')` shows the
 east again and the center gets back its fixed or saved splitter width; hiding the east while it is
 the active phone card shows the center. Dev demo `#dev/layout`, "Module layout".
+
+The east keeps at least `min(40rem, 45%)` of the module (2026-12-06, before 140dp), and the center's fixed or saved
+splitter width shrinks for it down to its 300dp minimum: a center width saved on a 1600px screen no longer squeezes
+the detail to two 70px columns at 1024px (classic gave the east region its own width). Measured on the addressbook
+at 1024px with a 900px saved center: center 623px, east 400px.
 
 `showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
 (`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
