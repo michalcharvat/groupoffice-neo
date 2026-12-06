@@ -30,4 +30,7 @@ Backend unchanged: `controller/ReminderController.php` (legacy `AbstractModelCon
 - A changed time also moves the users' popups (`reminderUsers` with `add_users` = the current users sets the
   reminder's time on them). Classic left `go_reminders_users.time` at the old time, so the users got the popup at
   the old time. An edit that keeps the time leaves the users' own snoozes alone.
+- The user picker is the core `EntitySelectDialog` over `Principal/query` (like every neo user picker): it does
+  not apply classic `core/users`' `limit_usersearch` for non-admins and always leaves out disabled users (classic:
+  only with `hide_disabled_users`).
 - The store action sends names with HTML entities: decoded (`R&D`, not `R&amp;D`).
