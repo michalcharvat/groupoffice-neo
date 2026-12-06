@@ -222,8 +222,12 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
     });
 
     it('does not connect without sf/rtm or its settings', async () => {
+        let queries = 0;
         client.session.capabilities = {};
+        client.queryGet = async () => (queries++, {list: []});
         await rtm.start();
+        // no settings query, no socket, hence no auth.php request
+        assert.equal(queries, 0);
         assert.equal(FakeSocket.all.length, 0);
 
         client.session.capabilities = {'go:sf:rtm': {mayRead: true}};

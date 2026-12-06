@@ -1,5 +1,6 @@
 import CanvasJS      from '../component/wrapper/CanvasJS.mjs';
 import client        from '../jmap/Client.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import {userFormat}  from '../Format.mjs';
 import {hourCycleOf} from '../main/canvasJsOptions.mjs';
 import {goUrl}       from '../pdf/PdfViewer.mjs';
@@ -14,7 +15,7 @@ const LIBRARY = 'go/modules/sf/canvasjs/views/canvasjs.min.js?v=3.17.9';
  * @summary A CanvasJS chart in GO's look: light2 / dark2 following the user's colour scheme (`body.dark`, set by
  * Preferences.applyTheme), a transparent background, translated export menu and month / day names, the
  * formatters in the user's language, time zone and hour cycle (User.timeFormat). CanvasJS comes from the
- * sf/canvasjs module only; without it the chart shows a message (no CDN request).
+ * sf/canvasjs module only; while it is not installed the chart shows a message and requests nothing.
  *
  *     {module: Chart, chartConfig: {axisX: {labelFormatter: 'date'}, toolTip: {contentFormatter: {formatter: 'template', template: '{name}: {y:number}'}}},
  *      chartData: [{type: 'line', name: t('Temperature'), xValueType: 'dateTime', click: 'event', dataPoints}],
@@ -76,6 +77,23 @@ class Chart extends CanvasJS {
      */
     getOptions() {
         return {backgroundColor: 'transparent', ...super.getOptions()}
+    }
+
+    /**
+     * @summary Creates the chart only while sf/canvasjs is installed, otherwise shows a message.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async createChart() {
+        // installed, not a right: classic loads the library for every user of an installation that has the module
+        if (!ModuleRegistry.isInstalled('sf', 'canvasjs')) {
+            // drops a drawn chart and a create still waiting for the addon
+            this.removeChart();
+            this.setMessage(t('The chart could not be shown: the CanvasJS module is not available.'));
+            return
+        }
+
+        return super.createChart()
     }
 
     /**
