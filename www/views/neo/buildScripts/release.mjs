@@ -15,6 +15,7 @@
 // engine (two class registries). So the release keeps every URL and the runtime environment
 // 'development' (neo derives worker, theme and app paths from it) and makes the files smaller:
 //
+// 0. the Playwright e2e specs (views/neo/e2e and each module's views/neo/e2e) removed: test code only;
 // 1. every .mjs/.js of the shell (apps, src), of neo.mjs/src and of all module views/neo folders
 //    minified with Terser, with the options of neo's dist/esm build (exports keep their names);
 // 2. the theme CSS (dist/development) minified with cssnano, without source maps, and only
@@ -88,6 +89,15 @@ function moduleViewDirs() {
         dirs.push(...parents.map(dir => path.join(dir, 'views/neo')).filter(dir => fs.existsSync(dir)))
     }
     return dirs
+}
+
+/**
+ * 0. Removes the Playwright e2e folders: test code, not part of the release
+ */
+function removeE2e() {
+    for (const dir of [neoDir, ...moduleViewDirs()]) {
+        fs.rmSync(path.join(dir, 'e2e'), {recursive: true, force: true})
+    }
 }
 
 /**
@@ -238,6 +248,7 @@ function mb(bytes) {
     return (bytes / 1024 / 1024).toFixed(1) + ' MB'
 }
 
+removeE2e();
 await minifyScripts();
 await minifyThemes();
 

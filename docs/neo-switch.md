@@ -157,6 +157,10 @@ The release runs neo minified, from the same URLs as a checkout. `build/build.sh
 The script refuses to run in a git checkout (also through a symlink), because it overwrites
 the sources. It needs Node 20.12+ (`Dirent.parentPath`); the locked neo.mjs and cssnano need more anyway. It:
 
+0. removes the Playwright e2e folders (`views/neo/e2e` and each module's `views/neo/e2e`) before
+   minifying: test code doesn't ship. `@playwright/test` is a devDependency, so step 3 drops it.
+   `build_package()` fails when a `views/neo/e2e` folder or `node_modules/@playwright` is left
+   in the package;
 1. minifies every `.mjs`/`.js` of `views/neo/apps`, `views/neo/src`, `node_modules/neo.mjs/src`
    and of each module's `views/neo` (`modules/*`, `go/modules/*/*`, `promodules/*`) with
    Terser. It uses the options of neo's own `dist/esm` build (`module`, `mangle.toplevel`), so

@@ -376,6 +376,11 @@ build_package() {
 	# The generated theme sources are build input only.
 	(cd "$PACKAGE_DIR/views/neo" && node buildScripts/release.mjs --in-place "$PACKAGE_DIR")
 	rm -rf "$PACKAGE_DIR/views/neo/resources/css" "$PACKAGE_DIR/views/neo/resources/scss/theme-go"
+
+	# release.mjs removes the e2e specs (docs/neo-switch.md, "Release build"); fail if any test code is left
+	local leftover
+	leftover="$(find "$PACKAGE_DIR" \( -path '*/views/neo/e2e' -o -path '*/node_modules/@playwright' \) -print -prune)"
+	[[ -z "$leftover" ]] || die "Test code in the package: $leftover"
 }
 
 build_tar() {
