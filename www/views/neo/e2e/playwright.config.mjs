@@ -26,6 +26,8 @@ export default defineConfig({
 	tsconfig: fileURLToPath(new URL('tsconfig.json', import.meta.url)),
 	workers : 1,
 	timeout : 90_000,
+	// per instance: parallel runs against other card containers keep their traces (`--output` overrides it)
+	outputDir: `test-results/${new URL(baseURL).port || 80}`,
 	reporter: [['list']],
 	projects: [
 		{name: 'neo', testDir: '.', testMatch: '*.spec.mjs'},
@@ -38,6 +40,8 @@ export default defineConfig({
 		...devices['Desktop Chrome'],
 		baseURL,
 		viewport: {width: 1600, height: 1000},
-		trace   : 'retain-on-failure'
+		trace   : 'retain-on-failure',
+		// a real WebRTC call (sf/webrtc): fake camera and microphone, getUserMedia() allowed without asking
+		launchOptions: {args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}
 	}
 });
