@@ -10,6 +10,11 @@ Status: **neo** = neo.mjs 13.4 ships it (14 since 2026-11-24), usable as is (may
 
 File by file (every ExtJS core file → its neo class, status, proposed cards): `docs/neo-core-map.md`.
 
+**Core never loads another module's files unless that module is available** (2026-12-06): a core class that uses
+a file of a module (sf/canvasjs's `canvasjs.min.js`, sf/rtm's `auth.php`) checks `ModuleRegistry.isInstalled()`
+or `isAvailable()` first and otherwise requests nothing and logs nothing: `GO.chart.Chart` shows a message,
+`Rtm.start()` does not connect (views keep working on polling and reload).
+
 ## ExtJS names (2026-11-29)
 
 neo core classes take the ExtJS name of their counterpart, because the modules and 6.8 are ExtJS:
@@ -1879,7 +1884,8 @@ chart.updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null}
   `{formatter, ...options}`; `'event'` comes back as `chartEvent`. A module needing its own formatter adds it to
   `formatters` of `canvasJsOptions.mjs` from a main thread addon.
 - CanvasJS loads only from sf/canvasjs (`go/modules/sf/canvasjs/views/canvasjs.min.js`, licensed copy shared with
-  the classic client); no CDN fallback. Without it the chart shows "the CanvasJS module is not available".
+  the classic client); no CDN fallback. While sf/canvasjs is not installed (`ModuleRegistry.isInstalled()`, as
+  classic loads it for every user) the chart requests nothing and shows "the CanvasJS module is not available".
   Bump the `?v=` in `Chart.mjs` with the library.
 - Theme: light2 / dark2 picked and followed by the addon from `body.dark` (Preferences.applyTheme, also "system");
   background transparent. Culture: translated export menu texts and GO's month / day names.
