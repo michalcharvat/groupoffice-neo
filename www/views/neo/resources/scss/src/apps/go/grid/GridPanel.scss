@@ -34,10 +34,7 @@
             justify-content: flex-end;
         }
 
-        // GO.grid.ColumnRenderers: coloredYesNo, dateExpired
-        .go-yes   { color: var(--c-success, #2e7d32); }
-        .go-no    { color: var(--c-danger, #c62828); }
-        .go-other { color: var(--c-primary, #1565c0); }
+        // GO.grid.ColumnRenderers coloredYesNo, dateExpired: .go-yes / .go-no / .go-other are in go/shared/_text.scss
     }
 
     .neo-grid-header-button {

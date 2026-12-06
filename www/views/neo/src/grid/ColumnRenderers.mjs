@@ -2,7 +2,7 @@
  * @summary go.grid.ColumnRenderers and the legacy GO.grid.ColumnRenderers (a subset): cell renderers for
  * GO.grid.GridPanel columns, `{dataField: 'enabled', renderer: ColumnRenderers.yesNo}`.
  * @description neo renderers get `{value, record, column}` and return HTML, so each escapes the value. The ExtJS
- * meta.style colours are the classes go-yes / go-no / go-other (GridPanel.scss). `Text` reads maxLength,
+ * meta.style colours are the classes go-yes / go-no / go-other (go/shared/_text.scss). `Text` reads maxLength,
  * cutWholeWords and showTooltip from its column, where ExtJS read them from the grid.
  * Not ported: avatarFn (GO.grid.GridPanel avatar columns use avatarHtml() from Format.mjs).
  */

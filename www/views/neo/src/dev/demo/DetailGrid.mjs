@@ -1,4 +1,7 @@
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
+import PropertyList from '../../detail/PropertyList.mjs';
+import {cellsHtml, tableHtml} from '../../detail/cells.mjs';
+import {dotHtml, statusHtml, swatchHtml} from '../../Format.mjs';
 
 const cell = (cls, label, value) => `<p class="${cls}"><label>${label}</label><span>${value}</span></p>`;
 
@@ -36,7 +39,52 @@ class DetailGridDemo extends Container {
             flex : 'none',
             html : '<div class="go-card">' + cell('s6 pad', 'Nationality', 'Dutch') + cell('s6 pad', 'Born', '12-04-1988') + '</div>'
                 + '<div class="go-card">' + cell('s4', 'Height', '182 cm') + cell('s4', 'Weight', '80 kg') + cell('s4', 'Shoe size', '44') + '</div>'
+        }, {
+            module   : PropertyList,
+            title    : 'Status and table (cellsHtml, tableHtml)',
+            reference: 'statusCard',
+            flex     : 'none'
+        }, {
+            module   : PropertyList,
+            title    : 'Detail table (tableHtml, labels)',
+            reference: 'tableCard',
+            flex     : 'none'
+        }, {
+            ntype: 'component',
+            cls  : ['go-card', 'go-pad'],
+            flex : 'none',
+            html : '<p class="go-hint">.go-pre, .go-pre-scroll: a text block</p>'
+                + '<pre class="go-pre go-pre-scroll">[Interface]\nPrivateKey = (hidden)\nAddress = 10.8.0.2/32\n\n[Peer]\nEndpoint = vpn.example.com:51820</pre>'
         }]
+    }
+
+    /**
+     * @summary Fills the two PropertyLists and renames one, as a detail view does.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        const me = this;
+
+        me.getReference('statusCard').setHtml(cellsHtml([
+            ['s6 pad', 'Certificate', 'STCW Basic Safety'],
+            ['s6 pad', 'Expiry', {html: statusHtml('03-01-2027 (expired)', 'danger')}],
+            ['s4 pad go-stack', 'Status', {html: dotHtml('success', 'Online') + ' Online'}],
+            ['s4 pad go-stack', 'Job status', {html: swatchHtml('E53935') + ' Overdue'}],
+            ['s4 pad go-stack', 'Access', {html: statusHtml('Read-only', 'neutral', {chip: true}) + ' ' + statusHtml('OK', 'success', {chip: true})}],
+            ['s6 pad', 'Issuer', {html: '<span class="go-muted">none</span>'}],
+            ['s12 pad go-row-start', 'Note', {html: '<span class="go-hint">A cell with go-row-start begins a new row below the tallest cell above. Text: <span class="go-success">success</span>, <span class="go-warning">warning</span>, <span class="go-danger">danger</span>, <span class="go-info">info</span>, <strong>bold</strong>.</span>'}],
+            ['s12 pad', 'Sign-offs', {block: true, html: tableHtml(['Name', 'Rank', {text: 'Days', cls: 'r'}],
+                [['J. Smith', 'Master', {text: 120, cls: 'r'}], ['P. Novak', 'AB', {text: 64, cls: 'r'}]],
+                {totals: ['Total', '', {text: 184, cls: 'r'}]})}]
+        ]));
+
+        me.getReference('tableCard').setHtml(tableHtml(null, [
+            ['Port', 'Rotterdam'], ['Agent', 'North Sea Shipping B.V.'], ['ETA', '06-12-2026 14:00']
+        ], {cls: 'labels'}));
+
+        // Card title setter: a detail renames its card when the record changes
+        me.getReference('tableCard').title = 'Port call PC-2026-118'
     }
 }
 

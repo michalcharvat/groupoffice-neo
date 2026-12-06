@@ -357,6 +357,58 @@ const SAFE_TAGS = new Set(['a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h
       // inline raster images (mammoth's docx images); no SVG
       SAFE_IMG  = /^data:image\/(png|jpeg|gif|webp|bmp);base64,[a-z0-9+/=]*$/i;
 
+const statusTones = ['success', 'warning', 'danger', 'info', 'neutral'];
+
+/**
+ * @summary Class of a status tone (go/shared/_text.scss); an unknown tone is neutral.
+ * @param {String} tone success, warning, danger, info or neutral
+ * @returns {String}
+ */
+const toneCls = tone => statusTones.includes(tone) && tone !== 'neutral' ? `go-${tone}` : 'go-status-neutral';
+
+/**
+ * @summary A status word for a grid or detail cell: coloured text by its tone, in a thin chip with
+ * `chip: true` (classic status chips of mcp and openvpn). For a status as a hue fill see the tasks module.
+ *
+ *     statusHtml(t('Expired'), 'danger')
+ *     statusHtml(t('Read-only'), 'neutral', {chip: true})
+ * @param {String} text shown, escaped
+ * @param {String} tone success, warning, danger, info or neutral
+ * @param {Object} [options] {chip}
+ * @returns {String} HTML
+ */
+export function statusHtml(text, tone, {chip = false} = {}) {
+    return `<span class="${chip ? 'go-status ' : ''}${toneCls(tone)}">${escapeHtml(text)}</span>`
+}
+
+/**
+ * @summary A status dot (classic openvpn / wireguard grid column); the tooltip names the status for
+ * users who don't see the colour.
+ * @param {String} tone success, warning, danger, info or neutral
+ * @param {String} [title] tooltip and accessible name
+ * @returns {String} HTML
+ */
+export function dotHtml(tone, title = '') {
+    const cls = toneCls(tone) === 'go-status-neutral' ? '' : ' ' + toneCls(tone);
+
+    return `<span class="go-dot${cls}"${title ? ` title="${escapeHtml(title)}" role="img" aria-label="${escapeHtml(title)}"` : ''}></span>`
+}
+
+/**
+ * @summary A colour of the data (a job status, a tag colour) as a 16px square; `round: true` for a
+ * circle. Takes a hex colour with or without '#' (GO stores it without); anything else leaves the
+ * swatch empty, so user data never reaches the style attribute.
+ * @param {String} color e.g. 'E53935' or '#e53935'
+ * @param {Object} [options] {round, title}
+ * @returns {String} HTML
+ */
+export function swatchHtml(color, {round = false, title = ''} = {}) {
+    const hex   = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim()),
+          style = hex ? ` style="background-color:#${hex[1]}"` : '';
+
+    return `<span class="go-swatch${round ? ' go-swatch-round' : ''}"${style}${title ? ` title="${escapeHtml(title)}"` : ''}></span>`
+}
+
 /**
  * Allowlist HTML sanitiser for HTML from other users (comments), defence in depth on
  * top of the server's XSS check. Runs in the worker (no DOM): the output is rebuilt

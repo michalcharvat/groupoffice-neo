@@ -304,3 +304,28 @@ class ModulePanel extends Container {
 }
 
 export default Neo.setupClass(ModulePanel);
+
+/**
+ * @summary Fields above the lists of a west panel (classic west tbar combo: the company of crew and
+ * fleet, the vessel of iot) as a container config, padded like the west toolbars, the fields stacked.
+ *
+ *     createWest() {
+ *         return {ntype: 'container', layout: {ntype: 'vbox', align: 'stretch'}, items: [
+ *             westFields([companyCombo({reference: 'companyCombo', labelPosition: 'inline'})]),
+ *             {module: VesselList, flex: 1}
+ *         ]}
+ *     }
+ * @param {Object[]} items field configs
+ * @param {Object} [config] extra container config
+ * @returns {Object}
+ */
+export function westFields(items, {cls = [], ...config} = {}) {
+    return {
+        ntype : 'container',
+        flex  : 'none',
+        layout: {ntype: 'vbox', align: 'stretch'},
+        ...config,
+        cls   : ['go-west-fields', ...cls],
+        items
+    }
+}

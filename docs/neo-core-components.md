@@ -250,6 +250,97 @@ theme overlay, for example `resources/scss/go/form/field/CheckBox.scss` draws th
 A component that restyles its checkboxes (CheckboxGroup shows them as buttons) overrides that in its
 own sheet. The select-all boxes of Notes and Calendar are `GO.component.CheckBox`, a separate component.
 
+## Module style audits: core components modules compose (2026-12-06)
+
+Owner rule (docs/neo-code-style.md "Modules compose, core styles"): modules don't style their screens,
+they compose core components. This table merges the two module audits (`docs/neo-detail-grid-audit.md` of
+the amd neo branch: proposals 1-19 and A-W; of the sf neo branch: C1-C13) into one list. Users are the
+modules that today carry their own CSS for it. Size: S = a class or a helper, M = a config with logic,
+L = a component. Status: **batch 1** = built in this card (2026-12-06), **exists** = core already had it,
+**batch 2** = still to build. Module code is not switched here; separate cards switch the modules.
+
+| Component | Classic counterpart | Users amd | Users sf | Size | Status |
+|---|---|---|---|---|---|
+| Detail table `tableHtml()` / `.go-detail-table` | `table.display-panel` (+ `labels`, `tr.line`, `.r`, bold-line) | crew, diary, dms, fleet, formbuilder, pms, portcall, ports, suppliers | – | M | batch 1 |
+| Cell row start `go-row-start`, block cell `{html, block: true}`, `go-stack` cells | `clear: left`; forms went one column on phones | formbuilder (`.go-fb-row-start`), all details | tours | S | batch 1 |
+| Text classes `.go-success/-warning/-danger/-info`, `.go-muted`, `.go-hint`; `.go-yes/-no/-other` global | `.success/.danger/.warning`, %font-caption | crew, diary, dms, fleet, formbuilder, iot, pms, portcall | mcp (C3), openvpn | S | batch 1 |
+| Status text / chip `statusHtml(text, tone, {chip})` | mcp, openvpn chips | – | mcp, openvpn (C2) | S | batch 1 |
+| Status dot `dotHtml(tone, title)` | openvpn / wireguard grid column | iot devices | openvpn, wireguard (C5) | S | batch 1 |
+| Colour swatch `swatchHtml(color, {round, title})` | job status / tag colour cells | crew, fleet, invoices, pms | – | S | batch 1 |
+| `GO.detail.Card` reactive `title` | panel `setTitle()` | – | named in the card brief from the sf audit ("Card has no title setter") | S | batch 1 |
+| `GO.form.Fieldset` `framed: true` | `x-fieldset` (bordered) | crew, dms, formbuilder, iot | tours (step editor) | S | batch 1 |
+| Field row `fieldRow(items, {minItemWidth})` | `compositefield`, column layout, GOUI `.flow` | crew, diary, dms, fleet, formbuilder, iot, pms, portcall; core TaskDialog | – | S | batch 1 |
+| West fields `westFields(items)` (ModulePanel.mjs) | west tbar combo | crew, fleet, formbuilder, iot, pms | – | S | batch 1 |
+| Text block `.go-pre` (`.go-pre-scroll`) | `<pre>` in QrDialog, JSON cards | formbuilder, iot | wireguard (C9) | S | batch 1 |
+| `.go-table` in `go/shared/_text.scss` (was HistoryDetailDialog only) | GOUI table | formbuilder | – | S | batch 1 |
+| `.go-toolbar-title` ellipsis | tbtitle | all with record titles in a toolbar | – | S | batch 1 |
+| Empty state `GO.component.EmptyState` | `emptyText`, GOUI `emptyStateHtml` | fleet, formbuilder, iot | openvpn, workspaces (C6) | – | exists (a72b681cc4) |
+| Display field: neo `form/field/Display`, `labelPosition: 'inline'` (demo `#dev/form/DisplayField`) | `displayfield` | crew, dms, pms | mcp connector URL | – | exists |
+| Field hint `.go-field-hint` | ExtJS hint | formbuilder | ntfy test result | – | exists |
+| Detail sub-heading cell / `.display-panel-heading` | `.display-panel-heading` | crew, fleet, pms | – | S | batch 2 |
+| Detail name header (title, subtitle, large avatar) / Panel head slot | `go-detail-view-avatar`, namePanel | crew, suppliers; core ContactDetail | mcp (C4) | M | batch 2 |
+| Equal widths the 12 classes can't express (5, 7 columns) | – | formbuilder | – | S | batch 2 |
+| Read-only tag chip `tagHtml(name, color)` | tags outside ChipsField | diary | – | S | batch 2 |
+| Fieldset divider between siblings | `_ext.scss` fieldset + fieldset | crew, dms | – | S | batch 2 |
+| FormGroup `pad`, row divider, `addButtonText` | go.form.FormGroup | formbuilder, iot, pms, portcall | – | M | batch 2 |
+| RadioGroup / CheckboxGroup `columns` | Ext `columns` | formbuilder | – | M | batch 2 |
+| GridPanel: `.go-row-menu` nesting bug (⋮ cursor only in empty grids) | – | crew (workaround) | – | S | batch 2, a bug |
+| GridPanel: row tint, pointer with `navigateOnRowClick`, checkbox column, action column, `iconText`/`link` renderers, footer summary, disabled rows, `rowLines: false` + index letter | RowActions, actioncolumn | crew, diary, dms, invoices, pms, portcall, suppliers | – | L | batch 2 |
+| Toolbar: toggle pressed look, text item, separator, gap; texts hidden below a width | buttongroup, tbtext | diary, fleet, invoices, iot, portcall | openvpn, wireguard (C7); core bookmarks | M | batch 2 |
+| Notice / info box `GO.component.Notice` (info, success, warning) | `.info` | dms, invoices, pms | – | S | batch 2 |
+| Link button, `a[role=button]` pointer, routeLink `icon` | – | crew, diary, portcall | – | S | batch 2 |
+| Clickable cell with a trailing action | tours step row | – | tours (C1) | S | batch 2 |
+| Principal chip, generic avatar rules, presence dot | `.go-history-user`, `presence-online` | crew, suppliers | chat (C11) | S | batch 2 |
+| QR code display | QrDialog, OTP | – | wireguard (C8) | S | batch 2 |
+| Round icon button with label, plain button, profile card | call actions, chat rows, `profileTpl` | – | webrtc (C10), chat (C12, C13) | M | batch 2 |
+| CardRow (equal cards in a row, stacked when narrow) | `.iot-output-row` | iot | – | S | batch 2 |
+| Smaller: CodeField `fit`, FilesPanel per-file actions, TreePanel node `iconCls`/status colours/disabled, two-line combo item, FilePreview paper, scrollable ConfirmDialog message, BlobField `clearable: false`, multiselect Window hint, CheckList `secondaryField`, Map `layerControl: false`, settings panel in a fieldset, grab cursor on draggable rows, signature image helper, responsive list/preview split, scheduler point items and group rows, ModulePanel east width | – | crew, diary, dms, formbuilder, iot, pms, portcall, ports | – | S–L | batch 2 |
+
+### Batch 1: what modules write instead of their own CSS
+
+Theme: `go/shared/_text.scss` (text, status, swatch, `.go-pre`, `.go-table`), `go/shared/_detail-grid.scss`
+(detail table, row start, stack), `go/shared/_field.scss` (field row), `apps/go/form/Fieldset.scss` (framed),
+`apps/go/modules/ModulePanel.scss` (west fields). Demos `#dev/detailgrid`, `#dev/form/Fieldset`; tests
+`tests/coreComponents.test.mjs`. Colours are tokens (`--c-success/-warning/-danger`, `--fg-main`,
+`--fg-secondary-text`), so dark mode follows.
+
+- **Detail table** (pms `.go-pms-detail-table`, crew, suppliers, ports, portcall tables): a PropertyList of it drops
+  its body padding like cells; in a cell use a block value. `{text}` is always escaped, `{html}` is trusted;
+  `lines: false` drops the row dividers, the head keeps its own.
+
+      import {cellsHtml, tableHtml} from '../../../../../views/neo/src/detail/cells.mjs';
+      card.setHtml(tableHtml([t('Name'), {text: t('Days'), cls: 'r'}],
+          rows.map(r => [r.name, {text: r.days, cls: 'r'}]), {totals: [t('Total'), {text: sum, cls: 'r'}]}));
+      card.setHtml(tableHtml(null, [[t('Port'), port.name]], {cls: 'labels'}));   // label/value rows, dp(200) labels
+      ['s12 pad', t('Signers'), {html: tableHtml(heads, rows), block: true}]      // inside cellsHtml()
+
+- **Row start, block, stack** (formbuilder `.go-fb-row-start`): `['s6 pad go-row-start', label, value]`;
+  `{html, block: true}` for a list or table value; `'s4 pad go-stack'` goes full width in a card under 480px.
+- **Text** (crew expiry, fleet, diary totals, dms, pms overdue, portcall conflict, iot `iot-alert`, mcp muted):
+  `<span class="go-danger">…</span>`, `go-success`, `go-warning`, `go-info`; absent value `go-muted`; a secondary
+  line `go-hint`; bold is `<strong>`. Grid renderers keep `go-yes/go-no/go-other`, now usable in details too.
+- **Status** (mcp `.go-mcp-ok/-bad/-hint`, openvpn `.go-openvpn-expiry`): `import {statusHtml, dotHtml, swatchHtml} from '…/views/neo/src/Format.mjs'`;
+  `statusHtml(t('Expired'), 'danger')`, `statusHtml(t('Read-only'), 'neutral', {chip: true})`. Tones: success,
+  warning, danger, info, neutral.
+- **Dot** (openvpn `.go-openvpn-dot`, wireguard `.go-wireguard-status`, iot devices): `renderer: ({value}) => dotHtml(value ? 'success' : 'neutral', value ? t('Online') : t('Offline'))`.
+- **Swatch** (pms job status, crew status and record type, fleet tags, invoices state dot): `swatchHtml(record.color)`,
+  `{round: true}` for a dot; only hex colours reach the style.
+- **Card title**: `this.getReference('tourCard').title = record.name` instead of rebuilding the header.
+- **Framed fieldset** (formbuilder group, iot notification and output rows, crew dialogs, dms chapters, tours steps):
+  `fieldset(t('Step {n}'), items, {framed: true})`; collapsible works as before.
+- **Field row** (crew certificate/contract, diary export, fleet vessel row, dms risk rows, pms answers, portcall
+  offsigners, iot dialogs, formbuilder ItemRow/OptionRow): `import {fieldRow} from '…/views/neo/src/form/fieldRow.mjs'`;
+  `fieldRow([dateFrom, dateTo])`, `fieldRow(items, {minItemWidth: '10rem'})`; fields with `labelPosition: 'inline'`
+  read best side by side; a field wraps once it would get narrower than `minItemWidth` (16rem), an item
+  keeps its width with `style: {flex: 'none'}` (the row has no neo layout). Replaces hbox containers with own gap and `@media` wrap rules.
+- **West fields** (crew `.go-crew-company`, fleet `.go-fleet-company`, formbuilder `.go-formbuilder-company`, iot
+  `.go-iot-vessel`, pms `.go-pms-west-fields`): `import ModulePanel, {westFields} from '…/modules/ModulePanel.mjs'`;
+  `westFields([companyCombo({labelPosition: 'inline', width: null})])` as the first west item.
+- **Text block** (wireguard `.go-wireguard-config`, formbuilder JSON/values, iot config hint):
+  `{ntype: 'component', tag: 'pre', cls: ['go-pre', 'go-pre-scroll'], text: config}` (`go-pre-scroll` caps at 30rem).
+- **`.go-table`**: a plain data table in a dialog (formbuilder answer tables); in a detail card use `tableHtml()`.
+- **Toolbar title**: `.go-toolbar-title` now ends a long title in an ellipsis; no module rule needed.
+
 ## GO.modules.ModulePanel widths (2026-11-25)
 
 `GO.modules.ModulePanel` follows the module's own width (`container-type: inline-size`,
