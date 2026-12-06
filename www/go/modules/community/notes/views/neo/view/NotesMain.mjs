@@ -16,6 +16,7 @@ import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragD
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError}    from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -736,35 +737,21 @@ class NotesMain extends ModulePanel {
     }
 
     /**
-     * MultiSelectToolbar: deletes the selected notes the user may delete
+     * MultiSelectToolbar: deletes the selected notes the user may delete; also when the server refuses some
+     * (destroyEntities() lists them) the deleted ones leave the selection, the detail and the grid
      */
     async onDeleteSelected() {
         let me    = this,
             grid  = me.getReference('grid'),
             notes = grid.getSelectedRecords().filter(note => note.permissionLevel >= LEVEL_DELETE);
 
-        if (!notes.length) {
+        if (!await destroyEntities(me, 'Note', notes) || me.isDestroyed) {
             return
         }
 
-        const confirmed = await ConfirmDialog.ask({
-            appName : me.appName,
-            windowId: me.windowId,
-            message : fmt(t('Are you sure you want to delete the {count} items?'), {count: notes.length})
-        });
-
-        if (!confirmed || me.isDestroyed) {
-            return
-        }
-
-        try {
-            await client.set('Note', {destroy: notes.map(note => note.id)});
-            grid.view.selectionModel.clear();
-            me.showInDetail(null);
-            grid.store.load().catch(() => {}) // loadError shows it
-        } catch (e) {
-            me.showError(e)
-        }
+        grid.view.selectionModel.clear();
+        me.showInDetail(null);
+        grid.store.load().catch(() => {}) // loadError shows it
     }
 
     async deleteNote(note) {

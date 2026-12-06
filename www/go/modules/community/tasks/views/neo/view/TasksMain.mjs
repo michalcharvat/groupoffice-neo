@@ -19,6 +19,7 @@ import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../.
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -1282,37 +1283,21 @@ class TasksMain extends ModulePanel {
     }
 
     /**
-     * @param {Object[]} tasks the ones the user may delete are deleted
+     * @param {Object[]} tasks the ones the user may delete are deleted; also when the server refuses some
+     * (destroyEntities() lists them) the deleted ones leave the selection and the detail
      */
     async deleteTasks(tasks) {
         let me = this;
 
         tasks = tasks.filter(task => task.permissionLevel >= LEVEL_DELETE);
 
-        if (!tasks.length) {
+        if (!await destroyEntities(me, 'Task', tasks, {displayField: 'title'}) || me.isDestroyed) {
             return
         }
 
-        const confirmed = await ConfirmDialog.ask({
-            appName : me.appName,
-            windowId: me.windowId,
-            message : tasks.length === 1
-                ? fmt(t("Are you sure you want to delete '{item}'?"), {item: tasks[0].title})
-                : fmt(t('Are you sure you want to delete the {count} items?'), {count: tasks.length})
-        });
-
-        if (!confirmed || me.isDestroyed) {
-            return
-        }
-
-        try {
-            await client.set('Task', {destroy: tasks.map(task => task.id)});
-            me.getReference('grid').view.selectionModel.clear();
-            me.showInDetail(null)
-            // the grid reloads on the push
-        } catch (e) {
-            me.showError(e)
-        }
+        me.getReference('grid').view.selectionModel.clear();
+        me.showInDetail(null)
+        // the grid reloads on the push
     }
 
     showError(error) {

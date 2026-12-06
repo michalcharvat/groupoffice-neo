@@ -1184,6 +1184,11 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
   amd/ports lists what uses a port). The grid clears and reloads when anything was destroyed; the
   detail (`deleteRecord()`) empties only when its record is in `destroyed`.
 - Tests: `tests/entityActions.test.mjs` (gating, delete flow with a mocked client and ConfirmDialog).
+- A module's own bulk delete goes through `destroyEntities()` too, never `client.set({destroy: ids})`:
+  `client.set()` throws on the first `notDestroyed` and skips the UI updates for the ids that were deleted.
+  The module keeps its own eligibility filter (e.g. `permissionLevel >= LEVEL_DELETE`) and runs its updates when
+  the result is truthy. Notes `onDeleteSelected()`, Tasks `deleteTasks()`, Address book `deleteContacts()` and
+  mail domains `DomainGridCard.deleteRecords()` do so (2026-12-07); test `tests/moduleBulkDelete.test.mjs`.
 - Using it: `SystemSettingsUserGrid` (row menu adds Login as / Archive through `rowMenuItems`), `SystemSettingsGroupGrid`
   (system groups via `mayDelete`).
 

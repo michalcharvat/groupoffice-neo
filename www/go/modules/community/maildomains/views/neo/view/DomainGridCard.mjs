@@ -5,11 +5,9 @@ import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButto
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
-import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import {fmt}        from '../../../../../../../views/neo/src/Translate.mjs';
-import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import {loadPrincipalNames, t} from './util.mjs';
 
 // GOUI tables in the domain detail: rows up to 40rem (CSS max-height)
@@ -249,34 +247,20 @@ class DomainGridCard extends Container {
     }
 
     /**
+     * @summary Deletes the records; also when the server refuses some (destroyEntities() lists them) the grid
+     * drops its selection and reloads.
      * @param {Object[]} records
      */
     async deleteRecords(records) {
         let me = this;
 
-        if (!records.length) {
+        // the question and the refused list name a record by recordTitle
+        if (!await destroyEntities(me, me.entity, records.map(record => ({id: record.id, title: me.recordTitle(record)})), {displayField: 'title'}) || me.isDestroyed) {
             return
         }
 
-        const confirmed = await ConfirmDialog.ask({
-            appName : me.appName,
-            windowId: me.windowId,
-            message : records.length === 1
-                ? fmt(t("Are you sure you want to delete '{item}'?"), {item: me.recordTitle(records[0])})
-                : fmt(t('Are you sure you want to delete the {count} items?'), {count: records.length})
-        });
-
-        if (!confirmed || me.isDestroyed) {
-            return
-        }
-
-        try {
-            await client.set(me.entity, {destroy: records.map(record => record.id)});
-            me.getReference('grid').view.selectionModel.clear?.();
-            me.getReference('grid').store.load().catch(() => {}) // loadError shows it
-        } catch (e) {
-            notifyError(me, e)
-        }
+        me.getReference('grid').view.selectionModel.clear?.();
+        me.getReference('grid').store.load().catch(() => {}) // loadError shows it
     }
 }
 
