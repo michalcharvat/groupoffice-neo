@@ -48,6 +48,12 @@ class JmapStore extends Store {
          */
         remoteSort: true,
         /**
+         * Off: neo's collection would re-sort loaded rows locally by the raw field (a relation id where the
+         * server sorted by the related name), undoing the server's order. Set true for local ordering.
+         * @member {Boolean} autoSort=false
+         */
+        autoSort: false,
+        /**
          * JMAP entity name, e.g. "Note"
          * @member {String|null} entity=null
          */
@@ -85,7 +91,8 @@ class JmapStore extends Store {
          */
         scrollLoad: false,
         /**
-         * Server sort property per field when they differ, e.g. {createdBy: 'creator'}.
+         * Server sort property per field when they differ, e.g. {createdBy: 'creator'}. A list sorts by each in
+         * turn: {tasklistId: ['tasklist', 'tasklistId']} keeps two lists of the same name apart (group headers).
          * Not "sortProperties": neo.collection.Base owns that name and resets it on every sort
          * @member {Object|null} serverSortProperties=null
          */
@@ -446,7 +453,7 @@ class JmapStore extends Store {
               map     = this.serverSortProperties || {};
 
         const sort = sorters.length
-                ? sorters.map(s => ({property: map[s.property] || s.property, isAscending: s.direction !== 'DESC'}))
+                ? sorters.flatMap(s => [].concat(map[s.property] || s.property).map(property => ({property, isAscending: s.direction !== 'DESC'})))
                 : this.jmapSort,
               tie  = this.sortTieBreaker;
 

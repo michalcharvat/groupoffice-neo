@@ -2265,14 +2265,11 @@ class GridPanel extends GridContainer {
      */
     stateSort() {
         const {store} = this,
-              sorters = (store?.sorters || []).filter(s => typeof s.property === 'string');
+              sorters = (store?.sorters || []).filter(s => typeof s.property === 'string'),
+              map     = store?.serverSortProperties || {};
 
-        if (!sorters.length) {
-            return []
-        }
-
-        // slice: drop JmapStore's sortTieBreaker, the user did not pick it
-        return store.getJmapSort ? store.getJmapSort().slice(0, sorters.length) : sorters.map(s => ({property: s.property, isAscending: s.direction !== 'DESC'}))
+        // the first server property of each sorter: not JmapStore's sortTieBreaker nor a mapping's tie-breakers
+        return sorters.map(s => ({property: [].concat(map[s.property] || s.property)[0], isAscending: s.direction !== 'DESC'}))
     }
 
     /**
@@ -2283,7 +2280,7 @@ class GridPanel extends GridContainer {
      */
     sortersOfState(sort) {
         const map     = this.store?.serverSortProperties || {},
-              reverse = new Map(Object.entries(map).map(([field, server]) => [server, field]));
+              reverse = new Map(Object.entries(map).map(([field, server]) => [[].concat(server)[0], field]));
 
         return (Array.isArray(sort) ? sort : []).filter(s => typeof s?.property === 'string').map(s => ({
             property : reverse.get(s.property) || s.property,

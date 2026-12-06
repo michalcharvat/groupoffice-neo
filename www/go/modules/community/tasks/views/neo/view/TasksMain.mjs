@@ -316,8 +316,8 @@ class TasksMain extends ModulePanel {
                     scrollLoad: true,
                     // a list rename or a new category shows in the rows
                     watch     : ['Task', 'TaskList', 'TaskCategory'],
-                    // GOUI TaskGrid relations: GO sorts these by name
-                    serverSortProperties: {tasklistId: 'tasklist', responsibleUserId: 'responsible', createdBy: 'creator', modifiedBy: 'modifier'},
+                    // GOUI TaskGrid relations: GO sorts these by name; lists of the same name apart by id (one header each)
+                    serverSortProperties: {tasklistId: ['tasklist', 'tasklistId'], responsibleUserId: 'responsible', createdBy: 'creator', modifiedBy: 'modifier'},
                     // GOUI: grouped by list, then by start
                     sorters   : [{property: 'tasklistId', direction: 'ASC'}, {property: 'start', direction: 'ASC'}],
                     jmapFilter: {role: 'list'}

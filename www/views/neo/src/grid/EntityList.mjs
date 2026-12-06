@@ -173,9 +173,7 @@ class EntityList extends Container {
             notifyLoadError   : true,
             ...grid,
             reference: 'grid',
-            // autoSort off: neo's collection re-sorts loaded rows locally by the raw field (a
-            // relation id), undoing the server's order
-            store: own ? {module: JmapStore, pageSize: 50, scrollLoad: true, autoSort: false, ...grid.store} : grid.store
+            store: own ? {module: JmapStore, pageSize: 50, scrollLoad: true, ...grid.store} : grid.store
         }]
     }
 
