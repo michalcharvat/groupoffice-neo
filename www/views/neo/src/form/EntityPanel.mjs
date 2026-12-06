@@ -234,6 +234,19 @@ class EntityPanel extends FormContainer {
     }
 
     /**
+     * @summary Whether a field's value is unchanged, for the update patch and the discard question alike. A field
+     * with comparison rules of its own implements `isSameValue(value, original)` (e.g. a row whose `null` removes a
+     * stored secret, where EntityPanel.isSameValue() takes null as "not set"); other fields use EntityPanel.isSameValue().
+     * @param {Neo.form.field.Base|null} field
+     * @param {*} value current submit value
+     * @param {*} original value in originalValues
+     * @returns {Boolean}
+     */
+    static isSameFieldValue(field, value, original) {
+        return typeof field?.isSameValue === 'function' ? !!field.isSameValue(value, original) : EntityPanel.isSameValue(value, original)
+    }
+
+    /**
      * Takes a field value that a field set by itself after loading (e.g. a new
      * entity's default ACL) as unmodified
      * @param {String} path field name
@@ -249,11 +262,16 @@ class EntityPanel extends FormContainer {
      */
     async getModified() {
         let me       = this,
-            values   = await me.collectValues(),
+            current  = {},
             modified = {};
 
-        Object.entries(values).forEach(([path, value]) => {
-            if (!EntityPanel.isSameValue(value, me.originalValues[path])) {
+        // field and value from one pass (as collectValues(): the last field of a path wins)
+        (await me.getFields()).forEach(field => {
+            field.name && (current[me.getFieldPath(field)] = {field, value: EntityPanel.fieldValue(field)})
+        });
+
+        Object.entries(current).forEach(([path, {field, value}]) => {
+            if (!EntityPanel.isSameFieldValue(field, value, me.originalValues[path])) {
                 EntityPanel.setPath(modified, path, value)
             }
         });

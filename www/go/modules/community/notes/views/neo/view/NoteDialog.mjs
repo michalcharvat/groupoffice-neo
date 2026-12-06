@@ -366,7 +366,7 @@ class NoteDialog extends Dialog {
             const field     = me.getReference('content'),
                   plaintext = (await field.flush()) || '',
                   path      = me.form.getFieldPath(field),
-                  modified  = !EntityPanel.isSameValue(EntityPanel.fieldValue(field), me.form.originalValues[path]);
+                  modified  = !EntityPanel.isSameFieldValue(field, EntityPanel.fieldValue(field), me.form.originalValues[path]);
 
             if (me.encrypted) {
                 const passwordField = me.getReference('password'),

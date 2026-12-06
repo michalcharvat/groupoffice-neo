@@ -973,6 +973,11 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
   gives (`getSubmitValue()`), ids as strings: a stored row with keys without a field (`memberId`,
   `latitude`) or a row combo that turned `1` into `"1"` after resolving its record is not a change. Maps
   (`acl`) are still compared both ways. A module needs no `setOriginalValue()` workaround for row arrays.
+- A field whose value needs other comparison rules implements `isSameValue(value, original)` (a method, or a
+  function in the field config). `EntityPanel.getModified()` uses it through `EntityPanel.isSameFieldValue()`, so the
+  update patch and the discard question (`isModified()`) agree; other fields keep `EntityPanel.isSameValue()`. Example:
+  a FormGroup of logins where `password: null` removes a stored secret, which the default takes as "not set"
+  (2026-12-07, `tests/formFields.test.mjs`).
 - `Chips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
 
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)

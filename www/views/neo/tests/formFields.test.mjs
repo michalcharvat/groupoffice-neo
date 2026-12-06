@@ -121,6 +121,39 @@ describe('DataSourceForm.isSameValue()', () => {
     });
 });
 
+describe('EntityPanel field comparison (isSameFieldValue)', () => {
+    // a login row: null removes the stored secret, an absent key keeps it (sf/instances)
+    const secretAware = {
+              name: 'logins',
+              isSameValue: (value, original) => !value.some(row => row.password === null) && DataSourceForm.isSameValue(value, original)
+          },
+          plain    = {name: 'name'},
+          stored   = [{id: 1, username: 'root'}],
+          form     = (values, original) => ({
+              originalValues: original,
+              getFields     : async () => [secretAware, plain, {name: ''}].map(f => f.name ? {...f, getSubmitValue: () => values[f.name]} : f),
+              getFieldPath  : field => field.name
+          });
+
+    it('uses the field\'s own isSameValue(), else EntityPanel.isSameValue()', () => {
+        const cleared = [{id: 1, username: 'root', password: null}];
+
+        assert.equal(DataSourceForm.isSameValue(cleared, stored), true, 'the default takes null as "not set"');
+        assert.equal(DataSourceForm.isSameFieldValue(secretAware, cleared, stored), false);
+        assert.equal(DataSourceForm.isSameFieldValue(secretAware, stored, stored), true);
+        assert.equal(DataSourceForm.isSameFieldValue(plain, '65', 65), true);
+        assert.equal(DataSourceForm.isSameFieldValue(null, '', null), true, 'a path without a field');
+    });
+
+    it('puts a change only the field sees into the update patch and the dirty check', async () => {
+        const cleared = form({logins: [{id: 1, username: 'root', password: null}], name: 'a'}, {logins: stored, name: 'a'}),
+              same    = form({logins: [{id: 1, username: 'root'}], name: 'a'}, {logins: stored, name: 'a'});
+
+        assert.deepEqual(await DataSourceForm.prototype.getModified.call(cleared), {logins: [{id: 1, username: 'root', password: null}]});
+        assert.deepEqual(await DataSourceForm.prototype.getModified.call(same), {});
+    });
+});
+
 describe('DataSourceForm.showServerErrors()', () => {
     it('marks the dotted field of a nested has-one error, keeps the rest unmapped', async () => {
         const field = {name: 'topic', path: 'ntfySettings.topic', value: 'x', validator: null, validate() {}},
