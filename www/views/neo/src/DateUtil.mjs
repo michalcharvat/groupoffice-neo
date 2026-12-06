@@ -339,3 +339,27 @@ export function userDateToYmd(value, format) {
     const pad = n => String(n).padStart(2, '0');
     return `${date.y}-${pad(date.m)}-${pad(date.d)}`
 }
+
+/**
+ * @summary A time in the user's time format (as the legacy controllers send it: "9:15", "09:15", "9:15 pm") to "H:i"
+ * @param {String} value
+ * @returns {String|null} null when it is no time
+ */
+export function userTimeToHi(value) {
+    const match = String(value || '').trim().match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*(?:([ap])\.?m\.?)?$/i);
+
+    if (!match) {
+        return null
+    }
+
+    let hours = parseInt(match[1], 10);
+
+    if (match[3]) {
+        if (hours < 1 || hours > 12) {
+            return null
+        }
+        hours = hours % 12 + (match[3].toLowerCase() === 'p' ? 12 : 0)
+    }
+
+    return hours > 23 ? null : String(hours).padStart(2, '0') + ':' + match[2]
+}

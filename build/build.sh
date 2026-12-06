@@ -58,9 +58,8 @@ SF_USER="mschering"
 GIT_SSH_KEY="/root/.ssh/groupoffice-deploy"
 ENCODER=(/usr/local/share/sourceguardian/bin/sourceguardian --phpversion 8.2+)
 NOTIFY_EMAIL="info@intermesh.nl"
-# Modules that --webclient=neo lets through without a neo UI. reminders: the classic panel to
-# create reminders for other users has no neo port yet (docs/neo-switch.md section 1).
-NEO_ALLOW_WITHOUT_NEO=(reminders)
+# Modules that --webclient=neo lets through without a neo UI (docs/neo-switch.md section 1).
+NEO_ALLOW_WITHOUT_NEO=()
 PRO_MODULES=(gota documenttemplates savemailas professional tickets scanbox leavedays projects2 timeregistration2 hoursapproval2 pr2analyzer workflow filesearch assistant billing)
 
 if [[ -f "$BUILD_ROOT/config.sh" ]]; then
@@ -360,7 +359,8 @@ build_package() {
 		# Before the npm build: without views/Extjs3 and views/goui install-npm.sh builds neo only
 		log "Removing the classic client"
 		local allow
-		allow="$(IFS=,; echo "${NEO_ALLOW_WITHOUT_NEO[*]}")"
+		# the default list may be empty: set -u refuses "${a[*]}" of an empty array in older bash
+		allow="$(IFS=,; echo "${NEO_ALLOW_WITHOUT_NEO[*]+"${NEO_ALLOW_WITHOUT_NEO[*]}"}")"
 		"$REPO_DIR/scripts/strip-classic.sh" "--allow-without-neo=$allow" "$PACKAGE_DIR"
 	fi
 

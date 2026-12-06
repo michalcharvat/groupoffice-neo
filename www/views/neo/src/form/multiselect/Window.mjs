@@ -44,6 +44,11 @@ class EntitySelectDialog extends Window {
          */
         jmapFilter: {},
         /**
+         * Entity/get properties of the list, null: its default (id, name). `Principal` lists users with their avatar.
+         * @member {String[]|null} properties=null
+         */
+        properties: null,
+        /**
          * Property of a value item that holds the id (GO.form.multiselect.Field idField)
          * @member {String|null} idField=null
          */
@@ -85,6 +90,7 @@ class EntitySelectDialog extends Window {
             flex      : 1,
             entity    : me.entity,
             jmapFilter: me.jmapFilter,
+            ...me.properties ? {properties: me.properties} : {},
             idField   : me.idField,
             value     : me.value || []
         }, {
@@ -108,7 +114,8 @@ class EntitySelectDialog extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, entity, jmapFilter, value, hint
+     * @summary Opens the dialog and resolves when it closes
+     * @param {Object} config appName, windowId, title, entity, jmapFilter, properties, value, hint
      * @returns {Promise<Array|null>}
      */
     static ask(config) {
