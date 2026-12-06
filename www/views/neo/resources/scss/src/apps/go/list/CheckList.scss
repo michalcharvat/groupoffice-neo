@@ -18,6 +18,16 @@
         white-space  : nowrap;
     }
 
+    // secondaryField: a second value after the name; the name gives way first
+    .go-check-list-secondary {
+        color      : var(--fg-secondary-text);
+        flex       : none;
+        max-width  : 50%;
+        overflow   : hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     // GOUI menucolumn: a small more_vert button
     .go-row-menu {
         border-radius: 50%;

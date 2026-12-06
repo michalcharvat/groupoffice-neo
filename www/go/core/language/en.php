@@ -557,4 +557,6 @@ If you did not request a new password please delete this mail.',
   'The camera or the microphone could not be started' => 'The camera or the microphone could not be started',
   'Online' => 'Online',
   'Offline' => 'Offline',
+  'Signature' => 'Signature',
+  'Signed' => 'Signed',
 );

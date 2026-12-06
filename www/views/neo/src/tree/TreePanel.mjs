@@ -38,7 +38,10 @@ const copyNodes = children => children.map(child => ({
  * Named after Ext.tree.TreePanel; nodes come from a nodeProvider, not from an Ext TreeLoader.
  *
  * nodeProvider(node, {position}) returns the children of `node` (null = the root nodes), sync
- * or as a Promise. A node: {id, text, icon?, check?, children?, expanded?, cls?, badge?}
+ * or as a Promise. A node: {id, text, icon?, iconCls?, muted?, check?, children?, expanded?, cls?, badge?}
+ * - iconCls: classes on the icon, a tone colours it: 'go-success', 'go-warning', 'go-danger', 'go-info'
+ *   (a status per node, e.g. a trash folder in red)
+ * - muted: the label greyed and italic (an inactive item that can still be selected)
  * - children: [] = a leaf, an array = known children, undefined = ask the provider on expand
  * - check: true/false shows a checkbox (GOUI TreeRecord.check)
  * - expanded: load and show the children at once
@@ -2075,7 +2078,9 @@ class TreePanel extends List {
             me.expandedIds.has(node.id) ? 'expanded' : '',
             me.loadingIds.has(node.id) ? 'loading' : '',
             node.check === undefined ? '' : (node.check ? 'checked' : 'unchecked'),
-            node.icon || ''
+            node.icon || '',
+            [node.iconCls ?? ''].flat().join(' '),
+            node.muted ? 'muted' : ''
         ].join('|')
     }
 
@@ -2093,6 +2098,7 @@ class TreePanel extends List {
         item && cls?.forEach(c => !item.cls.includes(c) && item.cls.push(c));
         item && this.isMoreId(record.id) && item.cls.push('go-tree-more');
         item && this.getNode(record.id)?.hit && item.cls.push('go-tree-hit');
+        item && this.getNode(record.id)?.muted && item.cls.push('go-tree-muted');
 
         return item
     }
@@ -2145,7 +2151,7 @@ class TreePanel extends List {
             title: isLeaf ? null : (expanded ? t('Collapse') : t('Expand'))
         });
 
-        icon && content.push({tag: 'i', cls: ['go-icon', 'go-tree-icon'], text: icon});
+        icon && content.push({tag: 'i', cls: ['go-icon', 'go-tree-icon', ...[node.iconCls ?? []].flat().filter(c => /^[\w-]+$/.test(c))], text: icon});
 
         node.check !== undefined && content.push({tag: 'span', cls: ['go-check', node.check ? 'go-checked' : ''].filter(Boolean), role: 'checkbox', 'aria-checked': String(!!node.check)});
 

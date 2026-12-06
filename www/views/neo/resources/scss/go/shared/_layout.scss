@@ -106,3 +106,65 @@
         display: none !important;
     }
 }
+
+// splitView() (src/component/splitView.mjs): main | splitter | side, stacked below 720px of the split's width
+.neo-theme-go {
+    .go-split {
+        container-type: inline-size;
+        min-height    : 0;
+    }
+
+    .go-split-body {
+        min-height: 0;
+    }
+
+    .go-split-main {
+        min-height: 0;
+        min-width : 32rem;
+    }
+
+    // the main panel and the splitter always fit next to it
+    .go-split-side {
+        border-left: 1px solid var(--fg-line);
+        max-width  : calc(100% - 33rem);
+        min-height : 0;
+        min-width  : 24rem;
+    }
+
+    .go-split-side-first .go-split-side {
+        border-left : 0;
+        border-right: 1px solid var(--fg-line);
+    }
+}
+
+@container (width < 720px) {
+    .neo-theme-go .go-split-body {
+        flex-direction: column !important;
+        overflow-y    : auto;
+
+        > .go-split-splitter {
+            display: none !important;
+        }
+
+        > .go-split-main {
+            flex      : 1 0 auto !important;
+            min-height: var(--go-split-main-height, 50vh);
+            min-width : 0;
+        }
+
+        > .go-split-side {
+            border      : 0;
+            border-top  : 1px solid var(--fg-line);
+            flex        : none !important;
+            height      : var(--go-split-side-height, 40vh) !important;
+            max-width   : none;
+            min-width   : 0;
+            width       : auto !important;
+        }
+    }
+
+    .neo-theme-go .go-split-side-first .go-split-body > .go-split-side {
+        border-bottom: 1px solid var(--fg-line);
+        border-top   : 0;
+    }
+}

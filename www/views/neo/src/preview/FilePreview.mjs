@@ -21,6 +21,9 @@ import './officePreviews.mjs';
  *     preview.setFile({src, extension: 'md', htmlUrl: renderedUrl});
  *     preview.setFile(null);                                              // empty
  *
+ * `paper: true` shows the host's page (`htmlUrl`) on white in both themes, for HTML styled for print (dark text,
+ * no background).
+ *
  * Sources are same-origin URLs (relative to GO's root); fetch, pdf.js and the players send the session cookie.
  * Only the latest file shows: a fetch for an older one drops its result.
  * @summary Preview of a file: PDF, image, text, Markdown, audio, video, sheet, docx or a Download fallback.
@@ -62,6 +65,12 @@ class FilePreview extends Container {
          * @reactive
          */
         htmlUrl_: null,
+        /**
+         * The host's page on white in both themes (HTML styled for paper)
+         * @member {Boolean} paper_=false
+         * @reactive
+         */
+        paper_: false,
         items: [{
             module   : PdfViewer,
             reference: 'viewer',
@@ -172,6 +181,15 @@ class FilePreview extends Container {
      */
     afterSetHtmlUrl(value, oldValue) {
         oldValue !== undefined && this.scheduleLoad()
+    }
+
+    /**
+     * @summary The host's page on white (cls `go-filepreview-paper`).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetPaper(value, oldValue) {
+        this.toggleCls('go-filepreview-paper', !!value)
     }
 
     /**

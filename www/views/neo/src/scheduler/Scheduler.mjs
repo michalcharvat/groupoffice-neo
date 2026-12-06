@@ -82,7 +82,8 @@ class Scheduler extends NeoScheduler {
         timelineText: t('Timeline'),
         resourceColumns: [{dataField: 'name', text: t('Name'), type: 'tree', width: 200, locked: 'start'}],
         /**
-         * Resource tree: [{id, parentId, name, bookable, cls, collapsed}] in display order
+         * Resource tree: [{id, parentId, name, bookable, cls, collapsed}] in display order; `cls` goes on the
+         * resource's row, a row with `bookable: false` is a group row (bold, `go-scheduler-group`)
          * @member {Object[]} resources_=[]
          * @reactive
          */
@@ -97,7 +98,8 @@ class Scheduler extends NeoScheduler {
         // not cloned: getSourceRecord() returns the caller's own records
         events_: {[isDescriptor]: true, clone: 'none', cloneOnGet: 'none', isEqual: (a, b) => a === b, value: null},
         /**
-         * Event field => source field name or function(record): startDate, endDate, resourceId, title, cls
+         * Event field => source field name or function(record): startDate, endDate, resourceId, title, cls, point
+         * (truthy: a point in time, drawn as a dot with the title on hover, e.g. `point: record => !record.endDate`)
          * @member {Object} eventFields={}
          */
         eventFields: {},
@@ -163,15 +165,17 @@ class Scheduler extends NeoScheduler {
      * @returns {Object[]} events with an id, a resource and a valid range; dates as instants
      */
     static normalizeEvents(records, fields={}) {
-        const map = {startDate: 'startDate', endDate: 'endDate', resourceId: 'resourceId', title: 'title', cls: 'cls', ...fields},
+        const map = {startDate: 'startDate', endDate: 'endDate', resourceId: 'resourceId', title: 'title', cls: 'cls', point: null, ...fields},
               events = [];
 
         records.forEach(record => {
             const resourceId = read(record, map.resourceId),
                   start      = read(record, map.startDate),
                   end        = read(record, map.endDate),
+                  point      = !!(map.point && read(record, map.point)),
                   startDate  = instant(start),
-                  endDate    = instant(end);
+                  // a point is drawn as a one-minute bar (a dot, go-scheduler-point); it needs no end
+                  endDate    = point && startDate ? new Date(+startDate + 60000) : instant(end);
 
             if (record.id == null || resourceId == null || !startDate || !endDate || +endDate < +startDate) {
                 return
@@ -183,7 +187,7 @@ class Scheduler extends NeoScheduler {
                 startDate,
                 endDate,
                 title     : String(read(record, map.title) ?? ''),
-                cls       : read(record, map.cls) || null
+                cls       : point ? [...[].concat(read(record, map.cls) || []), 'go-scheduler-point'] : read(record, map.cls) || null
             })
         });
 
@@ -334,6 +338,10 @@ class Scheduler extends NeoScheduler {
             // neo marks every bar draggable (move cursor)
             me.readOnly && (vdom.cls = vdom.cls.filter(cls => cls !== 'neo-draggable'));
 
+            // a point's label is hidden by its size: the title on hover
+            record && me.eventFields?.point && read(record, me.eventFields.point) &&
+                (vdom.title = String(read(record, me.eventFields.title || 'title') ?? ''));
+
             return record && me.eventRenderer ? Scheduler.mergeBar(vdom, me.eventRenderer(record, descriptor)) : vdom
         };
 
@@ -462,10 +470,55 @@ class Scheduler extends NeoScheduler {
         let me = this;
 
         me.#built = true;
+        me.hookRowClasses();
         me.readOnly && me.afterSetReadOnly(true);
         me.zoom && me.zoomTo(me.zoom);
         me.afterSetResources(me.resources);
         me.rebuildEvents()
+    }
+
+    /**
+     * @summary Gives the rows of every body (also one a later column lock adds) the resource's `cls`, and
+     * `go-scheduler-group` to a row that is not bookable (a parent such as a company or a vessel: bold).
+     * @protected
+     */
+    hookRowClasses() {
+        let me     = this,
+            {view} = me,
+            update = view?.updateBodies;
+
+        if (!view) {
+            return
+        }
+
+        const hook = body => {
+            if (!body || body.goRowClasses) {
+                return
+            }
+
+            body.goRowClasses = true;
+
+            const getRowClass = body.getRowClass;
+
+            body.getRowClass = function(record, rowIndex) {
+                const cls   = getRowClass.call(this, record, rowIndex),
+                      // class names only: a quote would break the class attribute of the string renderer
+                      extra = record ? [...[].concat(record.cls || []).filter(c => /^[\w-]+$/.test(c)), ...record.bookable === false ? ['go-scheduler-group'] : []] : [];
+
+                return extra.length ? [...cls, ...extra] : cls
+            };
+
+            // rows rendered before the hook render again with it
+            body.items?.some(row => row.record) && body.createViewData(false, true)
+        };
+
+        view.updateBodies = function(...args) {
+            const result = update.apply(this, args);
+            this.bodies.forEach(hook);
+            return result
+        };
+
+        view.bodies.forEach(hook)
     }
 
     /**

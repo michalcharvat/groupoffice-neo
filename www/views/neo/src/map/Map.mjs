@@ -73,6 +73,13 @@ class LeafletMap extends Component {
          */
         layers_: [],
         /**
+         * Layer control when there is a choice (more than one base layer, or an overlay); false shows none (a small
+         * map in a detail card)
+         * @member {Boolean} layerControl_=true
+         * @reactive
+         */
+        layerControl_: true,
+        /**
          * Lines [{id, points: [[lat, lng], …], color, weight, opacity}] (normalizeLines() in mapOptions.mjs), under the
          * markers
          * @member {Object[]} lines_=[]
@@ -278,6 +285,15 @@ class LeafletMap extends Component {
     }
 
     /**
+     * @summary Creates the map again with the new setting.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetLayerControl(value, oldValue) {
+        oldValue !== undefined && this.mounted && this.createMap()
+    }
+
+    /**
      * @summary Creates the map on mount, removes it on unmount.
      * @param {Boolean} value
      * @param {Boolean} oldValue
@@ -360,6 +376,7 @@ class LeafletMap extends Component {
                 center       : me.center,
                 zoom         : me.zoom,
                 cluster      : me.cluster,
+                layerControl : me.layerControl,
                 layers       : normalizeLayers(me.layers).map(layer => ({...layer, url: me.layerUrl(layer.url)})),
                 lines        : me.getLines(),
                 markers      : me.getMarkers(),

@@ -43,27 +43,4 @@
     }
 }
 
-.neo-theme-go .go-ejs {
-    > :first-child {
-        margin-top: 0;
-    }
-
-    img {
-        height   : auto;
-        max-width: 100%;
-    }
-}
-
-.neo-theme-go .go-ejs-table {
-    border-collapse: collapse;
-
-    td, th {
-        border : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
-        padding: .4rem .8rem;
-    }
-}
-
-.neo-theme-go .go-ejs-checklist {
-    list-style  : none;
-    padding-left: 1.6rem;
-}
+// .go-ejs* (read-only HTML of editorJsToHtml()) are in go/shared/_content.scss: details use them without an editor

@@ -21,6 +21,8 @@
 
     > .go-center {
         background-color: var(--bg-lowest);
+        // the (saved) width gives way down to the minimum, so the east keeps its minimum width
+        flex-shrink     : 1 !important;
     }
 
     // a panel that is a go-scroll itself (history, calendar, tasks west) keeps scrolling: the
@@ -94,12 +96,6 @@
             + .go-splitter {
                 display: none !important;
             }
-        }
-
-        // the center keeps its (saved) width while there is room; below it shrinks to its
-        // minimum so the east panel stays inside the module
-        > .go-center {
-            flex-shrink: 1 !important;
         }
 
         .neo-button.go-show-west {

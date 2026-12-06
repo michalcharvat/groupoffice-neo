@@ -13,6 +13,8 @@ import Window, {headerTools} from '../../Window.mjs';
  *
  *     const ids = await EntitySelectDialog.ask({appName, windowId, title: t('Visible lists'),
  *         entity: 'TaskList', jmapFilter: {role: 'list'}, value: ['1', '5']})   // null: cancelled
+ *
+ * `hint` shows a line of secondary text above the list (`hint: t('Leave empty to show all assets.')`).
  */
 class EntitySelectDialog extends Window {
     static config = {
@@ -47,6 +49,11 @@ class EntitySelectDialog extends Window {
          */
         idField: null,
         /**
+         * Secondary text above the list, null for none
+         * @member {String|null} hint=null
+         */
+        hint: null,
+        /**
          * Checked ids, or idField records
          * @member {Array} value=[]
          */
@@ -67,7 +74,12 @@ class EntitySelectDialog extends Window {
 
         let me = this;
 
-        me.items = [{
+        me.items = [...me.hint ? [{
+            ntype: 'component',
+            cls  : ['go-hint', 'go-multiselect-window-hint'],
+            flex : 'none',
+            text : me.hint
+        }] : [], {
             module    : EntityCheckList,
             reference : 'list',
             flex      : 1,
@@ -96,7 +108,7 @@ class EntitySelectDialog extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, entity, jmapFilter, value
+     * @param {Object} config appName, windowId, title, entity, jmapFilter, value, hint
      * @returns {Promise<Array|null>}
      */
     static ask(config) {

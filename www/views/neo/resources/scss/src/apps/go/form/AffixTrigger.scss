@@ -1,0 +1,23 @@
+@use "../../../../go/go";
+
+// GO.form.AffixTrigger: a unit (suffix) or a fixed text (prefix) inside the field box, secondary text
+.neo-theme-go .neo-input-wrapper .go-field-affix {
+    align-self : center;
+    color      : var(--fg-secondary-text);
+    cursor     : text;
+    flex       : none;
+    padding    : 0 1.2rem 0 .4rem;
+    white-space: nowrap;
+
+    &.go-field-prefix {
+        padding: 0 .4rem 0 1.2rem;
+    }
+}
+
+// on a TextArea: top right, on the first line of the text (the textarea's top padding and line height,
+// Text.scss --neo-textarea-input-padding); the text wraps before it, the box keeps its width
+.neo-theme-go .neo-textarea .neo-input-wrapper .go-field-affix {
+    align-self : flex-start;
+    line-height: var(--neo-textfield-input-line-height);
+    padding-top: #{go.dp(11)};
+}

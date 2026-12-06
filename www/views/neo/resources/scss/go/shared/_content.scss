@@ -84,3 +84,36 @@
         font-size: 1.8rem;
     }
 }
+
+// editorJsToHtml() (src/form/editorJsDoc.mjs): EditorJS content as read-only HTML, in the editor field and in details
+.neo-theme-go .go-ejs {
+    > :first-child {
+        margin-top: 0;
+    }
+
+    img {
+        height   : auto;
+        max-width: 100%;
+    }
+}
+
+.neo-theme-go .go-ejs-table {
+    border-collapse: collapse;
+
+    td, th {
+        border : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
+        padding: .4rem .8rem;
+    }
+}
+
+.neo-theme-go .go-ejs-checklist {
+    list-style  : none;
+    padding-left: 1.6rem;
+}
+
+// signatureHtml() (src/form/SignatureField.mjs): a signature in a detail, the pad's size at most
+.neo-theme-go .go-signaturefield-img {
+    display   : block;
+    max-height: 150px;
+    max-width : min(350px, 100%);
+}
