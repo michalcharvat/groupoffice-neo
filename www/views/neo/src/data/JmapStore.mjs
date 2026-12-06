@@ -48,6 +48,12 @@ class JmapStore extends Store {
          */
         remoteSort: true,
         /**
+         * Off: neo's collection would re-sort loaded rows locally by the raw field (a relation id where the
+         * server sorted by the related name), undoing the server's order. Set true for local ordering.
+         * @member {Boolean} autoSort=false
+         */
+        autoSort: false,
+        /**
          * JMAP entity name, e.g. "Note"
          * @member {String|null} entity=null
          */
@@ -85,7 +91,8 @@ class JmapStore extends Store {
          */
         scrollLoad: false,
         /**
-         * Server sort property per field when they differ, e.g. {createdBy: 'creator'}.
+         * Server sort property per field when they differ, e.g. {createdBy: 'creator'}. A list sorts by each in
+         * turn: {tasklistId: ['tasklist', 'tasklistId']} keeps two lists of the same name apart (group headers).
          * Not "sortProperties": neo.collection.Base owns that name and resets it on every sort
          * @member {Object|null} serverSortProperties=null
          */
@@ -304,7 +311,8 @@ class JmapStore extends Store {
         });
 
         // the saved values are the server's now: the next save compares with them
-        const saved = ids => ids.forEach(id => {
+        // a store destroyed meanwhile (its grid closed) keeps nothing: the request's result still stands
+        const saved = ids => me.isDestroyed || ids.forEach(id => {
             const loaded = me.relationData.get(String(id));
 
             // not when a load replaced the data meanwhile
@@ -329,7 +337,7 @@ class JmapStore extends Store {
             saved(Object.keys(e.response?.updated || {}));
             // changed again meanwhile: keep both; not when a load or a lost scope dropped the edited records, nor the
             // records the server updated (a partly failed set)
-            dropped === me.dropCount && pending.forEach((fields, id) => e.response?.updated && Object.hasOwn(e.response.updated, id) ||
+            dropped === me.dropCount && !me.isDestroyed && pending.forEach((fields, id) => e.response?.updated && Object.hasOwn(e.response.updated, id) ||
                 me.changes.set(id, new Set([...fields, ...(me.changes.get(id) || [])])));
             throw e
         }
@@ -445,7 +453,7 @@ class JmapStore extends Store {
               map     = this.serverSortProperties || {};
 
         const sort = sorters.length
-                ? sorters.map(s => ({property: map[s.property] || s.property, isAscending: s.direction !== 'DESC'}))
+                ? sorters.flatMap(s => [].concat(map[s.property] || s.property).map(property => ({property, isAscending: s.direction !== 'DESC'})))
                 : this.jmapSort,
               tie  = this.sortTieBreaker;
 

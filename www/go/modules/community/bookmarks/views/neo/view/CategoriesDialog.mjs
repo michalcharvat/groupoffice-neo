@@ -124,12 +124,9 @@ class CategoriesDialog extends Window {
     }
 
     destroy(...args) {
-        // the grid does not destroy its store (state change listener)
-        const store = this.getReference('grid')?.store;
-
+        // the grid destroys its store
         this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-        super.destroy(...args);
-        store && !store.isDestroyed && store.destroy()
+        super.destroy(...args)
     }
 
     /**

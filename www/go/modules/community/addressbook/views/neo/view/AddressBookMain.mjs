@@ -18,6 +18,7 @@ import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mj
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -1568,30 +1569,22 @@ class AddressBookMain extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Deletes the contacts the user may delete; also when the server refuses some (destroyEntities()
+     * lists them) the deleted ones leave the selection, the detail and the grid.
+     * @param {Object[]} records
+     */
     async deleteContacts(records) {
         let me        = this,
             deletable = records.filter(r => r.permissionLevel >= LEVEL_DELETE);
 
-        if (!deletable.length) {
+        if (!await destroyEntities(me, 'Contact', deletable) || me.isDestroyed) {
             return
         }
 
-        const message = deletable.length === 1
-            ? fmt(t("Are you sure you want to delete '{item}'?"), {item: deletable[0].name})
-            : fmt(t('Are you sure you want to delete the {count} items?'), {count: deletable.length});
-
-        if (!await me.confirm(message)) {
-            return
-        }
-
-        try {
-            await client.set('Contact', {destroy: deletable.map(r => r.id)});
-            me.getReference('grid').view.selectionModel.clear();
-            me.showInDetail(null);
-            me.getReference('grid').store.load().catch(() => {})
-        } catch (e) {
-            me.showError(e)
-        }
+        me.getReference('grid').view.selectionModel.clear();
+        me.showInDetail(null);
+        me.getReference('grid').store.load().catch(() => {})
     }
 
     /**

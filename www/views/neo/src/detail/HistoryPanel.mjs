@@ -141,12 +141,9 @@ class HistoryPanel extends Card {
     }
 
     destroy(...args) {
-        const store = this.getReference?.('grid')?.store;
-
+        // the grid destroys its LogEntry store
         this.removeEntityListener?.();
-        super.destroy(...args);
-        // the grid only detaches its store; this one is ours and watches LogEntry
-        store && !store.isDestroyed && store.destroy()
+        super.destroy(...args)
     }
 
     /**

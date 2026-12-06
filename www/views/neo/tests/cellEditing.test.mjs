@@ -49,6 +49,32 @@ describe('GO.data.JmapStore save()', () => {
         assert.deepEqual(calls, [['Thing', {update: {1: {name: 'A', done: true}}}]])
     });
 
+    it('resolves (or rejects) with the request when the store is destroyed while the save runs', async () => {
+        const set = client.set;
+
+        // the request answers after its grid closed and destroyed the store it made
+        const saveAndClose = async answer => {
+            let done;
+            client.set = () => new Promise(resolve => done = resolve).then(answer);
+
+            const store = createStore();
+            store.get('1').set({name: 'A'});
+
+            const saving = store.save();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            store.destroy();
+            done();
+            return saving
+        };
+
+        try {
+            assert.deepEqual(await saveAndClose(() => ({updated: {1: null}})), {updated: {1: null}});
+            await assert.rejects(saveAndClose(() => {throw Object.assign(new Error('refused'), {response: {updated: {}}})}), /refused/)
+        } finally {
+            client.set = set
+        }
+    });
+
     it('tracks nothing without trackChanges', () => {
         const store = createStore({trackChanges: false});
 

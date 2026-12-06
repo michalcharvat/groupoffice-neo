@@ -143,10 +143,8 @@ class EntityList extends Container {
 
         const me   = this,
               grid = me.grid,
-                    // a store config (not an instance): made here, so destroyed here (the grid does not)
+                    // a store config (not an instance) gets the list's JmapStore defaults; the grid destroys the store it makes
               own  = Neo.typeOf(grid.store) === 'Object';
-
-        me.ownsStore = own;
 
         me.items = [...me.externalSearch ? [] : [{
             module       : ListToolbar,
@@ -175,9 +173,7 @@ class EntityList extends Container {
             notifyLoadError   : true,
             ...grid,
             reference: 'grid',
-            // autoSort off: neo's collection re-sorts loaded rows locally by the raw field (a
-            // relation id), undoing the server's order
-            store: own ? {module: JmapStore, pageSize: 50, scrollLoad: true, autoSort: false, ...grid.store} : grid.store
+            store: own ? {module: JmapStore, pageSize: 50, scrollLoad: true, ...grid.store} : grid.store
         }]
     }
 
@@ -190,9 +186,6 @@ class EntityList extends Container {
         const me    = this,
               grid  = me.getReference('grid'),
               store = grid.store;
-
-        // the store made here; the grid may get another one later
-        me.ownStore = me.ownsStore ? store : null;
 
         me.getReference('listToolbar')?.setGrid(grid);
         grid.on('navigate', ({record}) => me.isDestroyed || me.fire('navigate', {record}));
@@ -404,18 +397,16 @@ class EntityList extends Container {
     }
 
     /**
-     * @summary Removes the names listeners and destroys the store made from the grid's store config.
+     * @summary Removes the names listeners (the grid destroys the store it made from its store config).
      * @param {...*} args
      */
     destroy(...args) {
-        const me    = this,
-              store = me.ownStore;
+        const me = this;
 
         me.removeNamesListener?.();
         me.stopSelectWhenLoaded?.();
         me.namesListeners && !me.namesStore.isDestroyed && me.namesStore.un(me.namesListeners);
-        super.destroy(...args);
-        store && !store.isDestroyed && store.destroy()
+        super.destroy(...args)
     }
 }
 
