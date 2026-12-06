@@ -71,13 +71,28 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   SharedWorkers, so neo.mjs attaches GO's shared App worker through a browser CDP session (Chromium only). neo.mjs
   sets the flag by routing `neo-config.json`; GO prints `Neo.config` into the page (`Neo.php`), so our fixture
   routes the page document and adds `"allowAiClientInTests":true` there. The server never sends it.
-- **Write a test:** import `{test, expect, login}` from `./neuralLink.mjs`, call `login(page)` (the login form; with
-  a `/api/auth.php` session and `goto('/')` the first tree read still showed the login view), then `const app = await
-  neuralLink.connectToApp('go')` and use the `nlApp` methods (`getComponentTree(rootId, depth, lean)`,
-  `queryComponent(selector, properties)`, `getComponent(id, properties)`, `inspectStore`, `callMethod`,
-  `setRoute`, `simulateEvent`, ...; list in `dedicatedWorkerNeuralLink.mjs`, `buildAppConnectionSurface`). Example:
-  `e2e/viewport.spec.mjs`.
-- **Gotchas:** `depth` of `get_component_tree` counts the root as level 1 (depth 1 has no `items`). After login
+- **Write a test:** import from `go-neo-e2e` (the fixture `e2e/neuralLink.mjs`; alias in `e2e/tsconfig.json`,
+  which the config passes to Playwright, so a spec in any folder needs no relative path), call `login(page)` (the
+  login form; with a `/api/auth.php` session and `goto('/')` the first tree read still showed the login view),
+  then `const app = await neuralLink.connectToApp('go')`. `app` has the `nlApp` methods (`getComponent(id,
+  properties)` with dotted paths such as `store.count`, `queryComponent(selector, properties)`, `callMethod(id,
+  method, args)`, `setProperties`, `inspectStore`, `setRoute`, ...; list in `dedicatedWorkerNeuralLink.mjs`,
+  `buildAppConnectionSurface`). Helpers in `neuralLink.mjs`, all return ids or plain JSON:
+  `openModule(app, 'notes')` (the shell's view of the module), `component(app, selector, {rootId})` (waits; scope
+  references to a view: `{reference: 'grid'}, {rootId: viewId}`), `records(app, id)` (the store's records),
+  `openDetail(app, 'notes/note/5')`, `saveDialog(app, className, values)` (fills a `GO.form.Dialog`, saves, waits
+  for it to close), `confirm(app)` (answers `GO.view.ConfirmDialog`), `until(fn, message)`, `jmap(page, calls)`,
+  `cleanUp(page, entity, property, prefix)`. Click a component like a user with `page.locator('#' + id).click()`. Examples: the specs in
+  `community/{notes,addressbook,tasks}/views/neo/e2e/`.
+- **Specs of modules:** the runner also takes every `views/neo/e2e/*.spec.mjs` under `www/go/modules` (project
+  `modules`) and under each folder in `NEO_E2E_MODULES` (colon separated). An amd/sf module keeps its specs in
+  its own repository at `<module>/views/neo/e2e/<name>.spec.mjs`, importing `go-neo-e2e`, and runs them with
+  `NEO_E2E_MODULES=/Users/mcharvat/Projects/groupoffice26-neo-amd` (or `-neo-sf`).
+- **Gotchas:** a module's view can exist twice (the Workspace keeps its own, mounted): take it from
+  `openModule()`, not from a global `queryComponent()`. `callMethod()` waits for the method's promise: a method
+  that awaits a confirm dialog (`deleteContacts()`) never returns before the answer, so start it, `confirm(app)`,
+  then await it. The tasks view remembers the user's schedule ("Today" hides a task without dates).
+  `depth` of `get_component_tree` counts the root as level 1 (depth 1 has no `items`). After login
   the `GO.view.LoginView` stays in the Viewport, hidden; `GO.view.MainView` is added next to it. The fixture
   releases the CDP session when the page loads a new document (not on a hash change), so connect after the page
   has loaded, and connect again after a full reload. neo.mjs's `test/playwright` helpers are not public API: check `e2e/` after a neo.mjs
@@ -90,8 +105,7 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
 - To look around, try a change live or find the component behind a bug, use the `neural-link` MCP tools against
   the dev instance or the card container (setup above; needs `debug` and `neuralLink` in that config and a GO tab
   open in a browser on the same machine).
-- To keep a check, write it as a spec in `www/views/neo/e2e/` and run it against the card container: the
-  assertion reads the component tree and stores, not CSS selectors. Report the run in the card's evidence.
+- The card's browser check is a spec run against the card container: `docs/neo-testing.md`.
 
 ## Not done yet
 

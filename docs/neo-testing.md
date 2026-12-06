@@ -1,6 +1,29 @@
-# PHPUnit in neo card containers
+# neo card tests: browser check, PHPUnit
 
-Browser tests (Playwright with the Neural Link, `www/views/neo/e2e/`): `docs/neo-neural-link.md`.
+## Browser check of a neo card
+
+The browser check of a card is a Neural Link spec: write or extend one and run it against the card container.
+The spec acts like a user and asserts on component state (records, `hidden`, `disabled`, `text`), not on CSS
+or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for visual checks (layout, styles).
+
+- Where: a module's own `views/neo/e2e/*.spec.mjs` (the reference specs: `community/notes`, `addressbook`,
+  `tasks`), core shell specs in `www/views/neo/e2e/`. Helpers and how to write one: `docs/neo-neural-link.md`.
+- Run, from the card worktree's `www/views/neo` (needs `node_modules` there: a symlink to the main checkout's,
+  which the card container mounts at the same path):
+
+  ```sh
+  # run the neo browser specs against the card container (port from neo-card-container.sh)
+  GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  ```
+
+  Always `http://localhost:<port>`, never `127.0.0.1` (the license refuses it). One spec: `npm run e2e -- <file name>` or
+  `npm run e2e -- -g "<test title>"`. amd/sf specs: add `NEO_E2E_MODULES=/Users/mcharvat/Projects/groupoffice26-neo-amd` (colon
+  separated list of module folders).
+- A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card container
+  shares the dev database `groupoffice_neo`.
+- Report the run (passed specs, a failed one with its error) in the card's evidence.
+
+# PHPUnit in neo card containers
 
 A neo board card gets its test container from `~/.claude/scripts/neo-card-container.sh <card id>`. Its web
 config (`config.go26neo.php`) points at the shared dev database `groupoffice_neo` on db26, so PHPUnit must never
