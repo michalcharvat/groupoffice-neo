@@ -1,3 +1,4 @@
+@use "sass:math";
 @use "../go";
 
 // Classic 12-column grid of go.detail.Panel templates (Paper _go-style.scss, .go-detail-view):
@@ -16,7 +17,7 @@
 
     // a LinesCard of cells or a detail table: their own pad is the inset (classic), not body side padding too;
     // other tables keep it
-    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table)) {
+    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table, .go-detail-heading, .go-detail-name)) {
         padding-left : 0;
         padding-right: 0;
     }
@@ -34,9 +35,108 @@
     .s11 {width: 91.666666%;}
     .s12 {width: 100%;}
 
+    // one of n equal columns (cellsHtml(): 's1 pad go-cols-5'), the widths the 12 classes can't express
+    @each $n in 5, 7, 8, 9, 10, 11 {
+        .go-cols-#{$n} { width: math.div(100%, $n); }
+    }
+
     .pad {
         padding-left : go.dp(16);
         padding-right: go.dp(16);
+    }
+
+    // headingHtml() / {heading} in cellsHtml(): classic .display-panel-heading (%font-title), starts a row
+    .go-detail-heading {
+        clear         : both;
+        color         : var(--fg-text);
+        font-size     : go.sp(18);
+        font-weight   : normal;
+        letter-spacing: .6px;
+        line-height   : go.dp(24);
+        margin        : 0;
+        padding       : go.dp(8) go.dp(16);
+    }
+
+    // nameHeaderHtml(): avatar, title and subtitle, aside on the right (classic go-detail-view-avatar)
+    .go-detail-name {
+        align-items: center;
+        clear      : both;
+        display    : flex;
+        gap        : go.dp(16);
+        padding    : 0 go.dp(16) go.dp(16);
+
+        h3 {
+            margin: 0;
+        }
+
+        h4 {
+            color      : var(--fg-secondary-text);
+            font-weight: normal;
+            margin     : .4rem 0 0;
+        }
+    }
+
+    .go-detail-name-text {
+        flex         : 1;
+        min-width    : 0;
+        overflow-wrap: anywhere;
+    }
+
+    .go-detail-name-aside {
+        display: flex;
+        flex   : none;
+        gap    : .4rem;
+    }
+
+    // cellHtml(…, {id, action}): a clickable cell, its action button shows on hover and focus (tours steps)
+    .go-cell-clickable {
+        cursor  : pointer;
+        position: relative;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+
+        &:has(> .go-cell-action) {
+            padding-right: go.dp(48);
+        }
+    }
+
+    .go-cell-action {
+        align-items     : center;
+        background-color: transparent;
+        border          : 0;
+        border-radius   : 50%;
+        color           : var(--fg-secondary-text);
+        cursor          : pointer;
+        display         : inline-flex;
+        opacity         : 0;
+        padding         : go.dp(4);
+        position        : absolute;
+        right           : go.dp(12);
+        top             : 50%;
+        transform       : translateY(-50%);
+
+        &:hover {
+            background-color: var(--bg-hover);
+            color           : var(--fg-main);
+        }
+
+        &:focus-visible {
+            opacity: 1;
+            outline: .2rem solid var(--fg-main);
+        }
+    }
+
+    .go-cell-clickable:hover > .go-cell-action {
+        opacity: 1;
+    }
+
+    // no hover on a touch screen: always shown
+    @media (hover: none) {
+        .go-cell-action {
+            opacity: 1;
+        }
     }
 
     // cellsHtml(): a cell that starts a new row below the tallest cell above (classic clear: left)
@@ -81,12 +181,14 @@
 // go-stack cells (cellsHtml()): full width in a card body narrower than 480px; classic details keep
 // their % widths, so a module opts in per cell
 // containment only where a go-stack cell needs it: it stops content from sizing the body
-.neo-theme-go .go-detail-card-body:has(.go-stack) {
+.neo-theme-go .go-detail-card-body:has(.go-stack),
+.neo-theme-go .go-detail-stack .go-detail-card-body {
     container-type: inline-size;
 }
 
 @container (width < 480px) {
-    .neo-theme-go .go-detail-card-body .go-stack {
+    .neo-theme-go .go-detail-card-body .go-stack,
+    .neo-theme-go .go-detail-stack .go-detail-card-body :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12) {
         width: 100%;
     }
 }

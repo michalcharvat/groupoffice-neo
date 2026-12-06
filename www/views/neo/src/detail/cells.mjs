@@ -12,12 +12,25 @@ import {escapeHtml} from '../Format.mjs';
  *         ['s6 pad', t('Member'), {html: entityLink('AmdCrewMember', id, name)}],
  *         notes && ['s12 pad', t('Notes'), notes],         // false / null entries are left out
  *         ['s6 pad go-row-start', t('Port'), port],         // starts a new row below the tallest cell above
- *         ['s12 pad', t('Lines'), {html: tableHtml(heads, rows), block: true}]   // block content: a <div> cell
+ *         ['s12 pad', t('Lines'), {html: tableHtml(heads, rows), block: true}],  // block content: a <div> cell
+ *         {heading: t('Checklist')},                         // a sub-heading row (classic .display-panel-heading)
+ *         ['s12 pad', null, step.title, {id: step.id, action: {icon: 'play_arrow', title: t('Play'), name: 'play'}}]
  *     ]))
  *
  * Cell classes besides s1–s12 and pad: `go-row-start` (classic `clear: left`) and `go-stack` (the cell
  * takes the full width when its card is narrower than 480px; classic details keep their % widths, so
- * only where the module wants it).
+ * only where the module wants it), `go-cols-5` / `-7` … `-11` (one of n equal columns, the widths the 12
+ * classes can't express: `'s1 pad go-cols-5'`). Card cls `go-detail-stack` stacks every cell of the card
+ * (go-cols too) under 480px (classic forms went one column on phones).
+ *
+ * A clickable cell (tours steps): the 4th entry `{id, action: {icon, title, name}}` gives the cell
+ * `data-id`, a hover background and a trailing icon button (`data-action`, shown on hover and focus,
+ * reachable by Tab). The module listens on its card:
+ *
+ *     card.addDomListeners([
+ *         {click: e => open(e.path.find(n => n.cls?.includes('go-cell-clickable')).data.id), delegate: '.go-cell-clickable'},
+ *         {click: e => play(…), delegate: '.go-cell-action'}   // the action click is also a cell click: check data.path
+ *     ])
  */
 
 /**
@@ -34,25 +47,60 @@ const toHtml = value => value && typeof value === 'object' ? String(value.html ?
  * @param {String} cls grid classes, e.g. 's6 pad'
  * @param {String|{html: String}} label
  * @param {String|Number|{html: String, block: Boolean}|null} value `block: true` for block markup (a `<div>` cell)
+ * @param {Object} [options] {id, action: {icon, title, name}}: a clickable cell with a trailing action button
  * @returns {String} HTML
  */
-export function cellHtml(cls, label, value) {
-    // a <p> can't hold block markup (a table, a list): the browser would close it early
-    const tag = value?.block ? 'div' : 'p';
+export function cellHtml(cls, label, value, {id = null, action = null} = {}) {
+    // a <p> can't hold block markup (a table, a list) or a button: the browser would close it early
+    const clickable = id != null,
+          tag       = value?.block || action ? 'div' : 'p',
+          button    = action ? `<button type="button" class="go-cell-action" data-action="${escapeHtml(action.name ?? '')}"`
+              + ` title="${escapeHtml(action.title ?? '')}" aria-label="${escapeHtml(action.title ?? '')}"><i class="go-icon" aria-hidden="true">${escapeHtml(action.icon)}</i></button>` : '';
 
-    return `<${tag} class="${escapeHtml(cls)}">`
+    return `<${tag} class="${escapeHtml(cls)}${clickable ? ' go-cell-clickable' : ''}"${clickable ? ` data-id="${escapeHtml(id)}"` : ''}>`
         + (label ? `<label>${toHtml(label)}</label>` : '')
-        + (tag === 'p' ? `<span>${toHtml(value)}</span>` : toHtml(value))
+        + (tag === 'p' || action ? `<span>${toHtml(value)}</span>` : toHtml(value))
+        + button
         + `</${tag}>`
 }
 
 /**
+ * @summary A sub-heading between cells (classic `.display-panel-heading`: crew certificate categories,
+ * pms checklist names); it starts a new row. In cellsHtml(): `{heading: text}`.
+ * @param {String|{html: String}} text
+ * @returns {String} HTML
+ */
+export function headingHtml(text) {
+    return `<h4 class="go-detail-heading">${toHtml(text)}</h4>`
+}
+
+/**
+ * @summary The name header of a detail (classic `go-detail-view-avatar` / address book name panel):
+ * a large avatar, the title and a subtitle line, optional content on the right (buttons, links).
+ * Put it first in the first card: `card.setHtml(nameHeaderHtml({...}) + cellsHtml(cells))`.
+ *
+ *     nameHeaderHtml({avatar: avatarHtml(name, ['go-avatar-large']), title: name, subtitle: rank})
+ *
+ * @param {Object} config {title, subtitle, avatar, aside}: title and subtitle text (escaped) or
+ * {html}; avatar and aside trusted HTML
+ * @returns {String} HTML
+ */
+export function nameHeaderHtml({title = '', subtitle = null, avatar = '', aside = ''} = {}) {
+    return '<div class="go-detail-name">' + (avatar || '')
+        + `<div class="go-detail-name-text"><h3>${toHtml(title)}</h3>${subtitle != null && subtitle !== '' ? `<h4>${toHtml(subtitle)}</h4>` : ''}</div>`
+        + (aside ? `<div class="go-detail-name-aside">${aside}</div>` : '')
+        + '</div>'
+}
+
+/**
  * @summary The cells of a list, in order; falsy entries (a classic `<tpl if>`) are left out.
- * @param {Array[]} cells [cls, label, value] each
+ * @param {Array<Array|Object>} cells [cls, label, value, options] each (cellHtml()), or {heading}
  * @returns {String} HTML
  */
 export function cellsHtml(cells) {
-    return (cells || []).filter(Boolean).map(([cls, label, value]) => cellHtml(cls, label, value)).join('')
+    return (cells || []).filter(Boolean)
+        .map(cell => Array.isArray(cell) ? cellHtml(...cell) : 'heading' in cell ? headingHtml(cell.heading) : '')
+        .join('')
 }
 
 /**

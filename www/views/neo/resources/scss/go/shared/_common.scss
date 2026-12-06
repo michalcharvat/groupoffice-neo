@@ -40,6 +40,13 @@
         white-space: pre-line;
     }
 
+    // a long ConfirmDialog message (a list of dropped values) scrolls instead of pushing the buttons off screen
+    .go-confirm-message.go-confirm-text {
+        max-height   : 60vh;
+        overflow-wrap: anywhere;
+        overflow-y   : auto;
+    }
+
     .go-form-error {
         color: var(--fg-error);
     }

@@ -8,6 +8,7 @@
  */
 import {duration as formatDuration, escapeHtml, userFormat} from '../Format.mjs';
 import {lookup, t} from '../Translate.mjs';
+import {routeLink} from '../links/routeLink.mjs';
 
 const yesNoText = value => value == 1 ? t('Yes') : value == 0 ? t('No') : value;
 
@@ -17,6 +18,38 @@ export default {
      */
     check({value}) {
         return value ? '<i class="go-icon">check</i>' : ''
+    },
+
+    /**
+     * @summary An icon before the text (ExtJS icon + text cells): the column's `icon`, a Material
+     * Symbols name or (record) => name. `{dataField: 'name', icon: r => r.isFolder ? 'folder' : 'description', renderer: ColumnRenderers.iconText}`
+     * @returns {String}
+     */
+    iconText({value, record, column}) {
+        const icon = typeof column?.icon === 'function' ? column.icon(record) : column?.icon;
+
+        return `<span class="go-icon-text">${icon ? `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>` : ''}<span>${escapeHtml(value ?? '')}</span></span>`
+    },
+
+    /**
+     * @summary The value as a link: the column's `route(record)` opens a record of this client
+     * (routeLink(), e.g. 'suppliers/supplier/5'), `href(record)` an http(s) or mailto URL in a new tab;
+     * other targets and none leave plain text.
+     * `{dataField: 'number', route: r => 'suppliers/supplier/' + r.id, renderer: ColumnRenderers.link}`
+     * @returns {String}
+     */
+    link({value, record, column}) {
+        const route = column?.route?.(record),
+              href  = String(column?.href?.(record) ?? ''),
+              text  = escapeHtml(value ?? '');
+
+        if (route) {
+            return routeLink(route, text)
+        }
+
+        return /^(https?:|mailto:)/i.test(href)
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`
+            : text
     },
 
     /**

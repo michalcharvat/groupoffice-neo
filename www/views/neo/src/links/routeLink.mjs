@@ -12,10 +12,13 @@ import {resolveRoute} from './linkTypes.mjs';
  * @summary An anchor that opens a hash route when clicked (or Enter on it).
  * @param {String} route e.g. "crew/amdcrewmember/5"
  * @param {String} html the link's content, already escaped
+ * @param {Object} [options] {icon}: a Material Symbols icon before the content (diary track, map links)
  * @returns {String} HTML
  */
-export function routeLink(route, html) {
-    return `<a class="go-route-link" role="link" tabindex="0" data-route="${escapeHtml(route)}">${html}</a>`
+export function routeLink(route, html, {icon = null} = {}) {
+    const glyph = icon ? `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>` : '';
+
+    return `<a class="go-route-link${icon ? ' go-route-link-icon' : ''}" role="link" tabindex="0" data-route="${escapeHtml(route)}">${glyph}${html}</a>`
 }
 
 /**

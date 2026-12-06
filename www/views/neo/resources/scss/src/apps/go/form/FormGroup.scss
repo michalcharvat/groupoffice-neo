@@ -1,3 +1,4 @@
+@use "../../../../go/go";
 // GO.form.FormGroup: the handle a sortable row is dragged by
 .neo-theme-go .go-arrayfield-handle {
     align-self : center;
@@ -7,5 +8,19 @@
 
     &:hover {
         color: var(--fg-text);
+    }
+}
+
+// addButtonText: the "Add" button below the rows keeps its own width
+.neo-theme-go .go-arrayfield > .go-arrayfield-add {
+    align-self: flex-start;
+}
+
+// pad: true (ExtJS go.form.FormGroup pad): rows with an inset and a divider between them
+.neo-theme-go .go-arrayfield.go-arrayfield-pad > .go-arrayfield-item {
+    padding: go.dp(8) 0;
+
+    & + .go-arrayfield-item {
+        border-top: 1px solid var(--fg-line);
     }
 }

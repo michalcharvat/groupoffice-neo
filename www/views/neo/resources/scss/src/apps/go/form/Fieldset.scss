@@ -65,3 +65,10 @@
         padding-bottom: go.dp(16);
     }
 }
+
+// classic `.x-fieldset ~ .x-fieldset`: a container with cls go-fieldsets-divided draws a divider
+// between its sibling fieldsets (opt-in: neo dialogs space fieldsets by their gap)
+.neo-theme-go .go-fieldsets-divided > .go-fieldset:not(.go-fieldset-framed) ~ .go-fieldset:not(.go-fieldset-framed) {
+    border-top : 1px solid var(--fg-divider);
+    padding-top: go.dp(16);
+}

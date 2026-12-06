@@ -188,15 +188,92 @@
     &[data-empty-icon]::after {
         top: calc(30px + #{go.dp(84)});
     }
+}
 
-    // ⋮ of Grid.rowMenuColumn()
-    .go-row-menu {
-        color : var(--fg-secondary-text);
-        cursor: pointer;
+// ⋮ of Grid.rowMenuColumn() (was nested in .go-grid-empty, so the pointer showed in empty grids only)
+.go-grid .go-row-menu {
+    color : var(--fg-secondary-text);
+    cursor: pointer;
 
-        &:hover {
-            color: var(--fg-main);
-        }
+    &:hover {
+        color: var(--fg-main);
+    }
+}
+
+// GridPanel.actionColumn(): a focusable icon button per row (ExtJS actioncolumn)
+.go-grid .go-row-action {
+    align-items     : center;
+    background-color: transparent;
+    border          : 0;
+    border-radius   : 50%;
+    color           : var(--fg-secondary-text);
+    cursor          : pointer;
+    display         : inline-flex;
+    justify-content : center;
+    padding         : go.dp(4);
+
+    &:hover {
+        background-color: var(--bg-hover);
+        color           : var(--fg-main);
+    }
+
+    &:focus-visible {
+        outline: .2rem solid var(--fg-main);
+    }
+
+    .go-icon {
+        font-size: go.dp(20);
+    }
+}
+
+// navigateOnRowClick: a row click opens the record
+.go-grid.go-grid-navigate .neo-grid-body .neo-grid-row {
+    cursor: pointer;
+}
+
+// rowCls tints (classic row colours); a selected row keeps the selection colour
+.go-grid .neo-grid-body .neo-grid-row:not(.neo-selected, :hover) {
+    &.go-row-success .neo-grid-cell { background-color: color-mix(in srgb, var(--c-success) 14%, var(--bg-lowest)); }
+    &.go-row-warning .neo-grid-cell { background-color: color-mix(in srgb, var(--c-warning) 14%, var(--bg-lowest)); }
+    &.go-row-danger  .neo-grid-cell { background-color: color-mix(in srgb, var(--c-danger) 14%, var(--bg-lowest)); }
+    &.go-row-info    .neo-grid-cell { background-color: color-mix(in srgb, var(--c-primary) 10%, var(--bg-lowest)); }
+}
+
+// rowDisabled: greyed out, clicks ignored; the group header band in the row stays clickable (it toggles
+// the group). shortcut: the arrow keys can still select the row; add a selection model check when a grid needs that
+.go-grid .neo-grid-body .neo-grid-row.go-row-disabled {
+    pointer-events: none;
+
+    .neo-grid-cell {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-grid-group-header {
+        pointer-events: auto;
+    }
+}
+
+// cls go-grid-no-lines: rows without dividers (address book cards)
+.go-grid.go-grid-no-lines {
+    --neo-grid-cell-border-bottom-color: transparent;
+}
+
+// ColumnRenderers.iconText: an icon before the text, the text ends in an ellipsis
+.go-grid .go-icon-text {
+    align-items: center;
+    display    : inline-flex;
+    gap        : go.dp(8);
+    min-width  : 0;
+
+    > .go-icon {
+        color    : var(--fg-secondary-text);
+        flex     : none;
+        font-size: go.dp(20);
+    }
+
+    > span {
+        overflow     : hidden;
+        text-overflow: ellipsis;
     }
 }
 

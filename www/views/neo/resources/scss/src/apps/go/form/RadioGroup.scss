@@ -19,3 +19,8 @@
         }
     }
 }
+
+// columns: n (ExtJS RadioGroup columns): the options in n equal columns, row by row
+.neo-theme-go .go-radiogroup-options.go-columns {
+    display: grid; // grid-template-columns inline (columns)
+}

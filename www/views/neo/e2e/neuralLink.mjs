@@ -45,15 +45,17 @@ export const test = base.extend({
 
 /**
  * Reads `username` and `password` from the credentials file: `NEO_CREDENTIALS`, by default
- * `www/views/neo/test/credentials.local` (key=value lines, not in git).
+ * `www/views/neo/test/credentials.local` (key=value lines, not in git). `credentials('admin_')` reads
+ * `admin_username` / `admin_password` (an administrator: the Dev module).
+ * @param {String} [prefix='']
  * @returns {{username: String, password: String}}
  */
-export function credentials() {
+export function credentials(prefix = '') {
 	const file   = process.env.NEO_CREDENTIALS || new URL('../test/credentials.local', import.meta.url),
 		  values = Object.fromEntries(fs.readFileSync(file, 'utf8').split('\n')
 			  .map(line => line.match(/^\s*([\w.]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]));
 
-	return {username: values.username, password: values.password}
+	return {username: values[prefix + 'username'], password: values[prefix + 'password']}
 }
 
 /**
@@ -67,7 +69,8 @@ export async function login(page, {username, password} = credentials()) {
 	await page.locator('input[name=username]').fill(username);
 	await page.locator('input[name=password]').fill(password);
 	await page.locator('input[name=password]').press('Enter');
-	await expect(page.locator('input[name=password]')).toHaveCount(0, {timeout: 30000})
+	// visible only: the hidden login view can keep its form in the DOM (seen for neoadmin)
+	await expect(page.locator('input[name=password]:visible')).toHaveCount(0, {timeout: 30000})
 }
 
 export {expect};
