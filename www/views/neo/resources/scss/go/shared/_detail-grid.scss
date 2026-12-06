@@ -69,10 +69,14 @@
             margin: 0;
         }
 
-        h4 {
-            color      : var(--fg-secondary-text);
-            font-weight: normal;
-            margin     : .4rem 0 0;
+        // the subtitle on one line: an email or long name must not break inside a word
+        .go-detail-name-text > h4 {
+            color        : var(--fg-secondary-text);
+            font-weight  : normal;
+            margin       : .4rem 0 0;
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
         }
     }
 

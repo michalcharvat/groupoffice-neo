@@ -74,6 +74,11 @@ export function headingHtml(text) {
     return `<h4 class="go-detail-heading">${toHtml(text)}</h4>`
 }
 
+// nameHeaderHtml() subtitle: a text one carries its full text as tooltip (it ellipsizes)
+const subtitleHtml = subtitle => typeof subtitle === 'object'
+    ? `<h4>${toHtml(subtitle)}</h4>`
+    : `<h4 title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</h4>`;
+
 /**
  * @summary The name header of a detail (classic `go-detail-view-avatar` / address book name panel):
  * a large avatar, the title and a subtitle line, optional content on the right (buttons, links).
@@ -82,12 +87,13 @@ export function headingHtml(text) {
  *     nameHeaderHtml({avatar: avatarHtml(name, ['go-avatar-large']), title: name, subtitle: rank})
  *
  * @param {Object} config {title, subtitle, avatar, aside}: title and subtitle text (escaped) or
- * {html}; avatar and aside trusted HTML
+ * {html}; avatar and aside trusted HTML. The subtitle stays on one line and ellipsizes (an email
+ * does not break inside), a text one shows the full text as its tooltip
  * @returns {String} HTML
  */
 export function nameHeaderHtml({title = '', subtitle = null, avatar = '', aside = ''} = {}) {
     return '<div class="go-detail-name">' + (avatar || '')
-        + `<div class="go-detail-name-text"><h3>${toHtml(title)}</h3>${subtitle != null && subtitle !== '' ? `<h4>${toHtml(subtitle)}</h4>` : ''}</div>`
+        + `<div class="go-detail-name-text"><h3>${toHtml(title)}</h3>${subtitle != null && subtitle !== '' ? subtitleHtml(subtitle) : ''}</div>`
         + (aside ? `<div class="go-detail-name-aside">${aside}</div>` : '')
         + '</div>'
 }
