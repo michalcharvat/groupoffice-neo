@@ -1,0 +1,111 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+// Core components that replace module styles (docs/neo-core-components.md, "Module style audits", batch 1)
+import assert from 'node:assert/strict';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {cellHtml, tableHtml}           = await import('../src/detail/cells.mjs'),
+      {statusHtml, dotHtml, swatchHtml} = await import('../src/Format.mjs'),
+      {fieldRow}                      = await import('../src/form/fieldRow.mjs'),
+      {westFields}                    = await import('../src/modules/ModulePanel.mjs'),
+      {default: Fieldset}             = await import('../src/form/fieldset.mjs'),
+      {default: PropertyList}         = await import('../src/detail/PropertyList.mjs');
+
+describe('core components from the module style audits', () => {
+    const roots  = [],
+          create = (module, config) => {
+              const cmp = Neo.create(module, {appName: 'test', windowId: 1, ...config});
+              roots.push(cmp);
+              return cmp
+          };
+
+    afterEach(() => roots.splice(0).forEach(cmp => cmp.destroy()));
+
+    let getComponent;
+    before(() => {getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id)});
+    after(() => Neo.getComponent = getComponent);
+
+    it('cellHtml: a {html, block} value is a <div> cell without the <span> (a table cannot sit in a <p>)', () => {
+        assert.equal(cellHtml('s12 pad', 'Lines', {html: '<table></table>', block: true}),
+            '<div class="s12 pad"><label>Lines</label><table></table></div>');
+        assert.equal(cellHtml('s6 pad go-row-start', 'Port', 'Riga'),
+            '<p class="s6 pad go-row-start"><label>Port</label><span>Riga</span></p>')
+    });
+
+    it('tableHtml: heads, rows with dividers, cell classes, escaping, totals', () => {
+        assert.equal(tableHtml(['Date', {text: 'Amount', cls: 'r'}], [['1-1', {text: '<5>', cls: 'r'}], [{html: '<b>x</b>'}, 2]],
+            {cls: 'labels', totals: ['Total', {text: 7, cls: 'r'}]}),
+            '<table class="go-detail-table labels">'
+            + '<thead><tr class="line"><th>Date</th><th class="r">Amount</th></tr></thead>'
+            + '<tbody><tr class="line"><td>1-1</td><td class="r">&lt;5&gt;</td></tr>'
+            + '<tr class="line"><td><b>x</b></td><td>2</td></tr>'
+            + '<tr class="go-totals"><td>Total</td><td class="r">7</td></tr></tbody></table>');
+        assert.equal(tableHtml(null, [['a']], {lines: false}),
+            '<table class="go-detail-table"><tbody><tr><td>a</td></tr></tbody></table>');
+        assert.equal(tableHtml([], [[{html: '<i>h</i>', cls: 'x" onclick="y'}]]),
+            '<table class="go-detail-table"><tbody><tr class="line"><td class="x&quot; onclick=&quot;y"><i>h</i></td></tr></tbody></table>');
+        // {text} escapes even an object that carries html (data from the server is never markup)
+        assert.equal(tableHtml(null, [[{text: {html: '<img>'}}]]).includes('<img>'), false)
+    });
+
+    it('statusHtml: tone class, chip, escaped text; unknown tones are neutral', () => {
+        assert.equal(statusHtml('Expired', 'danger'), '<span class="go-danger">Expired</span>');
+        assert.equal(statusHtml('<ok>', 'success', {chip: true}), '<span class="go-status go-success">&lt;ok&gt;</span>');
+        assert.equal(statusHtml('x', 'bogus" onclick="y'), '<span class="go-status-neutral">x</span>')
+    });
+
+    it('dotHtml: tone class and an accessible name', () => {
+        assert.equal(dotHtml('warning', 'Expires soon'),
+            '<span class="go-dot go-warning" title="Expires soon" role="img" aria-label="Expires soon"></span>');
+        assert.equal(dotHtml('neutral'), '<span class="go-dot"></span>')
+    });
+
+    it('swatchHtml: hex with or without #, anything else no style', () => {
+        assert.equal(swatchHtml('E53935'), '<span class="go-swatch" style="background-color:#E53935"></span>');
+        assert.equal(swatchHtml('#abc', {round: true, title: 'A&B'}),
+            '<span class="go-swatch go-swatch-round" style="background-color:#abc" title="A&amp;B"></span>');
+        assert.equal(swatchHtml('red;background:url(x)'), '<span class="go-swatch"></span>');
+        assert.equal(swatchHtml(null), '<span class="go-swatch"></span>')
+    });
+
+    it('fieldRow / westFields: container configs with their class, extra config kept', () => {
+        const row = fieldRow([{ntype: 'textfield'}], {minItemWidth: '10rem', cls: ['x'], reference: 'r'});
+
+        assert.deepEqual(row.cls, ['go-field-row', 'x']);
+        assert.equal(row.layout, null);
+        assert.equal(row.style['--go-field-row-min'], '10rem');
+        assert.equal(row.reference, 'r');
+        assert.deepEqual(fieldRow([]).style, {});
+
+        const west = westFields([{ntype: 'component'}], {reference: 'w'});
+        assert.deepEqual(west.cls, ['go-west-fields']);
+        assert.equal(west.reference, 'w');
+        assert.equal(west.items.length, 1)
+    });
+
+    it('Fieldset framed: the class follows the config, also after a cls change', () => {
+        const set = create(Fieldset, {title: 'Step 1', framed: true});
+
+        assert.ok(set.cls.includes('go-fieldset-framed'));
+        set.cls = ['other'];
+        assert.ok(set.cls.includes('go-fieldset-framed'));
+        set.framed = false;
+        assert.ok(!set.cls.includes('go-fieldset-framed'))
+    });
+
+    it('Card title can change after construction', () => {
+        const card = create(PropertyList, {title: 'Tour'});
+
+        assert.equal(card.titleCmp.text, 'Tour');
+        card.title = 'Other tour';
+        assert.equal(card.titleCmp.text, 'Other tour');
+
+        // its own reference 'cardTitle' (a former lookup name) must not catch the update
+        const named = create(PropertyList, {title: 'A', reference: 'cardTitle'});
+        named.title = 'B';
+        assert.equal(named.titleCmp.text, 'B')
+    })
+});

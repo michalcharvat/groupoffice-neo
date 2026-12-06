@@ -1,0 +1,116 @@
+@use "../go";
+
+// Text helpers modules compose instead of styling their own screens (docs/neo-core-components.md,
+// "Module style audits"). Colours are GO tokens, so dark mode follows (go/design-tokens/Semantic.scss).
+.neo-theme-go {
+    // classic .success / .warning / .danger (Paper _go-style.scss), plus info
+    .go-success { color: var(--c-success); }
+    .go-warning { color: var(--c-warning); }
+    .go-danger  { color: var(--c-danger); }
+    .go-info    { color: var(--fg-main); }
+
+    // GO.grid.ColumnRenderers coloredYesNo, dateExpired; also in detail cells
+    .go-yes   { color: var(--c-success); }
+    .go-no    { color: var(--c-danger); }
+    .go-other { color: var(--c-primary); }
+
+    // an absent value ("Unauthenticated", "none"): classic grey italic
+    .go-muted {
+        color     : var(--fg-secondary-text);
+        font-style: italic;
+    }
+
+    // a secondary line or note in content (classic %font-caption); .go-field-hint is the one below a form field
+    .go-hint {
+        color      : var(--fg-secondary-text);
+        font-size  : go.sp(12);
+        line-height: go.sp(16);
+    }
+
+    // statusHtml(): a status word in a thin chip, coloured by its tone (classic chips of mcp, openvpn)
+    .go-status {
+        border       : 1px solid currentColor;
+        border-radius: .3rem;
+        display      : inline-block;
+        font-size    : .85em;
+        line-height  : 1.6;
+        padding      : 0 .6rem;
+        white-space  : nowrap;
+    }
+
+    .go-status-neutral { color: var(--fg-secondary-text); }
+
+    // dotHtml(): a status dot (classic openvpn / wireguard grids); centred in a grid cell of its own
+    .go-dot {
+        background-color: var(--fg-secondary-text);
+        border-radius   : 50%;
+        display         : inline-block;
+        flex            : none;
+        height          : 1.2rem;
+        vertical-align  : middle;
+        width           : 1.2rem;
+
+        &.go-success { background-color: var(--c-success); }
+        &.go-warning { background-color: var(--c-warning); }
+        &.go-danger  { background-color: var(--c-danger); }
+        &.go-info    { background-color: var(--fg-main); }
+    }
+
+    // swatchHtml(): a colour of the data (a job status, a tag) as a small square
+    .go-swatch {
+        border-radius : .3rem;
+        box-shadow    : inset 0 0 0 1px var(--fg-line);
+        display       : inline-block;
+        flex          : none;
+        height        : 1.6rem;
+        vertical-align: middle;
+        width         : 1.6rem;
+
+        &.go-swatch-round {
+            border-radius: 50%;
+        }
+    }
+
+    // a text block (a config file, JSON, a log): monospace, kept line breaks, selectable
+    .go-pre {
+        background-color: var(--bg-low);
+        border-radius   : .4rem;
+        font-family     : monospace;
+        font-size       : go.sp(13);
+        margin          : 0;
+        overflow-wrap   : anywhere;
+        padding         : go.dp(8) go.dp(12);
+        user-select     : text;
+        white-space     : pre-wrap;
+
+        &.go-pre-scroll {
+            max-height: 30rem;
+            overflow  : auto;
+        }
+    }
+
+    // a plain data table in a dialog (GOUI table look; HistoryDetailDialog, TableTitle). In a detail card
+    // use tableHtml() (.go-detail-table), the classic detail look
+    .go-table {
+        border-collapse: collapse;
+        width          : 100%;
+    }
+
+    .go-table th {
+        background-color: var(--bg-low);
+        border-bottom   : 1px solid var(--fg-line);
+        font-size       : .8em;
+        font-weight     : normal;
+        padding         : .8rem;
+        text-align      : left;
+    }
+
+    .go-table td {
+        border-bottom: 1px solid var(--fg-line);
+        padding      : .4rem .8rem;
+    }
+
+    .go-table .go-right {
+        text-align: right;
+    }
+}

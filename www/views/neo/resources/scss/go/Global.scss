@@ -4,6 +4,7 @@
 @use "goui-theme/theme" as goTheme;
 // GO helper classes rendered by several GO.* classes
 @use "shared/common";
+@use "shared/text";
 @use "shared/layout";
 @use "shared/links";
 @use "shared/settings-cards";

@@ -18,9 +18,11 @@ class Card extends Container {
         baseCls  : ['go-detail-card', 'go-card', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
-         * @member {String} title=''
+         * Title in the header; can change after construction (`card.title = record.name`)
+         * @member {String} title_=''
+         * @reactive
          */
-        title: '',
+        title_: '',
         /**
          * localStorage state id for the collapsed state (ExtJS stateId, e.g. "files-detail")
          * @member {String|null} stateId=null
@@ -68,6 +70,10 @@ class Card extends Container {
      */
     current = null
 
+    /**
+     * @summary Builds the header (title, tools, collapse button) and the body, and watches the `watch` entities.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -78,12 +84,15 @@ class Card extends Container {
             cls   : ['go-detail-card-header'],
             flex  : 'none',
             layout: {ntype: 'hbox', align: 'center'},
-            items : [{
-                ntype: 'component',
-                tag  : 'h3',
-                flex : 1,
-                text : me.title
-            }, ...me.createTools(), {
+            // a direct handle, no reference: a card with reference 'cardTitle' would find itself
+            items : [me.titleCmp = Neo.ntype({
+                ntype   : 'component',
+                tag     : 'h3',
+                flex    : 1,
+                text    : me.title,
+                appName : me.appName,
+                windowId: me.windowId
+            }), ...me.createTools(), {
                 module   : Button,
                 icon     : me.collapsed ? 'expand_more' : 'expand_less',
                 reference: 'collapseButton',
@@ -108,6 +117,17 @@ class Card extends Container {
                     me.reload()
                 }
             })
+        }
+    }
+
+    /**
+     * @summary Shows a new title in the header (the h3 exists once constructed).
+     * @param {String} value
+     * @param {String} oldValue
+     */
+    afterSetTitle(value, oldValue) {
+        if (this.titleCmp) {
+            this.titleCmp.text = value
         }
     }
 

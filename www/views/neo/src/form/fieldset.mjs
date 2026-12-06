@@ -32,6 +32,13 @@ class Fieldset extends Container {
          */
         collapsible_: false,
         /**
+         * A border around legend and items (classic ExtJS `x-fieldset`), for repeated groups of fields
+         * (rows of a FormGroup, steps, notification rules) that need to read as one block each
+         * @member {Boolean} framed_=false
+         * @reactive
+         */
+        framed_: false,
+        /**
          * Legend text
          * @member {String} title_=''
          * @reactive
@@ -81,6 +88,15 @@ class Fieldset extends Container {
     }
 
     /**
+     * @summary Shows the frame as a class.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetFramed(value, oldValue) {
+        this.cls = [...this.cls]
+    }
+
+    /**
      * @summary Keeps the state classes when cls is replaced.
      * @param {String[]} value
      * @param {String[]} oldValue
@@ -92,6 +108,7 @@ class Fieldset extends Container {
 
         NeoArray[this.collapsed   ? 'add' : 'remove'](cls, 'go-collapsed');
         NeoArray[this.collapsible ? 'add' : 'remove'](cls, 'go-collapsible');
+        NeoArray[this.framed      ? 'add' : 'remove'](cls, 'go-fieldset-framed');
 
         return cls
     }
@@ -274,6 +291,7 @@ export default Fieldset;
  *
  *     fieldset(t('Password'), [{module: PasswordField, name: 'password'}], {reference: 'passwordSet'})
  *     fieldset(t('Group'), items, {collapsible: true, collapsed: true})
+ *     fieldset(t('Step 1'), items, {framed: true})
  *
  * @param {String} legend
  * @param {Object[]} items

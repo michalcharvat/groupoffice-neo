@@ -1,3 +1,4 @@
+@use "../../../../go/go";
 // GO.form.Fieldset: collapsible legend (ExtJS collapsible FieldSet). The base look
 // (.go-fieldset, .go-fieldset-legend) is in go/shared/_common.scss.
 .neo-theme-go .go-fieldset {
@@ -46,5 +47,21 @@
         > :not(.go-fieldset-legend) {
             display: none !important;
         }
+    }
+}
+
+// framed: true (classic ExtJS x-fieldset): a bordered block, e.g. one per repeated row of fields
+.neo-theme-go .go-fieldset.go-fieldset-framed {
+    border       : 1px solid var(--fg-line);
+    border-radius: go.dp(8);
+    padding      : go.dp(16);
+
+    // stacked framed fieldsets keep a gap between them, also outside a gapped layout
+    & + .go-fieldset-framed {
+        margin-top: go.dp(8);
+    }
+
+    &.go-collapsed {
+        padding-bottom: go.dp(16);
     }
 }

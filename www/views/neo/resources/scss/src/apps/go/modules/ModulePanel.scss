@@ -40,6 +40,12 @@
     padding: 0 go.dp(16) go.dp(24);
 }
 
+// westFields(): fields above the west lists (a company or vessel combo; classic west tbar combo)
+.neo-theme-go .go-west-fields {
+    gap    : go.dp(8);
+    padding: go.dp(8) go.dp(16);
+}
+
 // showWestButton(): only while the sidebar is closed (phone: always, see below)
 .go-module-panel:not(.go-west-hidden) .neo-button.go-show-west {
     display: none;

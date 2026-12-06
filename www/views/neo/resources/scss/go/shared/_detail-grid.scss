@@ -14,8 +14,9 @@
         padding   : 0 go.dp(16) go.dp(8) go.dp(16);
     }
 
-    // a LinesCard of cells: the cells' own pad is the inset (classic), not body side padding too; tables keep it
-    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12)) {
+    // a LinesCard of cells or a detail table: their own pad is the inset (classic), not body side padding too;
+    // other tables keep it
+    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table)) {
         padding-left : 0;
         padding-right: 0;
     }
@@ -36,6 +37,21 @@
     .pad {
         padding-left : go.dp(16);
         padding-right: go.dp(16);
+    }
+
+    // cellsHtml(): a cell that starts a new row below the tallest cell above (classic clear: left)
+    .go-row-start {
+        clear: left;
+    }
+
+    // a block cell holding a detail table: the table brings its own outer dp(16)
+    :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12):has(> .go-detail-table) {
+        padding-left : 0;
+        padding-right: 0;
+
+        > label {
+            padding: 0 go.dp(16);
+        }
     }
 
     // the element around the cells contains their floats (also a card inside one html component)
@@ -59,5 +75,72 @@
         font-weight: normal;
         line-height: go.dp(16);
         width      : 100%;
+    }
+}
+
+// go-stack cells (cellsHtml()): full width in a card body narrower than 480px; classic details keep
+// their % widths, so a module opts in per cell
+// containment only where a go-stack cell needs it: it stops content from sizing the body
+.neo-theme-go .go-detail-card-body:has(.go-stack) {
+    container-type: inline-size;
+}
+
+@container (width < 480px) {
+    .neo-theme-go .go-detail-card-body .go-stack {
+        width: 100%;
+    }
+}
+
+// tableHtml() (src/detail/cells.mjs): classic table.display-panel of detail templates (Paper _go-style.scss)
+.neo-theme-go .go-detail-table {
+    border-collapse: collapse;
+    border-spacing : 0;
+    clear          : both;
+    width          : 100%;
+
+    td, th {
+        overflow-wrap : anywhere;
+        padding       : go.dp(8);
+        text-align    : left;
+        vertical-align: top;
+
+        &:first-child {
+            padding-left: go.dp(16);
+        }
+
+        &:last-child {
+            padding-right: go.dp(16);
+        }
+
+        &.r, &.right {
+            text-align: right;
+        }
+    }
+
+    // classic %font-data-head
+    th {
+        color      : var(--fg-secondary-text);
+        font-size  : go.sp(12);
+        font-weight: 500;
+        line-height: go.sp(16);
+    }
+
+    tr.line > :is(td, th) {
+        border-bottom: 1px solid var(--fg-divider);
+    }
+
+    tr.go-totals > td {
+        border-top : 1px solid var(--fg-outline);
+        font-weight: 600;
+    }
+
+    &.labels :is(td, th):first-child {
+        width: go.dp(200);
+    }
+
+    // a table in a table cell: no second outer inset
+    table td {
+        &:first-child { padding-left: 0; }
+        &:last-child  { padding-right: 0; }
     }
 }

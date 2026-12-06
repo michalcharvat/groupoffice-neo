@@ -29,6 +29,11 @@
         font-weight: normal;
         margin     : 0;
         padding    : go.dp(11) 0 go.dp(11) go.dp(8);
+        // a long title (a record name) ends in an ellipsis instead of pushing the buttons out
+        min-width    : 0;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
     }
 
     .go-scroll {

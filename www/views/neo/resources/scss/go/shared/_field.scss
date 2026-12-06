@@ -131,3 +131,15 @@
         background: linear-gradient(transparent 50%, var(--bg-low) 50%);
     }
 }
+
+// src/form/fieldRow.mjs: fields side by side, wrapping below their minimum width (one per line on a phone)
+.neo-theme-go .go-field-row {
+    display  : flex;
+    flex-wrap: wrap;
+    gap      : 1.6rem;
+
+    > * {
+        flex     : 1 1 var(--go-field-row-min, 16rem);
+        min-width: 0;
+    }
+}

@@ -88,6 +88,8 @@ the empty state (`GO.component.EmptyState`, which every GO.detail.Panel shows wi
 with the module's icon from ModuleRegistry; `emptyIcon`/`emptyText` change it). A look core lacks
 becomes a new core component in theme-go, not rules in the module's `style.css`. Owner: "we don't
 style single screens but components, and the modules put them together like lego."
+The list of these components, built and still to build, with the snippet a module writes instead of
+its own CSS: `docs/neo-core-components.md`, "Module style audits".
 
 ## Check
 
