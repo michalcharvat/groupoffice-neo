@@ -221,10 +221,12 @@
 
     // classic %font-data-head
     th {
-        color      : var(--fg-secondary-text);
-        font-size  : go.sp(12);
-        font-weight: 500;
-        line-height: go.sp(16);
+        color        : var(--fg-secondary-text);
+        font-size    : go.sp(12);
+        font-weight  : 500;
+        line-height  : go.sp(16);
+        // a head keeps its words whole ("No." in a narrow column); only cell values break anywhere
+        overflow-wrap: normal;
     }
 
     tr.line > :is(td, th) {
