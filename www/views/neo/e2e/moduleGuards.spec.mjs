@@ -1,14 +1,14 @@
 import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
 import {component, credentials, expect, login, routeTo, test, until} from './neuralLink.mjs';
 
-// Core must not request files of sf/canvasjs or sf/rtm while they are missing. The installation has them, so the
-// App worker's fetch is wrapped before the login to hide both modules from the session (installedModules,
-// capabilities), as an installation without them would answer. Requests of the SharedWorker do not pass
-// context.route().
-const MODULE_FILES = /go\/modules\/sf\/(canvasjs|rtm)\//;
+// Core must not request files of sf/canvasjs, sf/rtm or sf/editorjs while they are missing. The installation has
+// them, so the App worker's fetch is wrapped before the login to hide the modules from the session
+// (installedModules, capabilities), as an installation without them would answer. Requests of the SharedWorker
+// do not pass context.route().
+const MODULE_FILES = /go\/modules\/sf\/(canvasjs|rtm|editorjs)\//;
 
 /**
- * Opens the login page, hides sf/canvasjs and sf/rtm in the App worker's API answers and logs in.
+ * Opens the login page, hides sf/canvasjs, sf/rtm and sf/editorjs in the App worker's API answers and logs in.
  * @param {import('@playwright/test').Browser} browser
  * @param {import('@playwright/test').Page} page
  * @returns {Promise<Object>} the App worker handle (`evaluate`, `close`)
@@ -39,7 +39,7 @@ async function loginWithoutModules(browser, page) {
 			}
 
 			const body   = await response.text(),
-				  hidden = body.replace(/"go:sf:(canvasjs|rtm)"/g, '"go:sf:$1-hidden"');
+				  hidden = body.replace(/"go:sf:(canvasjs|rtm|editorjs)"/g, '"go:sf:$1-hidden"');
 
 			hidden !== body && globalThis.e2eRewritten++;
 			return new Response(hidden, {status: response.status, statusText: response.statusText, headers: response.headers})
@@ -54,10 +54,11 @@ async function loginWithoutModules(browser, page) {
 	return worker
 }
 
-test('without sf/canvasjs and sf/rtm the core requests none of their files and the chart shows a message', async ({browser, context, neuralLink, page}) => {
-	const pageRequests = [];
+test('without sf/canvasjs, sf/rtm and sf/editorjs the core requests none of their files, the chart and the editor show a message', async ({browser, context, neuralLink, page}) => {
+	const pageRequests = [], errors = [];
 
 	context.on('request', request => MODULE_FILES.test(request.url()) && pageRequests.push(request.url()));
+	page.on('console', message => message.type() === 'error' && /editorjs|EditorJs/i.test(message.text()) && errors.push(message.text()));
 
 	const worker = await loginWithoutModules(browser, page);
 
@@ -70,18 +71,28 @@ test('without sf/canvasjs and sf/rtm the core requests none of their files and t
 
 		await until(async () => (await app.getComponent(chartId, ['vdom'])).vdom.cn.some(node => node.cls?.includes('go-empty')), 'the chart message');
 		await expect(page.getByText('The chart could not be shown: the CanvasJS module is not available.').first()).toBeVisible();
+
+		expect(await routeTo(app, 'dev/form/EditorJsField')).toBeTruthy();
+
+		const fieldId = await until(() => component(app, {className: 'GO.form.EditorJsField'}), 'the field of the demo');
+
+		await until(async () => (await app.getComponent(fieldId, ['fallback'])).fallback, 'the field without the editor');
+		await expect(page.getByText('The editor is not available: the Editor.js module is not installed. The content is shown read-only.').first()).toBeVisible();
+		// the demo's document stays, shown as text
+		await expect(page.locator('.go-editorjsfield-fallback').getByText('Inspection').first()).toBeVisible();
 		await page.waitForTimeout(3000);
 
 		const [rewritten, workerRequests] = await worker.evaluate(() => [globalThis.e2eRewritten, globalThis.e2eModuleRequests]);
 
 		expect(rewritten).toBeGreaterThan(0);
-		expect([...pageRequests, ...workerRequests]).toEqual([])
+		expect([...pageRequests, ...workerRequests]).toEqual([]);
+		expect(errors).toEqual([])
 	} finally {
 		await worker.close()
 	}
 });
 
-test('with sf/canvasjs the chart loads its library (the check above would see the request)', async ({context, neuralLink, page}) => {
+test('with sf/canvasjs and sf/editorjs the chart and the editor load their libraries (the check above would see the requests)', async ({context, neuralLink, page}) => {
 	const seen = {moduleRequests: []};
 
 	context.on('request', request => MODULE_FILES.test(request.url()) && seen.moduleRequests.push(request.url()));
@@ -90,5 +101,8 @@ test('with sf/canvasjs the chart loads its library (the check above would see th
 	const app = await neuralLink.connectToApp('go');
 
 	expect(await routeTo(app, 'dev/core/Chart')).toBeTruthy();
-	await until(async () => seen.moduleRequests.some(url => url.includes('sf/canvasjs/')), 'the canvasjs.min.js request')
+	await until(async () => seen.moduleRequests.some(url => url.includes('sf/canvasjs/')), 'the canvasjs.min.js request');
+
+	expect(await routeTo(app, 'dev/form/EditorJsField')).toBeTruthy();
+	await until(async () => seen.moduleRequests.some(url => url.includes('sf/editorjs/')), 'a request of the editorjs library')
 });

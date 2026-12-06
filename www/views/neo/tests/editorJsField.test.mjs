@@ -198,6 +198,9 @@ describe('GO.form.EditorJsField', () => {
         const loaded = doc('Hi'),
               field  = await mounted({value: loaded});
 
+        assert.equal(field.fallback, false);
+        assert.equal(field.messageNode.removeDom, true, 'no message with the editor');
+
         assert.deepEqual(await field.flush(), loaded);
         assert.equal(field.isDirty, false)
     });
@@ -312,6 +315,9 @@ describe('GO.form.EditorJsField', () => {
 
     it('an empty required field without the editor does not block the form', async () => {
         client.session = {capabilities: {}, installedModules: []};
+        // a field on a tab never shown
+        assert.equal(create({value: null, required: true}).validate(false), true);
+
         const field = await mounted({value: null, required: true});
 
         assert.equal(field.validate(false), true)
@@ -327,9 +333,16 @@ describe('GO.form.EditorJsField', () => {
 
         assert.equal(imported, false);
         assert.equal(field.fallback, true);
+        assert.equal(field.messageNode.removeDom, false);
+        assert.match(field.messageNode.text, /Editor\.js module is not installed/);
         assert.match(field.holderNode.html, /<b>Hi<\/b>/);
         assert.deepEqual(await field.flush(), loaded);
         assert.equal(field.isDirty, false);
+
+        // a value loaded later shows as text too
+        field.value = doc('Other');
+        assert.match(field.holderNode.html, /Other/);
+        field.value = loaded;
 
         await field.setValueFromHtml('<p>x</p>');
         assert.deepEqual(field.value, loaded)
@@ -344,6 +357,7 @@ describe('GO.form.EditorJsField', () => {
             const field = await mounted({value: doc('Hi')});
 
             assert.equal(field.fallback, true);
+            assert.equal(field.messageNode.text, 'The editor could not be loaded');
             assert.match(field.holderNode.html, /Hi/)
         } finally {
             console.error = error
