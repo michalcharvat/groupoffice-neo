@@ -14,7 +14,7 @@ import {t}              from '../api.mjs';
 class UploadDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.smime.UploadDialog',
-        cls          : ['go-form-window', 'go-smime-upload-dialog'],
+        cls          : ['go-smime-upload-dialog'],
         title        : t('PKCS12 certificate'),
         generalHeader: {text: t('PKCS12 certificate')},
         wrapperStyle : {

@@ -36,7 +36,7 @@ function editIn(Cls, config) {
 class RuleDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.sieve.RuleDialog',
-        cls         : ['go-form-window', 'go-sieve-rule-dialog'],
+        cls         : ['go-sieve-rule-dialog'],
         wrapperStyle: centered(700, 720),
         /**
          * @member {Number|null} accountId=null

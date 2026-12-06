@@ -37,7 +37,7 @@ export function registerFieldSetExtension(entity, extension) {
 class FieldSetDialog extends Dialog {
     static config = {
         className   : 'GO.customfields.FieldSetDialog',
-        cls         : ['go-form-window', 'go-cf-fieldset-dialog'],
+        cls         : ['go-cf-fieldset-dialog'],
         entityName  : 'FieldSet',
         title       : t('Field set'),
         wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 330px))', top: '10vh', width: 'min(660px, 100vw)'},

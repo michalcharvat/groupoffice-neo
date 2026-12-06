@@ -16,7 +16,7 @@ import LogoField    from './LogoField.mjs';
 class BookmarkDialog extends Dialog {
     static config = {
         className : 'GO.bookmarks.BookmarkDialog',
-        cls       : ['go-form-window', 'go-bookmark-dialog'],
+        cls       : ['go-bookmark-dialog'],
         entityName: 'Bookmark',
         properties: ['id', 'content', 'name', 'description', 'categoryId', 'logo', 'openExtern', 'behaveAsModule'],
         title     : t('Bookmark'),

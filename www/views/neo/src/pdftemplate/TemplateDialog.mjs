@@ -58,7 +58,7 @@ const textArea = (name, labelText, config = {}) => ({module: TextArea, name, lab
 class TemplateDialog extends Dialog {
     static config = {
         className   : 'GO.pdftemplate.TemplateDialog',
-        cls         : ['go-form-window', 'go-pdftemplate-dialog'],
+        cls         : ['go-pdftemplate-dialog'],
         entityName  : 'PdfTemplate',
         title       : t('PDF template'),
         modal       : false,

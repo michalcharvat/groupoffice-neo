@@ -22,7 +22,7 @@ const t = translator('community', 'tasks');
 class ContinueTaskDialog extends Dialog {
     static config = {
         className : 'GO.tasks.ContinueTaskDialog',
-        cls       : ['go-form-window', 'go-tasks-continue-dialog'],
+        cls       : ['go-tasks-continue-dialog'],
         entityName: 'Task',
         properties: ['id', 'progress', 'percentComplete', 'tasklistId'],
         title     : t('Continue task'),

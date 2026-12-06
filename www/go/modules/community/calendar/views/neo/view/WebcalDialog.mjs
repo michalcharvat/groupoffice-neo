@@ -11,7 +11,7 @@ const t = translator('community', 'calendar');
 class WebcalDialog extends Dialog {
     static config = {
         className : 'GO.calendar.WebcalDialog',
-        cls       : ['go-form-window', 'go-cal-form-dialog'],
+        cls       : ['go-cal-form-dialog'],
         entityName: 'Calendar',
         title     : t('Enter webcal address'),
         wrapperStyle: {height: '360px', left: 'calc(50vw - 300px)', top: '20vh', width: '600px'},

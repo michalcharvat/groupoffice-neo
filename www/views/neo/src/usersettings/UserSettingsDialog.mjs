@@ -43,7 +43,7 @@ const RELOAD = ['timezone', 'dateFormat', 'timeFormat', 'shortDateInList', 'firs
 class UserSettingsDialog extends Dialog {
     static config = {
         className    : 'GO.usersettings.UserSettingsDialog',
-        cls          : ['go-form-window', 'go-usersettings-dialog'],
+        cls          : ['go-usersettings-dialog'],
         entityName   : 'User',
         title        : t('My account'),
         closeOnSave  : false,

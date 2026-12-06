@@ -53,7 +53,11 @@ import {t}            from '../Translate.mjs';
 class Dialog extends Window {
     static config = {
         className: 'GO.form.Dialog',
-        cls      : ['go-form-window'],
+        /**
+         * Kept when a subclass or caller sets its own cls (beforeSetCls() unites cls with baseCls)
+         * @member {String[]} baseCls=['go-form-window','neo-dialog','neo-panel','neo-container']
+         */
+        baseCls  : ['go-form-window', 'neo-dialog', 'neo-panel', 'neo-container'],
         // Enter in a field saves (ExtJS go.form.Dialog: hidden submit button), Escape as in Dialog
         keys     : {Enter: submitOnEnter('submit'), Escape: 'onEscape'},
         modal    : true,

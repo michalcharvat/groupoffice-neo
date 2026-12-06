@@ -27,7 +27,7 @@ const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
 class ContactDialog extends Dialog {
     static config = {
         className : 'GO.addressbook.view.ContactDialog',
-        cls       : ['go-form-window', 'go-addressbook-contact-dialog'],
+        cls       : ['go-addressbook-contact-dialog'],
         entityName: 'Contact',
         hasLinks  : true,
         title     : t('Contact'),

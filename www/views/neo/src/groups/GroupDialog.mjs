@@ -25,7 +25,7 @@ class GroupDialog extends Dialog {
 
     static config = {
         className   : 'GO.groups.GroupDialog',
-        cls         : ['go-form-window', 'go-group-dialog'],
+        cls         : ['go-group-dialog'],
         entityName  : 'Group',
         properties  : ['id', 'name', 'users', 'acl', 'permissionLevel'],
         title       : t('Group'),

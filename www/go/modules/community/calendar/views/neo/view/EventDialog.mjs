@@ -38,7 +38,7 @@ const row = (items, cls = []) => ({ntype: 'container', cls: ['go-cal-form-row', 
 class EventDialog extends Dialog {
     static config = {
         className : 'GO.calendar.EventDialog',
-        cls       : ['go-form-window', 'go-cal-event-dialog'],
+        cls       : ['go-cal-event-dialog'],
         entityName: 'CalendarEvent',
         hasLinks  : true,
         title     : t('Event'),

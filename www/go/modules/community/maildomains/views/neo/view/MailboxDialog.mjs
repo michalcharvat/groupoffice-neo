@@ -17,7 +17,7 @@ import {MB, expungeToEntity, expungeToForm, moduleSettings, t} from './util.mjs'
 class MailboxDialog extends Dialog {
     static config = {
         className : 'GO.maildomains.view.MailboxDialog',
-        cls       : ['go-form-window', 'go-md-mailbox-dialog'],
+        cls       : ['go-md-mailbox-dialog'],
         entityName: 'MailBox',
         properties: ['id', 'domainId', 'username', 'description', 'quota', 'active', 'domainOwner',
                      'smtpAllowed', 'fts', 'autoExpunge'],

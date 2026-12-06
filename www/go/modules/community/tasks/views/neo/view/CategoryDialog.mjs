@@ -16,7 +16,7 @@ const t = translator('community', 'tasks');
 class CategoryDialog extends Dialog {
     static config = {
         className : 'GO.tasks.CategoryDialog',
-        cls       : ['go-form-window', 'go-tasks-category-dialog'],
+        cls       : ['go-tasks-category-dialog'],
         entityName: 'TaskCategory',
         properties: ['id', 'name', 'tasklistId', 'ownerId'],
         title     : t('Category'),

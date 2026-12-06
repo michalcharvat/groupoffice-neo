@@ -14,7 +14,7 @@ import {t}              from '../api.mjs';
 class ImportDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.smime.ImportDialog',
-        cls          : ['go-form-window', 'go-smime-import-dialog'],
+        cls          : ['go-smime-import-dialog'],
         title        : t('Import'),
         generalHeader: {text: t('Public SMIME certificates')},
         wrapperStyle : {
