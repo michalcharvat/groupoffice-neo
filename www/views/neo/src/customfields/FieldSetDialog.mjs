@@ -1,7 +1,6 @@
 import BoolCheckBox from '../form/BoolCheckBox.mjs';
 import ComboBox from '../form/ComboBox.mjs';
 import {fieldset}   from '../form/fieldset.mjs';
-import SharePanel   from '../permissions/SharePanel.mjs';
 import Dialog   from '../form/Dialog.mjs';
 import {t}          from '../Translate.mjs';
 import {note, number, text, textArea} from './fieldTypes.mjs';
@@ -118,18 +117,7 @@ class FieldSetDialog extends Dialog {
             beforesave: event    => me.extension?.beforeSave?.(event.data, me)
         });
 
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('FieldSet', currentId || null).catch(e => console.error('SharePanel', e));
-            // a new field set's default ACL arrives after the form took its unmodified state
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        });
+        me.addSharePanel();
 
         return result
     }

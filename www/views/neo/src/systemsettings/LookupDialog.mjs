@@ -1,5 +1,3 @@
-import {LEVEL_MANAGE} from '../Acl.mjs';
-import SharePanel     from '../permissions/SharePanel.mjs';
 import Dialog     from '../form/Dialog.mjs';
 import {t}            from '../Translate.mjs';
 
@@ -48,41 +46,9 @@ class LookupDialog extends Dialog {
      */
     onConstructed() {
         const result = super.onConstructed();
-        this.share && this.addSharePanel();
+        // changing the ACL needs manage on the record (classic SharePanel); a new one is the creator's
+        this.share && this.addSharePanel({readOnly: 'manage'});
         return result
-    }
-
-    /**
-     * @summary Permissions tab: the ACL of the record, the default ACL for a new one.
-     */
-    addSharePanel() {
-        const me = this;
-
-        me.addCard({
-            header: {text: t('Permissions')},
-            // read-only until the record and its ACL have loaded
-            items : [{module: SharePanel, reference: 'sharePanel', readOnly: true, flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            if (!panel) {
-                return
-            }
-
-            await panel.setEntity(me.entityName, currentId || null).catch(e => console.error('SharePanel', e));
-
-            if (me.isDestroyed) {
-                return
-            }
-
-            // a new record's default ACL arrives after the form took its unmodified state
-            !currentId && me.form.setOriginalValue('acl', panel.getSubmitValue());
-
-            // changing the ACL needs manage on the record (classic SharePanel); a new one is the creator's
-            panel.readOnly = !!currentId && (me.form.entityData?.permissionLevel || 0) < LEVEL_MANAGE
-        })
     }
 }
 

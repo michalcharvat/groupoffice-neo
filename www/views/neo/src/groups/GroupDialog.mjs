@@ -3,7 +3,6 @@ import {LEVEL_MANAGE}    from '../Acl.mjs';
 import EntityCheckList   from '../form/multiselect/Field.mjs';
 import client            from '../jmap/Client.mjs';
 import {notifyError}     from '../Notify.mjs';
-import SharePanel        from '../permissions/SharePanel.mjs';
 import {t}               from '../Translate.mjs';
 import Dialog        from '../form/Dialog.mjs';
 import GroupModulesPanel from './GroupModuleGrid.mjs';
@@ -61,32 +60,26 @@ class GroupDialog extends Dialog {
         }]
     }
 
+    /**
+     * @summary Adds the Permissions card and, for administrators, the Modules card.
+     */
     onConstructed() {
         let me     = this,
             result = super.onConstructed();
 
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
+        me.addSharePanel();
 
         client.isAdmin && me.addCard({
             header: {text: t('Modules')},
             items : [{module: GroupModulesPanel, reference: 'modules', flex: 1, groupId: me.entityId || null}]
         });
 
-        me.on('formReady', async ({currentId}) => {
-            const share   = me.getReference('sharePanel'),
-                  modules = me.getReference('modules');
+        me.on('formReady', ({currentId}) => {
+            const modules = me.getReference('modules');
 
             modules?.load();
             // GroupModuleGrid: only managers of the group change its modules
-            modules && currentId && (modules.readOnly = (me.form.entityData.permissionLevel || 0) < LEVEL_MANAGE);
-
-            await share?.setEntity('Group', currentId || null).catch(e => console.error('SharePanel', e));
-
-            // a new group's default ACL arrives after the form took its unmodified state
-            !currentId && share && !me.isDestroyed && me.form.setOriginalValue('acl', share.getSubmitValue())
+            modules && currentId && (modules.readOnly = (me.form.entityData.permissionLevel || 0) < LEVEL_MANAGE)
         });
 
         return result

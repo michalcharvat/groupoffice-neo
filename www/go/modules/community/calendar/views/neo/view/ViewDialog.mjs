@@ -4,7 +4,7 @@ import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import CalendarIdsField from './field/CalendarIdsField.mjs';
 import SelectField   from '../../../../../../../views/neo/src/form/SelectField.mjs';
-import {addShareCard, VIEW_LEVELS} from './shareCard.mjs';
+import {VIEW_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -51,12 +51,15 @@ class ViewDialog extends Dialog {
         }]
     }
 
+    /**
+     * @summary Adds the Permissions card with the view levels.
+     */
     async onConstructed() {
         await super.onConstructed();
 
         let me = this;
 
-        addShareCard(me, 'CalendarView', VIEW_LEVELS());
+        me.addSharePanel({levels: VIEW_LEVELS()});
 
         me.form.on('load', ({data}) => me.title = t(data.id ? 'Edit view' : 'Create view'));
         me.form.on('beforesave', ({data, isNew}) => {

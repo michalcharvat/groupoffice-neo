@@ -4,7 +4,6 @@ import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs
 import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -38,27 +37,6 @@ class TaskListDialog extends Dialog {
         const result = super.onConstructed();
         this.addSharePanel();
         return result
-    }
-
-    /**
-     * "Permissions" tab: the acl property as a form field (see NoteBookDialog)
-     */
-    addSharePanel() {
-        let me = this;
-
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('TaskList', currentId || null).catch(e => console.error('SharePanel', e));
-
-            // a new list's default ACL arrives after the form took its unmodified state
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        })
     }
 
     /**

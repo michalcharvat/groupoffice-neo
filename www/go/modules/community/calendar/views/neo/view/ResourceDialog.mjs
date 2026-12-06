@@ -6,7 +6,7 @@ import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
-import {addShareCard, CALENDAR_LEVELS} from './shareCard.mjs';
+import {CALENDAR_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -45,12 +45,15 @@ class ResourceDialog extends Dialog {
         {module: TextArea, name: 'description', labelText: t('Description'), labelPosition: 'inline', flex: 'none'}]
     }
 
+    /**
+     * @summary Adds the Permissions card with the calendar levels.
+     */
     async onConstructed() {
         await super.onConstructed();
 
         let me = this;
 
-        addShareCard(me, 'Calendar', CALENDAR_LEVELS());
+        me.addSharePanel({levels: CALENDAR_LEVELS()});
         me.form.on('beforeload', ({data}) => {data.groupId != null && (data.groupId = String(data.groupId))})
     }
 }

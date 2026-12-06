@@ -1,4 +1,3 @@
-import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'calendar');
@@ -23,24 +22,3 @@ export const VIEW_LEVELS = () => [
     {value: 50, name: t('Manage')}
 ];
 
-/**
- * "Permissions" card of a Dialog for an ACL entity (like the notes NoteBookDialog)
- * @param {GO.form.Dialog} dialog
- * @param {String} entity
- * @param {Object[]} [levels]
- */
-export function addShareCard(dialog, entity, levels) {
-    dialog.addCard({
-        header: {text: t('Permissions')},
-        items : [{module: SharePanel, reference: 'sharePanel', levels: levels || null, flex: 1}]
-    });
-
-    dialog.on('formReady', async ({currentId}) => {
-        const panel = dialog.getReference('sharePanel');
-
-        await panel?.setEntity(entity, currentId || null).catch(e => console.error('SharePanel', e));
-
-        // a new entity's default ACL arrives after the form took its unmodified state
-        !currentId && panel && !dialog.isDestroyed && dialog.form.setOriginalValue('acl', panel.getSubmitValue())
-    })
-}

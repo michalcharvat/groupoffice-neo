@@ -2,7 +2,6 @@ import NumberField    from '../../../../../../../views/neo/node_modules/neo.mjs/
 import TextField      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
-import SharePanel     from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {MB, expungeToEntity, expungeToForm, t} from './util.mjs';
@@ -77,27 +76,6 @@ class DomainDialog extends Dialog {
     syncExpungeDays() {
         const days = this.getReference('defaultAutoExpungeDays');
         days && (days.disabled = !this.getReference('defaultAutoExpungeEnabled').checked)
-    }
-
-    /**
-     * "Permissions" tab: the acl property as a form field
-     */
-    addSharePanel() {
-        let me = this;
-
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('MailDomain', currentId || null).catch(e => console.error('SharePanel', e));
-
-            // a new domain's default ACL arrives after the form took its unmodified state
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        })
     }
 
     onReady() {

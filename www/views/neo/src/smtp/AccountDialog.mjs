@@ -7,7 +7,6 @@ import LocalCombo    from '../form/LocalCombo.mjs';
 import client        from '../jmap/Client.mjs';
 import TextList      from '../list/TextList.mjs';
 import {notify, notifyError} from '../Notify.mjs';
-import SharePanel    from '../permissions/SharePanel.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import Dialog    from '../form/Dialog.mjs';
 
@@ -40,25 +39,6 @@ class AccountDialog extends Dialog {
 
     addCustomFields() {
         // SmtpAccount has no custom fields
-    }
-
-    /**
-     * "Permissions" tab: who may send with this account
-     */
-    addSharePanel() {
-        let me = this;
-
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('SmtpAccount', currentId || null).catch(e => console.error('SharePanel', e));
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        })
     }
 
     createFormItems() {
