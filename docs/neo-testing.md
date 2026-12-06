@@ -9,7 +9,8 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
 - Where: a module's own `views/neo/e2e/*.spec.mjs` (the reference specs: `community/notes`, `addressbook`,
   `tasks`), core shell specs in `www/views/neo/e2e/`. Helpers and how to write one: `docs/neo-neural-link.md`.
 - Run, from the card worktree's `www/views/neo` (needs `node_modules` there: a symlink to the main checkout's,
-  which the card container mounts at the same path):
+  which the card container mounts at the same path; and `npm run build-themes` once: without `resources/css` and
+  `dist` the layout breaks and clicks time out in every spec):
 
   ```sh
   # run the neo browser specs against the card container (port from neo-card-container.sh)

@@ -1,4 +1,4 @@
-import {test as base, expect} from '@playwright/test';
+import {test as base, expect, request} from '@playwright/test';
 import fs                     from 'node:fs';
 import {runDedicatedWorkerNeuralLink} from '../node_modules/neo.mjs/test/playwright/dedicatedWorkerNeuralLink.mjs';
 
@@ -69,8 +69,8 @@ export async function login(page, {username, password} = credentials()) {
 	await page.locator('input[name=username]').fill(username);
 	await page.locator('input[name=password]').fill(password);
 	await page.locator('input[name=password]').press('Enter');
-	// visible only: the hidden login view can keep its form in the DOM (seen for neoadmin)
-	await expect(page.locator('input[name=password]:visible')).toHaveCount(0, {timeout: 30000})
+	// the shell's header avatar: the hidden login view keeps its form in the DOM, at times still "visible" (neoadmin)
+	await expect(page.locator('.go-header-avatar')).toBeVisible({timeout: 30000})
 }
 
 export {expect};
@@ -143,7 +143,59 @@ export async function openModule(app, route) {
 }
 
 /**
+ * Routes the main window like the address bar (`mcp`, `notes/note/5`) and waits until the shell has handled it.
+ * Returns the id of the module's view, or null when the shell refused the route (no access: "Not found").
+ * `openModule()` is for a route that must open. Give the canonical route: an alias the shell rewrites (`note/5`)
+ * counts as refused.
+ * @param {Object} app
+ * @param {String} route
+ * @returns {Promise<String|null>}
+ */
+export async function routeTo(app, route) {
+	const mainId = await component(app, {className: 'GO.view.MainView'}),
+		  name   = route.split('/')[0],
+		  {windowId, navCount, activeHash} = await app.getComponent(mainId, ['windowId', 'navCount', 'activeHash']),
+		  quiet  = async () => !(await app.getComponent(mainId, ['routesRunning'])).routesRunning;
+
+	// the hash it shows already (MainView keeps '' as null) fires no hash change
+	if (activeHash !== (route || null)) {
+		await app.setRoute(route, windowId);
+		// the shell took the hash (routeHash() counts it)
+		await until(async () => (await app.getComponent(mainId, ['navCount'])).navCount > navCount, 'the shell to take #' + route)
+	}
+
+	// and no route of it is running (onHashChange())
+	await until(quiet, 'the shell to handle #' + route);
+
+	if ((await app.getComponent(mainId, ['routeModule'])).routeModule !== name) {
+		// a refused route puts the address back (routeUnknownHash()), which can route once more: wait until that is
+		// over too, so it cannot overtake the test's next route
+		let last = (await app.getComponent(mainId, ['navCount'])).navCount;
+
+		await until(async () => {
+			await new Promise(resolve => setTimeout(resolve, 500));
+
+			const now = (await app.getComponent(mainId, ['navCount'])).navCount,
+				  settled = now === last && await quiet();
+
+			last = now;
+			return settled
+		}, 'the shell to put back the address after #' + route);
+
+		return null
+	}
+
+	const path = `openModules.${name}.view.id`;
+
+	return until(async () => (await app.getComponent(mainId, [path]))[path], 'the view of ' + route)
+}
+
+/**
  * The records a component's store holds now (`grid`, a list, ...): plain objects.
+ *
+ * A record that holds a function (a menu item's handler) cannot be read whole (neo's `Record#toJSON()` clones it):
+ * then each field of the store's model is read on its own, and the function fields are left out. A Map arrives empty
+ * either way: read it with `app.getComponent(id, ['path.size'])` and `app.callMethod(id, 'path.get', [key])`.
  * @param {Object} app
  * @param {String} id component id
  * @returns {Promise<Object[]>}
@@ -151,7 +203,83 @@ export async function openModule(app, route) {
 export async function records(app, id) {
 	const {'store.id': storeId, 'store.count': count} = await app.getComponent(id, ['store.id', 'store.count']);
 
-	return (await app.inspectStore(storeId, count || 1)).items
+	try {
+		return (await app.inspectStore(storeId, count || 1)).items
+	} catch (e) {
+		if (!String(e.message).includes('DataCloneError')) {
+			throw e
+		}
+	}
+
+	const fields = (await app.getComponent(storeId, ['model.fields']))['model.fields'].map(field => field.name),
+		  paths  = Array.from({length: count}, (_, i) => fields.map(field => `items.${i}.${field}`)).flat(),
+		  values = paths.length ? await app.getComponent(storeId, paths) : {};
+
+	return Array.from({length: count}, (_, i) => Object.fromEntries(fields
+		.map(field => [field, values[`items.${i}.${field}`]]).filter(([, value]) => value !== undefined)))
+}
+
+/**
+ * Clicks a record's row of a grid like a user. A row's DOM carries its store index (`data-row-id`), not the record's
+ * id: the index comes from the store. shortcut: the row must be rendered (a short, searched list); a record far down
+ * a long grid needs the grid scrolled to it first.
+ * @param {Object} page A Playwright `Page`
+ * @param {Object} app
+ * @param {String} gridId
+ * @param {String|Number} recordId
+ */
+export async function clickRow(page, app, gridId, recordId) {
+	const index = (await records(app, gridId)).findIndex(r => String(r.id) === String(recordId));
+
+	expect(index, `record ${recordId} in the grid`).toBeGreaterThan(-1);
+	await page.locator(`#${gridId} [role=row][data-row-id="${index}"]`).click()
+}
+
+/**
+ * Opens System settings like its header menu item and returns the dialog's id (`GO.systemsettings.Dialog`).
+ * @param {Object} app
+ * @param {String} [card] e.g. `ntfy`: the card to show
+ * @returns {Promise<String>}
+ */
+export async function openSystemSettings(app, card = null) {
+	await app.callMethod(await component(app, {className: 'GO.view.MainView'}), 'openSystemSettings', [card]);
+
+	return component(app, {className: 'GO.systemsettings.Dialog'})
+}
+
+/**
+ * Opens My account like its header menu item and returns the dialog's id (`GO.usersettings.UserSettingsDialog`).
+ * @param {Object} app
+ * @returns {Promise<String>}
+ */
+export async function openMyAccount(app) {
+	await app.callMethod(await component(app, {className: 'GO.view.MainView'}), 'openUserSettings');
+
+	return component(app, {className: 'GO.usersettings.UserSettingsDialog'})
+}
+
+/**
+ * Finds a main view extension (a module's plain object in `GO.view.MainView#extensions`, e.g. sf/workspaces) by a
+ * data property only it has (not a method: functions do not cross the Neural Link). Returns the MainView's id and the extension's path, for `app.getComponent(mainId,
+ * [path + '.workspaces.length'])` or `app.callMethod(mainId, path + '.someMethod')`.
+ * @param {Object} app
+ * @param {String} property
+ * @returns {Promise<{mainId: String, path: String}>}
+ */
+export async function mainViewExtension(app, property) {
+	const mainId = await component(app, {className: 'GO.view.MainView'});
+
+	return until(async () => {
+		const {'extensions.length': count} = await app.getComponent(mainId, ['extensions.length']);
+
+		for (let i = 0; i < count; i++) {
+			const path = `extensions.${i}`;
+
+			if ((await app.getComponent(mainId, [`${path}.${property}`]))[`${path}.${property}`] !== undefined) {
+				return {mainId, path}
+			}
+		}
+	}, 'the main view extension with ' + property)
 }
 
 /**
@@ -218,15 +346,67 @@ export async function jmap(page, methodCalls) {
 }
 
 /**
+ * A second GO session (another user) over the API, for specs with two users: logs in by `/api/auth.php` and sends
+ * JMAP with its token. `call()` works as `jmap()`; `dispose()` it after the test (logs it out).
+ * @param {String} baseURL the `baseURL` fixture
+ * @param {{username: String, password: String}} login e.g. `credentials()`
+ * @returns {Promise<{userId: String, call: Function, dispose: Function}>}
+ */
+export async function apiSession(baseURL, {username, password}) {
+	const context = await request.newContext({baseURL});
+	let session;
+
+	try {
+		session = await (await context.post('/api/auth.php', {data: {username, password}})).json()
+	} catch (e) {
+		await context.dispose();
+		throw e
+	}
+
+	const {accessToken, CSRFToken, userId} = session;
+
+	if (!accessToken) {
+		await context.dispose();
+		throw new Error('The API login of ' + username + ' failed')
+	}
+
+	// the context also keeps the session cookie, which needs the CSRF token (as jmap())
+	const headers = {Authorization: 'Bearer ' + accessToken, 'X-CSRF-Token': CSRFToken};
+
+	return {
+		userId,
+		async call(methodCalls) {
+			const response  = await context.post('/api/jmap.php', {headers, data: methodCalls}),
+				  responses = await response.json();
+
+			expect(response.ok() && responses.every(([name]) => name !== 'error'), JSON.stringify(responses)).toBe(true);
+
+			return responses
+		},
+		// logs out (DELETE /api/auth.php ends the token), then frees the context
+		async dispose() {
+			try {
+				await context.delete('/api/auth.php', {headers})
+			} finally {
+				await context.dispose()
+			}
+		}
+	}
+}
+
+/**
  * Deletes what a test made: the entities whose `property` starts with `prefix` (make it unique, e.g. with
  * `Date.now()`). The dev database is shared, so only exact prefix matches go, never everything the search finds.
+ * The query filters by `{text: prefix}`; give `filter` for an entity without a text filter (`{}`: all of them; a
+ * numeric part of the prefix would be taken for an id) or to narrow it (`{mine: true}`).
  * @param {Object} page A Playwright `Page`, logged in
  * @param {String} entity e.g. `Note`
  * @param {String} property e.g. `name`
  * @param {String} prefix
+ * @param {{filter: Object}} [options]
  */
-export async function cleanUp(page, entity, property, prefix) {
-	const [[, {ids}]] = await jmap(page, [[entity + '/query', {filter: {text: prefix}}, 'q']]),
+export async function cleanUp(page, entity, property, prefix, {filter = {text: prefix}} = {}) {
+	const [[, {ids}]] = await jmap(page, [[entity + '/query', {filter}, 'q']]),
 		  [[, {list}]] = ids.length ? await jmap(page, [[entity + '/get', {ids, properties: ['id', property]}, 'g']]) : [[, {list: []}]],
 		  destroy     = list.filter(item => String(item[property]).startsWith(prefix)).map(item => item.id);
 

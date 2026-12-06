@@ -79,12 +79,32 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   properties)` with dotted paths such as `store.count`, `queryComponent(selector, properties)`, `callMethod(id,
   method, args)`, `setProperties`, `inspectStore`, `setRoute`, ...; list in `dedicatedWorkerNeuralLink.mjs`,
   `buildAppConnectionSurface`). Helpers in `neuralLink.mjs`, all return ids or plain JSON:
-  `openModule(app, 'notes')` (the shell's view of the module), `component(app, selector, {rootId})` (waits; scope
-  references to a view: `{reference: 'grid'}, {rootId: viewId}`), `records(app, id)` (the store's records),
-  `openDetail(app, 'notes/note/5')`, `saveDialog(app, className, values)` (fills a `GO.form.Dialog`, saves, waits
-  for it to close), `confirm(app)` (answers `GO.view.ConfirmDialog`), `until(fn, message)`, `jmap(page, calls)`,
-  `cleanUp(page, entity, property, prefix)`. Click a component like a user with `page.locator('#' + id).click()`. Examples: the specs in
-  `community/{notes,addressbook,tasks}/views/neo/e2e/`.
+  `openModule(app, 'notes')` (the shell's view of the module), `routeTo(app, route)` (routes like the address bar
+  and waits until the shell has handled it, `navCount` up and no `routesRunning`; the module's view, or null when the
+  shell refused the route: the negative check of a user without access; then it also waits until the shell has put
+  the address back; give the canonical route, an alias the shell rewrites counts as refused), `component(app, selector, {rootId})`
+  (waits; scope references to a view: `{reference: 'grid'}, {rootId: viewId}`), `records(app, id)` (the store's
+  records; a record holding a function, e.g. a menu item's handler, is read field by field over the model's fields,
+  the functions left out, because neo's `Record#toJSON()` clones), `clickRow(page, app, gridId, recordId)` (a row's
+  DOM carries its store index `data-row-id`, not the record id; the row must be rendered, so search the list down first), `openDetail(app, 'notes/note/5')`,
+  `saveDialog(app, className, values)` (fills a `GO.form.Dialog`, saves, waits for it to close), `confirm(app)`
+  (answers `GO.view.ConfirmDialog`), `openSystemSettings(app, card)` / `openMyAccount(app)` (the dialog's id),
+  `mainViewExtension(app, property)` (`{mainId, path}` of the main view extension that has the data property `property`, e.g.
+  sf/workspaces `saveQueue`; read it as `app.getComponent(mainId, [path + '.workspaces.length'])`), `until(fn,
+  message)`, `jmap(page, calls)`, `apiSession(baseURL, credentials())` (a second user's session over
+  `/api/auth.php` for two-user specs: `call(methodCalls)` as `jmap()`, `userId`, `dispose()` logs it out),
+  `cleanUp(page, entity, property, prefix, {filter})` (`filter` replaces `{text: prefix}` for an entity without a
+  text filter, `{}`, where a numeric part of the prefix would be read as an id, or narrows it, `{mine: true}`).
+  A Map arrives empty over the Neural Link (JSON): read `getComponent(id, ['path.size'])` and
+  `callMethod(id, 'path.get', [key])` (`callMethod` takes a dotted method path). Click a component like a user with
+  `page.locator('#' + id).click()`. Examples: the specs in `community/{notes,addressbook,tasks}/views/neo/e2e/` and
+  `e2e/harness.spec.mjs` (the helpers themselves).
+- **Run settings** (`e2e/playwright.config.mjs`): traces and screenshots go to `e2e/test-results/<GO_URL port>/`, so
+  runs against other card containers at the same time keep theirs (`--output <dir>` for two runs on one port).
+  Chromium starts with a fake camera and microphone and allows `getUserMedia()` without asking
+  (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for a real WebRTC call.
+  `login()` waits for the header avatar (`.go-header-avatar`): the hidden login view's password field can still
+  count as visible (neoadmin).
 - **Specs of modules:** the runner also takes every `views/neo/e2e/*.spec.mjs` under `www/go/modules` (project
   `modules`) and under each folder in `NEO_E2E_MODULES` (colon separated). An amd/sf module keeps its specs in
   its own repository at `<module>/views/neo/e2e/<name>.spec.mjs`, importing `go-neo-e2e`, and runs them with
