@@ -34,6 +34,7 @@ was changed for real.
 | `delta.mjs` | `node scripts/neo-converter/delta.mjs <module dir> <classic file> [<rev before> [<rev after>]]` (without `<rev after>`: the working tree). What a classic change means for the neo file, config by config |
 | `convert.test.mjs`, `port-check.test.mjs` | `node --test scripts/neo-converter/` (dialog, TODO, grid, detail, measure, delta, robustness; delta over two revs and in `neo-port-check.sh`) |
 | `step2.test.mjs` | The rules of hardening step 2, one test each (see "Hardening step 2") |
+| `step3.test.mjs` | The skeletons of step 3, one test each (see "Step 3: skeletons for the next tier") |
 
 Rules it has:
 
@@ -480,3 +481,108 @@ share of the hand port from 19 to 30 %. The estimate of "55-60 % of a hand port'
 holds for ports and links only in part (47-52 %); for modules with heavier logic it is about 30 %. What is left
 is imperative, so more rules of this kind pay off little: the next steps are the skeleton tier (main panels,
 settings) and the `go:port` integration from the effort table.
+
+## Step 3: skeletons for the next tier (2026-12-06)
+
+The second row of the effort table: the five base classes that had no handler get a skeleton, measured before and
+after on the same two sets as step 2 (both against amd `neo` at 601d7e41b, so the "before" numbers differ from
+step 2's: the hand ports grew). Done in one day of the 3-4 day estimate. The skeletons give these files a structure;
+what goes into it (wiring, handlers, routes) stays a TODO, as the estimate said.
+
+### Rules added
+
+| Classic base | neo skeleton |
+|---|---|
+| `go.Window` (164 classes in the corpus) | `GO.Window` subclass: `title`, `modal`, `stateId`, `resizable`; `width` / `height` → `wrapperStyle` (only width: from 10vh, the window grows with its content); `maximizable` / `closable` → `headerTools(…)` (a height alone or a size that is code stays a TODO); `containerConfig` with a vbox (every GO.Window hand port of the corpus outside set b sets it, 38 of 38). `items` and `buttons` (members, `this.x =`, `Ext.apply(this, …)`) go into `construct()`: a `FormPanel` becomes a `FormContainer` (reference from the name, `formPanel` → `form`), the buttons a `go-dialog-buttons` toolbar with `'->'` in front unless classic has one or `buttonAlign` is left / center. Button handlers and `closeAction` (GO.Window always closes) stay TODOs; Ext layout / animation keys go |
+| `go.systemsettings.Panel` (54) | `GO.systemsettings.Panel` subclass: `package` / `module` → `modulePackage` / `moduleName` (written from the module when classic has none: core's defaults would load core's settings); the items as `createFields()` with names `settings.<key>` (a `FormPanel` inside is flattened: the panel is the form). Its `title` and `iconCls` go to `Module.js` (a title or icon that is code or set in `initComponent` stays a TODO): `systemSettingsPanels: [cls]` → `systemSettings: {title, icon, panel: () => import('./view/<Class>.mjs')}` (an `ic-*` class → Material `icon`, any other class → `iconCls`; the import follows where the converter writes the panel, a second class of a file is a named export); an empty `systemSettingsPanels` / `userSettingsPanels` list goes |
+| `go.NavGrid` (31) | `GO.NavGrid` subclass: the store (as a grid's `JmapStore`) and `singleSelect`. `menuItems` and `beforeshowmenu` (the classic ⋮ with its checks) stay TODOs for `rowMenu` |
+| `go.form.FormGroup` subclass (50) | `GO.form.FormGroup` subclass: `name`, `addButtonText`, `sortable`, `pad`; `itemCfg.items` → `buildField: () => ({module: FormContainer, …, items: [...row, FormGroup.removeButton()]})`, with `FormGroup.dragHandle()` in front when `sortable` |
+| `go.modules.ModulePanel` (81) | `GO.modules.ModulePanel` subclass (`MainPanel.js` → `<Module>Main`, as `outPath()` writes it): `id` → `stateName`; the module's own classes it creates fill the columns: its `go.NavGrid`s → `createWest()`, its first grid → `createCenter()` (`reference: 'grid'`), its first detail → `createEast()` (`reference: 'detail'`), imported from where the converter writes them (catalog `frontoffice/` imports `../backoffice/…`). Every `initComponent` statement and method stays a TODO: the wiring (selection → filter, row → detail, routes) is manual |
+
+Shared: `readClass()` reads the members and `initComponent` of any skeleton by a key table (`rules.mjs`
+`WINDOW_KEYS`, `SETTINGS_KEYS`, `NAVGRID_KEYS`, `FORMGROUP_KEYS`, `MODULEPANEL_KEYS`, `BUTTON_KEYS`), with the
+`this.x = <item>` locals of step 2; a key set twice (a member and `initComponent`, `Ext.applyIf` over a member)
+stays a TODO. Any class named like one of its imports (formbuilder `FormGroup`, a window called `Button`) gets the
+local name `<Name>Class`. The dialog's `wrapperStyle` formula moved into `wrapperStyle()` (same output).
+
+Tests: `scripts/neo-converter/step3.test.mjs`, one per skeleton (and one for closable / a computed maximizable);
+`node --test scripts/neo-converter/` runs 28. The output of all 2506 classic files of the amd and sf neo branches
+parses; the 79 files the converter cannot read are vendored libraries, as before.
+
+### Results
+
+The files of the five kinds were "no rule" before. Per kind, the same files before → after:
+
+| Set | Kind | Files | Classic lines | TODO | Hit | Different |
+|---|---|---:|---:|---:|---:|---:|
+| a | settings | 2 | 54 | 93 → 43 % | 0 → 4 | 0 |
+| a | window | 1 | 26 | 92 → 54 % | 0 | 0 |
+| a | modulepanel | 2 | 707 | 99 → 96 % | 0 → 4 | 0 |
+| a | navgrid | 1 | 43 | 95 → 67 % | 0 → 2 | 0 → 1 |
+| b | window | 25 | 3463 | 92 → 71 % | 0 → 131 | 0 → 58 |
+| b | settings | 3 | 340 | 94 → 43 % | 0 → 19 | 0 |
+| b | modulepanel | 3 | 2211 | 97 → 96 % | 0 → 6 | 0 |
+| b | formgroup | 1 | 215 | 99 → 59 % | 0 → 7 | 0 → 2 |
+
+Set b has no measured NavGrid (crew `MemberNavGrid` and pms `CounterNavGrid` have no neo file of their name; the
+hand ports put the list into the main view). The register files changed a little too (`systemSettings`).
+
+Totals:
+
+| Set | TODO lines | Hit | Of hand | Different |
+|---|---:|---:|---:|---:|
+| a (ports, links; 32 files, 2958 lines) | 53 → 50 % | 319 → 329 | 47 → 48 % | 64 → 67 |
+| b (crew, pms, dms held out; 152 files, 27270 lines) | 75 → 71 % | 1124 → 1288 | 28 → 32 % | 162 → 224 |
+
+Whole hand port: ports 44 → 45 %, links 43 → 46 %, crew 29 → 31 %, pms 17 → 21 %, dms 23 → 27 %.
+
+**Held out?** The skeletons came from the corpus frequency without crew, pms and dms (member keys and
+`initComponent` statements per base class) and from the core neo classes. Looked at before the rules: the classic
+`SystemSettingsPanel.js` of crew, pms and dms and the crew `PrintoutMemberDialog.mjs` hand port (the GO.Window
+shape). The `containerConfig` rule came from the set (b) diff list and was kept after a count over the 38 GO.Window
+hand ports outside set b (all 38 set it). Read the set (b) gain as "no sign of overfitting", as in step 2.
+
+What the 58 new "different" entries of the windows are:
+
+- `wrapperStyle` (22): sizes and positions the hand ports chose (`top: '15vh'`, `maxWidth: '100vw'` instead of
+  `min(…px, 100vw)`, a fixed height instead of `min(…, 90vh)`).
+- `cls` (16): the hand ports' shorter class names (`go-crew-printout-dialog` for `PrintoutMemberDialog`).
+- `containerConfig` (9): windows whose body is not a vbox (a grid that fills it).
+- Factory uses inside the windows (`required`, `reference`), as for dialogs.
+
+Settings panels write 87 entries of which 19 hit: the crew, pms and dms hand ports build their settings otherwise
+(computed names `'settings.' + name`, tabs over grids), so most converted fields find no counterpart. Main panels
+hit 6 of 6 written entries; their worth is the structure, not the count: the 96 % TODO lines are the wiring.
+
+### What is left
+
+- **Main panel wiring.** The TODO blocks of a main panel are most of its lines (2119 of 2211 on set b): the
+  `createXxx()` methods that build the west panel, selection → store filter, row → detail, routes. A rule per idiom
+  (`NavGrid selectionchange` → `store.setFilter`) would be the next step; the shapes differ per module, so it pays
+  off little.
+- **NavGrid ⋮ menu.** `menuItems` with Edit / Delete and a `beforeshowmenu` check could become `rowMenu`, as the
+  grid row menu became `entityActions`; most NavGrids check module rights in it (links `mayChangeCategories`).
+- **Uses of a FormGroup subclass.** A dialog that uses `new go.modules.x.ContactsField()` still gets a TODO at the
+  use; the scan could import the class like a factory.
+- **Window handlers.** `onOk` / `onSave` / `load` methods (the most common members after the size keys) stay
+  TODOs.
+- Two factories or classes of the same short name from two modules in one file, and the `view/` import depth of a
+  file in a subfolder (`../../../../../../../views/neo/`), are still as step 2 left them.
+- No browser check this time: the card was paused once for db26 memory, and the skeletons are core configs the
+  hand ports use. A converted window and settings panel in a dev page would be the check.
+
+### Codex review
+
+A read-only Codex review (gpt-6.2-astra) of the step found silent losses, all fixed and re-measured (the step 2
+kinds did not move): `isPlumbing()` took a whole `if` around a super call (now whole statements only, also for
+dialogs and grids); a FormPanel whose `items` is a variable became an empty form, and its `defaults` and spreads went;
+a classic `constructor` member was skipped (`key in table` and `skip[key]` saw `Object.prototype`); a slot that is
+a variable but not an array, or `itemCfg` that is not an object, lost the variable's statement; a computed
+`entityStore` / `fields` or a spread in a store printed `null` / `[]`; a key set twice kept one value silently,
+and `Ext.applyIf` overrode a member; spreads in the class body were dropped (for every kind); a height alone,
+`buttonAlign: 'left'` and `closeAction: 'hide'` were dropped; a settings title or icon set in `initComponent` was
+lost; a FormPanel in a settings panel hid its fields from load and save; sortable FormGroup rows had no drag handle;
+a class named like any import (not only its base) gave invalid code; imports of module classes ignored subfolders
+and second classes of a file. The FormGroup handle, settings title, FormPanel in settings and name clash fixes have
+tests; the rest was checked with the review's examples.
+
