@@ -31,6 +31,14 @@ export const IMPORTS = {
     LinesCard      : 'src/detail/PropertyList.mjs',
     Panel          : 'src/detail/Panel.mjs',
     FormWindow     : 'src/form/Dialog.mjs',
+    Window         : 'src/Window.mjs',
+    headerTools    : ['src/Window.mjs', 'headerTools'],
+    Toolbar        : 'node_modules/neo.mjs/src/toolbar/Base.mjs',
+    FormContainer  : 'src/form/FormContainer.mjs',
+    FormGroup      : 'src/form/FormGroup.mjs',
+    SettingsPanel  : 'src/systemsettings/Panel.mjs',
+    NavGrid        : 'src/NavGrid.mjs',
+    ModulePanel    : 'src/modules/ModulePanel.mjs',
     ModuleRegistry : 'src/ModuleRegistry.mjs',
     // named exports: [file, name]
     ...Object.fromEntries(['READ', 'CREATE', 'WRITE', 'DELETE', 'MANAGE'].map(l => ['LEVEL_' + l, ['src/Acl.mjs', 'LEVEL_' + l]])),
@@ -70,6 +78,8 @@ export const CLASS_XTYPES = {
     'Ext.form.DisplayField': 'displayfield',
     'Ext.form.FieldSet'   : 'fieldset',
     'Ext.Container'       : 'container',
+    'Ext.form.FormPanel'  : 'form',
+    'Ext.FormPanel'       : 'form',
     'go.form.SelectField' : 'selectfield'
 };
 
@@ -170,6 +180,76 @@ export const DIALOG_KEYS = {
     formPanelLayout: () => []
 };
 
+/** go.Window class keys (step 3); width / height become wrapperStyle, maximizable / closable the header tools */
+export const WINDOW_KEYS = {
+    title  : 'title',
+    modal  : 'modal',
+    // GO.Window remembers the size the user resized to under its stateId
+    stateId: 'stateId',
+    resizable: 'resizable',
+    width  : () => [],
+    height : () => [],
+    maximizable: () => [],
+    closable   : () => [],
+    // Ext layout and animation plumbing: neo dialogs size by wrapperStyle and lay out with vbox
+    layout           : () => [],
+    autoScroll       : () => [],
+    autoHeight       : () => [],
+    // closeAction: 'hide' keeps the window for the next show; GO.Window always closes, so it stays a TODO
+    buttonAlign      : () => [],
+    showAnimDuration : () => [],
+    hideAnimDuration : () => [],
+    bodyStyle        : () => [],
+    border           : () => []
+};
+
+/** buttons of a go.Window (step 3); a handler stays a TODO */
+export const BUTTON_KEYS = {
+    text    : 'text',
+    itemId  : 'reference',
+    disabled: 'disabled',
+    hidden  : 'hidden',
+    tooltip : 'tooltip',
+    scope   : () => []
+};
+
+/** go.systemsettings.Panel class keys (step 3); title and iconCls go to the Index.mjs systemSettings entry */
+export const SETTINGS_KEYS = {
+    package   : 'modulePackage',
+    module    : 'moduleName',
+    title     : () => [],
+    iconCls   : () => [],
+    labelWidth: () => [],
+    layout    : () => [],
+    autoScroll: () => []
+};
+
+/** go.NavGrid class keys (step 3) */
+export const NAVGRID_KEYS = {
+    singleSelect: 'singleSelect',
+    autoHeight  : () => []
+};
+
+/** go.form.FormGroup class keys (step 3) */
+export const FORMGROUP_KEYS = {
+    name         : 'name',
+    addButtonText: 'addButtonText',
+    sortable     : 'sortable',
+    pad          : 'pad',
+    xtype        : () => [],
+    hideLabel    : () => [],
+    anchor       : () => []
+};
+
+/** go.modules.ModulePanel class keys (step 3); id is the stateName */
+export const MODULEPANEL_KEYS = {
+    id          : 'stateName',
+    // the title is the ModuleRegistry entry's
+    title       : () => [],
+    layout      : () => [],
+    layoutConfig: () => []
+};
+
 /** go.detail.Panel class keys */
 export const DETAIL_KEYS = {
     entityStore: 'entityName',
@@ -207,7 +287,13 @@ export const BASES = {
     'go.grid.GridPanel'    : 'grid',
     'go.form.ComboBox'     : 'combo',
     'go.form.ComboBoxReset': 'combo',
-    'go.form.Chips'        : 'chips'
+    'go.form.Chips'        : 'chips',
+    // step 3: skeletons of the next tier
+    'go.Window'              : 'window',
+    'go.systemsettings.Panel': 'settings',
+    'go.NavGrid'             : 'navgrid',
+    'go.form.FormGroup'      : 'formgroup',
+    'go.modules.ModulePanel' : 'modulepanel'
 };
 
 /**

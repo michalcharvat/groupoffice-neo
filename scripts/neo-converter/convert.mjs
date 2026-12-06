@@ -9,7 +9,7 @@
  * `TODO(neo-converter)` comment with the original code. Without --out it prints a summary only.
  */
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {basename, dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, relative, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
@@ -276,7 +276,7 @@ function convertKeys(ctx, properties, table, skip = {}) {
         }
 
         const key = keyOf(p);
-        if (skip[key]) continue;
+        if (Object.hasOwn(skip, key) && skip[key]) continue;
 
         if (key === 'iconCls') {
             const g = glyph(ctx, p.value.value);
@@ -284,7 +284,7 @@ function convertKeys(ctx, properties, table, skip = {}) {
             continue
         }
 
-        const rule = table[key];
+        const rule = Object.hasOwn(table, key) ? table[key] : undefined;
         if (rule === undefined || rule === null) {
             out.push(ctx.todo(p, `config key "${key}" has no rule`, key === 'listeners' ? 'listeners / events' : undefined));
             continue
@@ -388,6 +388,16 @@ function convertItem(ctx, node, opts) {
     if (xtype === 'selectfield') return convertSelectField(ctx, node, opts);
     if (xtype === 'combo') return convertLocalCombo(ctx, node, opts);
     if (xtype === 'formgroup') return convertFormGroup(ctx, node);
+    if (xtype === 'form') {
+        // a go.Window's FormPanel (step 3): a FormContainer the window reads its values from
+        const list = prop(node, 'items');
+        if (list && list.type !== 'ArrayExpression') return ctx.todo(node, 'form items are code');
+        const rest  = node.properties.filter(p => p.type !== 'Property' || !['xtype', 'items', 'layout', 'autoScroll', 'labelWidth', 'border', 'bodyStyle', 'anchor'].includes(keyOf(p))),
+              items = [...convertItems(ctx, list?.elements ?? [], opts), ...rest.map(p => ctx.todo(p, `form key "${keyOf(p) ?? '...'}" has no rule`))];
+        // a settings panel is the form itself: a FormContainer would hide its fields from load and save
+        if (opts.flattenForm) return {type: 'spread', items};
+        return obj([['module', ctx.use('FormContainer')], ['layout', "{ntype: 'vbox', align: 'stretch'}"], ['items', {type: 'arr', items}]])
+    }
 
     // Ext's form and fieldset defaultType: an item with a name and no xtype is a text field
     const module = R.FIELD_XTYPES[xtype ?? (prop(node, 'name') || prop(node, 'fieldLabel') ? 'textfield' : '')];
@@ -550,6 +560,8 @@ function restAsTodos(ctx, members, handled) {
 
 /** statements that only plumb the classic super call or `me` */
 function isPlumbing(ctx, stmt) {
+    // a whole statement only: an if / block around a super call has code of its own
+    if (!['ExpressionStatement', 'VariableDeclaration'].includes(stmt.type)) return false;
     const text = ctx.code(stmt);
     return /^(const|var|let) me = this;?$/.test(text) || /(supr\(\)|superclass)\.initComponent\.call/.test(text)
         || /\.superclass\.constructor\.call/.test(text)
@@ -609,7 +621,7 @@ function convertDialog(ctx, name, members) {
     config.splice(3, 0, ['properties', `[${names.map(q).join(', ')}]`]);
 
     if (width && height) {
-        config.push(['wrapperStyle', `{height: 'min(${height}px, 90vh)', left: 'max(0px, calc(50vw - ${width / 2}px))', top: 'max(5vh, calc(50vh - ${height / 2}px))', width: 'min(${width}px, 100vw)'}`])
+        config.push(['wrapperStyle', wrapperStyle(width, height)])
     }
 
     ctx.use('FormWindow');
@@ -1042,11 +1054,12 @@ function convertStore(ctx, node) {
     if (!cfg) return ctx.todo(node, 'store is code', 'store handling');
 
     const entries = [['module', ctx.use('JmapStore')]];
-    for (const p of props(cfg)) {
+    for (const p of cfg.properties) {
         const key = keyOf(p);
-        if (key === 'xtype') continue;
-        if (key === 'entityStore') entries.push(['entity', valueCode(ctx, p.value)]);
-        else if (key === 'fields' && p.value.type === 'ArrayExpression') {
+        if (p.type !== 'Property') entries.push(ctx.todo(p, 'spread in a store config', 'store handling'));
+        else if (key === 'xtype') continue;
+        else if (key === 'entityStore' && valueCode(ctx, p.value) !== null) entries.push(['entity', valueCode(ctx, p.value)]);
+        else if (key === 'fields' && p.value.type === 'ArrayExpression' && p.value.elements.every(f => f?.type === 'Literal' || f?.type === 'ObjectExpression')) {
             // relation fields (creator, modifier) are read by neo renderers, not loaded as properties
             const names = p.value.elements.map(f => f.type === 'Literal' ? f.value
                 : prop(f, 'type')?.value === 'relation' ? null : prop(f, 'name')?.value).filter(Boolean);
@@ -1470,6 +1483,313 @@ function sortersCode(ctx, node) {
     return `[{property: ${valueCode(ctx, prop(node, 'field'))}, direction: ${dir ? valueCode(ctx, dir) : "'ASC'"}}]`
 }
 
+// ---------------------------------------------------------------- step 3: skeletons of the next tier
+
+/**
+ * @summary The members of a skeleton class (go.Window, go.systemsettings.Panel, go.NavGrid,
+ * go.form.FormGroup, go.modules.ModulePanel) by a key table. initComponent is read too: form items it
+ * names (`var x = <item>`, `this.x = <item>`) are resolved where a slot uses them, as in initFormItems;
+ * `this.k = v`, `me.k = v` and `Ext.apply(this, {…})` count like members; plumbing goes; any other
+ * statement stays a TODO.
+ * @param {FileContext} ctx
+ * @param {Object[]} members Property nodes of the Ext.extend body
+ * @param {Object} table rules.mjs key table
+ * @param {String[]} slots keys the caller converts itself (items, buttons, store, itemCfg)
+ * @returns {{config: Array, todos: Object[], slot: Object, raw: Object, done: Function}} call done() once
+ * the slots are converted: initComponent locals nothing used become TODOs
+ */
+function readClass(ctx, members, table, slots) {
+    const config = [], todos = [], slot = {}, raw = {}, locals = [];
+    const take = p => {
+        if (p.type !== 'Property') return todos.push(ctx.todo(p, 'spread in a classic config'));
+        const key = keyOf(p);
+        // set twice (a member and initComponent, Ext.applyIf over a member): which value wins is code
+        if (Object.hasOwn(raw, key)) return todos.push(ctx.todo(p, `${key} is set again`));
+        raw[key] = p.value;
+        if (slots.includes(key)) slot[key] = p.value;
+        // a table that names iconCls keeps it for the caller (the settings card's icon)
+        else if (key === 'iconCls' && Object.hasOwn(table, key)) return;
+        else if (Object.hasOwn(table, key)) config.push(...convertKeys(ctx, [p], table));
+        else todos.push(ctx.todo(p, `${key} has no rule`))
+    };
+
+    ctx.locals = {};
+    for (const p of members) {
+        if (keyOf(p) !== 'initComponent' || p.value.type !== 'FunctionExpression') {
+            take(p);
+            continue
+        }
+        const twice = new Set();
+        for (const stmt of p.value.body.body) {
+            const e = stmt.expression;
+            if (isPlumbing(ctx, stmt)) continue;
+            if (e?.type === 'AssignmentExpression' && e.operator === '=' && /^(me|this)\.\w+$/.test(dotted(e.left) ?? '')
+                && (slots.includes(e.left.property.name) || Object.hasOwn(table, e.left.property.name))) {
+                take({type: 'Property', key: e.left.property, value: e.right, start: stmt.start, end: stmt.end});
+                continue
+            }
+            if (e?.type === 'CallExpression' && ['Ext.apply', 'Ext.applyIf'].includes(dotted(e.callee)) && e.arguments.length === 2
+                && /^(me|this)$/.test(dotted(e.arguments[0]) ?? '') && e.arguments[1].type === 'ObjectExpression') {
+                e.arguments[1].properties.forEach(take);
+                continue
+            }
+            const local = formLocal(stmt);
+            if (local && !(local.key in ctx.locals)) {
+                ctx.locals[local.key] = {node: local.node, stmt, used: false};
+                locals.push(local.key)
+            } else {
+                // assigned twice: which value a slot means depends on the order, so it stays code
+                local && twice.add(local.key);
+                todos.push(ctx.todo(stmt, 'initComponent statement'))
+            }
+        }
+        for (const key of twice) {
+            ctx.locals[key] && todos.push(ctx.todo(ctx.locals[key].stmt, 'initComponent statement'));
+            delete ctx.locals[key]
+        }
+    }
+    const done = () => {
+        locals.filter(k => ctx.locals[k] && !ctx.locals[k].used).forEach(k => todos.push(ctx.todo(ctx.locals[k].stmt, 'initComponent statement')));
+        ctx.locals = null
+    };
+    return {config, todos, slot, raw, done}
+}
+
+/**
+ * @summary The import of one of the module's own classes into the file being converted: the path follows
+ * outPath() of both classic files, a second class of a file is a named export. Without the scan's file
+ * (a unit test) the class is assumed in view/<Class>.mjs.
+ * @returns {String} local name
+ */
+function moduleClassImport(ctx, cls) {
+    const short = cls.split('.').pop(), c = ctx.module.classes[cls];
+    if (!c?.file || !ctx.file) {
+        ctx.imports.set(short, `./${short}.mjs`);
+        return short
+    }
+    let path = relative(dirname(outPath(ctx.file, ctx.module.name)), outPath(c.file, ctx.module.name));
+    path.startsWith('.') || (path = './' + path);
+    ctx.imports.set(short, c.first ? path : [path, short]);
+    return short
+}
+
+/** a slot that should be an array: its items converted, else one TODO */
+function slotItems(ctx, node, convert) {
+    if (!node) return [];
+    if (peekLocal(ctx, node)?.type !== 'ArrayExpression') return [ctx.todo(node, 'items are code')];
+    return convert(resolveLocal(ctx, node).elements)
+}
+
+/** a classic size in px when it is a plain number (dp(n) included), else null */
+const px = (ctx, node) => {
+    const v = node && valueCode(ctx, node);
+    return v && /^\d+$/.test(v) ? Number(v) : null
+};
+
+/** GO.Window / FormWindow wrapperStyle from a classic width and height (px), centred as classic */
+function wrapperStyle(width, height) {
+    if (width && height) return `{height: 'min(${height}px, 90vh)', left: 'max(0px, calc(50vw - ${width / 2}px))', top: 'max(5vh, calc(50vh - ${height / 2}px))', width: 'min(${width}px, 100vw)'}`;
+    // autoHeight: the window grows with its content from near the top
+    if (width) return `{left: 'max(0px, calc(50vw - ${width / 2}px))', top: '10vh', width: 'min(${width}px, 100vw)'}`;
+    return null
+}
+
+/** a button of a go.Window's `buttons`: '->' stays, a config / new Ext.Button becomes a Button; handler stays a TODO */
+function convertButton(ctx, node) {
+    if (node?.type === 'Literal' && typeof node.value === 'string') return q(node.value);
+    const cfg = node?.type === 'NewExpression' && ['Ext.Button', 'Ext.button.Button'].includes(dotted(node.callee)) ? node.arguments[0] : node;
+    if (cfg?.type !== 'ObjectExpression' || prop(cfg, 'xtype')) return ctx.todo(node, 'button is code');
+    return obj([['module', ctx.use('Button')], ...convertKeys(ctx, props(cfg), R.BUTTON_KEYS)])
+}
+
+/**
+ * @summary go.Window → GO.Window: title, modal, stateId, the size as wrapperStyle, maximizable / closable as
+ * header tools; the items (a FormPanel becomes a FormContainer) and `buttons` (a 'go-dialog-buttons'
+ * toolbar) in construct(). Handlers, listeners and methods stay TODOs.
+ */
+function convertWindow(ctx, name, members) {
+    const c       = readClass(ctx, members, R.WINDOW_KEYS, ['items', 'buttons']),
+          items   = slotItems(ctx, c.slot.items, nodes => convertItems(ctx, nodes)),
+          buttons = slotItems(ctx, c.slot.buttons, nodes => nodes.map(b => convertButton(ctx, b)));
+    c.done();
+
+    const tools = [], todos = [];
+    for (const [key, tool, on] of [['maximizable', 'maximize', false], ['closable', 'close', true]]) {
+        const v = c.raw[key];
+        if (v && v.type !== 'Literal') todos.push(ctx.todo(v, `${key} is code: the "${tool}" tool of headerTools()`));
+        else if ((v ? v.value : on) === true) tools.push(q(tool))
+    }
+    ctx.use('Window');
+    ctx.use('headerTools');
+    const style  = wrapperStyle(px(ctx, c.raw.width), px(ctx, c.raw.height));
+    // a size that is code, or a height alone, has no wrapperStyle rule
+    for (const key of ['width', 'height']) {
+        c.raw[key] && (px(ctx, c.raw[key]) === null || !style) && todos.push(ctx.todo(c.raw[key], `${key} has no wrapperStyle rule`))
+    }
+    const
+          config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ['cls', `['go-${ctx.module.name}-${kebab(name)}']`],
+                    ...c.config, ['headerConfig', `headerTools(${tools.join(', ')})`], ...(style ? [['wrapperStyle', style]] : []),
+                    // the body stacks the items (every GO.Window hand port of the corpus sets it)
+                    ['containerConfig', "{layout: {ntype: 'vbox', align: 'stretch'}}"]];
+
+    // classic buttons sit right unless a '->' or buttonAlign says otherwise
+    if (buttons.length) {
+        ctx.use('Toolbar');
+        items.push(obj([['module', 'Toolbar'], ['cls', "['go-dialog-buttons']"], ['flex', "'none'"],
+            ['items', {type: 'arr', items: buttons.includes("'->'") || ['left', 'center'].includes(c.raw.buttonAlign?.value) ? buttons : ["'->'", ...buttons]}]]))
+    }
+    return [
+        `class ${name} extends Window {`,
+        `${IND}static config = ${print(obj(config), IND)}`,
+        ...(items.length ? [
+            '',
+            `${IND}construct(config) {`,
+            `${IND}${IND}super.construct(config);`,
+            '',
+            `${IND}${IND}const me = this;`,
+            '',
+            `${IND}${IND}me.items = ${print({type: 'arr', items}, IND + IND)}`,
+            `${IND}}`
+        ] : []),
+        ...classTodos(ctx, [...todos, ...c.todos]),
+        '}'
+    ].join('\n')
+}
+
+/** form field names → "settings.<name>" (core GO.systemsettings.Panel), in place */
+function settingsNames(items) {
+    for (const item of items) {
+        if (item?.type === 'obj') {
+            const n = item.entries.find(e => e[0] === 'name' && typeof e[1] === 'string' && /^'[^']+'$/.test(e[1])),
+                  sub = item.entries.find(e => e[0] === 'items');
+            n && (n[1] = `'settings.${n[1].slice(1)}`);
+            // FormGroup rows keep their own names
+            sub?.[1]?.type === 'arr' && settingsNames(sub[1].items)
+        } else if (item?.type === 'call') {
+            item.args.forEach(a => a.type === 'arr' ? settingsNames(a.items) : a.type === 'obj' && settingsNames([a]))
+        }
+    }
+}
+
+/**
+ * @summary go.systemsettings.Panel → GO.systemsettings.Panel: modulePackage / moduleName and the items as
+ * createFields(), names "settings.<key>". Its title and icon go to the Index.mjs `systemSettings` entry
+ * (convertRegister()). Tabs, grids and listeners stay TODOs.
+ */
+function convertSettings(ctx, name, members) {
+    const c      = readClass(ctx, members, R.SETTINGS_KEYS, ['items']),
+          fields = slotItems(ctx, c.slot.items, nodes => convertItems(ctx, nodes, {inline: true, flattenForm: true})),
+          scanned = ctx.module.classes[`go.modules.${ctx.module.pkg}.${ctx.module.name}.${name}`] ?? {};
+    c.done();
+    settingsNames(fields);
+    // the card's title and icon reach Index.mjs through scanModule(), which reads literal members only
+    const lost = [['title', 'title'], ['iconCls', 'iconCls']].filter(([key, s]) => c.raw[key] && scanned[s] == null).map(([key]) => ctx.todo(c.raw[key], `${key} of the settings card: set it in the Index.mjs systemSettings entry`));
+    c.todos.push(...lost);
+
+    const config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config];
+    // core's defaults are 'core' and null: the panel would load another module's settings
+    config.some(e => e[0] === 'modulePackage') || config.push(['modulePackage', q(ctx.module.pkg)]);
+    config.some(e => e[0] === 'moduleName') || config.push(['moduleName', q(ctx.module.name)]);
+    return [
+        `class ${name} extends ${ctx.use('SettingsPanel')} {`,
+        `${IND}static config = ${print(obj(config), IND)}`,
+        '',
+        `${IND}createFields() {`,
+        `${IND}${IND}return ${print({type: 'arr', items: fields}, IND + IND)}`,
+        `${IND}}`,
+        ...classTodos(ctx, c.todos),
+        '}'
+    ].join('\n')
+}
+
+/**
+ * @summary go.NavGrid → GO.NavGrid: the store (JmapStore) and singleSelect. The ⋮ menu (`menuItems`,
+ * beforeshowmenu) becomes GO.NavGrid `rowMenu` by hand.
+ */
+function convertNavGrid(ctx, name, members) {
+    const c = readClass(ctx, members, R.NAVGRID_KEYS, ['store']),
+          store = c.slot.store ? storeEntry(ctx, resolveLocal(ctx, c.slot.store)) : [];
+    c.done();
+    return [
+        `class ${name} extends ${ctx.use('NavGrid')} {`,
+        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ...store, ...c.config]), IND)}`,
+        ...classTodos(ctx, c.todos),
+        '}'
+    ].join('\n')
+}
+
+/**
+ * @summary A go.form.FormGroup subclass → GO.form.FormGroup subclass: name, addButtonText, sortable, pad,
+ * and itemCfg's items as the row of buildField() with a remove button.
+ */
+function convertFormGroupClass(ctx, name, members) {
+    const c = readClass(ctx, members, R.FORMGROUP_KEYS, ['itemCfg']),
+          itemCfg = c.slot.itemCfg && peekLocal(ctx, c.slot.itemCfg),
+          todos = [];
+    let row = null;
+    if (itemCfg?.type === 'ObjectExpression' && prop(itemCfg, 'items')?.type === 'ArrayExpression') {
+        resolveLocal(ctx, c.slot.itemCfg);
+        ctx.use('FormContainer');
+        const rows = convertItems(ctx, prop(itemCfg, 'items').elements, {inline: false});
+        itemCfg.properties.filter(p => p.type !== 'Property' || !['items', 'layout', 'anchor', 'xtype'].includes(keyOf(p)))
+            .forEach(p => todos.push(ctx.todo(p, `itemCfg key "${keyOf(p) ?? '...'}" has no rule`)));
+        row = {type: 'arrow', params: '()', body: obj([
+            ['module', 'FormContainer'],
+            ['layout', "{ntype: 'hbox', align: 'center'}"],
+            // core drags a row by its handle only
+            ['items', {type: 'arr', items: [...(c.raw.sortable?.value === true ? ['FormGroup.dragHandle()'] : []), ...rows, "FormGroup.removeButton({flex: 'none'})"]}]
+        ])}
+    } else if (itemCfg) todos.push(ctx.todo(c.slot.itemCfg, 'itemCfg is code: write buildField()'));
+    c.done();
+    const config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config, ...(row ? [['buildField', row]] : [])];
+    return [
+        `class ${name} extends ${ctx.use('FormGroup')} {`,
+        `${IND}static config = ${print(obj(config), IND)}`,
+        ...classTodos(ctx, [...todos, ...c.todos]),
+        '}'
+    ].join('\n')
+}
+
+/**
+ * @summary go.modules.ModulePanel → GO.modules.ModulePanel: `id` → stateName; the module's own classes it
+ * creates fill the columns: its go.NavGrid lists the west, its first grid the center, its first detail
+ * the east. The wiring (selection → filter, row → detail, routes) stays TODO code.
+ */
+function convertModulePanel(ctx, name, members) {
+    const c = readClass(ctx, members, R.MODULEPANEL_KEYS, []);
+    c.done();
+
+    const used = {navgrid: [], grid: [], detail: []};
+    (function walk(node) {
+        if (!node || typeof node.type !== 'string') return;
+        if (node.type === 'NewExpression') {
+            const cls = dotted(node.callee), kind = ctx.module.classes[cls]?.kind;
+            kind in used && !used[kind].includes(cls) && used[kind].push(cls)
+        }
+        for (const k in node) {
+            const v = node[k];
+            Array.isArray(v) ? v.forEach(walk) : v && typeof v === 'object' && k !== 'loc' && walk(v)
+        }
+    })({type: 'Program', body: members});
+
+    const ref = cls => moduleClassImport(ctx, cls);
+    const method = (fn, item, rest) => ['', `${IND}${fn}() {`, `${IND}${IND}return ${print(item, IND + IND)}`, `${IND}}`,
+        ...rest.map(cls => printTodo(todo('no rule', `${cls.split('.').pop()} is created here too`), IND))];
+    const out = [];
+    used.navgrid.length && out.push(...method('createWest', obj([['ntype', "'container'"], ['layout', "{ntype: 'vbox', align: 'stretch'}"],
+        ['items', {type: 'arr', items: used.navgrid.map(cls => obj([['module', ref(cls)], ['reference', q(factoryName(cls))], ['flex', "'none'"]]))}]]), []));
+    used.grid.length && out.push(...method('createCenter', obj([['module', ref(used.grid[0])], ['reference', "'grid'"], ['flex', '1']]), used.grid.slice(1)));
+    used.detail.length && out.push(...method('createEast', obj([['module', ref(used.detail[0])], ['reference', "'detail'"], ['flex', '1']]), used.detail.slice(1)));
+
+    return [
+        `class ${name} extends ${ctx.use('ModulePanel')} {`,
+        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config]), IND)}`,
+        ...out,
+        ...classTodos(ctx, c.todos),
+        '}'
+    ].join('\n')
+}
+
 /**
  * @summary go.Modules.register(pkg, name, {...}) → ModuleRegistry.register() of Index.mjs.
  */
@@ -1482,6 +1802,9 @@ function convertRegister(ctx, call) {
     for (const p of props(cfg)) {
         const key = keyOf(p);
         if (key === 'title') entries.splice(2, 0, ['title', valueCode(ctx, p.value)]);
+        else if (key === 'systemSettingsPanels' && settingsCards(ctx, p.value, entries)) { /* systemSettings */ }
+        // an empty list registers no card
+        else if (['systemSettingsPanels', 'userSettingsPanels'].includes(key) && p.value.type === 'ArrayExpression' && !p.value.elements.length) { /* none */ }
         else if (key === 'entities') todos.push(ctx.todo(p, 'entities: neo reads them from the server; links / filters / routes per entity are manual', 'no rule'));
         else todos.push(ctx.todo(p, `register key "${key}" has no rule`))
     }
@@ -1490,16 +1813,40 @@ function convertRegister(ctx, call) {
 }
 
 /**
+ * @summary `systemSettingsPanels: ['go.modules.amd.links.SystemSettingsPanel']` → the `systemSettings` entry
+ * of ModuleRegistry.register() (step 3): the panel's title and icon (scanModule()) and its lazy import.
+ * @returns {Boolean} handled; false leaves the key a TODO (a class the module does not define as a settings panel)
+ */
+function settingsCards(ctx, node, entries) {
+    if (node.type !== 'ArrayExpression' || !node.elements.length) return false;
+    const cards = node.elements.map(el => {
+        const cls = el?.type === 'Literal' ? el.value : dotted(el), c = ctx.module.classes[cls];
+        if (c?.kind !== 'settings') return null;
+        const icon = c.iconCls && glyph(ctx, c.iconCls);
+        return obj([
+            ...(c.title ? [['title', `t(${q(c.title)})`]] : []),
+            ...(icon ? [['icon', q(icon)]] : c.iconCls ? [['iconCls', q(c.iconCls)]] : []),
+            // where the converter writes the panel (outPath() of its classic file); a second class of a file is a named export
+            ['panel', !c.file ? `() => import('./view/${cls.split('.').pop()}.mjs')`
+                : `() => import('./${outPath(c.file, ctx.module.name)}')${c.first ? '' : `.then(m => ({default: m.${cls.split('.').pop()}}))`}`]
+        ])
+    });
+    if (cards.some(c => !c)) return false;
+    entries.push(['systemSettings', cards.length === 1 ? cards[0] : {type: 'arr', items: cards}]);
+    return true
+}
+
+/**
  * @summary Scans a module's classic files for the classes and xtypes it defines, so a file that uses
  * a module class (new go.modules.amd.ports.ServiceChips, xtype amdportscountrycombo) gets its factory.
  * @param {String[]} sources
  * @returns {{classes: Object, xtypes: Object}}
  */
-export function scanModule(sources) {
+export function scanModule(sources, files = []) {
     const classes = {}, xtypes = {};
 
-    for (const src of sources) {
-        let ast;
+    for (const [i, src] of sources.entries()) {
+        let ast, first = true;
         try { ast = acorn.parse(src, {ecmaVersion: 'latest'}) } catch { continue }
         for (const stmt of ast.body) {
             const e = stmt.expression;
@@ -1508,7 +1855,17 @@ export function scanModule(sources) {
                 classes[cls] = {kind: base, factory: ['combo', 'chips'].includes(base) ? factoryName(cls) : null,
                     reset: baseCls === 'go.form.ComboBoxReset',
                     allowBlank: /allowBlank\s*:\s*(true|false)/.exec(src.slice(e.right.start, e.right.end))?.[1] ?? 'true',
-                    entity: /entityStore\s*:\s*['"](\w+)['"]/.exec(src.slice(e.right.start, e.right.end))?.[1] ?? null}
+                    entity: /entityStore\s*:\s*['"](\w+)['"]/.exec(src.slice(e.right.start, e.right.end))?.[1] ?? null,
+                    // where the converter writes it: its classic file, and whether it is the file's default export
+                    file: files[i] ?? null, first};
+                first = false;
+                // a settings panel's card title (t('X') or 'X') and iconCls: the Index.mjs systemSettings entry
+                if (base === 'settings') {
+                    const body = e.right.arguments[1], title = prop(body, 'title'), icon = prop(body, 'iconCls');
+                    const text = title?.type === 'Literal' ? title.value
+                        : title?.type === 'CallExpression' && dotted(title.callee) === 't' && title.arguments[0]?.type === 'Literal' ? title.arguments[0].value : null;
+                    Object.assign(classes[cls], {title: typeof text === 'string' ? text : null, iconCls: icon?.type === 'Literal' ? icon.value : null})
+                }
             }
             if (e?.type === 'CallExpression' && dotted(e.callee) === 'Ext.reg') {
                 xtypes[e.arguments[0].value] = classes[dotted(e.arguments[1])] ?? {}
@@ -1565,8 +1922,10 @@ export function scanRegistry(moduleDir, pkg) {
 export function convertSource(src, module, file = '') {
     const ctx  = new FileContext(src, module),
           ast  = acorn.parse(src, {ecmaVersion: 'latest', locations: true}),
-          body = [];
+          body = [],
+          classes = [];
     let kind = 'other', exported = false;
+    ctx.file = file;
     // a file with two classes: the first is the default export, the others named ones
     const exportOf = name => exported ? `\nexport {${name}};` : (exported = true, `\nexport default Neo.setupClass(${name});`),
           setup    = name => exported ? `\nNeo.setupClass(${name});${exportOf(name)}` : exportOf(name);
@@ -1578,8 +1937,10 @@ export function convertSource(src, module, file = '') {
             && e.right.arguments[1]?.type === 'ObjectExpression') {
             const name    = dotted(e.left).split('.').pop(),
                   base    = dotted(e.right.arguments[0]),
-                  members = props(e.right.arguments[1]);
+                  // spreads too: no rule takes them, so they end as TODOs
+                  members = e.right.arguments[1].properties;
             kind = R.BASES[base] ?? 'unknown';
+            classes.push(kind === 'modulepanel' && name === 'MainPanel' ? ctx.module.name[0].toUpperCase() + ctx.module.name.slice(1) + 'Main' : name);
 
             switch (kind) {
                 case 'dialog': body.push(convertDialog(ctx, name, members), setup(name)); break;
@@ -1587,6 +1948,16 @@ export function convertSource(src, module, file = '') {
                 case 'detail': body.push(convertDetail(ctx, name, members), setup(name)); break;
                 case 'combo':
                 case 'chips':  body.push(convertCombo(ctx, name, members, kind, base)); break;
+                case 'window':    body.push(convertWindow(ctx, name, members), setup(name)); break;
+                case 'settings':  body.push(convertSettings(ctx, name, members), setup(name)); break;
+                case 'navgrid':   body.push(convertNavGrid(ctx, name, members), setup(name)); break;
+                case 'formgroup': body.push(convertFormGroupClass(ctx, name, members), setup(name)); break;
+                case 'modulepanel': {
+                    // MainPanel.js is written as view/<Module>Main.mjs (outPath()), the mainView Index.mjs imports
+                    const main = name === 'MainPanel' ? ctx.module.name[0].toUpperCase() + ctx.module.name.slice(1) + 'Main' : name;
+                    body.push(convertModulePanel(ctx, main, members), setup(main));
+                    break
+                }
                 default:
                     // one TODO per member, so the report sees what kind of code each member is
                     body.push(`// TODO(neo-converter) base class ${base} of ${name} has no rule`,
@@ -1602,7 +1973,15 @@ export function convertSource(src, module, file = '') {
         }
     }
 
-    const code = header(ctx, module, kind === 'register' ? 6 : 7) + body.join('\n') + '\n';
+    // a class named like one of its imports (formbuilder FormGroup, a Button window) gets another local name
+    let text = body.join('\n');
+    for (const name of classes.filter(n => ctx.imports.has(n) && !ctx.defined.has(n))) {
+        text = text.replace(`class ${name} extends`, `class ${name}Class extends`)
+            .replace(`Neo.setupClass(${name});`, `Neo.setupClass(${name}Class);`)
+            .replace(`Neo.setupClass(${name})`, `Neo.setupClass(${name}Class)`)
+            .replace(`export {${name}};`, `export {${name}Class as ${name}};`)
+    }
+    const code = header(ctx, module, kind === 'register' ? 6 : 7) + text + '\n';
 
     // classic lines that went into TODOs (each line once)
     const starts = [0];
@@ -1651,7 +2030,7 @@ function header(ctx, module, depth) {
         if (Array.isArray(rule)) {
             const path = rule[0].startsWith('.') ? rule[0] : prefix + rule[0];
             named.set(path, [...(named.get(path) ?? []), rule[1]])
-        } else lines.push(`import ${local.padEnd(12)} from '${prefix}${rule}';`)
+        } else lines.push(`import ${local.padEnd(12)} from '${rule.startsWith('.') ? rule : prefix + rule}';`)
     }
     for (const [path, names] of named) lines.push(`import {${names.join(', ')}} from '${path}';`);
 
@@ -1689,7 +2068,7 @@ export function classicFiles(moduleDir) {
 export function convertModule(moduleDir, pkg = 'amd') {
     const files   = classicFiles(moduleDir),
           sources = files.map(f => readFileSync(f, 'utf8')),
-          module  = {pkg, name: basename(moduleDir), iconMap: loadIconMap(moduleDir), ...scanModule(sources), registry: scanRegistry(moduleDir, pkg)};
+          module  = {pkg, name: basename(moduleDir), iconMap: loadIconMap(moduleDir), ...scanModule(sources, files.map(f => f.slice(join(moduleDir, 'views/extjs3').length + 1))), registry: scanRegistry(moduleDir, pkg)};
     return files.map((f, i) => {
         const file = f.slice(join(moduleDir, 'views/extjs3').length + 1);
         try {
