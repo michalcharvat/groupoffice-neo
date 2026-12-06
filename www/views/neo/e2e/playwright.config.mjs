@@ -1,8 +1,14 @@
 import {defineConfig, devices} from '@playwright/test';
+import path                    from 'node:path';
+import {fileURLToPath}         from 'node:url';
 
 /**
- * neo browser tests against a running GroupOffice (docs/neo-neural-link.md). GO_URL is the instance, e.g. a card
+ * neo browser tests against a running GroupOffice (docs/neo-testing.md). GO_URL is the instance, e.g. a card
  * container: always http://localhost:<port>, the license refuses 127.0.0.1.
+ *
+ * Specs: `e2e/*.spec.mjs` and every module's `views/neo/e2e/*.spec.mjs` under `www/go/modules`, plus the module
+ * folders in NEO_E2E_MODULES (colon separated, e.g. the amd and sf checkouts). Specs import the fixture as
+ * `go-neo-e2e` (alias in `e2e/tsconfig.json`), so they need no path back to this folder.
  */
 const baseURL = process.env.GO_URL || 'http://localhost:8027/';
 
@@ -11,12 +17,21 @@ if (new URL(baseURL).hostname !== 'localhost') {
 	throw new Error(`GO_URL must be http://localhost:<port>/, got ${baseURL}`)
 }
 
+const moduleDirs = [fileURLToPath(new URL('../../../go/modules', import.meta.url)),
+	...(process.env.NEO_E2E_MODULES || '').split(':').filter(Boolean)];
+
 export default defineConfig({
-	testDir : '.',
-	testMatch: '**/*.spec.mjs',
+	tsconfig: fileURLToPath(new URL('tsconfig.json', import.meta.url)),
 	workers : 1,
 	timeout : 90_000,
 	reporter: [['list']],
+	projects: [
+		{name: 'neo', testDir: '.', testMatch: '*.spec.mjs'},
+		...moduleDirs.map((testDir, i) => ({name: i ? path.basename(testDir) : 'modules', testDir, testMatch: '**/views/neo/e2e/*.spec.mjs',
+			// worktrees inside the folder hold older copies of the same specs (matched on the absolute path, and a
+			// card's own checkout is a worktree itself)
+			testIgnore: new RegExp('^' + RegExp.escape(testDir) + '/(.*/)?(\\.claude|node_modules)/')}))
+	],
 	use     : {
 		...devices['Desktop Chrome'],
 		baseURL,
