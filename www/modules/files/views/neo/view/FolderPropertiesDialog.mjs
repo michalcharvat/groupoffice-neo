@@ -22,7 +22,7 @@ const t = translator('legacy', 'files');
 class FolderPropertiesDialog extends TabbedFormDialog {
     static config = {
         className    : 'GO.files.view.FolderPropertiesDialog',
-        cls          : ['go-form-window', 'go-files-properties'],
+        cls          : ['go-files-properties'],
         title        : t('Properties'),
         wrapperStyle : {height: '70vh', left: 'calc(50vw - 300px)', top: '15vh', width: '600px'},
         generalHeader: {text: t('Properties')},

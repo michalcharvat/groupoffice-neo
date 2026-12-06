@@ -35,7 +35,7 @@ function stack(items) {
 class CreateUserWizard extends Dialog {
     static config = {
         className   : 'GO.users.CreateUserWizard',
-        cls         : ['go-form-window', 'go-createuser-dialog'],
+        cls         : ['go-createuser-dialog'],
         entityName  : 'User',
         properties  : ['id', 'username', 'displayName'],
         title       : t('Create user'),

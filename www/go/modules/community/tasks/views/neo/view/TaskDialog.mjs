@@ -52,7 +52,7 @@ class TaskDialog extends Dialog {
 
     static config = {
         className : 'GO.tasks.TaskDialog',
-        cls       : ['go-form-window', 'go-tasks-dialog'],
+        cls       : ['go-tasks-dialog'],
         entityName: 'Task',
         hasLinks  : true,
         title     : t('Task'),

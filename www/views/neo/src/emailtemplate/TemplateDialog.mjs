@@ -12,7 +12,7 @@ import {defaultTemplateLanguage, emailTemplateItems} from './templateItems.mjs';
 class TemplateDialog extends Dialog {
     static config = {
         className   : 'GO.emailtemplate.TemplateDialog',
-        cls         : ['go-form-window', 'go-emailtemplate-dialog'],
+        cls         : ['go-emailtemplate-dialog'],
         entityName  : 'EmailTemplate',
         title       : t('E-mail template'),
         modal       : false,

@@ -14,7 +14,7 @@ import {t}            from '../Translate.mjs';
 class LookupDialog extends Dialog {
     static config = {
         className   : 'GO.systemsettings.LookupDialog',
-        cls         : ['go-form-window', 'go-lookup-dialog'],
+        cls         : ['go-lookup-dialog'],
         wrapperStyle: {height: '70vh', left: 'max(0px, calc(50vw - 300px))', top: '15vh', width: 'min(600px, 100vw)'},
         /**
          * Returns the form items of the General tab

@@ -20,7 +20,7 @@ class RecordDialog extends LegacyFormWindow {
 
     static config = {
         className: 'GO.email.account.RecordDialog',
-        cls      : ['go-form-window', 'go-email-record-dialog'],
+        cls      : ['go-email-record-dialog'],
         /**
          * The static `legacyController` of the class (set by open())
          * @member {String|null} legacyController=null

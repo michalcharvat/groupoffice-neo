@@ -2172,3 +2172,10 @@ Notes:
 - `clickableCellListeners()` skips Space on purpose: it scrolls the detail (as on the GridPanel group headers).
 - A `groupRenderer` re-renders the rows' bands on every group update (like summary lines); grids without one keep
   rendering only when the groups change.
+
+## FormWindow classes (2026-12-07)
+
+- `go-form-window` comes from `baseCls` of `GO.form.Dialog` (with neo's `neo-dialog`, `neo-panel`, `neo-container`);
+  neo's `beforeSetCls()` unites `cls` with `baseCls`, so it stays when a subclass or caller sets its own `cls`.
+- A subclass sets only its own classes: `cls: ['go-notes-dialog']`, never `['go-form-window', …]`. A subclass that
+  sets its own `baseCls` must keep `go-form-window` and the neo dialog classes in it. Test `tests/formWindowCls.test.mjs`.

@@ -13,7 +13,7 @@ const t = translator('community', 'calendar');
 class ResourceGroupDialog extends Dialog {
     static config = {
         className : 'GO.calendar.ResourceGroupDialog',
-        cls       : ['go-form-window', 'go-cal-form-dialog'],
+        cls       : ['go-cal-form-dialog'],
         entityName: 'ResourceGroup',
         title     : t('Resource group'),
         wrapperStyle: {height: '460px', left: 'calc(50vw - 250px)', top: '15vh', width: '500px'}
