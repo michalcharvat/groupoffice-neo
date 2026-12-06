@@ -1057,6 +1057,174 @@ Tests:
     Not checked in the browser: export/import with two panels (PHPUnit only), a conflict at 30 panels
     (mocha only), a failed module import.
 
+### Part 4: tear-out of a single panel (spike and design, 2026-12-06)
+
+Question: can neo.mjs's own dock tear-out (neo.mjs 14.1.0, `src/dashboard/dock/window/`, switched on by
+`enableDockTearOutLifecycle` on the dock `Workspace`) replace or sit beside the panel menu's "Open in new
+window" (`OpenWorkspace.popOut()` → `src/Popup.mjs` / `GO.view.PopupView`)? Result: it works with three
+small seams, but leaves nine gaps, two of which lose a panel from the saved layout, and the Codex review
+added more cases the spike did not reach. Owner decisions at the end; no implementation card yet.
+
+**How the two differ.** "Open in new window" moves only the module *view*: the panel stays in the
+layout with the placeholder "open in another window", and a closed popup gives the view back to its
+host. neo's tear-out moves the whole *pane* (our host with its view): `detachItem` takes the panel out
+of the layout, the gap closes, and the engine records where it was (`placements`). Closing the vessel
+window commits a return (`restoreTab`, the recorded tab group and index). `getPerspectiveDocument()`
+gives the committed document with torn-out panels folded back home; nothing calls it on our save path
+yet (gap 3).
+
+#### Spike (headless Playwright as neotest, card container on :8031, 2026-12-06)
+
+Changes, not merged: sf-mono branch `task/20261206-015049-workspaces-phase-3-part-4-spike-tear-out`
+(`workspaces/views/neo/Workspace.mjs`). The core part (Neo.php, app.mjs, PopupView) is not committed:
+
+- sf `Workspace.mjs`: `enableDockTearOutLifecycle: true`, `enableDockPopOutAction: true`;
+  `resolveLivePane(itemId)` returns `resolveHost(itemId)` first (seam 2); a logging `reparentDockPane()`.
+- core `Neo.php`: window config `goTearOut` from `?tearout=<itemId>` (same pattern as `goPopup`);
+  `app.mjs` `onStart()`: with `goTearOut`, `Neo.app({mainView: {module: PopupView, tearOut: true}, name:
+  'GOTearOut'})`; `PopupView` with `tearOut` adopts nothing and, in `destroy()`, removes its items silently
+  before `super.destroy()` (seam 3).
+
+What happened, step by step:
+
+- **Action.** With the lifecycle on, the dock shows its own pop-out header action (`far fa-window-restore`,
+  tooltip "Pop out into a window", English: not in our `dockActionTooltips`) on the focused panel, next to
+  our ⋮ menu. The dock warns once: no `crossWindowSortGroup`, so a torn-out window can never be dragged
+  back. Drag tear-out (a tab dragged out of the window) is on as well: with the lifecycle, the dock's
+  `getDockProjectionOptions()` gives `enableDockTearOut: true` and its callbacks, and ours spreads it.
+  It was not tried (headless). Keyboard detach (`KeyboardCommands.detachItem`) has no GO key binding.
+- **Out of the box: refused.** The vessel opens the opener's own URL plus `tearout=<panelId>` and keeps
+  its hash (`?webclient=neo&tearout=pmx51hsjm7s1o#notes/note/221`). Two problems: (1) GO boots a full
+  `Viewport` there (`app.mjs` knows `goPopup` only), and the dock's `reparentDockPane()` adds the pane to
+  `app.mainView`, so the panel would land in a second full GO UI; (2) `resolveLivePane()` found no
+  pane: it looks up `dockItemId` below the dock, and our panes are MainView's hosts, given through
+  `resolvePane()` without that stamp. The engine then retired the vessel and put the pane back
+  ("could not enter its admitted vessel"): nothing was lost.
+- **With seams 1 and 2** (vessel app, `resolveLivePane()`): the Notes panel moves into the vessel with
+  its live view and open note; the claim (`workspaceId/panelId`) does not change, because the host moves
+  with its view. The workspace closes the gap (Tasks takes the whole width).
+- **Closing the vessel without seam 3**: the return is committed (the layout and the save have Notes at
+  its old place again), but GO's `destroyApp()` on the window's disconnect destroys the vessel's
+  viewport with our host in it; the projection then fails ("Component not found for id
+  neo-container-23") and the window shows only Tasks until a reload. **With seam 3** the host survives
+  and comes home with the note the user opened in the vessel.
+- **Reloading the vessel** (F5 in it): the engine adopts the pane into the reloaded window again. Works.
+
+Gaps (with all three seams):
+
+1. **Save while torn out (data loss).** `onDocumentChange()` saves the committed document, in which the
+   torn-out panel is in `items` but in no node. That is what the server gets (it accepts it), and a later
+   load shows the workspace without the panel. It happened on the first try.
+2. **Reload of the opener (data loss).** The vessel keeps its view; the new page loads the saved layout
+   of gap 1 (Notes missing). Closing the vessel does not bring it back; the log shows "operation refused
+   addItem ... already exists or is reserved" (`showPanel()` adding a panel it finds in no tab group: the
+   detached item is still in `items`; the engine's own return uses `restoreTab`). The panel stays in
+   `panels` and `items` but in no node, until a layout edit or a remote reload rebuilds the tab groups.
+3. **Logout.** `beforeLogout()` flushes the queue (layout of gap 1); `reloadAllWindows()` then reloads the
+   vessel too, which comes back as an empty `GOTearOut` window (no login screen, no message). The panel
+   is lost from the layout as in gap 2.
+4. **Undo.** The tear-out is an undo step. Ctrl+Alt+Z puts the panel back into the layout and
+   `resolveHost()` hands the same host to the dock, which pulls it out of the vessel silently: the vessel
+   stays open and empty, and the engine still thinks it owns the panel. The same applies to redo, a
+   remote reload, a profile switch and any `applyDocument` with the panel in it (not tried separately).
+5. **Routes.** A note opened in the vessel changes only the vessel's address (`#notes/note/222`); the
+   panel's saved `route` stays `note/221`, the opener's address too. A link in the opener
+   (`#notes/note/223`) for the torn-out panel's module tries to put the panel back into the layout
+   (refused: "already exists or is reserved") and sets the panel's saved route; the vessel's address
+   does not change. `popOut()` has both directions (`onPopupRoute()`, routing into the popup).
+6. **Lock.** The pop-out action ignores our lock (`items[id].locked`): it shows on a locked panel. The
+   reducer refuses `detachItem` of a locked item, so the panel stays, but the vessel window may already
+   be open and is then retired (a window that flashes). `dockActionPolicy['pop-out']` is a
+   workspace-wide boolean, so a per-panel veto needs our own `dockHeaderActionPolicy`, and the same
+   check before a drag opens a window; the reducer's guard stays.
+7. **Worker.** The vessel URL has no `neoBuild`: after a UI change since the opener loaded, the vessel
+   starts a new worker and cannot adopt the pane (the lease runs out, the pane comes back). `openPopup()`
+   passes `neoBuild` and `webclient=neo`. Both sides are needed: `openTearOutVessel()` (overridden)
+   passes the opener's build, and `Neo.php` `workerBuild()` accepts it for a valid `tearout` as it does
+   for `neoPopup`.
+8. **Vessel chrome.** The vessel shows only the module view: no title (the browser shows "GroupOffice"),
+   no dock header, no "put back" control; the only way back is closing the window (or a drag, after
+   `crossWindowSortGroup`).
+9. **Two mechanisms.** With the lifecycle on, a panel has the dock's pop-out action and our menu's "Open
+   in new window" side by side, which move different things (pane vs view) and keep the layout
+   differently.
+
+#### What an implementation would need (if the owner wants tear-out)
+
+- Core: the vessel app (seam 1) with the window setup `PopupView` does for a popup
+  (`activityWatcher.register()`, `listenRouteLinks()`; the spike's early return skipped both) and "This
+  window is no longer in use" only when adoption fails or ownership ends; the silent hand-back (seam 3);
+  the vessel joining the opener's worker (gap 7); the panel title as window title; closing vessels
+  instead of reloading them on logout and on `userChanged` (gap 3).
+- sf/workspaces: `resolveLivePane()` (seam 2), but only for a live host whose view is in it: not a lazy
+  host, not one showing the popup placeholder (the dock would tear out the placeholder while the view
+  stays in its GO popup), not a `singleInstance` placeholder.
+- Save and history folded (gaps 1, 4). Not `dock.getDocument()` in `onDocumentChange()`: that handler
+  runs on `beforeDockZoneDocumentChange`, before the dock assigns `dockModel`, so it would save the
+  previous layout. Fold the event's `document` with the current placements instead
+  (`Operations.foldPlacements(document, placements, resolveDockReturnDescriptor)`). Folding is not always
+  neutral: `restoreTab` activates the returning tab (the user may have chosen a sibling since), and when
+  the home and its fallback are both gone the panel stays unplaced. So: keep the active tab of the
+  committed document, check for an unplaced panel before saving, and record no history step for a
+  detach or a return explicitly, not by comparing documents.
+- Applying a document (undo, redo, remote reload, profile switch, load) while panels are torn out (gap 4,
+  D7), routes both ways (gap 5, D4), the lock veto (gap 6), translated tooltips.
+- Tests: mocha for the folded save (also an ordinary edit of a docked panel while another is away, two
+  vessels, a deleted home) and the per-panel veto; a browser check of every gap above and of the list
+  below.
+
+Not covered by the spike (Codex review of this section, 2026-12-06; each needs a rule before an
+implementation card):
+
+- **Closing a workspace tab or deleting the workspace** while a panel is away: `closeWorkspace()` flushes,
+  unclaims the hosts, closes GO popups by name and destroys the dock, whose `destroy()` unregisters the
+  source and drops the pane state. Who retires the vessel before its host goes, and what if the browser
+  refuses to close it or the opener disappears abruptly?
+- **Another window of the same workspace** moves, deletes, replaces or (over `MAX_PANELS`) drops the away
+  panel: a merge reloads, and a reload reuses a host only for the same id and module and destroys
+  retired hosts. "Keep it in its vessel and move its home" (D7) covers only a panel that survives.
+- **`singleInstance` modules** (calendar, email, summary): "Show here" guards only `host.popup`, so
+  `claimModuleView()` can move the vessel's view to another panel; the badge follows `host.view`.
+- **Narrow profile** (all panels in one tab group, no saves, the server state reloaded when widened),
+  **maximize** (transient, cleared on a topology change) and **edge bands and rails** (a revealed rail
+  panel has its own hand-off and keeps `autoHidden` on return): not tried.
+- **Duplicate and Move out** while another panel is away: Duplicate reads the folded document and applies
+  the whole result, so duplicating a sibling can put the away panel back into the layout under its
+  vessel. Edits of docked panels must leave vessels alone.
+- Tests: mocha for the folded save and history, the per-panel veto; a browser check of every gap above.
+
+#### Decisions for the owner
+
+- **D1. Replace or keep "Open in new window".** One mechanism, not both (gap 9). *Keep* (recommended
+  now): Popup.mjs works, routes both ways, respects the lock, keeps the layout and is covered by the
+  Part 3 checks; tear-out adds the drag gesture, drag back, keyboard detach and exact return, but needs
+  the list above on an engine API that was still changing. *Replace*: the menu item calls the dock's
+  detach; Popup.mjs stays for dialogs and standalone modules.
+- **D2. Save.** A torn-out panel is saved at its home (`getPerspectiveDocument()`), as if it were docked.
+  Recommended; the server has no "detached" state and needs none.
+- **D3. Lock.** A locked panel cannot be torn out (as `popOut()` today). Recommended.
+- **D4. Route propagation.** As popups today: a route in the vessel becomes the panel's saved route
+  (a hash listener per host, as `moveToWindow()`); a link for that panel still picks the panel by
+  identity (`chooseTarget()` already includes panels outside the tree), but then routes the vessel's
+  view instead of `dock.showPanel()` (which tries to add it back) and does not switch the opener to the
+  workspace. Focus the vessel window? Should the opener's address follow the vessel? Recommended: route
+  the vessel and focus it; the opener's address does not follow, as with popups.
+- **D5. Reload or close of the opener, closing the workspace tab, deleting the workspace.** Close its
+  vessels first (panels go home, saved folded) or let the new page take a vessel over. Recommended:
+  close, as the simpler and safe rule; the saved layout has the panel at home either way, so a vessel
+  the browser refuses to close only shows a stale view.
+- **D6. Logout and a user change.** Close vessels instead of reloading them. Recommended.
+- **D7. Undo, redo and other document changes while torn out.** Recommended: tear-out and return are no
+  undo steps; a document applied while a panel is torn out keeps the panel in its vessel and only moves
+  its home. Alternative: bring every torn-out panel home first (closes windows the user opened).
+- **D8. Drag out and drag back.** Drag out comes on with the lifecycle (untested); drag back needs a
+  `crossWindowSortGroup`. Wanted? It is the main thing tear-out has that the popup has not. With it:
+  which gesture wins above the top bar (our Move out on a drop there) and outside the window, and a GO
+  key for the keyboard detach or none.
+- **D9. A panel that is already away.** Duplicate, Move out and "Send to window" of a torn-out panel are
+  not reachable (its header stays home); for a `singleInstance` module, does "Show here" in another
+  panel take the view out of the vessel (and close it) or refuse? Recommended: refuse while torn out.
+
 ## Decisions taken (owner, 2026-11-24)
 
 - Workspaces are generic, several per user, not one fixed layout.
