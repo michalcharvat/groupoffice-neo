@@ -10,6 +10,7 @@ setup({appConfig: {name: 'test'}});
 const {default: client}            = await import('../src/jmap/Client.mjs'),
       {telUrl, streetAddressUrl}   = await import('../src/util.mjs'),
       {parseEmail}                 = await import('../src/Mail.mjs'),
+      {userDateToYmd, userTimeToHi} = await import('../src/DateUtil.mjs'),
       {entityLoader}               = await import('../src/tree/EntityLoader.mjs'),
       {default: StoreMenu}         = await import('../src/menu/StoreMenu.mjs'),
       {default: SearchPanel}       = await import('../src/systemsettings/SearchPanel.mjs');
@@ -27,6 +28,26 @@ describe('GO util links', () => {
         assert.equal(streetAddressUrl(adr, 'Mozilla/5.0 (Windows NT 10.0)'),
             'https://www.openstreetmap.org/search?query=Main+street+1%2C+1234AB%2C+Den+Bosch%2C+NL');
         assert.equal(streetAddressUrl(adr, 'Mozilla/5.0 (X11; Linux x86_64)'), 'geo:0,0?q=Main+street+1%2C+1234AB%2C+Den+Bosch%2C+NL')
+    });
+});
+
+describe('GO legacy date and time texts', () => {
+    it('userTimeToHi reads 24 and 12 hour times', () => {
+        assert.equal(userTimeToHi('9:15'), '09:15');
+        assert.equal(userTimeToHi('21:05'), '21:05');
+        assert.equal(userTimeToHi('9:15 pm'), '21:15');
+        assert.equal(userTimeToHi('12:00 AM'), '00:00');
+        assert.equal(userTimeToHi('12:30pm'), '12:30');
+        assert.equal(userTimeToHi('25:00'), null);
+        assert.equal(userTimeToHi('9:75'), null);
+        assert.equal(userTimeToHi('13:15 pm'), null);
+        assert.equal(userTimeToHi('0:15 am'), null);
+        assert.equal(userTimeToHi(''), null)
+    });
+
+    it('userDateToYmd follows the user format', () => {
+        assert.equal(userDateToYmd('24-12-2026', 'd-m-Y'), '2026-12-24');
+        assert.equal(userDateToYmd('12/24/2026', 'm/d/Y'), '2026-12-24')
     });
 });
 
