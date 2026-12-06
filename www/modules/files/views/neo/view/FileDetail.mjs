@@ -1,5 +1,6 @@
 import Container from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import EmptyState from '../../../../../views/neo/src/component/EmptyState.mjs';
 import Button    from '../../../../../views/neo/src/button/Button.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import CommentsPanel   from '../../../../../views/neo/src/detail/CommentsPanel.mjs';
@@ -72,6 +73,11 @@ class FileDetail extends Container {
                 handler  : 'up.onMore'
             }]
         }, {
+            module    : EmptyState,
+            cls       : ['go-selection-empty'],
+            flex      : 1,
+            moduleName: 'files'
+        }, {
             ntype    : 'container',
             cls      : ['go-detail-scroller'],
             flex     : 1,
@@ -80,7 +86,7 @@ class FileDetail extends Container {
                 // the first card of the detail, like the other modules' (GOUI DetailPanel)
                 ntype    : 'container',
                 reference: 'card',
-                cls      : ['go-files-detail-card'],
+                cls      : ['go-files-detail-card', 'go-card'],
                 flex     : 'none',
                 layout   : {ntype: 'vbox', align: 'stretch'},
                 items    : [{
@@ -211,6 +217,7 @@ class FileDetail extends Container {
     }
 
     /**
+     * @summary Shows the file or folder, null: the empty state.
      * @param {Object|null} data
      * @protected
      */
@@ -223,11 +230,10 @@ class FileDetail extends Container {
         me.getReference('propertiesButton').disabled = !data || (folder && !/^\d+$/.test(String(data.id)));
         me.getReference('moreButton').disabled     = !data;
 
-        // "Nothing selected" stands without a card
-        data ? me.getReference('card').addCls('go-card') : me.getReference('card').removeCls('go-card');
+        me.toggleCls('go-has-selection', !!data);
 
         if (!data) {
-            me.getReference('head').html = `<div class="go-empty"><i class="go-icon">folder_open</i><p>${escapeHtml(t('Nothing selected'))}</p></div>`;
+            me.getReference('head').html = '';
             me.getReference('list').records = [];
             return
         }

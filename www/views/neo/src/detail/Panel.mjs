@@ -2,6 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import Button          from '../button/Button.mjs';
+import EmptyState      from '../component/EmptyState.mjs';
 import {writeText}     from '../clipboard.mjs';
 import DetailFieldsets from '../customfields/DetailFieldsets.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
@@ -59,7 +60,8 @@ const CARDS = {
  * renderRecord(record), canEdit(record), canDelete(record), getTitle(record), getDownloadUrl(record), getRoute(record).
  * Events: edit {record}, delete {record} (the host confirms and deletes; a detail without a host
  * calls deleteRecord() in onDelete()), deleted {record}.
- * References: toolbar, editButton, addLinkButton, linkBrowseButton, moreButton, scroller, notFound,
+ * With nothing selected it shows a GO.component.EmptyState of `emptyIcon` and `emptyText`.
+ * References: toolbar, editButton, addLinkButton, linkBrowseButton, moreButton, empty, scroller, notFound,
  * and customFields, comments, files, links, history for the cards in `cards`.
  * @class GO.detail.Panel
  * @extends Neo.container.Base
@@ -114,7 +116,18 @@ class Panel extends Container {
          * Relations of entityName to put on the record before it is shown (GO.Relations), e.g. ['creator']
          * @member {Array<String|Object>|null} relations=null
          */
-        relations: null
+        relations: null,
+        /**
+         * Material icon shown while there is no record, null: the icon of the module in the className
+         * (GO.<module>.…, ModuleRegistry), else 'description'
+         * @member {String|null} emptyIcon=null
+         */
+        emptyIcon: null,
+        /**
+         * Text shown while there is no record, null: "Select an item to see its details"
+         * @member {String|null} emptyText=null
+         */
+        emptyText: null
     }
 
     /**
@@ -151,6 +164,8 @@ class Panel extends Container {
 
         let me = this;
 
+        me.addCls(['go-detail-no-record', 'go-detail-nothing-selected']);
+
         me.items = [{
             module   : Toolbar,
             cls      : ['go-border-bottom'],
@@ -182,6 +197,14 @@ class Panel extends Container {
             reference: 'notFound',
             hidden   : true,
             text     : t('Not found')
+        }, {
+            module    : EmptyState,
+            cls       : ['go-detail-empty'],
+            flex      : 1,
+            reference : 'empty',
+            icon      : me.emptyIcon,
+            moduleName: me.className.split('.')[1],
+            text      : me.emptyText
         }, {
             // GOUI DetailPanel: the entity's own cards, then the standard ones
             ntype    : 'container',
@@ -431,7 +454,7 @@ class Panel extends Container {
         }
 
         // another record: the shown one must not stay actionable while the relations load
-        String(me.record?.id) !== String(record.id) && me.showRecord(null);
+        (!me.record || String(me.record.id) !== String(record.id)) && me.showRecord(null);
 
         // deep: relations write below paths such as customFields
         const copy = record.isRecord ? record.toJSON() : structuredClone(record);
@@ -463,6 +486,10 @@ class Panel extends Container {
         me.record = record;
 
         me.getReference('notFound').hidden = !notFound;
+        // CSS shows the empty state and hides the scroller (hidden would remove the DOM of its cards);
+        // a record that is loading or gone shows no empty state
+        me.toggleCls('go-detail-no-record', !record);
+        me.toggleCls('go-detail-nothing-selected', !record && !notFound && !me.requestedId && !me.hostRecord);
         me.getReference('editButton').disabled = !record || !me.canEdit(record);
         more.disabled = !record;
         more.setMenuItemDisabled('delete', !record || !me.canDelete(record));

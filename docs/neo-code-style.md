@@ -80,6 +80,15 @@ label_: '',
 - No ticket or card numbers, line numbers (`Foo.mjs:120`) or history ("was X before the fix") in source comments: those belong in the commit message or in `docs/`.
 - Point to a symbol (`GO.Window#onEscape()`), not a file position.
 
+## Modules compose, core styles (2026-12-06)
+
+Modules don't style their own screens. A neo module looks like its classic GO counterpart by
+composing core components: the detail grid (`s1`–`s12`, `pad`), PropertyList and cells, cards,
+the empty state (`GO.component.EmptyState`, which every GO.detail.Panel shows with nothing selected,
+with the module's icon from ModuleRegistry; `emptyIcon`/`emptyText` change it). A look core lacks
+becomes a new core component in theme-go, not rules in the module's `style.css`. Owner: "we don't
+style single screens but components, and the modules put them together like lego."
+
 ## Check
 
 `npm run lint-summary` in `www/views/neo` (`buildScripts/lintSummary.mjs`) lists the classes and

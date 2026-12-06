@@ -40,6 +40,34 @@
         overflow: auto;
     }
 
+    // GO.detail.Panel: no record hides the cards, the empty state shows only with nothing selected
+    .go-detail-no-record > .go-detail-scroller,
+    .go-detail-panel:not(.go-detail-nothing-selected) > .go-detail-empty {
+        display: none;
+    }
+
+    // a detail pane that is not a GO.detail.Panel (GO.component.EmptyState): until it gets
+    // go-has-selection only its toolbar and its empty state show, then the empty state hides
+    :not(.go-has-selection):has(> .go-selection-empty) > :not(.neo-toolbar, .go-selection-empty),
+    .go-has-selection > .go-selection-empty {
+        display: none;
+    }
+
+    // GO.component.EmptyState: a big icon over a hint, centered in its slot
+    .go-empty-state {
+        align-items    : center;
+        color          : var(--fg-secondary-text);
+        display        : flex;
+        flex-direction : column;
+        justify-content: center;
+        padding        : go.dp(16);
+        text-align     : center;
+
+        .go-icon {
+            font-size: 4.8rem;
+        }
+    }
+
     // GOUI .card: a white block on the mid background (detail panels, dashboards)
     .go-card {
         background-color: var(--bg-lowest);

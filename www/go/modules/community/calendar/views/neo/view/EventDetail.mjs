@@ -1,5 +1,6 @@
 import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import DetailFieldsets from '../../../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
 import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
@@ -69,6 +70,11 @@ class EventDetail extends Container {
                 {module: Button, reference: 'tentative', text: t('Maybe'), handler: 'up.onMaybe'},
                 {module: Button, reference: 'declined', text: t('Decline'), handler: 'up.onDecline'}
             ]
+        }, {
+            module    : EmptyState,
+            cls       : ['go-selection-empty'],
+            flex      : 1,
+            moduleName: 'calendar'
         }, {
             ntype    : 'container',
             cls      : ['go-detail-scroller'],
@@ -154,6 +160,7 @@ class EventDetail extends Container {
     }
 
     /**
+     * @summary Shows the item, null: the empty state.
      * @param {CalendarItem|null} item
      */
     async setItem(item) {
@@ -162,6 +169,7 @@ class EventDetail extends Container {
             real = !!(item && item.key && !item.isNew() && id && item.provider === 'event');
 
         me.item = item;
+        me.toggleCls('go-has-selection', !!item);
 
         me.getReference('toolbar').hidden = !real;
         me.getReference('editButton').hidden = !real || !item.mayChange;

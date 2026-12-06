@@ -1,5 +1,6 @@
 import Container   from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar     from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -82,6 +83,11 @@ class DomainDetail extends Container {
                 tooltip  : t('More'),
                 disabled : true
             }]
+        }, {
+            module    : EmptyState,
+            cls       : ['go-selection-empty'],
+            flex      : 1,
+            moduleName: 'maildomains'
         }, {
             ntype    : 'container',
             cls      : ['go-detail-scroller'],
@@ -269,7 +275,7 @@ class DomainDetail extends Container {
     }
 
     /**
-     * Loads and shows a domain, null: none
+     * @summary Loads and shows a domain, null: none (the empty state).
      * @param {String|null} id
      * @returns {Promise<Object|null>}
      */
@@ -283,6 +289,9 @@ class DomainDetail extends Container {
             me.setDomain(null);
             return null
         }
+
+        // loading a selected domain: no empty state
+        me.addCls('go-has-selection');
 
         try {
             const [domain] = await client.get('MailDomain', [String(id)]);
@@ -315,6 +324,7 @@ class DomainDetail extends Container {
     }
 
     /**
+     * @summary Shows the domain, null: the empty state.
      * @param {Object|null} domain
      */
     setDomain(domain) {
@@ -322,6 +332,7 @@ class DomainDetail extends Container {
             level = domain?.permissionLevel || 0;
 
         me.domain = domain;
+        me.toggleCls('go-has-selection', !!domain);
 
         me.getReference('editButton').disabled     = !domain || level < LEVEL_WRITE;
         me.getReference('moreButton').disabled     = !domain;

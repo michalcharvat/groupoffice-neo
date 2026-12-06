@@ -1,5 +1,6 @@
 import Container     from '../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import EmptyState    from '../../../../../../views/neo/src/component/EmptyState.mjs';
 import {LEVEL_CREATE} from '../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
 import {download}    from '../../../../../../views/neo/src/download.mjs';
@@ -113,6 +114,11 @@ class MessagePanel extends Container {
                 tooltip  : coreT('More options'),
                 disabled : true
             }]
+        }, {
+            module    : EmptyState,
+            cls       : ['go-selection-empty'],
+            flex      : 1,
+            moduleName: 'email'
         }, {
             ntype    : 'container',
             reference: 'content',
@@ -330,7 +336,7 @@ class MessagePanel extends Container {
     }
 
     /**
-     * Empties the view and disables the actions
+     * @summary Empties the view and disables the actions; without a message it shows the empty state.
      * @protected
      */
     clear() {
@@ -338,6 +344,8 @@ class MessagePanel extends Container {
 
         me.messageData = null;
         me.addresses = [];
+        // a failed load keeps its message: no empty state then
+        me.toggleCls('go-has-selection', !!me.message);
         me.removePluginParts();
         me.getReference('header').html = '';
         me.getReference('body').html   = '';
@@ -345,11 +353,13 @@ class MessagePanel extends Container {
     }
 
     /**
+     * @summary Shows "Loading..." in place of the message (and of the empty state).
      * @protected
      */
     showLoading() {
         let me = this;
 
+        me.addCls('go-has-selection');
         me.messageData = null;
         me.removePluginParts();
         me.updateButtons();

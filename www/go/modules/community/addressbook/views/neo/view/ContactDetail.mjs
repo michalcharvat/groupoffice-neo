@@ -1,5 +1,6 @@
 import Container from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import {escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
@@ -76,6 +77,11 @@ class ContactDetail extends Container {
                 disabled : true,
                 handler  : 'up.onMore'
             }]
+        }, {
+            module    : EmptyState,
+            cls       : ['go-selection-empty'],
+            flex      : 1,
+            moduleName: 'addressbook'
         }, {
             ntype    : 'container',
             cls      : ['go-detail-scroller'],
@@ -213,6 +219,7 @@ class ContactDetail extends Container {
             id    = contact?.id || null;
 
         me.contact = contact;
+        me.toggleCls('go-has-selection', !!contact);
 
         me.getReference('editButton').disabled = !contact || level < LEVEL_WRITE;
         me.getReference('moreButton').disabled = !contact;
