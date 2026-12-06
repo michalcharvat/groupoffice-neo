@@ -24,7 +24,8 @@ const ADDON = 'WS/EditorJs';
  * keeps the blobs it finds in the document (sf/editorjs EditorTrait).
  *
  * Without sf/editorjs installed (a right in it is not needed, as in classic), or when its library
- * does not load, the field shows the document as read-only text and keeps the value as it is. setValueFromHtml() turns HTML into blocks (a
+ * does not load, the field shows a message and the document as read-only text and keeps the value as it is;
+ * without the module nothing of it is requested. setValueFromHtml() turns HTML into blocks (a
  * converted .docx) as a change of the user.
  *
  *     {module: EditorJsField, name: 'content', labelText: t('Content'), required: true, placeholder: t('Describe the step')}
@@ -63,7 +64,8 @@ class EditorJsField extends Field {
         _vdom:
         {cn: [
             {tag: 'label', cls: ['go-editorjsfield-label'], removeDom: true},
-            {cls: ['go-editorjsfield-holder', 'editorjs-holder']}
+            {cls: ['go-editorjsfield-holder', 'editorjs-holder']},
+            {cls: ['go-editorjsfield-message'], removeDom: true}
         ]}
     }
 
@@ -155,6 +157,12 @@ class EditorJsField extends Field {
     get holderNode() {return this.vdom.cn[1]}
 
     /**
+     * @summary The vdom node of the message shown without the editor.
+     * @returns {Object}
+     */
+    get messageNode() {return this.vdom.cn[2]}
+
+    /**
      * @summary The holder id for the addon, the DOM listeners.
      * @param {Object} config
      */
@@ -238,13 +246,16 @@ class EditorJsField extends Field {
     }
 
     /**
-     * @summary Turns off the editor for good: the field shows the document as text.
+     * @summary Turns off the editor for good: the field shows a message and the document as text.
+     * @param {String} message plain text, why there is no editor
      */
-    useFallback() {
+    useFallback(message) {
         let me = this;
 
         me.fallback     = true;
         me.#pendingHtml = null;
+        me.messageNode.text      = message;
+        me.messageNode.removeDom = false;
         me.addCls('go-editorjsfield-fallback');
         me.renderFallback()
     }
@@ -391,7 +402,7 @@ class EditorJsField extends Field {
 
         // installed is enough, as in classic: the library is static files, uploads go to the core
         if (!ModuleRegistry.isInstalled('sf', 'editorjs')) {
-            me.useFallback();
+            me.useFallback(t('The editor is not available: the Editor.js module is not installed. The content is shown read-only.'));
             return
         }
 
@@ -436,7 +447,7 @@ class EditorJsField extends Field {
             if (e !== Neo.isDestroyed && !me.isDestroyed && generation === me.#generation) {
                 console.error('EditorJsField: editor failed', e);
                 notifyError(me, new Error(t('The editor could not be loaded')));
-                me.useFallback()
+                me.useFallback(t('The editor could not be loaded'))
             }
         }
     }
@@ -585,8 +596,8 @@ class EditorJsField extends Field {
      * @returns {Boolean}
      */
     isValid() {
-        // without the editor nobody can fill it in: the server's own check decides
-        return this.fallback || !(this.required && this.isEmpty())
+        // without the editor nobody can fill it in: the server's own check decides (also before the first mount)
+        return this.fallback || !ModuleRegistry.isInstalled('sf', 'editorjs') || !(this.required && this.isEmpty())
     }
 
     /**
