@@ -239,6 +239,11 @@
     &.go-row-info    .neo-grid-cell { background-color: color-mix(in srgb, var(--c-primary) 10%, var(--bg-lowest)); }
 }
 
+// rowCls 'go-row-bold': the row's text in bold (classic unread rows, ExtJS ml-unseen-row)
+.go-grid .neo-grid-body .neo-grid-row.go-row-bold .neo-grid-cell {
+    font-weight: 600;
+}
+
 // rowDisabled: greyed out, clicks ignored; the group header band in the row stays clickable (it toggles
 // the group). shortcut: the arrow keys can still select the row; add a selection model check when a grid needs that
 .go-grid .neo-grid-body .neo-grid-row.go-row-disabled {

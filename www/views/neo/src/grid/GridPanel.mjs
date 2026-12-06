@@ -62,7 +62,7 @@ import {copyOnClick} from '../clipboard.mjs';
  * Group headers (GOUI Table groupBy / groupByRenderer, ExtJS GroupingView):
  *
  *     groupBy      : 'tasklistId',
- *     groupRenderer: ({value, record}) => escapeHtml(listName(value)),   // HTML
+ *     groupRenderer: ({value, record, records}) => escapeHtml(listName(value)),   // HTML
  *     store        : {sorters: [{property: 'tasklistId', direction: 'ASC'}, …]}
  *
  * A header shows above the first row of each run of the same value, while the store's first
@@ -70,6 +70,8 @@ import {copyOnClick} from '../clipboard.mjs';
  * second one (GOUI Table.sort edits the last sorter). neo's grid has no group rows: the first
  * row of a group is one header taller (content-sized rows) and carries the header band.
  * Not supported: columns locked at runtime (their body misses the band).
+ * `records` are the loaded records of the group (a header that sums up a call's steps, sf/asterisk);
+ * with a groupRenderer the headers render again after every load and record change.
  *
  * Collapsing (ExtJS GroupingView): `collapsibleGroups: true` lets a click on a header, or Enter /
  * Space on it, toggle the group; `startCollapsed: true` shows a group collapsed when it first
@@ -265,7 +267,8 @@ class GridPanel extends GridContainer {
          */
         groupBy: null,
         /**
-         * HTML of a group header: ({value, record}) => String. Default: the escaped value.
+         * HTML of a group header: ({value, record, records}) => String, `record` the group's first,
+         * `records` all its loaded ones. Default: the escaped value.
          * @member {Function|null} groupRenderer=null
          */
         groupRenderer: null,
@@ -941,7 +944,7 @@ class GridPanel extends GridContainer {
             loadMore    : update,
             filter      : update,
             // a batch (store.updateRows()) ends in one rowsChange
-            recordChange: ({fields, isBatch}) => !isBatch && (me.hasSummaries() || fields?.some(field => field.name === me.groupBy?.split('.')[0])) && update(),
+            recordChange: ({fields, isBatch}) => !isBatch && (me.hasSummaries() || me.groupRenderer || fields?.some(field => field.name === me.groupBy?.split('.')[0])) && update(),
             rowsChange  : update
         };
 
@@ -1350,7 +1353,9 @@ class GridPanel extends GridContainer {
                 }
             }
 
-            return me.groupRenderer ? (me.groupRenderer({value, record}) ?? '') : escapeHtml(value ?? '')
+            const records = me.groupMembers?.get(String(me.body?.getRecordId(record))) || [record];
+
+            return me.groupRenderer ? (me.groupRenderer({value, record, records}) ?? '') : escapeHtml(value ?? '')
         } catch (e) {
             console.error('Group renderer', e);
             return ''
@@ -1368,6 +1373,7 @@ class GridPanel extends GridContainer {
             {store, view} = me,
             rowGeometry   = view?.rowGeometry,
             starts        = new Map(), // String(id) → record id as the rows key it
+            members       = new Map(), // String(id) of a group's first row → the group's records
             ids           = new Map(), // String(id) → record id, of every banded row
             summaries     = new Map(),
             extras        = new Map(), // String(id) → height beyond the row height (negative: no cells)
@@ -1409,6 +1415,7 @@ class GridPanel extends GridContainer {
                     me.groupSummary && group.length && addLine(lastShown(group), 'group', group);
                     group = [];
                     starts.set(keyOf(record), body.getRecordId(record));
+                    members.set(keyOf(record), group);
 
                     const groupKey = GridPanel.groupKey(value);
 
@@ -1456,6 +1463,7 @@ class GridPanel extends GridContainer {
         me.sizedRows.forEach((id, key) => !extras.has(key) && !present.has(key) && me.sizedRows.delete(key));
 
         me.groupStarts     = new Set(starts.keys());
+        me.groupMembers    = members;
         me.collapsedStarts = collapsed;
         me.hiddenRows      = hidden;
         me.rowExtras       = extras;
@@ -1467,7 +1475,8 @@ class GridPanel extends GridContainer {
         me.autoHeight && me.fitHeight();
 
         // the rows that gained or lost a band render again; summary values may have changed
-        (changed || all || hadSummaries || summaries.size) && view.bodies.forEach(item => item.createViewData(false, true))
+        // a groupRenderer may read every record of its group (records)
+        (changed || all || hadSummaries || summaries.size || me.groupRenderer && starts.size) && view.bodies.forEach(item => item.createViewData(false, true))
     }
 
     /**

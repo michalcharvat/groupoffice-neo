@@ -77,6 +77,36 @@
         text-align      : center;
     }
 
+    // go-menu-detail-below (GO.form.SelectField options with a detail): the detail is a second line below
+    // the text, the icon and the badge centred beside both
+    &.go-menu-detail-below .neo-list-item {
+        align-content : center;
+        align-items   : center;
+        column-gap    : go.dp(16);
+        row-gap       : 0;
+        display       : grid;
+        grid-template-columns: auto 1fr auto;
+        padding-block : go.dp(4);
+
+        .neo-menu-icon {
+            grid-row: 1 / span 2;
+        }
+
+        .neo-content {
+            grid-column: 2;
+        }
+
+        .go-menu-detail {
+            grid-column: 2;
+            margin-left: 0;
+        }
+
+        .go-menu-badge {
+            grid-column: 3;
+            grid-row   : 1 / span 2;
+        }
+    }
+
     .neo-menu-separator {
         border-top: 1px solid var(--fg-line);
         margin    : go.dp(4) 0;

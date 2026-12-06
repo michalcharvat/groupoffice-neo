@@ -73,3 +73,8 @@
     color  : color-mix(in srgb, var(--fg-text) 45%, transparent);
     opacity: 1;
 }
+
+// a required neo text field or combo marks its label like GO.form.Field (go-required in shared/_field.scss)
+:root body .neo-textfield:has(.neo-textfield-input:required) .neo-textfield-label::after {
+    content: ' *';
+}
