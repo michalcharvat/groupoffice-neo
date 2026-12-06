@@ -6,7 +6,8 @@ import Trigger  from '../../node_modules/neo.mjs/src/form/field/trigger/Base.mjs
  * adornment): "bar" after a pressure, "€" before an amount. It sits in neo's trigger slot, so the field keeps
  * its outer width and the rows of a form line up; it is no part of the value and takes no click (a click puts
  * the cursor in the field). The input names it in `aria-describedby`, so a screen reader reads it with the
- * label. Works on any neo text based field (TextField, NumberField, …); use the helpers:
+ * label. Works on any neo text based field (TextField, NumberField, TextArea: there top right on the first line, …);
+ * use the helpers:
  *
  *     import {prefix, suffix} from '…/views/neo/src/form/AffixTrigger.mjs';
  *     {module: TextField, name: 'comment', labelText: t('Comment'), triggers: [suffix(question.unit)]}

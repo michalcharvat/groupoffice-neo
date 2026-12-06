@@ -15,6 +15,7 @@ const {default: CheckList}          = await import('../src/list/CheckList.mjs'),
       {signatureHtml}               = await import('../src/form/SignatureField.mjs'),
       {splitView}                   = await import('../src/component/splitView.mjs'),
       {prefix, suffix}              = await import('../src/form/AffixTrigger.mjs'),
+      {default: TextArea}           = await import('../node_modules/neo.mjs/src/form/field/TextArea.mjs'),
       {default: TextField}          = await import('../node_modules/neo.mjs/src/form/field/Text.mjs');
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
@@ -149,7 +150,7 @@ describe('core components from the module style audits, batch 3', () => {
         assert.ok(wrapper.cls.includes('neo-input-wrapper'));
         // prefix, input, suffix in that order
         const ids = wrapper.cn.map(node => node.componentId || node.id);
-        assert.ok(ids.indexOf(before.id) < ids.indexOf(input.id) && ids.indexOf(input.id) < ids.indexOf(after.id));
+        assert.ok(ids.indexOf(before.id) > -1 && ids.indexOf(before.id) < ids.indexOf(input.id) && ids.indexOf(input.id) < ids.indexOf(after.id));
         assert.deepEqual(String(input['aria-describedby']).split(' ').sort(), [after.id, before.id].sort());
         assert.equal(field.getSubmitValue(), '5');
 
@@ -161,5 +162,22 @@ describe('core components from the module style audits, batch 3', () => {
         after.text = '';
         assert.equal(after.vdom.removeDom, true);
         assert.equal(input['aria-describedby'], before.id)
+    });
+
+    it('suffix on a TextArea (pms ChecklistAnswersField comment): after the textarea in the box, same aria / readOnly', () => {
+        const field   = create(TextArea, {name: 'comment', value: 'a\nb', triggers: [suffix('bar')]}),
+              wrapper = field.vdom.cn[2],
+              input   = field.getInputEl(),
+              after   = field.getTrigger('suffix');
+
+        assert.equal(input.tag, 'textarea');
+        assert.ok(wrapper.cls.includes('neo-input-wrapper'));
+        const ids = wrapper.cn.map(node => node.componentId || node.id);
+        assert.ok(ids.indexOf(input.id) > -1 && ids.indexOf(input.id) < ids.indexOf(after.id));
+        assert.equal(input['aria-describedby'], after.id);
+        assert.equal(field.getSubmitValue(), 'a\nb');
+
+        field.readOnly = true;
+        assert.equal(after.hidden, false)
     });
 });

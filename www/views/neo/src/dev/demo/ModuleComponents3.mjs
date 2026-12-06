@@ -5,6 +5,7 @@ import CodeField     from '../../form/CodeField.mjs';
 import EntitySelectDialog from '../../form/multiselect/Window.mjs';
 import PropertyList  from '../../detail/PropertyList.mjs';
 import Scheduler     from '../../scheduler/Scheduler.mjs';
+import TextArea      from '../../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import TreePanel     from '../../tree/TreePanel.mjs';
 import {prefix, suffix} from '../../form/AffixTrigger.mjs';
@@ -60,7 +61,11 @@ class ModuleComponents3 extends Page {
                     fieldRow([{module: TextField, labelText: 'Temperature', labelPosition: 'inline', triggers: [suffix('°C')]},
                         {module: TextField, labelText: 'Price', labelPosition: 'inline', value: '12', triggers: [prefix('€')]}]),
                     fieldRow([{module: TextField, labelText: 'Disabled', labelPosition: 'inline', value: '3', disabled: true, triggers: [suffix('bar')]},
-                        {module: TextField, labelText: 'Read-only', labelPosition: 'inline', value: '4', readOnly: true, triggers: [suffix('bar')]}])
+                        {module: TextField, labelText: 'Read-only', labelPosition: 'inline', value: '4', readOnly: true, triggers: [suffix('bar')]}]),
+                    // pms ChecklistAnswersField: the unit after a TextArea comment, top right on the first line
+                    fieldRow([{module: TextArea, labelText: 'Comment', labelPosition: 'inline', triggers: [suffix('bar')],
+                        value: 'A long comment that wraps over several lines and must not run under the unit at the top right of the box.'},
+                        {module: TextArea, labelText: 'Read-only', labelPosition: 'inline', value: 'Read-only comment', readOnly: true, triggers: [suffix('bar')]}])
                 ]
             },
 

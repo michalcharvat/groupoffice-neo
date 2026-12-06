@@ -310,7 +310,7 @@ Module code is not switched here; separate cards switch the modules.
 | Scheduler group rows (`bookable: false`, resource `cls` on the row) and `eventFields.point` | vis-timeline `type: 'point'` | diary, crew | – | M | batch 3 |
 | ModulePanel east keeps `min(40rem, 45%)`, the center shrinks | ExtJS east region width | pms, fleet (at 1024px) | – | S | batch 3 |
 | `go-card-row` with `GO.detail.Card` children, `go-round-button go-primary` | – | iot | webrtc (Video) | S | batch 3 |
-| Text field `suffix()` / `prefix()` (GO.form.AffixTrigger) | Material suffix | pms (ChecklistAnswersField unit) | – | S | batch 3 |
+| Text field / TextArea `suffix()` / `prefix()` (GO.form.AffixTrigger) | Material suffix | pms (ChecklistAnswersField unit) | – | S | batch 3 |
 
 ### Batch 1: what modules write instead of their own CSS
 
@@ -469,7 +469,10 @@ Theme: the components' own sheets (`apps/go/form/{CodeField,BlobField,AffixTrigg
   from '…/views/neo/src/form/AffixTrigger.mjs'`; `{module: TextField, name: 'comment', triggers: [suffix(question.unit)]}`,
   `triggers: [prefix('€')]`. The text sits inside the field box after (before) the input, so the field keeps the
   width of its neighbours; secondary colour, not in the value, named in the input's `aria-describedby`, stays on a
-  read-only field. For a field that already has triggers, add it to them.
+  read-only field. For a field that already has triggers, add it to them. The same works on neo's TextArea (it
+  extends TextField, so it hosts triggers; no core class needed): pms's Comment with the unit after it is
+  `{module: TextArea, name: 'comment', triggers: [suffix(question.unit)]}`; a CSS rule in `AffixTrigger.scss` puts the
+  unit top right on the first line (the textarea's top padding and line height), the text wraps before it.
 - **ModulePanel east width**: see "GO.modules.ModulePanel widths" below.
 - **Detail table head** (note on f25c415264): a very long unbreakable head word can widen a `tableHtml()` table beyond
   its card; accepted (heads keep words whole), the cells still wrap.
