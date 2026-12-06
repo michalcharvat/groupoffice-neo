@@ -101,7 +101,12 @@ class ModuleTiles extends Component {
             cls  : ['go-module-tile', ...record.enabled ? ['go-module-tile-enabled'] : []],
             title: tooltip,
             cn   : [
-                {cls: ['go-module-tile-status', 'go-module-status-' + String(record.status || '').replace(/[^a-z]/gi, '')], text: t(record.status || '')},
+                {cls: ['go-module-tile-chips'], cn: [
+                    {cls: ['go-module-tile-status', 'go-module-status-' + String(record.status || '').replace(/[^a-z]/gi, '')], text: t(record.status || '')},
+                    // shortcut: temporary migration marker, remove when all shipped modules have a neo UI
+                    // (the vdom of tagHtml(); 'neo' is a product name, not translated)
+                    ...record.neo ? [{tag: 'span', cls: ['go-tag', 'go-module-tile-neo'], text: 'neo'}] : []
+                ]},
                 {cls: ['go-module-tile-icon'], style: {backgroundImage: `url("${icon}")`}},
                 {cls: ['go-module-tile-name'], text: record.localizedName || record.name},
                 {cls: ['go-module-tile-description'], text: record.description || ''},

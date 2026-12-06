@@ -27,14 +27,28 @@
         position        : relative;
     }
 
+    // the status chip and the temporary neo chip, top right
+    .go-module-tile-chips {
+        align-items: center;
+        display    : flex;
+        flex-wrap  : wrap;
+        gap        : go.dp(4);
+        justify-content: flex-end;
+        left       : go.dp(72); // clear of the 48dp icon: a long translated status wraps
+        position   : absolute;
+        right      : go.dp(8);
+        top        : go.dp(8);
+
+        .go-tag {
+            margin: 0;
+        }
+    }
+
     .go-module-tile-status {
         border-radius: go.dp(4);
         font-size    : 1.1rem;
         padding      : 0 go.dp(6);
-        position     : absolute;
-        right        : go.dp(8);
         text-transform: uppercase;
-        top          : go.dp(8);
 
         &:empty {
             display: none;

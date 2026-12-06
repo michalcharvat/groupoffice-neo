@@ -120,7 +120,9 @@ class ModuleController extends AbstractJsonController{
 					'enabled'=>$model && $model->enabled,
 					'isRefactored' => true,
 					'not_installable'=> !$module->isInstallable(),
-					'sort_order' => ($model && $model->sort_order)?$model->sort_order:''
+					'sort_order' => ($model && $model->sort_order)?$model->sort_order:'',
+					// shortcut: temporary migration marker, remove when all shipped modules have a neo UI
+					'neo' => is_file($module->path() . 'views/neo/Index.mjs')
 				);
 			
 
@@ -151,7 +153,9 @@ class ModuleController extends AbstractJsonController{
 					'localizedPackage'=>$module->package(),
 					'enabled'=>$model && $model->enabled,
 					'not_installable'=> !$module->isInstallable(),
-					'sort_order' => ($model && $model->sort_order)?$model->sort_order:''
+					'sort_order' => ($model && $model->sort_order)?$model->sort_order:'',
+					// shortcut: temporary migration marker, remove when all shipped modules have a neo UI
+					'neo' => is_file($module->path() . 'views/neo/Index.mjs')
 				);
 			}
 		}
