@@ -1,21 +1,15 @@
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import {selectRow}  from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
-import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
-import MailDomainModel from '../model/MailDomain.mjs';
 import DomainDetail from './DomainDetail.mjs';
 import DomainDialog from './DomainDialog.mjs';
-import {dateRenderer, domainStatusHtml, loadPrincipalNames, principalRenderer, quotaRenderer, t, usageRenderer,
-        yesNoRenderer} from './util.mjs';
-
-const PAGE_SIZE = 40;
+import DomainTable  from './DomainTable.mjs';
+import {t} from './util.mjs';
 
 /**
  * @summary Mail domains main panel (GOUI MainPanel): the domains (with "show inactive", the
@@ -87,124 +81,9 @@ class MailDomainsMain extends ModulePanel {
                     handler  : 'up.onAdd'
                 }]
             }, {
-                module   : GridPanel,
+                module   : DomainTable,
                 reference: 'grid',
-                flex     : 1,
-                store    : {
-                    module    : JmapStore,
-                    entity    : 'MailDomain',
-                    model     : MailDomainModel,
-                    pageSize  : PAGE_SIZE,
-                    scrollLoad: true,
-                    // GOUI: inactive domains only with "show inactive"
-                    jmapFilter: {active: true},
-                    // GO sorts creator/modifier by name
-                    serverSortProperties: {createdBy: 'creator', modifiedBy: 'modifier'},
-                    sorters   : [{property: 'domain', direction: 'ASC'}],
-                    properties: ['id', 'domain', 'description', 'userId', 'active', 'backupMx', 'mxStatus', 'dmarcStatus',
-                                 'spfStatus', 'dkim', 'totalQuota', 'sumUsedQuota', 'sumUsage', 'createdAt', 'createdBy',
-                                 'modifiedAt', 'modifiedBy', 'permissionLevel']
-                },
-                // GOUI DomainTable columns; right click on the header shows/hides them
-                stateId: 'maildomains-table',
-                columns: [{
-                    dataField: 'id',
-                    text     : 'ID',
-                    cellAlign: 'right',
-                    width    : 80,
-                    hidden   : true
-                }, {
-                    dataField: 'domain',
-                    text     : t('Domain'),
-                    flex     : 1,
-                    hideable : false,
-                    renderer : ({value}) => escapeHtml(value)
-                }, {
-                    dataField: 'userId',
-                    stateKey : 'owner',
-                    text     : t('Owner'),
-                    width    : 200,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : principalRenderer
-                }, {
-                    dataField: 'description',
-                    text     : t('Description'),
-                    width    : 200,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(value)
-                }, {
-                    dataField: 'totalQuota',
-                    text     : t('Quota'),
-                    width    : 100,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : quotaRenderer
-                }, {
-                    dataField: 'sumUsedQuota',
-                    text     : t('Used quota'),
-                    width    : 100,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : usageRenderer
-                }, {
-                    dataField: 'sumUsage',
-                    text     : t('Usage'),
-                    width    : 100,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : usageRenderer
-                }, {
-                    dataField: 'active',
-                    text     : t('Active'),
-                    width    : 100,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : yesNoRenderer
-                }, {
-                    dataField: 'backupMx',
-                    text     : t('Backup MX'),
-                    width    : 100,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : yesNoRenderer
-                }, {
-                    dataField: 'createdAt',
-                    text     : t('Created at'),
-                    cellAlign: 'right',
-                    width    : 150,
-                    hidden   : true,
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'createdBy',
-                    stateKey : 'creator',
-                    text     : t('Created by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : principalRenderer
-                }, {
-                    dataField: 'modifiedAt',
-                    text     : t('Modified at'),
-                    cellAlign: 'right',
-                    width    : 150,
-                    hidden   : true,
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'modifiedBy',
-                    stateKey : 'modifier',
-                    text     : t('Modified by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : principalRenderer
-                }, {
-                    // GOUI: the status column is "mxStatus" and shows the overall state
-                    dataField: 'mxStatus',
-                    text     : t('Status'),
-                    cellAlign: 'center',
-                    width    : 80,
-                    sortable : false,
-                    renderer : ({record}) => domainStatusHtml(record)
-                }]
+                flex     : 1
             }]
         }
     }
@@ -222,6 +101,10 @@ class MailDomainsMain extends ModulePanel {
         super.destroy(...args)
     }
 
+    /**
+     * @summary Wires the grid to the detail (selection, route, reload after changes) and loads the domains and the PTR
+     * status.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -239,10 +122,7 @@ class MailDomainsMain extends ModulePanel {
         });
         grid.on('rowDoubleClick', ({record}) => record && me.openDialog(record.id));
 
-        store.on('load',      me.onDomainsLoad, me);
-        store.on('loadMore',  me.loadNames, me);
-        store.on('loadError', ({error}) => notifyError(me, error));
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
+        store.on('load', me.onDomainsLoad, me);
 
         // GOUI createCenter(): back to the list on a phone
         detail.getReference('toolbar').insert(0, me.showCenterButton());
@@ -321,7 +201,11 @@ class MailDomainsMain extends ModulePanel {
         me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/${domain.id}`, windowId: me.windowId})
     }
 
-    async onDomainsLoad() {
+    /**
+     * @summary Selects the pending (deep link, new) or the shown domain again once it is in the loaded rows.
+     * @protected
+     */
+    onDomainsLoad() {
         let me = this;
 
         if (me.isDestroyed) {
@@ -332,23 +216,7 @@ class MailDomainsMain extends ModulePanel {
               id   = me.pendingDomainId || me.getReference('detail').domain?.id;
 
         me.pendingDomainId = null;
-        id && grid.store.get(id) && selectRow(grid, id);
-
-        me.loadNames()
-    }
-
-    /**
-     * Names for the owner / created by / modified by columns, then the rows render again
-     */
-    async loadNames() {
-        let me   = this,
-            grid = me.getReference('grid');
-
-        const ids = grid.store.items.flatMap(d => [d.userId, d.createdBy, d.modifiedBy]);
-
-        if (await loadPrincipalNames(ids)) {
-            !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
-        }
+        id && grid.store.get(id) && selectRow(grid, id)
     }
 
     onShowInactive(checked) {

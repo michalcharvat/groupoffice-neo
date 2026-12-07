@@ -8,26 +8,6 @@ export const t = translator('community', 'maildomains');
 export const MB = 1024 * 1024;
 
 /**
- * autoExpunge value ("0" or "<days>d", GOUI AutoExpungeField) → switch and days
- * @param {String|null} value
- * @returns {{enabled: Boolean, days: Number}}
- */
-export function expungeToForm(value) {
-    const expunge = String(value ?? '30d');
-    return {enabled: expunge !== '0', days: parseInt(expunge) || 30}
-}
-
-/**
- * Switch and days → autoExpunge value
- * @param {Boolean} enabled
- * @param {Number|String} days
- * @returns {String}
- */
-export function expungeToEntity(enabled, days) {
-    return enabled ? (parseInt(days) || 30) + 'd' : '0'
-}
-
-/**
  * Status icon (Material) with the GOUI status colour
  * @param {Boolean} ok
  * @returns {String} html
@@ -95,6 +75,74 @@ export async function loadPrincipalNames(ids) {
     missing.forEach(id => principalNames.has(id) || principalNames.set(id, ''));
     return true
 }
+
+/**
+ * @summary Fetches the names a grid's principal columns show (owner, created by, modified by) and renders the rows
+ * again when new ones came in.
+ * @param {GO.grid.GridPanel} grid
+ * @param {String[]} fields record fields with a principal id
+ * @returns {Promise<void>}
+ */
+export async function renderPrincipalNames(grid, fields) {
+    // a store that outlives its grid (destroy clears grid.store)
+    if (grid.isDestroyed || !grid.store) {
+        return
+    }
+
+    if (await loadPrincipalNames(grid.store.items.flatMap(record => fields.map(field => record[field])))) {
+        grid.isDestroyed || grid.body?.createViewData()
+    }
+}
+
+/**
+ * @summary GOUI datecolumn and principal columns: created / modified at and by (MailboxTable, AliasTable).
+ * @param {Boolean} hidden the date columns hidden (the "by" columns always are)
+ * @returns {Object[]} grid columns
+ */
+export const auditColumns = hidden => [{
+    dataField: 'createdAt',
+    text     : t('Created at'),
+    cellAlign: 'right',
+    width    : 120,
+    hidden,
+    renderer : dateRenderer
+}, {
+    dataField: 'createdBy',
+    stateKey : 'creator',
+    text     : t('Created by'),
+    width    : 160,
+    hidden   : true,
+    sortable : false,
+    renderer : principalRenderer
+}, {
+    dataField: 'modifiedAt',
+    text     : t('Modified at'),
+    cellAlign: 'right',
+    width    : 120,
+    hidden,
+    renderer : dateRenderer
+}, {
+    dataField: 'modifiedBy',
+    stateKey : 'modifier',
+    text     : t('Modified by'),
+    width    : 160,
+    hidden   : true,
+    sortable : false,
+    renderer : principalRenderer
+}];
+
+/**
+ * @summary GOUI: a ⋮ button per row (MailboxTable, AliasTable); the host opens the menu on a `cellClick` of `rowMenu`.
+ * @returns {Object} grid column
+ */
+export const rowMenuColumn = () => ({
+    dataField: 'rowMenu',
+    text     : '',
+    width    : 48,
+    sortable : false,
+    hideable : false,
+    renderer : () => `<i class="go-icon go-md-row-menu" title="${t('More options')}">more_vert</i>`
+});
 
 /**
  * Settings of a module (Module/get by package and name)
