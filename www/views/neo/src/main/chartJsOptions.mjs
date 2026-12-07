@@ -48,10 +48,11 @@ const axisTitle = text => text ? {title: {display: true, text, font: {size: FONT
  * @param {String|null} [data.title] chart title above the chart
  * @param {String|null} [data.axisXTitle] title below the x axis (not for pie / doughnut)
  * @param {String|null} [data.axisYTitle] title beside the y axis (not for pie / doughnut)
+ * @param {Number|Object} [data.padding=0] space in px around the chart, or {top, right, bottom, left}
  * @returns {Object} Chart.js config, functions by name
  */
 export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false,
-    title = null, axisXTitle = null, axisYTitle = null}) {
+    title = null, axisXTitle = null, axisYTitle = null, padding = 0}) {
     const chartType = TYPES[type];
 
     if (!chartType) {
@@ -71,6 +72,11 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
         const ticks = {font: {size: FONT_SIZE.label}};
 
         options.scales = {x: {stacked, ticks, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ticks: {...ticks}, ...axisTitle(axisYTitle)}}
+    }
+
+    // inside the canvas: the canvas fills its host absolutely, CSS padding on the component does not reach it
+    if (padding) {
+        options.layout = {padding: typeof padding === 'object' ? {...padding} : padding}
     }
 
     if (title) {

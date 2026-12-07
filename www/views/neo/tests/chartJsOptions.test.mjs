@@ -81,6 +81,12 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         assert.equal(themeConfig({type: 'bar', options: {plugins: {title: true}}}, tokens).options.plugins.title, true);
     });
 
+    it('maps the padding around the chart: none by default, a number or the sides', () => {
+        assert.equal(toChartJsConfig({type: 'bar'}).options.layout, undefined);
+        assert.deepEqual(toChartJsConfig({type: 'bar', padding: 20}).options.layout, {padding: 20});
+        assert.deepEqual(toChartJsConfig({type: 'pie', padding: {top: 4, left: 8}}).options.layout, {padding: {top: 4, left: 8}});
+    });
+
     it('reuses the CanvasJS template formatter: header as title, one line per series, as text', () => {
         const config   = toChartJsConfig({type: 'stackedBar', labels: ['Mon & Tue'], series: [{name: 'Mail <b>', values: [1234.5]}],
                   tooltip: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}'}}),
@@ -143,6 +149,8 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}], title: 'T', axisYTitle: 'Y'});
             assert.equal(chart.chartConfig.options.plugins.title.text, 'T');
             assert.equal(chart.chartConfig.options.scales.y.title.text, 'Y');
+            chart.padding = 20;
+            assert.deepEqual(chart.chartConfig.options.layout, {padding: 20});
             assert.deepEqual(chart.chartConfig.data, {labels: ['a', 'b'], datasets: [{label: 'S', data: [1, 2]}]});
             assert.match(chart.downloadPath, /views\/Extjs3\/javascript\/vendor\/chart\.js\?v=4\.4\.0$/);
         } finally {

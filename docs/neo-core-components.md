@@ -2512,6 +2512,7 @@ option sets differ too much (CanvasJS `dataPoints`, strip lines, crosshair group
  labels: ['Mon', 'Tue'],
  series: [{name: t('Mail'), values: [3, 5]}, {name: t('Calls'), values: [1, 0], color: '#E57373'}],
  title: t('Daily activity'), axisXTitle: t('Date'), axisYTitle: t('Count'),   // not for pie / doughnut: the axis titles
+ padding: 20,                                     // px around the chart (classic: padding on the panel)
  legend: true,                                    // a legend click hides / shows the series (pie: the slice)
  tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
  listeners: {chartEvent: ({name, seriesIndex, index, label}) => …, loadError: ({error}) => …}}
@@ -2528,6 +2529,9 @@ chart.type = 'line';                              // a new type creates the Char
 - `title` (16px, above the chart), `axisXTitle` / `axisYTitle` (13px) are the classic Chart.js `plugins.title` /
   `scales.*.title` (CanvasJS `title.text`, `axisX.title`, `axisY.title`) in the sizes of the CanvasJS GO charts.
 - The legend is below the chart (classic wakatime `position: 'bottom'`, CanvasJS' default), 13px; axis labels 11px.
+- `padding` (px, or `{top, right, bottom, left}`; default 0) is the space around the chart inside the canvas
+  (Chart.js `layout.padding`): CSS padding on the component does not reach the canvas, which fills it absolutely.
+  Classic screens put `padding: 20px` on the panel around the chart; use `padding: 20` instead.
 - Series without `color` take the palette in turn (`--fg-main`, then `--hue-orange`, `--hue-green`, … `--hue-bluegrey`;
   a pie one per slice). Text `--fg-secondary-text`, grid `--fg-line`, pie borders `--bg-lowest`. Colours are read on the
   main thread and follow `body.dark` (and a colour preview on `body.style`) live; series hidden in the legend stay hidden on a switch.
@@ -2555,7 +2559,7 @@ for it (sf follow-up): the titles and the padding of the last two bullets.
 - `title: t('Daily Coding Activity'), axisXTitle: t('Date'), axisYTitle: t('Heartbeats')` (its CanvasJS `title.text`,
   `axisX.title`, `axisY.title`).
 - Its `legend: {verticalAlign: 'bottom', fontSize: 13}` and label sizes are BasicChart's own (nothing to set).
-- The 20px padding has no BasicChart option yet; add one only if the screen needs it.
+- `padding: 20` instead of its `style: {padding: '20px'}`.
 
 ### Own delete question per entity
 

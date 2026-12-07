@@ -19,7 +19,7 @@ const LIBRARY = 'views/Extjs3/javascript/vendor/chart.js?v=4.4.0';
  *
  *     {module: BasicChart, type: 'stackedBar', labels: ['Mon', 'Tue'],
  *      series: [{name: t('Mail'), values: [3, 5]}, {name: t('Calls'), values: [1, 0], color: '#E57373'}],
- *      title: t('Daily activity'), axisXTitle: t('Date'), axisYTitle: t('Count'),
+ *      title: t('Daily activity'), axisXTitle: t('Date'), axisYTitle: t('Count'), padding: 20,
  *      tooltipFormat: {formatter: 'template', header: '{label}', template: '{name}: {y:number}', shared: true},
  *      listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
  *
@@ -55,6 +55,13 @@ class BasicChart extends ChartJs {
          * @reactive
          */
         legend_: true,
+        /**
+         * Space in px around the chart, or {top, right, bottom, left} (classic: `padding: 20px` on the panel around
+         * the chart; CSS padding does not reach the canvas, which fills the component absolutely)
+         * @member {Number|Object} padding_=0
+         * @reactive
+         */
+        padding_: 0,
         /**
          * [{name, values, color}], values in the order of labels; without color the series takes the next palette
          * colour (pie / doughnut: one per slice, or color as an array)
@@ -115,7 +122,7 @@ class BasicChart extends ChartJs {
 
         if (me.#ready) {
             me.chartConfig = toChartJsConfig({type: me.type, labels: me.labels, series: me.series, legend: me.legend, tooltip: me.tooltipFormat, click: true,
-                title: me.title, axisXTitle: me.axisXTitle, axisYTitle: me.axisYTitle})
+                title: me.title, axisXTitle: me.axisXTitle, axisYTitle: me.axisYTitle, padding: me.padding})
         }
     }
 
@@ -156,6 +163,16 @@ class BasicChart extends ChartJs {
      * @protected
      */
     afterSetLegend(value, oldValue) {
+        this.buildChartConfig()
+    }
+
+    /**
+     * @summary Draws the chart with the new padding.
+     * @param {Number|Object} value
+     * @param {Number|Object} oldValue
+     * @protected
+     */
+    afterSetPadding(value, oldValue) {
         this.buildChartConfig()
     }
 
