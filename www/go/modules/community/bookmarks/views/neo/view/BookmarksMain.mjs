@@ -83,6 +83,7 @@ class BookmarksMain extends Container {
                     reference   : 'categoryFilter',
                     cls         : ['go-bookmarks-filter'],
                     hideLabel   : true,
+                    labelPosition: 'left',
                     placeholderText: t('Show all'),
                     width       : 200,
                     listeners   : {change: ({value}) => me.onCategoryFilter(value)}
