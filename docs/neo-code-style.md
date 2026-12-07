@@ -130,9 +130,9 @@ class NoteBookCombo extends ComboBox {
 ```
 
 Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
-bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's event dialog, event detail and
-category dialog keep their LocalCombo over `calendarData` (the subscribed calendars the views show, with the
-event's own calendar added when the user may not add to it); a JMAP query would list unsubscribed calendars too.
+bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's `WritableCalendarCombo` (event
+dialog and event detail) lists `calendarData.writableCalendars`, with the event's own calendar added when the user
+may not add to it: `Calendar/query` cannot leave out read-only webcal calendars (calendar `PORTING.md`, Decisions).
 
 ## Check
 

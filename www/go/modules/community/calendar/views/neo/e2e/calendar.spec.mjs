@@ -1,0 +1,205 @@
+import {component, credentials, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
+
+const title = `e2e event ${Date.now()}`;
+
+/**
+ * The calendars of the test user: id, name, permission level, rights (data.mjs: subscribed, no DAV account).
+ */
+async function calendars(page) {
+	const [, [, {list}]] = await jmap(page, [
+		['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+		['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'name', 'myRights', 'groupId', 'isVisible']}, 'g']
+	]);
+
+	return list
+}
+
+test('calendar: the event dialog picks from the calendars the user may add to, an existing event shows its own', async ({neuralLink, page}) => {
+	await login(page);
+
+	const list     = await calendars(page),
+		  writable = list.filter(c => c.myRights?.mayWriteOwn).map(c => String(c.id)).sort();
+
+	test.skip(!writable.length, 'the test user needs a calendar to add events to');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	// a new event: the options are the writable calendars, the value one of them
+	await app.callMethod(viewId, 'onNew');
+
+	let dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+
+	await until(async () => {
+		const {'store.items': items, value} = await app.getComponent(comboId, ['store.items', 'value']);
+		return items?.map(i => i.id).sort().join() === writable.join() && writable.includes(value?.id)
+	}, 'the writable calendars in the new event\'s picker');
+
+	await app.callMethod(dialogId, 'close');
+
+	// an existing event in a shown calendar where the user may move events (the detail's picker): its calendar by name
+	const calendarId = String(list.find(c => c.myRights?.mayWriteAll && c.isVisible)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {e: {
+			  calendarId, title, start: '2026-12-08T10:00:00', duration: 'PT1H', timeZone: 'Europe/Amsterdam', showWithoutTime: false
+		  }}}, 's']]),
+		  eventId = created.e.id;
+
+	try {
+		await app.callMethod(viewId, 'openEventById', [eventId]);
+
+		dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+
+		const name = list.find(c => String(c.id) === calendarId).name;
+
+		await until(async () => {
+			const {value} = await app.getComponent(comboId, ['value']);
+			return value?.id === calendarId && value?.name === name
+		}, 'the event\'s calendar by name');
+
+		await app.callMethod(dialogId, 'close');
+
+		// the list view's detail: the same picker, with the event's calendar
+		await openModule(app, 'calendar/list/2026-12-08');
+		await page.getByText(title, {exact: true}).first().click();
+
+		const detailId = await component(app, {reference: 'listDetail'}, {rootId: viewId}),
+			  fieldId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: detailId});
+
+		await until(async () => {
+			const {hidden, value, 'store.items': items} = await app.getComponent(fieldId, ['hidden', 'value', 'store.items']);
+			return !hidden && value?.id === calendarId && writable.every(id => items?.some(i => i.id === id))
+		}, 'the event\'s calendar in the list view\'s detail')
+	} finally {
+		await destroy(page, {CalendarEvent: [eventId]})
+	}
+});
+
+test('calendar: the category dialog picks a calendar through CalendarCombo, managed calendars only', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'openCategoryDialog');
+
+	const dialogId = await component(app, {className: 'GO.calendar.CategoryDialog'}),
+		  comboId  = await component(app, {className: 'GO.calendar.form.CalendarCombo'}, {rootId: dialogId}),
+		  {jmapFilter, value} = await app.getComponent(comboId, ['jmapFilter', 'value']);
+
+	expect(jmapFilter).toEqual({isSubscribed: true, davaccountId: null, permissionLevel: 50});
+	expect(value).toBeFalsy();
+
+	await app.callMethod(dialogId, 'close')
+});
+
+/**
+ * Destroys what a test made and checks that the server did.
+ * @param {Object} page
+ * @param {Object} ids {Entity: [id]}
+ */
+async function destroy(page, ids) {
+	const responses = await jmap(page, Object.entries(ids).filter(([, list]) => list.length)
+		.map(([entity, list], i) => [entity + '/set', {destroy: list}, 'd' + i]));
+
+	responses.forEach(([, {notDestroyed}]) => expect(notDestroyed, 'left behind').toBeFalsy())
+}
+
+// NEO_SCREENSHOTS=<folder> saves the calendar dialog with the public URL in the light and the dark theme.
+test('calendar: the publish switch of a calendar publishes it and shows the URL', async ({neuralLink, page}) => {
+	// an administrator: creating a calendar needs the module's mayChangeCalendars
+	await login(page, credentials('admin_'));
+
+	// an own calendar: publishing one of the user's real calendars would make its events public
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' calendar', color: '356772'}}}, 'c']]),
+		  calendarId = created?.c?.id;
+
+	expect(calendarId).toBeTruthy();
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: calendarId}]);
+
+		const dialogId  = await component(app, {className: 'GO.calendar.CalendarDialog'}),
+			  fieldId   = await component(app, {className: 'GO.calendar.field.PublishField'}, {rootId: dialogId}),
+			  switchId  = await component(app, {reference: 'publishSwitch'}, {rootId: fieldId}),
+			  urlId     = await component(app, {reference: 'publishUrl'}, {rootId: fieldId});
+
+		await until(async () => (await app.getComponent(fieldId, ['hidden'])).hidden === false, 'the publish switch of a saved calendar');
+		expect((await app.getComponent(urlId, ['hidden'])).hidden).toBe(true);
+
+		await page.locator('#' + switchId).getByText('Publish calendar as ICS file', {exact: true}).click();
+
+		const key = await until(async () => {
+			const [[, {list: [cal]}]] = await jmap(page, [['Calendar/get', {ids: [calendarId], properties: ['publishKey']}, 'g']]);
+			return cal?.publishKey
+		}, 'the server to publish the calendar');
+
+		await until(async () => {
+			const {hidden, text} = await app.getComponent(urlId, ['hidden', 'text']);
+			return !hidden && text.endsWith('/community/calendar/ics/' + key) && (await app.getComponent(switchId, ['checked'])).checked
+		}, 'the public URL after publishing');
+
+		if (process.env.NEO_SCREENSHOTS) {
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/calendar-publish-light.png`});
+			await page.evaluate(() => document.body.classList.add('dark'));
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/calendar-publish-dark.png`});
+			await page.evaluate(() => document.body.classList.remove('dark'))
+		}
+
+		await page.locator('#' + switchId).getByText('Publish calendar as ICS file', {exact: true}).click();
+		await until(async () => (await app.getComponent(urlId, ['hidden'])).hidden === true, 'no URL after unpublishing');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
+
+// GOUI ResourceWindow: the admins of a saved resource may publish it (PublishField, as the calendar dialog)
+test('calendar: an administrator sees the publish switch of a resource', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	// the group's default owner: the administrator (ResourceGroup/set fails without one)
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups?.g?.id;
+
+	expect(groupId).toBeTruthy();
+
+	let resourceId = null;
+
+	try {
+		const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {r: {name: title + ' resource', groupId, color: '69554f'}}}, 'r']]);
+
+		resourceId = created?.r?.id;
+		expect(resourceId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: resourceId, groupId}]);
+
+		const dialogId = await component(app, {className: 'GO.calendar.ResourceDialog'}),
+			  fieldId  = await component(app, {className: 'GO.calendar.field.PublishField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(fieldId, ['hidden'])).hidden === false, 'the publish switch of a saved resource');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: resourceId ? [resourceId] : [], ResourceGroup: [groupId]})
+	}
+});

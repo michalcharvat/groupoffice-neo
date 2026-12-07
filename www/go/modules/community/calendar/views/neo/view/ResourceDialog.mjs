@@ -5,6 +5,7 @@ import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import PublishField  from './field/PublishField.mjs';
 import {CALENDAR_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
@@ -26,6 +27,9 @@ class ResourceDialog extends Dialog {
         super.construct(config)
     }
 
+    /**
+     * @summary Group, name, colour, description and the publish switch.
+     */
     createFormItems() {
         return [{
             module       : LocalCombo,
@@ -40,11 +44,13 @@ class ResourceDialog extends Dialog {
         },
         {module: TextField, name: 'name', labelText: t('Name'), labelPosition: 'inline', required: true, flex: 'none'},
         {module: ColorField, name: 'color', labelText: t('Color'), palette: true, flex: 'none'},
-        {module: TextArea, name: 'description', labelText: t('Description'), labelPosition: 'inline', flex: 'none'}]
+        {module: TextArea, name: 'description', labelText: t('Description'), labelPosition: 'inline', flex: 'none'},
+        // GOUI: only the admins of a resource may publish it
+        {module: PublishField, reference: 'publishField', flex: 'none'}]
     }
 
     /**
-     * @summary Adds the Permissions card with the calendar levels.
+     * @summary Adds the Permissions card with the calendar levels and shows the publish switch of a loaded resource.
      */
     async onConstructed() {
         await super.onConstructed();
@@ -52,7 +58,8 @@ class ResourceDialog extends Dialog {
         let me = this;
 
         me.addSharePanel({levels: CALENDAR_LEVELS()});
-        me.form.on('beforeload', ({data}) => {data.groupId != null && (data.groupId = String(data.groupId))})
+        me.form.on('beforeload', ({data}) => {data.groupId != null && (data.groupId = String(data.groupId))});
+        me.form.on('load', ({data}) => me.getReference('publishField').setCalendar(data, !!data.myRights?.mayAdmin))
     }
 }
 

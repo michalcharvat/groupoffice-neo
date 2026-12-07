@@ -1,6 +1,7 @@
 # Calendar – neo.mjs UI
 
-Port of the GOUI calendar (`../goui/script`) to the neo webclient (`www/views/neo`).
+Port of the GOUI calendar (`../goui/script`) to the neo webclient (`www/views/neo`). Component map 6.8 → 26 → neo
+and its decisions: `PORTING.md`.
 Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 `GO.calendar.X` → `X.scss`, `GO.calendar.field.X` → `field/X.scss`; shared mixins in
 `_cal.scss`). Rebuild with `npm run build-themes` in `www/views/neo`.
@@ -19,7 +20,8 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 | `view/CalendarView.mjs` | `CalendarView.ts` | base of the views: event vdom, selection, context menus, day drag (month, all day row) |
 | `view/WeekView.mjs`, `MonthView`, `YearView`, `SplitView`, `ListView` | same names | the views |
 | `view/EventDialog.mjs`, `EventDetail.mjs`, `EventDetailDialog.mjs`, `ExceptionsDialog.mjs` | `EventWindow`, `EventDetail` | editor and detail |
-| `view/field/*` | `AlertField`, `ParticipantField`, `LocationField`, … | form fields (native select, suggestions, chips, colour) |
+| `form/CalendarCombo.mjs`, `form/WritableCalendarCombo.mjs` | `combobox` over Calendar, `select` over `writeableCalendarStore` | calendar pickers (JMAP; the event's calendar from `calendarData`) |
+| `view/field/*` | `AlertField`, `ParticipantField`, `LocationField`, `PublishField`, … | form fields (native select, suggestions, chips, colour, publish switch) |
 | `view/CalendarDialog`, `CategoryDialog`, `ViewDialog`, `WebcalDialog`, `SubscribeDialog`, `ImportDialog`, `Resource*Dialog`, `AvailabilityDialog`, `InvitationsDialog`, `PreferencesPanel` | the GOUI windows | admin dialogs |
 
 ## Notes
