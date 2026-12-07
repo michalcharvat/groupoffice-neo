@@ -63,6 +63,14 @@
     }
 }
 
+// header groups (columns: [{text, columns}]): a line under the group's text shows the columns it spans
+.go-grid .neo-grid-header-group-row .neo-grid-header-group-cell {
+    background-clip: content-box;
+    border-bottom  : 1px solid var(--fg-line);
+    box-sizing     : border-box;
+    padding        : 0 go.dp(8);
+}
+
 // group headers (groupBy, GOUI tr.group): the first row of a group is one header taller, the
 // band sits above its cells
 .go-grid .neo-grid-body .neo-grid-row {

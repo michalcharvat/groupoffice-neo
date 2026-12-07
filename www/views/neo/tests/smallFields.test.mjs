@@ -87,6 +87,20 @@ describe('GO.form.NumberField', () => {
         })
     });
 
+    it('thousandsSeparator: false shows a year without separators and reads it back', () => {
+        withSeparators(',', '.', () => {
+            const year  = Neo.create(NumberField, {name: 'year', decimals: 0, thousandsSeparator: false, value: 2026}),
+                  price = Neo.create(NumberField, {name: 'price', decimals: 0, value: 2026});
+
+            assert.equal(year.inputValue, '2026');
+            assert.equal(price.inputValue, '2.026');
+            year.inputValue = '2027';
+            assert.equal(year.value, 2027);
+            year.destroy();
+            price.destroy()
+        })
+    });
+
     it('keeps a loaded value with more decimals, takes a server string', () => {
         const field = Neo.create(NumberField, {name: 'n', value: '1.2345'});
 

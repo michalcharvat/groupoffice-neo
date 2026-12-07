@@ -145,6 +145,10 @@ describe('a given time zone (DateTimeField, Format, Scheduler)', () => {
         try {
             assert.equal(formatUserDateTime('2026-06-15T08:00:00Z', 'Asia/Singapore'), '15-06-2026 16:00');
             assert.equal(formatUserDateTime('2026-06-15T08:00:00Z'), '15-06-2026 10:00');
+            // one part of the same wall time: the date of a late instant is the zone's day
+            assert.equal(formatUserDateTime('2026-06-15T20:00:00Z', 'Asia/Singapore', 'date'), '16-06-2026');
+            assert.equal(formatUserDateTime('2026-06-15T20:00:00Z', 'Asia/Singapore', 'time'), '04:00');
+            assert.equal(formatUserDateTime(null, null, 'date'), '');
         } finally {
             Object.assign(userFormat, {dateFormat, timeFormat})
         }

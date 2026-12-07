@@ -33,9 +33,10 @@ export const userFormat = {
  * go.util.Format.number()). 1234.5 → "1.234,50" for decimal ",".
  * @param {Number|String|null} value
  * @param {Number} [decimals=2] fixed decimals
+ * @param {Boolean} [thousands=true] false: no thousand separators (a year, an id)
  * @returns {String} '' for null or not a number
  */
-export function formatNumber(value, decimals=2) {
+export function formatNumber(value, decimals=2, thousands=true) {
     const number = value === null || value === undefined || value === '' ? NaN : Number(value);
 
     if (!isFinite(number)) {
@@ -45,7 +46,7 @@ export function formatNumber(value, decimals=2) {
     const [int, frac] = Math.abs(number).toFixed(decimals).split('.'),
           sign        = number < 0 && /[1-9]/.test(int + (frac || '')) ? '-' : '';
 
-    return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) + (frac ? userFormat.decimalSeparator + frac : '')
+    return sign + (thousands ? int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) : int) + (frac ? userFormat.decimalSeparator + frac : '')
 }
 
 /**
@@ -204,14 +205,18 @@ export function formatDateTime(value, timeZone=null) {
 }
 
 /**
- * Full date and time in the user's format (GOUI: the cell's title)
+ * @summary Full date and time in the user's format (GOUI: the cell's title), or one part of it: `part` 'date' or
+ * 'time' gives the date or the time of the same wall time, e.g. a list with a Date and a Time column.
  * @param {String|Number|Date|null} value see toDate()
  * @param {String|null} [timeZone] IANA name: an instant is shown in that zone, null: the user's
+ * @param {String|null} [part] 'date', 'time' or null for both
  * @returns {String}
  */
-export function formatUserDateTime(value, timeZone=null) {
-    const date = toWall(value, timeZone);
-    return date ? formatDate(date, userFormat.dateFormat + ' ' + userFormat.timeFormat) : ''
+export function formatUserDateTime(value, timeZone=null, part=null) {
+    const date                     = toWall(value, timeZone),
+          {dateFormat, timeFormat} = userFormat;
+
+    return date ? formatDate(date, part === 'date' ? dateFormat : part === 'time' ? timeFormat : dateFormat + ' ' + timeFormat) : ''
 }
 
 /**
@@ -429,6 +434,27 @@ const toneCls = tone => statusTones.includes(tone) && tone !== 'neutral' ? `go-$
  */
 export function statusHtml(text, tone, {chip = false} = {}) {
     return `<span class="${chip ? 'go-status ' : ''}${toneCls(tone)}">${escapeHtml(text)}</span>`
+}
+
+/**
+ * @summary A fill bar (a tank's filling, a quota) with an optional limit mark: a thin vertical line at `limit` percent
+ * (classic tanks' sounding card). `tone` colours the fill (success, warning, danger, info; none: the primary colour).
+ * A meter for assistive technology; `title` names it.
+ *
+ *     fillBarHtml(pct, {limit: tank.maxFillingPercent, tone: pct > limit ? 'danger' : null, title: t('% full')})
+ * @param {Number|null} percent 0–100, clamped; null shows an empty bar
+ * @param {Object} [options] {limit, tone, title}
+ * @returns {String} HTML
+ */
+export function fillBarHtml(percent, {limit = null, tone = null, title = ''} = {}) {
+    const clamp = value => Math.max(0, Math.min(100, Number(value) || 0)),
+          value = clamp(percent),
+          cls   = statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '',
+          label = title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : '',
+          mark  = limit === null || limit === undefined || limit === '' ? '' : `<span class="go-fill-bar-limit" style="left:${clamp(limit)}%"></span>`;
+
+    return `<span class="go-fill-bar${cls}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${label}>`
+        + `<span class="go-fill-bar-value" style="width:${value}%"></span>${mark}</span>`
 }
 
 /**

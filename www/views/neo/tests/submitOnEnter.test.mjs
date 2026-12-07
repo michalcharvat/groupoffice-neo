@@ -7,7 +7,7 @@ globalThis.Neo ??= {};
 Neo.getComponent = id => components.get(id) || null;
 Neo.isString ??= value => typeof value === 'string';
 
-const {isSubmitEnter, submitOnEnter} = await import('../src/form/submitOnEnter.mjs');
+const {focusNextOnEnter, isSubmitEnter, submitOnEnter} = await import('../src/form/submitOnEnter.mjs');
 
 const form    = {id: 'form'},
       field   = {id: 'field'},
@@ -77,5 +77,57 @@ describe('submitOnEnter', () => {
         submitOnEnter('submit')(enter('textarea', ['field', 'child']), child);
 
         assert.deepEqual(calls, [['submit', child], ['onLogin', parent]]);
+    });
+});
+
+describe('focusNextOnEnter', () => {
+    const make = (id, extra = {}) => ({id, isVisible: true, disabled: false, readOnly: false, focused: null,
+        getInputElId() {return id + '__input'}, focus(target, children) {this.focused = children ? [target, children] : target}, ...extra});
+
+    const setup = () => {
+        const fields = [make('a'), make('b', {readOnly: true}), make('c', {isVisible: false}), make('d'), make('e')],
+              form   = {getFields: async () => fields};
+
+        fields.forEach(f => f.up = selector => selector.ntype === 'form-container' ? form : null);
+        return fields
+    };
+
+    it('focuses the next mounted, enabled, editable field of the form', async () => {
+        const [a, , , d] = setup();
+
+        await focusNextOnEnter()({key: 'Enter'}, a);
+        assert.equal(d.focused, 'd__input')
+    });
+
+    it('a field without an input takes the focus on a child; a field out of the form does nothing', async () => {
+        const fields = setup();
+
+        fields[3].getInputElId = undefined;
+        await focusNextOnEnter()({key: 'Enter'}, fields[0]);
+        assert.deepEqual(fields[3].focused, ['d', true]);
+
+        const stray = make('x', {up: () => ({getFields: async () => fields})});
+        await focusNextOnEnter({onLast: () => assert.fail('no onLast')})({key: 'Enter'}, stray);
+        assert.equal(fields[0].focused, null)
+    });
+
+    it('calls onLast after the last field, leaves modifiers and IME alone', async () => {
+        const fields = setup(),
+              e      = fields[4];
+        let last = null;
+
+        await focusNextOnEnter({onLast: field => last = field})({key: 'Enter'}, e);
+        assert.equal(last, e);
+
+        await focusNextOnEnter()({key: 'Enter', shiftKey: true}, fields[0]);
+        await focusNextOnEnter()({key: 'Enter', keyCode: 229}, fields[0]);
+        assert.equal(fields[3].focused, null)
+    });
+
+    it('a field with it in its keys keeps the dialog from saving', () => {
+        const own = {id: 'own', keys: {keys: [{key: 'Enter', fn: focusNextOnEnter()}]}};
+
+        components.set('own', own);
+        assert.equal(isSubmitEnter(enter('input', ['own', 'form']), form), false)
     });
 });

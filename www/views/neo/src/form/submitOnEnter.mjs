@@ -76,3 +76,42 @@ function hasEnterKey(component) {
 
     return Array.isArray(keys) && keys.some(({key}) => key?.toUpperCase() === 'ENTER')
 }
+
+/**
+ * @summary Enter in a field moves the focus to the next field of its form (ExtJS forms with "Enter to next", classic
+ * tanks' sounding cards), instead of submitting it. Bind it on the field; the field's Enter key binding keeps the
+ * dialog from saving (isSubmitEnter()):
+ *
+ *     {module: NumberField, name: 'sounding', keys: {Enter: focusNextOnEnter()}}
+ *
+ * The next field is the next one of the closest form container that is visible (with its parents), enabled and not
+ * read-only. After the
+ * last one Enter calls `onLast(field)`, if given (e.g. submitOnEnter's job: `onLast: field => field.up('...').submit()`).
+ * Modifiers and an IME composition's Enter are left alone.
+ * @param {Object} [options] {onLast}
+ * @returns {Function} a `keys` handler
+ */
+export function focusNextOnEnter({onLast = null} = {}) {
+    return async function(data, field) {
+        const {altKey, ctrlKey, keyCode, metaKey, shiftKey} = data;
+
+        if (altKey || ctrlKey || metaKey || shiftKey || keyCode === 229) {
+            return
+        }
+
+        const form   = field.up?.({ntype: 'form-container'}),
+              fields = form ? await form.getFields() : [],
+              index  = fields.indexOf(field);
+
+        // destroyed or moved out of the form meanwhile
+        if (field.isDestroyed || index < 0) {
+            return
+        }
+
+        // isVisible: mounted, and neither it nor a parent hidden
+        const next = fields.slice(index + 1).find(f => f.isVisible && !f.disabled && !f.readOnly);
+
+        // a field without an input (SelectField: its expand button) takes the focus on a focusable child
+        next ? (next.getInputElId ? next.focus?.(next.getInputElId()) : next.focus?.(next.id, true)) : onLast?.(field)
+    }
+}

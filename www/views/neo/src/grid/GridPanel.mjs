@@ -774,7 +774,7 @@ class GridPanel extends GridContainer {
      */
     construct(config) {
         // a subclass's static columns, when the instance config has none
-        const all = (config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
+        const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
               dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper;
 
         // custom field values come with the entity's `customFields` property
@@ -1801,6 +1801,36 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Resolves header groups `{text, columns: [...]}` (ExtJS grouped headers) into their columns, each carrying
+     * the group as `headerGroup`: neo draws the group row above them, while hiding, widths, the state and the column
+     * menu work per column. An entry without `columns` passes through.
+     *
+     *     columns: [{dataField: 'date', text: t('Date')}, {text: t('Fuel'), columns: [{dataField: 'fuelRob', text: t('ROB')}, ...]}]
+     * @param {Object[]} columns
+     * @returns {Object[]}
+     */
+    static flattenGroups(columns) {
+        return columns.flatMap(entry => {
+            if (!Array.isArray(entry?.columns)) {
+                return [entry]
+            }
+
+            const {columns: children, id, locked, text} = entry,
+                  // unique per grid: neo's group cell takes its DOM id from it, also with an id of the config
+                  headerGroup = {id: Neo.getId(id || 'go-header-group'), text: text ?? ''};
+
+            // as neo: nested groups take the outer one; the group's `locked` replaces its columns' own, so the group
+            // stays in one region
+            return GridPanel.flattenGroups(children).map(child => {
+                const column = {...child, headerGroup};
+
+                locked ? column.locked = locked : delete column.locked;
+                return column
+            })
+        })
+    }
+
+    /**
      * @param {Object} column
      * @returns {String}
      */
@@ -1986,6 +2016,97 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Replaces the configured columns after construction, e.g. columns that come from loaded records (a
+     * column per active content). Custom field columns stay at the end; a column with the key (`stateKey` or
+     * `dataField`) of a shown one keeps its hidden flag and width; the stored state (`stateId`) applies to the new
+     * ones as on construction.
+     *
+     *     await grid.setColumns([...fixedColumns, ...contents.map(c => ({dataField: 'qty_' + c.id, text: c.name}))])
+     * @param {Object[]} columns column configs, as the `columns` config
+     * @returns {Promise<void>}
+     */
+    async setColumns(columns) {
+        let me = this;
+
+        // custom field columns are appended once they loaded
+        await me.customColumnsLoaded;
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        // saveColumnState() waits for it: a save due meanwhile must not store the new columns' defaults over the state
+        me.stateRestoring = me.replaceColumns(columns);
+        await me.stateRestoring
+    }
+
+    /**
+     * @summary setColumns() once the custom field columns are there: the new columns, then the stored state.
+     * @param {Object[]} columns
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async replaceColumns(columns) {
+        let me = this;
+
+        const custom  = me.defaultColumns.filter(column => column.goCustomField),
+              current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
+              all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...column}));
+
+        // as addCustomFieldColumns(): shown fields would squeeze a flex column to nothing
+        custom.length && all.forEach(column => column.flex && !column.minWidth && (column.minWidth = GridPanel.FLEX_MIN_WIDTH));
+
+        me.defaultColumns = [...all, ...custom].map(column => ({...column}));
+        me.allColumns     = [...all, ...custom].map(column => {
+            const shown = current.get(GridPanel.columnKey(column)),
+                  copy  = {...column};
+
+            if (shown) {
+                copy.hidden = shown.hidden;
+
+                // a width the user dragged (as restoreColumnState())
+                if (shown.resized) {
+                    copy.width   = shown.width;
+                    copy.resized = true;
+                    delete copy.flex
+                }
+            }
+
+            return copy
+        });
+
+        // the kept hidden flags may hide every new center column
+        GridPanel.keepCenterColumn(me.allColumns);
+
+        await me.applyColumns();
+
+        // the summary lines of the new columns' summaryType
+        !me.isDestroyed && me.hasSummaries() && me.groupListeners && me.updateGroups();
+
+        if (!me.isDestroyed && me.stateId) {
+            await me.restoreColumnState()
+        }
+    }
+
+    /**
+     * @summary A center column stays visible (see setColumnHidden()): shows the first one when all are hidden.
+     * @param {Object[]} columns allColumns, changed in place
+     * @returns {Boolean} whether it showed one
+     * @protected
+     */
+    static keepCenterColumn(columns) {
+        const center = columns.filter(c => !c.locked),
+              pool   = center.length ? center : columns;
+
+        if (pool.length && !pool.some(c => !c.hidden)) {
+            pool[0].hidden = false;
+            return true
+        }
+
+        return false
+    }
+
+    /**
      * @summary Shows the visible columns of allColumns, sized (visibleColumns()).
      * @protected
      */
@@ -2154,7 +2275,8 @@ class GridPanel extends GridContainer {
         let me = this;
 
         return me.allColumns.filter(column => column.hideable && column.text).map(column => ({
-            text   : column.text,
+            // "Fuel ROB": a grouped column's own text repeats in other groups
+            text   : [column.headerGroup?.text, column.text].filter(Boolean).join(' '),
             icon   : column.hidden ? 'check_box_outline_blank' : 'check_box',
             handler: () => me.setColumnHidden(GridPanel.columnKey(column), !column.hidden)
         }))
@@ -2353,13 +2475,7 @@ class GridPanel extends GridContainer {
             }
         }
 
-        // a center column stays visible (see setColumnHidden())
-        const center = me.allColumns.filter(c => !c.locked),
-              pool   = center.length ? center : me.allColumns;
-
-        if (pool.length && !pool.some(c => !c.hidden)) {
-            pool[0].hidden = false
-        }
+        GridPanel.keepCenterColumn(me.allColumns);
 
         changed && !me.isDestroyed && await me.applyColumns();
 

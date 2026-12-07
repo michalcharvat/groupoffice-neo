@@ -2305,3 +2305,115 @@ unmodified (`form.setOriginalValue('acl', …)`), so an untouched new form asks 
 Not covered, still module code: a panel bound again after Apply created the entity, and ACLs a folder or component
 inherits from its parent (amd/dms `FolderDialog`, amd/pms `ComponentDialog` with `aclOverwritten`). Test
 `tests/formWindowSharePanel.test.mjs`.
+
+## Core gaps from the tanks and resthours ports (2026-12-07)
+
+### Menus in a busy modal dialog
+
+neo's focus manager (`Neo.manager.Focus`) pairs a focusout with its focusin within `maxFocusInOutGap` (50 ms); a focusout
+whose focusin the App worker has not handled by then counts as a leave. A modal dialog with a big form (the resthours
+editor's day grid) keeps the worker busy long enough: a mousedown on a menu item moves the focus from the checked item to
+the clicked one, the late pair read as "focus left the menu", the root menu unmounted and the click never ran the
+handler (about half the picks of a `SelectField` or a `showAt()` menu). `GO.menu.List#onFocusLeave()` ignores such a leave
+of a root menu: it comes from the focusout, `oldPath` (where the focus was) and `relatedTarget` (where it goes) are
+both the menu, its items or open submenus. A paired move out of the menu reports the focusin's data instead (`oldPath`
+the destination, `relatedTarget` the item left) and still closes it, as does a move to the field that opened it. Tests: `tests/menuList.test.mjs` "focus move between its items", `e2e/menuInDialog.spec.mjs`
+(fails without the fix). Other floating pickers that close on a focus leave can meet the same race.
+
+### Date or time of a date-time
+
+`formatUserDateTime(value, timeZone, part)` (`src/Format.mjs`) takes `part` `'date'` or `'time'`: one part of the same
+wall time in the user's format (a list with a Date and a Time column). Replaces tanks' `splitUserDateTime()`, which
+cut the full text at its first space. Test `tests/timeZone.test.mjs`.
+
+### Replacing grid columns after construction
+
+`GO.grid.GridPanel#setColumns(columns)` replaces the configured columns (an `EntityList`: `list.getGrid().setColumns()`),
+e.g. a column per record loaded later (tanks totals: one per active content). Custom field columns stay at the end; a
+column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, and a center column
+stays visible; with a `stateId` the stored state applies to the new columns as on construction (`stateRestoring`
+covers the whole replacement, so a state save due meanwhile waits); summary lines are computed again for the new
+`summaryType`s; `switchState()` returns to the new set. Tests
+`tests/gridListWiring.test.mjs` "setColumns()". Replaces tanks' rebuild of its whole `EntityList`.
+
+### Grid column header groups
+
+`GO.grid.GridPanel` takes ExtJS-style grouped headers: a `columns` entry `{text, columns: [...]}` (optional `id`,
+`locked`) is a header group. `GridPanel.flattenGroups()` resolves it into its columns, each carrying the group as
+`headerGroup` (nested groups take the outer one, as in neo; the group id is made unique per grid, an `id` of the config
+is its prefix), so neo 14's own group row (`Neo.grid.header.GroupRow`) draws the group above them while hiding, widths,
+the state and the column menu stay per column; the menu names a grouped column with its group ("Fuel ROB"). A line
+under the group text shows its span (`GridPanel.scss`). `setColumns()` takes groups too. Demo `#dev/table` "Header
+groups", tests `tests/gridListWiring.test.mjs` "header groups". Replaces tanks' group-in-the-header-text.
+
+### Fill bar with a limit mark
+
+`fillBarHtml(percent, {limit, tone, title})` (`src/Format.mjs`, styles `go/shared/_text.scss` `.go-fill-bar`): a bar
+filled to `percent` (clamped 0–100) with a vertical mark at `limit` percent (classic tanks' sounding card: the fill
+against `maxFillingPercent`); `tone` (success, warning, danger, info) colours the fill, the primary colour otherwise;
+`role="meter"` with `title` as its name. Composes into detail cells and card html like `statusHtml()`. Demo
+`#dev/detailgrid`, test `tests/coreComponents.test.mjs`. Replaces tanks' native `<progress>`.
+
+### Enter in a field: its own handler, Enter to next
+
+A field's "Enter pressed" hook is its `keys` config: `keys: {Enter: (data, field) => ...}` runs on Enter in the field,
+and `isSubmitEnter()` then leaves the dialog's save alone (a field with its own Enter binding owns the key).
+`focusNextOnEnter({onLast})` (`src/form/submitOnEnter.mjs`) is such a handler for Enter to next (classic tanks'
+sounding cards): the focus moves to the next visible (`isVisible`: with its parents), enabled, editable field of the
+closest form container, into its input or, without one (`SelectField`), its first focusable child; after the last
+one it calls `onLast(field)`. Modifiers and an IME composition's Enter are left alone. Test
+`tests/submitOnEnter.test.mjs`. Not checked in a browser: no core screen uses it yet (tanks' cards are the first).
+
+### Picks fire userChange
+
+neo sets a date field's `value` from its calendar and a combo's from its list and fires only `change`, which also
+fires on a form load or reset, so `userChange` listeners saw typing but never a pick. `src/form/pickUserChange.mjs`
+(loaded by `apps/go/app.mjs`, like `textTrim.mjs`) patches neo's `Neo.form.field.Date#onDatePickerChange()` and
+`Neo.form.field.ComboBox#onListItemSelectionChange()`: a pick that changes the value also fires `userChange` (after
+the combo's `select`; a combo compares the `valueField` keys, so a record and the loaded entity of the same id are
+the same value; an empty selection is no pick). Every GO date field and combo (`GO.form.DateField`, `GO.form.ComboBox`, `LocalCombo` and their
+subclasses) gets it; `change` and `select` are unchanged. A listener on both `select` and `userChange` of a combo
+now runs twice per pick: none in core. Test `tests/pickUserChange.test.mjs`. Replaces resthours' `PickDateField`
+and its member combo's `select` listener.
+
+### General card items at their own height
+
+The General card of `GO.form.Dialog` is a vbox with `align: 'stretch'`; neo's flexbox gives an item without `flex`
+`flex: 1` there, so short fields grow to fill the card. Existing dialogs rely on that (a lone list or editor fills) or
+set `flex: 'none'` per item, so the default stays. `generalItemDefaults: {flex: 'none'}` (the card's `itemDefaults`)
+keeps every item at its own height; an item's own `flex` still wins. Test `tests/formWindowCls.test.mjs`. Replaces
+resthours' `fixedHeight()` helper.
+
+### NumberField without thousand separators
+
+`GO.form.NumberField` `thousandsSeparator: false` (with `decimals: 0`) shows a year as 2026, not 2.026 for a user
+with "." as thousand separator; typing reads back as before. `formatNumber(value, decimals, thousands)` takes the same
+switch as its third argument. Test `tests/smallFields.test.mjs`. Replaces the `SelectField` resthours' calendar dialog
+uses for its Year.
+
+### Slot matrix / paint grid: assessed, not built
+
+resthours is the only user: `DayGrid` (366 lines, the editor's paintable day × half-hour table) and the detail's
+read-only matrix, both on module CSS. A core component is not small: rows × slots with a value per slot, a header
+of slot groups (hour pairs), a stroke that paints every slot the pointer enters (`mousedown` / `mouseenter` /
+`mouseup`), keyboard painting for accessibility, a read-only mode, and touch drag-painting, which needs a main-thread
+addon (pointer capture and `elementFromPoint()`: the App worker cannot find the cell under a moving finger). Proposal,
+once a second module needs it (crew rotas, planning): `GO.component.SlotMatrix` with `rows: [{id, label, slots}]`,
+`slotCount`, `slotGroups` (header groups), `slotCls(value)` mapping a value to a tone class from
+`go/shared` (work / rest / split as `go-slot-*` on GO tokens), `readOnly`, events `paint {rows}` and `rowMenu {row,
+target}`, extra cells before and after the slots as renderer columns. Until then the module keeps its shortcut.
+
+### Shortcuts amd neo can drop (follow-up, not done here)
+
+- tanks `view/TotalsList.mjs`: `splitUserDateTime()` → `formatUserDateTime(value, null, 'date' | 'time')`; the
+  group text in the header (`[group, head, unit].join(' ')`) → a `{text: group, columns: [...]}` header group; the
+  EntityList rebuild when the contents change → `list.getGrid().setColumns(columns)`.
+- tanks `view/SoundingCard.mjs`: the native `<progress>` → `fillBarHtml(pct, {limit, tone})` (the chips can stay).
+- tanks Enter to next card (deviation "No Enter-to-next-card"): `keys: {Enter: focusNextOnEnter()}` on the card inputs.
+- resthours `view/PickDateField.mjs` → core `GO.form.DateField` (a pick fires `userChange`); the editor's member
+  combo `select` listener → `userChange`.
+- resthours `view/fixedHeight.mjs` → `generalItemDefaults: {flex: 'none'}` on the settings dialogs.
+- resthours calendar Year `SelectField` → `NumberField` with `decimals: 0, thousandsSeparator: false` (if a free
+  year is wanted; the list of years may stay).
+- resthours docs "Menus over a modal dialog (flaky)" and the e2e spec's `userChange` call instead of a menu click:
+  fixed in core (`GO.menu.List#onFocusLeave()`); the spec can click the menu item again.

@@ -367,6 +367,42 @@ class List extends MenuList {
     }
 
     /**
+     * @summary A root menu ignores the late leave of a move between its own items or into its submenus: neo's focus
+     * manager reads a focusout as a leave when its focusin comes later than its gap (`maxFocusInOutGap`), which a busy
+     * App worker (a modal dialog with a big form) makes happen. A mousedown on an item moves the focus from the checked
+     * item to the clicked one, and the menu closed before the click ran the handler. The focusin follows and enters the
+     * menu again.
+     *
+     * Such a leave comes from the focusout: `oldPath` is where the focus was (in the menu), `relatedTarget` where it
+     * goes (in the menu too). A paired move out of the menu reports the focusin instead (`oldPath` the destination,
+     * `relatedTarget` the item left) and still closes the menu, as does a move to the field that opened it.
+     * @param {Object} data
+     * @protected
+     */
+    onFocusLeave(data) {
+        const me = this;
+
+        if (me.isRoot && me.isOwnMenuNode(data.relatedTarget?.id) && me.isOwnMenuNode(data.oldPath?.[0]?.id)) {
+            return
+        }
+
+        super.onFocusLeave(data)
+    }
+
+    /**
+     * @summary Whether a DOM id is this menu, one of its open submenus or an item of either (not the trigger).
+     * @param {String} [id]
+     * @returns {Boolean}
+     * @protected
+     */
+    isOwnMenuNode(id) {
+        // an item's id is "<list id>__<record id>"
+        const menu = id && (Neo.getComponent(id) || Neo.getComponent(id.split('__')[0]));
+
+        return menu?.ntype === 'menu-list' && menu.mounted && this.isInteractionPath([{id: menu.id}])
+    }
+
+    /**
      * Body-level mousedown listener of an open floating root menu, see syncOutsidePointerListener()
      * @member {Object|null} bodyPointerListener=null
      */

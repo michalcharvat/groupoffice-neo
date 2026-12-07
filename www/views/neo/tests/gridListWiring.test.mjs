@@ -237,3 +237,114 @@ describe('GO.grid.GridPanel static columns and dialog', () => {
         assert.deepEqual(shown, ['offline']);
     });
 });
+
+describe('GO.grid.GridPanel setColumns()', () => {
+    const stub = (extra = {}) => {
+        const grid = {
+            customColumnsLoaded: null,
+            defaultColumns     : [{dataField: 'name', hideable: true, hidden: false, flex: 1}, {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}],
+            allColumns         : [
+                {dataField: 'name', hideable: true, hidden: false, width: 300, resized: true},
+                {dataField: 'old', hideable: true, hidden: true},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: true}
+            ],
+            applied     : 0,
+            restored    : 0,
+            applyColumns: async () => grid.applied++,
+            restoreColumnState: async () => grid.restored++,
+            hasSummaries      : () => false,
+            replaceColumns    : columns => proto.replaceColumns.call(grid, columns),
+            ...extra
+        };
+
+        return grid
+    };
+
+    it('replaces the configured columns, keeps the custom field columns and what the user changed', async () => {
+        const grid = stub();
+
+        await proto.setColumns.call(grid, [{dataField: 'name', text: 'Name', flex: 1}, {dataField: 'fuel', text: 'Fuel'}]);
+
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['name', 'fuel', 'cf1']);
+        assert.deepEqual(grid.defaultColumns.map(c => c.dataField), ['name', 'fuel', 'cf1']);
+        // the dragged width of a kept column, without flex; the hidden custom field column stays hidden
+        assert.equal(grid.allColumns[0].width, 300);
+        assert.equal('flex' in grid.allColumns[0], false);
+        assert.equal(grid.allColumns[2].hidden, true);
+        assert.equal(grid.allColumns[1].hidden, false);
+        // the defaults keep the flex, with the minimum width next to custom field columns
+        assert.equal(grid.defaultColumns[0].flex, 1);
+        assert.equal(grid.defaultColumns[0].minWidth, Grid.FLEX_MIN_WIDTH);
+        assert.equal(grid.applied, 1);
+        assert.equal(grid.restored, 0)
+    });
+
+    it('shows a center column when the kept hidden flags would hide them all', async () => {
+        const grid = stub();
+
+        await proto.setColumns.call(grid, [{dataField: 'old'}]);
+        assert.equal(grid.allColumns.find(c => c.dataField === 'old').hidden, false)
+    });
+
+    it('a state save waits for the whole replacement', async () => {
+        let release;
+        const grid = stub({stateId: 's', restoreColumnState: () => new Promise(resolve => release = resolve)});
+
+        const done = proto.setColumns.call(grid, [{dataField: 'fuel'}]);
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        let saved = false;
+        grid.stateRestoring.then(() => saved = true);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(saved, false);
+        release();
+        await done;
+        assert.equal(saved, true)
+    });
+
+    it('applies the stored state with a stateId', async () => {
+        const grid = stub({stateId: 'tanks-totals'});
+
+        await proto.setColumns.call(grid, [{dataField: 'fuel'}]);
+        assert.equal(grid.restored, 1)
+    });
+});
+
+describe('GO.grid.GridPanel header groups', () => {
+    it('flattenGroups() gives each column of a group the group, the group\'s locked wins', () => {
+        const flat = Grid.flattenGroups([
+            {dataField: 'date', text: 'Date'},
+            {text: 'Fuel', columns: [{dataField: 'fuelRob', text: 'ROB', locked: 'start'}, {dataField: 'fuelUsed', text: 'Used'}]},
+            {text: 'LO', id: 'lo', locked: 'end', columns: [{dataField: 'loRob', text: 'ROB'}]}
+        ]);
+
+        assert.deepEqual(flat.map(c => c.dataField), ['date', 'fuelRob', 'fuelUsed', 'loRob']);
+        assert.equal(flat[0].headerGroup, undefined);
+        assert.equal(flat[1].headerGroup, flat[2].headerGroup);
+        assert.equal(flat[1].headerGroup.text, 'Fuel');
+        assert.equal('locked' in flat[1], false);
+        assert.equal(flat[3].headerGroup.text, 'LO');
+        assert.ok(flat[3].headerGroup.id.includes('lo-'));
+        assert.equal(flat[3].locked, 'end')
+    });
+
+    it('nested groups take the outer one, ids are unique per grid', () => {
+        const config = [{text: 'Fuel', id: 'fuel', columns: [{text: 'Inner', columns: [{dataField: 'a'}]}, {dataField: 'b'}]}],
+              one    = Grid.flattenGroups(config),
+              two    = Grid.flattenGroups(config);
+
+        assert.deepEqual(one.map(c => c.dataField), ['a', 'b']);
+        assert.equal(one[0].headerGroup, one[1].headerGroup);
+        assert.equal(one[0].headerGroup.text, 'Fuel');
+        assert.notEqual(one[0].headerGroup.id, two[0].headerGroup.id)
+    });
+
+    it('the column menu names a grouped column with its group', () => {
+        const grid = {allColumns: [
+            {dataField: 'fuelRob', text: 'ROB', hideable: true, headerGroup: {id: 'g', text: 'Fuel'}},
+            {dataField: 'date', text: 'Date', hideable: true}
+        ]};
+
+        assert.deepEqual(proto.columnMenuItems.call(grid).map(item => item.text), ['Fuel ROB', 'Date'])
+    });
+});

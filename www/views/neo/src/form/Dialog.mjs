@@ -116,6 +116,13 @@ class Dialog extends Window {
          */
         cardsConfig: {},
         /**
+         * Defaults of the General card's items (createFormItems()). The card is a vbox with align 'stretch', where an
+         * item without `flex` fills the card's height; `{flex: 'none'}` keeps every item at its own height (an item's
+         * own `flex` still wins), e.g. a settings dialog of short fields.
+         * @member {Object|null} generalItemDefaults=null
+         */
+        generalItemDefaults: null,
+        /**
          * Field whose value follows the title of a saved entity, "<title>: <value>"
          * (go.form.Dialog titleField). null: the title stays as it is.
          * @member {String|null} titleField=null
@@ -198,6 +205,7 @@ class Dialog extends Window {
                     cls      : ['go-form-card', 'go-form-general'],
                     header   : me.generalHeader || {text: t('General')},
                     layout   : {ntype: 'vbox', align: 'stretch'},
+                    ...me.generalItemDefaults ? {itemDefaults: me.generalItemDefaults} : {},
                     items    : me.createFormItems()
                 }]
             }]

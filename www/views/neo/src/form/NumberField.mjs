@@ -47,7 +47,12 @@ class NumberField extends TextField {
          * The input shows value × multiplier
          * @member {Number} multiplier=1
          */
-        multiplier: 1
+        multiplier: 1,
+        /**
+         * false: no thousand separators, e.g. a year (2026, not 2.026) with `decimals: 0`
+         * @member {Boolean} thousandsSeparator=true
+         */
+        thousandsSeparator: true
     }
 
     /**
@@ -94,7 +99,7 @@ class NumberField extends TextField {
      * @returns {String} the text shown for a value
      */
     textFor(value) {
-        return value === null || value === undefined ? '' : formatNumber(value * this.multiplier, this.decimals)
+        return value === null || value === undefined ? '' : formatNumber(value * this.multiplier, this.decimals, this.thousandsSeparator)
     }
 
     /**
