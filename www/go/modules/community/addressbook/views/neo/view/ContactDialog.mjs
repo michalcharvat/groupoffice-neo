@@ -2,7 +2,6 @@ import OrganizationChips from '../form/OrganizationChips.mjs';
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
 import AddressBookCombo from '../form/AddressBookCombo.mjs';
