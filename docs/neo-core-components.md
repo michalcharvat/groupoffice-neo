@@ -2575,3 +2575,11 @@ bound grid's store `load` (`grid.getSelectedRecords()`, which drops ids the stor
 hostname, from name, from e-mail, `SmtpAccount::textFilterColumns()`) and sortable Hostname / E-mail headers
 (`ActionTable` `sortable`, a JMAP sort); both query the accounts again, a later load wins. Until a header is clicked
 the server's order stays. Test `tests/smtpGrid.test.mjs`.
+
+### Editor.js table tool in dark mode
+
+Editor.js and its tools inject unlayered CSS, and theme-go's sheets sit in neo's `neo.rules` cascade layer, so a
+theme rule loses to them whatever its selector; only `!important` wins. `EditorJsField.scss` sets the colour variables
+of the table tool (`.tc-wrap`: background, border, secondary text; `.tc-popover`) and of Editor.js's popover
+(`.ce-popover`) to GO tokens with `!important`, in dark mode only (light keeps the tools' own colours). Seen in the
+browser (`#dev` Editor.js field with a table, dark). The checklist tool's unchecked box stays white (not asked).
