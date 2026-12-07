@@ -33,6 +33,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | — | — | `boardGroups.mjs`, board in TasksMain (neo only) | TasksMain |
 | `ProgressGrid.js` | — | not needed: the status filter of the support module's MainPanel (`support: true`); support has no neo UI | |
 | `TasklistGroupDialog.js` | — | not needed: listed in `scripts.txt` but nothing opens it (its store has no entity) | |
+| `ParticipantField.js` (`go.community.tasks.ParticipantField`) | — | not needed: not in `scripts.txt` and nothing creates it in 6.8 or 26 (the Task entity has `participants`, but neither TaskDialog edits them, only `responsibleUserId`); event participants are calendar's `view/field/ParticipantField.mjs` | |
 | `ProjectCombo.js` | — | gap: the projects3 (business) project field; projects3 has no neo UI yet (README) | |
 
 ## Decisions
