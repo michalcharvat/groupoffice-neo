@@ -69,6 +69,15 @@ describe('core components from the module style audits', () => {
         assert.ok(fillBarHtml(50, {tone: 'bogus" x="'}).startsWith('<span class="go-fill-bar" '))
     });
 
+    it('fillBarHtml label: the bar and its escaped text on one line, none without a label', () => {
+        const html = fillBarHtml(97, {tone: 'success', label: '97% <b>'});
+
+        assert.ok(html.startsWith('<span class="go-fill-bar-line"><span class="go-fill-bar go-success" '));
+        assert.ok(html.endsWith('<span class="go-fill-bar-label">97% &lt;b&gt;</span></span>'));
+        assert.ok(fillBarHtml(0, {label: 0}).includes('go-fill-bar-label">0<'));
+        assert.ok(!fillBarHtml(50, {label: ''}).includes('go-fill-bar-line'))
+    });
+
     it('statHtml: value over its label, escaped, tone on the value', () => {
         assert.equal(statHtml('98 %', 'Pass <rate>', {tone: 'success'}),
             '<span class="go-stat"><span class="go-stat-value go-success">98 %</span><span class="go-stat-label">Pass &lt;rate&gt;</span></span>');

@@ -2357,6 +2357,9 @@ filled to `percent` (clamped 0–100) with a vertical mark at `limit` percent (c
 against `maxFillingPercent`); `tone` (success, warning, danger, info) colours the fill, the primary colour otherwise;
 `role="meter"` with `title` as its name. Composes into detail cells and card html like `statusHtml()`. Demo
 `#dev/detailgrid`, test `tests/coreComponents.test.mjs`. Replaces tanks' native `<progress>`.
+`label` (plain text, escaped) puts a short text on the bar's line, after it (`.go-fill-bar-line`, classic dmarcreport
+`progress-label`: `fillBarHtml(rate, {tone, label: rate + '%'})`); without it the bar is the block it was. sf/dmarcreport
+`Dashboard.mjs` `rateHtml()` should use it instead of the toned % below the bar.
 
 ### Enter in a field: its own handler, Enter to next
 
