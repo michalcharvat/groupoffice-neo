@@ -100,6 +100,15 @@ describe('GO.menu.List focus move between its items', () => {
         assert.equal(unmounts, 1)
     });
 
+    it('still closes on a paired move out of the menu (the focusin\'s data: oldPath the destination)', () => {
+        FocusManager.onFocusout({windowId: 'w1', componentPath: [menu.id], data: event(menu, 0, null)});
+        // Tab to a field: the focusin comes in time, focusMove() hands its data to the leave
+        FocusManager.onFocusin({windowId: 'w1', componentPath: ['other-field'],
+            data: {path: [{id: 'other-field', tagName: 'input', cls: []}], relatedTarget: item(menu, 0)}});
+
+        assert.equal(unmounts, 1)
+    });
+
     it('still closes when the focus moves to the field that opened it', async () => {
         FocusManager.onFocusout({windowId: 'w1', componentPath: [menu.id],
             data: {...event(menu, 0, null), relatedTarget: {id: 'trigger-node', tagName: 'button', cls: []}}});
