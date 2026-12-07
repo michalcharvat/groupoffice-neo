@@ -57,7 +57,7 @@ class BatchEditDialog extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Batch edit'),
-        wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 320px))', top: '10vh', width: 'min(640px, 100vw)'},
+        wrapperStyle: {height: '80vh', width: 'min(640px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * JMAP entity name, e.g. 'Contact'

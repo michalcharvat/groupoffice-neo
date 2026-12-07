@@ -8,6 +8,8 @@ setup({appConfig: {name: 'test'}});
 
 const {default: Window, mergeKeys} = await import('../src/Window.mjs');
 const {default: Container}         = await import('../node_modules/neo.mjs/src/container/Base.mjs');
+const {default: DialogResizable}   = await import('../src/plugin/DialogResizable.mjs');
+const {default: Resizable}         = await import('../node_modules/neo.mjs/src/plugin/Resizable.mjs');
 
 class EnterWindow extends Window {
     static config = {className: 'Test.EnterWindow', keys: {Enter: 'onEnter'}}
@@ -53,6 +55,66 @@ describe('GO.Window keys', () => {
 
         assert.deepEqual(bindings(win), {Escape: 'onEscape', Left: 'onLeft'});
         win.destroy()
+    });
+});
+
+describe('GO.Window first-open position', () => {
+    // initVnode() without rendering: only its position decision
+    async function position(config) {
+        const win    = create(Window, config),
+              proto  = Object.getPrototypeOf(Window.prototype);
+        const render = proto.initVnode;
+
+        proto.initVnode = async () => {};
+        try {
+            await win.initVnode(false)
+        } finally {
+            proto.initVnode = render
+        }
+
+        const result = {centred: win.centred, wrapperStyle: {...win.wrapperStyle}};
+        win.destroy();
+        return result
+    }
+
+    it('centres a dialog without a position', async () => {
+        const {centred, wrapperStyle} = await position({wrapperStyle: {width: '400px'}});
+
+        assert.equal(centred, true);
+        assert.deepEqual(wrapperStyle, {width: '400px', left: '50%', top: '50%', transform: 'translate(-50%, -50%)'})
+    });
+
+    it('keeps an anchor (left or top in wrapperStyle or style)', async () => {
+        for (const config of [{wrapperStyle: {left: '10px'}}, {wrapperStyle: {top: '10vh'}}, {style: {left: '5px'}}, {style: {left: 0}}]) {
+            const {centred, wrapperStyle} = await position(config);
+
+            assert.equal(centred, false, JSON.stringify(config));
+            assert.ok(!wrapperStyle.transform)
+        }
+    });
+
+    it('leaves a dialog with an animateTarget to neo (it grows from the target to the centre)', async () => {
+        const {centred} = await position({animateTargetId: 'go-test-target', autoShow: false});
+
+        assert.equal(centred, false)
+    });
+});
+
+describe('GO.plugin.DialogResizable', () => {
+    it('the resize proxy clones the dialog without its centring transform, the dialog keeps it', () => {
+        const start = Resizable.prototype.onDragStart,
+              owner = {vdom: {style: {left: '50%', transform: 'translate(-50%, -50%)'}}};
+        let seen;
+
+        Resizable.prototype.onDragStart = function() {seen = this.owner.vdom.style.transform};
+        try {
+            DialogResizable.prototype.onDragStart.call({owner}, {})
+        } finally {
+            Resizable.prototype.onDragStart = start
+        }
+
+        assert.equal(seen, 'none');
+        assert.equal(owner.vdom.style.transform, 'translate(-50%, -50%)')
     });
 });
 

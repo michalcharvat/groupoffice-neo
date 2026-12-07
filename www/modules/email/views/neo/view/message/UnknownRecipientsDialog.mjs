@@ -44,7 +44,7 @@ class ContactPickerDialog extends Window {
         modal    : true,
         headerConfig: headerTools('close'),
         resizable: false,
-        wrapperStyle: {left: 'max(0px, calc(50vw - 200px))', top: '30vh', width: 'min(400px, 100vw)'},
+        wrapperStyle: { width: 'min(400px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }
@@ -141,9 +141,7 @@ class UnknownRecipientsDialog extends Window {
         resizable: true,
         wrapperStyle: {
             height   : '450px',
-            left     : 'max(0px, calc(50vw - 280px))',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 225px))',
             width    : 'min(560px, 100vw)'
         },
         containerConfig: {

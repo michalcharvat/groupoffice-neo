@@ -24,7 +24,7 @@ class CalendarDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'Calendar',
         title     : t('Create calendar'),
-        wrapperStyle: {height: '85vh', left: 'calc(50vw - 240px)', top: '7vh', width: '480px'}
+        wrapperStyle: {height: '85vh', width: '480px'}
     }
 
     createFormItems() {

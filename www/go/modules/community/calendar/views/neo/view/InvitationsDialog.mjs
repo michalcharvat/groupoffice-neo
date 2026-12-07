@@ -20,7 +20,7 @@ class InvitationsDialog extends Window {
         modal       : false,
         headerConfig: headerTools('close'),
         title       : t('Invitations'),
-        wrapperStyle: {maxHeight: '70vh', left: 'calc(50vw - 220px)', top: '12vh', width: '440px'},
+        wrapperStyle: {maxHeight: '70vh', width: '440px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {Object[]} events CalendarEvents (filter inbox) */
         events: []

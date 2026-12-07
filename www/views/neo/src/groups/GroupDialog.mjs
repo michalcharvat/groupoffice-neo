@@ -29,7 +29,7 @@ class GroupDialog extends Dialog {
         entityName  : 'Group',
         properties  : ['id', 'name', 'users', 'acl', 'permissionLevel'],
         title       : t('Group'),
-        wrapperStyle: {height: 'min(800px, 90vh)', left: 'max(0px, calc(50vw - 450px))', top: 'max(5vh, calc(50vh - 400px))', width: 'min(900px, 100vw)'}
+        wrapperStyle: {height: 'min(800px, 90vh)', width: 'min(900px, 100vw)'}
     }
 
     construct(config) {

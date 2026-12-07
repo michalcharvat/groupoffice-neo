@@ -25,9 +25,7 @@ class CategoriesDialog extends Window {
         title    : t('Administrate categories'),
         wrapperStyle: {
             height: '500px',
-            left  : 'calc(50vw - 300px)',
             maxHeight: '90vh',
-            top   : 'max(5vh, calc(50vh - 250px))',
             width : '600px'
         },
         containerConfig: {

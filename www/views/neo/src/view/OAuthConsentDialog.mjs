@@ -41,8 +41,6 @@ class OAuthConsentDialog extends Window {
         // only the decision closes it: the page leaves for the application
         headerConfig: headerTools(),
         wrapperStyle: {
-            left  : 'max(0px, calc(50vw - 320px))',
-            top   : '20px',
             width    : 'min(640px, 100vw)',
             maxHeight: 'min(720px, calc(100vh - 40px))'
         },

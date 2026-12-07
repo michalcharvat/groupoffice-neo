@@ -20,7 +20,7 @@ class InstanceDialog extends Dialog {
         entityName  : 'Instance',
         title       : t('Instance'),
         closeOnSave : false,
-        wrapperStyle: {height: 'min(800px, 90vh)', left: 'calc(50vw - 330px)', top: '5vh', width: 'min(660px, 100vw)'}
+        wrapperStyle: {height: 'min(800px, 90vh)', width: 'min(660px, 100vw)'}
     }
 
     /**

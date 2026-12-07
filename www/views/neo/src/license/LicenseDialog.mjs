@@ -26,8 +26,6 @@ class LicenseDialog extends Window {
         title       : t('Register'),
         wrapperStyle: {
             height: 'min(460px, 90vh)',
-            left  : 'max(0px, calc(50vw - 300px))',
-            top   : 'max(5vh, calc(50vh - 230px))',
             width : 'min(600px, 100vw)'
         },
         containerConfig: {

@@ -34,6 +34,24 @@ class DialogResizable extends Resizable {
     }
 
     /**
+     * neo's resize proxy holds a clone of the dialog's vdom: without the first-open centring transform
+     * (GO.Window initVnode()), else the clone's content sits half a dialog up and left inside the proxy
+     * @param {Object} data
+     */
+    onDragStart(data) {
+        const style     = this.owner.vdom?.style,
+              transform = style?.transform;
+
+        transform && (style.transform = 'none');
+
+        try {
+            super.onDragStart(data)
+        } finally {
+            transform && (style.transform = transform)
+        }
+    }
+
+    /**
      * Escape cancelled the resize: the dialog must not close on that key (Dialog.onEscape())
      * @param {Object} [data]
      */

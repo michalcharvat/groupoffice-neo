@@ -20,7 +20,7 @@ class CategoryDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'CalendarCategory',
         title     : t('Create category'),
-        wrapperStyle: {height: '480px', left: 'calc(50vw - 200px)', top: '15vh', width: '400px'}
+        wrapperStyle: {height: '480px', width: '400px'}
     }
 
     createFormItems() {

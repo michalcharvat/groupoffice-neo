@@ -51,8 +51,6 @@ class UserSettingsDialog extends Dialog {
         cardsConfig  : {tabBarPosition: 'left', cls: ['go-form-cards', 'go-settings-cards']},
         wrapperStyle : {
             height: '80vh',
-            left  : 'max(0px, calc(50vw - 500px))',
-            top   : '10vh',
             width : 'min(1000px, 100vw)'
         }
     }

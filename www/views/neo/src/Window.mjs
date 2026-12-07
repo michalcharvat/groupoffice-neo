@@ -162,8 +162,10 @@ function dialogOnPath(path) {
  * - Escape also works with the focus on body (after a click on non-focusable content).
  * - Escape that cancels a header move or a resize does not close (onEscape()).
  *
- * Subclasses position themselves with wrapperStyle (left/top): without an
- * animateTarget, .neo-floating parks a dialog at -10000px.
+ * A dialog opens centred on the page and kept inside it (GOUI Window), unless it has its own
+ * position: wrapperStyle or style with left or top (an anchor), an animateTarget (neo grows it
+ * from there to the centre) or a size saved under `stateId` (restoreSize() centres that one).
+ * Subclasses set only the size in wrapperStyle.
  *
  * The "popout" header action moves the dialog, with its form state, into its
  * own browser window (src/Popup.mjs). Dragging such a dialog past the edge of the page does
@@ -201,6 +203,18 @@ class Window extends BaseDialog {
     }
 
     isClosing = false
+
+    /**
+     * Whether initVnode() centred the dialog (it had no position of its own)
+     * @member {Boolean} centred=false
+     */
+    centred = false
+
+    /**
+     * Whether the first mount of a centred dialog kept it inside the page already
+     * @member {Boolean} constrained=false
+     */
+    constrained = false
 
     /**
      * Whether close() started neo's animateHide(), which ends with a second close(false)
@@ -548,8 +562,35 @@ class Window extends BaseDialog {
         this.close()
     }
 
+    /**
+     * @summary Centres a dialog without its own position on its first open: neo's translate centring
+     * (as for its sheets), which a move, a resize or maximize turn into px (transform: 'none').
+     * @param {Boolean} [mount]
+     * @returns {Promise<Object>}
+     */
+    async initVnode(mount) {
+        const me                    = this,
+              {style, wrapperStyle} = me,
+              // 0 is a position too
+              given                 = value => value != null && value !== '';
+
+        if (!me.hasBeenMounted && !me.animateTargetId && ![wrapperStyle?.left, wrapperStyle?.top, style?.left, style?.top].some(given)) {
+            me.centred      = true;
+            me.wrapperStyle = {...wrapperStyle, left: '50%', top: '50%', transform: 'translate(-50%, -50%)'}
+        }
+
+        return super.initVnode(mount)
+    }
+
     afterSetMounted(value, oldValue) {
         super.afterSetMounted(value, oldValue);
+
+        // larger than the page: moved and shrunk to fit, the header stays reachable (neo writes px then)
+        // (a sheet or a maximized dialog has no floating geometry yet: it waits for a later mount)
+        if (value && this.centred && !this.constrained && !this.maximized && this.presentation !== 'sheet') {
+            this.constrained = true;
+            this.constrainToBoundary()
+        }
 
         // mounting again (popout) makes it the topmost dialog
         removeOpenDialog(this);
@@ -584,10 +625,11 @@ class Window extends BaseDialog {
         // style masks wrapperStyle (the resizer writes it too); never larger than the page
         me.style = {
             ...me.style,
-            height: `min(${height}px, 100vh)`,
-            left  : `max(0px, calc(50vw - ${width / 2}px))`,
-            top   : `max(0px, calc(50vh - ${height / 2}px))`,
-            width : `min(${width}px, 100vw)`
+            height   : `min(${height}px, 100vh)`,
+            left     : `max(0px, calc(50vw - ${width / 2}px))`,
+            top      : `max(0px, calc(50vh - ${height / 2}px))`,
+            transform: 'none', // the first-open centring (initVnode()) would move it a second time
+            width    : `min(${width}px, 100vw)`
         }
     }
 
@@ -825,7 +867,7 @@ class Window extends BaseDialog {
             // wrapperStyle merges: drop a dialog's max size too (Dialog maxHeight: 90vh), it
             // would leave a strip of the popup window empty
             // '0px': neo 14's initVnode() replaces a falsy left / top with 'initial'
-            wrapperStyle: {height: '100%', left: '0px', maxHeight: 'none', maxWidth: 'none', top: '0px', width: '100%'}
+            wrapperStyle: {height: '100%', left: '0px', maxHeight: 'none', maxWidth: 'none', top: '0px', transform: 'none', width: '100%'}
         });
 
         // the window manages size and position now; "Return to page" instead

@@ -37,8 +37,6 @@ class Dialog extends Window {
         resizable   : true,
         wrapperStyle: {
             height: '86vh',
-            left  : 'max(0px, calc(50vw - 600px))',
-            top   : '7vh',
             width : 'min(1200px, 100vw)'
         },
         containerConfig: {

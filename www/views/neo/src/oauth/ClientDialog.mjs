@@ -36,7 +36,7 @@ class ClientDialog extends Dialog {
         entityName  : 'OauthClient',
         title       : t('Client'),
         properties  : ['id', 'name', 'identifier', 'isConfidential', 'redirectUri'],
-        wrapperStyle: {height: 'auto', left: 'calc(50vw - 260px)', top: '15vh', width: 'min(520px, 100vw)'}
+        wrapperStyle: {height: 'auto', width: 'min(520px, 100vw)'}
     }
 
     /**

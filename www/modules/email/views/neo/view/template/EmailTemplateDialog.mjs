@@ -30,7 +30,7 @@ class EmailTemplateDialog extends TabbedFormDialog {
         cls          : ['go-email-template-dialog'],
         title        : t('E-mail template'),
         modal        : false,
-        wrapperStyle : {height: '80vh', left: 'max(0px, calc(50vw - 450px))', top: '10vh', width: 'min(900px, 100vw)'},
+        wrapperStyle : {height: '80vh', width: 'min(900px, 100vw)'},
         generalHeader: {text: t('Properties')},
         /**
          * email/template/load data, {} for a new template

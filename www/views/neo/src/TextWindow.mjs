@@ -214,8 +214,6 @@ class TextWindow extends Window {
             ...config,
             content     : text,
             wrapperStyle: {
-                left  : `max(0px, calc(50vw - ${width / 2}px))`,
-                top   : `max(0px, calc(50vh - ${height / 2}px))`,
                 width : `min(${width}px, 100vw)`,
                 height: `min(${height}px, 100vh)`
             }

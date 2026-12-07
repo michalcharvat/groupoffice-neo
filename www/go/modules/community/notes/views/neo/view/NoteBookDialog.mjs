@@ -16,7 +16,7 @@ class NoteBookDialog extends Dialog {
         entityName: 'NoteBook',
         properties: ['id', 'name', 'acl'],
         title     : t('Note book'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 300px)', top: '15vh', width: '600px'},
+        wrapperStyle: {height: '70vh', width: '600px'},
         /**
          * Id when editing, null for a new note book (= entityId)
          * @member {String|null} noteBookId=null

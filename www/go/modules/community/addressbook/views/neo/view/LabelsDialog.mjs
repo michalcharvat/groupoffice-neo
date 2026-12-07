@@ -56,7 +56,7 @@ class LabelsDialog extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Labels'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 400px)', top: '10vh', width: '800px'},
+        wrapperStyle: {height: '80vh', width: '800px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * Contact/query filter of the contacts to print

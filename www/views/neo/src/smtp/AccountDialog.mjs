@@ -25,9 +25,7 @@ class AccountDialog extends Dialog {
         title       : t('Server profile', 'legacy', 'imapauth'),
         wrapperStyle: {
             height   : 'min(720px, 90vh)',
-            left     : 'max(0px, calc(50vw - 300px))',
             maxHeight: '90vh',
-            top      : '5vh',
             width    : 'min(600px, 100vw)'
         }
     }

@@ -17,7 +17,7 @@ class EventDetailDialog extends Window {
         modal       : false,
         resizable   : true,
         title       : t('Event'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 282px)', top: '10vh', width: '565px'},
+        wrapperStyle: {height: '80vh', width: '565px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {CalendarItem|null} item */
         item: null

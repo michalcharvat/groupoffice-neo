@@ -21,7 +21,7 @@ class ServerDialog extends Dialog {
         className   : 'GO.ldapauthenticator.view.ServerDialog',
         entityName  : 'LdapAuthServer',
         title       : t('Server profile'),
-        wrapperStyle: {height: '85vh', left: 'calc(50vw - 300px)', top: '7vh', width: 'min(600px, 100vw)'},
+        wrapperStyle: {height: '85vh', width: 'min(600px, 100vw)'},
         values      : {
             port: 389, encryption: 'tls', ldapVerifyCertificate: true, followReferrals: true,
             usernameAttribute: 'uid', syncUsersQuery: '(objectClass=InetOrgPerson)',

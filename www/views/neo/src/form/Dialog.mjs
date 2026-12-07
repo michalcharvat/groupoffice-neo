@@ -62,12 +62,9 @@ class Dialog extends Window {
         keys     : {Enter: submitOnEnter('submit')},
         modal    : true,
         resizable: true,
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
         wrapperStyle: {
             height: '600px',
-            left  : 'calc(50vw - 230px)',
             maxHeight: '90vh',
-            top   : 'max(5vh, calc(50vh - 300px))',
             width : '460px'
         },
         containerConfig: {

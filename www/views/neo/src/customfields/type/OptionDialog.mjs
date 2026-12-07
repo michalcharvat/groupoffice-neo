@@ -20,7 +20,7 @@ class OptionDialog extends Window {
         modal       : true,
         resizable   : false,
         title       : t('Edit custom select option'),
-        wrapperStyle: {left: 'calc(50vw - 220px)', top: '20vh', width: 'min(440px, 100vw)'},
+        wrapperStyle: { width: 'min(440px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * {text, foregroundColor, backgroundColor, renderMode}

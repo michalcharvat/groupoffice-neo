@@ -23,7 +23,7 @@ class SubscribeDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Subscribe to calendar'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 250px)', top: '10vh', width: '500px'},
+        wrapperStyle: {height: '80vh', width: '500px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}}
     }
 

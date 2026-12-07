@@ -25,7 +25,7 @@ class ImportDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Import ICS file'),
-        wrapperStyle: {left: 'calc(50vw - 250px)', top: '20vh', width: '500px'},
+        wrapperStyle: { width: '500px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {Object|null} calendar */
         calendar: null

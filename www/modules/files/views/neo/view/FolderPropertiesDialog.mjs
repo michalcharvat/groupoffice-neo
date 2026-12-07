@@ -24,7 +24,7 @@ class FolderPropertiesDialog extends TabbedFormDialog {
         className    : 'GO.files.view.FolderPropertiesDialog',
         cls          : ['go-files-properties'],
         title        : t('Properties'),
-        wrapperStyle : {height: '70vh', left: 'calc(50vw - 300px)', top: '15vh', width: '600px'},
+        wrapperStyle : {height: '70vh', width: '600px'},
         generalHeader: {text: t('Properties')},
         /**
          * files/folder/load data

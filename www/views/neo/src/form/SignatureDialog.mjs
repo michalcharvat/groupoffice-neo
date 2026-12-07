@@ -25,8 +25,7 @@ class SignatureDialog extends Window {
         modal    : true,
         headerConfig: headerTools('close'),
         resizable: false,
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {left: 'max(0px, calc(50vw - 215px))', top: '20vh', width: 'min(430px, 100vw)'},
+        wrapperStyle: { width: 'min(430px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

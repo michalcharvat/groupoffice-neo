@@ -32,7 +32,7 @@ class MenuItemDialog extends TabbedFormDialog {
         className    : 'GO.site.view.MenuItemDialog',
         title        : t('Menu item'),
         generalHeader: {text: t('Menu item')},
-        wrapperStyle : {height: 'auto', left: 'calc(50vw - 240px)', top: '10vh', width: 'min(480px, 100vw)'},
+        wrapperStyle : {height: 'auto', width: 'min(480px, 100vw)'},
         /**
          * @member {String|Number|null} menuId=null
          */

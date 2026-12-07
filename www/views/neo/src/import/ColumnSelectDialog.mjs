@@ -26,7 +26,7 @@ class ColumnSelectDialog extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Select columns'),
-        wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 240px))', top: '10vh', width: 'min(480px, 100vw)'},
+        wrapperStyle: {height: '80vh', width: 'min(480px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * @member {String|null} entity=null

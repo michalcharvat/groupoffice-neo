@@ -26,7 +26,7 @@ class ContinueTaskDialog extends Dialog {
         entityName: 'Task',
         properties: ['id', 'progress', 'percentComplete', 'tasklistId'],
         title     : t('Continue task'),
-        wrapperStyle: {height: '520px', left: 'calc(50vw - 300px)', top: 'max(5vh, calc(50vh - 260px))', width: '600px'}
+        wrapperStyle: {height: '520px', width: '600px'}
     }
 
     /**

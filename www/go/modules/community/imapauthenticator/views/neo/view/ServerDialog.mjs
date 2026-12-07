@@ -14,7 +14,7 @@ class ServerDialog extends Dialog {
         className   : 'GO.imapauthenticator.view.ServerDialog',
         entityName  : 'ImapAuthServer',
         title       : t('Server profile'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 260px)', top: '10vh', width: 'min(520px, 100vw)'},
+        wrapperStyle: {height: '80vh', width: 'min(520px, 100vw)'},
         values      : {imapPort: 143, imapEncryption: 'tls', imapValidateCertificate: true, smtpPort: 587,
                        smtpEncryption: 'tls', smtpValidateCertificate: true, domains: [], groups: []}
     }

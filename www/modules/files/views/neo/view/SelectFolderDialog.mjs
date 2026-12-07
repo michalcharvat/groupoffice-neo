@@ -32,8 +32,6 @@ class SelectFolderDialog extends Window {
         title       : t('Select folder...'),
         wrapperStyle: {
             height: 'min(560px, 90vh)',
-            left  : 'max(0px, calc(50vw - 220px))',
-            top   : 'max(5vh, calc(50vh - 280px))',
             width : 'min(440px, 100vw)'
         },
         containerConfig: {

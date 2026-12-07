@@ -40,7 +40,7 @@ class FieldSetDialog extends Dialog {
         cls         : ['go-cf-fieldset-dialog'],
         entityName  : 'FieldSet',
         title       : t('Field set'),
-        wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 330px))', top: '10vh', width: 'min(660px, 100vw)'},
+        wrapperStyle: {height: '80vh', width: 'min(660px, 100vw)'},
         /**
          * Entity the field set belongs to, e.g. 'Contact'
          * @member {String|null} forEntity=null

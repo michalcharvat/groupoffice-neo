@@ -26,9 +26,7 @@ class PublicCertsDialog extends Window {
         title       : t('Public SMIME certificates'),
         wrapperStyle: {
             height   : 'min(480px, 90vh)',
-            left     : 'max(0px, calc(50vw - 308px))',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 240px))',
             width    : 'min(616px, 100vw)'
         },
         containerConfig: {

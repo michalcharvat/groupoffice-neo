@@ -18,8 +18,7 @@ class ConfirmDialog extends Window {
         headerConfig: headerTools('close'),
         resizable: false,
         title    : t('Please confirm'),
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {left: 'calc(50vw - 200px)', top: '30vh', width: '400px'},
+        wrapperStyle: { width: '400px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

@@ -32,7 +32,7 @@ class CsvMappingDialog extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Import Comma Separated values'),
-        wrapperStyle: {height: '86vh', left: 'max(0px, calc(50vw - 400px))', top: '7vh', width: 'min(800px, 100vw)'},
+        wrapperStyle: {height: '86vh', width: 'min(800px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * @member {String|null} entity=null

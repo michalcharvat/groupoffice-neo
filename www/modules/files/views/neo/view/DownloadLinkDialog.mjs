@@ -28,7 +28,7 @@ class DownloadLinkDialog extends Window {
         headerConfig: headerTools('close'),
         resizable   : false,
         title       : t('Download link expire time'),
-        wrapperStyle: {left: 'max(0px, calc(50vw - 180px))', top: '25vh', width: 'min(360px, 100vw)'},
+        wrapperStyle: { width: 'min(360px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

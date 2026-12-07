@@ -28,10 +28,8 @@ class FeedsDialog extends Window {
         title    : t('Rss Feeds'),
         wrapperStyle: {
             height   : '520px',
-            left     : 'calc(50vw - 350px)',
             maxHeight: '90vh',
             maxWidth : '100vw',
-            top      : 'max(5vh, calc(50vh - 260px))',
             width    : '700px'
         },
         containerConfig: {

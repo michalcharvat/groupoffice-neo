@@ -22,7 +22,7 @@ class MailboxDialog extends Dialog {
         properties: ['id', 'domainId', 'username', 'description', 'quota', 'active', 'domainOwner',
                      'smtpAllowed', 'fts', 'autoExpunge'],
         title     : t('Mailbox'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 400px)', maxWidth: '100vw', top: '10vh', width: '800px'},
+        wrapperStyle: {height: '80vh', maxWidth: '100vw', width: '800px'},
         /**
          * Domain name, shown after the user name and appended to a new one
          * @member {String} domain=''

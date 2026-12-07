@@ -24,7 +24,7 @@ class SiteDialog extends TabbedFormDialog {
         entityName  : 'Site',
         title       : t('Options'),
         generalHeader: {text: t('Options')},
-        wrapperStyle: {height: 'min(640px, 90vh)', left: 'calc(50vw - 260px)', top: 'max(5vh, calc(50vh - 320px))', width: 'min(520px, 100vw)'},
+        wrapperStyle: {height: 'min(640px, 90vh)', width: 'min(520px, 100vw)'},
         /**
          * Site id
          * @member {String|Number|null} siteId=null

@@ -29,7 +29,7 @@ class AvailabilityDialog extends Window {
         resizable   : false,
         headerConfig: headerTools('close'),
         title       : t('Availability'),
-        wrapperStyle: {left: 'calc(50vw - 640px)', top: '10vh', width: '1280px', maxWidth: '96vw'},
+        wrapperStyle: { width: '1280px', maxWidth: '96vw'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {String[]} principalIds */
         principalIds: [],

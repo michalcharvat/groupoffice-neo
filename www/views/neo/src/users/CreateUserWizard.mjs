@@ -40,7 +40,7 @@ class CreateUserWizard extends Dialog {
         properties  : ['id', 'username', 'displayName'],
         title       : t('Create user'),
         generalHeader: {text: t('Account')},
-        wrapperStyle: {height: 'min(640px, 90vh)', left: 'max(0px, calc(50vw - 330px))', top: 'max(5vh, calc(50vh - 320px))', width: 'min(660px, 100vw)'}
+        wrapperStyle: {height: 'min(640px, 90vh)', width: 'min(660px, 100vw)'}
     }
 
     /**

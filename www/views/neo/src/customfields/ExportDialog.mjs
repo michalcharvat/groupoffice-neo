@@ -16,7 +16,7 @@ class ExportDialog extends Window {
         className   : 'GO.customfields.ExportDialog',
         cls         : ['go-cf-export-dialog'],
         modal       : true,
-        wrapperStyle: {left: 'max(0px, calc(50vw - 260px))', top: '15vh', width: 'min(520px, 100vw)'},
+        wrapperStyle: { width: 'min(520px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * @member {String|null} forEntity=null

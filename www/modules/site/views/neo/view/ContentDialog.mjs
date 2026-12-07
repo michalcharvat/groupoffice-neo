@@ -25,7 +25,7 @@ class ContentDialog extends TabbedFormDialog {
         entityName   : 'Content',
         title        : t('Content'),
         generalHeader: {text: t('Info')},
-        wrapperStyle : {height: 'min(720px, 90vh)', left: 'calc(50vw - 300px)', top: 'max(5vh, calc(50vh - 360px))', width: 'min(600px, 100vw)'},
+        wrapperStyle : {height: 'min(720px, 90vh)', width: 'min(600px, 100vw)'},
         /**
          * Content item id
          * @member {String|Number|null} contentId=null

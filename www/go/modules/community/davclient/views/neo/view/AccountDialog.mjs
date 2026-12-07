@@ -27,7 +27,7 @@ class AccountDialog extends Dialog {
         title        : t('Account'),
         closeOnSave  : false,
         generalHeader: {text: t('Server')},
-        wrapperStyle : {height: 'min(650px, 90vh)', left: 'calc(50vw - 370px)', top: '5vh', width: 'min(740px, 100vw)'},
+        wrapperStyle : {height: 'min(650px, 90vh)', width: 'min(740px, 100vw)'},
         values       : {active: true, verifySSL: true, refreshInterval: 15}
     }
 

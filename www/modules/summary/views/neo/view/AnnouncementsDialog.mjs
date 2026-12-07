@@ -25,10 +25,8 @@ class AnnouncementsDialog extends Window {
         title    : t('Announcements'),
         wrapperStyle: {
             height   : '450px',
-            left     : 'calc(50vw - 350px)',
             maxHeight: '90vh',
             maxWidth : '100vw',
-            top      : 'max(5vh, calc(50vh - 225px))',
             width    : '700px'
         },
         containerConfig: {

@@ -21,8 +21,6 @@ class HistoryDetailDialog extends Window {
         title    : t('History'),
         wrapperStyle: {
             height: '60vh',
-            left  : 'calc(50vw - 400px)',
-            top   : '20vh',
             width : '800px'
         },
         /**

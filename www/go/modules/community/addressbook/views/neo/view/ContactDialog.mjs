@@ -33,9 +33,7 @@ class ContactDialog extends Dialog {
         title     : t('Contact'),
         wrapperStyle: {
             height   : '85vh',
-            left     : 'calc(50vw - 400px)',
             maxHeight: '90vh',
-            top      : '7vh',
             width    : '800px'
         }
     }

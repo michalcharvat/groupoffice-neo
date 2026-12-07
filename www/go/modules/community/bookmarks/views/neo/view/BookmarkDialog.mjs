@@ -22,9 +22,7 @@ class BookmarkDialog extends Dialog {
         title     : t('Bookmark'),
         wrapperStyle: {
             height   : '650px',
-            left     : 'calc(50vw - 250px)',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 325px))',
             width    : '500px'
         }
     }
