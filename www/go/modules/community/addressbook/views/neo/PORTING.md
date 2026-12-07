@@ -13,6 +13,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `ContactCombo.js` `ContactComboReset` | `form/ContactCombo.mjs`: every neo combo has a clear trigger | |
 | `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
 | `AddressBookCombo.js` | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
+| — (classic modules configured a `go.form.ComboBox` over `AddressBookGroup` inline, e.g. sf/smartemailing) | `form/GroupCombo.mjs` `GO.addressbook.form.GroupCombo` (`GO.form.ComboBox`, `addressBookId`, `setAddressBookId()`) | sf/smartemailing ListMappingDialog (follow-up card) |
 | `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | AddressBookMain west |
 | `ContactDetail.js` | `view/ContactDetail.mjs` | AddressBookMain east |
 | `ContactDialog.js` | `view/ContactDialog.mjs` | AddressBookMain, ContactCombo "+", linkWindow |
@@ -46,3 +47,5 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
   100). Its sort now follows "sort names by" and it loads 40 per scroll step, as the ExtJS ContactGrid it uses.
 - **Open:** core custom field type Contact (`src/customfields/types.mjs`) reads `properties: ['id', 'name']`
   without `addressBookId` (see README Gotchas); ExtJS used ContactCombo there. Not changed in this card.
+- **GroupCombo typing.** `AddressBookGroup` has no `textFilterColumns()`: the server ignores the typed text and
+  lists every group (of the book), as the classic inline combos did. Not changed here (PHP model, outside the neo views).
