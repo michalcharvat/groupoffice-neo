@@ -2496,3 +2496,26 @@ A string filter definition with `wildcards: false` (classic go.filter) is exact:
 the filter dialog shows a plain text field (no operator), a variable filter and the search box send the value as
 typed (no `%…%`). `wildcards: true` on "text" turns them on; non-string types (`entity` with `wildcards: true` in amd
 ports / epo) keep their search behaviour. Test `tests/filterDialog.test.mjs` "wildcards: false".
+
+### Charts without sf/canvasjs: assessed, not built
+
+`GO.chart.Chart` draws with CanvasJS, which only sf/canvasjs ships (licensed). Classic core charts used Chart.js
+(`www/views/Extjs3/javascript/vendor/chart.js`, v4.4.0, MIT, core `go.chart.*` BarChart / LineChart / PieChart), so a
+classic installation without sf/canvasjs had charts (wakatime Activity: stacked columns, legend, a column click
+opens the day's files); in neo it shows "the CanvasJS module is not available".
+
+Proposal (not built): `GO.chart.BasicChart` on the Chart.js copy core already ships, a sibling of `GO.chart.Chart`,
+not a backend switch inside it (the option sets differ too much to translate: CanvasJS `dataPoints`, strip lines,
+crosshair groups and `updateChart()` paths have no 1:1 Chart.js form).
+
+- Scope: what the classic core `go.chart.*` did: `type` bar / stackedBar / line / pie / doughnut, `labels`,
+  `series: [{name, values, color}]`, legend toggling, a tooltip by the same `{formatter, template}` names as
+  `canvasJsOptions.mjs` (one formatter registry for both), `chartEvent {name: 'click', seriesIndex, index}`.
+- Pieces: the worker wrapper (`Neo.component.wrapper.ChartJs`, like `CanvasJS.mjs`: create / update / destroy /
+  resize, `promiseUpdate()` before create) and a main-thread addon loading the vendor file once, theming from GO's
+  tokens (`--fg-main`, `--fg-line`, the hue palette; follows `body.dark` like the CanvasJS addon).
+- Cost: about a day with tests (option mapping, formatter reuse) and a `#dev/core/Chart` demo; then wakatime's
+  Activity tab could pick `BasicChart` when `isInstalled('sf/canvasjs')` is false (or use it always: it needs no
+  zoom).
+- Open question for the owner: is a second chart library in neo wanted, or is "charts need sf/canvasjs" accepted (and
+  the modules declare the dependency)? Until decided, nothing changes; wakatime keeps `GO.chart.Chart`.
