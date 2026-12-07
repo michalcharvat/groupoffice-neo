@@ -43,6 +43,13 @@ describe('Pick user change', () => {
         await field.onListItemSelectionChange({selection: [record]});
 
         assert.deepEqual(events.map(([name]) => name), ['change', 'select', 'userChange', 'select']);
+
+        // an empty selection picks nothing, even when code sets the value meanwhile
+        events.length = 0;
+        const empty = field.onListItemSelectionChange({selection: []});
+        field.value = 'a';
+        await empty;
+        assert.deepEqual(events.map(([name]) => name), ['change']);
         field.destroy()
     });
 });

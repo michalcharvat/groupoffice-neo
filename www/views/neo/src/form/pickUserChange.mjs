@@ -19,10 +19,27 @@ DateField.prototype.onDatePickerChange = function(opts) {
 
 const onListItemSelectionChange = ComboBox.prototype.onListItemSelectionChange;
 
+/**
+ * @param {*} value a record, an entity or a scalar
+ * @param {String} valueField
+ * @returns {String|null} the value's key: a record and the entity of the same id are the same value
+ */
+const keyOf = (value, valueField) => {
+    const key = value && typeof value === 'object' ? value[valueField] : value;
+
+    return key === null || key === undefined ? null : String(key)
+};
+
 ComboBox.prototype.onListItemSelectionChange = async function(data) {
+    // neo picks nothing from an empty selection
+    if (!data?.selection?.length) {
+        return onListItemSelectionChange.call(this, data)
+    }
+
     const oldValue = this.value;
 
     await onListItemSelectionChange.call(this, data);
 
-    !this.isDestroyed && this.value !== oldValue && this.fireUserChangeEvent(this.value, oldValue)
+    !this.isDestroyed && keyOf(this.value, this.valueField) !== keyOf(oldValue, this.valueField) &&
+        this.fireUserChangeEvent(this.value, oldValue)
 };
