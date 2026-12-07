@@ -2294,3 +2294,12 @@ filled to `percent` (clamped 0–100) with a vertical mark at `limit` percent (c
 against `maxFillingPercent`); `tone` (success, warning, danger, info) colours the fill, the primary colour otherwise;
 `role="meter"` with `title` as its name. Composes into detail cells and card html like `statusHtml()`. Demo
 `#dev/detailgrid`, test `tests/coreComponents.test.mjs`. Replaces tanks' native `<progress>`.
+
+### Enter in a field: its own handler, Enter to next
+
+A field's "Enter pressed" hook is its `keys` config: `keys: {Enter: (data, field) => ...}` runs on Enter in the field,
+and `isSubmitEnter()` then leaves the dialog's save alone (a field with its own Enter binding owns the key).
+`focusNextOnEnter({onLast})` (`src/form/submitOnEnter.mjs`) is such a handler for Enter to next (classic tanks'
+sounding cards): the focus moves to the next mounted, enabled, editable field of the closest form container; after
+the last one it calls `onLast(field)`. Modifiers and an IME composition's Enter are left alone. Test
+`tests/submitOnEnter.test.mjs`. Not checked in a browser: no core screen uses it yet (tanks' cards are the first).

@@ -7,7 +7,7 @@ globalThis.Neo ??= {};
 Neo.getComponent = id => components.get(id) || null;
 Neo.isString ??= value => typeof value === 'string';
 
-const {isSubmitEnter, submitOnEnter} = await import('../src/form/submitOnEnter.mjs');
+const {focusNextOnEnter, isSubmitEnter, submitOnEnter} = await import('../src/form/submitOnEnter.mjs');
 
 const form    = {id: 'form'},
       field   = {id: 'field'},
@@ -77,5 +77,45 @@ describe('submitOnEnter', () => {
         submitOnEnter('submit')(enter('textarea', ['field', 'child']), child);
 
         assert.deepEqual(calls, [['submit', child], ['onLogin', parent]]);
+    });
+});
+
+describe('focusNextOnEnter', () => {
+    const make = (id, extra = {}) => ({id, mounted: true, hidden: false, disabled: false, readOnly: false, focused: null,
+        getInputElId() {return id + '__input'}, focus(target) {this.focused = target}, ...extra});
+
+    const setup = () => {
+        const fields = [make('a'), make('b', {readOnly: true}), make('c', {mounted: false}), make('d'), make('e')],
+              form   = {getFields: async () => fields};
+
+        fields.forEach(f => f.up = selector => selector.ntype === 'form-container' ? form : null);
+        return fields
+    };
+
+    it('focuses the next mounted, enabled, editable field of the form', async () => {
+        const [a, , , d] = setup();
+
+        await focusNextOnEnter()({key: 'Enter'}, a);
+        assert.equal(d.focused, 'd__input')
+    });
+
+    it('calls onLast after the last field, leaves modifiers and IME alone', async () => {
+        const fields = setup(),
+              e      = fields[4];
+        let last = null;
+
+        await focusNextOnEnter({onLast: field => last = field})({key: 'Enter'}, e);
+        assert.equal(last, e);
+
+        await focusNextOnEnter()({key: 'Enter', shiftKey: true}, fields[0]);
+        await focusNextOnEnter()({key: 'Enter', keyCode: 229}, fields[0]);
+        assert.equal(fields[3].focused, null)
+    });
+
+    it('a field with it in its keys keeps the dialog from saving', () => {
+        const own = {id: 'own', keys: {keys: [{key: 'Enter', fn: focusNextOnEnter()}]}};
+
+        components.set('own', own);
+        assert.equal(isSubmitEnter(enter('input', ['own', 'form']), form), false)
     });
 });
