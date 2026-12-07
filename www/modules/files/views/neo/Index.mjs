@@ -23,5 +23,13 @@ ModuleRegistry.register({
      * ModuleRegistry.getConfigs('selectFolder')[0]({appName, windowId, title?, fileName?})
      * resolves to {id, path, fileName?} or null when cancelled
      */
-    selectFolder: config => import('./view/SelectFolderDialog.mjs').then(m => m.default.ask(config))
+    selectFolder: config => import('./view/SelectFolderDialog.mjs').then(m => m.default.ask(config)),
+    /**
+     * File picker for other modules (ExtJS GO.files.createSelectFileBrowser(), GO.files.SelectFile):
+     * ModuleRegistry.getConfigs('selectFile')[0]({appName, windowId, folderId?, title?})
+     * resolves to {id, name, path, size, extension} or null when cancelled
+     */
+    selectFile: config => import('./view/SelectFilesDialog.mjs')
+        .then(m => m.default.ask({title: t('Select file'), ...config, single: true}))
+        .then(files => files?.[0] ?? null)
 });

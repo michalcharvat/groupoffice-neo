@@ -12,6 +12,12 @@ const t = translator('legacy', 'files');
  *
  *     const files = await SelectFilesDialog.ask({appName, windowId, folderId: 12})
  *     // [{id, name, path, size, extension}], null when cancelled
+ *
+ * With `single` it picks one file (ExtJS GO.files.createSelectFileBrowser() / GO.files.SelectFile): checking a file
+ * unchecks the others, and there is no "Select all". Without `folderId` the tree starts at the user's roots. Other
+ * modules open it through the registry: ModuleRegistry.getConfigs('selectFile')[0]({appName, windowId, folderId?}).
+ * @class GO.files.view.SelectFilesDialog
+ * @extends GO.Window
  */
 class SelectFilesDialog extends Window {
     static config = {
@@ -31,7 +37,12 @@ class SelectFilesDialog extends Window {
          * Folder whose files are shown
          * @member {Number|String|null} folderId=null
          */
-        folderId: null
+        folderId: null,
+        /**
+         * One file: checking a file unchecks the others, no "Select all"
+         * @member {Boolean} single=false
+         */
+        single: false
     }
 
     /**
@@ -64,6 +75,7 @@ class SelectFilesDialog extends Window {
             }, {
                 module   : Button,
                 reference: 'selectAllButton',
+                hidden   : me.single,
                 icon     : 'done_all',
                 text     : coreT('Select all'),
                 handler  : () => me.toggleAll()
@@ -76,7 +88,8 @@ class SelectFilesDialog extends Window {
                 module      : TreePanel,
                 reference   : 'tree',
                 showFiles   : true,
-                rootFolderId: me.folderId
+                rootFolderId: me.folderId,
+                listeners   : {checkChange: data => me.onCheckChange(data)}
             }]
         }, {
             module: Toolbar,
@@ -93,6 +106,20 @@ class SelectFilesDialog extends Window {
                 handler: () => me.onOk()
             }]
         }]
+    }
+
+    /**
+     * @summary In `single` mode a checked file unchecks the others.
+     * @param {Object} data
+     * @param {Object} data.node
+     * @param {Boolean} data.checked
+     * @protected
+     */
+    onCheckChange({node, checked}) {
+        let me   = this,
+            tree = me.getReference('tree');
+
+        me.single && checked && tree.getChecked().filter(other => other.id !== node.id).forEach(other => tree.setChecked(other.id, false))
     }
 
     reload() {
