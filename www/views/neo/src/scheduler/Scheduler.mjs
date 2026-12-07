@@ -2,6 +2,7 @@ import NeoScheduler  from '../../node_modules/neo.mjs/src/scheduler/Container.mj
 import TreeStore     from '../../node_modules/neo.mjs/src/data/TreeStore.mjs';
 import {effectiveTimeZone, fromUserTime, resolveTimeZone, toUserTime} from '../DateUtil.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
+import {hexColor} from '../Format.mjs';
 import {language, t} from '../Translate.mjs';
 import {isDescriptor} from '../../node_modules/neo.mjs/src/core/ConfigSymbols.mjs';
 import ResourceModel from './ResourceModel.mjs';
@@ -99,7 +100,8 @@ class Scheduler extends NeoScheduler {
         events_: {[isDescriptor]: true, clone: 'none', cloneOnGet: 'none', isEqual: (a, b) => a === b, value: null},
         /**
          * Event field => source field name or function(record): startDate, endDate, resourceId, title, cls, point
-         * (truthy: a point in time, drawn as a dot with the title on hover, e.g. `point: record => !record.endDate`)
+         * (truthy: a point in time, drawn as a dot with the title on hover, e.g. `point: record => !record.endDate`),
+         * color (a hex colour with or without '#', e.g. a project's: the bar's border, its fill tinted from it)
          * @member {Object} eventFields={}
          */
         eventFields: {},
@@ -240,6 +242,22 @@ class Scheduler extends NeoScheduler {
     }
 
     /**
+     * @summary The bar style of an event colour: neo's bar variables, the fill tinted towards the background as the
+     * built-in tones (light and dark).
+     * @param {*} color hex with or without '#'; anything else gives none, so data never reaches the style
+     * @returns {Object|null}
+     */
+    static colorStyle(color) {
+        const hex = hexColor(color);
+
+        return hex ? {
+            '--neo-timeline-bar-border-color'      : '#' + hex,
+            '--neo-timeline-bar-border-color-hover': '#' + hex,
+            '--neo-timeline-bar-background'        : `color-mix(in srgb, #${hex} 22%, var(--bg-lowest))`
+        } : null
+    }
+
+    /**
      * @summary Groups the background bands by the row they paint: inherit adds each descendant of the resource.
      * @param {Object[]} backgrounds [{resourceId, startDate, endDate, cls, inherit}], dates as instants
      * @param {Object[]} resources [{id, parentId}]
@@ -337,6 +355,10 @@ class Scheduler extends NeoScheduler {
 
             // neo marks every bar draggable (move cursor)
             me.readOnly && (vdom.cls = vdom.cls.filter(cls => cls !== 'neo-draggable'));
+
+            const color = record && me.eventFields?.color && Scheduler.colorStyle(read(record, me.eventFields.color));
+
+            color && (vdom.style = {...vdom.style, ...color});
 
             // a point's label is hidden by its size: the title on hover
             record && me.eventFields?.point && read(record, me.eventFields.point) &&

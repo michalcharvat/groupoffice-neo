@@ -492,7 +492,7 @@ export function dotHtml(tone, title = '') {
  * @param {*} color
  * @returns {String|null} the hex digits, null for anything that is no hex colour
  */
-const hexColor = color => /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim())?.[1] ?? null;
+export const hexColor = color => /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim())?.[1] ?? null;
 
 /**
  * @summary A colour of the data (a job status, a tag colour) as a 16px square; `round: true` for a

@@ -145,7 +145,7 @@ class ModuleComponents3 extends Page {
                 )]
             },
 
-            h3('Scheduler: group rows (bookable: false) and points (eventFields.point)'),
+            h3('Scheduler: group rows (bookable: false), points (eventFields.point) and colours (eventFields.color)'),
             {
                 module         : Scheduler,
                 cls            : ['go-card'],
@@ -158,11 +158,11 @@ class ModuleComponents3 extends Page {
                     {id: 'o', parentId: 'v', name: 'Other'}
                 ],
                 events         : [
-                    {id: 1, resourceId: 'm', startDate: '2026-11-02T06:00:00Z', endDate: '2026-11-02T14:00:00Z', title: 'Loading'},
+                    {id: 1, resourceId: 'm', startDate: '2026-11-02T06:00:00Z', endDate: '2026-11-02T14:00:00Z', title: 'Loading', color: '8E24AA'},
                     {id: 2, resourceId: 'o', startDate: '2026-11-02T09:00:00Z', endDate: null, title: 'Sign on'},
-                    {id: 3, resourceId: 'm', startDate: '2026-11-02T17:00:00Z', endDate: null, title: 'Sign off'}
+                    {id: 3, resourceId: 'm', startDate: '2026-11-02T17:00:00Z', endDate: null, title: 'Sign off', color: 'E53935'}
                 ],
-                eventFields    : {point: record => !record.endDate},
+                eventFields    : {point: record => !record.endDate, color: 'color'},
                 resourceColumns: [{dataField: 'name', text: 'Activity', type: 'tree', width: 200, locked: 'start'}],
                 timeAxis       : {start: '2026-11-02', end: '2026-11-03', tickUnit: 'hour', tickStep: 2, pxPerMinute: 1}
             },

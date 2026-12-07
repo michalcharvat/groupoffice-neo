@@ -2474,3 +2474,12 @@ returning true reloads anyway. `FilesPanel#folderChanged()` compares the record'
 lists, so after `files/folder/checkModelFolder` and an upload elsewhere (epo's file drop) a `detail.reload()` is
 enough. Files stored into a folder the card already lists still need `detail.getReference('files').reload()`
 (nothing tells the card). Test `tests/detailPanel.test.mjs` "folder changed".
+
+### Scheduler event colour
+
+`GO.scheduler.Scheduler` `eventFields.color` (a source field or `record => …`): a hex colour, with or without '#' (GO
+stores it without), per event; the bar's border takes it and its fill is the colour mixed 22 % into `--bg-lowest`, like
+the built-in tones, so light and dark both work (`Scheduler.colorStyle()`, neo's `--neo-timeline-bar-*` variables on the
+bar). A point's dot takes it too. Anything that is no hex colour is ignored, so data never reaches the style
+(`hexColor()` of `Format.mjs`, now exported). Demo `#dev/modulecomponents3`, test `tests/scheduler.test.mjs`
+"colorStyle()". The calendar has its own colours (calendar / category); this is the scheduler only.
