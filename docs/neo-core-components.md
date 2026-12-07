@@ -2234,6 +2234,7 @@ by the sf workaround card. One test file per row.
 | Gap (port) | Core now | The port can drop | Tests |
 |---|---|---|---|
 | A 200 answer with JSON that is no response list (`{}`) threw outside the `try` of `Client.#send()`: no call promise settled (sf workaround card) | every call of the request rejects with "Malformed response from the server"; also for entries that are no `[method, args, id]` with a string method and id (args may be any JSON: `Task/countMine` answers a number); an `error` without args rejects its own call | nothing (no port worked around it) | `clientMalformed.test.mjs` |
+| `SelectField` has no create trigger, `ComboBox.createDialog` is for JMAP entities only (smartemailing) | `SelectField` `onCreate: async field => ({value, text}) \| null` shows a "+" in the box (`createText` its tooltip, default "Add"); the option joins `options` when its value is missing and becomes the value as a user change, then `create ({option})` fires; cancel (null), a throw or a field locked meanwhile change nothing | `smartemailing/views/neo/view/ListMappingDialog.mjs` (`createListButton`), `FieldMappingDialog.mjs` (`createFieldButton`): the ghost button in the `fieldRow` and setting the value by hand (keep setting the hidden `…Name` field from the `create` event or the onCreate closure) | `selectFieldCreate.test.mjs` |
 
 ## FormWindow classes (2026-12-07)
 

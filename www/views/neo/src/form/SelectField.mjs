@@ -1,5 +1,6 @@
 import Field    from './Field.mjs';
 import MenuList from '../menu/List.mjs';
+import {t}      from '../Translate.mjs';
 
 /**
  * @summary GOUI SelectField: fixed options in the GO field box. Looks like the neo combo boxes
@@ -13,6 +14,15 @@ import MenuList from '../menu/List.mjs';
  * its end (sf/bakalari child: name, school, unread messages); the field shows the text only.
  *
  *     options: children.map(c => ({value: c.id, text: c.label, detail: c.school, badge: c.unread || null}))
+ *
+ * `onCreate` adds a "+" in the box (classic ComboPlus) for options that are not JMAP entities (those have
+ * `GO.form.ComboBox` `createDialog`): it opens whatever creates one and resolves to the new option, or null when
+ * the user cancelled. The option joins `options` when its value is missing there and becomes the value (a user change):
+ *
+ *     {module: SelectField, name: 'contactListId', createText: t('Create contact list'),
+ *      onCreate: async () => {const list = await CreateDialog.ask(); return list && {value: list.id, text: list.name}}}
+ *
+ * Events: create ({option}) after a created option became the value.
  * @class GO.form.SelectField
  * @extends GO.form.Field
  */
@@ -24,7 +34,17 @@ class SelectField extends Field {
         /**
          * @member {Object[]} options_=[] {value, text}
          */
-        options_: []
+        options_: [],
+        /**
+         * async (field) => {value, text} | null: shows the "+" that creates an option (see the class docs)
+         * @member {Function|null} onCreate=null
+         */
+        onCreate: null,
+        /**
+         * Tooltip and label of the "+", null: "Add"
+         * @member {String|null} createText=null
+         */
+        createText: null
     }
 
     /** @member {GO.menu.List|null} menu=null */
@@ -69,6 +89,16 @@ class SelectField extends Field {
             items  = [{cls: ['go-selectfield-text'], text: option?.text || ' '}];
 
         if (!me.readOnly && !me.disabled) {
+            me.onCreate && items.push({
+                tag         : 'button',
+                type        : 'button',
+                cls         : ['go-field-tool', 'go-selectfield-create'],
+                id          : me.id + '__create',
+                title       : me.createText || t('Add'),
+                'aria-label': me.createText || t('Add'),
+                cn          : [{tag: 'i', cls: ['go-icon'], 'aria-hidden': 'true', text: 'add'}]
+            });
+
             items.push({
                 tag            : 'button',
                 type           : 'button',
@@ -102,7 +132,39 @@ class SelectField extends Field {
     onBoxClick({path}) {
         let me = this;
 
+        if (path.some(node => node.cls?.includes('go-selectfield-create'))) {
+            !me.readOnly && !me.disabled && me.create();
+            return
+        }
+
         !me.readOnly && !me.disabled && path.some(node => node.cls?.includes('go-field-box')) && me.showMenu()
+    }
+
+    /**
+     * @summary The "+": runs onCreate and makes the option it resolves to the value.
+     * @returns {Promise<void>}
+     */
+    async create() {
+        let me = this,
+            option;
+
+        me.hideMenu();
+
+        try {
+            option = await me.onCreate(me)
+        } catch (e) {
+            console.error('SelectField onCreate', e);
+            return
+        }
+
+        // cancelled, or the field went away or got locked meanwhile
+        if (!option || me.isDestroyed || me.readOnly || me.disabled) {
+            return
+        }
+
+        me.indexOf(option.value) < 0 && (me.options = [...me.options, option]);
+        me.userChange(option.value ?? null);
+        me.fire('create', {option})
     }
 
     /** Arrow down / up on the trigger opens the options, as on a select */

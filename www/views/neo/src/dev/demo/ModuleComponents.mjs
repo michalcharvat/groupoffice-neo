@@ -153,6 +153,9 @@ class ModuleComponents extends Page {
                         {module: AutocompleteField, name: 'origin', labelText: 'Origin (free text)', forceSelection: false,
                             displayField: 'text', valueProperty: 'text',
                             fetch: async text => ['Praha', 'Brno', 'Ostrava'].filter(c => c.toLowerCase().includes(text.toLowerCase())).map(text => ({text}))},
+                        {module: SelectField, name: 'list', labelText: 'List (onCreate "+")', createText: 'Create list',
+                            options: [{value: 1, text: 'Newsletter'}],
+                            onCreate: async field => ({value: field.options.length + 1, text: 'List ' + (field.options.length + 1)})},
                         {module: Button, flex: 'none', text: 'Check items', menu: [
                             {text: 'Show archived', checked: true, handler: () => me.log('archived toggled')},
                             {text: 'Show hidden', checked: false}
