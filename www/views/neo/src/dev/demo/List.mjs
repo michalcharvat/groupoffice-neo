@@ -143,6 +143,18 @@ class List extends Page {
                     {id: 'failed',  name: t('Failed'),  icon: 'error',      color: 'red', badge: 3}
                 ]}
             },
+            h3(t('Badge')),
+            p(t('GO.list.TextList badgeField: a count above 0 at the right of the row (classic invoices Inbox count).')),
+            {
+                module      : TextList,
+                ...card,
+                displayField: 'name',
+                badgeField  : 'count',
+                store       : {keyProperty: 'id', data: [
+                    {id: 'inbox',    name: t('Inbox'),    count: 12},
+                    {id: 'invoices', name: t('Invoices'), count: 0}
+                ]}
+            },
             h3(t('Empty state')),
             {
                 module      : TextList,

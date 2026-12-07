@@ -67,3 +67,33 @@
         }
     }
 }
+
+// GO.list.TextList badgeField and GO.NavMenu record.badge (ExtJS "badge right"): a count at the right of the row
+.neo-theme-go .go-list-row {
+    align-items: center;
+    display    : flex;
+    gap        : go.dp(8);
+    // rows with and without a badge keep one height
+    min-height : 2.1rem;
+}
+
+.neo-theme-go .go-list-row > .go-list-text {
+    flex         : 1;
+    min-width    : 0;
+    overflow     : hidden;
+    text-overflow: ellipsis;
+}
+
+.neo-theme-go .go-list-badge {
+    // darkened: white on the dark theme's danger red (#e53935) reads at 3.5:1
+    background-color: color-mix(in srgb, var(--c-danger, #c62828), black 15%);
+    border-radius   : 1.05rem;
+    color           : #fff;
+    flex            : none;
+    font-size       : 1.3rem;
+    font-weight     : 600;
+    line-height     : 2.1rem;
+    min-width       : 2.1rem;
+    padding         : 0 .4rem;
+    text-align      : center;
+}
