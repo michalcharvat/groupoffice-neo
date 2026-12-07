@@ -103,7 +103,8 @@ class CustomCssMain extends FormContainer {
         let me = this;
 
         try {
-            const {data = {}} = await client.legacy('customcss/customcss/data');
+            // GET: a POST saves, and the server allows that only with manage permission
+            const {data = {}} = await client.legacy('customcss/customcss/data', {}, {method: 'GET'});
 
             if (!me.isDestroyed) {
                 me.filesFolderId = data.filesFolderId ?? null;
