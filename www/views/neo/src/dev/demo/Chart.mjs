@@ -1,3 +1,4 @@
+import BasicChart from '../../chart/BasicChart.mjs';
 import Button    from '../../button/Button.mjs';
 import Chart     from '../../chart/Chart.mjs';
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
@@ -22,6 +23,19 @@ function sampleSeries(seed) {
 
     return [line('Air', 8, 4), line('Water', 11, 1.5)]
 }
+
+/**
+ * @summary A week of three series from a seed, for the BasicChart demo.
+ * @param {Number} seed
+ * @returns {Object[]} BasicChart series
+ */
+function basicSeries(seed) {
+    const values = base => Array.from({length: 7}, (v, i) => Math.round(base + base * Math.abs(Math.sin(i + seed))));
+
+    return [{name: 'Mail', values: values(20)}, {name: 'Calls', values: values(8)}, {name: 'Meetings', values: values(4), color: '#8E24AA'}]
+}
+
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /**
  * @summary Dev demo of GO.chart.Chart: a time line chart with zoom and legend toggles, a column chart, new data
@@ -101,7 +115,43 @@ class ChartDemo extends Page {
                 // every third hour: the other chart's x values are not all here
                 chartData     : sampleSeries(5).slice(1).map(series => ({...series, dataPoints: series.dataPoints.filter((pt, i) => i % 3 === 0)}))
             },
+            h3('BasicChart (Chart.js, no sf/canvasjs)'),
+            p('GO.chart.BasicChart draws with the Chart.js copy core ships: bar, stackedBar, line, pie and doughnut, colours from the theme tokens (follows the colour scheme), legend clicks toggle a series, clicks come back as chartEvent {seriesIndex, index, label}. The tool tip takes the CanvasJS formatters.'),
+            {
+                module: Container,
+                layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
+                style : {gap: '8px'},
+                items : ['stackedBar', 'bar', 'line'].map(type => ({module: Button, ui: 'secondary', text: type, handler: () => this.getReference('basicChart').type = type}))
+                    .concat({module: Button, ui: 'secondary', text: 'New data', handler: 'up.onBasicData'})
+            },
+            {
+                module       : BasicChart,
+                reference    : 'basicChart',
+                style        : {height: '300px'},
+                type         : 'stackedBar',
+                labels       : WEEK,
+                series       : basicSeries(1),
+                tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
+                listeners    : {chartEvent: 'up.onBasicEvent', loadError: 'up.onLoadError'}
+            },
+            {
+                module       : BasicChart,
+                reference    : 'basicPie',
+                style        : {height: '240px'},
+                type         : 'doughnut',
+                labels       : ['Mail', 'Calls', 'Meetings'],
+                series       : [{name: 'Share', values: [62, 25, 13]}],
+                tooltipFormat: {formatter: 'template', template: '{label}: {y} %'},
+                listeners    : {chartEvent: 'up.onBasicEvent'}
+            },
             output(),
+            code(`{module: BasicChart, type: 'stackedBar',          // bar, stackedBar, line, pie, doughnut
+ labels: ['Mon', 'Tue'], series: [{name: 'Mail', values: [3, 5]}, {name: 'Calls', values: [1, 0], color: '#E57373'}],
+ tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
+ listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
+
+basicChart.set({labels, series});             // draws again
+basicChart.type = 'line';`),
             code(`{module: Chart, style: {height: '360px'},
  chartConfig: {zoomEnabled: true, exportEnabled: true,
      axisX  : {labelFormatter: 'date'},                    // date, dateTime, time, number: Intl in the user's language / time zone,
@@ -127,6 +177,22 @@ chart.updateChart(series, {'axisX.stripLines': lines, axisY2: null});  // data a
      */
     onChartEvent({name, dataPoint, dataSeriesIndex, seriesName}) {
         this.log(`chartEvent ${name}: series ${seriesName ?? dataSeriesIndex}, ${JSON.stringify(dataPoint)}`)
+    }
+
+    /**
+     * @summary Logs a click on a BasicChart.
+     * @param {Object} data
+     */
+    onBasicEvent({name, seriesIndex, index, label}) {
+        this.log(`BasicChart chartEvent ${name}: series ${seriesIndex}, index ${index}, label ${label}`)
+    }
+
+    /**
+     * @summary New series for the BasicChart.
+     */
+    onBasicData() {
+        this.getReference('basicChart').series = basicSeries(Math.round(Math.random() * 20) + 2);
+        this.log('BasicChart: new series')
     }
 
     /**
