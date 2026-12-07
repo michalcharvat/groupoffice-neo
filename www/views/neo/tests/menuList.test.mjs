@@ -284,3 +284,82 @@ describe('GO.menu.List copyValue items', () => {
         assert.equal(registered.size, 0)
     });
 });
+
+describe('GO.menu.List focus on open', () => {
+    const addon = Neo.ns('Neo.main.addon', true),
+          dom   = Neo.ns('Neo.main.DomAccess', true);
+
+    let origModality, origNavigator, origFocus, calls, menu;
+
+    beforeEach(() => {
+        origModality  = addon.InputModality;
+        origNavigator = addon.Navigator;
+        origFocus     = dom.focus;
+        calls = [];
+        addon.Navigator = {...origNavigator, navigateTo: ({target}) => calls.push(['item', target])};
+        dom.focus = ({id, modality}) => calls.push(['menu', id, modality]);
+        menu = Neo.create(MenuList, {appName: 'test', windowId: 1, selectionModel: {module: SelectionModel}, items: [{text: 'One'}, {text: 'Two'}]});
+        menu._mounted = true
+    });
+
+    afterEach(() => {
+        addon.InputModality = origModality;
+        addon.Navigator     = origNavigator;
+        dom.focus           = origFocus;
+        menu._mounted = false;
+        menu.destroy()
+    });
+
+    it('the menu root is focusable', () => {
+        assert.equal(menu.vdom.tabIndex, -1)
+    });
+
+    it('opened with the pointer, the menu itself takes the focus: no item is active', async () => {
+        addon.InputModality = {getModality: async () => 'pointer'};
+        await menu.focusOnArrival();
+        assert.deepEqual(calls, [['menu', menu.id, 'pointer']])
+    });
+
+    it('opened with the keyboard, the first item takes the focus', async () => {
+        addon.InputModality = {getModality: async () => 'keyboard'};
+        await menu.focusOnArrival();
+        assert.deepEqual(calls, [['item', 0]])
+    });
+
+    it('without the InputModality addon, the first item takes the focus (neo default)', async () => {
+        addon.InputModality = undefined;
+        await menu.focusOnArrival();
+        assert.deepEqual(calls, [['item', 0]])
+    });
+
+    it('focus() on the menu (neo enters a submenu preview so) goes to the first item, an item id to that item', () => {
+        menu.focus();
+        menu.focus('item-node');
+        assert.deepEqual(calls, [['item', 0], ['item', 'item-node']])
+    });
+
+    it('a menu without an enabled item ("Loading...") keeps the focus on its root', () => {
+        menu.items = [{text: 'Loading...', disabled: true}];
+        menu.focus();
+        assert.deepEqual(calls, [['menu', menu.id, undefined]])
+    });
+
+    it('the focus moving onto the menu itself (a click on its padding) forgets the active item', () => {
+        const subscribed = [];
+
+        addon.Navigator.subscribe = data => subscribed.push(data);
+        menu.hasNavigator = true;
+        const node = (id, cls = []) => ({id, cls});
+
+        menu.onFocusMove({path: [node(menu.id)], oldPath: [node(menu.id + '__1', ['neo-list-item']), node(menu.id)]});
+        menu.onFocusMove({path: [node(menu.id + '__2', ['neo-list-item']), node(menu.id)], oldPath: [node(menu.id)]});
+        assert.deepEqual(subscribed, [menu.navigator]);
+        menu.hasNavigator = false
+    });
+
+    it('closed before the modality answer arrived: nothing takes the focus', async () => {
+        addon.InputModality = {getModality: async () => {menu._mounted = false; return 'pointer'}};
+        await menu.focusOnArrival();
+        assert.deepEqual(calls, [])
+    });
+});

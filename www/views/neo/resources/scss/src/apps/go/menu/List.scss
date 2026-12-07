@@ -11,6 +11,11 @@
     overflow-y      : auto;
     padding         : go.dp(4) 0;
 
+    // the menu itself holds the focus after a mouse open (GO.menu.List focusOnArrival()): no item is active, no ring
+    &:focus {
+        outline: none;
+    }
+
     .neo-list-item {
         align-items: center;
         color      : var(--fg-text);
