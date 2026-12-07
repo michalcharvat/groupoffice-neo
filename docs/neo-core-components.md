@@ -2489,3 +2489,10 @@ bar). A point's dot takes it too. Anything that is no hex colour is ignored, so 
 `GO.detail.Card` `header: false`: no title row (no title, tools or collapse button), the body only, always expanded
 (`collapsed` and a saved state are ignored), e.g. wakatime's summary card whose stat cells name themselves:
 `{module: Card, header: false, items: [...]}`. Test `tests/sfPortGaps.test.mjs` "header: false".
+
+### String filter without wildcards
+
+A string filter definition with `wildcards: false` (classic go.filter) is exact: `usesWildcards(def)` honours it, so
+the filter dialog shows a plain text field (no operator), a variable filter and the search box send the value as
+typed (no `%…%`). `wildcards: true` on "text" turns them on; non-string types (`entity` with `wildcards: true` in amd
+ports / epo) keep their search behaviour. Test `tests/filterDialog.test.mjs` "wildcards: false".
