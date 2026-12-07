@@ -7,8 +7,13 @@ import client from './jmap/Client.mjs';
  *     package   : 'community',
  *     name      : 'notes',
  *     // optional: the module's folder when `name` differs from it (amd/tasks registers as 'amdtasks', community/tasks
- *     // owns 'tasks'); sf/rtm messages [package, folder, …], the entry point order and the classic apps match the folder (folderOf())
+ *     // owns 'tasks'); sf/rtm messages [package, folder, …], the entry point order and the classic apps match the
+ *     // folder (folderOf())
  *     module    : 'notes',
+ *     // optional: 'package/folder' of modules whose main view this one takes over (classic amd/tasks hid community/tasks'
+ *     // tab and start menu entry): while the user has access to this module they have no tab, main menu entry, route
+ *     // or "+" entry (getAvailable()); their settings cards, hooks, link types and detail views stay
+ *     replaces  : ['community/tasks'],
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
  *     capability: 'go:community:notes',
@@ -250,11 +255,15 @@ class ModuleRegistry {
     }
 
     /**
-     * Modules (apps) the logged-in user has access to
+     * @summary Modules (apps) the logged-in user has access to, without those another of them `replaces`
      * @returns {Object[]}
      */
     getAvailable() {
-        return this.#accessible().filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable()))
+        const accessible = this.#accessible(),
+              replaced   = new Set(accessible.flatMap(m => m.replaces || []));
+
+        return accessible.filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable())
+            && !replaced.has(m.package + '/' + folderOf(m)))
     }
 
     /**
