@@ -58,6 +58,57 @@ describe('GO.menu.List outside pointer', () => {
     });
 });
 
+describe('GO.menu.List focus move between its items', () => {
+    const FocusManager = Neo.manager.Focus,
+          item         = (menu, i) => ({id: menu.id + '__' + i, tagName: 'li', cls: []}),
+          event        = (menu, from, to) => ({path: [item(menu, from), {id: menu.id, tagName: 'ul', cls: []}], relatedTarget: to == null ? null : item(menu, to)});
+
+    let menu, unmounts, getComponent;
+
+    beforeEach(() => {
+        getComponent = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+
+        menu = Neo.create(MenuList, {appName: 'test', floating: true, items: [{text: 'One'}, {text: 'Two'}], align: {target: 'trigger-node'},
+            selectionModel: {module: SelectionModel}});
+        unmounts = 0;
+        menu.unmount = () => {unmounts++; menu._mounted = false};
+        menu._mounted = true;
+        FocusManager.onFocusin({windowId: 'w1', componentPath: [menu.id], data: event(menu, 0, null)})
+    });
+
+    afterEach(() => {
+        FocusManager.removeWindow('w1');
+        menu.destroy();
+        Neo.getComponent = getComponent
+    });
+
+    it('keeps the menu open when the focusin of a move to another item comes after the focus manager gap', async () => {
+        // a busy App worker: the focusout's leave comes due before its focusin is handled
+        FocusManager.onFocusout({windowId: 'w1', componentPath: [menu.id], data: event(menu, 0, 1)});
+        await new Promise(resolve => setTimeout(resolve, FocusManager.maxFocusInOutGap + 30));
+        FocusManager.onFocusin({windowId: 'w1', componentPath: [menu.id], data: event(menu, 1, 0)});
+
+        assert.equal(unmounts, 0);
+        assert.equal(menu.menuFocus, true)
+    });
+
+    it('still closes when the focus leaves the menu', async () => {
+        FocusManager.onFocusout({windowId: 'w1', componentPath: [menu.id], data: event(menu, 0, null)});
+        await new Promise(resolve => setTimeout(resolve, FocusManager.maxFocusInOutGap + 30));
+
+        assert.equal(unmounts, 1)
+    });
+
+    it('still closes when the focus moves to the field that opened it', async () => {
+        FocusManager.onFocusout({windowId: 'w1', componentPath: [menu.id],
+            data: {...event(menu, 0, null), relatedTarget: {id: 'trigger-node', tagName: 'button', cls: []}}});
+        await new Promise(resolve => setTimeout(resolve, FocusManager.maxFocusInOutGap + 30));
+
+        assert.equal(unmounts, 1)
+    });
+});
+
 describe('GO.menu.List item text', () => {
     it('puts the item text into a vdom text node, which neo escapes: no escapeHtml() by the caller', () => {
         const menu    = Neo.create(MenuList, {appName: 'test', items: [{text: 'Jane <jane@example.org> R&D'}], selectionModel: {module: SelectionModel}}),

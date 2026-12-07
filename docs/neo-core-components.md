@@ -2250,3 +2250,16 @@ unmodified (`form.setOriginalValue('acl', …)`), so an untouched new form asks 
 Not covered, still module code: a panel bound again after Apply created the entity, and ACLs a folder or component
 inherits from its parent (amd/dms `FolderDialog`, amd/pms `ComponentDialog` with `aclOverwritten`). Test
 `tests/formWindowSharePanel.test.mjs`.
+
+## Core gaps from the tanks and resthours ports (2026-12-07)
+
+### Menus in a busy modal dialog
+
+neo's focus manager (`Neo.manager.Focus`) pairs a focusout with its focusin within `maxFocusInOutGap` (50 ms); a focusout
+whose focusin the App worker has not handled by then counts as a leave. A modal dialog with a big form (the resthours
+editor's day grid) keeps the worker busy long enough: a mousedown on a menu item moves the focus from the checked item to
+the clicked one, the late pair read as "focus left the menu", the root menu unmounted and the click never ran the
+handler (about half the picks of a `SelectField` or a `showAt()` menu). `GO.menu.List#onFocusLeave()` ignores a leave
+of a root menu towards its own items or open submenus (the focusout's `relatedTarget`); a move to the field that opened
+it still closes it. Tests: `tests/menuList.test.mjs` "focus move between its items", `e2e/menuInDialog.spec.mjs`
+(fails without the fix). Other floating pickers that close on a focus leave can meet the same race.

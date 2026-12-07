@@ -367,6 +367,26 @@ class List extends MenuList {
     }
 
     /**
+     * @summary A root menu ignores a leave towards its own items or submenus: neo's focus manager reads a focusout
+     * as a leave when its focusin comes later than its gap (`maxFocusInOutGap`), which a busy App worker (a modal
+     * dialog with a big form) makes happen. A mousedown on an item moves the focus from the checked item to the
+     * clicked one, and the menu closed before the click ran the handler. The focusin follows and enters the menu again.
+     * @param {Object} data
+     * @protected
+     */
+    onFocusLeave(data) {
+        const id   = data.relatedTarget?.id,
+              // an item's id is "<list id>__<record id>"
+              menu = id && (Neo.getComponent(id) || Neo.getComponent(id.split('__')[0]));
+
+        if (this.isRoot && menu?.ntype === 'menu-list' && menu.mounted && this.isInteractionPath([{id: menu.id}])) {
+            return
+        }
+
+        super.onFocusLeave(data)
+    }
+
+    /**
      * Body-level mousedown listener of an open floating root menu, see syncOutsidePointerListener()
      * @member {Object|null} bodyPointerListener=null
      */
