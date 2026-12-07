@@ -1,4 +1,19 @@
-# reminders: classic → neo (2026-12-06)
+# Reminders: component map 6.8 → 26 → neo
+
+Ported by component, as notes (`go/modules/community/notes/views/neo/PORTING.md`, the reference). The module has no
+GOUI client in 26: the 26 column is the classic module root, the same as 6.8.
+
+| 6.8 / 26 ExtJS (module root) | neo (`views/neo`) | Used by (neo) |
+|---|---|---|
+| `RemindersModule.php` + `scripts.txt`, `MainPanel.js` (`GO.moduleManager.addModule('reminders', RemindersGrid)`) | `Index.mjs` (`ModuleRegistry.register`) | |
+| `RemindersGrid.js` (the module tab: toolbar Add / Delete, grid) | `view/RemindersMain.mjs` `GO.reminders.view.RemindersMain` (toolbar + core `GO.grid.GridPanel` over `JsonStore`) | route `#reminders` |
+| `ReminderDialog.js` (with its Users tab grid) | `view/ReminderDialog.mjs` `GO.reminders.view.ReminderDialog` (core `GO.dialog.TabbedFormDialog`; users and groups picked with core `EntitySelectDialog` over Principal / Group) | RemindersMain |
+| core `GO.dialog.SelectUsers`, `GO.dialog.SelectGroups` (Users tab "Add users" / "Add user groups") | core `GO.form.multiselect.Window` (`EntitySelectDialog.ask()` over Principal / Group) in `ReminderDialog.addPrincipals()` | ReminderDialog |
+
+Component decisions: the grid is the module page itself (classic `addModule` showed `RemindersGrid`), so it stays in
+`RemindersMain`; the Users tab grid only exists in the dialog. Neo main views are named `<Module>Main`.
+
+## Behaviour (2026-12-06)
 
 Classic: `scripts.txt` loads `ReminderDialog.js`, `RemindersGrid.js`, `MainPanel.js` (legacy `GO.moduleManager.addModule`).
 Backend unchanged: `controller/ReminderController.php` (legacy `AbstractModelController` over `GO\Base\Model\Reminder`).
