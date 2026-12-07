@@ -138,6 +138,9 @@ const copyNodes = children => children.map(child => ({
  * checkbox are; a node loaded under a checked node is born checked. Saved ids of nodes not
  * loaded that lie under an unchecked node are dropped too, found through `parentProvider`.
  * The gesture fires ONE `checkChange` {node, checked} (the clicked node) at its end.
+ * `checkCascade: 'down'` (classic invoices book tree) cascades down only: the subtree follows
+ * the click, the ancestors keep their own check, and with saved checks a node loaded later takes
+ * its saved check, not its parent's.
  *
  * reloadBranches(ids) reloads several branches at once, a branch inside another one only
  * once: after a move elsewhere (a live change) pass the old and the new parent, null for the
@@ -224,8 +227,9 @@ class TreePanel extends List {
          */
         stateId: null,
         /**
-         * A checkbox click checks the loaded subtree and syncs the ancestors (see the class docs)
-         * @member {Boolean} checkCascade=false
+         * A checkbox click checks the loaded subtree and syncs the ancestors (see the class docs);
+         * 'down': the subtree only, the ancestors keep their check
+         * @member {Boolean|String} checkCascade=false
          */
         checkCascade: false,
         /**
@@ -1684,7 +1688,8 @@ class TreePanel extends List {
 
         ids && (node.check = ids.has(node.id));
 
-        if (!node.check && this.checkCascade && parent?.check === true) {
+        // 'down': a checked parent says nothing about its children, the saved ids decide (classic: a new book starts unchecked)
+        if (!node.check && this.checkCascade && parent?.check === true && !(ids && this.checkCascade === 'down')) {
             node.check = true;
             // in the filter now: saved with it (debounced, after a running restore)
             ids && (ids.add(node.id), this.saveState())
@@ -1779,7 +1784,7 @@ class TreePanel extends List {
 
         me.trackChecks();
         me.cascadeCheck(node, checked);
-        me.syncAncestorChecks(node);
+        me.checkCascade !== 'down' && me.syncAncestorChecks(node);
         me.refresh();
         me.saveState();
 
