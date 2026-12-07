@@ -31,8 +31,9 @@ export function resolveGrid(component, gridRef) {
 
 /**
  * @summary Binds a toolbar to the grid of its `gridRef` with toolbar.setGrid(), when the grid is
- * found and not bound yet. Toolbars call it after their creation (the siblings created in the same
- * run exist then) and when mounted (a toolbar added to a container later).
+ * found and the toolbar has no (living) grid yet: a grid bound with setGrid() stays. Toolbars call it
+ * after their creation (the siblings created in the same run exist then) and when added to another
+ * container.
  * @param {Object} toolbar a component with `gridRef`, `grid` and setGrid()
  */
 export function bindGridRef(toolbar) {
@@ -42,7 +43,9 @@ export function bindGridRef(toolbar) {
 
     const grid = resolveGrid(toolbar, toolbar.gridRef);
 
-    grid && !grid.isDestroyed && grid !== toolbar.grid && toolbar.setGrid(grid)
+    const bound = toolbar.grid && !toolbar.grid.isDestroyed;
+
+    !bound && grid && !grid.isDestroyed && toolbar.setGrid(grid)
 }
 
 /**
@@ -112,13 +115,14 @@ class MultiSelectToolbar extends Toolbar {
     }
 
     /**
-     * @summary Binds the grid of `gridRef` when mounted, if not bound yet.
-     * @param {Boolean} value
-     * @param {Boolean} oldValue
+     * @summary Binds the grid of `gridRef` once added to another container, if not bound yet (a hidden
+     * toolbar is not mounted).
+     * @param {String} value
+     * @param {String} oldValue
      */
-    afterSetMounted(value, oldValue) {
-        super.afterSetMounted(value, oldValue);
-        value && bindGridRef(this)
+    afterSetParentId(value, oldValue) {
+        super.afterSetParentId(value, oldValue);
+        this.gridRef && oldValue !== undefined && Promise.resolve().then(() => bindGridRef(this))
     }
 
     /**

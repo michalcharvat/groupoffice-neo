@@ -179,13 +179,14 @@ class ListToolbar extends Container {
     }
 
     /**
-     * @summary Binds the grid of `gridRef` when mounted, if not bound yet.
-     * @param {Boolean} value
-     * @param {Boolean} oldValue
+     * @summary Binds the grid of `gridRef` once added to another container, if not bound yet (a hidden
+     * toolbar is not mounted).
+     * @param {String} value
+     * @param {String} oldValue
      */
-    afterSetMounted(value, oldValue) {
-        super.afterSetMounted(value, oldValue);
-        value && bindGridRef(this)
+    afterSetParentId(value, oldValue) {
+        super.afterSetParentId(value, oldValue);
+        this.gridRef && oldValue !== undefined && Promise.resolve().then(() => bindGridRef(this))
     }
 
     /**

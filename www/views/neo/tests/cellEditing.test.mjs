@@ -397,7 +397,7 @@ describe('GO.form.GridField', () => {
         const store = Neo.create(JmapStore, {entity: 'Row', keyProperty: 'goRowKey',
                   model: {keyProperty: 'goRowKey', fields: [{name: 'goRowKey', type: 'String'}, {name: 'name'}]}}),
               // appName / windowId are neo configs: own values, not their setters
-              field = Object.assign(Object.create(proto, {appName: {value: 'test'}, windowId: {value: 1}}), {
+              field = Object.assign(Object.create(proto, {appName: {value: 'test'}, windowId: {value: 1}, mayAdd: {value: true}}), {
                   fields : ['name'],
                   columns: [],
                   newRow : {},
@@ -611,6 +611,22 @@ describe('GO.form.GridField add and remove policies, toolbar and row menu hooks'
         assert.equal(items[2].disabled, true);
         assert.equal(await field.deleteRow(keep), false, 'no confirmation for a row that may not be removed');
         assert.equal(field.getSubmitValue().length, 1);
+        field.destroy()
+    });
+
+    it('an Add dialog opened before mayAdd turned false adds nothing; an edit still saves', () => {
+        let submit;
+        const field = Neo.create(GridField, {appName: 'test', columns, rowDialog: config => (submit = config.onSubmit, null)});
+
+        field.reset([{name: 'a'}]);
+        field.getReference('addButton').handler();
+        const addSubmit = submit;
+
+        field.openRowDialog(field.getGrid().store.items[0]);
+        field.mayAdd = false;
+        addSubmit({name: 'new'});
+        submit({name: 'edited'});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'edited'}]);
         field.destroy()
     });
 

@@ -171,6 +171,15 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
         bindGridRef(toolbar);
         assert.deepEqual(bound, [grid]);
 
+        // a grid bound by setGrid() stays, a destroyed one is replaced
+        toolbar.gridRef = {};
+        bindGridRef(toolbar);
+        assert.deepEqual(bound, [grid]);
+        grid.isDestroyed = true;
+        bindGridRef(toolbar);
+        assert.equal(bound.length, 2);
+        bound.pop();
+
         toolbar.gridRef = {isDestroyed: true};
         bindGridRef(toolbar);
         toolbar.gridRef = {};
@@ -203,6 +212,24 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
         assert.equal(container.getReference('mstb').grid, grid);
         // the list toolbar's own multi select toolbar follows the same grid
         assert.equal(container.getReference('listToolbar').getReference('multiSelectToolbar').grid, grid);
+
+        container.destroy();
+        store.destroy()
+    });
+
+    it('a hidden multi select toolbar added to the grid\'s container later binds the grid', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  module: Grid, reference: 'grid', multiSelect: true, columns: [{dataField: 'name', text: 'Name'}], store
+              }]}),
+              mstb      = Neo.create(MultiSelectToolbar, {appName: 'test', gridRef: 'grid'});
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(mstb.grid, null);
+        container.add(mstb);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(mstb.hidden, true);
+        assert.equal(mstb.grid, container.getReference('grid'));
 
         container.destroy();
         store.destroy()

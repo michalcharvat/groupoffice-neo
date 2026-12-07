@@ -358,7 +358,8 @@ class GridField extends Container {
             if (existing) {
                 const fields = me.getFieldNames();
                 existing.set(Object.fromEntries(Object.entries(values).filter(([name]) => fields.includes(name))))
-            } else {
+            } else if (me.mayAdd) {
+                // a new row (or one removed meanwhile) is an add: not after Add was taken away
                 key = me.addRow(values)[ROW_KEY]
             }
         };
@@ -453,8 +454,8 @@ class GridField extends Container {
 
         const store = me.getGrid().store;
 
-        // the dialog was open while the rows were replaced: that row is gone
-        if (!store.get(record[ROW_KEY])) {
+        // the dialog was open while the rows were replaced: that row is gone; or it may not be removed any more
+        if (!store.get(record[ROW_KEY]) || !me.mayRemoveRow(record)) {
             return false
         }
 
