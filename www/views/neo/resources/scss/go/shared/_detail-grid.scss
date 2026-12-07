@@ -17,7 +17,7 @@
 
     // a LinesCard of cells or a detail table: their own pad is the inset (classic), not body side padding too;
     // other tables keep it
-    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table, .go-detail-table-scroll, .go-detail-heading, .go-detail-name)) {
+    .go-detail-card-body:has(> .go-detail-property-list-html > :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .go-detail-table, .go-detail-table-scroll, .go-detail-heading, .go-detail-name, .go-detail-icons)) {
         padding-left : 0;
         padding-right: 0;
     }
@@ -179,6 +179,35 @@
         border-top: 1px solid var(--fg-divider);
         clear     : both;
         margin    : go.dp(8) 0;
+    }
+
+    // iconListHtml(): classic .icons, the icon at 16, value and label from 64 (Paper .icons > p padding-left dp(64))
+    .go-detail-icons {
+        clear  : both;
+        padding: go.dp(8) 0;
+    }
+
+    .go-detail-icon-row {
+        column-gap           : go.dp(24);
+        display              : grid;
+        grid-template-columns: go.dp(24) minmax(0, 1fr);
+        overflow-wrap        : anywhere;
+        padding              : go.dp(4) go.dp(16);
+
+        > .go-icon {
+            color   : var(--fg-secondary-text);
+            grid-row: span 2;
+        }
+
+        > span, > label {
+            grid-column: 2;
+        }
+
+        > label {
+            color      : var(--fg-secondary-text);
+            font-size  : go.sp(15);
+            line-height: go.dp(16);
+        }
     }
 
     // classic %font-caption; only the cell's own label, so labels of neo fields keep their look

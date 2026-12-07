@@ -1,6 +1,6 @@
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import PropertyList from '../../detail/PropertyList.mjs';
-import {cellsHtml, tableHtml} from '../../detail/cells.mjs';
+import {cellsHtml, iconListHtml, tableHtml} from '../../detail/cells.mjs';
 import {dotHtml, fillBarHtml, statHtml, statusHtml, swatchHtml} from '../../Format.mjs';
 
 const cell = (cls, label, value) => `<p class="${cls}"><label>${label}</label><span>${value}</span></p>`;
@@ -82,6 +82,12 @@ class DetailGridDemo extends Container {
             ['s12 pad', 'Sign-offs', {block: true, html: tableHtml(['Name', 'Rank', {text: 'Days', cls: 'r'}],
                 [['J. Smith', 'Master', {text: 120, cls: 'r'}], ['P. Novak', 'AB', {text: 64, cls: 'r'}]],
                 {totals: ['Total', '', {text: 184, cls: 'r'}]})}]
+        ]) + iconListHtml([
+            // iconListHtml(): classic <div class="icons">, an icon per row or on the first row only
+            {icon: 'payment', value: {html: '€ 1,210.00 · 03-12-2026 <a href="#dev">open</a>'}, label: 'Bank transfer · INV-2026-0042'},
+            {icon: 'receipt', value: '€ 300.00 · 05-12-2026', label: 'Credit note allocation'},
+            {icon: 'payments', value: 'Order MSG-118 · Handed to the bank', label: 'Execution date: 08-12-2026'},
+            {value: 'Order MSG-119 · Cancelled', label: 'Execution date: -'}
         ]));
 
         me.getReference('tableCard').setHtml(tableHtml(null, [

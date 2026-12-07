@@ -104,6 +104,34 @@ export function headingHtml(text) {
     return `<h4 class="go-detail-heading">${toHtml(text)}</h4>`
 }
 
+/**
+ * @summary A list of icon rows (classic `<div class="icons">` of detail templates: contact e-mail addresses and
+ * phones, invoice payments): the icon in a column of its own, the value and a label line under it. A row without an
+ * icon leaves the column empty (classic shows a list's icon on its first row only); falsy rows are left out.
+ *
+ *     iconListHtml(payments.map(p => ({icon: 'payment', value: money(p.amount), label: p.method,
+ *         title: p.note, data: {allocationId: p.allocationId}})))
+ * @param {Object[]} rows {icon, value, label, title, cls, data}: value and label are text (escaped) or {html}
+ *     (trusted markup, e.g. a route link); data `{name: value}` become data-name attributes (a click handler's
+ *     target), a null value none
+ * @returns {String} HTML, '' without rows
+ */
+export function iconListHtml(rows) {
+    const attr  = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()).replace(/[^a-z0-9-]/g, ''),
+          items = (rows || []).filter(Boolean).map(({icon = '', value = '', label = '', title = '', cls = '', data = {}}) => {
+              const extra = Object.entries(data || {}).filter(([, v]) => v != null)
+                  .map(([name, v]) => ` data-${attr(name)}="${escapeHtml(v)}"`).join('');
+
+              return `<div class="go-detail-icon-row${cls ? ' ' + escapeHtml(cls) : ''}"${title ? ` title="${escapeHtml(title)}"` : ''}${extra}>`
+                  + `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>`
+                  + `<span>${toHtml(value)}</span>`
+                  + (label ? `<label>${toHtml(label)}</label>` : '')
+                  + '</div>'
+          });
+
+    return items.length ? `<div class="go-detail-icons">${items.join('')}</div>` : ''
+}
+
 // nameHeaderHtml() subtitle: a text one carries its full text as tooltip (it ellipsizes)
 const subtitleHtml = subtitle => typeof subtitle === 'object'
     ? `<h4>${toHtml(subtitle)}</h4>`
