@@ -4,6 +4,8 @@
  */
 import {lookup, t} from './Translate.mjs';
 import {parseYmd, toIsoAt, toUserTime, userNow} from './DateUtil.mjs';
+// a cycle (Client imports userFormat), safe: both only use each other inside functions
+import client from './jmap/Client.mjs';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       DAYS   = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -339,13 +341,61 @@ export function isLightColor(hex) {
 }
 
 /**
- * GO avatar (go.util.avatar): initials on a colour derived from the name
+ * @summary URL of a square thumbnail of a blob (api/thumb.php, cropped to fill)
+ * @param {String} blobId
+ * @param {Number} [size=64] px
+ * @returns {String}
+ */
+export function thumbUrl(blobId, size = 64) {
+    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${size}&zc=1`
+}
+
+/**
+ * @summary GO avatar as VDOM (go.util.avatar, GOUI Avatar): the photo when there is one, else an
+ * icon (e.g. 'business' for an organization) or the initials of the name, on a colour derived
+ * from the name or the given one.
+ *
+ *     avatarVdom(user.displayName, {blobId: user.avatarId, cls: ['go-avatar-small']})
+ * @param {String} name tooltip, initials and colour
+ * @param {Object} [options] {blobId, size = 64 (thumbnail px), color (hex, with or without '#';
+ * anything else falls back to the name colour), icon (go-icon ligature instead of the initials), cls}
+ * @returns {Object} vdom
+ */
+export function avatarVdom(name, {blobId = null, size = 64, color = null, icon = null, cls = []} = {}) {
+    name = String(name ?? '');
+
+    const base = {cls: ['go-avatar', ...cls], title: name};
+
+    if (blobId) {
+        return {...base, tag: 'img', alt: '', src: thumbUrl(blobId, size)}
+    }
+
+    const hex = hexColor(color);
+
+    return {
+        ...base,
+        tag  : 'span',
+        style: {backgroundColor: hex ? '#' + hex : avatarColor(name)},
+        ...(icon ? {cn: [{tag: 'i', cls: ['go-icon'], text: icon}]} : {text: initials(name)})
+    }
+}
+
+/**
+ * @summary GO avatar as HTML: avatarVdom() for grid renderers and template strings
+ *
+ *     avatarHtml(name, ['go-avatar-small'], {blobId: principal.avatarId})
  * @param {String} name
- * @param {String[]} cls extra classes
+ * @param {String[]} [cls] extra classes
+ * @param {Object} [options] as avatarVdom(): {blobId, size, color, icon}
  * @returns {String} HTML
  */
-export function avatarHtml(name, cls=[]) {
-    return `<span class="${['go-avatar', ...cls].join(' ')}" style="background-color:${avatarColor(name)}" title="${escapeHtml(name)}">${escapeHtml(initials(name))}</span>`
+export function avatarHtml(name, cls = [], options = {}) {
+    const v     = avatarVdom(name, {...options, cls}),
+          attrs = `class="${escapeHtml(v.cls.join(' '))}" title="${escapeHtml(v.title)}"`;
+
+    return v.tag === 'img'
+        ? `<img ${attrs} alt="" src="${escapeHtml(v.src)}">`
+        : `<span ${attrs} style="background-color:${v.style.backgroundColor}">${v.cn ? `<i class="go-icon">${escapeHtml(v.cn[0].text)}</i>` : escapeHtml(v.text)}</span>`
 }
 
 const SAFE_TAGS = new Set(['a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',

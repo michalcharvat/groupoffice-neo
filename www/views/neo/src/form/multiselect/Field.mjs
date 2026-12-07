@@ -1,6 +1,6 @@
 import Field  from '../../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client from '../../jmap/Client.mjs';
-import {avatarColor, initials} from '../../Format.mjs';
+import {avatarVdom} from '../../Format.mjs';
 import {t}    from '../../Translate.mjs';
 
 const PAGE_SIZE = 40;
@@ -278,17 +278,7 @@ class EntityCheckList extends Field {
      * @returns {Object} vdom
      */
     static avatar(name, avatarId) {
-        return avatarId ? {
-            tag: 'img',
-            cls: ['go-avatar', 'go-avatar-small'],
-            alt: '',
-            src: client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(avatarId) + '&w=64&h=64&zc=1'
-        } : {
-            tag  : 'span',
-            cls  : ['go-avatar', 'go-avatar-small'],
-            style: {backgroundColor: avatarColor(name)},
-            text : initials(name)
-        }
+        return avatarVdom(name, {blobId: avatarId, cls: ['go-avatar-small']})
     }
 
     /**

@@ -1,5 +1,4 @@
 import TextList     from '../list/TextList.mjs';
-import client       from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml} from '../Format.mjs';
 import {t}            from '../Translate.mjs';
 
@@ -11,10 +10,7 @@ import {t}            from '../Translate.mjs';
  * @returns {String} HTML
  */
 export function principalAvatarHtml(principal, cls=['go-avatar-small'], {online = null} = {}) {
-    const name   = String(principal.name ?? ''),
-          avatar = principal.avatarId
-              ? `<img class="${['go-avatar', ...cls].join(' ')}" alt="" src="${escapeHtml(client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(principal.avatarId) + '&w=64&h=64&zc=1')}">`
-              : avatarHtml(name, cls);
+    const avatar = avatarHtml(principal.name, cls, {blobId: principal.avatarId});
 
     // presence (classic chat / rtm presence-online): a dot on the avatar, green while online
     return online === null ? avatar
