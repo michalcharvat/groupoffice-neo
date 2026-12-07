@@ -144,7 +144,8 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  * Row tints (classic row colours, invoices pay states): `rowCls` returning `go-row-success`,
  * `go-row-warning`, `go-row-danger` or `go-row-info` tints the row's cells (a selected row keeps the
- * selection colour). `rowDisabled: record => Boolean` greys a row out and ignores clicks on it
+ * selection colour); `go-row-accent` (primary) or `go-row-accent-success` / `-warning` / `-danger` draws a stripe
+ * on the row's left edge, beside a tint (classic invoices AI rows). `rowDisabled: record => Boolean` greys a row out and ignores clicks on it
  * (`go-row-disabled`). `cls: ['go-grid-no-lines']` drops the row dividers (address book cards);
  * an index letter above each group of rows is `groupBy` with a `groupRenderer` of the first letter.
  *

@@ -253,6 +253,27 @@
     &.go-row-info    .neo-grid-cell { background-color: color-mix(in srgb, var(--c-primary) 10%, var(--bg-lowest)); }
 }
 
+// rowCls accents (classic invoices AI / status stripe): a stripe on the row's left edge, so the tint (background)
+// and a text colour stay visible. 'go-row-accent' is the primary colour, '-success', '-warning', '-danger' a tone.
+// On the row, not a cell: neo reuses cell slots for other columns while scrolling; the first body only (locked start)
+.go-grid .neo-grid-body:first-child .neo-grid-row {
+    &.go-row-accent-success { --go-row-accent: var(--c-success); }
+    &.go-row-accent-warning { --go-row-accent: var(--c-warning); }
+    &.go-row-accent-danger  { --go-row-accent: var(--c-danger); }
+
+    &:is(.go-row-accent, .go-row-accent-success, .go-row-accent-warning, .go-row-accent-danger)::before {
+        background-color: var(--go-row-accent, var(--c-primary));
+        bottom          : 0;
+        content         : '';
+        left            : 0;
+        pointer-events  : none;
+        position        : absolute;
+        top             : 0;
+        width           : go.dp(4);
+        z-index         : 1;
+    }
+}
+
 // rowCls 'go-row-bold': the row's text in bold (classic unread rows, ExtJS ml-unseen-row)
 .go-grid .neo-grid-body .neo-grid-row.go-row-bold .neo-grid-cell {
     font-weight: 600;
