@@ -2303,3 +2303,14 @@ and `isSubmitEnter()` then leaves the dialog's save alone (a field with its own 
 sounding cards): the focus moves to the next mounted, enabled, editable field of the closest form container; after
 the last one it calls `onLast(field)`. Modifiers and an IME composition's Enter are left alone. Test
 `tests/submitOnEnter.test.mjs`. Not checked in a browser: no core screen uses it yet (tanks' cards are the first).
+
+### Picks fire userChange
+
+neo sets a date field's `value` from its calendar and a combo's from its list and fires only `change`, which also
+fires on a form load or reset, so `userChange` listeners saw typing but never a pick. `src/form/pickUserChange.mjs`
+(loaded by `apps/go/app.mjs`, like `textTrim.mjs`) patches neo's `Neo.form.field.Date#onDatePickerChange()` and
+`Neo.form.field.ComboBox#onListItemSelectionChange()`: a pick that changes the value also fires `userChange` (after
+the combo's `select`). Every GO date field and combo (`GO.form.DateField`, `GO.form.ComboBox`, `LocalCombo` and their
+subclasses) gets it; `change` and `select` are unchanged. A listener on both `select` and `userChange` of a combo
+now runs twice per pick: none in core. Test `tests/pickUserChange.test.mjs`. Replaces resthours' `PickDateField`
+and its member combo's `select` listener.
