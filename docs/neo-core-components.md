@@ -2538,6 +2538,9 @@ chart.type = 'line';                              // a new type creates the Char
 - Legend click (`toggleSeries()` in `chartJsOptions.mjs`, Chart.js' own toggle otherwise): first takes down the
   tool tip drawn before the click (Chart.js kept it, listing the series just hidden, until the next mouse move);
   the tool tip `filter` leaves out a series that is hidden but still fading out (Chart.js counts it visible for ~1 s).
+- Hover: Chart.js keeps a hovered bar / slice highlighted while the pointer is on the canvas outside the chart area
+  (legend, titles, axes, padding); the inline plugin `clearHoverOutside` drops it there, as when the pointer leaves
+  the canvas.
 - Click: `chartEvent {name: 'click', seriesIndex, index, label}` of the bar / point / slice under the mouse (`shared`
   widens only the tool tip); a click beside them sends nothing.
 - Pieces: `src/main/chartJsOptions.mjs` (DOM-free: `toChartJsConfig()` in the worker, `resolveConfig()` and

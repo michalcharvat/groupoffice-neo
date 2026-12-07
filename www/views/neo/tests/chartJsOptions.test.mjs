@@ -2,7 +2,7 @@
 // src/main/chartJsOptions.mjs: GO.chart.BasicChart's {type, labels, series} as a Chart.js config, the CanvasJS
 // formatters as Chart.js tool tip callbacks, colours from GO's tokens
 import assert from 'node:assert/strict';
-import {htmlToText, resolveConfig, themeConfig, toChartJsConfig, toggleSeries} from '../src/main/chartJsOptions.mjs';
+import {clearHoverOutside, htmlToText, resolveConfig, themeConfig, toChartJsConfig, toggleSeries} from '../src/main/chartJsOptions.mjs';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -151,6 +151,26 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         const off = config => resolveConfig({type: 'bar', options: config}, ctx).options.plugins;
         assert.equal(off({plugins: false}), false);
         assert.deepEqual(off({plugins: {legend: false, tooltip: false}}), {legend: false, tooltip: false});
+    });
+
+    it('drops the hover of a pointer move outside the chart area (legend, titles, padding), keeps it inside', () => {
+        const chart = {active: [{datasetIndex: 0, index: 0}], getActiveElements: () => chart.active, setActiveElements: a => chart.active = a},
+              move  = (type, inChartArea) => {
+                  const args = {event: {type}, inChartArea};
+                  clearHoverOutside.beforeEvent(chart, args);
+                  return args.changed
+              };
+
+        assert.equal(move('mousemove', true), undefined);
+        assert.equal(chart.active.length, 1);
+        // a click on the legend leaves Chart.js' own handling alone
+        assert.equal(move('click', false), undefined);
+        assert.equal(chart.active.length, 1);
+        assert.equal(move('mousemove', false), true);
+        assert.deepEqual(chart.active, []);
+        assert.equal(move('mousemove', false), undefined);
+
+        assert.deepEqual(resolveConfig(toChartJsConfig({type: 'pie'}), ctx).plugins, [clearHoverOutside]);
     });
 
     it('colours series from the palette in turn, a pie per slice, text and lines from the tokens', () => {

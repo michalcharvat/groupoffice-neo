@@ -162,8 +162,30 @@ export function toggleSeries(e, item, legend) {
 }
 
 /**
- * @summary Copies a config and puts in the functions: the tool tip formatter and filter, the legend click and the
- * click event.
+ * Inline Chart.js plugin: Chart.js keeps the hovered bar / slice highlighted while the pointer is over the legend,
+ * the titles, the axes or the padding (outside the chart area, still on the canvas); this drops the highlight there,
+ * as when the pointer leaves the canvas
+ * @type {Object}
+ */
+export const clearHoverOutside = {
+    id: 'goClearHoverOutside',
+
+    /**
+     * @summary Drops the hover of a pointer move outside the chart area.
+     * @param {Object} chart
+     * @param {Object} args {event, inChartArea}; changed: true draws the chart again
+     */
+    beforeEvent(chart, args) {
+        if (!args.inChartArea && args.event.type === 'mousemove' && chart.getActiveElements().length) {
+            chart.setActiveElements([]);
+            args.changed = true
+        }
+    }
+};
+
+/**
+ * @summary Copies a config and puts in the functions: the tool tip formatter and filter, the legend click, the
+ * hover outside the chart area and the click event.
  * @param {Object} config Chart.js config from toChartJsConfig()
  * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
  * @returns {Object}
@@ -202,6 +224,8 @@ export function resolveConfig(config, ctx) {
         plugins.tooltip !== false && (plugins.tooltip = {...plugins.tooltip,
             filter: item => item.chart.isDatasetVisible(item.datasetIndex) && item.chart.getDataVisibility(item.dataIndex)})
     }
+
+    out.plugins = [...(out.plugins || []), clearHoverOutside];
 
     if (options.onClick === 'event') {
         options.onClick = (e, elements, chart) => {

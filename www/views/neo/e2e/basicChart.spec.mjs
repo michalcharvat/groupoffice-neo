@@ -34,7 +34,8 @@ test('BasicChart: titles, legend below, tool tip without hidden series, no hover
 			axes    : [chart.scales.x.options.title.text, chart.scales.y.options.title.text],
 			padding : chart.options.layout.padding,
 			active  : chart.getActiveElements().map(el => el.datasetIndex),
-			tooltip : chart.tooltip.opacity ? chart.tooltip.dataPoints.map(p => p.dataset.label) : [],
+			// a tool tip taken down fades out with its old lines: shown is what it is active for
+			tooltip : chart.tooltip.getActiveElements().length ? chart.tooltip.dataPoints.map(p => p.dataset.label) : [],
 			visible : chart.data.datasets.map((d, i) => chart.isDatasetVisible(i))
 		}
 	}, chartId);
@@ -48,23 +49,29 @@ test('BasicChart: titles, legend below, tool tip without hidden series, no hover
 	expect(first.legendY).toBeGreaterThan(first.area.bottom);
 	expect(first.padding).toBe(20);
 
-	// the first column (stacked: Mail at the bottom)
-	const column = {x: box.x + first.area.left + 10, y: box.y + first.area.bottom - 2};
+	// the middle of the first of seven columns (stacked: Mail at the bottom)
+	const column = {x: box.x + first.area.left + (first.area.right - first.area.left) / 14, y: box.y + first.area.bottom - 5};
 
 	await page.mouse.move(column.x, column.y, {steps: 4});
-	await until(async () => (await state()).tooltip.length === 3, 'tool tip with all three series');
+	await until(async () => {
+		const s = await state();
+		return s.tooltip.length === 3 && s.active.length > 0
+	}, 'tool tip with all three series, column highlighted');
 
 	// to the legend item and click it, no move after the click
 	const calls = first.legend.find(item => item.text === 'Calls').hitBox,
 		  item  = {x: box.x + calls.left + calls.width / 2, y: box.y + calls.top + calls.height / 2};
 
 	await page.mouse.move(item.x, item.y, {steps: 4});
+	// on the legend, outside the chart area: the column is no longer highlighted (Chart.js kept it)
+	await until(async () => (await state()).active.length === 0, 'hover dropped on the legend');
 	await page.mouse.down();
 	await page.mouse.up();
 	await until(async () => !(await state()).visible[1], 'Calls hidden');
 
 	const afterClick = await state();
 	expect(afterClick.tooltip).not.toContain('Calls');
+	expect(afterClick.active).toEqual([]);
 
 	// back over the columns right away (Calls still fading out): the tool tip leaves it out
 	await page.mouse.move(column.x, column.y, {steps: 4});
