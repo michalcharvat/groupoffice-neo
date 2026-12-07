@@ -2545,3 +2545,11 @@ instead of writing again. `copyValueHtml()` elements (with `copyOnClick()`, whic
 as they are; a button gets it with `setCopyValue(button, text)` (`src/clipboard.mjs`: `data-go-copy` on its root,
 call again when the text changes) and keeps its handler's `writeText()` for the answer. Test
 `tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.
+
+### GridField empty text
+
+A `GO.form.GridField` sizes its grid to its rows (`fitToRows`, one empty row without rows), and a fitted
+`GridPanel` hides its empty state (no room for the icon). `GridField` `showEmptyText: true` shows its `emptyText` in
+that empty row (GridPanel `emptyRow: true`: the text without the icon, class `go-grid-empty-row`). Off by default, so
+existing GridFields (default `emptyText` "Empty") look as before. Demo `#dev/cellediting` (Steps), test
+`tests/gridListWiring.test.mjs` "empty state of a fitted grid".

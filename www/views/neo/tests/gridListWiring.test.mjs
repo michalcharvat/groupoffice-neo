@@ -371,3 +371,44 @@ describe('GO.grid.GridPanel header groups', () => {
         assert.deepEqual(proto.columnMenuItems.call(grid).map(item => item.text), ['Fuel ROB', 'Date'])
     });
 });
+
+describe('GO.grid.GridPanel empty state of a fitted grid', () => {
+    const fake = (extra = {}) => {
+        const grid = {
+            emptyText : 'No subfolders', emptyIcon: 'article', emptyRow: false, fittedRows: 1, autoHeight: false,
+            store     : {isLoaded: true, count: 0},
+            vdom      : {}, cls: ['go-grid'], updates: 0,
+            toggleCls : (cls, on) => grid.cls = on ? [...grid.cls, cls] : grid.cls.filter(c => c !== cls),
+            update    : () => grid.updates++,
+            ...extra
+        };
+
+        grid.updateEmptyState = proto.updateEmptyState;
+        return grid
+    };
+
+    it('stays hidden in a fitted grid, emptyRow shows the text (no icon) in its empty row', () => {
+        const hidden = fake();
+        hidden.updateEmptyState();
+        assert.equal(hidden.vdom['data-empty-text'], undefined);
+        assert.equal(hidden.cls.includes('go-grid-empty'), false);
+
+        const row = fake({emptyRow: true});
+        row.updateEmptyState();
+        assert.equal(row.vdom['data-empty-text'], 'No subfolders');
+        assert.equal(row.vdom['data-empty-icon'], null);
+        assert.deepEqual(row.cls, ['go-grid', 'go-grid-empty-row', 'go-grid-empty']);
+
+        // a row added: gone again
+        row.store.count = 1;
+        row.updateEmptyState();
+        assert.deepEqual(row.cls, ['go-grid'])
+    });
+
+    it('a grid that is not fitted keeps its icon and no row class', () => {
+        const grid = fake({fittedRows: null, emptyRow: true});
+        grid.updateEmptyState();
+        assert.equal(grid.vdom['data-empty-icon'], 'article');
+        assert.deepEqual(grid.cls, ['go-grid', 'go-grid-empty'])
+    });
+});
