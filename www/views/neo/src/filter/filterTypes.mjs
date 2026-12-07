@@ -4,6 +4,7 @@ import customFields   from '../customfields/customFields.mjs';
 import {flattenOptions, getType} from '../customfields/types.mjs';
 import Chips from '../form/Chips.mjs';
 import ChipsField     from '../form/ChipsField.mjs';
+import GroupChips     from '../groups/GroupChips.mjs';
 import GroupCombo     from '../groups/GroupCombo.mjs';
 import ComboBox   from '../form/ComboBox.mjs';
 import DateField      from '../form/DateField.mjs';
@@ -525,7 +526,7 @@ export function variableField(def, scope={}) {
         case 'user':
             return {module: Chips, entity: 'Principal', jmapFilter: {entity: 'User'}, displayField: 'name', jmapSort: [{property: 'name', isAscending: true}]};
         case 'group':
-            return {module: Chips, entity: 'Group', displayField: 'name', jmapSort: [{property: 'name', isAscending: true}]};
+            return {module: GroupChips};
         case 'entity':
             if (def.picker) {
                 return def.picker(def, {multiple: true, jmapFilter: scopedFilter(def, scope)})

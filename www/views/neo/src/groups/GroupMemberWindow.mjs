@@ -1,6 +1,6 @@
-import EntityCheckList from '../form/multiselect/Field.mjs';
 import {fmt, t}        from '../Translate.mjs';
 import Window, {headerTools} from '../Window.mjs';
+import GroupUserGrid   from './GroupUserGrid.mjs';
 
 /**
  * @summary All members of a group with a search (ExtJS go.groups.GroupMemberWindow), opened from
@@ -36,6 +36,10 @@ class GroupMemberWindow extends Window {
         groupName: ''
     }
 
+    /**
+     * @summary Titles the window with the group and lists its members (GO.groups.GroupUserGrid).
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -43,12 +47,10 @@ class GroupMemberWindow extends Window {
 
         me.title = me.groupName ? fmt('{0}: {1}', [t('Members'), me.groupName]) : t('Members');
         me.items = [{
-            module    : EntityCheckList,
+            module    : GroupUserGrid,
             reference : 'list',
             flex      : 1,
             checkable : false,
-            entity    : 'Principal',
-            properties: ['id', 'name', 'description', 'avatarId'],
             jmapFilter: {groupId: me.groupId}
         }]
     }
