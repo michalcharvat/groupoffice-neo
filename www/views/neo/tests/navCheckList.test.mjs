@@ -101,6 +101,20 @@ describe('GO.NavGrid', () => {
         assert.equal(box().indeterminate, false)
     });
 
+    it('a click on the check box fires no itemClick, a click on the row text does', async () => {
+        const clicks = [],
+              item   = VDomUtil.find(nav.list.vdom, nav.list.getItemId('1')).vdom;
+
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        nav.onRowClick({path: [{cls: ['go-check']}, {id: item.id, cls: item.cls}]});
+        await Promise.resolve();
+        assert.deepEqual(clicks, []);
+
+        nav.onRowClick({path: [{cls: ['go-check-list-text']}, {id: item.id, cls: item.cls}]});
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1'])
+    });
+
     it('keeps checked rows hidden by a search, they count for the box', async () => {
         client.get = async (entity, ids) => ids.map(id => ({id}));
         clickRow('1');

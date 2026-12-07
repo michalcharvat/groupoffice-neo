@@ -2444,3 +2444,10 @@ Gaps from the "Core gaps" sections of the sf neo ports (sf branch `neo`, `<modul
 (classic `simpleSelect`): `selectionChange {ids: []}`, then the click's `itemClick` (a phone still shows the center).
 neo's own `ListModel.toggleOnClick` works only without `singleSelect`. Test `tests/navCheckList.test.mjs`
 "toggleOnClick".
+
+### NavGrid: a click on the check box only checks
+
+`GO.NavGrid` fires no `itemClick` for a click on a row's check box (`.go-check`), only the selection change; a click
+on the row's text still fires it. Ports that switch a phone to the center on `itemClick` (`activatePanel('center')`)
+now let the user check several rows first, as classic did (its check column was no row click). Test
+`tests/navCheckList.test.mjs` "check box".

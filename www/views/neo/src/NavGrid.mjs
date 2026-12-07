@@ -31,7 +31,7 @@ import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
  * Saved checks: `setCheckedIds(ids, true)` before the grid's first load.
  * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped;
  * itemClick {record} when the user clicks a row (also the selected one: a phone then shows the module's grid),
- * after the selection change of that click.
+ * after the selection change of that click; not for a click on the row's check box, which only checks.
  *
  * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
  * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
@@ -214,7 +214,9 @@ class NavGrid extends Container {
     onRowClick(data) {
         const me     = this,
               list   = me.list,
-              index  = list.disableSelection ? undefined : list.getInteractiveItemIndex(data.path),
+              // a click on a row's check box only checks (classic left it out, so a phone can check several first)
+              onBox  = data.path.some(node => node.cls?.includes('go-check')),
+              index  = list.disableSelection || onBox ? undefined : list.getInteractiveItemIndex(data.path),
               record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
 
         // checkedIds before this click's selection
