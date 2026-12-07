@@ -82,3 +82,54 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 	const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
 	expect(notFound.map(String).sort()).toEqual([...ids].sort())
 });
+
+// GO.form.Dialog addSharePanel() default 'manage': without manage the levels are text, with manage selects.
+// NEO_SCREENSHOTS=<folder> saves the read-only Permissions tab in the light and the dark theme.
+test('notes: the permissions of a note book are read-only without manage', async ({neuralLink, page}) => {
+	await login(page);
+
+	const [, [, {list}]] = await jmap(page, [
+			  ['NoteBook/query', {}, 'q'],
+			  ['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id', 'name', 'permissionLevel']}, 'g']
+		  ]),
+		  readOnlyBook = list.find(b => b.permissionLevel < 50),
+		  managedBook  = list.find(b => b.permissionLevel >= 50);
+
+	test.skip(!readOnlyBook || !managedBook, 'the test user needs a note book with and one without manage');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes');
+
+	for (const [book, readOnly] of [[readOnlyBook, true], [managedBook, false]]) {
+		await app.callMethod(viewId, 'openNoteBookDialog', [book]);
+
+		const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
+			  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId});
+
+		// the Permissions tab, for the screenshots
+		await app.setProperties(await component(app, {reference: 'cards'}, {rootId: dialogId}), {activeIndex: 1});
+		// the policy is applied after the ACL loaded; the rows render with it
+		// the panel starts read-only and may list groups before the book loaded: wait for this book's ACL
+		await until(async () => {
+			const p = await app.getComponent(panelId, ['entity.id', 'loadingGroups', 'groups.length']);
+
+			return String(p['entity.id']) === String(book.id) && !p.loadingGroups && p['groups.length'] > 0
+		}, 'the groups of ' + book.name);
+		await until(async () => (await app.getComponent(panelId, ['readOnly'])).readOnly === readOnly, `readOnly ${readOnly} for ${book.name}`);
+
+		const panel = page.locator('#' + panelId);
+
+		await until(async () => await panel.locator(readOnly ? '.go-sharepanel-level-text' : 'select.go-sharepanel-level').count() > 0, 'the level cells');
+		expect(await panel.locator(readOnly ? 'select' : '.go-sharepanel-level-text').count()).toBe(0);
+
+		if (readOnly && process.env.NEO_SCREENSHOTS) {
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notebook-acl-readonly-light.png`});
+			await page.evaluate(() => document.body.classList.add('dark'));
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notebook-acl-readonly-dark.png`});
+			await page.evaluate(() => document.body.classList.remove('dark'))
+		}
+
+		await app.callMethod(dialogId, 'close');
+		await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close')
+	}
+});

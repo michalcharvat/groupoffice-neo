@@ -76,6 +76,8 @@ class SharePanel extends Field {
     total = 0
     searchText = ''
     loadingGroups = false
+    /** The last load's error message, kept when the list renders again (readOnly change) */
+    loadError = null
     loadGeneration = 0
     #searchTimer = null
 
@@ -171,7 +173,7 @@ class SharePanel extends Field {
     }
 
     afterSetReadOnly() {
-        this.loadGeneration && this.renderList()
+        this.loadGeneration && this.renderList(this.loadError)
     }
 
     /**
@@ -260,7 +262,8 @@ class SharePanel extends Field {
         } catch (e) {
             if (!me.isDestroyed && generation === me.loadGeneration) {
                 me.loadingGroups = false;
-                me.renderList(e.message || String(e))
+                me.loadError     = e.message || String(e);
+                me.renderList(me.loadError)
             }
             return
         }
@@ -272,6 +275,7 @@ class SharePanel extends Field {
         me.groups    = me.groups.concat(list.filter(g => !me.groups.some(o => o.id === g.id)));
         me.total     = total;
         me.loadingGroups = false;
+        me.loadError     = null;
         me.renderList()
     }
 
@@ -356,7 +360,15 @@ class SharePanel extends Field {
                     'aria-label'   : fmt('{0}: {1}', [t('View members'), name]),
                     'data-group-id': String(group.id),
                     cn             : [{tag: 'i', cls: ['go-icon'], text: 'people'}]
-                }, {
+                }, me.readOnly ? {
+                    // read-only: the level as text, like classic's disabled grid (no field to click)
+                    cls: ['go-sharepanel-level-text'],
+                    cn : [
+                        // what the select's aria-label said; "None" for no access, which shows nothing
+                        {tag: 'span', cls: ['go-sharepanel-level-label'], text: fmt('{0}: ', [t('Level')]) + (current ? '' : t('None'))},
+                        {tag: 'span', text: levels.find(o => String(o.value) === current)?.name ?? current}
+                    ]
+                } : {
                     // the wrapper draws the GO chevron instead of the native one
                     cls: ['go-sharepanel-level-wrap'],
                     cn : [{
@@ -364,7 +376,6 @@ class SharePanel extends Field {
                         cls            : ['go-sharepanel-level'],
                         'aria-label'   : fmt('{0}: {1}', [t('Level'), name]),
                         'data-group-id': String(group.id),
-                        disabled       : me.readOnly ? true : null,
                         value          : current,
                         cn             : levels.map(o => ({
                             tag     : 'option',
