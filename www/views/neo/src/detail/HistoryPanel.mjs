@@ -1,15 +1,11 @@
 import client    from '../jmap/Client.mjs';
-import JmapStore from '../data/JmapStore.mjs';
-import GridPanel      from '../grid/GridPanel.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
-import Card   from './Card.mjs';
-import HistoryDetailDialog from './HistoryDetailDialog.mjs';
-import {changesHtml, creatorHtml} from './historyCells.mjs';
+import GridPanel from '../grid/GridPanel.mjs';
+import Card      from './Card.mjs';
+import LogEntryGrid from './LogEntryGrid.mjs';
 import {t} from '../Translate.mjs';
 
 // GOUI LogEntryGrid in HistoryDetailPanel: grid rows, at most 40rem high
-const MAX_HEIGHT = '40rem',
-      PAGE_SIZE  = 20;
+const MAX_HEIGHT = '40rem';
 
 /**
  * "History" of an entity: community/history LogEntry rows in a grid, like GOUI's
@@ -30,79 +26,14 @@ class HistoryPanel extends Card {
      * @summary The grid of history entries of the card.
      */
     createBody() {
-        let me = this;
-
         return [{
-            module   : GridPanel,
+            module   : LogEntryGrid,
             reference: 'grid',
+            forDetail: true,
             cls      : ['go-history-grid'],
-            rowLines : 2, // avatar and name (GOUI LogEntryGrid: dp(46) avatar)
             hidden   : true,
             height   : GridPanel.CHROME_HEIGHT, // sized to the rows on load
-            style    : {maxHeight: MAX_HEIGHT},
-            store    : {
-                module    : JmapStore,
-                entity    : 'LogEntry',
-                pageSize  : PAGE_SIZE,
-                scrollLoad: true,
-                sorters   : [{property: 'createdAt', direction: 'DESC'}],
-                properties: ['id', 'action', 'createdAt', 'createdBy', 'remoteIp', 'requestId', 'changes', 'description'],
-                relations : ['creator'],
-                model     : {
-                    fields: [
-                        {name: 'id',          type: 'String'},
-                        {name: 'action',      type: 'String'},
-                        {name: 'createdAt',   type: 'String'},
-                        {name: 'createdBy',   type: 'String'},
-                        {name: 'remoteIp',    type: 'String'},
-                        {name: 'requestId',   type: 'String'},
-                        {name: 'changes',     type: 'String'},
-                        {name: 'description', type: 'String'},
-                        // Principal {name, avatarId}, GO.Relations
-                        {name: 'creator'}
-                    ]
-                }
-            },
-            columns: [{
-                dataField: 'creator',
-                text     : t('User'),
-                flex     : 1,
-                sortable : false,
-                renderer : ({record}) => creatorHtml(record)
-            }, {
-                dataField: 'changes',
-                text     : t('Changes'),
-                cellAlign: 'center',
-                width    : 80,
-                sortable : false,
-                renderer : ({value}) => changesHtml(value)
-            }, {
-                dataField: 'action',
-                text     : t('Action'),
-                width    : 100,
-                sortable : false,
-                // GOUI: t() of the capitalised action ("update" → t("Update"))
-                renderer : ({value}) => escapeHtml(value ? t(value.charAt(0).toUpperCase() + value.slice(1)) : '')
-            }, {
-                // GOUI datetimecolumn: right aligned, smart date, full date as title
-                dataField: 'createdAt',
-                text     : t('Date'),
-                cellAlign: 'right',
-                width    : 120,
-                renderer : ({value}) => `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>`
-            }, {
-                dataField: 'remoteIp',
-                text     : 'IP',
-                width    : 120,
-                sortable : false,
-                renderer : ({value}) => escapeHtml(value || '')
-            }, {
-                dataField: 'requestId',
-                text     : t('Request ID'),
-                width    : 200,
-                sortable : false,
-                renderer : ({value}) => escapeHtml(value || '')
-            }]
+            style    : {maxHeight: MAX_HEIGHT}
         }, {
             ntype    : 'component',
             reference: 'empty',
@@ -132,38 +63,12 @@ class HistoryPanel extends Card {
             me.current && store.isLoaded && changed.includes(me.current.entity) && store.load({keepCount: true}).catch(() => {})
         });
 
-        // GOUI scrollLoad: the next page when the grid is scrolled to its end
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
-
-        grid.on('cellClick', ({dataField, record}) => {
-            dataField === 'changes' && record?.changes && me.openChanges(record)
-        })
     }
 
     destroy(...args) {
         // the grid destroys its LogEntry store
         this.removeEntityListener?.();
         super.destroy(...args)
-    }
-
-    /**
-     * GOUI HistoryDetailWindow: the changed properties of one entry
-     * @param {Object} record
-     */
-    openChanges(record) {
-        let me = this;
-
-        Neo.create(HistoryDetailDialog, {
-            appName : me.appName,
-            windowId: me.windowId,
-            logEntry: {
-                action     : record.action,
-                changes    : record.changes,
-                createdAt  : record.createdAt,
-                description: record.description,
-                id         : record.id
-            }
-        })
     }
 
     /**

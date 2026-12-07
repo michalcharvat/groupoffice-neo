@@ -2,8 +2,8 @@ import {avatarHtml, escapeHtml} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * Cells of a history (LogEntry) grid, shared by the detail panel (GO.detail.HistoryPanel) and
- * the history module (GO.history.view.HistoryMain). Their styles are global
+ * Cells of a history (LogEntry) grid (GO.detail.LogEntryGrid, in the detail panel and the history
+ * module); creatorHtml() also in GO.detail.CreateModifyPanel. Their styles are global
  * (resources/scss/go/shared/_history.scss): neo loads a class's sheet only with that class.
  */
 
