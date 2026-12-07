@@ -1,0 +1,72 @@
+# E-mail: component map 6.8 → 26 → neo
+
+Ported by component, as notes (`go/modules/community/notes/views/neo/PORTING.md`, the reference). E-mail is a legacy
+module: its classic client is the ExtJS in the module root (`*.js`, `views/Extjs3/`), the same files in 6.8 and 26;
+it has no GOUI client.
+
+| 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
+|---|---|---|
+| `scripts.txt`, `EmailClient.js` (`GO.moduleManager.addModule`) | `Index.mjs` (`ModuleRegistry.register`) | |
+| `EmailClient.js` | `view/EmailMain.mjs` `GO.email.EmailMain` (`GO.modules.ModulePanel`) | route `#email` |
+| `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | EmailMain center |
+| `AccountsTree.js` | `view/AccountTree.mjs` `GO.email.AccountTree` | EmailMain west |
+| `MessageContextMenu.js` | `EmailMain.showMessageMenu()`, MessagePanel ⋮ | EmailMain grid, toolbar, MessagePanel |
+| `AccountContextMenu.js`, `MailboxContextMenu.js` | `EmailMain.getAccountMenu()`, `getFolderMenu()` | EmailMain tree |
+| `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | EmailMain east, MessageDialog |
+| `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | EmailMain, EmailPortlet, MessagePanel |
+| `LinkedMessagePanel.js` (a saved `LinkedEmail` by id) | — | gap: belongs to the savemailas module (`LinkedEmail`, capability go:legacy:savemailas), which has no neo UI yet |
+| `AddressContextMenu.js` | `view/message/addressMenu.mjs` | MessagePanel |
+| `AttachmentContextMenu.js`, `AllAttachmentContextMenu.js`, `LinkAttachmentDialog.js` | `view/message/attachments.mjs` | MessagePanel |
+| `UnknownRecipientsDialog.js` | `view/message/UnknownRecipientsDialog.mjs` (contact: addressbook `ContactCombo`, book: `AddressBookCombo`) | ComposerWindow after send |
+| `EmailComposer.js` | `view/composer/ComposerWindow.mjs`, `compose.mjs`, `composerUtil.mjs`, `ComposerAttachmentsField.mjs`, `CloseDialog.mjs` | `showComposer` (`Index.mjs`, ModuleRegistry) |
+| `RecipientCombo.js` | core `src/form/RecipientCombo.mjs` (also used outside e-mail) | ComposerWindow To/CC/BCC |
+| `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | — | gap: the ComposerWindow template menu lists every template without a search field |
+| `SearchDialog.js` | `view/SearchDialog.mjs` | EmailMain search options |
+| `CopyMailToDialog.js` | `view/FolderPickerDialog.mjs` | EmailMain move/copy, MessagePanel |
+| `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | EmailMain west "Accounts" |
+| `AccountDialog.js` | `view/account/AccountDialog.mjs` | AccountsDialog, tree menu |
+| `AliasesDialog.js`, `AliasesGrid.js`, `FilterGrid.js`, `LabelsGrid.js` | `view/account/RecordsPanel.mjs` (a card of AccountDialog per list) | AccountDialog |
+| `AliasDialog.js` | `view/account/AliasDialog.mjs` | AccountDialog aliases |
+| `FilterDialog.js` | `view/account/FilterDialog.mjs` | AccountDialog filters |
+| `views/Extjs3/LabelDialog.js` | `view/account/LabelDialog.mjs` | AccountDialog labels |
+| `FoldersDialog.js`, `FolderDialog.js` | `view/account/FoldersDialog.mjs`, `FolderDialog.mjs` | AccountDialog, tree menu |
+| `ImapAclDialog.js`, `ImapAclUserDialog.js` | `view/account/ImapAclDialog.mjs`, `ImapAclUserDialog.mjs` | tree folder menu |
+| `MoveOldMailDialog.js` | `view/account/MoveOldMailDialog.mjs` | tree folder menu |
+| `SelectAccount.js` | `form/SelectAccount.mjs` `GO.email.form.SelectAccount` (`GO.form.ComboBox` over email/account/store) | sync `SettingsPanel` |
+| `Settings.js` | `view/settings/UserSettingsPanel.mjs` | My account → E-mail |
+| `SystemSettingsPanel.js` | `view/settings/SystemSettingsPanel.mjs` | System settings → E-mail |
+| `TemplatesGrid.js` | `view/template/TemplatesGrid.mjs` | UserSettingsPanel, SystemSettingsPanel |
+| `EmailTemplateDialog.js` | `view/template/EmailTemplateDialog.mjs`, `TemplateAttachmentsField.mjs`, `autodata.mjs` | TemplatesGrid |
+| `TemplateGroupDialog.js`, `TemplateGroupGrid.js` | `view/template/TemplateGroupsDialog.mjs` | TemplatesGrid |
+| `TemplateCombo.js` | `view/template/TemplateCombo.mjs` `GO.email.settings.TemplateCombo` | UserSettingsPanel |
+| `Portlet.js`, `PortletPanel.js` | `view/portlet/EmailPortlet.mjs` | start page |
+| `PortletSettingsDialog.js` | `view/portlet/PortletFoldersDialog.mjs` | EmailPortlet |
+| `AddressListDialog.js`, `AddressListGrid.js` | — | gap: "Add / delete senders to/from address list" of the message menu (business/newsletters `AddressList`, only with that module); picking a list as recipients works (core RecipientCombo), changing its members from a message does not |
+| `FindContactDialog.js`, `ContactsGrid.js` | — | not needed: only a commented-out caller in `UnknownRecipientsDialog.js`; "Add to existing contact" uses `ContactCombo` |
+
+## Decisions
+
+- **One component per source component, not one class per menu.** The ExtJS context menus are built by their only
+  host (EmailMain for messages, accounts and folders) as `GO.menu.List` items; no other page builds them again.
+- **MessagesGrid owns its columns and store.** The renderers, the two-line row and the MessageStore moved from
+  EmailMain into `MessagesGrid`; EmailMain still loads it (folder, search, unified inbox) and renames the
+  "Message" header to "To" in Sent and Drafts (`setColumnText()`). GridPanel reads the store, `multiSelect` and
+  `rowLines` only from the instance config, so MessagesGrid passes them in `construct()`.
+- **Two-line rows fixed.** EmailMain set `rowHeight: 52`, which GridPanel resets to one line (35px) once it
+  has measured the theme, so sender and subject were squeezed into one row height. MessagesGrid sets
+  `rowLines: 2` (two text lines, as ExtJS) instead: a deliberate change back to the classic row height.
+- **Contact pickers through the address book.** "Add to existing contact" uses `ContactCombo` with
+  `isOrganization: null` (contacts and organizations, as before) and no "+" (`createDialog: null`); the address
+  book of new contacts uses `AddressBookCombo` (write permission, as before). The contact list now sorts by the
+  user's "sort names by" and shows ContactCombo's rows (avatar, e-mail, organizations), the only visible change.
+- **SelectAccount over the legacy store.** The sync settings no longer load the accounts and feed a LocalCombo:
+  `SelectAccount` queries email/account/store (write permission, the edited user via `permissionLevelUserId`)
+  and pages like ExtJS SelectAccount; typing filters it (ExtJS `editable: true`). A saved account off the first
+  page shows its name through email/account/display, as ExtJS. `emptySubmitValue: 0`: no account (also after
+  clearing) is saved as 0, the NOT NULL default of sync_settings.account_id.
+- **Kept inline, not duplicates.** AccountDialog's user picker (administrators) reads `username` for the IMAP
+  login, which core `PrincipalCombo` does not return; its default-template combo lists
+  email/template/accountTemplatesStore with the "user default" entry, another list than `TemplateCombo`.
+  Both exist once.
+- **Class names.** The neo classes keep their `GO.email.*` names from the first port (`GO.email.account.*`,
+  `GO.email.message.*`); new components follow `GO.email.view.*` / `GO.email.form.*`.

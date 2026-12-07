@@ -4,12 +4,10 @@ import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton  from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle    from '../../../../../views/neo/src/component/TableTitle.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
-import GridPanel          from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import {selectRow}   from '../../../../../views/neo/src/grid/selectRow.mjs';
 import MenuList      from '../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
-import {escapeHtml, fileSize, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
@@ -17,7 +15,6 @@ import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import * as api      from '../api.mjs';
 import checker       from '../checker.mjs';
-import MessageStore  from '../data/MessageStore.mjs';
 import {imapText, LEVEL_DELEGATED, parseRoutePath, routePath, t} from '../util.mjs';
 import * as accountActions from './account/accountActions.mjs';
 import * as accountApi from './account/accountApi.mjs';
@@ -26,6 +23,7 @@ import MessagePanel  from './message/MessagePanel.mjs';
 import {openMessageWindow} from './message/openMessageWindow.mjs';
 import AccountTree   from './AccountTree.mjs';
 import FolderPickerDialog from './FolderPickerDialog.mjs';
+import MessagesGrid  from './MessagesGrid.mjs';
 import PromptDialog  from './PromptDialog.mjs';
 import SearchDialog  from './SearchDialog.mjs';
 
@@ -40,43 +38,6 @@ const SEARCH_TYPES = [
     ['cc',      () => t('Recipient (CC)')],
     ['body',    () => t('Body')]
 ];
-
-const dateRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value * 1000))}">${escapeHtml(smartDateTime(value * 1000))}</span>` : '';
-
-const unseenCls = ({record}) => record?.seen ? null : 'go-email-unseen';
-
-/**
- * Status icons of a message (ExtJS MessagesGrid.renderIcon())
- */
-function iconRenderer({record}) {
-    const icons = [];
-
-    record.seen || icons.push('<span class="go-email-unseen-dot"></span>');
-    record.answered && icons.push(['reply', '']);
-    record.forwarded && icons.push(['forward', '']);
-    record.has_attachments && icons.push(['attachment', '']);
-    record.x_priority && record.x_priority < 3 && icons.push(['priority_high', 'go-email-priority']);
-    record.x_priority > 3 && icons.push(['low_priority', '']);
-    record.flagged && icons.push(['flag', 'go-email-flag']);
-
-    return icons.map(icon => typeof icon === 'string' ? icon : `<i class="go-icon ${icon[1]}">${icon[0]}</i>`).join('')
-}
-
-/**
- * Sender over subject (ExtJS MessagesGrid.renderMessage()); a sender address that differs
- * from the shown name is in the title
- */
-function messageRenderer({record}) {
-    const title = record.sender ? ` title="${escapeHtml(record.sender)}"` : '';
-
-    return `<div class="go-email-row-from"${title}>${escapeHtml(record.from)}</div>`
-        + `<div class="go-email-row-subject">${escapeHtml(record.subject)}</div>`
-}
-
-function labelsRenderer({record}) {
-    return (record.labels || []).map(label =>
-        `<span class="go-email-label" title="${escapeHtml(label.name)}">${escapeHtml(label.name)}</span>`).join('')
-}
 
 /**
  * @summary The e-mail module (ExtJS GO.email.EmailClient): accounts and folders | messages | message.
@@ -276,80 +237,9 @@ class EmailMain extends ModulePanel {
                     }]
                 }]
             }, {
-                module     : GridPanel,
-                reference  : 'grid',
-                flex       : 1,
-                cls        : ['go-email-grid'],
-                multiSelect: true,
-                // two lines per message like ExtJS
-                rowHeight  : 52,
-                // ExtJS MessagesGrid view emptyText: a folder, search or unified view without messages
-                emptyText  : coreT('No items to display'),
-                emptyIcon  : 'mail',
-                store      : {
-                    module : MessageStore,
-                    sorters: [{property: 'internal_udate', direction: 'DESC'}]
-                },
-                stateId: 'email-messageGrid',
-                columns: [{
-                    dataField: 'icons',
-                    text     : '',
-                    width    : 64,
-                    sortable : false,
-                    hideable : false,
-                    renderer : iconRenderer
-                }, {
-                    dataField: 'labels',
-                    text     : t('Labels'),
-                    width    : 100,
-                    sortable : false,
-                    hidden   : true,
-                    renderer : labelsRenderer
-                }, {
-                    // ExtJS "message" column: sender (recipients in sent items) over the subject
-                    dataField: 'from',
-                    text     : t('Message'),
-                    flex     : 1,
-                    hideable : false,
-                    cellCls  : ({record}) => ['go-email-message-cell', ...(record?.seen ? [] : ['go-email-unseen'])],
-                    renderer : messageRenderer
-                }, {
-                    dataField: 'subject',
-                    text     : t('Subject'),
-                    width    : 200,
-                    hidden   : true,
-                    cellCls  : unseenCls,
-                    renderer : ({record}) => escapeHtml(record.subject)
-                }, {
-                    dataField: 'mailboxname',
-                    text     : t('Folder'),
-                    width    : 140,
-                    sortable : false,
-                    hidden   : true,
-                    renderer : ({record}) => escapeHtml(record.mailboxname)
-                }, {
-                    // ExtJS "Date": the arrival time
-                    dataField: 'internal_udate',
-                    text     : coreT('Date'),
-                    width    : 100,
-                    cellAlign: 'right',
-                    cellCls  : unseenCls,
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'udate',
-                    text     : t('Date sent'),
-                    width    : 140,
-                    cellAlign: 'right',
-                    hidden   : true,
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'size',
-                    text     : coreT('Size'),
-                    width    : 90,
-                    cellAlign: 'right',
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(fileSize(value))
-                }]
+                module   : MessagesGrid,
+                reference: 'grid',
+                flex     : 1
             }]
         }
     }

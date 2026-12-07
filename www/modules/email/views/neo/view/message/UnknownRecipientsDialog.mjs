@@ -2,13 +2,13 @@ import Container     from '../../../../../../views/neo/node_modules/neo.mjs/src/
 import CheckBox      from '../../../../../../views/neo/node_modules/neo.mjs/src/form/field/CheckBox.mjs';
 import Toolbar       from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../views/neo/src/button/Button.mjs';
-import {LEVEL_WRITE} from '../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox  from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox  from '../../../../../../views/neo/src/form/ComboBox.mjs';
 import client        from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
+import AddressBookCombo from '../../../../../../go/modules/community/addressbook/views/neo/form/AddressBookCombo.mjs';
+import ContactCombo  from '../../../../../../go/modules/community/addressbook/views/neo/form/ContactCombo.mjs';
 import {settings as addressBookSettings} from '../../../../../../go/modules/community/addressbook/views/neo/util.mjs';
 import {t}           from '../../util.mjs';
 
@@ -67,16 +67,13 @@ class ContactPickerDialog extends Window {
         me.title ||= t('Add to existing contact');
 
         me.items = [{
-            module       : ComboBox,
-            reference    : 'contact',
-            entity       : 'Contact',
-            jmapFilter   : {permissionLevel: LEVEL_WRITE},
-            jmapSort     : [{property: 'name', isAscending: true}],
-            // an AclItemEntity: Contact/get needs addressBookId among the properties
-            properties   : ['id', 'name', 'addressBookId'],
-            labelText    : coreT('Contact'),
-            labelPosition: 'inline',
-            listeners    : {change: () => me.getReference('okButton').disabled = !me.getReference('contact').getSubmitValue()}
+            // ExtJS: any contact or organization the user may write, no "+"
+            module        : ContactCombo,
+            reference     : 'contact',
+            name          : null,
+            isOrganization: null,
+            createDialog  : null,
+            listeners     : {change: () => me.getReference('okButton').disabled = !me.getReference('contact').getSubmitValue()}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -189,15 +186,10 @@ class UnknownRecipientsDialog extends Window {
             layout   : {ntype: 'vbox', align: 'stretch'},
             items    : me.recipients.map((recipient, index) => me.createRow(recipient, index))
         }, {
-            module   : ComboBox,
+            module   : AddressBookCombo,
             reference: 'addressBook',
+            name     : null,
             cls      : ['go-email-unknown-recipients-addressbook'],
-            entity   : 'AddressBook',
-            jmapFilter: {permissionLevel: LEVEL_WRITE},
-            jmapSort : [{property: 'name', isAscending: true}],
-            properties: ['id', 'name'],
-            labelText: coreT('Address book'),
-            labelPosition: 'inline',
             listeners: {change: () => me.updateAddButton()}
         }, {
             module    : BoolCheckBox,
