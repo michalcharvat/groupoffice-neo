@@ -18,5 +18,7 @@ ModuleRegistry.register({
         title  : t('Comments'),
         iconCls: 'fa fa-comments',
         panel  : () => import('./view/LabelsPanel.mjs')
-    }
+    },
+    // a comment opened from a link or a search result (GOUI CommentDetail, classic CommentLinkDetail)
+    detailViews: {Comment: () => import('../../../../../../views/neo/src/comments/CommentDetail.mjs')}
 });

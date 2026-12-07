@@ -5,6 +5,7 @@ import ConfirmDialog from '../view/ConfirmDialog.mjs';
 import {notify} from '../Notify.mjs';
 import EditLinkDialog from './EditLinkDialog.mjs';
 import {linkGroup, linkType, resolveRoute} from './linkTypes.mjs';
+import LinkDetailWindow, {detailViewLoader} from './LinkDetailWindow.mjs';
 
 /**
  * Data access and HTML of GO links (core `Link` entity), shared by LinkDetail,
@@ -114,17 +115,38 @@ export async function confirmUnlink(owner, {link, to}) {
 }
 
 /**
- * Opens the target in its neo module
+ * @summary Opens the target in its neo module, or, for an entity without a module tab (a Comment), the detail view
+ * its module registers in a GO.links.LinkDetailWindow (classic links[].linkDetail).
  * @param {Neo.component.Base} owner
  * @param {Object} item {link, to}
  * @returns {Boolean} false when no neo module shows the entity
  */
 export function openLink(owner, {link}) {
-    const route = resolveRoute(link.toEntity, link.toId);
+    return openEntity(owner, link.toEntity, link.toId)
+}
 
-    route && Neo.Main.setRoute({value: route, windowId: owner.windowId});
+/**
+ * @summary Opens an entity by its route, else in a GO.links.LinkDetailWindow when its module registers a detail view
+ * (ModuleRegistry `detailViews`).
+ * @param {Neo.component.Base} owner
+ * @param {String} entity
+ * @param {String|Number} entityId
+ * @returns {Boolean} false when neither exists
+ */
+export function openEntity(owner, entity, entityId) {
+    const route = resolveRoute(entity, entityId);
 
-    return !!route
+    if (route) {
+        Neo.Main.setRoute({value: route, windowId: owner.windowId});
+        return true
+    }
+
+    if (!detailViewLoader(entity)) {
+        return false
+    }
+
+    LinkDetailWindow.open({appName: owner.appName, windowId: owner.windowId, entity, entityId}).catch(e => console.error('LinkDetailWindow', e));
+    return true
 }
 
 /**
@@ -180,7 +202,8 @@ export function renderLinks(items, {unlink=true, groups=true, edit=false}={}) {
             html += !groups ? '<div class="go-link-group">' : `<div class="go-link-group"><h4 class="go-link-group-title"><i class="go-icon">${escapeHtml(type.icon)}</i>${escapeHtml(type.title)}</h4>`
         }
 
-        const route = resolveRoute(link.toEntity, link.toId),
+        // an entity without a module tab opens its detail view (openEntity())
+        const route = resolveRoute(link.toEntity, link.toId) || !!detailViewLoader(link.toEntity),
               name  = to?.name || `${link.toEntity} #${link.toId}`,
               desc  = link.description || to?.description || '';
 

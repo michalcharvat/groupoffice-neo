@@ -103,6 +103,8 @@ class LinkDetailWindow extends Window {
             reference: 'openButton',
             icon     : 'home',
             tooltip  : t('Open'),
+            // a comment has no module tab to open
+            hidden   : !resolveRoute(detail.entityName, me.entityId),
             handler  : () => me.openInModule()
         });
 

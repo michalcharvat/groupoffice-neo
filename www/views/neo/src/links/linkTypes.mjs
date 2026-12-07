@@ -149,8 +149,7 @@ export function linkTypeOptions() {
     const all = types(true);
 
     Object.entries(all).forEach(([entity, type]) => {
-        // Comment is a type only for the Search settings card: neo has no route to open a comment result
-        if (!isOffered(type) || entity === 'Comment') {
+        if (!isOffered(type)) {
             return
         }
 

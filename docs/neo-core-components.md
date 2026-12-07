@@ -2653,3 +2653,16 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 `crop` false (`zc=0`). thumb.php then resizes to exactly w × h (the aspect changes); height 0 keeps the aspect at
 width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.
+
+### Comments: editor, dialog and link detail
+
+Core `src/comments/`: `GO.comments.CommentEditor` (HtmlEditor with mentions and CommentLabel chips; fields `text` /
+`labels`, `fieldNames: false` in a form over another entity, `getValues()` / `currentValues()` / `clear()`),
+`GO.comments.CommentDialog` (edit a comment: date + editor) and `GO.comments.CommentDetail` (a comment from a link).
+The comments card (`GO.detail.CommentsPanel`) uses the editor and gives own comments (administrators: every comment)
+a ⋮ Edit / Delete. Map and decisions: `www/go/modules/community/comments/views/neo/PORTING.md`. Tests
+`tests/comments.test.mjs`, e2e `comments/views/neo/e2e/comments.spec.mjs`.
+
+An entity without a module tab opens in a `GO.links.LinkDetailWindow` when its module registers a `detailViews`
+entry: `openEntity(owner, entity, id)` (`src/links/links.mjs`, used by `openLink()`) and the header search
+(`GO.search.SearchField`) fall back to it when `resolveRoute()` gives nothing; the window then hides its "Open" button.

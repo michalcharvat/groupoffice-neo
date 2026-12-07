@@ -1,0 +1,164 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+import assert from 'node:assert/strict';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: client}         = await import('../src/jmap/Client.mjs'),
+      {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
+      {default: CommentEditor}  = await import('../src/comments/CommentEditor.mjs'),
+      {default: CommentsPanel}  = await import('../src/detail/CommentsPanel.mjs'),
+      {default: LinkDetailWindow} = await import('../src/links/LinkDetailWindow.mjs'),
+      {openEntity}              = await import('../src/links/links.mjs'),
+      {default: TaskDialog}     = await import('../../../go/modules/community/tasks/views/neo/view/TaskDialog.mjs');
+
+const tick = () => new Promise(r => setTimeout(r, 10));
+
+describe('GO.comments.CommentEditor', () => {
+    let call;
+
+    beforeEach(() => { call = client.call });
+    afterEach(() => { client.call = call });
+
+    it('names its fields text and labels for a form over Comment, none with fieldNames: false', () => {
+        client.call = async () => ({ids: []});
+
+        const named   = Neo.create(CommentEditor, {appName: 'test'}),
+              unnamed = Neo.create(CommentEditor, {appName: 'test', fieldNames: false});
+
+        assert.deepEqual([named.getReference('text').name, named.getReference('labels').name], ['text', 'labels']);
+        assert.deepEqual([unnamed.getReference('text').name, unnamed.getReference('labels').name], [null, null]);
+        named.destroy();
+        unnamed.destroy()
+    });
+
+    it('shows the labels only when a CommentLabel exists', async () => {
+        for (const ids of [[], ['1']]) {
+            client.call = async method => (assert.equal(method, 'CommentLabel/query'), {ids});
+
+            const editor = Neo.create(CommentEditor, {appName: 'test'});
+
+            await tick();
+            assert.equal(editor.getReference('labels').hidden, !ids.length);
+            editor.destroy()
+        }
+    });
+
+    it('currentValues() trims the text and copies the labels, clear() empties both', () => {
+        client.call = async () => ({ids: []});
+
+        const editor = Neo.create(CommentEditor, {appName: 'test'}),
+              labels = editor.getReference('labels');
+
+        editor.getReference('text').value = '  <p>Hi</p> ';
+        labels.value = ['2'];
+
+        const values = editor.currentValues();
+
+        assert.deepEqual(values, {text: '<p>Hi</p>', labels: ['2']});
+        assert.notEqual(values.labels, labels.value);
+
+        editor.clear();
+        assert.deepEqual(editor.currentValues(), {text: '', labels: []});
+        editor.destroy()
+    });
+});
+
+describe('GO.detail.CommentsPanel edit and delete', () => {
+    it('a comment the user may change (permissionLevel manage: own, or an administrator) gets a ⋮, others none', () => {
+        const list  = {html: '', shown: null, setLabelsShown(shown) {this.shown = shown}},
+              panel = {id: 'p1', labels: {}, comments: {}, getReference: () => list};
+
+        assert.equal(CommentsPanel.mayChange({permissionLevel: 50}), true);
+        assert.equal(CommentsPanel.mayChange({permissionLevel: 20}), false);
+        assert.equal(CommentsPanel.mayChange({}), false);
+
+        CommentsPanel.prototype.showData.call(panel, {labels: [], list: [
+            {id: 7, text: 'mine', date: '2026-12-07T10:00:00Z', permissionLevel: 50, creator: {name: 'Me'}},
+            {id: 8, text: 'theirs', date: '2026-12-07T10:00:00Z', permissionLevel: 20, creator: {name: 'Other'}}
+        ]});
+
+        assert.equal((list.html.match(/go-comment-more/g) || []).length, 1);
+        assert.ok(list.html.includes('id="p1__more-7" data-comment-id="7"'));
+        assert.deepEqual(Object.keys(panel.comments), ['7', '8']);
+        // no labels on this load: the editor hides its labels field
+        assert.equal(list.shown, false)
+    });
+});
+
+describe('tasks TaskDialog comment of a new task', () => {
+    let set;
+
+    beforeEach(() => { set = client.set });
+    afterEach(() => { client.set = set });
+
+    const stand = () => {
+        const set    = {hidden: false},
+              editor = {cleared: 0, currentValues: () => ({text: '<p>Note</p>', labels: ['3']}), clear() {this.cleared++}};
+
+        return {set, editor, dialog: {appName: 'test', windowId: 1, getReference: ref => ref === 'commentSet' ? set : editor}}
+    };
+
+    it('adds the typed comment once to the saved task, then hides and empties the field', async () => {
+        const sent = [], {set, editor, dialog} = stand();
+
+        client.set = async (entity, args) => (sent.push([entity, args.create.c]), {});
+
+        await TaskDialog.prototype.addComment.call(dialog, '12');
+
+        assert.deepEqual(sent, [['Comment', {entity: 'Task', entityId: '12', text: '<p>Note</p>', labels: ['3']}]]);
+        assert.equal(set.hidden, true);
+        assert.equal(editor.cleared, 1);
+
+        editor.currentValues = () => ({text: '', labels: []});
+        await TaskDialog.prototype.addComment.call(dialog, '12');
+        assert.equal(sent.length, 1)
+    });
+
+    it('a failed comment says so and keeps the field for the next save (Apply)', async () => {
+        const toasts = [], origToast = Neo.toast, {set, editor, dialog} = stand();
+
+        client.set = async () => {throw new Error('refused')};
+        Neo.toast = args => toasts.push(args.msg);
+
+        try {
+            await TaskDialog.prototype.addComment.call(dialog, '12')
+        } finally {
+            Neo.toast = origToast
+        }
+
+        assert.equal(toasts.length, 1);
+        assert.equal(set.hidden, false);
+        assert.equal(editor.cleared, 0)
+    });
+});
+
+describe('links openEntity(): an entity without a module tab opens its detail view in a window', () => {
+    let user, session, open;
+
+    before(() => { user = client.user; session = client.session; open = LinkDetailWindow.open });
+    afterEach(() => {
+        client.user = user;
+        client.session = session;
+        LinkDetailWindow.open = open;
+        ModuleRegistry.unregister('commenttest')
+    });
+
+    it('opens the registered detail view (comments: Comment), false when there is none', () => {
+        const opened = [];
+
+        ModuleRegistry.register({name: 'commenttest', package: 'test', capability: 'go:test:commenttest',
+            detailViews: {CommentTest: () => Promise.resolve({default: class {}})}});
+        client.user = {id: 9, isAdmin: false};
+        client.session = {capabilities: {'go:core:core': {}, 'go:test:commenttest': {}}};
+        LinkDetailWindow.open = async config => opened.push(config);
+
+        const owner = {appName: 'test', windowId: 1};
+
+        assert.equal(openEntity(owner, 'CommentTest', 5), true);
+        assert.deepEqual(opened, [{appName: 'test', windowId: 1, entity: 'CommentTest', entityId: 5}]);
+        assert.equal(openEntity(owner, 'Nothing', 5), false)
+    });
+});

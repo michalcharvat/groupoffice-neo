@@ -13,6 +13,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | — | `ScheduleFilter.ts` | `view/ScheduleList.mjs` | TasksMain west |
 | `TaskDetail.js` | `TaskDetail.ts` | `view/TaskDetail.mjs` | TasksMain east |
 | `TaskDialog.js`, `AlertFields.js` | `TaskDialog.ts` | `view/TaskDialog.mjs`, `alerts.mjs` | TasksMain, board, linkWindow |
+| `TaskDialog.js` comment of a new task (comments `ComposerFieldset`) | 26 ExtJS `TaskDialog.js` with GOUI `CommentEditor` | `view/TaskDialog.mjs` "Comment" fieldset with core `GO.comments.CommentEditor` (`fieldNames: false`), new tasks only; added as a Comment once the task is saved (`addComment()`) | TaskDialog |
 | `TasklistCombo.js` | `TasklistCombo.ts` | `form/TasklistCombo.mjs` `GO.tasks.form.TasklistCombo` | TaskDialog, ContinueTaskDialog, ImportTaskDialog, CategoryDialog, SettingsPanel |
 | `TaskCombo.js` | — | `form/TaskCombo.mjs` `GO.tasks.form.TaskCombo` (tasks the user may write, grouped by list) | other modules' dialogs (none in core) |
 | `ProgressCombo.js` | `ProgressCombo.ts` | `form/ProgressCombo.mjs` `GO.tasks.form.ProgressCombo` (`GO.form.LocalCombo`) | TaskDialog, ContinueTaskDialog |
