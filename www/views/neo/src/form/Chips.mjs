@@ -122,6 +122,13 @@ class Chips extends ChipsField {
             return {text: record ? me.recordText(record) ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
 
+        // a value given at construction was set before the renderer existed: its chips show the raw ids
+        if (!config.chipRenderer && me.value?.length) {
+            me.chipTexts.clear();
+            me.chipColors.clear();
+            me.resolveTexts()
+        }
+
         // Enter / "," : the first entity matching the text; with createNew one of exactly that
         // name, else a new one
         me.textInputToValue ??= async text => {

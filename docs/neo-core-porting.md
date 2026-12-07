@@ -25,7 +25,7 @@ is the component view: which neo component a page uses for each reusable piece.
 | `UserGroupGrid.js` | — | `users/UserGroupGrid.mjs` `GO.users.UserGroupGrid` | UserSettingsDialog (groups tab) |
 | `UserCombo.js` (`go.users.UserCombo`, `…Reset`) | `components/PrincipalCombo.ts` | `PrincipalCombo.mjs` `GO.PrincipalCombo` with `principalEntity: 'User'` (no own class: the GOUI one is the same combo) | custom field type User, module dialogs |
 | `UserGrid.js`, `SelectDialogPanel.js` | `components/picker/RecipientPicker.ts` | `view/RecipientPicker.mjs` `GO.view.RecipientPicker` (its users tab: group filter + user grid; their only user) | "Select people" |
-| user chips (filter type `user`) | — | `GO.form.Chips` over Principal `{entity: 'User'}` in `filter/filterTypes.mjs` (one user) | filter variables |
+| user chips (`go.form.Chips` over the Principal store with `entity: 'User'`, configured per screen) | — | `users/UserChips.mjs` `GO.users.UserChips` (value: user ids as numbers; the user name below each name in the menu) | filter type `user` (variables, principal ids as strings as before), sf/chat ChannelDialog (follow-up card) |
 | — | — | `users/password.mjs` (neo only): password rules from the core Module settings | AccountSettingsPanel, GO.form.PasswordGeneratorField |
 
 ## Groups (`groups/`)
@@ -168,6 +168,10 @@ is the component view: which neo component a page uses for each reusable piece.
   it (each screen configured `go.form.Chips` / `go.form.multiselect.Field` on the Group store), the name follows
   the combo, like `OrganizationChips` in addressbook. The callers keep their own filters: the default groups
   without personal groups and Everyone, the filter variable every group.
+- **User chips.** The multi-user pickers configured inline (filter type `user`, sf/chat ChannelDialog) get
+  `GO.users.UserChips`, the chips counterpart of `go.users.UserCombo`: Principal with `entity: 'User'` (enabled
+  users, Principal's default), by name, the user name as detail. Its value is the user ids as numbers; the filter
+  variable keeps the principal id strings (`pickerRecordToValue: null`) so saved filter values don't change type.
 - **Group members.** `GO.groups.GroupUserGrid` (ExtJS `GroupUserGrid`) replaces the two inline Principal check
   lists of GroupDialog and GroupMemberWindow. GroupMemberWindow lists members only (`{groupId}`), GroupDialog
   every user with the members first (`groupMember`), as before.
