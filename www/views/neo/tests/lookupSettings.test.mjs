@@ -142,6 +142,20 @@ describe('GO.systemsettings.LookupListPanel', () => {
         assert.equal('values' in configs[1], false);
         assert.equal(configs[1].entityId, '5');
     });
+
+    it('titles the dialog with the record name, overridable per lookup', async () => {
+        const configs      = [],
+              createDialog = config => (configs.push(config), {on: () => {}});
+
+        assert.equal(LookupListPanel.config.titleField, 'name');
+
+        await proto.edit.call({entity: 'TestLookup', dialogTitle: 'Currency', titleField: 'name', createDialog}, '5');
+        await proto.edit.call({entity: 'TestLookup', dialogTitle: 'Port', titleField: 'code', createDialog}, '6');
+
+        assert.equal(configs[0].title, 'Currency');
+        assert.equal(configs[0].titleField, 'name');
+        assert.equal(configs[1].titleField, 'code');
+    });
 });
 
 describe('GO.systemsettings.LookupSettingsDialog', () => {

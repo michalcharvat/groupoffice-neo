@@ -46,6 +46,12 @@ class LookupListPanel extends EntityListPanel {
          */
         dialogTitle: null,
         /**
+         * Form field whose value follows the dialog title of a saved record ("Currency: Euro",
+         * classic titleField). null: the plain title
+         * @member {String|null} titleField='name'
+         */
+        titleField: 'name',
+        /**
          * Returns the dialog's form items
          * @member {Function|null} fields=null
          */
@@ -108,6 +114,7 @@ class LookupListPanel extends EntityListPanel {
                   windowId  : me.windowId,
                   entityName: me.entity,
                   title     : me.dialogTitle,
+                  titleField: me.titleField,
                   fields    : me.fields,
                   share     : me.share,
                   entityId  : id,

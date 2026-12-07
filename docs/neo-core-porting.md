@@ -50,7 +50,7 @@ is the component view: which neo component a page uses for each reusable piece.
 | `GeneralPanel.js`, `AppearancePanel.js`, `NotificationsPanel.js`, `AuthenticationPanel.js` | — | same names, `GO.systemsettings.*` (auth server fields in `authServerFields.mjs`) | Dialog |
 | `SearchPanel.js` (*26 only*) | — | `systemsettings/SearchPanel.mjs` `GO.systemsettings.SearchPanel` | Dialog (admins) |
 | `AuthAllowGroupGrid.js` (row editor) | — | `AuthAllowGroupGrid.mjs` + `AuthAllowGroupDialog.mjs` (the row editor as a dialog, with GroupCombo) | AuthenticationPanel |
-| — (module lookup lists: amd/sf) | — | `EntityListPanel.mjs`, `LookupListPanel.mjs`, `LookupDialog.mjs`, `LookupSettingsPanel.mjs`, `LookupSettingsDialog.mjs` `GO.systemsettings.*` (neo only: one list component instead of a grid per module) | oauth, app passwords, cron; modules apikeys, oidc, ldapauthenticator, comments, davclient, amd/sf lookup cards |
+| — (module lookup lists: amd/sf) | — | `EntityListPanel.mjs`, `LookupListPanel.mjs`, `LookupDialog.mjs`, `LookupSettingsPanel.mjs`, `LookupSettingsDialog.mjs` `GO.systemsettings.*` (neo only: one list component instead of a grid per module); the edit dialog title carries the record (`titleField`, default `name`, like the classic lookup dialogs' `titleField: "name"`) | oauth, app passwords, cron; modules apikeys, oidc, ldapauthenticator, comments, davclient, amd/sf lookup cards |
 | — | — | `ModuleTiles.mjs` `GO.systemsettings.ModuleTiles` | SystemSettingsModuleGrid, ModuleSortWindow |
 
 ## Modules (`modules/`)
