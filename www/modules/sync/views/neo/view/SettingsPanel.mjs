@@ -1,11 +1,10 @@
 import Container      from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import BoolCheckBox   from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import LocalCombo     from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import client         from '../../../../../views/neo/src/jmap/Client.mjs';
-import TextList       from '../../../../../views/neo/src/list/TextList.mjs';
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../views/neo/src/Acl.mjs';
 import {fieldset}     from '../../../../../views/neo/src/form/fieldset.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
+import SelectAccount  from '../../../../email/views/neo/form/SelectAccount.mjs';
 import SyncBooksField from './SyncBooksField.mjs';
 
 const t = translator('legacy', 'sync');
@@ -50,17 +49,13 @@ class SettingsPanel extends Container {
             text : t('By default devices are not allowed to delete items. This was added due to a bug in Android 12 that deleted contacts after an update.')
         }]),
         ...client.hasCapability('go:legacy:email') ? [fieldset(coreT('E-mail'), [{
-            module       : LocalCombo,
-            reference    : 'account',
-            name         : 'syncSettings.account_id',
-            labelText    : coreT('E-mail Account', 'legacy', 'email'),
-            labelPosition: 'inline',
-            width        : null,
-            editable     : false,
-            displayField : 'name',
-            valueField   : 'id',
-            listConfig   : {module: TextList},
-            store        : {keyProperty: 'id', data: []}
+            // only accounts the user may write can be synchronized; onLoad() narrows them to the edited user
+            module    : SelectAccount,
+            reference : 'account',
+            name      : 'syncSettings.account_id',
+            baseParams: {permissionLevel: LEVEL_WRITE},
+            // 0 is "no account" (NOT NULL column)
+            emptySubmitValue: 0
         }])] : [],
         ...books('noteBooks', 'NoteBook', 'noteBookId', coreT('Notebooks', 'community', 'notes'), 'go:community:notes'),
         ...books('addressBooks', 'AddressBook', 'addressBookId', coreT('Address books', 'community', 'addressbook'), 'go:community:addressbook')]
@@ -83,35 +78,22 @@ class SettingsPanel extends Container {
     }
 
     /**
-     * @summary E-mail accounts the user may write to: only those can be synchronized
+     * @summary The account picker lists the accounts of the edited user; the value set by the load is
+     * resolved again against them and stays the loaded value, unless the user picked another one meanwhile
      * @param {Object} user
      * @protected
      */
     async loadAccounts(user) {
         let me    = this,
-            combo = me.getReference('account');
+            combo = me.getReference('account'),
+            value = user.syncSettings?.account_id ?? null;
 
-        try {
-            const {results = []} = await client.legacy('email/account/store', {
-                    permissionLevel      : LEVEL_WRITE,
-                    permissionLevelUserId: user.id,
-                    limit                : 0
-                }),
-                value = user.syncSettings?.account_id ?? null;
+        await combo.setJmapFilter({permissionLevelUserId: user.id});
 
-            if (me.isDestroyed) {
-                return
-            }
-
-            combo.store.data = results.map(a => ({id: a.id, name: a.username}));
-
-            // the value arrived before its option: shown as loaded, not as a change
-            if (value != null) {
-                combo.value = value;
-                me.up({className: 'GO.form.EntityPanel'})?.setOriginalValue(combo.name, combo.getSubmitValue())
-            }
-        } catch (e) {
-            console.warn('sync: e-mail accounts', e)
+        // eslint-disable-next-line eqeqeq
+        if (!me.isDestroyed && value != null && combo.getSubmitValue() == value) {
+            combo.value = value;
+            me.up({className: 'GO.form.EntityPanel'})?.setOriginalValue(combo.name, combo.getSubmitValue())
         }
     }
 }
