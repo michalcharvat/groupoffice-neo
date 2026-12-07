@@ -81,11 +81,11 @@ describe('submitOnEnter', () => {
 });
 
 describe('focusNextOnEnter', () => {
-    const make = (id, extra = {}) => ({id, mounted: true, hidden: false, disabled: false, readOnly: false, focused: null,
-        getInputElId() {return id + '__input'}, focus(target) {this.focused = target}, ...extra});
+    const make = (id, extra = {}) => ({id, isVisible: true, disabled: false, readOnly: false, focused: null,
+        getInputElId() {return id + '__input'}, focus(target, children) {this.focused = children ? [target, children] : target}, ...extra});
 
     const setup = () => {
-        const fields = [make('a'), make('b', {readOnly: true}), make('c', {mounted: false}), make('d'), make('e')],
+        const fields = [make('a'), make('b', {readOnly: true}), make('c', {isVisible: false}), make('d'), make('e')],
               form   = {getFields: async () => fields};
 
         fields.forEach(f => f.up = selector => selector.ntype === 'form-container' ? form : null);
@@ -97,6 +97,18 @@ describe('focusNextOnEnter', () => {
 
         await focusNextOnEnter()({key: 'Enter'}, a);
         assert.equal(d.focused, 'd__input')
+    });
+
+    it('a field without an input takes the focus on a child; a field out of the form does nothing', async () => {
+        const fields = setup();
+
+        fields[3].getInputElId = undefined;
+        await focusNextOnEnter()({key: 'Enter'}, fields[0]);
+        assert.deepEqual(fields[3].focused, ['d', true]);
+
+        const stray = make('x', {up: () => ({getFields: async () => fields})});
+        await focusNextOnEnter({onLast: () => assert.fail('no onLast')})({key: 'Enter'}, stray);
+        assert.equal(fields[0].focused, null)
     });
 
     it('calls onLast after the last field, leaves modifiers and IME alone', async () => {

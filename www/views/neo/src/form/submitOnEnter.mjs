@@ -84,7 +84,8 @@ function hasEnterKey(component) {
  *
  *     {module: NumberField, name: 'sounding', keys: {Enter: focusNextOnEnter()}}
  *
- * The next field is the next one of the closest form container that is mounted, enabled and not read-only. After the
+ * The next field is the next one of the closest form container that is visible (with its parents), enabled and not
+ * read-only. After the
  * last one Enter calls `onLast(field)`, if given (e.g. submitOnEnter's job: `onLast: field => field.up('...').submit()`).
  * Modifiers and an IME composition's Enter are left alone.
  * @param {Object} [options] {onLast}
@@ -100,12 +101,17 @@ export function focusNextOnEnter({onLast = null} = {}) {
 
         const form   = field.up?.({ntype: 'form-container'}),
               fields = form ? await form.getFields() : [],
-              next   = fields.slice(fields.indexOf(field) + 1).find(f => f.mounted && !f.hidden && !f.disabled && !f.readOnly);
+              index  = fields.indexOf(field);
 
-        if (field.isDestroyed) {
+        // destroyed or moved out of the form meanwhile
+        if (field.isDestroyed || index < 0) {
             return
         }
 
-        next ? next.focus?.(next.getInputElId?.() || next.id) : onLast?.(field)
+        // isVisible: mounted, and neither it nor a parent hidden
+        const next = fields.slice(index + 1).find(f => f.isVisible && !f.disabled && !f.readOnly);
+
+        // a field without an input (SelectField: its expand button) takes the focus on a focusable child
+        next ? (next.getInputElId ? next.focus?.(next.getInputElId()) : next.focus?.(next.id, true)) : onLast?.(field)
     }
 }
