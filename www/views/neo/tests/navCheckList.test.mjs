@@ -284,6 +284,26 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(clicks, ['1', '1', '2', '2', '2', '2'])
     });
 
+    it('toggleOnClick: a click on the selected row clears it, then fires itemClick', async () => {
+        nav.toggleOnClick = true;
+        const order = [];
+        nav.on('selectionChange', ({ids}) => order.push(['change', ids]));
+        nav.on('itemClick', ({record}) => order.push(['click', record.id, nav.getCheckedIds()]));
+
+        rowClick('1');
+        await Promise.resolve();
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(order, [['change', ['1']], ['click', '1', ['1']], ['change', []], ['click', '1', []]]);
+
+        // the next click selects it again
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
+    });
+
     it('drops the selected row when it is gone', async () => {
         rowClick('3');
         store.show([['1', 'One'], ['2', 'Two']]);

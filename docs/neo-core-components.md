@@ -2437,3 +2437,10 @@ Gaps from the "Core gaps" sections of the sf neo ports (sf branch `neo`, `<modul
   value over its secondary-colour label on a `--bg-low` block (classic dmarcreport `dashboard-card`); `tone` colours
   the value. One tile per detail cell: `['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}]`. Demo
   `#dev/detailgrid`, test `tests/coreComponents.test.mjs`.
+
+### NavGrid single select: click the selected row to clear
+
+`GO.NavGrid` `toggleOnClick: true` (with `singleSelect: true`): a click on the selected row clears the selection
+(classic `simpleSelect`): `selectionChange {ids: []}`, then the click's `itemClick` (a phone still shows the center).
+neo's own `ListModel.toggleOnClick` works only without `singleSelect`. Test `tests/navCheckList.test.mjs`
+"toggleOnClick".
