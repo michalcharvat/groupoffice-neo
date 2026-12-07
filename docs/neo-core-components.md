@@ -110,7 +110,7 @@ across core, amd and sf (the import paths already switched).
 | Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open; upload items (classic `go.util.openFileDialog` from a menu, e.g. New → Upload files): `{text, icon, upload: {accept, multiple, directory, autoUpload}, handler}`, the handler gets `{files}` or with `autoUpload` `{blobs}` once chosen / uploaded, never the record on the click; the item is a `<label for>` of a hidden `UploadButton` the menu mounts in the body (`.go-menu-upload`, destroyed with the menu or its items with `destroy(true)`, which takes a body-mounted root out of the DOM; one whose chooser is open stays until its `change` or `cancel`, since a `showAt()` menu is destroyed right after the click): an input inside the menu would be removed when the menu closes and its `change` lost; the menu itself uploads (`Uploader.uploadMany()`) for `autoUpload`; Enter reaches `onItemClick()` as a Navigator click on the `<li>`, which opens the input through the main-thread addon `WS/FileChooser` (`src/main/addon/FileChooser.mjs`); the hidden `UploadButton` empties its input after each choice, so the same file can be chosen again; demo `#dev/core/Upload`, tests `tests/menuList.test.mjs`) |
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
-| Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y) |
+| Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y; opens centred and inside the page (GOUI), so subclasses set only the size in `wrapperStyle`; `keys` merge by key; `ownerComponent` closes the dialog with its owner; see "GO.Window base" below) |
 | Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo |
 | Splitter | component/Splitter | GO.neo (`GO.component.Splitter`, state) |
 | Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
@@ -643,6 +643,29 @@ but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
   in either order). `DialogResizable` no longer copies the size into `style`: 14 resizes `style`
   itself (`styleConfig: 'style'`). Popout `wrapperStyle` uses `'0px'`: 14's `initVnode()` turns a
   falsy `left`/`top` into `'initial'`.
+- GO.Window base (2026-12-07, Codex audit items 7, 8, 10):
+  - **First open centred** (GOUI `Window` measured, centred and constrained on show): `initVnode()` gives a dialog
+    without its own position neo's translate centring (`left/top: 50%`, `transform: translate(-50%, -50%)`, as neo
+    centres its sheets); the first mount then runs neo's `constrainToBoundary()`, which moves and shrinks a dialog
+    larger than the page into it (px, `transform: 'none'`). A move, a resize and maximize already write
+    `transform: 'none'` (neo 14), so nothing jumps; `DialogResizable.onDragStart()` hides the transform while neo clones
+    the dialog's vdom into the resize proxy (else the clone sits half a dialog up and left in it). `left: 0` is an anchor.
+    A sheet or a maximized first mount leaves the constrain to a later mount. Not centred: a dialog with `left` or `top` in `wrapperStyle` or
+    `style` (an anchor), one with an `animateTargetId` (neo's `animateShow()` grows it to the centre), and a saved
+    size (`restoreSize()` centres that one itself and sets `transform: 'none'`). Subclasses set only `width` /
+    `height` (`min(..., 100vw)`); a `left: calc(50vw - Npx)` with a capped width went off the left edge on a narrow
+    page (IMAP ServerDialog). The converter (`scripts/neo-converter`) writes only the size too. A centred dialog whose
+    content grows later stays centred (the transform), until the user moves it. Spec `e2e/window.spec.mjs`.
+  - **`keys` merge by key** (`mergeKeys()`, a `merge` descriptor on the config): a subclass or instance that binds
+    Enter keeps the inherited `Escape: 'onEscape'`; `{Enter: null}` drops an inherited binding (sf/tours TourDialog
+    keeps a form dialog's Enter off that way), `keys: null` all of them. Names match case-insensitively, like neo's
+    KeyNavigation (an own `ESCAPE` replaces the inherited `Escape`). The body-Escape patch still calls `onEscape()`.
+  - **`ownerComponent`** (or `dialog.registerOwner(owner)` after creation, which returns the dialog): destroying the
+    owner (a module view, a detail, a field) closes the dialog through `close()` (mask and DOM go); a dialog that
+    closes first leaves it; an owner already destroyed closes it at once. One `destroy()` interceptor per owner
+    (`util/Function.intercept`). GridField `rowDialog` results that are no GO.Window still close with the field. Modules no longer
+    keep a `dialogs` set: their `trackDialog(dialog)` is `return dialog.registerOwner(this)`. Tests
+    `tests/windowBase.test.mjs`. Also Email and Files (`www/modules/*/views/neo`).
 - Drag out of the page (`src/view/DialogDragZone.mjs`, `dragZoneConfig` of `GO.Window`, modelled on
   neo's `desktop/WindowDragZone.mjs`): a dialog with a visible popout tool (`canPopOut()`) may be dragged
   past the page edge (`allowOverdrag`). Once under half of it is inside and the drag keeps moving out,
