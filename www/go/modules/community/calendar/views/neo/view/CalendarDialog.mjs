@@ -7,6 +7,7 @@ import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import AlertField    from './field/AlertField.mjs';
+import PublishField  from './field/PublishField.mjs';
 import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import {CALENDAR_LEVELS} from './shareCard.mjs';
 
@@ -27,6 +28,9 @@ class CalendarDialog extends Dialog {
         wrapperStyle: {height: '85vh', width: '480px'}
     }
 
+    /**
+     * @summary Name, colour, description, owner, availability, sync, default reminders and the publish switch.
+     */
     createFormItems() {
         let me = this;
 
@@ -91,17 +95,9 @@ class CalendarDialog extends Dialog {
             labelText   : t('Events without time (Full-day)'),
             flex        : 'none'
         }, {
-            module    : BoolCheckBox,
-            reference : 'publishField',
-            valueLabel: t('Publish calendar as ICS file'),
-            flex      : 'none',
-            hidden    : true
-        }, {
-            ntype    : 'component',
-            reference: 'publishUrl',
-            cls      : ['go-cal-publish-url'],
-            flex     : 'none',
-            hidden   : true
+            module   : PublishField,
+            reference: 'publishField',
+            flex     : 'none'
         }]
     }
 
@@ -122,10 +118,11 @@ class CalendarDialog extends Dialog {
 
             data.includeInAvailability = !affects ? 'none' : (String(ownerId) === String(client.user.id) ? 'all' : 'attending')
         });
-
-        me.getReference('publishField').on('change', ({value}) => me.onPublish(!!value));
     }
 
+    /**
+     * @summary Sets the title and what the user may edit, and shows the publish switch of a saved calendar.
+     */
     onLoaded(data) {
         let me       = this,
             rights   = calendarData.rights,
@@ -138,34 +135,7 @@ class CalendarDialog extends Dialog {
         me.getReference('descriptionField').hidden = !editable;
         me.getReference('nameField').readOnly      = !editable;
 
-        const publish = me.getReference('publishField');
-        me.publishing = true;
-        publish.hidden  = !editable || !data.id;
-        publish.checked = !!data.publishKey;
-        me.publishing = false;
-
-        const url = me.getReference('publishUrl');
-        url.hidden = !data.publishKey;
-        url.text   = data.publishKey ? (client.session?.pageUrl || client.baseUrl + 'api/page.php') + '/community/calendar/ics/' + data.publishKey : ''
-    }
-
-    /**
-     * Publishing saves right away (GOUI): the server makes the publish key
-     */
-    async onPublish(on) {
-        let me = this;
-
-        if (me.publishing || !me.form.currentId) {
-            return
-        }
-
-        try {
-            await client.set('Calendar', {update: {[me.form.currentId]: {publish: on}}});
-            const [data] = await client.get('Calendar', [me.form.currentId]);
-            data && !me.isDestroyed && me.onLoaded(data)
-        } catch (e) {
-            me.showError(e.message)
-        }
+        me.getReference('publishField').setCalendar(data, editable)
     }
 }
 

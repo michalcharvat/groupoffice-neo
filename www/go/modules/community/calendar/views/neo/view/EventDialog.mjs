@@ -4,7 +4,7 @@ import Button        from '../../../../../../../views/neo/src/button/Button.mjs'
 import UploadButton  from '../../../../../../../views/neo/src/component/UploadButton.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import WritableCalendarCombo from '../form/WritableCalendarCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader      from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
@@ -91,6 +91,9 @@ class EventDialog extends Dialog {
         return {...data, end: allDay ? ymd(end) : ymdhis(end)}
     }
 
+    /**
+     * @summary Title and calendar, start and end, recurrence, location, participants, description, reminder, categories, busy and visibility, attachments.
+     */
     createFormItems() {
         let me      = this,
             item    = me.item,
@@ -107,16 +110,9 @@ class EventDialog extends Dialog {
             placeholder  : t('Enter a title, name or place'),
             flex         : 1
         }, {
-            module       : LocalCombo,
-            name         : 'calendarId',
-            reference    : 'calendarField',
-            labelText    : t('Calendar'),
-            labelPosition: 'inline',
-            required     : true,
-            width        : 200,
-            displayField : 'name',
-            valueField   : 'id',
-            store        : {keyProperty: 'id', data: me.calendarOptions()}
+            module   : WritableCalendarCombo,
+            reference: 'calendarField',
+            width    : 200
         }]), row([{
             module        : BoolCheckBox,
             name          : 'showWithoutTime',
@@ -220,16 +216,6 @@ class EventDialog extends Dialog {
             buttonText: t('Attach files'),
             listeners : {files: ({files}) => me.attachFiles(files)}
         }])]
-    }
-
-    calendarOptions() {
-        const list = calendarData.writableCalendars.map(c => ({id: c.id, name: c.name})),
-              id   = this.item.data.calendarId && String(this.item.data.calendarId);
-
-        // an event in a calendar the user can't add to (editing an existing one)
-        id && !list.some(c => c.id === id) && list.push({id, name: calendarData.getCalendar(id)?.name || this.item.cal?.name || t('Calendar')});
-
-        return list
     }
 
     /**

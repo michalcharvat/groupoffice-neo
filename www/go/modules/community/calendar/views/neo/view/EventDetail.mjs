@@ -5,7 +5,7 @@ import Button        from '../../../../../../../views/neo/src/button/Button.mjs'
 import DetailFieldsets from '../../../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
 import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
 import {escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import WritableCalendarCombo from '../form/WritableCalendarCombo.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -93,17 +93,12 @@ class EventDetail extends Container {
                 layout   : {ntype: 'vbox', align: 'stretch'},
                 hidden   : true,
                 items    : [{
-                    module       : LocalCombo,
-                    reference    : 'calendarField',
-                    flex         : 'none',
-                    width        : null,
-                    labelText    : t('Calendar'),
-                    labelPosition: 'inline',
-                    required     : true,
-                    displayField : 'name',
-                    valueField   : 'id',
-                    store        : {keyProperty: 'id', data: []},
-                    listeners    : {change: 'up.onCalendarChange'}
+                    module   : WritableCalendarCombo,
+                    reference: 'calendarField',
+                    name     : null,
+                    flex     : 'none',
+                    width    : null,
+                    listeners: {change: 'up.onCalendarChange'}
                 }, {
                     module       : AlertField,
                     reference    : 'alertField',
@@ -196,7 +191,7 @@ class EventDetail extends Container {
     }
 
     /**
-     * Calendar, reminder and organizer fields of a saved event (GOUI EventDetail.loadEvent())
+     * @summary Calendar, reminder and organizer fields of a saved event (GOUI EventDetail.loadEvent())
      */
     renderControls() {
         let me       = this,
@@ -215,16 +210,12 @@ class EventDetail extends Container {
               organizerField = me.getReference('organizerField'),
               cal            = item.cal,
               allDay         = !!item.data.showWithoutTime,
-              calendarId     = String(item.data.calendarId),
-              options        = calendarData.writableCalendars.map(c => ({id: String(c.id), name: c.name}));
-
-        options.some(o => o.id === calendarId) || options.push({id: calendarId, name: cal?.name || t('Calendar')});
+              calendarId     = String(item.data.calendarId);
 
         // programmatic values: no saving
         me.silent = true;
 
         calendarField.hidden = !item.mayMove;
-        calendarField.store.data = options;
         calendarField.value = calendarId;
 
         alertField.fullDay = allDay;

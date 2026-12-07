@@ -1,11 +1,12 @@
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import {LEVEL_MANAGE} from '../../../../../../../views/neo/src/Acl.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
+import CalendarCombo from '../form/CalendarCombo.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -22,6 +23,9 @@ class CategoryDialog extends Dialog {
         wrapperStyle: {height: '480px', width: '400px'}
     }
 
+    /**
+     * @summary Name, colour, the calendar the category belongs to (a subscribed one the user manages) and global for admins.
+     */
     createFormItems() {
         return [{
             module       : TextField,
@@ -37,17 +41,13 @@ class CategoryDialog extends Dialog {
             labelText: t('Color'),
             flex     : 'none'
         }, {
-            module       : LocalCombo,
-            name         : 'calendarId',
-            labelText    : t('Calendar'),
-            labelPosition: 'inline',
-            placeholder  : t('All'),
-            flex         : 'none',
-            width        : null,
-            displayField : 'name',
-            valueField   : 'id',
-            // categories of a calendar: calendars the user manages
-            store        : {keyProperty: 'id', data: calendarData.calendars.filter(c => c.myRights?.mayAdmin).map(c => ({id: c.id, name: c.name}))}
+            module     : CalendarCombo,
+            placeholder: t('All'),
+            flex       : 'none',
+            // categories of a calendar: the subscribed calendars the user manages
+            jmapFilter : {isSubscribed: true, davaccountId: null, permissionLevel: LEVEL_MANAGE},
+            // the order of calendarData.loadCalendars(): calendars before resources
+            jmapSort   : [{property: 'groupId'}, {property: 'sortOrder'}, {property: 'name'}]
         }, {
             module    : BoolCheckBox,
             name      : 'isGlobal',
@@ -57,14 +57,16 @@ class CategoryDialog extends Dialog {
         }]
     }
 
+    /**
+     * @summary Maps the owner to "global" on load and back on save; an empty calendar saves null.
+     */
     async onConstructed() {
         await super.onConstructed();
 
         let me = this;
 
         me.form.on('beforeload', ({data}) => {
-            data.isGlobal = 'ownerId' in data ? data.ownerId === null : false;
-            data.calendarId != null && (data.calendarId = String(data.calendarId))
+            data.isGlobal = 'ownerId' in data ? data.ownerId === null : false
         });
         me.form.on('load', ({data}) => me.title = t(data.id ? 'Edit category' : 'Create category'));
         me.form.on('beforesave', ({data, isNew}) => {

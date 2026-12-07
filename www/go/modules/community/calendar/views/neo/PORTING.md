@@ -1,0 +1,81 @@
+# Calendar: component map 6.8 → 26 → neo
+
+Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The neo port follows the 26 GOUI
+calendar (`views/goui/script`); 6.8 had the legacy calendar module (`www/modules/calendar`, `GO.calendar.*`,
+`GO\Base` controllers), which 26 keeps only as an install stub (`www/modules/calendar`: no JS). The 6.8 column names
+the legacy class where one did the same job; the data model differs (6.8 events and participants, 26 JSCalendar
+`CalendarEvent`). Files and implementation notes: `README.md`.
+
+| 6.8 legacy (`www/modules/calendar`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
+|---|---|---|---|
+| `CalendarModule.php` scripts | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
+| `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/CalendarMain.mjs` `GO.calendar.CalendarMain` (`GO.modules.ModulePanel`) | route `#calendar` |
+| `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/CalendarMain.mjs` west, rows rendered by `view/CheckRows.mjs` `GO.calendar.CheckRows` | CalendarMain |
+| `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/CalendarMain.mjs` west (`CheckRows`) | CalendarMain |
+| — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/CalendarMain.mjs` west (`CheckRows`), providers in `CalendarAdapter.mjs` | CalendarMain |
+| `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/CalendarMain.mjs` west (`CheckRows`) | CalendarMain |
+| `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | CalendarMain west |
+| `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts`, `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | CalendarMain center |
+| `ContextMenu.js`, `TaskContextMenu.js` | `CalendarView.ts` menus | `view/CalendarView.mjs` context menus | the views |
+| `EventTemplate.js`, `Calendar.js` `formatQtip()` | `CalendarView.ts` tooltip | `view/CalendarView.mjs` tooltip, `CalendarItem.mjs` | the views |
+| `Calendar.js` stores, event records | `CalendarItem.ts` | `CalendarItem.mjs` (view model: recurrences, permissions, save, RSVP, cut / copy / paste) | views, dialogs, detail |
+| — | `CalendarAdapter.ts`, `Main.registerProviders()` | `CalendarAdapter.mjs` | CalendarMain |
+| `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.calendar.EventDialog` | CalendarMain, linkWindow, `ui.mjs` |
+| `EventDialog.js` (`GO.calendar.SelectCalendar`) | `EventWindow.ts`, `EventDetail.ts` (`select` over `writeableCalendarStore`) | `form/WritableCalendarCombo.mjs` `GO.calendar.form.WritableCalendarCombo` (`GO.form.LocalCombo`) | EventDialog, EventDetail |
+| `SelectCalendar.js` (`Settings.js`) | `PreferencesPanel.ts` (`combobox` over Calendar) | `form/CalendarCombo.mjs` `GO.calendar.form.CalendarCombo` (`GO.form.ComboBox`) | PreferencesPanel, CategoryDialog |
+| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` | CalendarMain east, EventDetailDialog |
+| — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | CalendarMain (events the user may not change), `ui.mjs` |
+| `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
+| `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
+| — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` | CalendarMain |
+| `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` | EventDialog |
+| `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` | `view/field/LocationField.mjs` (`SuggestField`) | EventDialog |
+| `EventDialog.js` (reminder) | `AlertField.ts` | `view/field/AlertField.mjs`, `alerts.mjs` (notification area) | EventDialog, EventDetail, CalendarDialog |
+| `EventDialog.js` (category) | `EventWindow.ts` `autocompletechips` | `view/field/CategoryField.mjs` (`SuggestField`) | EventDialog |
+| — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` | EventDialog |
+| — | core `AutocompleteField` | `view/field/SuggestField.mjs` (base of LocationField, CategoryField, ParticipantField) | the fields |
+| `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via CalendarMain) |
+| `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` | e-mail message, CalendarMain inbox button |
+| `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | CalendarMain west |
+| — | `PublishField.ts` | `view/field/PublishField.mjs` `GO.calendar.field.PublishField` | CalendarDialog, ResourceDialog |
+| `CategoryDialog.js` | `CategoryWindow.ts` | `view/CategoryDialog.mjs` | CalendarMain west |
+| `ViewDialog.js` | `ViewWindow.ts` | `view/ViewDialog.mjs`, `view/field/CalendarIdsField.mjs` | CalendarMain west |
+| `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` | CalendarMain ⋮ Resources |
+| `GroupDialog.js` | `ResourcesWindow.ts` `ResourceGroupWindow` | `view/ResourceGroupDialog.mjs` | ResourcesDialog |
+| `CalendarDialog.js` (resource) | `ResourceWindow.ts` | `view/ResourceDialog.mjs` | ResourcesDialog |
+| — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | CalendarMain west |
+| — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | CalendarMain west |
+| `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | CalendarMain calendar menu |
+| `Settings.js` | `PreferencesPanel.ts` | `view/PreferencesPanel.mjs` | My account → Calendar |
+| `ColorPickerDialog.js` | core `colorfield` | core `GO.form.ColorField` | CalendarDialog, CategoryDialog, ResourceDialog, WebcalDialog |
+| — | `Index.ts` `linkDetailCards`, `linkWindow` | `linkDetailCards.mjs`, `linkWindow.mjs` | detail of every linked entity, "Add link" → Event |
+| — | `Index.ts` entity permissions | `view/shareCard.mjs` (`CALENDAR_LEVELS`) | CalendarDialog, ResourceDialog |
+| — | `Index.ts` stores | `data.mjs` (subscribed calendars, categories, views, resource groups, preferences) | everything |
+| — | core `DateTime`, `Recurrence` | `util/date.mjs`, `util/Recurrence.mjs` | everything |
+| `SelectDateDialog.js` (copy an event to a date) | — | not needed: copy / paste in the views (`CalendarItem.mjs`, GOUI) replaced it | |
+| `SelectCalendarDialog.js`, `SelectCalendarWindow.js` | — | not needed: nothing opens them in 6.8 any more | |
+| `CustomFieldSetDialog.js` | — | not needed: custom field sets are core (System settings → Custom fields) | |
+| `Portlet.js`, `PortletSettings.js` (start page) | — | gap: 26 has no calendar portlet; neo would need one like `tasks/view/TasksPortlet.mjs` | |
+| `views/Extjs3/PrintCategoryCountDialog.js` | — | gap: 26 has no category count report | |
+
+## Decisions
+
+- **The event's calendar picker stays on `calendarData`, as one component.** GOUI's `writeableCalendarStore`
+  queries `{isSubscribed: true, davaccountId: null, permissionLevel: 30}`. A JMAP `CalendarCombo` with that filter
+  would also list webcal calendars (the user manages them, but `myRights.mayWriteOwn` is false: they are read only),
+  and `Calendar/query` has no filter that leaves them out. `WritableCalendarCombo` lists
+  `calendarData.writableCalendars` (`mayWriteOwn`) as before and adds the event's own calendar when the user may
+  not add to it. It replaces the two inline LocalCombos of EventDialog and EventDetail, which each built that list.
+- **CategoryDialog uses `CalendarCombo`** with `{isSubscribed: true, davaccountId: null, permissionLevel: manage}`:
+  the same calendars as before (subscribed, managed). GOUI lists every managed calendar, subscribed or not.
+  A category's calendar that is not in the list (unsubscribed since) is shown by name through Entity/get.
+- **Resources can be published (GOUI `PublishField`, 26.0 2026-11-23).** The neo ResourceDialog had no publish
+  switch; it gets the same `PublishField` as the CalendarDialog, shown to the admins of a saved resource. The field
+  shows GOUI's hint and labels the URL; switching saves at once (`Calendar/set` `publish`) as before, and users
+  who may not administer a published calendar still see its URL. An error is a notification now (the dialog used
+  to show it in its form) and the switch goes back to the last saved state.
+- **CategoryDialog's calendars keep the sidebar order** (`groupId`, `sortOrder`, `name`, as `data.mjs`): its
+  `CalendarCombo` overrides `jmapSort`.
+- **The sidebar lists stay in CalendarMain.** GOUI's `CalendarList`, `CategoryList` and `ProviderList` are used
+  once, by `Main.ts`; their state (visible calendars, the view mode, saving visibility, the calendar menus) lives in
+  CalendarMain, which renders them through the shared `CheckRows`. No other page shows them.
