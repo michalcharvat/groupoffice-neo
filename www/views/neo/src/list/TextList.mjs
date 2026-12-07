@@ -11,7 +11,8 @@ const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 're
  * (Show more, select-all API).
  *
  * neo's List renders displayField as HTML. GO data (note book names etc.) is
- * text: escape it. Use as List, or in a ComboBox as listConfig: {module: TextList}.
+ * text: escape it. Use as List; GO.form.ComboBox and GO.form.LocalCombo use it as their drop-down
+ * (comboListConfig()), a neo ComboBox needs listConfig: {module: TextList}.
  *
  * Group headers (ExtJS GroupingView, e.g. the task lists by grouping): with `groupField`, a
  * header is rendered above the first item of each run of the same value. Sort the store by that
@@ -445,4 +446,18 @@ class TextList extends List {
     }
 }
 
-export default Neo.setupClass(TextList);
+const SetupTextList = Neo.setupClass(TextList);
+
+/**
+ * listConfig of a GO combo (GO.form.ComboBox, GO.form.LocalCombo): neo's ComboBox creates a neo List
+ * (HTML) unless listConfig names a class (Neo.create() goes by className or module, not ntype), so a config
+ * without them gets TextList.
+ * Callers add options (displayRenderer, groupField, cls ...) and keep the escaping.
+ * @param {Object|null} value
+ * @returns {Object}
+ */
+export function comboListConfig(value) {
+    return value?.module || value?.className ? value : {...value, module: SetupTextList}
+}
+
+export default SetupTextList;

@@ -1,5 +1,5 @@
 import ComboBox from '../../node_modules/neo.mjs/src/form/field/ComboBox.mjs';
-import TextList from '../list/TextList.mjs';
+import TextList, {comboListConfig} from '../list/TextList.mjs';
 import clearCombo from './clearCombo.mjs';
 
 /**
@@ -12,9 +12,20 @@ class LocalCombo extends ComboBox {
     static config = {
         className: 'GO.form.LocalCombo',
         /**
+         * Options of the drop-down list, a GO.list.TextList unless it names another module
          * @member {Object} listConfig={module: TextList}
          */
         listConfig: {module: TextList}
+    }
+
+    /**
+     * A listConfig without its own list class keeps GO.list.TextList (escaped text)
+     * @param {Object|null} value
+     * @param {Object|null} oldValue
+     * @returns {Object}
+     */
+    beforeSetListConfig(value, oldValue) {
+        return super.beforeSetListConfig(comboListConfig(value), oldValue)
     }
 
     beforeSetValue(value, oldValue) {
