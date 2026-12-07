@@ -124,7 +124,7 @@ across core, amd and sf (the import paths already switched).
 | EntityLoader (classic) | – | GO.neo (`entityLoader({entity, filter, sort, properties, limit, text, node})` in `src/tree/EntityLoader.mjs`: a `nodeProvider` over Entity/query + get, node ids `<entity>-<id>`, `filter(parent)` for nested levels, `limit` pages with "Show more...") |
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Empty state ("select an item") | – | GO.neo (`GO.component.EmptyState`: icon + text, icon from `moduleName` in ModuleRegistry; GO.detail.Panel shows it with nothing selected (`emptyIcon`, `emptyText`); other detail panes give it `cls: go-selection-empty` and toggle `go-has-selection`) |
-| Avatar | – | partial (`Format.avatarHtml`, HTML only) |
+| Avatar | – | GO.neo (`Format.mjs`: `avatarVdom()` for VDOM, `avatarHtml()` for HTML: photo `blobId` (thumbnail `size`), else `icon` or initials, on `color` or the name colour; see Avatars below) |
 | ToolTip | tooltip/Base | neo |
 | Sortable, DraggableComponent | draggable/DragZone, DropZone | GO.neo (`enableDragDrop()` with `position: 'between'` (or `'both'`), `horizontal`, `dropIndex()`; `accept: {dragSelector: dropSelector}` for rows of different kinds and `dropInGroups()` for grouped lists (custom field sets and their fields); module sorting, custom fields admin, notes onto note books, Dev demo DragAndDrop. neo's `draggable/*/SortZone` (list, tree, container) is pointer based and sorts one component's own items, so it doesn't fit tables with kinds of rows) |
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
@@ -390,6 +390,12 @@ passes as `text` / title is escaped, `{html}` and `avatar` / `aside` markup are 
 - **Principals** (crew voyage detail, planning; chat avatars): `import {principalHtml, principalAvatarHtml} from
   '…/views/neo/src/form/PrincipalList.mjs'`; `principalHtml(user)`, `principalAvatarHtml(user, [], {online:
   Rtm.isOnline(user.id)})` for the presence dot. Avatars: `go-avatar-large` (4.8rem), `img.go-avatar` covers.
+- **Avatars** (any photo-or-fallback avatar, GOUI `Avatar`): `avatarHtml(name, ['go-avatar-small'], {blobId,
+  size, color, icon})` from `Format.mjs`, or `avatarVdom(name, {blobId, size, color, icon, cls})` for a VDOM node.
+  The photo (`api/thumb.php`, `thumbUrl(blobId, size)`, default 64px) wins; without one an `icon` (e.g. `business`
+  for an organization) or the initials, on `color` (hex, with or without `#`; anything else is ignored) or
+  `avatarColor(name)`. The name is the tooltip. Don't build `thumb.php` URLs or `<img class="go-avatar">` yourself;
+  principals use `principalAvatarHtml()`, contacts `contactAvatarHtml()` (addressbook `util.mjs`), both on top of it.
 - **Notice** (dms form update bar, pms batch note / carry-out block, invoices pay headline):
   `{module: Notice, type: 'warning', text: t('…')}` (`import Notice from '…/views/neo/src/component/Notice.mjs'`);
   types info, success, warning, danger; `icon` overrides. `.go-systemsettings-info` stays for the settings panels.

@@ -1,4 +1,3 @@
-import client from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 
@@ -16,9 +15,7 @@ import {t} from '../Translate.mjs';
 export function creatorHtml(record) {
     const creator = record.creator,
           name    = creator?.name || (record.createdBy ? '' : t('Unknown user')),
-          avatar  = creator?.avatarId
-              ? `<img class="go-avatar go-avatar-small" alt="" src="${escapeHtml(client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(creator.avatarId) + '&w=64&h=64&zc=1')}">`
-              : avatarHtml(name || '?', ['go-avatar-small']);
+          avatar  = avatarHtml(name || '?', ['go-avatar-small'], {blobId: creator?.avatarId});
 
     return `<span class="go-history-user">${avatar}<span>${escapeHtml(name)}</span></span>`
 }

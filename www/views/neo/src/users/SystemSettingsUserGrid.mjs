@@ -21,9 +21,7 @@ const date = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(
  */
 function userCell(user) {
     const name   = String(user.displayName ?? ''),
-          avatar = user.avatarId
-              ? `<img class="go-avatar go-avatar-small" alt="" src="${escapeHtml(client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(user.avatarId) + '&w=64&h=64&zc=1')}">`
-              : avatarHtml(name, ['go-avatar-small']);
+          avatar = avatarHtml(name, ['go-avatar-small'], {blobId: user.avatarId});
 
     return `<div class="go-users-user${user.enabled ? '' : ' go-users-disabled'}">${avatar}<div class="go-users-text">`
         + `<div class="go-users-name">${escapeHtml(name)}</div><small>${escapeHtml(user.username ?? '')}</small></div></div>`

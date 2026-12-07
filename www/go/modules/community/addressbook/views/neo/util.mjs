@@ -1,5 +1,5 @@
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {avatarColor, escapeHtml, initials} from '../../../../../../views/neo/src/Format.mjs';
+import {avatarHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {lookup, translator} from '../../../../../../views/neo/src/Translate.mjs';
 
 export const t = translator('community', 'addressbook');
@@ -99,15 +99,6 @@ export function transformUrl(url, type) {
 
 /**
  * @param {String} blobId
- * @param {Number} size px
- * @returns {String} thumbnail URL
- */
-export function thumbUrl(blobId, size = 80) {
-    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${size}&zc=1`
-}
-
-/**
- * @param {String} blobId
  * @param {Boolean} [inline=false]
  * @returns {String} download URL of a blob
  */
@@ -123,17 +114,7 @@ export function downloadUrl(blobId, inline = false) {
  * @returns {String} HTML
  */
 export function contactAvatarHtml(contact, cls = []) {
-    const name  = contact.name || '',
-          color = contact.color ? '#' + String(contact.color).replace(/[^0-9a-f]/gi, '') : avatarColor(name),
-          classes = ['go-avatar', ...cls].join(' ');
-
-    if (contact.photoBlobId) {
-        return `<img class="${classes}" alt="" title="${escapeHtml(name)}" src="${escapeHtml(thumbUrl(contact.photoBlobId))}">`
-    }
-
-    const content = contact.isOrganization ? '<i class="go-icon">business</i>' : escapeHtml(initials(name));
-
-    return `<span class="${classes}" style="background-color:${color}" title="${escapeHtml(name)}">${content}</span>`
+    return avatarHtml(contact.name, cls, {blobId: contact.photoBlobId, size: 80, color: contact.color, icon: contact.isOrganization ? 'business' : null})
 }
 
 /**
