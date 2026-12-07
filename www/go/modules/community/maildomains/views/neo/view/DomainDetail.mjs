@@ -8,49 +8,15 @@ import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt}       from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import MailAliasModel from '../model/MailAlias.mjs';
-import MailBoxModel   from '../model/MailBox.mjs';
 import AliasDialog    from './AliasDialog.mjs';
+import AliasTable     from './AliasTable.mjs';
 import DnsSettingsPanel from './DnsSettingsPanel.mjs';
 import DomainDialog   from './DomainDialog.mjs';
 import DomainGridCard from './DomainGridCard.mjs';
 import MailboxDialog  from './MailboxDialog.mjs';
 import MailboxExportDialog from './MailboxExportDialog.mjs';
-import {dateRenderer, domainStatusHtml, loadPrincipalNames, principalName, principalRenderer, quotaRenderer,
-        t, usageRenderer, yesNoRenderer} from './util.mjs';
-
-/** GOUI datecolumn: created/modified columns of both grids */
-const auditColumns = hidden => [{
-    dataField: 'createdAt',
-    text     : t('Created at'),
-    cellAlign: 'right',
-    width    : 120,
-    hidden,
-    renderer : dateRenderer
-}, {
-    dataField: 'createdBy',
-    stateKey : 'creator',
-    text     : t('Created by'),
-    width    : 160,
-    hidden   : true,
-    sortable : false,
-    renderer : principalRenderer
-}, {
-    dataField: 'modifiedAt',
-    text     : t('Modified at'),
-    cellAlign: 'right',
-    width    : 120,
-    hidden,
-    renderer : dateRenderer
-}, {
-    dataField: 'modifiedBy',
-    stateKey : 'modifier',
-    text     : t('Modified by'),
-    width    : 160,
-    hidden   : true,
-    sortable : false,
-    renderer : principalRenderer
-}];
+import MailboxTable   from './MailboxTable.mjs';
+import {domainStatusHtml, loadPrincipalNames, principalName, quotaRenderer, t, usageRenderer} from './util.mjs';
 
 /**
  * Right pane: the selected domain (GOUI DomainDetail): owner and quota, the DNS
@@ -128,86 +94,19 @@ class DomainDetail extends Container {
                     flex     : 'none'
                 }]
             }, {
-                module      : DomainGridCard,
-                reference   : 'mailboxes',
-                flex        : 'none',
-                title       : t('Mailboxes'),
-                entity      : 'MailBox',
-                model       : MailBoxModel,
-                sortProperty: 'username',
-                gridStateId : 'maildomains-mailboxes',
-                recordTitle : record => record.username,
-                gridColumns : [{
-                    dataField: 'id',
-                    text     : 'ID',
-                    cellAlign: 'right',
-                    width    : 80,
-                    hidden   : true
-                }, {
-                    dataField: 'username',
-                    text     : t('Username'),
-                    flex     : 1,
-                    hideable : false,
-                    renderer : ({value}) => escapeHtml(value)
-                }, {
-                    dataField: 'description',
-                    text     : t('Description'),
-                    width    : 200,
-                    renderer : ({value}) => escapeHtml(value)
-                }, {
-                    dataField: 'quota',
-                    text     : t('Quota'),
-                    width    : 120,
-                    renderer : quotaRenderer
-                }, {
-                    dataField: 'bytes',
-                    text     : t('Usage'),
-                    width    : 120,
-                    sortable : false,
-                    renderer : usageRenderer
-                }, {
-                    dataField: 'active',
-                    text     : t('Active'),
-                    width    : 100,
-                    sortable : false,
-                    renderer : yesNoRenderer
-                }, ...auditColumns(true)]
+                module     : DomainGridCard,
+                reference  : 'mailboxes',
+                flex       : 'none',
+                title      : t('Mailboxes'),
+                grid       : MailboxTable,
+                recordTitle: record => record.username
             }, {
-                module      : DomainGridCard,
-                reference   : 'aliases',
-                flex        : 'none',
-                title       : t('Aliases'),
-                entity      : 'MailAlias',
-                model       : MailAliasModel,
-                sortProperty: 'address',
-                gridStateId : 'maildomains-aliases',
-                recordTitle : record => record.address,
-                gridColumns : [{
-                    dataField: 'id',
-                    text     : 'ID',
-                    cellAlign: 'right',
-                    width    : 80,
-                    hidden   : true
-                }, {
-                    dataField: 'address',
-                    text     : t('Address'),
-                    flex     : 1,
-                    hideable : false,
-                    // "@example.com" is the catch all
-                    renderer : ({value}) => escapeHtml(value?.charAt(0) === '@' ? '*' + value : value)
-                }, {
-                    dataField: 'recipients',
-                    text     : t('Goto'),
-                    flex     : 1,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml((value || []).join(', '))
-                }, ...auditColumns(false), {
-                    dataField: 'active',
-                    text     : t('Active'),
-                    width    : 100,
-                    sortable : false,
-                    renderer : yesNoRenderer
-                }]
+                module     : DomainGridCard,
+                reference  : 'aliases',
+                flex       : 'none',
+                title      : t('Aliases'),
+                grid       : AliasTable,
+                recordTitle: record => record.address
             }]
         }]
     }

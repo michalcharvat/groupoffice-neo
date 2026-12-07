@@ -2,22 +2,17 @@ import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
-import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
-import {loadPrincipalNames, t} from './util.mjs';
-
-// GOUI tables in the domain detail: rows up to 40rem (CSS max-height)
-const PAGE_SIZE = 50;
+import {t} from './util.mjs';
 
 /**
- * A card of the domain detail with the domain's mailboxes or aliases (GOUI
- * DomainDetail createMailboxesTab / createAliasTab): title, search, add, a grid
- * with a ⋮ menu per row (edit, delete), several rows deleted at once
- * (MultiSelectToolbar).
+ * @summary A card of the domain detail with the domain's mailboxes or aliases (GOUI
+ * DomainDetail createMailboxesTab / createAliasTab): title, search, add, the grid
+ * (MailboxTable, AliasTable) with a ⋮ menu per row (edit, delete), several rows
+ * deleted at once (MultiSelectToolbar).
  *
  * Events: add {}, edit {record}
  */
@@ -31,30 +26,10 @@ class DomainGridCard extends Container {
          */
         title: '',
         /**
-         * JMAP entity, e.g. 'MailBox'
-         * @member {String|null} entity=null
+         * The grid class, e.g. GO.maildomains.view.MailboxTable (its store, columns and ⋮ column)
+         * @member {GO.grid.GridPanel|null} grid=null
          */
-        entity: null,
-        /**
-         * Record model of the grid's store
-         * @member {Neo.data.Model|null} model=null
-         */
-        model: null,
-        /**
-         * Sort property (ascending)
-         * @member {String} sortProperty='id'
-         */
-        sortProperty: 'id',
-        /**
-         * Grid columns, the ⋮ column is added
-         * @member {Object[]} gridColumns=[]
-         */
-        gridColumns: [],
-        /**
-         * Grid state id (hidden columns, widths), GOUI table stateId
-         * @member {String|null} gridStateId=null
-         */
-        gridStateId: null,
+        grid: null,
         /**
          * (record) => text for the delete question
          * @member {Function} recordTitle
@@ -111,30 +86,11 @@ class DomainGridCard extends Container {
                 }]
             }]
         }, {
-            module     : GridPanel,
-            reference  : 'grid',
-            cls        : ['go-md-grid'],
-            flex       : 'none',
-            height     : GridPanel.CHROME_HEIGHT, // sized to the rows on load
-            multiSelect: true,
-            stateId    : me.gridStateId,
-            store      : {
-                module    : JmapStore,
-                entity    : me.entity,
-                model     : me.model,
-                pageSize  : PAGE_SIZE,
-                scrollLoad: true,
-                sorters   : [{property: me.sortProperty, direction: 'ASC'}]
-            },
-            columns: [...me.gridColumns, {
-                // GOUI: a ⋮ button per row
-                dataField: 'rowMenu',
-                text     : '',
-                width    : 48,
-                sortable : false,
-                hideable : false,
-                renderer : () => `<i class="go-icon go-md-row-menu" title="${t('More options')}">more_vert</i>`
-            }]
+            module   : me.grid,
+            reference: 'grid',
+            cls      : ['go-md-grid'],
+            flex     : 'none',
+            height   : GridPanel.CHROME_HEIGHT // sized to the rows on load
         }, {
             ntype    : 'component',
             reference: 'empty',
@@ -145,6 +101,9 @@ class DomainGridCard extends Container {
         }]
     }
 
+    /**
+     * @summary Sizes the grid to its rows on load, opens the dialog on a double click and the ⋮ menu on its cell.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -153,14 +112,7 @@ class DomainGridCard extends Container {
             store = grid.store;
 
 
-        store.on({
-            load     : me.onStoreLoad,
-            loadMore : me.onStoreLoad,
-            loadError: ({error}) => notifyError(me, error),
-            scope    : me
-        });
-
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
+        store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
 
         grid.on({
             rowDoubleClick: ({record}) => record && me.fire('edit', {record}),
@@ -207,20 +159,18 @@ class DomainGridCard extends Container {
         this.domainId && this.getReference('grid').store.setFilter({text: text || undefined}).catch(() => {})
     }
 
-    async onStoreLoad() {
+    /**
+     * @summary Fits the grid to its rows; none: "No items to display" below the header.
+     * @protected
+     */
+    onStoreLoad() {
         let me    = this,
             grid  = me.getReference('grid'),
             count = grid.store.count;
 
         // empty: just the header, "No items to display" below it
         grid.fitToRows(count);
-        me.getReference('empty').hidden = count > 0;
-
-        const ids = grid.store.items.flatMap(r => [r.createdBy, r.modifiedBy]);
-
-        if (await loadPrincipalNames(ids)) {
-            !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
-        }
+        me.getReference('empty').hidden = count > 0
     }
 
     /**
@@ -255,7 +205,7 @@ class DomainGridCard extends Container {
         let me = this;
 
         // the question and the refused list name a record by recordTitle
-        if (!await destroyEntities(me, me.entity, records.map(record => ({id: record.id, title: me.recordTitle(record)})), {displayField: 'title'}) || me.isDestroyed) {
+        if (!await destroyEntities(me, me.getReference('grid').store.entity, records.map(record => ({id: record.id, title: me.recordTitle(record)})), {displayField: 'title'}) || me.isDestroyed) {
             return
         }
 

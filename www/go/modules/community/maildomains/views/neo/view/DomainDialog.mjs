@@ -4,7 +4,8 @@ import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
-import {MB, expungeToEntity, expungeToForm, t} from './util.mjs';
+import AutoExpungeField from '../form/AutoExpungeField.mjs';
+import {MB, t} from './util.mjs';
 
 /** quotas: bytes on the server, MB in the form */
 const QUOTA_FIELDS = ['defaultQuota', 'totalQuota'];
@@ -38,53 +39,38 @@ class DomainDialog extends Dialog {
     }
 
     /**
-     * Entity → form values: quotas in MB, defaultAutoExpunge as a switch and days
+     * @summary Entity → form values: quotas in MB.
      * @param {Object} data
      */
     toForm(data) {
         QUOTA_FIELDS.forEach(name => {
             name in data && (data[name] = Math.round((data[name] || 0) / MB))
-        });
-
-        const {enabled, days} = expungeToForm(data.defaultAutoExpunge);
-
-        data.defaultAutoExpungeEnabled = enabled;
-        data.defaultAutoExpungeDays    = days;
-        delete data.defaultAutoExpunge
+        })
     }
 
     /**
-     * Form values → entity (create: all values, update: the modified ones)
+     * @summary Form values → entity: quotas in bytes (create: all values, update: the modified ones).
      * @param {Object} data
      */
     toEntity(data) {
-        let me = this;
-
         QUOTA_FIELDS.forEach(name => {
             name in data && (data[name] = (Number(data[name]) || 0) * MB)
-        });
-
-        if ('defaultAutoExpungeEnabled' in data || 'defaultAutoExpungeDays' in data) {
-            const values = {...me.form.entityData, ...data};
-            data.defaultAutoExpunge = expungeToEntity(values.defaultAutoExpungeEnabled, values.defaultAutoExpungeDays)
-        }
-
-        delete data.defaultAutoExpungeEnabled;
-        delete data.defaultAutoExpungeDays
+        })
     }
 
-    syncExpungeDays() {
-        const days = this.getReference('defaultAutoExpungeDays');
-        days && (days.disabled = !this.getReference('defaultAutoExpungeEnabled').checked)
-    }
-
+    /**
+     * @summary GOUI: an existing domain's name is read only.
+     */
     onReady() {
         super.onReady();
         // GOUI: the domain name can't be changed (mailbox and alias addresses contain it)
-        this.form.currentId && (this.getReference('domain').disabled = true);
-        this.syncExpungeDays()
+        this.form.currentId && (this.getReference('domain').disabled = true)
     }
 
+    /**
+     * @summary Owner, domain, limits, quotas and the mailbox defaults.
+     * @returns {Object[]}
+     */
     createFormItems() {
         const field = config => ({labelPosition: 'inline', flex: 'none', ...config}),
               // neo's NumberField defaults to maxValue 100 (null would clamp to 0)
@@ -109,19 +95,7 @@ class DomainDialog extends Dialog {
                 fieldset(t('Mailbox defaults'), [
                     number({name: 'defaultQuota', labelText: t('Default quota (MB)')}),
                     {module: BoolCheckBox, name: 'defaultFts', valueLabel: t('Enable Full Text Search')},
-                    {
-                        module    : BoolCheckBox,
-                        name      : 'defaultAutoExpungeEnabled',
-                        reference : 'defaultAutoExpungeEnabled',
-                        valueLabel: t('Auto expunge'),
-                        listeners : {change: () => this.syncExpungeDays()}
-                    },
-                    {
-                        ntype: 'component',
-                        cls  : ['go-field-hint'],
-                        text : t('Automatically delete mail from the Trash and Spam folder after a period of time.')
-                    },
-                    number({name: 'defaultAutoExpungeDays', reference: 'defaultAutoExpungeDays', labelText: t('Expunge after days'), minValue: 1})
+                    {module: AutoExpungeField, name: 'defaultAutoExpunge'}
                 ])
             ]
         }]

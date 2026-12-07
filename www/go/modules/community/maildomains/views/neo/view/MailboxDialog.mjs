@@ -5,12 +5,12 @@ import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
-import {MB, expungeToEntity, expungeToForm, moduleSettings, t} from './util.mjs';
+import AutoExpungeField from '../form/AutoExpungeField.mjs';
+import {MB, moduleSettings, t} from './util.mjs';
 
 /**
  * @summary Create or edit a mailbox (GOUI MailboxDialog). The user name is entered without
- * the domain; the quota is in MB; "autoExpunge" ("0" or "<days>d") is a switch and a
- * number of days.
+ * the domain; the quota is in MB; "autoExpunge" is an AutoExpungeField.
  *
  *     Neo.create(MailboxDialog, {appName, windowId, domain: 'example.com', values: {domainId, quota}})
  */
@@ -58,7 +58,7 @@ class MailboxDialog extends Dialog {
     }
 
     /**
-     * Entity → form values
+     * @summary Entity → form values: the user name without the domain, the quota in MB.
      * @param {Object} data
      */
     toForm(data) {
@@ -66,16 +66,12 @@ class MailboxDialog extends Dialog {
             data.username = data.username.split('@')[0]
         }
 
-        'quota' in data && (data.quota = Math.round((data.quota || 0) / MB));
-
-        const {enabled, days} = expungeToForm(data.autoExpunge);
-
-        data.autoExpungeEnabled = enabled;
-        data.autoExpungeDays    = days
+        'quota' in data && (data.quota = Math.round((data.quota || 0) / MB))
     }
 
     /**
-     * Form values → entity (create: all values, update: the modified ones)
+     * @summary Form values → entity: a new user name with the domain, the quota in bytes, an empty password
+     * kept (create: all values, update: the modified ones).
      * @param {Object} data
      * @param {Boolean} isNew
      */
@@ -89,19 +85,12 @@ class MailboxDialog extends Dialog {
             delete data.password
         }
 
-        'quota' in data && (data.quota = (Number(data.quota) || 0) * MB);
-
-        if ('autoExpungeEnabled' in data || 'autoExpungeDays' in data) {
-            const enabled = 'autoExpungeEnabled' in data ? data.autoExpungeEnabled : me.form.entityData.autoExpungeEnabled,
-                  days    = 'autoExpungeDays' in data ? data.autoExpungeDays : me.form.entityData.autoExpungeDays;
-
-            data.autoExpunge = expungeToEntity(enabled, days)
-        }
-
-        delete data.autoExpungeEnabled;
-        delete data.autoExpungeDays
+        'quota' in data && (data.quota = (Number(data.quota) || 0) * MB)
     }
 
+    /**
+     * @summary GOUI: an existing mailbox's user name is read only, its new password optional.
+     */
     onReady() {
         super.onReady();
 
@@ -111,8 +100,7 @@ class MailboxDialog extends Dialog {
         // GOUI: the user name can't be changed; a new password is optional
         me.getReference('username').readOnly = !isNew;
         me.getReference('password').required = isNew;
-        me.getReference('passwordConfirm').required = isNew;
-        me.syncExpungeDays()
+        me.getReference('passwordConfirm').required = isNew
     }
 
     /**
@@ -131,11 +119,10 @@ class MailboxDialog extends Dialog {
         return value === other || t('The passwords do not match')
     }
 
-    syncExpungeDays() {
-        const days = this.getReference('autoExpungeDays');
-        days && (days.disabled = !this.getReference('autoExpungeEnabled').checked)
-    }
-
+    /**
+     * @summary Address, password, description, quota | flags and the auto expunge period.
+     * @returns {Object[]}
+     */
     createFormItems() {
         let me = this;
 
@@ -210,25 +197,7 @@ class MailboxDialog extends Dialog {
                         },
                         {module: BoolCheckBox, name: 'smtpAllowed', valueLabel: t('Allow external SMTP usage')},
                         {module: BoolCheckBox, name: 'fts', valueLabel: t('Enable Full Text Search')},
-                        fieldset(t('Auto expunge'), [{
-                            module    : BoolCheckBox,
-                            name      : 'autoExpungeEnabled',
-                            reference : 'autoExpungeEnabled',
-                            valueLabel: t('Auto expunge'),
-                            listeners : {change: () => me.syncExpungeDays()}
-                        }, {
-                            ntype: 'component',
-                            cls  : ['go-field-hint'],
-                            text : t('Automatically delete mail from the Trash and Spam folder after a period of time.')
-                        }, field({
-                            module   : NumberField,
-                            name     : 'autoExpungeDays',
-                            reference: 'autoExpungeDays',
-                            labelText: t('Expunge after days'),
-                            minValue : 1,
-                            maxValue : Number.MAX_SAFE_INTEGER,
-                            stepSize : 1
-                        })])
+                        fieldset(t('Auto expunge'), [{module: AutoExpungeField, name: 'autoExpunge'}])
                     ]
                 }]
             }]
