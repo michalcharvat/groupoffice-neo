@@ -5,6 +5,7 @@ import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import BoolCheckBox  from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
+import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 import Window        from '../../../../../views/neo/src/Window.mjs';
@@ -53,7 +54,7 @@ class FeedsDialog extends Window {
         super.construct(config);
 
         let me        = this,
-            mayManage = client.isAdmin || !!client.session?.capabilities?.['go:legacy:summary']?.mayManage;
+            mayManage = client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage');
 
         me.items = [{
             // a scrolling box: the table itself would stretch its rows over the height
