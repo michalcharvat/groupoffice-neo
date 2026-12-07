@@ -34,21 +34,17 @@ class DialogResizable extends Resizable {
     }
 
     /**
-     * neo's resize proxy holds a clone of the dialog's vdom: without the first-open centring transform
-     * (GO.Window initVnode()), else the clone's content sits half a dialog up and left inside the proxy
+     * neo's resize proxy holds a clone of the dialog's vdom (the drag zone's dragElement): without the
+     * first-open centring transform (GO.Window initVnode()), else the clone's content sits half a dialog
+     * up and left inside the proxy. The zone builds the proxy only after an await (DragZone.dragStart()).
      * @param {Object} data
      */
     onDragStart(data) {
-        const style     = this.owner.vdom?.style,
-              transform = style?.transform;
+        super.onDragStart(data);
 
-        transform && (style.transform = 'none');
+        const style = this.dragZone?.dragElement?.style;
 
-        try {
-            super.onDragStart(data)
-        } finally {
-            transform && (style.transform = transform)
-        }
+        style?.transform && (style.transform = 'none')
     }
 
     /**
