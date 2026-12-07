@@ -17,6 +17,11 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 
 	// create through the New button and the dialog
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
+
+	// the note book picker starts at the default book, shown by name
+	const bookComboId = await component(app, {className: 'GO.notes.form.NoteBookCombo'});
+
+	await until(async () => (await app.getComponent(bookComboId, ['value'])).value?.name, 'the default note book in the dialog');
 	await saveDialog(app, 'GO.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'});
 
 	// the grid pages: search for it like the toolbar's search button

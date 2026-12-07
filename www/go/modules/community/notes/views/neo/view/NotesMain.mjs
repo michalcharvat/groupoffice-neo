@@ -79,7 +79,7 @@ class NotesMain extends ModulePanel {
      */
     pendingNoteId = null
     /**
-     * All note books, also while the sidebar list is filtered by its search (the dialog needs them)
+     * All note books, also while the sidebar list is filtered by its search (the add button and the default book of a new note)
      * @member {Object[]} noteBooks=[]
      */
     noteBooks = []
@@ -442,7 +442,7 @@ class NotesMain extends ModulePanel {
     async onNoteBooksLoad() {
         let me = this;
 
-        // a search shows a subset; keep the full list for the dialog and the add button
+        // a search shows a subset; keep the full list for the default book and the add button
         if (!me.noteBookSearch) {
             me.noteBooks = [...me.getReference('noteBookList').store.items]
         } else if (!me.noteBooks.length) {
@@ -678,15 +678,14 @@ class NotesMain extends ModulePanel {
      * Header "+" menu (GO.view.MainView)
      */
     async onQuickAdd() {
-        // a fresh view still loads its note books (the dialog lists them)
+        // a fresh view still loads its note books (the default book of the new note)
         await this.initialLoad;
         this.isDestroyed || this.onNew()
     }
 
     openDialog(note) {
         let me        = this,
-            books     = me.noteBooks,
-            writable  = books.filter(b => b.permissionLevel >= LEVEL_CREATE),
+            writable  = me.noteBooks.filter(b => b.permissionLevel >= LEVEL_CREATE),
             list      = me.getReference('noteBookList'),
             checked   = list.selectionModel.getSelection().map(itemId => String(list.getItemRecordId(itemId))),
             defaultId = writable.find(b => checked.includes(b.id))?.id || writable[0]?.id;
@@ -698,7 +697,6 @@ class NotesMain extends ModulePanel {
             appName  : me.appName,
             windowId : me.windowId,
             noteId   : note?.id || null,
-            noteBooks: note ? books : writable,
             defaultType: me.notesSettings?.defaultType || 'html',
             values   : note
                 ? {name: note.name, noteBookId: note.noteBookId, content: note.content}

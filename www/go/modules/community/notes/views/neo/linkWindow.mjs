@@ -22,7 +22,6 @@ export default async function openLinkedNote({appName, windowId, entity, entityI
           dialog    = Neo.create(NoteDialog, {
               appName,
               windowId,
-              noteBooks  : writable,
               defaultType: settings.defaultType || 'html',
               values     : {name: '', noteBookId: defaultId, content: ''}
           });

@@ -1,17 +1,16 @@
-import ComboBox     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/ComboBox.mjs';
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import HtmlEditor    from '../../../../../../../views/neo/src/form/HtmlEditor.mjs';
 import MarkdownField from '../../../../../../../views/neo/src/form/MarkdownField.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
-import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import EntityPanel from '../../../../../../../views/neo/src/form/EntityPanel.mjs';
 import {notify}     from '../../../../../../../views/neo/src/Notify.mjs';
 import PasswordPrompt from '../../../../../../../views/neo/src/PasswordPrompt.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
+import NoteBookCombo from '../form/NoteBookCombo.mjs';
 import {canEncrypt, decrypt, encrypt, getLastPassword, isEncrypted} from './Encrypt.mjs';
 
 const t = translator('community', 'notes');
@@ -45,11 +44,6 @@ class NoteDialog extends Dialog {
          * @member {String|null} noteId=null
          */
         noteId: null,
-        /**
-         * NoteBook records for the combo
-         * @member {Object[]} noteBooks=[]
-         */
-        noteBooks: [],
         /**
          * Editor of a new note: 'html' or 'markdown' (notesSettings.defaultType)
          * @member {String} defaultType='html'
@@ -126,20 +120,10 @@ class NoteDialog extends Dialog {
                 required     : true,
                 flex         : 1
             }, {
-                module       : ComboBox,
-                name         : 'noteBookId',
-                labelText    : t('Notebook'),
-                labelPosition: 'inline',
-                required     : true,
-                flex         : 'none',
-                width        : 240,
-                displayField : 'name',
-                listConfig   : {module: TextList},
-                valueField   : 'id',
-                store        : {
-                    keyProperty: 'id',
-                    data       : (me.noteBooks || []).map(nb => ({id: nb.id, name: nb.name}))
-                }
+                module  : NoteBookCombo,
+                required: true,
+                flex    : 'none',
+                width   : 240
             }, {
                 module   : Button,
                 reference: 'typeButton',
