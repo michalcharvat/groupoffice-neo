@@ -14,11 +14,11 @@ const t = translator('community', 'otp');
 /**
  * @summary Enable OTP (go.modules.community.otp.EnableAuthenticatorDialog): the QR code and
  * secret of the new, not yet verified secret; saving checks a code of the app.
- * Use EnableDialog.start(), which requests the secret first.
+ * Use EnableAuthenticatorDialog.start(), which requests the secret first.
  */
-class EnableDialog extends Window {
+class EnableAuthenticatorDialog extends Window {
     static config = {
-        className: 'GO.otp.view.EnableDialog',
+        className: 'GO.otp.view.EnableAuthenticatorDialog',
         cls      : ['go-otp-enable'],
         modal    : true,
         resizable: false,
@@ -234,10 +234,10 @@ class EnableDialog extends Window {
         const secret = updated.otp?.secret || (await client.get('User', [config.userId], ['otp']))[0]?.otp?.secret || '';
 
         return new Promise(resolve => {
-            const dialog = Neo.create(EnableDialog, {...config, secret});
+            const dialog = Neo.create(EnableAuthenticatorDialog, {...config, secret});
             dialog.on('close', () => resolve(dialog.enabled))
         })
     }
 }
 
-export default Neo.setupClass(EnableDialog);
+export default Neo.setupClass(EnableAuthenticatorDialog);

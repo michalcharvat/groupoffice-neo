@@ -5,7 +5,7 @@ import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {isEnforced, loadSettings, saveWithPassword, sentences} from '../otp.mjs';
-import EnableDialog from './EnableDialog.mjs';
+import EnableAuthenticatorDialog from './EnableAuthenticatorDialog.mjs';
 
 const t = translator('community', 'otp');
 
@@ -83,7 +83,7 @@ class OtpSettingsPanel extends Container {
         try {
             const settings = await loadSettings().catch(() => ({})),
                   [user]   = await client.get('User', [me.user.id], ['id', 'groups']),
-                  enabled  = await EnableDialog.start({
+                  enabled  = await EnableAuthenticatorDialog.start({
                       appName : me.appName,
                       windowId: me.windowId,
                       userId  : me.user.id,

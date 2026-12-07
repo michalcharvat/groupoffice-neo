@@ -29,9 +29,9 @@ async function enforceSetup(mainView) {
             return
         }
 
-        const {default: EnableDialog} = await import('./view/EnableDialog.mjs');
+        const {default: EnableAuthenticatorDialog} = await import('./view/EnableAuthenticatorDialog.mjs');
 
-        await EnableDialog.start({
+        await EnableAuthenticatorDialog.start({
             appName  : mainView.appName,
             windowId : mainView.windowId,
             userId   : user.id,

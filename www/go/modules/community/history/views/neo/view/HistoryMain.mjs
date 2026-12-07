@@ -1,25 +1,18 @@
 import Toolbar        from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import SearchButton   from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle     from '../../../../../../../views/neo/src/component/TableTitle.mjs';
-import JmapStore      from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import HistoryDetailDialog from '../../../../../../../views/neo/src/detail/HistoryDetailDialog.mjs';
-import {changesHtml, creatorHtml} from '../../../../../../../views/neo/src/detail/historyCells.mjs';
+import LogEntryGrid   from '../../../../../../../views/neo/src/detail/LogEntryGrid.mjs';
 import DateRangeField from '../../../../../../../views/neo/src/form/DateRangeField.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import GridPanel           from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import CheckList      from '../../../../../../../views/neo/src/list/CheckList.mjs';
 import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {addDays, toYmd, weekStart, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'history');
-
-// GOUI LogEntryGrid loads more rows on scroll
-const PAGE_SIZE = 40;
 
 // LogEntry `actions` filter values (LogEntry::$actionMap)
 const ACTIONS = [
@@ -118,88 +111,11 @@ class HistoryMain extends ModulePanel {
                     listeners: {search: ({text}) => me.setFilter({text: text || undefined})}
                 }]
             }, {
-                module   : GridPanel,
+                module   : LogEntryGrid,
                 reference: 'grid',
-                rowLines : 2, // avatar and name (GOUI LogEntryGrid: dp(46) avatar)
                 flex     : 1,
                 stateId  : 'history-logentry-grid',
-                store    : {
-                    module    : JmapStore,
-                    entity    : 'LogEntry',
-                    pageSize  : PAGE_SIZE,
-                    scrollLoad: true,
-                    autoLoad  : false,
-                    sorters   : [{property: 'id', direction: 'DESC'}],
-                    properties: ['id', 'entityId', 'entity', 'description', 'action', 'createdAt', 'createdBy',
-                                 'remoteIp', 'requestId', 'changes'],
-                    relations : ['creator'],
-                    model     : {
-                        fields: [...['id', 'entityId', 'entity', 'description', 'action', 'createdAt', 'createdBy',
-                                 'remoteIp', 'requestId', 'changes'].map(name => ({name, type: 'String'})),
-                            // Principal {name, avatarId}, GO.Relations
-                            {name: 'creator'}]
-                    }
-                },
-                columns: [{
-                    dataField: 'entityId',
-                    text     : coreT('ID'),
-                    cellAlign: 'right',
-                    width    : 80,
-                    hidden   : true,
-                    sortable : false
-                }, {
-                    dataField: 'description',
-                    text     : coreT('Description'),
-                    flex     : 1,
-                    hideable : false,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'entity',
-                    text     : coreT('Entity'),
-                    width    : 120,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value ? coreT(value) : '')
-                }, {
-                    dataField: 'creator',
-                    text     : coreT('User'),
-                    width    : 200,
-                    sortable : false,
-                    renderer : ({record}) => creatorHtml(record)
-                }, {
-                    dataField: 'changes',
-                    text     : coreT('Changes'),
-                    cellAlign: 'center',
-                    width    : 80,
-                    sortable : false,
-                    renderer : ({value}) => changesHtml(value)
-                }, {
-                    dataField: 'action',
-                    text     : coreT('Action'),
-                    width    : 100,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value ? coreT(value.charAt(0).toUpperCase() + value.slice(1)) : '')
-                }, {
-                    dataField: 'createdAt',
-                    text     : coreT('Date'),
-                    cellAlign: 'right',
-                    width    : 140,
-                    renderer : ({value}) => value
-                        ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>`
-                        : ''
-                }, {
-                    dataField: 'remoteIp',
-                    text     : 'IP',
-                    width    : 120,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'requestId',
-                    text     : coreT('Request ID'),
-                    width    : 200,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }]
+                notifyLoadError: true
             }]
         }
     }
@@ -207,9 +123,7 @@ class HistoryMain extends ModulePanel {
     onConstructed() {
         super.onConstructed();
 
-        let me    = this,
-            grid  = me.getReference('grid'),
-            store = grid.store;
+        let me = this;
 
         me.getReference('actionList').selectionModel.on('selectionChange', () => {
             const ids = me.getReference('actionList').getCheckedIds();
@@ -219,23 +133,6 @@ class HistoryMain extends ModulePanel {
         me.getReference('typeList').selectionModel.on('selectionChange', () => {
             const ids = me.getReference('typeList').getCheckedIds();
             me.setFilter({entities: ids.length ? ids : undefined})
-        });
-
-        store.on('loadError', ({error}) => notifyError(me, error));
-        grid.body.on('scrollEdge', () => store.loadMore().catch(() => {}));
-
-        grid.on('cellClick', ({dataField, record}) => {
-            dataField === 'changes' && record?.changes && Neo.create(HistoryDetailDialog, {
-                appName : me.appName,
-                windowId: me.windowId,
-                logEntry: {
-                    action     : record.action,
-                    changes    : record.changes,
-                    createdAt  : record.createdAt,
-                    description: record.description,
-                    id         : record.id
-                }
-            })
         });
 
         client.watch(['LogEntry']);
