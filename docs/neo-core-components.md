@@ -2277,3 +2277,12 @@ e.g. a column per record loaded later (tanks totals: one per active content). Cu
 column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width; with a `stateId` the
 stored state applies to the new columns as on construction; `switchState()` returns to the new set. Tests
 `tests/gridListWiring.test.mjs` "setColumns()". Replaces tanks' rebuild of its whole `EntityList`.
+
+### Grid column header groups
+
+`GO.grid.GridPanel` takes ExtJS-style grouped headers: a `columns` entry `{text, columns: [...]}` (optional `id`,
+`locked`) is a header group. `GridPanel.flattenGroups()` resolves it into its columns, each carrying the group as
+`headerGroup`, so neo 14's own group row (`Neo.grid.header.GroupRow`) draws the group above them while hiding, widths,
+the state and the column menu stay per column; the menu names a grouped column with its group ("Fuel ROB"). A line
+under the group text shows its span (`GridPanel.scss`). `setColumns()` takes groups too. Demo `#dev/table` "Header
+groups", tests `tests/gridListWiring.test.mjs` "header groups". Replaces tanks' group-in-the-header-text.

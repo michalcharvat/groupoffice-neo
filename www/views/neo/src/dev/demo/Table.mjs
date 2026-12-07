@@ -1,3 +1,4 @@
+import Button         from '../../button/Button.mjs';
 import GridPanel      from '../../grid/GridPanel.mjs';
 import SelectAllCheckbox from '../../grid/SelectAllCheckBox.mjs';
 import MenuList  from '../../menu/List.mjs';
@@ -126,6 +127,22 @@ class Table extends Page {
                         summaryType: 'sum', summaryRenderer: ({value}) => formatNumber(value)}
                 ]
             },
+            h3(t('Header groups')),
+            p(t('A column entry with its own columns is a header group (ExtJS grouped headers): its text spans its columns. Hiding, widths and the column menu work per column; the menu names a grouped column with its group. setColumns() replaces the columns after construction (the button adds a group).')),
+            {
+                module   : Button,
+                reference: 'addGroupButton',
+                text     : t('Add a group'),
+                handler  : () => me.addHeaderGroup()
+            },
+            {
+                module   : GridPanel,
+                reference: 'headerGroups',
+                ...card,
+                height   : 240,
+                store    : {module: Store, model: MODEL, data: demoData(15)},
+                columns  : Table.headerGroupColumns(false)
+            },
             h3(t('Empty state')),
             {
                 module   : GridPanel,
@@ -163,12 +180,40 @@ class Table extends Page {
     }
 
     /**
+     * @summary The header groups demo's columns, with or without a second group.
+     * @param {Boolean} second
+     * @returns {Object[]}
+     */
+    static headerGroupColumns(second) {
+        return [
+            {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)},
+            {text: t('Amounts'), columns: [
+                {dataField: 'amount', text: t('Amount'), width: 110, cellAlign: 'right', renderer: ({value}) => formatNumber(value)},
+                {dataField: 'id', text: t('ID'), width: 80, cellAlign: 'right'}
+            ]},
+            ...second ? [{text: t('Dates'), columns: [{dataField: 'createdAt', text: t('Created at'), width: 120}]}] : []
+        ]
+    }
+
+    /**
+     * @summary Swaps the header groups demo's columns through setColumns().
+     */
+    async addHeaderGroup() {
+        const me     = this,
+              button = me.getReference('addGroupButton'),
+              second = button.text === t('Add a group');
+
+        await me.getReference('headerGroups').setColumns(Table.headerGroupColumns(second));
+        button.text = second ? t('Remove the group') : t('Add a group')
+    }
+
+    /**
      * @summary Destroys the demo grids' stores after the grids.
      * @param {...*} args
      */
     destroy(...args) {
         // neo's grids leave their stores alive: destroy them after the grids
-        const stores = ['playground', 'menuGrid', 'grouped', 'totals', 'empty'].map(ref => this.getReference(ref)?.store);
+        const stores = ['playground', 'menuGrid', 'grouped', 'totals', 'headerGroups', 'empty'].map(ref => this.getReference(ref)?.store);
 
         super.destroy(...args);
         stores.forEach(store => store?.destroy?.())

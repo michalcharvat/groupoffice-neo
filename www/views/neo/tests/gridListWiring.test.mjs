@@ -284,3 +284,30 @@ describe('GO.grid.GridPanel setColumns()', () => {
         assert.equal(grid.restored, 1)
     });
 });
+
+describe('GO.grid.GridPanel header groups', () => {
+    it('flattenGroups() gives each column of a group the group, the group\'s locked wins', () => {
+        const flat = Grid.flattenGroups([
+            {dataField: 'date', text: 'Date'},
+            {text: 'Fuel', columns: [{dataField: 'fuelRob', text: 'ROB', locked: 'start'}, {dataField: 'fuelUsed', text: 'Used'}]},
+            {text: 'LO', id: 'lo', locked: 'end', columns: [{dataField: 'loRob', text: 'ROB'}]}
+        ]);
+
+        assert.deepEqual(flat.map(c => c.dataField), ['date', 'fuelRob', 'fuelUsed', 'loRob']);
+        assert.equal(flat[0].headerGroup, undefined);
+        assert.equal(flat[1].headerGroup, flat[2].headerGroup);
+        assert.equal(flat[1].headerGroup.text, 'Fuel');
+        assert.equal('locked' in flat[1], false);
+        assert.deepEqual(flat[3].headerGroup, {id: 'lo', text: 'LO'});
+        assert.equal(flat[3].locked, 'end')
+    });
+
+    it('the column menu names a grouped column with its group', () => {
+        const grid = {allColumns: [
+            {dataField: 'fuelRob', text: 'ROB', hideable: true, headerGroup: {id: 'g', text: 'Fuel'}},
+            {dataField: 'date', text: 'Date', hideable: true}
+        ]};
+
+        assert.deepEqual(proto.columnMenuItems.call(grid).map(item => item.text), ['Fuel ROB', 'Date'])
+    });
+});

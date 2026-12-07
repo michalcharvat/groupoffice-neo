@@ -774,7 +774,7 @@ class GridPanel extends GridContainer {
      */
     construct(config) {
         // a subclass's static columns, when the instance config has none
-        const all = (config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
+        const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
               dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper;
 
         // custom field values come with the entity's `customFields` property
@@ -1801,6 +1801,34 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Resolves header groups `{text, columns: [...]}` (ExtJS grouped headers) into their columns, each carrying
+     * the group as `headerGroup`: neo draws the group row above them, while hiding, widths, the state and the column
+     * menu work per column. An entry without `columns` passes through.
+     *
+     *     columns: [{dataField: 'date', text: t('Date')}, {text: t('Fuel'), columns: [{dataField: 'fuelRob', text: t('ROB')}, ...]}]
+     * @param {Object[]} columns
+     * @returns {Object[]}
+     */
+    static flattenGroups(columns) {
+        return columns.flatMap(entry => {
+            if (!Array.isArray(entry?.columns)) {
+                return [entry]
+            }
+
+            const {columns: children, id, locked, text} = entry,
+                  headerGroup = {id: id || Neo.getId('go-header-group'), text: text ?? ''};
+
+            // as neo: the group's `locked` replaces its columns' own, so the group stays in one region
+            return children.map(child => {
+                const column = {...child, headerGroup};
+
+                locked ? column.locked = locked : delete column.locked;
+                return column
+            })
+        })
+    }
+
+    /**
      * @param {Object} column
      * @returns {String}
      */
@@ -2007,7 +2035,7 @@ class GridPanel extends GridContainer {
 
         const custom  = me.defaultColumns.filter(column => column.goCustomField),
               current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
-              all     = columns.map(column => ({hideable: true, hidden: false, ...column}));
+              all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...column}));
 
         // as addCustomFieldColumns(): shown fields would squeeze a flex column to nothing
         custom.length && all.forEach(column => column.flex && !column.minWidth && (column.minWidth = GridPanel.FLEX_MIN_WIDTH));
@@ -2208,7 +2236,8 @@ class GridPanel extends GridContainer {
         let me = this;
 
         return me.allColumns.filter(column => column.hideable && column.text).map(column => ({
-            text   : column.text,
+            // "Fuel ROB": a grouped column's own text repeats in other groups
+            text   : [column.headerGroup?.text, column.text].filter(Boolean).join(' '),
             icon   : column.hidden ? 'check_box_outline_blank' : 'check_box',
             handler: () => me.setColumnHidden(GridPanel.columnKey(column), !column.hidden)
         }))
