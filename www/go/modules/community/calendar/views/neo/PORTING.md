@@ -45,6 +45,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `CalendarDialog.js` (resource) | `ResourceWindow.ts` | `view/ResourceDialog.mjs` | ResourcesDialog |
 | — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | CalendarMain west |
 | — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | CalendarMain west |
+| — | `CalendarSubscribe.ts` | not needed: nothing imports it in 26 (subscribing goes through `SubscribeWindow.ts`, neo `view/SubscribeDialog.mjs`) | |
 | `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | CalendarMain calendar menu |
 | `Settings.js` | `PreferencesPanel.ts` | `view/PreferencesPanel.mjs` | My account → Calendar |
 | `ColorPickerDialog.js` | core `colorfield` | core `GO.form.ColorField` | CalendarDialog, CategoryDialog, ResourceDialog, WebcalDialog |

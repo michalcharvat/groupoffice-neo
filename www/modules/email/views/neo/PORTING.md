@@ -46,6 +46,7 @@ it has no GOUI client.
 | `PortletSettingsDialog.js` | `view/portlet/PortletFoldersDialog.mjs` | EmailPortlet |
 | `AddressListDialog.js`, `AddressListGrid.js` | — | gap: "Add / delete senders to/from address list" of the message menu (business/newsletters `AddressList`, only with that module); picking a list as recipients works (core RecipientCombo), changing its members from a message does not |
 | `FindContactDialog.js`, `ContactsGrid.js` | — | not needed: only a commented-out caller in `UnknownRecipientsDialog.js`; "Add to existing contact" uses `ContactCombo` |
+| `AddressbookDialog.js` (`GO.email.AddressbookDialog`, 6.8 only) | — | not needed: listed in 6.8 `scripts.txt` but nothing opens it, and 26 no longer has it |
 
 ## Decisions
 
