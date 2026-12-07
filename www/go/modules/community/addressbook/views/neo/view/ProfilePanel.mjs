@@ -1,8 +1,8 @@
+import OrganizationChips from '../form/OrganizationChips.mjs';
 import Container  from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import {fieldset} from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {t}        from '../util.mjs';
-import {addressBookNames, addressList, dateList, phoneList, select, text, urlList} from './fields.mjs';
+import {addressList, dateList, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
  * "Profile" card of My account (ExtJS SettingsProfilePanel): the user's own contact,
@@ -25,18 +25,8 @@ class ProfilePanel extends Container {
                 select('profile.gender', t('Gender'), [[null, t('Unknown')], ['M', t('Male')], ['F', t('Female')],
                     ['N', t('Non-binary')], ['P', t("Won't say")]]),
                 {
-                    // ExtJS OrganizationCombo: ▾ lists the organizations with their address books;
-                    // Enter adds the first match, existing organizations only
-                    module       : Chips,
-                    name         : 'profile.organizationIds',
-                    labelText    : t('Organizations'),
-                    placeholder  : t('Type a name and press Enter'),
-                    entity       : 'Contact',
-                    jmapFilter   : {isOrganization: true},
-                    jmapSort     : [{property: 'name', isAscending: true}],
-                    // an AclItemEntity: Contact/get needs addressBookId among the properties
-                    properties   : ['id', 'name', 'addressBookId'],
-                    recordDetails: addressBookNames
+                    module: OrganizationChips,
+                    name  : 'profile.organizationIds'
                 }
             ]),
             fieldset(t('Communication'), [...phoneList('profile.'), ...addressList('profile.')]),

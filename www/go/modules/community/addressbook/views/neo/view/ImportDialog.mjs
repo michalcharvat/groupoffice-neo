@@ -3,7 +3,7 @@ import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import UploadButton from '../../../../../../../views/neo/src/component/UploadButton.mjs';
 import {dismissAlert, runBackgroundJob} from '../../../../../../../views/neo/src/data/backgroundJob.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader     from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -47,15 +47,12 @@ class ImportDialog extends Window {
             layout: {ntype: 'vbox', align: 'stretch'},
             style : {gap: '16px', padding: '8px 16px'},
             items : [{
-                module       : ComboBox,
-                reference    : 'addressBook',
-                entity       : 'AddressBook',
-                jmapFilter   : {permissionLevel: LEVEL_CREATE},
-                jmapSort     : [{property: 'name', isAscending: true}],
-                properties   : ['id', 'name'],
-                labelText    : t('Address book'),
-                labelPosition: 'inline',
-                required     : true,
+                // the import only adds contacts
+                module    : AddressBookCombo,
+                name      : null,
+                reference : 'addressBook',
+                jmapFilter: {permissionLevel: LEVEL_CREATE},
+                required  : true,
                 value        : me.addressBookId
             }, {
                 ntype    : 'component',

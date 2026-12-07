@@ -1,10 +1,11 @@
+import OrganizationChips from '../form/OrganizationChips.mjs';
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
-import ComboBox   from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
@@ -12,7 +13,7 @@ import {t}            from '../util.mjs';
 import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
-import {addressBookNames, addressList, dateList, emailList, phoneList, select, text, urlList} from './fields.mjs';
+import {addressList, dateList, emailList, phoneList, select, text, urlList} from './fields.mjs';
 
 const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
 
@@ -175,34 +176,16 @@ class ContactDialog extends Dialog {
                     flex     : 'none'
                 }]
             }, {
-                // ExtJS OrganizationCombo: ▾ lists the organizations matching the typed text
-                module          : Chips,
-                name            : 'organizationIds',
+                module          : OrganizationChips,
                 reference       : 'organizationsField',
-                labelText       : t('Organizations'),
                 flex            : 'none',
-                placeholder     : t('Type a name and press Enter'),
-                entity          : 'Contact',
-                jmapFilter      : {isOrganization: true},
-                jmapSort        : [{property: 'name', isAscending: true}],
-                // an AclItemEntity: Contact/get needs addressBookId among the properties
-                properties      : ['id', 'name', 'addressBookId'],
-                // the address book of each organization: equal names in personal address books
-                recordDetails   : addressBookNames,
                 // Enter: an existing organization or a new one (ExtJS Chips allowNew)
                 textInputToValue: text => this.findOrCreateOrganization(text)
             }, {
-                module       : ComboBox,
-                name         : 'addressBookId',
-                reference    : 'addressBookField',
-                entity       : 'AddressBook',
-                jmapFilter   : {permissionLevel: LEVEL_WRITE},
-                jmapSort     : [{property: 'name', isAscending: true}],
-                properties   : ['id', 'name'],
-                labelText    : t('Address book'),
-                labelPosition: 'inline',
-                required     : true,
-                flex         : 'none'
+                module   : AddressBookCombo,
+                reference: 'addressBookField',
+                required : true,
+                flex     : 'none'
             },
             fieldset(t('Communication'), [
                 ...emailList(),
