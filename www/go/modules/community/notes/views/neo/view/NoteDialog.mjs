@@ -11,6 +11,7 @@ import {notify}     from '../../../../../../../views/neo/src/Notify.mjs';
 import PasswordPrompt from '../../../../../../../views/neo/src/PasswordPrompt.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import NoteBookCombo from '../form/NoteBookCombo.mjs';
+import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import {canEncrypt, decrypt, encrypt, getLastPassword, isEncrypted} from './Encrypt.mjs';
 
 const t = translator('community', 'notes');
@@ -121,6 +122,8 @@ class NoteDialog extends Dialog {
                 flex         : 1
             }, {
                 module  : NoteBookCombo,
+                // moving a note needs write permission on both books (AclItemEntity::internalValidate())
+                ...me.entityId ? {jmapFilter: {permissionLevel: LEVEL_WRITE}} : {},
                 required: true,
                 flex    : 'none',
                 width   : 240

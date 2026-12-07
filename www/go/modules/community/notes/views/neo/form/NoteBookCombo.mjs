@@ -8,7 +8,8 @@ const t = translator('community', 'notes');
  * @summary Pick a NoteBook (GOUI NoteBookCombo): the books the user may add notes to, by name.
  *
  * Adding a note needs create permission on its book (EntityController::canCreate()), so that is the
- * default filter; pass another `jmapFilter` for a picker that needs other books.
+ * default filter; pass another `jmapFilter` for a picker that needs other books, e.g. NoteDialog for an existing
+ * note: moving it needs write permission on both books.
  *
  *     {module: NoteBookCombo, required: true}
  *     {module: NoteBookCombo, name: 'notesSettings.defaultNoteBookId', labelText: t('Default note book')}
