@@ -1837,7 +1837,7 @@ name: `Neo.Main.importAddon({name: 'WS/../../../../../go/modules/<pkg>/<module>/
 (development build only, like all of neo here). The worker component gives the addon a DOM id,
 listens for custom DOM events the addon sends (`DomEvents.sendMessageToApp`, e.g. `syncfusionSave`
 on the dialog) and does the JMAP calls itself; Blobs and Files come back from addon remotes by
-structured clone. Details and gotchas: `go/modules/community/syncfusion/views/neo/README.md`.
+structured clone. Details and gotchas: `go/modules/community/syncfusion/views/neo/PORTING.md`.
 
 A library several modules use belongs in neo core as a `views/neo` npm dependency (pinned, kept by
 `buildScripts/release.mjs`), loaded by a core addon that fails soft when it does not load: core runs without
