@@ -2259,9 +2259,10 @@ neo's focus manager (`Neo.manager.Focus`) pairs a focusout with its focusin with
 whose focusin the App worker has not handled by then counts as a leave. A modal dialog with a big form (the resthours
 editor's day grid) keeps the worker busy long enough: a mousedown on a menu item moves the focus from the checked item to
 the clicked one, the late pair read as "focus left the menu", the root menu unmounted and the click never ran the
-handler (about half the picks of a `SelectField` or a `showAt()` menu). `GO.menu.List#onFocusLeave()` ignores a leave
-of a root menu towards its own items or open submenus (the focusout's `relatedTarget`); a move to the field that opened
-it still closes it. Tests: `tests/menuList.test.mjs` "focus move between its items", `e2e/menuInDialog.spec.mjs`
+handler (about half the picks of a `SelectField` or a `showAt()` menu). `GO.menu.List#onFocusLeave()` ignores such a leave
+of a root menu: it comes from the focusout, `oldPath` (where the focus was) and `relatedTarget` (where it goes) are
+both the menu, its items or open submenus. A paired move out of the menu reports the focusin's data instead (`oldPath`
+the destination, `relatedTarget` the item left) and still closes it, as does a move to the field that opened it. Tests: `tests/menuList.test.mjs` "focus move between its items", `e2e/menuInDialog.spec.mjs`
 (fails without the fix). Other floating pickers that close on a focus leave can meet the same race.
 
 ### Date or time of a date-time
@@ -2274,15 +2275,18 @@ cut the full text at its first space. Test `tests/timeZone.test.mjs`.
 
 `GO.grid.GridPanel#setColumns(columns)` replaces the configured columns (an `EntityList`: `list.getGrid().setColumns()`),
 e.g. a column per record loaded later (tanks totals: one per active content). Custom field columns stay at the end; a
-column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width; with a `stateId` the
-stored state applies to the new columns as on construction; `switchState()` returns to the new set. Tests
+column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, and a center column
+stays visible; with a `stateId` the stored state applies to the new columns as on construction (`stateRestoring`
+covers the whole replacement, so a state save due meanwhile waits); summary lines are computed again for the new
+`summaryType`s; `switchState()` returns to the new set. Tests
 `tests/gridListWiring.test.mjs` "setColumns()". Replaces tanks' rebuild of its whole `EntityList`.
 
 ### Grid column header groups
 
 `GO.grid.GridPanel` takes ExtJS-style grouped headers: a `columns` entry `{text, columns: [...]}` (optional `id`,
 `locked`) is a header group. `GridPanel.flattenGroups()` resolves it into its columns, each carrying the group as
-`headerGroup`, so neo 14's own group row (`Neo.grid.header.GroupRow`) draws the group above them while hiding, widths,
+`headerGroup` (nested groups take the outer one, as in neo; the group id is made unique per grid, an `id` of the config
+is its prefix), so neo 14's own group row (`Neo.grid.header.GroupRow`) draws the group above them while hiding, widths,
 the state and the column menu stay per column; the menu names a grouped column with its group ("Fuel ROB"). A line
 under the group text shows its span (`GridPanel.scss`). `setColumns()` takes groups too. Demo `#dev/table` "Header
 groups", tests `tests/gridListWiring.test.mjs` "header groups". Replaces tanks' group-in-the-header-text.
@@ -2300,8 +2304,9 @@ against `maxFillingPercent`); `tone` (success, warning, danger, info) colours th
 A field's "Enter pressed" hook is its `keys` config: `keys: {Enter: (data, field) => ...}` runs on Enter in the field,
 and `isSubmitEnter()` then leaves the dialog's save alone (a field with its own Enter binding owns the key).
 `focusNextOnEnter({onLast})` (`src/form/submitOnEnter.mjs`) is such a handler for Enter to next (classic tanks'
-sounding cards): the focus moves to the next mounted, enabled, editable field of the closest form container; after
-the last one it calls `onLast(field)`. Modifiers and an IME composition's Enter are left alone. Test
+sounding cards): the focus moves to the next visible (`isVisible`: with its parents), enabled, editable field of the
+closest form container, into its input or, without one (`SelectField`), its first focusable child; after the last
+one it calls `onLast(field)`. Modifiers and an IME composition's Enter are left alone. Test
 `tests/submitOnEnter.test.mjs`. Not checked in a browser: no core screen uses it yet (tanks' cards are the first).
 
 ### Picks fire userChange
@@ -2310,7 +2315,8 @@ neo sets a date field's `value` from its calendar and a combo's from its list an
 fires on a form load or reset, so `userChange` listeners saw typing but never a pick. `src/form/pickUserChange.mjs`
 (loaded by `apps/go/app.mjs`, like `textTrim.mjs`) patches neo's `Neo.form.field.Date#onDatePickerChange()` and
 `Neo.form.field.ComboBox#onListItemSelectionChange()`: a pick that changes the value also fires `userChange` (after
-the combo's `select`). Every GO date field and combo (`GO.form.DateField`, `GO.form.ComboBox`, `LocalCombo` and their
+the combo's `select`; a combo compares the `valueField` keys, so a record and the loaded entity of the same id are
+the same value; an empty selection is no pick). Every GO date field and combo (`GO.form.DateField`, `GO.form.ComboBox`, `LocalCombo` and their
 subclasses) gets it; `change` and `select` are unchanged. A listener on both `select` and `userChange` of a combo
 now runs twice per pick: none in core. Test `tests/pickUserChange.test.mjs`. Replaces resthours' `PickDateField`
 and its member combo's `select` listener.
