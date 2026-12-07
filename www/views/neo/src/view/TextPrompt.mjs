@@ -1,6 +1,7 @@
 import Button        from '../button/Button.mjs';
 import Window, {headerTools} from '../Window.mjs';
 import FormContainer from '../../node_modules/neo.mjs/src/form/Container.mjs';
+import TextArea      from '../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t} from '../Translate.mjs';
@@ -10,6 +11,10 @@ import {t} from '../Translate.mjs';
  *
  *     const name = await TextPrompt.ask({appName, windowId, title, label: t('Name'), value: 'New folder',
  *         validator: value => value.includes('/') ? t('Invalid name') : null})   // null: cancelled
+ *
+ * `multiline: true` asks in a text area (ExtJS Ext.Msg.prompt with multiline), e.g. a reason; Enter adds a line there.
+ *
+ *     const reason = await TextPrompt.ask({appName, windowId, title, label: t('Reason'), multiline: true})
  */
 class TextPrompt extends Window {
     static config = {
@@ -48,6 +53,11 @@ class TextPrompt extends Window {
          */
         validator: null,
         /**
+         * A text area of several lines instead of one line (ExtJS Ext.Msg.prompt multiline)
+         * @member {Boolean} multiline=false
+         */
+        multiline: false,
+        /**
          * Accept an empty text (e.g. to clear a description)
          * @member {Boolean} allowEmpty=false
          */
@@ -73,9 +83,11 @@ class TextPrompt extends Window {
         }, {
             module   : FormContainer,
             reference: 'form',
-            keys     : {Enter: () => me.onOk()},
+            // a text area takes Enter as a new line
+            keys     : me.multiline ? null : {Enter: () => me.onOk()},
             items    : [{
-                module       : TextField,
+                module       : me.multiline ? TextArea : TextField,
+                ...(me.multiline ? {height: 120} : {}),
                 name         : 'text',
                 reference    : 'text',
                 labelText    : me.label,
@@ -143,7 +155,7 @@ class TextPrompt extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, message, label, value, select, validator, allowEmpty
+     * @param {Object} config appName, windowId, title, message, label, value, select, validator, allowEmpty, multiline
      * @returns {Promise<String|null>}
      */
     static ask(config) {
