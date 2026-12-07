@@ -174,10 +174,10 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `User.js` | `go.User`, `GO.settings` | function module (`src/jmap/Client.mjs` restoreSession/setUser, `src/model/User.mjs`) | done | legacy module script loading (loadLegacyModules) not needed: classic apps open via classicApps.mjs |
 | `Window.js` | `go.Window` | `GO.Window` (`src/Window.mjs`) | done | header tools, Escape handling, popout done; `stateId` remembers the size the user resized to (State "state-<stateId>", not the position), reopens centred (e-mail message dialog) |
 | `Wizard.js` | `go.Wizard` | — | not needed | only core user go.users.CreateUserWizard, built in neo as its own card dialog (`src/users/CreateUserWizard.mjs`); no amd/sf user |
-| `chart/BarChart.js` | `go.chart.BarChart` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | replaced: series type 'column'/'bar' in chartData |
-| `chart/ChartComponent.js` | `go.chart.ChartComponent` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | ExtJS wraps Chart.js update(datasets, labels); neo wraps CanvasJS, so sf investing and wakatime must rewrite data to CanvasJS series when ported |
-| `chart/LineChart.js` | `go.chart.LineChart` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | replaced: series type 'line' |
-| `chart/PieChart.js` | `go.chart.PieChart` | `GO.chart.Chart` (`src/chart/Chart.mjs`) | done | replaced: series type 'pie' |
+| `chart/BarChart.js` | `go.chart.BarChart` | `GO.chart.BasicChart` (`src/chart/BasicChart.mjs`, Chart.js) or `GO.chart.Chart` (CanvasJS) | done | BasicChart `type: 'bar'` / `'stackedBar'`; CanvasJS: series type 'column'/'bar' in chartData |
+| `chart/ChartComponent.js` | `go.chart.ChartComponent` | `GO.chart.BasicChart` (`src/chart/BasicChart.mjs`) | done | Chart.js like classic, `labels` + `series [{name, values, color}]`, needs no sf/canvasjs; `GO.chart.Chart` (CanvasJS, sf/canvasjs) for zoom, date axes, crosshair |
+| `chart/LineChart.js` | `go.chart.LineChart` | `GO.chart.BasicChart` (`src/chart/BasicChart.mjs`) or `GO.chart.Chart` | done | BasicChart `type: 'line'`; CanvasJS: series type 'line' |
+| `chart/PieChart.js` | `go.chart.PieChart` | `GO.chart.BasicChart` (`src/chart/BasicChart.mjs`) or `GO.chart.Chart` | done | BasicChart `type: 'pie'` / `'doughnut'`; CanvasJS: series type 'pie' |
 | `cron/CronDialog.js` | `go.cron.CronDialog` | `GO.cron.CronDialog` (`src/cron/CronDialog.mjs`) | done | name, job, cron fields, active, runonce, params; Users/Groups tabs dropped on purpose (no 26.x job uses them, controllers gone) |
 | `cron/NewCronDialog.js` | `go.cron.NewCronDialog` | `GO.cron.NewCronDialog` (`src/cron/NewCronDialog.mjs`) | done | CronJobSchedule entity dialog |
 | `cron/ParametersPanel.js` | `go.cron.ParametersPanel` | part of `GO.cron.CronDialog` (`src/cron/CronDialog.mjs`) | done | params fieldset inlined in the dialog |
@@ -604,7 +604,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `query/SavedQueryDialog.js` | `GO.query.SavedQueryDialog` | `GO.filter.FilterDialog` | not needed | Legacy saved queries, no user |
 | `query/SavedQueryGrid.js` | `GO.query.SavedQueryGrid` | `GO.filter.FilterPanel` | not needed | Legacy saved queries, no user |
 | `state/HttpProvider.js` | `GO.state.HttpProvider` | `src/State.mjs` | done | setState() writes localStorage (per user: `state-user-<userId>-<id>`) and, 2 s later and batched, the server (`core/Webclient/saveState`, own table `neo_state`, not `go_state`); the client reads it with the session (`core/Webclient/getState`, not the upstream JMAP session) into `session.neoState` and getState() prefers it, so state follows the user to another browser; Reset windows and grids clears it too (2026-11-29, `tests/serverState.test.mjs`, `ClientStateTest`) |
-| `vendor/chart.js` | `Chart.js 4.4.0 (vendor)` | `GO.chart.Chart` (`src/chart/Chart.mjs`, CanvasJS) | not needed | Vendor lib for go.chart.ChartComponent; neo charts use CanvasJS from sf/canvasjs |
+| `vendor/chart.js` | `Chart.js 4.4.0 (vendor)` | `GO.chart.BasicChart` (addon `src/main/addon/ChartJs.mjs`) | done | the same file, loaded once per window by the ChartJs addon (`?v=4.4.0`) |
 | `vendor/promise-polyfill.js` | `Promise polyfill` | — | not needed | Polyfill; neo targets modern browsers |
 | `vendor/purify.min.js` | `DOMPurify (vendor)` | `sanitizeHtml()` (`src/Format.mjs`) | not needed | Vendor sanitizer; neo has its own allowlist sanitizer in the worker |
 | `windows/AboutDialog.js` | `GO.dialog.AboutDialog` | `GO.dialog.AboutDialog` (`src/dialog/AboutDialog.mjs`) | done | avatar menu About: `core/about` text, disk usage for admins; config `hideAbout` hides it for non-admins (`goHideAbout`) |

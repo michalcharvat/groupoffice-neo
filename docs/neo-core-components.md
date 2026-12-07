@@ -219,7 +219,7 @@ still inside the field: the first Tab lands there).
 | EntitySelectDialog | GO.neo (`form/multiselect/Window.mjs`: `GO.form.multiselect.Window.ask({entity, jmapFilter, value})`, checked ids or `null`; start page portlet settings) |
 | Start page (legacy summary module) | GO.neo (`modules/summary/views/neo`: two columns of portlets registered by modules with the `portlets` key; announcements, note, news (RSS), appointments, tasks, birthdays; move/add/remove, layout in state `summary-active-portlets` per user as `{id, col, portletType, settings}`; a registry entry with `multiple: true` can be added several times, each instance with its own id and settings (classic `multiple` portlets), `settings` holds the defaults, `editSettings({settings, instanceId, appName, windowId})` is the settings dialog (resolves the new settings or null; the start page saves them and hands the view the merged settings, a view with `settings_` reacts), `instanceTitle(settings)` the instance's title; Dev demo portlet "Dev: several instances" (`src/dev/demo/StartPagePortlet.mjs`), tests `tests/startPagePortlets.test.mjs`; manage announcements; no drag and drop, no announcement permissions panel) |
 | EntityTypeTable | missing |
-| chart | GO.neo (`chart/Chart.mjs` `GO.chart.Chart` over `component/wrapper/CanvasJS.mjs` + addon `WS/CanvasJS`, library from sf/canvasjs; see "GO.chart.Chart" below) |
+| chart | GO.neo (`chart/Chart.mjs` `GO.chart.Chart` over `component/wrapper/CanvasJS.mjs` + addon `WS/CanvasJS`, library from sf/canvasjs; see "GO.chart.Chart" below; without sf/canvasjs `chart/BasicChart.mjs` `GO.chart.BasicChart` over `component/wrapper/ChartJs.mjs` + addon `WS/ChartJs`, core's Chart.js) |
 
 ## ExtJS-only core (not in GOUI yet)
 
@@ -2498,28 +2498,56 @@ the filter dialog shows a plain text field (no operator), a variable filter and 
 typed (no `%…%`). `wildcards: true` on "text" turns them on; non-string types (`entity` with `wildcards: true` in amd
 ports / epo) keep their search behaviour. Test `tests/filterDialog.test.mjs` "wildcards: false".
 
-### Charts without sf/canvasjs: assessed, not built
+### Charts without sf/canvasjs: GO.chart.BasicChart
 
-`GO.chart.Chart` draws with CanvasJS, which only sf/canvasjs ships (licensed). Classic core charts used Chart.js
-(`www/views/Extjs3/javascript/vendor/chart.js`, v4.4.0, MIT, core `go.chart.*` BarChart / LineChart / PieChart), so a
-classic installation without sf/canvasjs had charts (wakatime Activity: stacked columns, legend, a column click
-opens the day's files); in neo it shows "the CanvasJS module is not available".
+`GO.chart.Chart` draws with CanvasJS, which only sf/canvasjs ships (licensed). `GO.chart.BasicChart`
+(`src/chart/BasicChart.mjs`, owner decision 2026-12-07) draws with the Chart.js copy core already ships for the classic
+`go.chart.*` (`views/Extjs3/javascript/vendor/chart.js`, v4.4.0 UMD, MIT; served as a static file,
+`?v=4.4.0` busts the cache; no copy of the library). A sibling of `GO.chart.Chart`, not a backend switch inside it: the
+option sets differ too much (CanvasJS `dataPoints`, strip lines, crosshair groups, `updateChart()`). Existing
+`GO.chart.Chart` screens are unchanged.
 
-Proposal (not built): `GO.chart.BasicChart` on the Chart.js copy core already ships, a sibling of `GO.chart.Chart`,
-not a backend switch inside it (the option sets differ too much to translate: CanvasJS `dataPoints`, strip lines,
-crosshair groups and `updateChart()` paths have no 1:1 Chart.js form).
+```js
+{module: BasicChart, type: 'stackedBar',          // bar, stackedBar, line, pie, doughnut
+ labels: ['Mon', 'Tue'],
+ series: [{name: t('Mail'), values: [3, 5]}, {name: t('Calls'), values: [1, 0], color: '#E57373'}],
+ legend: true,                                    // a legend click hides / shows the series (pie: the slice)
+ tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
+ listeners: {chartEvent: ({name, seriesIndex, index, label}) => …, loadError: ({error}) => …}}
 
-- Scope: what the classic core `go.chart.*` did: `type` bar / stackedBar / line / pie / doughnut, `labels`,
-  `series: [{name, values, color}]`, legend toggling, a tooltip by the same `{formatter, template}` names as
-  `canvasJsOptions.mjs` (one formatter registry for both), `chartEvent {name: 'click', seriesIndex, index}`.
-- Pieces: the worker wrapper (`Neo.component.wrapper.ChartJs`, like `CanvasJS.mjs`: create / update / destroy /
-  resize, `promiseUpdate()` before create) and a main-thread addon loading the vendor file once, theming from GO's
-  tokens (`--fg-main`, `--fg-line`, the hue palette; follows `body.dark` like the CanvasJS addon).
-- Cost: about a day with tests (option mapping, formatter reuse) and a `#dev/core/Chart` demo; then wakatime's
-  Activity tab could pick `BasicChart` when `isInstalled('sf/canvasjs')` is false (or use it always: it needs no
-  zoom).
-- Open question for the owner: is a second chart library in neo wanted, or is "charts need sf/canvasjs" accepted (and
-  the modules declare the dependency)? Until decided, nothing changes; wakatime keeps `GO.chart.Chart`.
+chart.set({labels, series});                      // draws again, one redraw
+chart.type = 'line';                              // a new type creates the Chart.js chart again
+```
+
+- `tooltipFormat` (not `tooltip`: that is neo Component's own config) takes a formatter of the CanvasJS registry
+  (`formatters` in `src/main/canvasJsOptions.mjs`: template, number, date …), one registry for both libraries. Fields:
+  `{name}` the series, `{label}` the x label (pie: the slice), `{y}` / `{value}` the value. `header` becomes the tool
+  tip title; the HTML is shown as text (Chart.js draws tool tips on the canvas). `shared: true`: all series of a label
+  in one tool tip (bar / line). null: Chart.js' own.
+- Series without `color` take the palette in turn (`--fg-main`, then `--hue-orange`, `--hue-green`, … `--hue-bluegrey`;
+  a pie one per slice). Text `--fg-secondary-text`, grid `--fg-line`, pie borders `--bg-lowest`. Colours are read on the
+  main thread and follow `body.dark` live; series hidden in the legend stay hidden on a switch.
+- Click: `chartEvent {name: 'click', seriesIndex, index, label}` (with `shared` the column, any part of a stack).
+- Pieces: `src/main/chartJsOptions.mjs` (DOM-free: `toChartJsConfig()` in the worker, `resolveConfig()` and
+  `themeConfig()` on the main thread), `Neo.component.wrapper.ChartJs` (`src/component/wrapper/ChartJs.mjs`, no GO
+  code: `chartConfig` is a Chart.js config as JSON, create / update / destroy, `promiseUpdate()` before create; Chart.js
+  follows the host's size itself, `responsive`) and `Neo.main.addon.ChartJs` (loads the library once per window, an
+  update while the chart is still being created is kept for it).
+- Not covered (use `GO.chart.Chart`): zoom / pan, date axes, strip lines, synced crosshair, export menu, an axis label
+  formatter.
+- Demo `#dev/core/Chart` (section "BasicChart"), test `tests/chartJsOptions.test.mjs`.
+
+Follow-up, not done here (sf): wakatime Activity (`sf/wakatime/views/neo/view/ActivityPanel.mjs`) can use BasicChart
+when `ModuleRegistry.isInstalled('sf', 'canvasjs')` is false (or always: it needs no zoom):
+
+- `type: 'stackedBar'`, `labels` = the day labels, `series` = `activitySeries()` mapped to `{name, values}` (values in
+  label order, 0 for a missing day) instead of CanvasJS `dataPoints`; the legend toggles out of the box (no
+  `itemclick: 'toggleSeries'`).
+- `tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true}`
+  (the same spec as its `toolTip.contentFormatter`).
+- Click: `chartEvent` gives `{label}` directly: `name === 'click' && me.openDay(label)` instead of `dataPoint?.label`.
+- Its `legend: {verticalAlign: 'bottom', fontSize: 13}` and the 20px padding have no BasicChart option yet (legend on
+  top, Chart.js font size); add one only if the screen needs it.
 
 ### Own delete question per entity
 
