@@ -1,4 +1,5 @@
 import BaseDialog              from '../node_modules/neo.mjs/src/dialog/Base.mjs';
+import {isDescriptor}          from '../node_modules/neo.mjs/src/core/ConfigSymbols.mjs';
 import DomEventManager         from '../node_modules/neo.mjs/src/manager/DomEvent.mjs';
 import Button                  from './button/Button.mjs';
 import DialogDragZone          from './view/DialogDragZone.mjs';
@@ -38,6 +39,29 @@ export function headerTools(...names) {
             return popupsSupported() ? [tool('popin', true), tool(action)] : []
         })
     }
+}
+
+/**
+ * Merge strategy of GO.Window `keys`: a subclass or instance adds its shortcuts to the inherited ones
+ * (key by key, the own binding wins), and `null` for a key drops an inherited binding
+ * (`keys: {Enter: null}`). `keys: null` drops them all. Names match case-insensitively, as in neo's
+ * KeyNavigation. (The body-Escape patch below still calls onEscape() of a dialog without an Escape key.)
+ * @param {Object|null} inherited
+ * @param {Object|null} own
+ * @returns {Object|null}
+ */
+export function mergeKeys(inherited, own) {
+    if (Neo.typeOf(inherited) !== 'Object' || Neo.typeOf(own) !== 'Object') {
+        return own
+    }
+
+    // neo matches key names case-insensitively: an own 'ESCAPE' replaces the inherited 'Escape'
+    const ownNames = Object.keys(own).map(key => key.toLowerCase()),
+          keys     = Object.fromEntries(Object.entries(inherited).filter(([key]) => !ownNames.includes(key.toLowerCase())));
+
+    Object.entries(own).forEach(([key, value]) => value == null || (keys[key] = value));
+
+    return keys
 }
 
 /**
@@ -149,8 +173,8 @@ class Window extends BaseDialog {
         // GOUI window tools: flat buttons with Material icons
         headerConfig: headerTools('popout', 'maximize', 'close'),
         // through onEscape(): Escape that cancels a drag does not close (subclasses override
-        // onKeyDownEscape())
-        keys        : {Escape: 'onEscape'},
+        // onKeyDownEscape()). Merged by key (mergeKeys()): a subclass adds Enter without restating Escape.
+        keys        : {[isDescriptor]: true, merge: mergeKeys, value: {Escape: 'onEscape'}},
         // resizing keeps working after the dialog was moved by its header
         resizablePluginConfig: {module: DialogResizable},
         // dragged past the edge of the page, a dialog with the popout tool moves into a window

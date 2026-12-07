@@ -59,7 +59,7 @@ class Dialog extends Window {
          */
         baseCls  : ['go-form-window', 'neo-dialog', 'neo-panel', 'neo-container'],
         // Enter in a field saves (ExtJS go.form.Dialog: hidden submit button), Escape as in Dialog
-        keys     : {Enter: submitOnEnter('submit'), Escape: 'onEscape'},
+        keys     : {Enter: submitOnEnter('submit')},
         modal    : true,
         resizable: true,
         // no animateTarget: position explicitly, .neo-floating parks it off-screen
