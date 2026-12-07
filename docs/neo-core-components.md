@@ -2535,3 +2535,13 @@ required field (sftp: "Enter a password to enable password login"). An empty tex
 description as neo's `externalError` as well (shown by `validate()` with or without a value); a new value clears it
 (neo), and `clearServerErrors()` (next submit, a load) clears it. Fields without `externalError` (neo `Select`) keep
 the validator path only. Test `tests/formFields.test.mjs` "on an empty field".
+
+### Copy to the clipboard in the click (main thread)
+
+`writeText()` from the App worker writes after a worker round trip, which older Safari no longer counts as a user
+gesture. The `ClipboardWriter` addon now listens for clicks (capture phase) on elements with `data-go-copy` and copies
+their value in the click itself; the worker's `writeText(windowId, text)` of the same text within 5 s reports that copy
+instead of writing again. `copyValueHtml()` elements (with `copyOnClick()`, which loads the addon up front) get it
+as they are; a button gets it with `setCopyValue(button, text)` (`src/clipboard.mjs`: `data-go-copy` on its root,
+call again when the text changes) and keeps its handler's `writeText()` for the answer. Test
+`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.

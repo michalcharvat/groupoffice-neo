@@ -20,6 +20,37 @@ class ClipboardWriter extends Base {
     }
 
     /**
+     * The copy a click on a `data-go-copy` element did in its own gesture: {text, time, result}
+     * @member {Object|null} lastCopy=null
+     */
+    lastCopy = null
+
+    /**
+     * @summary Copies a `data-go-copy` element's value in the click itself (capture phase), while the gesture still
+     * counts (older Safari refuses a write after the worker round trip).
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+        document.addEventListener('click', this.onCopyClick.bind(this), true)
+    }
+
+    /**
+     * @summary A click on (or in) an element with `data-go-copy`: writes its value now.
+     * @param {MouseEvent} event
+     * @protected
+     */
+    onCopyClick(event) {
+        const el = event.target?.closest?.('[data-go-copy]');
+
+        if (el) {
+            const text = el.dataset.goCopy;
+
+            this.lastCopy = {text, time: Date.now(), result: this.write(text)}
+        }
+    }
+
+    /**
      * @summary Reads the clipboard text with the Clipboard API (needs a secure page and the user's permission).
      * @returns {Promise<Object>} {text}, or {error: 'unsupported'} / {error: 'denied'}
      */
@@ -39,11 +70,26 @@ class ClipboardWriter extends Base {
     /**
      * @summary Writes the text with the Clipboard API, or through a hidden text area and execCommand('copy') where
      * the API is missing (a page over plain http) or refuses. Both need the click that asked for it to be recent.
+     * The same text a `data-go-copy` click copied just before is not written again: its result is the answer.
      * @param {Object} data
      * @param {String} data.text
      * @returns {Promise<Boolean>} false when the browser refused
      */
-    async writeText({text}) {
+    writeText({text}) {
+        const last = this.lastCopy;
+
+        this.lastCopy = null;
+
+        return last && last.text === text && Date.now() - last.time < 5000 ? last.result : this.write(text)
+    }
+
+    /**
+     * @summary writeText() without the reuse of a click's copy.
+     * @param {String} text
+     * @returns {Promise<Boolean>}
+     * @protected
+     */
+    async write(text) {
         try {
             await navigator.clipboard.writeText(text);
             return true
