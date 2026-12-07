@@ -208,6 +208,8 @@ class Buttons extends Page {
             items   : [
                 {text: t('Open'), icon: 'open_in_browser', handler: () => me.log('Open')},
                 {text: t('Edit'), icon: 'edit', handler: () => me.log('Edit')},
+                {text: 'PDF', icon: 'picture_as_pdf', iconColor: 'red', handler: () => me.log('PDF')},
+                {text: 'XLSX', icon: 'grid_on', iconColor: 'green', handler: () => me.log('XLSX')},
                 {separator: true},
                 {text: t('Delete'), icon: 'delete', handler: () => me.log('Delete')}
             ]

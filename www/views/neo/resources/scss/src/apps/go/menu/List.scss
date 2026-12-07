@@ -50,6 +50,13 @@
         margin: 0;
     }
 
+    // an item's iconColor (classic `iconCls: 'ic-… red'`, Paper _go-style.scss $hue)
+    @each $name in (blue, red, pink, purple, cyan, green, orange, brown, yellow, bluegrey) {
+        .neo-menu-icon.go-icon.go-hue-#{$name} {
+            color: var(--hue-#{$name});
+        }
+    }
+
     // an item's picture instead of the icon (bookmark logo as module)
     // as wide as a Material icon glyph (1.2em), so the texts line up
     .neo-menu-icon.go-menu-image {
