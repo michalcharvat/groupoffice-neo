@@ -9,7 +9,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `Module.js` | `Index.mjs` (`ModuleRegistry.register`) | |
 | `MainPanel.js` | `view/AddressBookMain.mjs` `GO.addressbook.view.AddressBookMain` (`GO.modules.ModulePanel`) | route `#addressbook` |
 | `ContactGrid.js` (`enabledColumns`) | `view/ContactGrid.mjs` `GO.addressbook.view.ContactGrid` (`GO.grid.GridPanel`, `enabledColumns` as ExtJS) | AddressBookMain center, DuplicateDialog |
-| `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
+| `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | core custom field type Contact, other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
 | `ContactCombo.js` `ContactComboReset` | `form/ContactCombo.mjs`: every neo combo has a clear trigger | |
 | `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
 | `AddressBookCombo.js` | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
@@ -45,7 +45,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
   address book settings, which `Index.mjs` loads before the main view. DuplicateDialog uses it with the ExtJS
   DuplicateDialog columns and `stateId` `contact-duplicate` (before: its own four columns, sorted by name, pages of
   100). Its sort now follows "sort names by" and it loads 40 per scroll step, as the ExtJS ContactGrid it uses.
-- **Open:** core custom field type Contact (`src/customfields/types.mjs`) reads `properties: ['id', 'name']`
-  without `addressBookId` (see README Gotchas); ExtJS used ContactCombo there. Not changed in this card.
+- **Custom field type Contact** (core `src/customfields/types.mjs`) uses `ContactCombo` as ExtJS did, with read
+  permission (`docs/neo-core-porting.md`, Decisions).
 - **GroupCombo typing.** `AddressBookGroup` has no `textFilterColumns()`: the server ignores the typed text and
   lists every group (of the book), as the classic inline combos did. Not changed here (PHP model, outside the neo views).

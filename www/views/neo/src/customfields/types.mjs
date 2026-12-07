@@ -4,8 +4,9 @@ import TextArea      from '../../node_modules/neo.mjs/src/form/field/TextArea.mj
 import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import GroupCombo    from '../groups/GroupCombo.mjs';
 import HtmlEditor     from '../form/HtmlEditor.mjs';
-import ComboBox  from '../form/ComboBox.mjs';
 import PrincipalCombo from '../PrincipalCombo.mjs';
+import ContactCombo   from '../../../../go/modules/community/addressbook/views/neo/form/ContactCombo.mjs';
+import {LEVEL_READ}   from '../Acl.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import {copyValueHtml} from '../clipboard.mjs';
@@ -333,14 +334,18 @@ const TYPES = {
                 return null
             }
 
+            const filter = contactFilter(f);
+
+            // ExtJS customfield/Contact.js: contactcombo with read permission, the field's type, books and allowNew
             return {
                 ...baseConfig(f),
-                module      : ComboBox,
-                entity      : 'Contact',
-                displayField: 'name',
-                properties  : ['id', 'name'],
-                jmapFilter  : contactFilter(f),
-                jmapSort    : [{property: 'name', isAscending: true}]
+                module         : ContactCombo,
+                permissionLevel: LEVEL_READ,
+                isOrganization : filter.isOrganization ?? null,
+                addressBookId  : filter.addressBookId ?? null,
+                // a contact made with the "+" goes to a book the field lists
+                ...filter.addressBookId ? {newAddressBookId: [].concat(filter.addressBookId)[0]} : {},
+                ...f.options?.allowNew === false ? {createDialog: null} : {}
             }
         },
         readOnly  : true,
