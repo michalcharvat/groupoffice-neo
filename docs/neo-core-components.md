@@ -2568,3 +2568,10 @@ bound grid's store `load` (`grid.getSelectedRecords()`, which drops ids the stor
 `minSelected`. The selection model itself is unchanged (`deleteRecords()` still maps the old row ids). Test
 `tests/listToolbar.test.mjs` "counts again after a reload" (fails without the fix). A store the grid gets later
 (`grid.store = …`) is not followed.
+
+### SMTP accounts grid: search and sort
+
+`GO.smtp.GridPanel` (a module's SMTP accounts, classic `go.smtp.GridPanel`) has a search button (JMAP `text` filter:
+hostname, from name, from e-mail, `SmtpAccount::textFilterColumns()`) and sortable Hostname / E-mail headers
+(`ActionTable` `sortable`, a JMAP sort); both query the accounts again, a later load wins. Until a header is clicked
+the server's order stays. Test `tests/smtpGrid.test.mjs`.
