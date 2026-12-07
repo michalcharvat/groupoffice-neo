@@ -47,5 +47,5 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
   100). Its sort now follows "sort names by" and it loads 40 per scroll step, as the ExtJS ContactGrid it uses.
 - **Custom field type Contact** (core `src/customfields/types.mjs`) uses `ContactCombo` as ExtJS did, with read
   permission (`docs/neo-core-porting.md`, Decisions).
-- **GroupCombo typing.** `AddressBookGroup` has no `textFilterColumns()`: the server ignores the typed text and
-  lists every group (of the book), as the classic inline combos did. Not changed here (PHP model, outside the neo views).
+- **GroupCombo typing.** `AddressBookGroup` (`model/Group.php`) has `textFilterColumns()` `name`, so the typed
+  text filters the groups (the classic inline combos listed every group). Test: `tests/go/modules/community/addressbook/model/GroupTest.php`.

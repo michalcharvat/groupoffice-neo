@@ -30,7 +30,7 @@ Feature parity: `docs/neo-files-module.md`.
 | `ThumbsPanel.js` | — not ported (thumbnails view, `docs/neo-files-module.md`) | |
 | `CompressDialog.js` | — not ported (compress / decompress) | |
 | `TemplatesWindow.js` | — not ported (new file from a template) | |
-| `SelectFile.js`, `FileBrowser.js` `GO.files.createSelectFileBrowser()` (other modules pick one file) | `view/SelectFilesDialog.mjs` with `single: true`, through ModuleRegistry `selectFile` (`{appName, windowId, folderId?, title?}` → `{id, name, path, size, extension}` or null) | customcss "Select file" (follow-up) |
+| `SelectFile.js`, `FileBrowser.js` `GO.files.createSelectFileBrowser()` (other modules pick one file) | `view/SelectFilesDialog.mjs` with `single: true`, through ModuleRegistry `selectFile` (`{appName, windowId, folderId?, title?}` → `{id, name, path, size, extension}` or null) | customcss "Select file" |
 | `SelectFolder.js` (trigger field of other modules' forms) | — not ported: no neo form picks a folder path yet; a form would open `SelectFolderDialog` through ModuleRegistry `selectFolder` | |
 | `CustomField.js` (custom field type "File") | — not ported (core `customfields/types.mjs` has no File type) | |
 | `Portlet.js`, `RecentFilesGrid.js`, `PortletFolderBrowser.js`, `PortletFolderBrowserGrid.js`, `FolderbrowserTabPanel.js`, `PortletExpiredFiles.js`, `PortletExpiredFilesGrid.js` | — not ported (start page portlets) | |

@@ -6,7 +6,8 @@ import {t}      from '../util.mjs';
  *
  * The address book has no classic group combo: classic dialogs configured a `go.form.ComboBox` over the
  * `AddressBookGroup` store inline (e.g. sf/smartemailing ListMappingDialog). `addressBookId` limits the groups to a
- * book; setAddressBookId() follows a book picker and clears a group of another book.
+ * book; setAddressBookId() follows a book picker and clears a group of another book. Typing searches the group name
+ * (the ComboBox `text` filter, AddressBookGroup textFilterColumns()).
  *
  *     {module: GroupCombo}                                   // every group the user can read, value groupId
  *     {module: GroupCombo, addressBookId: 3, name: 'sourceId'}

@@ -58,6 +58,15 @@ background-image:url(/insert/url/here) !important;
 				$response['data']['javascript'] = $jsFile->getContents();
 			}
 			
+			// the folder "Select file" opens (the ExtJS client gets it from scripts.inc.php)
+			// a failure here must not fail the load or a save that is already written: the button then opens the roots
+			if(GO::modules()->files){
+				try {
+					$response['data']['filesFolderId'] = \GO\Files\Model\Folder::model()->findByPath('public/customcss', true)->id;
+				} catch(\Throwable $e) {
+					go()->warn($e);
+				}
+			}
 		} 
 		catch(Exception $e){
 			$response['feedback'] = $e->getMessage();
