@@ -2556,6 +2556,10 @@ when `ModuleRegistry.isInstalled('sf', 'canvasjs')` is false (or always: it need
 question for every core delete that goes through `destroyEntities()` (grid Delete / row ⋮, detail ⋮ Delete, settings
 lists); `message` is plain text or `records => text`, null restores the generic question. A single call can pass
 `{message}` to `destroyEntities()` / `confirmDelete()` instead. A module registers it once, e.g. from its `Index.mjs`.
+A classic dialog title other than "Confirm delete" (`Ext.MessageBox.confirm(t('Confirm'), …)`, sf/jobqueue): `{title}`
+in the same options, or `setDeleteMessage(entity, message, {title})` for every core delete of the entity. sf/jobqueue
+`QueueGrid#deleteQueue()` can then keep its default-queue guard and call `destroyEntities(me, 'JobQueueQueue', [record],
+{title: t('Confirm'), message: …})` instead of its own dialog and `Entity/set`.
 Test `tests/entityActions.test.mjs` "own question".
 
 ### Server validation error on an empty field
