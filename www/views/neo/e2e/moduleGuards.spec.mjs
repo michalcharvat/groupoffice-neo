@@ -4,8 +4,9 @@ import {component, credentials, expect, login, routeTo, test, until} from './neu
 // Core must not request files of sf/canvasjs, sf/rtm or sf/editorjs while they are missing. The installation has
 // them, so the App worker's fetch is wrapped before the login to hide the modules from the session
 // (installedModules, capabilities), as an installation without them would answer. Requests of the SharedWorker
-// do not pass context.route().
-const MODULE_FILES = /go\/modules\/sf\/(canvasjs|rtm|editorjs)\//;
+// do not pass context.route(). A module's own neo sheet (views/neo/style.css) is no library: Neo.php imports the
+// installed module's sheet whatever the session says.
+const MODULE_FILES = /go\/modules\/sf\/(canvasjs|rtm|editorjs)\/(?!views\/neo\/style\.css)/;
 
 /**
  * Opens the login page, hides sf/canvasjs, sf/rtm and sf/editorjs in the App worker's API answers and logs in.

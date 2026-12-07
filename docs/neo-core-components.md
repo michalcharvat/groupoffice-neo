@@ -2590,3 +2590,10 @@ browser (`#dev` Editor.js field with a table, dark). The checklist tool's unchec
 blocks, lists, checklists); classic put `Editor::getHeadStyles()` in every page head, neo had none. Core
 `go/shared/_content.scss` now carries those rules on GO tokens (`--fg-line`, `--bg-low` instead of `#ddd` / `#f2f2f2` /
 `#fff`), so they work in dark mode too. No server change; the module needs no `views/neo/style.css` for them.
+
+### moduleGuards e2e: a module's own sheet is no library request
+
+`e2e/moduleGuards.spec.mjs` hides sf/canvasjs, sf/rtm and sf/editorjs from the session and fails on any request of
+their files; `Neo.php` still imports the installed module's `views/neo/style.css` (`@import … layer(neo.rules)`), so a
+module sheet turned the spec red. The matcher now leaves out `views/neo/style.css` (libraries under `views/extjs3/`,
+`views/canvasjs.min.js` and module code still count). sf/editorjs may ship a `views/neo/style.css` now.
