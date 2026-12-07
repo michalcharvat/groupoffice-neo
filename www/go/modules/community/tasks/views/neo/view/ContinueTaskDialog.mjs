@@ -1,11 +1,10 @@
 import RangeField   from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Range.mjs';
 import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import {addDays, toYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml}   from '../../../../../../../views/neo/src/Format.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TasklistCombo from '../form/TasklistCombo.mjs';
 import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
@@ -64,16 +63,8 @@ class ContinueTaskDialog extends Dialog {
             stepSize     : 10,
             flex         : 2
         }), {
-            module       : ComboBox,
-            name         : 'tasklistId',
-            entity       : 'TaskList',
-            jmapFilter   : {role: 'list', permissionLevel: LEVEL_CREATE},
-            jmapSort     : [{property: 'name', isAscending: true}],
-            properties   : ['id', 'name'],
-            displayField : 'name',
-            labelText    : t('List'),
-            labelPosition: 'inline',
-            flex         : 'none'
+            module: TasklistCombo,
+            flex  : 'none'
         }, {
             module       : TextArea,
             reference    : 'comment',

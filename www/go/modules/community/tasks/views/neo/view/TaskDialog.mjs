@@ -3,7 +3,6 @@ import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import HiddenField  from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Hidden.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
-import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import FormGroup   from '../../../../../../../views/neo/src/form/FormGroup.mjs';
 import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
@@ -12,7 +11,7 @@ import FormContainer from '../../../../../../../views/neo/src/form/FormContainer
 import DateField    from '../../../../../../../views/neo/src/form/DateField.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
 import DurationField from '../../../../../../../views/neo/src/form/DurationField.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TasklistCombo from '../form/TasklistCombo.mjs';
 import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
@@ -100,19 +99,11 @@ class TaskDialog extends Dialog {
                 labelPosition  : 'inline',
                 flex           : 1
             }, {
-                module       : ComboBox,
-                name         : 'tasklistId',
-                reference    : 'tasklistId',
-                entity       : 'TaskList',
-                // lists the user may add tasks to
-                jmapFilter   : {role: 'list', permissionLevel: LEVEL_CREATE},
-                jmapSort     : [{property: 'name', isAscending: true}],
-                properties   : ['id', 'name', 'aclId'],
-                displayField : 'name',
-                labelText    : t('List'),
-                labelPosition: 'inline',
-                required     : true,
-                flex         : 1
+                module    : TasklistCombo,
+                reference : 'tasklistId',
+                properties: ['id', 'name', 'aclId'],
+                required  : true,
+                flex      : 1
             }), {
                 module   : Chips,
                 name     : 'categories',
