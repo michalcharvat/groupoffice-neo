@@ -5,7 +5,6 @@ import Button        from '../button/Button.mjs';
 import LocalCombo    from '../form/LocalCombo.mjs';
 import client        from '../jmap/Client.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
-import TextList      from '../list/TextList.mjs';
 import {notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
@@ -68,7 +67,6 @@ class ColumnSelectDialog extends Window {
                 displayField   : 'name',
                 valueField     : 'id',
                 editable       : false,
-                listConfig     : {module: TextList},
                 store          : {keyProperty: 'id', data: []},
                 listeners      : {select: ({value}) => value && me.applyPreset(value.id)}
             }, {

@@ -3,7 +3,6 @@ import NumberField from '../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextArea    from '../../node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField   from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import LocalCombo  from '../form/LocalCombo.mjs';
-import TextList    from '../list/TextList.mjs';
 import {t}         from '../Translate.mjs';
 import {createFormItem} from './types.mjs';
 import SelectOptionsField from './SelectOptionsField.mjs';
@@ -105,7 +104,6 @@ export const select = (name, labelText, options, config = {}) => ({
     displayField : 'name',
     valueField   : 'id',
     editable     : false,
-    listConfig   : {module: TextList},
     store        : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
     ...config
 });

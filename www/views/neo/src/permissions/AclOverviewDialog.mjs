@@ -5,7 +5,6 @@ import GroupCombo   from '../groups/GroupCombo.mjs';
 import LocalCombo   from '../form/LocalCombo.mjs';
 import GridPanel         from '../grid/GridPanel.mjs';
 import client       from '../jmap/Client.mjs';
-import TextList     from '../list/TextList.mjs';
 import {escapeHtml} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
 import {moduleTitle} from '../systemsettings/moduleTitles.mjs';
@@ -110,7 +109,6 @@ class AclOverviewDialog extends Window {
                 displayField : 'name',
                 valueField   : 'id',
                 editable     : false,
-                listConfig   : {module: TextList},
                 store        : {keyProperty: 'id', data: []},
                 listeners    : {change: ({value}) => me.setFilter({moduleId: value?.id ?? undefined})}
             }, {

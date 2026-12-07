@@ -2,7 +2,6 @@ import NumberField  from '../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import TextField    from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox from '../form/BoolCheckBox.mjs';
 import LocalCombo   from '../form/LocalCombo.mjs';
-import TextList     from '../list/TextList.mjs';
 
 /**
  * Field configs of System settings cards. Names are setting keys: "settings.<name>"
@@ -58,7 +57,6 @@ export function selectField(name, labelText, options, config = {}) {
         displayField : 'name',
         valueField   : 'id',
         editable     : false,
-        listConfig   : {module: TextList},
         store        : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
         ...config
     }

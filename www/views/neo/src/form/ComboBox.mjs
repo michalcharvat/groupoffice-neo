@@ -3,7 +3,7 @@ import Trigger   from '../../node_modules/neo.mjs/src/form/field/trigger/Base.mj
 import JmapStore from '../data/JmapStore.mjs';
 import relations from '../Relations.mjs';
 import JsonStore from '../data/JsonStore.mjs';
-import TextList  from '../list/TextList.mjs';
+import TextList, {comboListConfig} from '../list/TextList.mjs';
 import client    from '../jmap/Client.mjs';
 import clearCombo from './clearCombo.mjs';
 import {t}       from '../Translate.mjs';
@@ -77,6 +77,8 @@ Neo.setupClass(CreateTrigger);
  *
  *     {module: ComboBox, name: 'parentId', entity: 'AmdFormBuilderFolder', relations: ['parentFolder'],
  *      listConfig: {displayRenderer: f => f.parentFolder ? `${f.parentFolder.name} / ${f.name}` : f.name}}
+ *
+ * - `listConfig` adds options to the drop-down, a GO.list.TextList (escaped text); name a `module` only for another list class.
  *
  * - `createDialog` adds a "+" trigger that opens that Dialog for a new entity
  *   (with `createValues`) and selects it once saved; closing it unsaved keeps the
@@ -181,6 +183,10 @@ class JmapComboBox extends ComboBox {
          * @member {Function|null} displayRenderer=null
          */
         displayRenderer: null,
+        /**
+         * Options of the drop-down list, a GO.list.TextList unless it names another module
+         * @member {Object} listConfig={module: TextList}
+         */
         listConfig: {module: TextList},
         errorTextNoMatch: data => t('No match') + ': ' + data.input,
         width: null
@@ -336,6 +342,16 @@ class JmapComboBox extends ComboBox {
         } else {
             Object.assign(me.url ? me.store.baseParams : me.store.jmapFilter, filter)
         }
+    }
+
+    /**
+     * A listConfig without its own list class keeps GO.list.TextList (escaped text)
+     * @param {Object|null} value
+     * @param {Object|null} oldValue
+     * @returns {Object}
+     */
+    beforeSetListConfig(value, oldValue) {
+        return super.beforeSetListConfig(comboListConfig(value), oldValue)
     }
 
     /**

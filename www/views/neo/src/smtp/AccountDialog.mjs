@@ -5,7 +5,6 @@ import Button        from '../button/Button.mjs';
 import BoolCheckBox  from '../form/BoolCheckBox.mjs';
 import LocalCombo    from '../form/LocalCombo.mjs';
 import client        from '../jmap/Client.mjs';
-import TextList      from '../list/TextList.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import SharePanel    from '../permissions/SharePanel.mjs';
 import {fmt, t}      from '../Translate.mjs';
@@ -77,7 +76,6 @@ class AccountDialog extends Dialog {
                 displayField: 'name',
                 valueField  : 'id',
                 editable    : false,
-                listConfig  : {module: TextList},
                 store       : {keyProperty: 'id', data: [{id: 'tls', name: 'TLS'}, {id: 'ssl', name: 'SSL'}, {id: '', name: t('None')}]},
                 listeners   : {change: () => me.syncEncryption()}
             }),

@@ -2,7 +2,6 @@ import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
@@ -47,7 +46,6 @@ class CategoryDialog extends Dialog {
             width        : null,
             displayField : 'name',
             valueField   : 'id',
-            listConfig   : {module: TextList},
             // categories of a calendar: calendars the user manages
             store        : {keyProperty: 'id', data: calendarData.calendars.filter(c => c.myRights?.mayAdmin).map(c => ({id: c.id, name: c.name}))}
         }, {

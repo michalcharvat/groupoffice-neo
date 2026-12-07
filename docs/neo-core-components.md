@@ -824,7 +824,10 @@ neo's `String` field type (`RecordFactory`) deletes anything between `<` and `>`
 `String` field keeps its value as neo's `Html` type does, and still turns a number other than 0 into a string. So a record value can
 hold any markup: escape it wherever it becomes HTML. neo's own List (also the default drop-down of a neo ComboBox, whose
 default store types its fields `String`) renders `displayField` as HTML: use `GO.list.TextList` (`GO.form.ComboBox` and
-`GO.form.LocalCombo` do by default; a neo ComboBox needs `listConfig: {module: TextList}`). A test that needs the raw
+`GO.form.LocalCombo` do by default, also when a caller's `listConfig` only adds options such as `displayRenderer`,
+`groupField` or `cls`: `comboListConfig()` in `TextList.mjs` adds the module unless the config names its own `module` or
+`className` (`Neo.create()` ignores `ntype`), so don't restate it; a neo ComboBox needs `listConfig: {module: TextList}`, tests
+`tests/comboListConfig.test.mjs`). A test that needs the raw
 value imports the patch itself (`tests/stringFieldsKeepTags.test.mjs`). `GO.menu.List` types its item `text` as `Html`
 (`GO.menu.Model`, `src/menu/List.mjs`); it is rendered as text.
 

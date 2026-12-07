@@ -1,5 +1,4 @@
 import LocalCombo from './LocalCombo.mjs';
-import TextList   from '../list/TextList.mjs';
 import {t}        from '../Translate.mjs';
 
 /**
@@ -28,7 +27,6 @@ class LanguageCombo extends LocalCombo {
         displayField : 'name',
         editable     : true,
         labelPosition: 'inline',
-        listConfig   : {module: TextList},
         name         : 'language',
         valueField   : 'id',
         // neo's default combo width

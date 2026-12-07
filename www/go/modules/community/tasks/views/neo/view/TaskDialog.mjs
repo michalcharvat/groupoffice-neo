@@ -17,7 +17,6 @@ import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
-import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {priorityOptions, progressOptions} from '../util.mjs';
@@ -153,7 +152,6 @@ class TaskDialog extends Dialog {
                 labelPosition: 'inline',
                 displayField : 'name',
                 valueField   : 'id',
-                listConfig   : {module: TextList},
                 store        : {keyProperty: 'id', data: progressOptions()},
                 flex         : 1
             }, {
@@ -173,7 +171,6 @@ class TaskDialog extends Dialog {
                 labelPosition: 'inline',
                 displayField : 'name',
                 valueField   : 'id',
-                listConfig   : {module: TextList},
                 store        : {keyProperty: 'id', data: priorityOptions()},
                 flex         : 1
             }), {

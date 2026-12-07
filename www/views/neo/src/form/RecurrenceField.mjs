@@ -6,7 +6,6 @@ import Field        from './Field.mjs';
 import LocalCombo   from './LocalCombo.mjs';
 import MenuList     from '../menu/List.mjs';
 import NumberField  from '../../node_modules/neo.mjs/src/form/field/Number.mjs';
-import TextList     from '../list/TextList.mjs';
 import Toolbar      from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {formatDate, userFormat} from '../Format.mjs';
 import {lookup, t}  from '../Translate.mjs';
@@ -256,7 +255,6 @@ class RecurrenceDialog extends Window {
                 reference,
                 displayField : 'name',
                 valueField   : 'id',
-                listConfig   : {module: TextList},
                 store        : {keyProperty: 'id', data},
                 width,
                 value,

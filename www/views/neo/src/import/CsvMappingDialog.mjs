@@ -6,7 +6,6 @@ import ComboBox  from '../form/ComboBox.mjs';
 import LocalCombo    from '../form/LocalCombo.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import client        from '../jmap/Client.mjs';
-import TextList      from '../list/TextList.mjs';
 import {applyPath}   from '../util/Object.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
@@ -136,7 +135,6 @@ class CsvMappingDialog extends Window {
                 displayField : 'name',
                 valueField   : 'id',
                 editable     : false,
-                listConfig   : {module: TextList},
                 store        : {keyProperty: 'id', data: [
                     {id: 'none', name: t("Don't update")},
                     ...Object.entries(me.lookupFields || {}).map(([id, name]) => ({id, name}))
