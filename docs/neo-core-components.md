@@ -2527,3 +2527,11 @@ question for every core delete that goes through `destroyEntities()` (grid Delet
 lists); `message` is plain text or `records => text`, null restores the generic question. A single call can pass
 `{message}` to `destroyEntities()` / `confirmDelete()` instead. A module registers it once, e.g. from its `Index.mjs`.
 Test `tests/entityActions.test.mjs` "own question".
+
+### Server validation error on an empty field
+
+neo runs a field's `validator` only on a value, so `EntityPanel#showServerErrors()` could not mark an empty, not
+required field (sftp: "Enter a password to enable password login"). An empty text-based field now gets the server's
+description as neo's `externalError` as well (shown by `validate()` with or without a value); a new value clears it
+(neo), and `clearServerErrors()` (next submit, a load) clears it. Fields without `externalError` (neo `Select`) keep
+the validator path only. Test `tests/formFields.test.mjs` "on an empty field".

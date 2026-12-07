@@ -175,6 +175,27 @@ describe('DataSourceForm.showServerErrors()', () => {
     });
 });
 
+describe('DataSourceForm.showServerErrors() on an empty field', () => {
+    it('marks an empty, not required text field (neo skips the validator without a value), clears it again', async () => {
+        const {default: TextField} = await import('../node_modules/neo.mjs/src/form/field/Text.mjs'),
+              field = Neo.create(TextField, {appName: 'test', name: 'password', value: null}),
+              form  = {getFields: async () => [field], getFieldPath: f => f.name};
+
+        await DataSourceForm.prototype.showServerErrors.call(form, {password: {code: 1, description: 'Enter a password'}});
+        assert.equal(field.isValid(), false);
+        assert.equal(field.error, 'Enter a password');
+
+        await DataSourceForm.prototype.clearServerErrors.call(form);
+        assert.equal(field.isValid(), true);
+
+        // a new value clears it too
+        await DataSourceForm.prototype.showServerErrors.call(form, {password: {code: 1, description: 'Enter a password'}});
+        field.value = 'secret';
+        assert.equal(field.isValid(), true);
+        field.destroy()
+    });
+});
+
 describe('FormWindow.setCardDisabled() / setCardHidden()', () => {
     function fakeWindow() {
         const items = [{id: 'general'}, {id: 'voyages'}],
