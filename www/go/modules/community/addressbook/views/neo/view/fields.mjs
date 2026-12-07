@@ -7,7 +7,6 @@ import FormContainer from '../../../../../../../views/neo/src/form/FormContainer
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LocalCombo     from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import SelectCountry  from '../../../../../../../views/neo/src/form/SelectCountry.mjs';
-import TextList       from '../../../../../../../views/neo/src/list/TextList.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {t, typeOptions} from '../util.mjs';
 
@@ -35,7 +34,6 @@ export function select(name, labelText, options, config = {}) {
         displayField : 'name',
         valueField   : 'id',
         editable     : false,
-        listConfig   : {module: TextList},
         store        : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
         ...config
     }

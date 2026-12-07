@@ -7,7 +7,6 @@ import BoolCheckBox   from '../form/BoolCheckBox.mjs';
 import LocalCombo     from '../form/LocalCombo.mjs';
 import LanguageCombo  from '../form/LanguageCombo.mjs';
 import {fieldset}     from '../form/fieldset.mjs';
-import TextList       from '../list/TextList.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import {getMainMenuMode, setMainMenuMode} from '../view/AppLauncher.mjs';
 import ConfirmDialog  from '../view/ConfirmDialog.mjs';
@@ -34,7 +33,6 @@ function select(name, labelText, options, config = {}) {
         displayField: 'name',
         valueField  : 'id',
         editable    : false,
-        listConfig  : {module: TextList},
         store       : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
         ...config
     }

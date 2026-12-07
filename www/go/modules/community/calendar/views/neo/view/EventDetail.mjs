@@ -12,7 +12,6 @@ import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import AddLinkButton from '../../../../../../../views/neo/src/links/AddLinkButton.mjs';
 import LinkBrowseButton from '../../../../../../../views/neo/src/links/LinkBrowserButton.mjs';
 import LinkCards     from '../../../../../../../views/neo/src/links/LinkCards.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {print}       from '../../../../../../../views/neo/src/print.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import CalendarItem, {participantStatusIcon} from '../CalendarItem.mjs';
@@ -103,7 +102,6 @@ class EventDetail extends Container {
                     required     : true,
                     displayField : 'name',
                     valueField   : 'id',
-                    listConfig   : {module: TextList},
                     store        : {keyProperty: 'id', data: []},
                     listeners    : {change: 'up.onCalendarChange'}
                 }, {

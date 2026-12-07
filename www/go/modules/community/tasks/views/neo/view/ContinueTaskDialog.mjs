@@ -7,7 +7,6 @@ import {escapeHtml}   from '../../../../../../../views/neo/src/Format.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
 import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
-import TextList     from '../../../../../../../views/neo/src/list/TextList.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {progressOptions} from '../util.mjs';
@@ -53,7 +52,6 @@ class ContinueTaskDialog extends Dialog {
             labelPosition: 'inline',
             displayField : 'name',
             valueField   : 'id',
-            listConfig   : {module: TextList},
             store        : {keyProperty: 'id', data: progressOptions()},
             flex         : 1
         }, {

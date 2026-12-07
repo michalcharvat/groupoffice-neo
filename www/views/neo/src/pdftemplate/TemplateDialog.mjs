@@ -11,7 +11,6 @@ import FormContainer from '../form/FormContainer.mjs';
 import LocalCombo     from '../form/LocalCombo.mjs';
 import LanguageCombo  from '../form/LanguageCombo.mjs';
 import {fieldset}     from '../form/fieldset.mjs';
-import TextList       from '../list/TextList.mjs';
 import {notify}       from '../Notify.mjs';
 import {t}            from '../Translate.mjs';
 import Dialog     from '../form/Dialog.mjs';
@@ -27,7 +26,6 @@ const combo = (name, labelText, options, config = {}) => ({
     displayField : 'name',
     valueField   : 'id',
     editable     : false,
-    listConfig   : {module: TextList},
     store        : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
     ...config
 });

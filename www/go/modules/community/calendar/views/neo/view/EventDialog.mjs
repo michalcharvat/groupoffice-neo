@@ -9,7 +9,6 @@ import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceF
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader      from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
@@ -117,7 +116,6 @@ class EventDialog extends Dialog {
             width        : 200,
             displayField : 'name',
             valueField   : 'id',
-            listConfig   : {module: TextList},
             store        : {keyProperty: 'id', data: me.calendarOptions()}
         }]), row([{
             module        : BoolCheckBox,

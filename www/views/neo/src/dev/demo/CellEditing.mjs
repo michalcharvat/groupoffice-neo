@@ -6,7 +6,6 @@ import GridPanel   from '../../grid/GridPanel.mjs';
 import LocalCombo  from '../../form/LocalCombo.mjs';
 import NumberField from '../../../node_modules/neo.mjs/src/form/field/Number.mjs';
 import Store       from '../../../node_modules/neo.mjs/src/data/Store.mjs';
-import TextList    from '../../list/TextList.mjs';
 import TextPrompt  from '../../view/TextPrompt.mjs';
 import Page, {h3, output, p} from './Page.mjs';
 import {escapeHtml} from '../../Format.mjs';
@@ -20,7 +19,6 @@ const unitEditor = {
     module      : LocalCombo,
     displayField: 'name',
     valueField  : 'id',
-    listConfig  : {module: TextList},
     store       : {keyProperty: 'id', data: UNITS},
     clearable   : false
 };

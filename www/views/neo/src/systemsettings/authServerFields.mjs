@@ -5,7 +5,6 @@ import BoolCheckBox  from '../form/BoolCheckBox.mjs';
 import ChipsField    from '../form/ChipsField.mjs';
 import LocalCombo    from '../form/LocalCombo.mjs';
 import client        from '../jmap/Client.mjs';
-import TextList      from '../list/TextList.mjs';
 import {t}           from '../Translate.mjs';
 
 /**
@@ -49,7 +48,6 @@ export function encryption(name) {
         displayField: 'name',
         valueField  : 'id',
         editable    : false,
-        listConfig  : {module: TextList},
         store       : {keyProperty: 'id', data: [{id: 'tls', name: 'TLS'}, {id: 'ssl', name: 'SSL'}, {id: '', name: t('None')}]}
     })
 }

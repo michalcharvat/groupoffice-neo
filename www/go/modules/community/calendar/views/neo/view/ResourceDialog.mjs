@@ -1,7 +1,6 @@
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
@@ -37,7 +36,6 @@ class ResourceDialog extends Dialog {
             flex         : 'none',
             displayField : 'name',
             valueField   : 'id',
-            listConfig   : {module: TextList},
             store        : {keyProperty: 'id', data: calendarData.resourceGroups.map(g => ({id: g.id, name: g.name}))}
         },
         {module: TextField, name: 'name', labelText: t('Name'), labelPosition: 'inline', required: true, flex: 'none'},

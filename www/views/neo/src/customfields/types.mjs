@@ -6,7 +6,6 @@ import GroupCombo    from '../groups/GroupCombo.mjs';
 import HtmlEditor     from '../form/HtmlEditor.mjs';
 import ComboBox  from '../form/ComboBox.mjs';
 import PrincipalCombo from '../PrincipalCombo.mjs';
-import TextList      from '../list/TextList.mjs';
 import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import {copyValueHtml} from '../clipboard.mjs';
@@ -97,7 +96,6 @@ function localCombo(field, data) {
         module      : LocalCombo,
         displayField: 'name',
         valueField  : 'id',
-        listConfig  : {module: TextList},
         store       : {keyProperty: 'id', data}
     }
 }

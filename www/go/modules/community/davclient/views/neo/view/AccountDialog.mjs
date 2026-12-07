@@ -4,7 +4,6 @@ import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.
 import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../../../views/neo/src/list/ActionTable.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import SharePanel    from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
@@ -48,7 +47,6 @@ class AccountDialog extends Dialog {
                 displayField: 'name',
                 valueField  : 'id',
                 editable    : false,
-                listConfig  : {module: TextList},
                 store       : {keyProperty: 'id', data: [{id: 15, name: t('Every 15 minutes')}, {id: 60, name: t('Every hour')}]}
             }),
             {ntype: 'component', reference: 'lastError', cls: ['go-davclient-error'], hidden: true}

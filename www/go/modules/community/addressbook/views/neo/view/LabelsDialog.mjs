@@ -7,7 +7,6 @@ import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mj
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {download}    from '../../../../../../../views/neo/src/download.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import TextList      from '../../../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import Window        from '../../../../../../../views/neo/src/Window.mjs';
@@ -40,7 +39,6 @@ const combo = (name, labelText, options) => ({
     clearable    : false,
     displayField : 'name',
     valueField   : 'id',
-    listConfig   : {module: TextList},
     store        : {keyProperty: 'id', data: options.map(([id, name]) => ({id, name}))},
     flex         : 'none'
 });
