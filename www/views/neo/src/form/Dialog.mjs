@@ -16,6 +16,7 @@ import {notifyError}  from '../Notify.mjs';
 import {submitOnEnter} from './submitOnEnter.mjs';
 import {createLinks}  from '../links/links.mjs';
 import {t}            from '../Translate.mjs';
+import {LEVEL_MANAGE} from '../Acl.mjs';
 
 /**
  * @summary Dialog that creates or edits one JMAP entity (GOUI FormWindow).
@@ -330,11 +331,73 @@ class Dialog extends Window {
     }
 
     /**
-     * Extension point (core item 5): a permissions card for ACL entities.
-     * Subclasses call it; the share panel adds itself with addCard() and
-     * reads form.currentId on `ready`.
+     * @summary Adds the "Permissions" card (GOUI FormWindow.addSharePanel()): a GO.permissions.SharePanel
+     * (reference 'sharePanel') that is the form field `acl`, bound to the entity on `formReady`. A new entity gets
+     * the default ACL, which counts as unmodified, so an untouched new form does not ask to discard changes.
+     *
+     * Subclasses of ACL entities call it from onConstructed():
+     *
+     *     this.addSharePanel()                                   // editable, entityName
+     *     this.addSharePanel({readOnly: 'manage'})               // a saved entity needs manage permission
+     *     this.addSharePanel({levels: [{value: '', name: ''}, {value: LEVEL_READ, name: t('Read')}]})
+     *     this.addSharePanel({readOnly: ({currentId, entityData}) => …})   // module's own policy
+     *
+     * @param {Object} [options]
+     * @param {String} [options.entity=this.entityName] entity whose ACL is shown
+     * @param {Object[]|null} [options.levels=null] level options [{value, name}] (SharePanel.levels)
+     * @param {Boolean|String|Function} [options.readOnly=false] true; 'manage': read-only for a saved entity
+     * without manage permission; or a function ({currentId, entityData, dialog}) => Boolean. With a policy the
+     * panel stays read-only until the ACL has loaded.
+     * @param {String} [options.title] card title, default "Permissions"
+     * @returns {Neo.component.Base} the card
      */
-    addSharePanel() {
+    addSharePanel({entity = this.entityName, levels = null, readOnly = false, title = t('Permissions')} = {}) {
+        let me = this;
+
+        const card = me.addCard({
+            header: {text: title},
+            items : [{module: SharePanel, reference: 'sharePanel', levels, readOnly: readOnly !== false, flex: 1}]
+        });
+
+        me.on('formReady', async ({currentId}) => {
+            const panel = me.getReference('sharePanel');
+
+            if (!panel) {
+                return
+            }
+
+            await panel.setEntity(entity, currentId || null).catch(e => console.error('SharePanel', e));
+
+            if (me.isDestroyed) {
+                return
+            }
+
+            // a new entity's default ACL arrives after the form took its unmodified state
+            !currentId && me.form.setOriginalValue('acl', panel.getSubmitValue());
+
+            panel.readOnly = Dialog.isShareReadOnly(readOnly, {currentId, entityData: me.form.entityData, dialog: me})
+        });
+
+        return card
+    }
+
+    /**
+     * @summary Evaluates an addSharePanel() readOnly policy once the entity has loaded.
+     * @param {Boolean|String|Function} policy see addSharePanel()
+     * @param {Object} context {currentId, entityData, dialog}
+     * @returns {Boolean}
+     */
+    static isShareReadOnly(policy, context) {
+        if (typeof policy === 'function') {
+            return !!policy(context)
+        }
+
+        if (policy === 'manage') {
+            // a new entity is the creator's: they may set its permissions
+            return !!context.currentId && (context.entityData?.permissionLevel || 0) < LEVEL_MANAGE
+        }
+
+        return !!policy
     }
 
     /**

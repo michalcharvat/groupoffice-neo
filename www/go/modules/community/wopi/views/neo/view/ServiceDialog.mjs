@@ -2,7 +2,6 @@ import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import SharePanel   from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -54,26 +53,16 @@ class ServiceDialog extends Dialog {
         // WopiService has no custom fields
     }
 
+    /**
+     * @summary Adds the Permissions card (Read and Write only) and the alternative client URL toggle.
+     */
     onConstructed() {
         const result = super.onConstructed();
 
         let me = this;
 
-        me.addCard({
-            header: {text: coreT('Permissions')},
-            items : [{
-                module   : SharePanel,
-                reference: 'sharePanel',
-                flex     : 1,
-                levels   : [{value: '', name: ''}, {value: LEVEL_READ, name: coreT('Read')}, {value: LEVEL_WRITE, name: coreT('Write')}]
-            }]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('WopiService', currentId || null).catch(e => console.error('SharePanel', e));
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
+        me.addSharePanel({
+            levels: [{value: '', name: ''}, {value: LEVEL_READ, name: coreT('Read')}, {value: LEVEL_WRITE, name: coreT('Write')}]
         });
 
         me.form.on({

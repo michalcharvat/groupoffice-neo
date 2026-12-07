@@ -1,4 +1,3 @@
-import SharePanel from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import Dialog from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import TextArea   from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField  from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
@@ -41,24 +40,6 @@ class AddressBookDialog extends Dialog {
         });
 
         return result
-    }
-
-    addSharePanel() {
-        let me = this;
-
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('AddressBook', currentId || null).catch(e => console.error('SharePanel', e));
-
-            // a new address book's default ACL arrives after the form took its unmodified state
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        })
     }
 
     createFormItems() {

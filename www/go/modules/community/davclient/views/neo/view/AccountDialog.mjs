@@ -5,7 +5,6 @@ import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mj
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import SharePanel    from '../../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
@@ -57,6 +56,9 @@ class AccountDialog extends Dialog {
         // DavAccount has no custom fields
     }
 
+    /**
+     * @summary Adds the Collections and Permissions cards and wires load and save.
+     */
     onConstructed() {
         const result = super.onConstructed();
 
@@ -82,19 +84,9 @@ class AccountDialog extends Dialog {
             }]
         });
 
-        me.addCard({
-            header: {text: t('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1}]
-        });
+        me.addSharePanel();
 
         me.form.on('load', ({data}) => me.showAccount(data));
-
-        me.on('formReady', async ({currentId}) => {
-            const panel = me.getReference('sharePanel');
-
-            await panel?.setEntity('DavAccount', currentId || null).catch(e => console.error('SharePanel', e));
-            !currentId && panel && !me.isDestroyed && me.form.setOriginalValue('acl', panel.getSubmitValue())
-        });
 
         me.form.on('beforesave', ({data}) => {
             // GOUI: saving after an error connects again

@@ -976,6 +976,11 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
   gives (`getSubmitValue()`), ids as strings: a stored row with keys without a field (`memberId`,
   `latitude`) or a row combo that turned `1` into `"1"` after resolving its record is not a change. Maps
   (`acl`) are still compared both ways. A module needs no `setOriginalValue()` workaround for row arrays.
+- A field whose value needs other comparison rules implements `isSameValue(value, original)` (a method, or a
+  function in the field config). `EntityPanel.getModified()` uses it through `EntityPanel.isSameFieldValue()`, so the
+  update patch and the discard question (`isModified()`) agree; other fields keep `EntityPanel.isSameValue()`. Example:
+  a FormGroup of logins where `password: null` removes a stored secret, which the default takes as "not set"
+  (2026-12-07, `tests/formFields.test.mjs`).
 - `Chips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
 
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
@@ -2201,3 +2206,22 @@ Notes:
   neo's `beforeSetCls()` unites `cls` with `baseCls`, so it stays when a subclass or caller sets its own `cls`.
 - A subclass sets only its own classes: `cls: ['go-notes-dialog']`, never `['go-form-window', …]`. A subclass that
   sets its own `baseCls` must keep `go-form-window` and the neo dialog classes in it. Test `tests/formWindowCls.test.mjs`.
+
+## FormWindow Permissions card: addSharePanel() (2026-12-07)
+
+`GO.form.Dialog.addSharePanel(options)` adds the Permissions card (GOUI `FormWindow.addSharePanel()`): a
+`GO.permissions.SharePanel` (reference `sharePanel`, the form field `acl`) bound with `setEntity()` on `formReady`.
+For a new entity the default ACL arrives after the form took its unmodified state; the method takes it as
+unmodified (`form.setOriginalValue('acl', …)`), so an untouched new form asks no discard question. Call it from
+`onConstructed()` of a dialog over an ACL entity; don't override it to build the card again.
+
+| Option | |
+|---|---|
+| `entity` | entity whose ACL is shown, default `entityName` |
+| `levels` | level options `[{value, name}]` (`SharePanel.levels`), e.g. calendar's `CALENDAR_LEVELS()`, wopi's Read/Write |
+| `readOnly` | `false` (default), `true`, `'manage'` (a saved entity without manage permission is read-only; a new one is the creator's), or `({currentId, entityData, dialog}) => Boolean`. With a policy the panel is read-only until the ACL has loaded |
+| `title` | card title, default "Permissions" |
+
+Not covered, still module code: a panel bound again after Apply created the entity, and ACLs a folder or component
+inherits from its parent (amd/dms `FolderDialog`, amd/pms `ComponentDialog` with `aclOverwritten`). Test
+`tests/formWindowSharePanel.test.mjs`.

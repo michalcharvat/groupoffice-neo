@@ -8,7 +8,7 @@ import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import calendarData  from '../data.mjs';
 import AlertField    from './field/AlertField.mjs';
 import ColorField    from '../../../../../../../views/neo/src/form/ColorField.mjs';
-import {addShareCard, CALENDAR_LEVELS} from './shareCard.mjs';
+import {CALENDAR_LEVELS} from './shareCard.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -105,12 +105,15 @@ class CalendarDialog extends Dialog {
         }]
     }
 
+    /**
+     * @summary Adds the Permissions card with the calendar levels and wires load and save.
+     */
     async onConstructed() {
         await super.onConstructed();
 
         let me = this;
 
-        addShareCard(me, 'Calendar', CALENDAR_LEVELS());
+        me.addSharePanel({levels: CALENDAR_LEVELS()});
 
         me.form.on('load', ({data}) => me.onLoaded(data));
         me.form.on('beforesave', ({data}) => {
