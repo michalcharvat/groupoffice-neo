@@ -365,7 +365,8 @@ class Window extends BaseDialog {
 
         // the owner went while the dialog was being made (an async opener): close it once it is constructed
         if (owner.isDestroyed || owner.isDestroying) {
-            Promise.resolve().then(() => me.isDestroyed || me.close());
+            // (unless it got another owner meanwhile)
+            Promise.resolve().then(() => me.isDestroyed || me.ownerComponent !== owner || me.close());
             return me
         }
 

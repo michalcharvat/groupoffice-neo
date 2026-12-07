@@ -101,19 +101,20 @@ describe('GO.Window first-open position', () => {
 });
 
 describe('GO.plugin.DialogResizable', () => {
-    it('the resize proxy clones the dialog without its centring transform, the dialog keeps it', () => {
+    it('the resize proxy clone drops the centring transform, the dialog keeps it', () => {
         const start = Resizable.prototype.onDragStart,
-              owner = {vdom: {style: {left: '50%', transform: 'translate(-50%, -50%)'}}};
-        let seen;
+              owner = {vdom: {style: {left: '50%', transform: 'translate(-50%, -50%)'}}},
+              self  = {owner};
 
-        Resizable.prototype.onDragStart = function() {seen = this.owner.vdom.style.transform};
+        // neo clones the owner's vdom into the drag zone (its proxy is built after an await)
+        Resizable.prototype.onDragStart = function() {this.dragZone = {dragElement: Neo.clone(owner.vdom, true)}};
         try {
-            DialogResizable.prototype.onDragStart.call({owner}, {})
+            DialogResizable.prototype.onDragStart.call(self, {})
         } finally {
             Resizable.prototype.onDragStart = start
         }
 
-        assert.equal(seen, 'none');
+        assert.equal(self.dragZone.dragElement.style.transform, 'none');
         assert.equal(owner.vdom.style.transform, 'translate(-50%, -50%)')
     });
 });
@@ -154,6 +155,21 @@ describe('GO.Window ownerComponent', () => {
         const win = create(Window, {ownerComponent: owner});
 
         await Promise.resolve();
+        assert.equal(win.isDestroyed, true)
+    });
+
+    it('a dialog re-owned before the close of a destroyed owner runs stays open', async () => {
+        const gone  = Neo.create(Container, {appName: 'test'}),
+              live  = Neo.create(Container, {appName: 'test'});
+
+        gone.destroy();
+
+        const win = create(Window, {ownerComponent: gone});
+
+        win.registerOwner(live);
+        await Promise.resolve();
+        assert.ok(!win.isDestroyed);
+        live.destroy();
         assert.equal(win.isDestroyed, true)
     });
 
