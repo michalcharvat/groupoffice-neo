@@ -2527,6 +2527,7 @@ chart.type = 'line';                              // a new type creates the Char
   in one tool tip (bar / line). null: Chart.js' own.
 - `title` (16px, above the chart), `axisXTitle` / `axisYTitle` (13px) are the classic Chart.js `plugins.title` /
   `scales.*.title` (CanvasJS `title.text`, `axisX.title`, `axisY.title`) in the sizes of the CanvasJS GO charts.
+- The legend is below the chart (classic wakatime `position: 'bottom'`, CanvasJS' default), 13px; axis labels 11px.
 - Series without `color` take the palette in turn (`--fg-main`, then `--hue-orange`, `--hue-green`, … `--hue-bluegrey`;
   a pie one per slice). Text `--fg-secondary-text`, grid `--fg-line`, pie borders `--bg-lowest`. Colours are read on the
   main thread and follow `body.dark` (and a colour preview on `body.style`) live; series hidden in the legend stay hidden on a switch.
@@ -2553,8 +2554,8 @@ for it (sf follow-up): the titles and the padding of the last two bullets.
 - Click: `chartEvent` gives `{label}` directly: `name === 'click' && me.openDay(label)` instead of `dataPoint?.label`.
 - `title: t('Daily Coding Activity'), axisXTitle: t('Date'), axisYTitle: t('Heartbeats')` (its CanvasJS `title.text`,
   `axisX.title`, `axisY.title`).
-- Its `legend: {verticalAlign: 'bottom', fontSize: 13}` and the 20px padding have no BasicChart option yet (legend on
-  top, Chart.js font size); add one only if the screen needs it.
+- Its `legend: {verticalAlign: 'bottom', fontSize: 13}` and label sizes are BasicChart's own (nothing to set).
+- The 20px padding has no BasicChart option yet; add one only if the screen needs it.
 
 ### Own delete question per entity
 

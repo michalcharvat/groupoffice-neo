@@ -49,6 +49,10 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             series: [{name: 'S', values: [1], color: '#123'}]});
 
         assert.equal(config.options.plugins.legend.display, false);
+        // classic: legend below the chart, 13px; axis labels 11px
+        assert.deepEqual(toChartJsConfig({type: 'pie'}).options.plugins.legend, {display: true, position: 'bottom', labels: {font: {size: 13}}});
+        assert.deepEqual(config.options.scales.x.ticks, {font: {size: 11}});
+        assert.deepEqual(themeConfig(structuredClone(config), tokens).options.scales.y.ticks, {font: {size: 11}, color: '#111'});
         assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'number'}, mode: 'index', intersect: false});
         // shared is the tool tip's only: a click hits one bar
         assert.equal(config.options.interaction, undefined);

@@ -23,9 +23,10 @@ const TYPES = {bar: 'bar', stackedBar: 'bar', line: 'line', pie: 'pie', doughnut
 const isRound = type => type === 'pie' || type === 'doughnut';
 
 /**
- * Font sizes in px of the CanvasJS charts GO screens draw (sf/wakatime Activity: title 16, axis titles 13)
+ * Font sizes in px of the CanvasJS charts GO screens draw (sf/wakatime Activity: title 16, axis titles and legend 13,
+ * axis labels 11)
  */
-const FONT_SIZE = {title: 16, axisTitle: 13};
+const FONT_SIZE = {title: 16, axisTitle: 13, legend: 13, label: 11};
 
 /**
  * @summary The Chart.js title of an axis, shown when there is a text.
@@ -62,11 +63,14 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
           options = {
               responsive         : true,
               maintainAspectRatio: false,
-              plugins            : {legend: {display: legend !== false}}
+              // legend below the chart, as classic (CanvasJS' default, wakatime's Chart.js `position: 'bottom'`)
+              plugins            : {legend: {display: legend !== false, position: 'bottom', labels: {font: {size: FONT_SIZE.legend}}}}
           };
 
     if (!isRound(chartType)) {
-        options.scales = {x: {stacked, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ...axisTitle(axisYTitle)}}
+        const ticks = {font: {size: FONT_SIZE.label}};
+
+        options.scales = {x: {stacked, ticks, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ticks: {...ticks}, ...axisTitle(axisYTitle)}}
     }
 
     if (title) {
