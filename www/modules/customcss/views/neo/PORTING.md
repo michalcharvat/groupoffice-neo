@@ -8,9 +8,11 @@ GOUI client in 26: the 26 column is the classic module root, the same as 6.8. Ba
 |---|---|---|
 | `CustomcssModule.php` + `scripts.txt` (`GO.moduleManager.addModule`) | `Index.mjs` (`ModuleRegistry.register`) | |
 | `MainPanel.js` (form: CSS and JavaScript text areas, Save) | `view/CustomCssMain.mjs` `GO.customcss.view.CustomCssMain` (neo `Neo.form.Container`) | route `#customcss` |
-| `MainPanel.js` "Select file" (`GO.files.createSelectFileBrowser()`, inserts a download URL) | — not ported yet: the files module now offers ModuleRegistry `selectFile` (`modules/files/views/neo/PORTING.md`); the button that inserts `index.php?r=files/file/download&id=<id>` into the CSS is a follow-up | |
+| `MainPanel.js` "Select file" (`GO.files.createSelectFileBrowser()` at `GO.customcss.filesFolderId`, inserts a download URL at the cursor) | `view/CustomCssMain.mjs` `selectFile()`: files ModuleRegistry `selectFile` (`SelectFilesDialog` single) at `filesFolderId`, which `customcss/customcss/data` now returns (`public/customcss`); inserts `index.php?r=files/file/download&id=<id>` at the cursor of the CSS (`DomAccess.getAttributes` selectionStart/End) | button hidden without the files module; test `views/neo/tests/customcssSelectFile.test.mjs` |
 
 ## Decisions
 
 - Neo main views are named `<Module>Main` (`MainPanel` → `CustomCssMain`).
+- "Select file" inserts a root-relative URL (`client.baseUrl`), not ExtJS's `full_url`, and without the
+  `security_token` `client.legacyUrl()` adds: the URL is stored in the style sheet.
 - The stored CSS and JavaScript target the ExtJS client (`CustomcssModule::head()`); neo edits them but does not load them.

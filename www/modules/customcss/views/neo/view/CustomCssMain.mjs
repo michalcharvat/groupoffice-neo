@@ -3,6 +3,7 @@ import TextArea      from '../../../../../views/neo/node_modules/neo.mjs/src/for
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
+import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 
@@ -13,8 +14,8 @@ const t = translator('legacy', 'customcss');
  * customcss/customcss/data stores in the file storage. The ExtJS page head includes
  * them (CustomcssModule::head()); they target the ExtJS client, so neo does not load them.
  *
- * Not ported: "Select file" (inserts the download URL of a file in public/customcss),
- * which needs a file chooser of the files module.
+ * "Select file" picks a file of public/customcss with the files module's picker
+ * (ModuleRegistry selectFile) and inserts its download URL into the CSS at the cursor.
  */
 class CustomCssMain extends FormContainer {
     static config = {
@@ -27,6 +28,12 @@ class CustomCssMain extends FormContainer {
          */
         moduleName: null
     }
+
+    /**
+     * Folder public/customcss, from customcss/customcss/data (null without the files module)
+     * @member {Number|null} filesFolderId=null
+     */
+    filesFolderId = null
 
     construct(config) {
         super.construct(config);
@@ -49,6 +56,16 @@ class CustomCssMain extends FormContainer {
                 text     : coreT('Save'),
                 disabled : true,
                 handler  : () => me.save()
+            }, {
+                module   : Button,
+                reference: 'selectFileButton',
+                icon     : 'folder_open',
+                text     : t('Select file'),
+                // the files module offers the picker; hidden without it, as the classic client failed without it
+                hidden   : !ModuleRegistry.getConfigs('selectFile')[0],
+                // until load(): the folder id is not known and the loaded CSS would overwrite an inserted URL
+                disabled : true,
+                handler  : () => me.selectFile()
             }]
         }, {
             ntype : 'container',
@@ -89,12 +106,53 @@ class CustomCssMain extends FormContainer {
             const {data = {}} = await client.legacy('customcss/customcss/data');
 
             if (!me.isDestroyed) {
+                me.filesFolderId = data.filesFolderId ?? null;
                 await me.setValues({css: data.css || '', javascript: data.javascript || ''});
-                me.getReference('saveButton').disabled = false
+                me.getReference('saveButton').disabled = false;
+                me.getReference('selectFileButton').disabled = false
             }
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         }
+    }
+
+    /**
+     * Picks a file of public/customcss and inserts its download URL at the cursor of the CSS
+     * (ExtJS insertAtCursor; without a known cursor at the end)
+     * @protected
+     */
+    async selectFile() {
+        let me   = this,
+            file = await ModuleRegistry.getConfigs('selectFile')[0]({
+                appName : me.appName,
+                windowId: me.windowId,
+                folderId: me.filesFolderId,
+                title   : t('Select file')
+            });
+
+        if (!file || me.isDestroyed) {
+            return
+        }
+
+        // no security_token: the URL is stored in the style sheet, a session token must not be
+        const url   = client.baseUrl + 'index.php?r=files/file/download&id=' + file.id,
+              field = await me.getField('css'),
+              {selectionStart, selectionEnd} = field && !me.isDestroyed ? await Neo.main.DomAccess.getAttributes({
+                  id        : field.getInputElId(),
+                  attributes: ['selectionStart', 'selectionEnd'],
+                  windowId  : me.windowId
+              }) : {};
+
+        if (!field || me.isDestroyed) {
+            return
+        }
+
+        // the textarea counts a line break as one character: a style sheet saved with CRLF would shift the cursor
+        const value = (field.value || '').replace(/\r\n/g, '\n'),
+              start = Number.isInteger(selectionStart) ? selectionStart : value.length,
+              end   = Number.isInteger(selectionEnd) ? selectionEnd : start;
+
+        field.value = value.slice(0, start) + url + value.slice(end)
     }
 
     /**
