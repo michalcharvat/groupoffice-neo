@@ -95,12 +95,6 @@ class FilesMain extends ModulePanel {
      */
     navigation = 0
     /**
-     * Open dialogs: closing the module closes them too
-     * @member {Set<GO.Window>} dialogs
-     */
-    dialogs = new Set()
-
-    /**
      * @summary The west panel of the module: toolbar and folder tree.
      */
     createWest() {
@@ -349,20 +343,13 @@ class FilesMain extends ModulePanel {
         }
     }
 
-    destroy(...args) {
-        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-        super.destroy(...args)
-    }
-
     /**
-     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @summary Makes the module the dialog's owner: closing the module closes it.
      * @param {GO.Window} dialog
      * @returns {GO.Window}
      */
     trackDialog(dialog) {
-        this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
-        this.dialogs.add(dialog);
-        return dialog
+        return dialog.registerOwner(this)
     }
 
     onConstructed() {
