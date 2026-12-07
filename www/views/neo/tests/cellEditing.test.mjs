@@ -402,7 +402,6 @@ describe('GO.form.GridField', () => {
                   columns: [],
                   newRow : {},
                   rowKey : 0,
-                  dialogs: new Set(),
                   valueGeneration: 0,
                   getGrid: () => ({store, fitToRows: () => {}, getPlugin: () => null, columns: {items: []}}),
                   onRowsChange() {this.changes = (this.changes || 0) + 1},

@@ -224,12 +224,6 @@ class DomainDetail extends Container {
      */
     requestedId = null
 
-    /**
-     * Open dialogs, closed with the detail
-     * @member {Set<GO.Window>} dialogs
-     */
-    dialogs = new Set()
-
     onConstructed() {
         super.onConstructed();
 
@@ -258,20 +252,16 @@ class DomainDetail extends Container {
 
     destroy(...args) {
         this.removeStateListener?.();
-        // close(), not destroy(): it removes the modal mask and the dialog's DOM
-        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
         super.destroy(...args)
     }
 
     /**
-     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @summary Makes the detail the dialog's owner: the dialog closes with the detail.
      * @param {GO.Window} dialog
      * @returns {GO.Window}
      */
     trackDialog(dialog) {
-        this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
-        this.dialogs.add(dialog);
-        return dialog
+        return dialog.registerOwner(this)
     }
 
     /**

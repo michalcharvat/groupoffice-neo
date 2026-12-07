@@ -1,5 +1,6 @@
 import BaseDialog              from '../node_modules/neo.mjs/src/dialog/Base.mjs';
 import {isDescriptor}          from '../node_modules/neo.mjs/src/core/ConfigSymbols.mjs';
+import {intercept}             from '../node_modules/neo.mjs/src/util/Function.mjs';
 import DomEventManager         from '../node_modules/neo.mjs/src/manager/DomEvent.mjs';
 import Button                  from './button/Button.mjs';
 import DialogDragZone          from './view/DialogDragZone.mjs';
@@ -63,6 +64,12 @@ export function mergeKeys(inherited, own) {
 
     return keys
 }
+
+/**
+ * Per owner component (GO.Window `ownerComponent`): its dialogs that are still open
+ * @type {WeakMap<Neo.component.Base, Set<GO.Window>>}
+ */
+const ownedDialogs = new WeakMap();
 
 /**
  * Mounted GO dialogs, oldest first: the last one of a window is its topmost
@@ -183,7 +190,14 @@ class Window extends BaseDialog {
          * localStorage state id ("state-<stateId>"): remembers the size the user resized to
          * @member {String|null} stateId=null
          */
-        stateId: null
+        stateId: null,
+        /**
+         * The component the dialog belongs to (a module panel, a grid, a field): destroying it closes the
+         * dialog. A dialog that closes first leaves it. Without one, only closing its browser window closes
+         * an open dialog.
+         * @member {Neo.component.Base|null} ownerComponent=null
+         */
+        ownerComponent: null
     }
 
     isClosing = false
@@ -302,6 +316,8 @@ class Window extends BaseDialog {
 
         me.stateId && me.restoreSize();
 
+        me.ownerComponent && me.registerOwner(me.ownerComponent);
+
         // double-click on the header toggles maximize, like ExtJS and GOUI windows
         me.addDomListeners({dblclick: me.onHeaderDblClick, delegate: '.neo-header-toolbar', scope: me});
 
@@ -321,7 +337,42 @@ class Window extends BaseDialog {
         })
     }
 
+    /**
+     * Makes `owner` the dialog's `ownerComponent`, also for a dialog created without one: destroying the
+     * owner closes the dialog (one destroy() hook per owner for all its dialogs)
+     * @param {Neo.component.Base} owner
+     * @returns {GO.Window} this
+     */
+    registerOwner(owner) {
+        const me = this;
+
+        me.ownerComponent && me.ownerComponent !== owner && ownedDialogs.get(me.ownerComponent)?.delete(me);
+        me.ownerComponent = owner;
+
+        // the owner went while the dialog was being made (an async opener): close it once it is constructed
+        if (owner.isDestroyed || owner.isDestroying) {
+            Promise.resolve().then(() => me.isDestroyed || me.close());
+            return me
+        }
+
+        let dialogs = ownedDialogs.get(owner);
+
+        if (!dialogs) {
+            ownedDialogs.set(owner, dialogs = new Set());
+
+            intercept(owner, 'destroy', () => {
+                owner.isDestroyed || [...dialogs].forEach(dialog => dialog.isDestroyed || dialog.close());
+                return true
+            })
+        }
+
+        dialogs.add(me);
+
+        return me
+    }
+
     destroy(...args) {
+        this.ownerComponent && ownedDialogs.get(this.ownerComponent)?.delete(this);
         Neo.currentWorker.un('disconnect', this.disconnectListenerId);
         removeOpenDialog(this);
         pointerDialogs.forEach((dialog, windowId) => dialog === this && pointerDialogs.delete(windowId));

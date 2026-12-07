@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: Window, mergeKeys} = await import('../src/Window.mjs');
+const {default: Container}         = await import('../node_modules/neo.mjs/src/container/Base.mjs');
 
 class EnterWindow extends Window {
     static config = {className: 'Test.EnterWindow', keys: {Enter: 'onEnter'}}
@@ -51,6 +52,68 @@ describe('GO.Window keys', () => {
         const win = create(Window, {keys: {Left: 'onLeft'}});
 
         assert.deepEqual(bindings(win), {Escape: 'onEscape', Left: 'onLeft'});
+        win.destroy()
+    });
+});
+
+describe('GO.Window ownerComponent', () => {
+    it('destroying the owner closes its open dialogs', () => {
+        const owner = Neo.create(Container, {appName: 'test'}),
+              a     = create(Window, {ownerComponent: owner}),
+              b     = create(Window, {ownerComponent: owner});
+
+        owner.destroy();
+        assert.equal(a.isDestroyed, true);
+        assert.equal(b.isDestroyed, true)
+    });
+
+    it('a dialog closed first leaves its owner, the owner still closes the others', () => {
+        const owner  = Neo.create(Container, {appName: 'test'}),
+              first  = create(Window, {ownerComponent: owner}),
+              second = create(Window, {ownerComponent: owner});
+        let closes = 0;
+
+        first.close();
+        assert.equal(first.isDestroyed, true);
+
+        const close = first.close;
+        first.close = (...args) => {closes++; close.apply(first, args)};
+
+        owner.destroy();
+        assert.equal(closes, 0, 'not closed again');
+        assert.equal(second.isDestroyed, true)
+    });
+
+    it('an owner destroyed before the dialog registers closes it at once', async () => {
+        const owner = Neo.create(Container, {appName: 'test'});
+
+        owner.destroy();
+
+        const win = create(Window, {ownerComponent: owner});
+
+        await Promise.resolve();
+        assert.equal(win.isDestroyed, true)
+    });
+
+    it('registerOwner() after creation, also for a second owner', () => {
+        const first  = Neo.create(Container, {appName: 'test'}),
+              second = Neo.create(Container, {appName: 'test'}),
+              win    = create(Window);
+
+        assert.equal(win.registerOwner(first), win);
+        win.registerOwner(second);
+        first.destroy();
+        assert.ok(!win.isDestroyed, 'the first owner gave it up');
+        second.destroy();
+        assert.equal(win.isDestroyed, true)
+    });
+
+    it('without an owner a dialog stays open when another component goes', () => {
+        const other = Neo.create(Container, {appName: 'test'}),
+              win   = create(Window);
+
+        other.destroy();
+        assert.ok(!win.isDestroyed);
         win.destroy()
     });
 });
