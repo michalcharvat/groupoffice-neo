@@ -2483,3 +2483,9 @@ the built-in tones, so light and dark both work (`Scheduler.colorStyle()`, neo's
 bar). A point's dot takes it too. Anything that is no hex colour is ignored, so data never reaches the style
 (`hexColor()` of `Format.mjs`, now exported). Demo `#dev/modulecomponents3`, test `tests/scheduler.test.mjs`
 "colorStyle()". The calendar has its own colours (calendar / category); this is the scheduler only.
+
+### Detail card without a title
+
+`GO.detail.Card` `header: false`: no title row (no title, tools or collapse button), the body only, always expanded
+(`collapsed` and a saved state are ignored), e.g. wakatime's summary card whose stat cells name themselves:
+`{module: Card, header: false, items: [...]}`. Test `tests/sfPortGaps.test.mjs` "header: false".
