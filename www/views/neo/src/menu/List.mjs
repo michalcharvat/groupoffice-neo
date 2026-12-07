@@ -2,6 +2,7 @@ import MenuList  from '../../node_modules/neo.mjs/src/menu/List.mjs';
 import MenuModel from '../../node_modules/neo.mjs/src/menu/Model.mjs';
 import MenuStore from '../../node_modules/neo.mjs/src/menu/Store.mjs';
 import UploadButton from '../component/UploadButton.mjs';
+import {copyAndNotify, setCopyValueById} from '../clipboard.mjs';
 import uploader     from '../jmap/Uploader.mjs';
 
 /**
@@ -47,6 +48,12 @@ Neo.setupClass(Model);
  * chooser with the user's gesture and the input outlives the closing menu; Enter clicks it through the
  * main-thread addon WS/FileChooser (neo's Navigator turns it into a click on the item element).
  *
+ * An item with `copyValue` copies that text in its click (core setCopyValue(), copied on the main thread, so
+ * older Safari counts the click as the gesture) and says "Value copied to clipboard"; an own `handler` replaces
+ * the message and gets the answer from writeText() of the same text (classic ⋮ "Copy …" items, sf sftp):
+ *
+ *     {text: t('Copy connection command'), icon: 'content_copy', copyValue: command}
+ *
  * GO.button.Button uses it for its `menu`.
  * @class GO.menu.List
  * @extends Neo.menu.List
@@ -90,6 +97,12 @@ class List extends MenuList {
     itemUploads = []
 
     /**
+     * The `copyValue` per item index (null: none)
+     * @member {Array<String|null>} itemCopyValues=[]
+     */
+    itemCopyValues = []
+
+    /**
      * {upload, handler} per item index of an `upload` item
      * @member {Array<Object|null>} itemUploadConfigs=[]
      */
@@ -112,10 +125,15 @@ class List extends MenuList {
 
         me.destroyUploads();
         me.itemUploadConfigs = items.map(item => item?.upload ? {upload: item.upload, handler: item.handler} : null);
+        // items replaced while shown (GO.detail.Panel loadMoreMenu() after "Loading..."): forget the old ones
+        me.mounted && me.registerCopyValues(false);
+        me.itemCopyValues    = items.map(item => typeof item?.copyValue === 'string' ? item.copyValue : null);
         // neo would call the handler with the record on the click: it runs once files are chosen
-        value = value && value.map(item => item?.upload ? {...item, handler: null} : item);
+        value = value && value.map(item => item?.upload ? {...item, handler: null}
+            : typeof item?.copyValue === 'string' && !item.handler ? {...item, handler: () => me.onCopyItem(item.copyValue)} : item);
 
-        super.afterSetItems(value, oldValue)
+        super.afterSetItems(value, oldValue);
+        me.mounted && me.registerCopyValues(true)
     }
 
     /**
@@ -217,6 +235,7 @@ class List extends MenuList {
 
         me.fire('destroy', {component: me});
         me.destroyUploads();
+        mounted && me.registerCopyValues(false);
 
         // neo leaves the DOM of a floating menu destroyed while shown (options changed, its field destroyed);
         // destroy(true) removes a mounted node itself, but a mount flight landing after destroy() inserts it again
@@ -255,6 +274,32 @@ class List extends MenuList {
         }
 
         super.onItemClick(node, data)
+    }
+
+    /**
+     * @summary Lets the main thread copy the `copyValue` of the shown items in their click, or forgets them.
+     * @param {Boolean} register
+     * @protected
+     */
+    registerCopyValues(register) {
+        let me = this;
+
+        me.itemCopyValues.forEach((text, index) => {
+            const record = text !== null && me.store?.getAt(index);
+
+            record && setCopyValueById(me.windowId, me.getItemId(record), register ? text : null).catch(e => console.error('GO.menu.List copyValue', e))
+        })
+    }
+
+    /**
+     * @summary The handler of a `copyValue` item without its own: reports the copy made in the click.
+     * @param {String} text
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onCopyItem(text) {
+        // the menu is destroyed once it closed (showAt()): the toast goes to its window
+        await copyAndNotify({appName: this.appName, windowId: this.windowId}, text)
     }
 
     /**
@@ -359,6 +404,8 @@ class List extends MenuList {
         super.afterSetMounted(value, oldValue);
 
         !value && oldValue && this.onClose?.();
+
+        (value || oldValue) && this.registerCopyValues(!!value);
 
         // a floating root menu closes by unmounting (item click, focus leaving, Escape)
         if (!value && oldValue && this.destroyOnUnmount) {

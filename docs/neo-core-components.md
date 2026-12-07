@@ -2581,7 +2581,16 @@ handler's `writeText()` for the answer; `copyOnClick(component)` registers the c
 `copyValueHtml()` elements copy their `data-go-copy`. `data-go-copy` alone copies nothing: HTML a user wrote (a note,
 a mail, an HtmlEditor) may carry it, and a click there must not fill the clipboard. Clicks in editable content never
 copy. Test
-`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.
+`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" still writes after the round trip (its menu is built
+without the record; it could move to `loadMoreMenu()`).
+
+A menu item copies with `copyValue` (`GO.menu.List`): `{text: t('Copy connection command'), icon: 'content_copy',
+copyValue: command}`. The menu registers its shown items' element ids with their text (`setCopyValueById()`) while it is
+mounted, also items replaced while shown (`GO.detail.Panel#loadMoreMenu()` after "Loading..."), and forgets them on
+close and destroy. Without its own `handler` the item says "Value copied to clipboard" (or that the browser refused,
+`copyAndNotify()`); with one, the handler's `writeText()` of the same text gets the answer. A ⋮ item that depends on the
+record goes into `loadMoreMenu(record, items)`. sf/sftp `AccountDetail` "Copy connection command" should use it
+(drops its `onCopyCommand` shortcut). Test `tests/menuList.test.mjs` "copyValue items".
 
 ### GridField empty text
 
