@@ -1,18 +1,17 @@
-import Store        from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import TextArea     from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField    from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import TextList     from '../../../../../views/neo/src/list/TextList.mjs';
 import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import DateField    from '../../../../../views/neo/src/form/DateField.mjs';
 import LocalCombo   from '../../../../../views/neo/src/form/LocalCombo.mjs';
-import GridPanel         from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, fileSize, formatDate, userFormat} from '../../../../../views/neo/src/Format.mjs';
+import {formatDate, userFormat} from '../../../../../views/neo/src/Format.mjs';
 import {parseYmd}   from '../../../../../views/neo/src/DateUtil.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isValidName, splitFileName, userDateToYmd} from '../util.mjs';
 import {submitFile} from '../fileHandlers.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
+import VersionsGrid from './VersionsGrid.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -136,36 +135,9 @@ class FilePropertiesDialog extends TabbedFormDialog {
         me.addCard({
             header: {text: t('Older versions')},
             items : [{
-                module   : GridPanel,
+                module   : VersionsGrid,
                 reference: 'versionsGrid',
-                flex     : 1,
-                store    : {
-                    module     : Store,
-                    keyProperty: 'id',
-                    model      : {fields: ['id', 'version', 'user_name', 'size_bytes', 'mtime'].map(name => ({name}))}
-                },
-                columns: [{
-                    dataField: 'version',
-                    text     : t('Version'),
-                    width    : 90
-                }, {
-                    dataField: 'user_name',
-                    text     : t('Owner'),
-                    flex     : 1,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'size_bytes',
-                    text     : t('Size'),
-                    width    : 100,
-                    cellAlign: 'right',
-                    renderer : ({value}) => escapeHtml(fileSize(+value || 0))
-                }, {
-                    dataField: 'mtime',
-                    text     : t('Modified at'),
-                    width    : 150,
-                    cellAlign: 'right',
-                    renderer : ({value}) => escapeHtml(value || '')
-                }]
+                flex     : 1
             }, {
                 ntype: 'component',
                 cls  : ['go-hint', 'go-files-versions-hint'],
@@ -174,19 +146,7 @@ class FilePropertiesDialog extends TabbedFormDialog {
             }]
         });
 
-        const grid = me.getReference('versionsGrid');
-
-        grid.on('rowDoubleClick', ({record}) => record && Neo.Main.windowOpen({
-            url       : client.legacyUrl('files/version/download', {id: record.id}),
-            windowName: '_blank',
-            windowId  : me.windowId
-        }));
-
-        client.legacy('files/version/store', {file_id: me.file.id, sort: 'mtime', dir: 'DESC', limit: 100})
-            .then(({results = []}) => {
-                me.isDestroyed || (grid.store.data = results)
-            })
-            .catch(e => me.isDestroyed || me.showError(e.message))
+        me.getReference('versionsGrid').load(me.file.id).catch(e => me.isDestroyed || me.showError(e.message))
     }
 
     async save(modified, values) {

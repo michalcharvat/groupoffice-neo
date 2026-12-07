@@ -2,12 +2,10 @@ import Toolbar      from '../../../../../views/neo/node_modules/neo.mjs/src/tool
 import Button       from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle   from '../../../../../views/neo/src/component/TableTitle.mjs';
-import GridPanel         from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import {selectRow}  from '../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, fileSize, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
-import TreePanel         from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import UploadButton from '../../../../../views/neo/src/component/UploadButton.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
 import uploader     from '../../../../../views/neo/src/jmap/Uploader.mjs';
@@ -16,19 +14,20 @@ import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import TextPrompt   from '../../../../../views/neo/src/view/TextPrompt.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
-import FolderStore  from '../data/FolderStore.mjs';
-import {decodeEntities, fileIcon, isFolder, isValidName, splitFileName, toTreeNode} from '../util.mjs';
+import {decodeEntities, isFolder, isValidName, splitFileName} from '../util.mjs';
 import FileDetail   from './FileDetail.mjs';
 import OverwriteDialog from '../../../../../views/neo/src/view/OverwriteDialog.mjs';
 import {downloadUrl, getHandlers, openFile, openUrl, runHandler, submitFile} from '../fileHandlers.mjs';
 import FilePropertiesDialog   from './FilePropertiesDialog.mjs';
 import FolderPropertiesDialog from './FolderPropertiesDialog.mjs';
-import TextList     from '../../../../../views/neo/src/list/TextList.mjs';
-import Store        from '../../../../../views/neo/node_modules/neo.mjs/src/data/Store.mjs';
 import {showComposer} from '../../../../../views/neo/src/Mail.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import DownloadLinkDialog from './DownloadLinkDialog.mjs';
 import SelectFilesDialog  from './SelectFilesDialog.mjs';
+import BookmarksGrid from './BookmarksGrid.mjs';
+import FilesGrid    from './FilesGrid.mjs';
+import TrashGrid    from './TrashGrid.mjs';
+import TreePanel    from './TreePanel.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -45,8 +44,6 @@ export const LEVEL_READ = 10, LEVEL_CREATE = 20, LEVEL_WRITE = 30, LEVEL_DELETE 
 
 /** files/folder/paste calls one after the other (pasteInto()) */
 let pasteQueue = Promise.resolve();
-
-const dateRenderer = ({value}) => escapeHtml(value || '');
 
 /**
  * Cut or copied items, shared by all file browsers of the App worker (ExtJS
@@ -80,11 +77,6 @@ class FilesMain extends ModulePanel {
      */
     folderId = null
     /**
-     * Folder whose ancestors the tree expands on its next reload (deep link)
-     * @member {String|null} expandFolderId=null
-     */
-    expandFolderId = null
-    /**
      * Record to select once the folder has loaded (type_id)
      * @member {String|null} pendingTypeId=null
      */
@@ -116,14 +108,11 @@ class FilesMain extends ModulePanel {
                 flex  : 1,
                 layout: {ntype: 'vbox', align: 'stretch'},
                 items : [{
-                    module      : TreePanel,
-                    reference   : 'tree',
-                    cls         : ['go-files-tree'],
-                    flex        : 'none',
-                    defaultIcon : 'folder',
-                    nodeProvider: node => this.loadTreeNodes(node)
+                    module   : TreePanel,
+                    reference: 'tree',
+                    flex     : 'none'
                 }, {
-                    // ExtJS GO.files.BookmarksGrid
+                    // heading of the favorites, hidden while there are none
                     module   : Toolbar,
                     flex     : 'none',
                     reference: 'favoritesHeader',
@@ -135,16 +124,9 @@ class FilesMain extends ModulePanel {
                         text : t('Favorites')
                     }]
                 }, {
-                    module      : TextList,
-                    reference   : 'favorites',
-                    cls         : ['go-files-favorites'],
-                    flex        : 'none',
-                    displayField: 'name',
-                    store       : {
-                        module     : Store,
-                        keyProperty: 'folder_id',
-                        model      : {fields: [{name: 'folder_id', type: 'String'}, {name: 'name', type: 'String'}]}
-                    }
+                    module   : BookmarksGrid,
+                    reference: 'favorites',
+                    flex     : 'none'
                 }]
             }, {
                 ntype    : 'component',
@@ -232,104 +214,15 @@ class FilesMain extends ModulePanel {
                     }]
                 }]
             }, {
-                module     : GridPanel,
-                reference  : 'grid',
-                cls        : ['go-files-grid'],
-                flex       : 1,
-                multiSelect: true,
-                store      : {module: FolderStore},
-                stateId    : 'files-grid',
-                columns    : [{
-                    dataField: 'name',
-                    text     : t('Name'),
-                    flex     : 1,
-                    hideable : false,
-                    renderer : ({record}) => this.nameRenderer(record)
-                }, {
-                    dataField: 'path',
-                    text     : t('Location'),
-                    width    : 240,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(decodeEntities(value))
-                }, {
-                    dataField: 'type',
-                    text     : t('Type'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(decodeEntities(value))
-                }, {
-                    dataField: 'size',
-                    text     : t('Size'),
-                    width    : 100,
-                    cellAlign: 'right',
-                    renderer : ({record, value}) => isFolder(record) || value === '-' ? '' : escapeHtml(fileSize(+value || 0))
-                }, {
-                    dataField: 'username',
-                    text     : t('Created by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'musername',
-                    text     : t('Modified by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'ctime',
-                    text     : t('Created at'),
-                    width    : 150,
-                    cellAlign: 'right',
-                    hidden   : true,
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'mtime',
-                    text     : t('Modified at'),
-                    width    : 150,
-                    cellAlign: 'right',
-                    renderer : dateRenderer
-                }, {
-                    dataField: 'id',
-                    text     : t('ID'),
-                    width    : 80,
-                    hidden   : true
-                }]
+                module   : FilesGrid,
+                reference: 'grid',
+                flex     : 1
             }, {
                 // ExtJS GO.files.TrashGrid (folder "trash")
-                module     : GridPanel,
-                reference  : 'trashGrid',
-                cls        : ['go-files-grid'],
-                flex       : 1,
-                hidden     : true,
-                multiSelect: true,
-                store      : {module: FolderStore, keyProperty: 'id', defaultSort: {property: 'deletedAt', direction: 'DESC'}},
-                stateId    : 'files-trash-grid',
-                // created hidden: a column filling the rest would get no width
-                autoExpandColumn: false,
-                columns    : [{
-                    // fixed widths: the grid is created hidden, a flex column would get none
-                    dataField: 'name',
-                    text     : t('Name'),
-                    width    : 280,
-                    hideable : false,
-                    renderer : ({record}) => `<i class="go-icon go-files-icon">${record.entity === 'd' ? 'folder' : fileIcon({extension: String(record.name).split('.').pop()})}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>`
-                }, {
-                    dataField: 'fullPath',
-                    text     : t('Location'),
-                    width    : 240,
-                    renderer : ({value}) => escapeHtml(decodeEntities(value))
-                }, {
-                    dataField: 'deletedByUser',
-                    text     : t('Deleted by'),
-                    width    : 160,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'deletedAt',
-                    text     : t('Deleted at'),
-                    width    : 150,
-                    cellAlign: 'right',
-                    renderer : ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : ''
-                }]
+                module   : TrashGrid,
+                reference: 'trashGrid',
+                flex     : 1,
+                hidden   : true
             }]
         }
     }
@@ -398,24 +291,6 @@ class FilesMain extends ModulePanel {
         // the home folder, like ExtJS (folder_id '' lists it)
         // no route: a deep link (route()) waits for it and must not be replaced by the home folder
         me.initialLoad = me.openFolder('', {setRoute: false})
-    }
-
-    /**
-     * Tree nodes of the legacy tree controller
-     * @param {Object|null} node
-     * @returns {Promise<Object[]>}
-     */
-    async loadTreeNodes(node) {
-        let me     = this,
-            params = {node: node ? node.id : 'root'};
-
-        if (!node && me.expandFolderId) {
-            params.expand_folder_id = me.expandFolderId
-        }
-
-        const nodes = await client.legacy('files/folder/tree', params);
-
-        return (Array.isArray(nodes) ? nodes : []).map(toTreeNode)
     }
 
     /**
@@ -751,15 +626,7 @@ class FilesMain extends ModulePanel {
      * @param {String} folderId
      */
     revealFolder(folderId) {
-        let me   = this,
-            tree = me.getReference('tree');
-
-        if (tree.getNode(folderId)) {
-            return
-        }
-
-        me.expandFolderId = folderId;
-        tree.reload().catch(e => me.showError(e)).finally(() => {me.expandFolderId = null})
+        this.getReference('tree').reveal(folderId).catch(e => this.showError(e))
     }
 
 
@@ -924,7 +791,7 @@ class FilesMain extends ModulePanel {
             }, {
                 text   : t('Add to favorites'),
                 icon   : 'star',
-                handler: () => me.addFavorite(node.id)
+                handler: () => me.getReference('favorites').add(node.id)
             }, {
                 text   : t('Properties'),
                 icon   : 'info',
@@ -1017,7 +884,7 @@ class FilesMain extends ModulePanel {
                            : {text: t('Lock'), icon: 'lock', handler: () => me.setLocked(single, true)});
         } else if (folder) {
             items.push({text: t('Open'), icon: 'folder_open', handler: () => me.openFolder(single.id)},
-                       {text: t('Add to favorites'), icon: 'star', handler: () => me.addFavorite(single.id)});
+                       {text: t('Add to favorites'), icon: 'star', handler: () => me.getReference('favorites').add(single.id)});
 
             clipboard.typeIds.length && items.push({text: t('Paste'), icon: 'content_paste', handler: () => me.paste(single.id)})
         }
@@ -1380,63 +1247,7 @@ class FilesMain extends ModulePanel {
             list = me.getReference('favorites');
 
         list.on('itemClick', ({record}) => record && me.openFolder(record.folder_id));
-
-        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-files-favorites'], windowId: me.windowId});
-        list.addDomListeners({contextmenu: data => {
-            const item   = data.path.find(node => node.cls?.includes('neo-list-item')),
-                  id     = item && list.getItemRecordId(item.id),
-                  record = id !== undefined && id !== null && list.store.get(String(id));
-
-            record && MenuList.showAt({
-                appName : me.appName,
-                windowId: me.windowId,
-                target  : data.path[0]?.id || item.id,
-                items   : [{text: t('Remove favorite'), icon: 'star_border', handler: () => me.removeFavorite(record.folder_id)}]
-            })
-        }, scope: me});
-
-        me.loadFavorites()
-    }
-
-    async loadFavorites() {
-        let me = this;
-
-        try {
-            const {results = []} = await client.legacy('files/bookmark/store', {limit: 0});
-
-            if (me.isDestroyed) {
-                return
-            }
-
-            me.getReference('favorites').store.data = results.map(r => ({folder_id: String(r.folder_id), name: decodeEntities(r.name)}));
-            me.getReference('favoritesHeader').hidden = !results.length
-        } catch (e) {
-            me.showError(e)
-        }
-    }
-
-    /**
-     * @param {String} folderId
-     */
-    async addFavorite(folderId) {
-        try {
-            await client.legacy('files/bookmark/submit', {folder_id: folderId});
-            await this.loadFavorites()
-        } catch (e) {
-            this.showError(e)
-        }
-    }
-
-    /**
-     * @param {String} folderId
-     */
-    async removeFavorite(folderId) {
-        try {
-            await client.legacy('files/bookmark/delete', {folder_id: folderId});
-            await this.loadFavorites()
-        } catch (e) {
-            this.showError(e)
-        }
+        list.on('loaded', ({count}) => {me.getReference('favoritesHeader').hidden = !count})
     }
 
     /**
@@ -1737,16 +1548,6 @@ class FilesMain extends ModulePanel {
         } finally {
             me.isDestroyed || me.refresh()
         }
-    }
-
-    /**
-     * @param {Object} record
-     * @returns {String} HTML of the name column
-     */
-    nameRenderer(record) {
-        const locked = record.locked_user_id > 0 ? `<i class="go-icon go-files-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '';
-
-        return `<i class="go-icon go-files-icon">${fileIcon(record)}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>${locked}`
     }
 
     showError(error) {

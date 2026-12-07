@@ -1,0 +1,110 @@
+import GridPanel   from '../../../../../views/neo/src/grid/GridPanel.mjs';
+import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
+import {translator} from '../../../../../views/neo/src/Translate.mjs';
+import FolderStore from '../data/FolderStore.mjs';
+import {decodeEntities, fileIcon, isFolder} from '../util.mjs';
+
+const t = translator('legacy', 'files');
+
+// the legacy list sends dates formatted in the user's format
+const dateRenderer = ({value}) => escapeHtml(value || '');
+
+/**
+ * @param {Object} record
+ * @returns {String} HTML of the name column: icon, name, lock
+ */
+const nameRenderer = ({record}) => {
+    const locked = record.locked_user_id > 0 ? `<i class="go-icon go-files-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '';
+
+    return `<i class="go-icon go-files-icon">${fileIcon(record)}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>${locked}`
+};
+
+/**
+ * @summary The contents of a folder (ExtJS GO.files.FilesGrid): folders and files of the legacy list
+ * (files/folder/list), keyed by type_id; the host sets the store's folder and loads it.
+ *
+ *     {module: FilesGrid, reference: 'grid', flex: 1}
+ *
+ * @class GO.files.view.FilesGrid
+ * @extends GO.grid.GridPanel
+ */
+class FilesGrid extends GridPanel {
+    static config = {
+        /**
+         * @member {String} className='GO.files.view.FilesGrid'
+         * @protected
+         */
+        className: 'GO.files.view.FilesGrid',
+        stateId  : 'files-grid',
+        columns  : [{
+            dataField: 'name',
+            text     : t('Name'),
+            flex     : 1,
+            hideable : false,
+            renderer : nameRenderer
+        }, {
+            dataField: 'path',
+            text     : t('Location'),
+            width    : 240,
+            hidden   : true,
+            renderer : ({value}) => escapeHtml(decodeEntities(value))
+        }, {
+            dataField: 'type',
+            text     : t('Type'),
+            width    : 160,
+            hidden   : true,
+            renderer : ({value}) => escapeHtml(decodeEntities(value))
+        }, {
+            dataField: 'size',
+            text     : t('Size'),
+            width    : 100,
+            cellAlign: 'right',
+            renderer : ({record, value}) => isFolder(record) || value === '-' ? '' : escapeHtml(fileSize(+value || 0))
+        }, {
+            dataField: 'username',
+            text     : t('Created by'),
+            width    : 160,
+            hidden   : true,
+            renderer : ({value}) => escapeHtml(value || '')
+        }, {
+            dataField: 'musername',
+            text     : t('Modified by'),
+            width    : 160,
+            hidden   : true,
+            renderer : ({value}) => escapeHtml(value || '')
+        }, {
+            dataField: 'ctime',
+            text     : t('Created at'),
+            width    : 150,
+            cellAlign: 'right',
+            hidden   : true,
+            renderer : dateRenderer
+        }, {
+            dataField: 'mtime',
+            text     : t('Modified at'),
+            width    : 150,
+            cellAlign: 'right',
+            renderer : dateRenderer
+        }, {
+            dataField: 'id',
+            text     : t('ID'),
+            width    : 80,
+            hidden   : true
+        }]
+    }
+
+    /**
+     * @summary The grid's defaults: GO.grid.GridPanel reads multiSelect and the store from the instance config.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct({
+            cls        : ['go-files-grid'],
+            multiSelect: true,
+            store      : {module: FolderStore},
+            ...config
+        })
+    }
+}
+
+export default Neo.setupClass(FilesGrid);

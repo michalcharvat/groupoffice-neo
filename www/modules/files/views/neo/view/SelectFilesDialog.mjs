@@ -1,10 +1,8 @@
 import Toolbar      from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../views/neo/src/button/Button.mjs';
-import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import TreePanel         from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
-import {toTreeNode} from '../util.mjs';
+import TreePanel    from './TreePanel.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -77,16 +75,8 @@ class SelectFilesDialog extends Window {
             items: [{
                 module      : TreePanel,
                 reference   : 'tree',
-                cls         : ['go-files-tree'],
-                defaultIcon : 'folder',
-                nodeProvider: async node => {
-                    const params = {node: node ? node.id : 'root', showFiles: 1};
-
-                    node || (params.root_folder_id = me.folderId);
-
-                    const nodes = await client.legacy('files/folder/tree', params);
-                    return (Array.isArray(nodes) ? nodes : []).map(toTreeNode)
-                }
+                showFiles   : true,
+                rootFolderId: me.folderId
             }]
         }, {
             module: Toolbar,
