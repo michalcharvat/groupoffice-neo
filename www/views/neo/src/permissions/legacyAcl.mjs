@@ -1,11 +1,34 @@
-import client from '../../../../../views/neo/src/jmap/Client.mjs';
-import {translator} from '../../../../../views/neo/src/Translate.mjs';
-
-const t = translator('legacy', 'files');
+import client from '../jmap/Client.mjs';
+import {t}    from '../Translate.mjs';
 
 /**
- * Saves the changes of a SharePanel value to a legacy ACL (ExtJS GO.grid.PermissionsPanel
- * over core/aclGroup): added groups per level, changed levels, removed groups.
+ * @summary A legacy ACL (core/aclGroup, ExtJS GO.grid.PermissionsPanel) as a SharePanel value.
+ *
+ * Legacy models (files folders, e-mail accounts and templates, sites) keep their ACL behind
+ * core/aclGroup instead of JMAP; their dialogs show it in a SharePanel:
+ *
+ *     const {value, manage} = await loadAcl(aclId);
+ *     sharePanel.readOnly = !manage;
+ *     await sharePanel.setAclId(aclId, value);
+ *     // on save
+ *     await saveAcl(aclId, value, sharePanel.getSubmitValue());
+ */
+
+/**
+ * @summary Loads a legacy ACL as {groupId: level} and whether the user manages it.
+ * @param {Number|String} aclId
+ * @returns {Promise<{value: Object, manage: Boolean}>}
+ */
+export async function loadAcl(aclId) {
+    const {results = [], manage_permission} = await client.legacy('core/aclGroup/selectedStore', {model_id: aclId, limit: 0}),
+          value = {};
+
+    results.forEach(r => value[r.id] = +r.level);
+    return {value, manage: !!manage_permission}
+}
+
+/**
+ * @summary Saves the changes of a SharePanel value to a legacy ACL: added groups per level, changed levels, removed groups.
  * @param {Number|String} aclId
  * @param {Object} oldValue {groupId: level} as loaded
  * @param {Object} newValue {groupId: level|null} of the SharePanel

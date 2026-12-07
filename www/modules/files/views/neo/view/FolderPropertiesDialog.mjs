@@ -8,7 +8,7 @@ import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isValidName} from '../util.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
-import {saveAcl} from './acl.mjs';
+import {loadAcl, saveAcl} from '../../../../../views/neo/src/permissions/legacyAcl.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -185,16 +185,5 @@ class FolderPropertiesDialog extends TabbedFormDialog {
     }
 }
 
-/**
- * @param {Number} aclId
- * @returns {Promise<{value: Object, manage: Boolean}>}
- */
-async function loadAcl(aclId) {
-    const {results = [], manage_permission} = await client.legacy('core/aclGroup/selectedStore', {model_id: aclId, limit: 0}),
-          value = {};
-
-    results.forEach(r => value[r.id] = +r.level);
-    return {value, manage: !!manage_permission}
-}
 
 export default Neo.setupClass(FolderPropertiesDialog);

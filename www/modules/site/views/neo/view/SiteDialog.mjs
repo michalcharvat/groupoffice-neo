@@ -4,7 +4,7 @@ import client           from '../../../../../views/neo/src/jmap/Client.mjs';
 import SharePanel       from '../../../../../views/neo/src/permissions/SharePanel.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import {saveAcl}        from '../../../../files/views/neo/view/acl.mjs';
+import {loadAcl, saveAcl} from '../../../../../views/neo/src/permissions/legacyAcl.mjs';
 
 const t = translator('legacy', 'site');
 
@@ -120,12 +120,10 @@ class SiteDialog extends TabbedFormDialog {
             }
 
             try {
-                const {results = [], manage_permission} = await client.legacy('core/aclGroup/selectedStore', {model_id: me.aclId, limit: 0}),
-                      value = {};
+                const {value, manage} = await loadAcl(me.aclId);
 
-                results.forEach(r => value[r.id] = +r.level);
                 me.aclValue    = value;
-                panel.readOnly = !manage_permission;
+                panel.readOnly = !manage;
                 await panel.setAclId(me.aclId, value);
                 me.isDestroyed || me.form.setOriginalValue('aclLevels', panel.getSubmitValue())
             } catch (e) {

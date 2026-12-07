@@ -584,7 +584,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `panels/GroupTab.js` | `Ext.ux.GroupTab` | — | not needed | Group tabs, no user |
 | `panels/GroupTabPanel.js` | `Ext.ux.GroupTabPanel` | — | not needed | Group tab panel, no user |
 | `panels/IframeComponent.js` | `GO.panel.IFrameComponent` | neo component with iframe vdom | not needed | Iframe box (bookmarks ExtJS); bookmarks neo port exists |
-| `panels/PermissionsPanel.js` | `GO.grid.PermissionsPanel` | `GO.permissions.SharePanel` with `aclId` (`src/permissions/SharePanel.mjs`) | done | SharePanel accepts aclId; files FolderPropertiesDialog loads, edits and saves it through the legacy controller |
+| `panels/PermissionsPanel.js` | `GO.grid.PermissionsPanel` | `GO.permissions.SharePanel` with `aclId` (`src/permissions/SharePanel.mjs`) | done | SharePanel accepts aclId; `src/permissions/legacyAcl.mjs` `loadAcl()` / `saveAcl()` read and write it through core/aclGroup (files folders, e-mail accounts and templates, sites; test `tests/legacyAcl.test.mjs`) |
 | `panels/Portal.js` | `Ext.ux.Portal, Ext.ux.Portal.DropZone` | summary neo port (`modules/summary/views/neo`) | not needed | Portal layout; summary module has its own Portal and a neo port |
 | `panels/PortalColumn.js` | `Ext.ux.PortalColumn` | summary neo port | not needed | See Portal.js |
 | `panels/Portlet.js` | `Ext.ux.Portlet` | summary neo port | not needed | See Portal.js |

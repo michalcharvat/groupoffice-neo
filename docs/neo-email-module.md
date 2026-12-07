@@ -283,8 +283,8 @@ Left (board backlog cards, parent 20261119-011401-neo-ui-email-module):
 - No message threads (GO 26 has none either), no favourites ordering (`em_folders_favorites` has no
   sort column), no "print verifies the signature first" (the S/MIME bar's Verify does it).
 - Address lists (business/newsletters "Add senders to address list") are not ported.
-- `LegacyFormWindow` and `saveAcl` / `loadAcl` in `view/account/accountApi.mjs` are copies of the files
-  module's versions: candidates for `www/views/neo/src`.
+- `LegacyFormWindow` is a copy of the files module's version: a candidate for `www/views/neo/src`. `saveAcl` /
+  `loadAcl` of `view/account/accountApi.mjs` re-export core `src/permissions/legacyAcl.mjs` (2026-12-07).
 
 Pre-existing backend issues found by the cards (not changed, see the board notes): sieve
 `accountAliases` has no permission check and `isSupported` returns the exception text; emailfavorites
