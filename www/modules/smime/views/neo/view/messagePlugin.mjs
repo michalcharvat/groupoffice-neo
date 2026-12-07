@@ -1,7 +1,7 @@
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
-import PasswordPrompt from '../../../../../views/neo/src/PasswordPrompt.mjs';
 import * as api       from '../api.mjs';
 import {t}            from '../api.mjs';
+import askPassword    from './askPassword.mjs';
 import SmimeBar       from './SmimeBar.mjs';
 
 /**
@@ -36,14 +36,7 @@ const messageKey = data => [data.accountId ?? data.account_id, data.mailbox, dat
  */
 async function decrypt(panel, data, wrong) {
     const key      = messageKey(data),
-          password = await PasswordPrompt.ask({
-              appName : panel.appName,
-              windowId: panel.windowId,
-              title   : 'SMIME ' + t('Password'),
-              message : wrong
-                  ? t('The SMIME password was incorrect.') + ' ' + t('Please enter the password of your SMIME certificate.')
-                  : t('Please enter the password of your SMIME certificate.')
-          });
+          password = await askPassword(panel, wrong);
 
     // cancelled, or another message is shown meanwhile
     if (password === null || panel.isDestroyed || !panel.message || messageKey(panel.message) !== key) {

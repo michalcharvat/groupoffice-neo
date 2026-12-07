@@ -264,34 +264,6 @@ export function isSpamRule(criteria) {
 }
 
 /**
- * wrapperStyle of a dialog in the middle of the window (as the e-mail module's dialogs)
- * @param {Number} width px
- * @param {Number} height px
- * @returns {Object}
- */
-export function centered(width, height) {
-    return {
-        height   : `min(${height}px, 90vh)`,
-        left     : `max(0px, calc(50vw - ${width / 2}px))`,
-        maxHeight: '90vh',
-        top      : `max(5vh, calc(50vh - ${height / 2}px))`,
-        width    : `min(${width}px, 100vw)`
-    }
-}
-
-/**
- * Field config with the label above the input
- * @param {Object} module
- * @param {String} name
- * @param {String} labelText
- * @param {Object} [config]
- * @returns {Object}
- */
-export function field(module, name, labelText, config={}) {
-    return {module, name, labelText, labelPosition: 'inline', flex: 'none', ...config}
-}
-
-/**
  * A condition from sieve/sieve/rule with every key: submitRules reads arg1 of every test
  * @param {Object} c
  * @returns {Object}

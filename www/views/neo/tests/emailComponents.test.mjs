@@ -8,6 +8,7 @@ setup({appConfig: {name: 'test'}});
 
 const base = '../../../modules/email/views/neo/',
       {default: SelectAccount} = await import(base + 'form/SelectAccount.mjs'),
+      {default: FolderCombo}   = await import(base + 'form/FolderCombo.mjs'),
       {iconRenderer, messageRenderer} = await import(base + 'view/MessagesGrid.mjs');
 
 describe('email module components', () => {
@@ -28,6 +29,22 @@ describe('email module components', () => {
         combo.emptySubmitValue = 0;
         assert.equal(combo.getSubmitValue(), 0);
         combo.destroy()
+    });
+
+    it('FolderCombo: folder names as options, the saved folder stays selectable', () => {
+        const combo = Neo.create(FolderCombo, {appName: 'test', folders: ['INBOX', 'Archive'], current: 'Old'});
+
+        assert.equal(combo.name, 'folder');
+        assert.deepEqual(combo.store.items.map(r => r.id), ['INBOX', 'Archive', 'Old']);
+        combo.value = 'Old';
+        assert.equal(combo.getSubmitValue(), 'Old');
+        combo.destroy();
+
+        const plain = Neo.create(FolderCombo, {appName: 'test', name: 'target_mailbox', folders: ['INBOX'], current: 'INBOX'});
+
+        assert.equal(plain.name, 'target_mailbox');
+        assert.deepEqual(plain.store.items.map(r => r.id), ['INBOX']);
+        plain.destroy()
     });
 
     it('MessagesGrid: status icons and sender over subject, escaped', () => {

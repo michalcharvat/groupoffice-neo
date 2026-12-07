@@ -2,12 +2,12 @@ import Container     from '../../../../../views/neo/node_modules/neo.mjs/src/con
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import LocalCombo    from '../../../../../views/neo/src/form/LocalCombo.mjs';
-import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import TextList      from '../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {folderNames} from '../../../../email/views/neo/view/account/accountApi.mjs';
 import * as sieveApi from '../sieveApi.mjs';
 import {fullAction, fullCriterium, t} from '../util.mjs';
 import RuleDialog    from './RuleDialog.mjs';
@@ -313,8 +313,7 @@ class SieveRulesPanel extends Container {
         let me = this;
 
         if (!me.folders) {
-            const {results = []} = await client.legacy('email/folder/store', {account_id: me.accountId});
-            me.folders = results.map(r => r.name)
+            me.folders = await folderNames(me.accountId)
         }
 
         return me.folders

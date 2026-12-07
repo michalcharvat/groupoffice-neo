@@ -6,7 +6,8 @@ import BoolCheckBox from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateField    from '../../../../../views/neo/src/form/DateField.mjs';
 import {fieldset}   from '../../../../../views/neo/src/form/fieldset.mjs';
 import {decodeEntities, userFormat} from '../../../../../views/neo/src/Format.mjs';
-import {field, OUT_OF_OFFICE, t} from '../util.mjs';
+import {OUT_OF_OFFICE, t} from '../util.mjs';
+import {field} from '../../../../email/views/neo/view/account/RecordDialog.mjs';
 
 /**
  * The "Out of office" card of the account dialog (ExtJS GO.sieve.OutOfOfficePanel). The

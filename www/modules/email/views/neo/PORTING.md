@@ -32,6 +32,7 @@ it has no GOUI client.
 | `FoldersDialog.js`, `FolderDialog.js` | `view/account/FoldersDialog.mjs`, `FolderDialog.mjs` | AccountDialog, tree menu |
 | `ImapAclDialog.js`, `ImapAclUserDialog.js` | `view/account/ImapAclDialog.mjs`, `ImapAclUserDialog.mjs` | tree folder menu |
 | `MoveOldMailDialog.js` | `view/account/MoveOldMailDialog.mjs` | tree folder menu |
+| `FilterDialog.js`, `MoveOldMailDialog.js`, sieve `ActionCreatorDialog.js` folder combos (`GO.email.subscribedFoldersStore`, MoveOldMailDialog: email/folder/store) | `form/FolderCombo.mjs` `GO.email.form.FolderCombo` (`GO.form.LocalCombo` over `accountApi.folderNames()`) | FilterDialog, MoveOldMailDialog, sieve ActionDialog |
 | `SelectAccount.js` | `form/SelectAccount.mjs` `GO.email.form.SelectAccount` (`GO.form.ComboBox` over email/account/store) | sync `SettingsPanel` |
 | `Settings.js` | `view/settings/UserSettingsPanel.mjs` | My account → E-mail |
 | `SystemSettingsPanel.js` | `view/settings/SystemSettingsPanel.mjs` | System settings → E-mail |
@@ -64,6 +65,10 @@ it has no GOUI client.
   and pages like ExtJS SelectAccount; typing filters it (ExtJS `editable: true`). A saved account off the first
   page shows its name through email/account/display, as ExtJS. `emptySubmitValue: 0`: no account (also after
   clearing) is saved as 0, the NOT NULL default of sync_settings.account_id.
+- **FolderCombo.** The folder pickers of FilterDialog, MoveOldMailDialog and the sieve ActionDialog configured the
+  same LocalCombo inline; `FolderCombo` takes the names the caller loaded (`folders`) and keeps the saved folder
+  selectable (`current`). AccountDialog's four special-folder combos stay its own: they offer "none" ('') and refresh
+  their options after a subscription change.
 - **Kept inline, not duplicates.** AccountDialog's user picker (administrators) reads `username` for the IMAP
   login, which core `PrincipalCombo` does not return; its default-template combo lists
   email/template/accountTemplatesStore with the "user default" entry, another list than `TemplateCombo`.
