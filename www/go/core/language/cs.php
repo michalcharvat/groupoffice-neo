@@ -2333,4 +2333,5 @@ Pokud jste o nové heslo nežádali, tento e-mail prosím smažte.',
   '{module} moved to window {number}.' => 'Modul {module} byl přesunut do okna {number}.',
   'Return to page' => 'Vrátit do stránky',
   'Board' => 'Tabule',
+  'Malformed response from the server' => 'Neplatná odpověď serveru',
 );
