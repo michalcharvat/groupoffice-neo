@@ -24,9 +24,9 @@ function fakePanel(detail) {
     return panel
 }
 
-function fakeDetail(entityName, {record = null, requestedId = null} = {}) {
+function fakeDetail(entityName, {record = null, requestedId = null, hostRecord = null} = {}) {
     return {
-        entityName, record, requestedId, loads: [],
+        entityName, record, requestedId, hostRecord, loads: [],
         getRoute: ({id}) => `suppliers/supplier/${id}`,
         load(id) {this.loads.push(id)}
     }
@@ -87,6 +87,17 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         panel.showCenter();
         await new Promise(resolve => setTimeout(resolve, 0));
         assert.deepEqual(replaced, [])
+    });
+
+    it('showCenter(): a record whose relations still load (only hostRecord) goes back to the root too', async () => {
+        const panel = fakePanel([fakeDetail('Supplier', {hostRecord: {id: 6}})]);
+
+        panel.showCenter = ModulePanel.prototype.showCenter;
+        replaced.length = 0;
+        hash = 'suppliers/supplier/6';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/6'}])
     });
 
     it('keeps a phone on the west panel while it empties the detail', async () => {

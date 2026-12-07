@@ -2445,12 +2445,13 @@ Gaps from the "Core gaps" sections of the sf neo ports (sf branch `neo`, `<modul
 neo's own `ListModel.toggleOnClick` works only without `singleSelect`. Test `tests/navCheckList.test.mjs`
 "toggleOnClick".
 
-### NavGrid: a click on the check box only checks
+### NavGrid: a click on the check box only checks (`itemClickOnBox: false`)
 
-`GO.NavGrid` fires no `itemClick` for a click on a row's check box (`.go-check`), only the selection change; a click
-on the row's text still fires it. Ports that switch a phone to the center on `itemClick` (`activatePanel('center')`)
-now let the user check several rows first, as classic did (its check column was no row click). Test
-`tests/navCheckList.test.mjs` "check box".
+With `itemClickOnBox: false` `GO.NavGrid` fires no `itemClick` for a click on a row's check box (`.go-check`), only
+the selection change; a click on the row's text still fires it. Ports that switch a phone to the center on
+`itemClick` (`activatePanel('center')`: epo, sftp, instances) set it, so the user can check several rows first, as
+classic did (its check column was no row click). Default true, as before: sf drivelog's `onVehicleClick` opens the
+vehicle detail on a box click too. Test `tests/navCheckList.test.mjs` "itemClickOnBox".
 
 ### TimeField "H:i"
 
@@ -2487,7 +2488,7 @@ bar). A point's dot takes it too. Anything that is no hex colour is ignored, so 
 ### Detail card without a title
 
 `GO.detail.Card` `header: false`: no title row (no title, tools or collapse button), the body only, always expanded
-(`collapsed` and a saved state are ignored), e.g. wakatime's summary card whose stat cells name themselves:
+(`collapsed`, `setCollapsed()` and a saved state are ignored), e.g. wakatime's summary card whose stat cells name themselves:
 `{module: Card, header: false, items: [...]}`. Test `tests/sfPortGaps.test.mjs` "header: false".
 
 ### String filter without wildcards
@@ -2539,11 +2540,14 @@ the validator path only. Test `tests/formFields.test.mjs` "on an empty field".
 ### Copy to the clipboard in the click (main thread)
 
 `writeText()` from the App worker writes after a worker round trip, which older Safari no longer counts as a user
-gesture. The `ClipboardWriter` addon now listens for clicks (capture phase) on elements with `data-go-copy` and copies
-their value in the click itself; the worker's `writeText(windowId, text)` of the same text within 5 s reports that copy
-instead of writing again. `copyValueHtml()` elements (with `copyOnClick()`, which loads the addon up front) get it
-as they are; a button gets it with `setCopyValue(button, text)` (`src/clipboard.mjs`: `data-go-copy` on its root,
-call again when the text changes) and keeps its handler's `writeText()` for the answer. Test
+gesture. The `ClipboardWriter` addon now listens for clicks (capture phase) and copies in the click itself what the App
+worker registered for an element id (`register({id, text | scope})`); the worker's `writeText(windowId, text)` of the
+same text within 5 s reports that copy instead of writing again. A button registers its text with
+`setCopyValue(button, text)` (`src/clipboard.mjs`; call again when the text changes, null removes it) and keeps its
+handler's `writeText()` for the answer; `copyOnClick(component)` registers the component as a scope, in which
+`copyValueHtml()` elements copy their `data-go-copy`. `data-go-copy` alone copies nothing: HTML a user wrote (a note,
+a mail, an HtmlEditor) may carry it, and a click there must not fill the clipboard. Clicks in editable content never
+copy. Test
 `tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.
 
 ### GridField empty text
@@ -2601,6 +2605,6 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 ### Thumbnails with a width, a height and crop
 
 `thumbUrl(blobId, size, height = size, crop = true)` (`src/Format.mjs`): `api/thumb.php` with its own height and
-`crop` false (`zc=0`, the whole image within w × h). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square,
-cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
+`crop` false (`zc=0`). thumb.php then resizes to exactly w × h (the aspect changes); height 0 keeps the aspect at
+width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.

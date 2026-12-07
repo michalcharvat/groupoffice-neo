@@ -4,9 +4,9 @@
  *
  *     await writeText(me.windowId, url) || notify(me, t('Sorry, the text could not be copied to the clipboard'))
  *
- * After the worker round trip older Safari no longer counts the click as a gesture. An element with `data-go-copy`
- * (copyValueHtml(), setCopyValue() on a button) is copied on the main thread in the click itself; the handler's
- * writeText() of the same text then only reports that copy.
+ * After the worker round trip older Safari no longer counts the click as a gesture. What setCopyValue() and
+ * copyOnClick() register is copied on the main thread in the click itself; the handler's writeText() of the same
+ * text then only reports that copy. `data-go-copy` alone does nothing there: HTML a user wrote may carry it.
  */
 import {escapeHtml} from './Format.mjs';
 import {notify, notifyError} from './Notify.mjs';
@@ -37,7 +37,7 @@ export async function readText(windowId) {
 }
 
 /**
- * @summary Makes a component (a button) copy `text` in its click on the main thread (`data-go-copy` on its root);
+ * @summary Makes a component (a button) copy `text` in its click on the main thread (registered by its id);
  * its handler still calls writeText(windowId, text) for the answer. Call again when the text changes; null removes it.
  *
  *     setCopyValue(button, command);  handler: async () => await writeText(me.windowId, command) || notify(...)
@@ -46,8 +46,8 @@ export async function readText(windowId) {
  * @returns {Promise<void>} once the main thread listens for the click
  */
 export async function setCopyValue(component, text) {
-    component.changeVdomRootKey('data-go-copy', text ?? null);
-    await Neo.Main.importAddon({name: ADDON, windowId: component.windowId})
+    await Neo.Main.importAddon({name: ADDON, windowId: component.windowId});
+    await Neo.ns('GO.main.addon.ClipboardWriter').register({id: component.id, text: text ?? null, windowId: component.windowId})
 }
 
 /**
@@ -57,7 +57,9 @@ export async function setCopyValue(component, text) {
  */
 export function copyOnClick(component) {
     // the main thread copies in the click itself (see above)
-    component.windowId && Neo.Main.importAddon({name: ADDON, windowId: component.windowId}).catch(() => {});
+    component.windowId && Neo.Main.importAddon({name: ADDON, windowId: component.windowId})
+        .then(() => Neo.ns('GO.main.addon.ClipboardWriter').register({id: component.id, scope: true, windowId: component.windowId}))
+        .catch(() => {});
 
     component.addDomListeners({
         click   : data => copyClickedValue(component, data),

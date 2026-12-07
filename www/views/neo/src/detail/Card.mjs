@@ -199,6 +199,11 @@ class Card extends Container {
         let me     = this,
             button = me.getReference('collapseButton');
 
+        // without a header nothing could expand it again (CustomFieldRelationGrid collapses on its first load)
+        if (me.header === false) {
+            return
+        }
+
         me.toggled   = me.toggled || save;
         me.collapsed = collapsed;
         me.getReference('body').hidden = collapsed;

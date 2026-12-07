@@ -105,7 +105,7 @@ class GridPanel extends Container {
 
             me.isDestroyed || generation !== me.loadGeneration || (table.records = list)
         } catch (e) {
-            me.isDestroyed || notifyError(me, e)
+            me.isDestroyed || generation !== me.loadGeneration || notifyError(me, e)
         }
     }
 

@@ -15,18 +15,25 @@ class ClipboardWriter extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['readText', 'writeText']
+            app: ['readText', 'register', 'writeText']
         }
     }
 
     /**
-     * The copy a click on a `data-go-copy` element did in its own gesture: {text, time, result}
+     * The copy a click on a registered element did in its own gesture: {text, time, result}
      * @member {Object|null} lastCopy=null
      */
     lastCopy = null
 
     /**
-     * @summary Copies a `data-go-copy` element's value in the click itself (capture phase), while the gesture still
+     * Element id → {text} (setCopyValue()) or {scope: true} (copyOnClick(): its `.go-copy-value` elements). Only the
+     * App worker registers: `data-go-copy` in HTML a user wrote (a note, a mail) copies nothing by itself.
+     * @member {Map} copies
+     */
+    copies = new Map()
+
+    /**
+     * @summary Copies a registered element's value in the click itself (capture phase), while the gesture still
      * counts (older Safari refuses a write after the worker round trip).
      * @param {Object} config
      */
@@ -36,17 +43,39 @@ class ClipboardWriter extends Base {
     }
 
     /**
-     * @summary A click on (or in) an element with `data-go-copy`: writes its value now.
+     * @summary Registers what a click on the element copies; text and scope both empty removes it.
+     * @param {Object} data
+     * @param {String} data.id element (component) id
+     * @param {String|null} [data.text] copied on a click in the element
+     * @param {Boolean} [data.scope] a click on a `.go-copy-value[data-go-copy]` inside copies that value
+     */
+    register({id, text = null, scope = false}) {
+        text !== null || scope ? this.copies.set(id, {text, scope}) : this.copies.delete(id)
+    }
+
+    /**
+     * @summary A click in a registered element: writes its value now. Editable content never copies.
      * @param {MouseEvent} event
      * @protected
      */
     onCopyClick(event) {
-        const el = event.target?.closest?.('[data-go-copy]');
+        const target = event.target;
 
-        if (el) {
-            const text = el.dataset.goCopy;
+        if (!target?.closest || target.closest('[contenteditable]:not([contenteditable="false"])')) {
+            return
+        }
 
-            this.lastCopy = {text, time: Date.now(), result: this.write(text)}
+        for (let el = target; el; el = el.parentElement) {
+            const entry = el.id && this.copies.get(el.id);
+
+            if (entry) {
+                const value = entry.text ?? target.closest('.go-copy-value[data-go-copy]');
+                // a scope copies only a copy element inside itself
+                const text = typeof value === 'string' ? value : el.contains(value) ? value?.dataset.goCopy : null;
+
+                text != null && (this.lastCopy = {text, time: Date.now(), result: this.write(text)});
+                return
+            }
         }
     }
 

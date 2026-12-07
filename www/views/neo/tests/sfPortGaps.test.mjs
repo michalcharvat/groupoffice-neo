@@ -164,6 +164,9 @@ describe('sf port gaps: GO.detail.Card items', () => {
         assert.equal(head.cls.includes('go-detail-card-header'), true);
         assert.equal(head.hidden, true);
         assert.equal(card.getReference('body').hidden, false);
+        // a later collapse (CustomFieldRelationGrid on its first load) would leave nothing to expand it
+        card.setCollapsed(true, false);
+        assert.equal(card.getReference('body').hidden, false);
         card.destroy();
 
         const titled = Neo.create(Card, {appName: 'test', title: 'Lines'});

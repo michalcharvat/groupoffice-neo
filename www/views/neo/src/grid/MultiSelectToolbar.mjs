@@ -136,9 +136,24 @@ class MultiSelectToolbar extends Toolbar {
         me.grid = grid;
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
         // a reload (keepCount after an action) replaces the rows without a selectionChange: count what is still selected
-        me.loadStore = grid.store;
-        me.loadStore?.on?.('load', me.onStoreLoad, me);
+        me.followStore();
         me.onSelectionChange({records: grid.getSelectedRecords()})
+    }
+
+    /**
+     * @summary Listens to the loads of the grid's current store; a grid may get another store later, which a selection
+     * in it brings here before its next load.
+     * @protected
+     */
+    followStore() {
+        const me    = this,
+              store = me.grid?.store || null;
+
+        if (store !== me.loadStore) {
+            me.loadStore && !me.loadStore.isDestroyed && me.loadStore.un?.('load', me.onStoreLoad, me);
+            me.loadStore = store;
+            store?.on?.('load', me.onStoreLoad, me)
+        }
     }
 
     /**
@@ -169,6 +184,8 @@ class MultiSelectToolbar extends Toolbar {
     }
 
     onSelectionChange({records}) {
+        this.grid && !this.grid.isDestroyed && this.followStore();
+
         let me     = this,
             count  = (records || []).filter(Boolean).length,
             hidden = count < me.minSelected;

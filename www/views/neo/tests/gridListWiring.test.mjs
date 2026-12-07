@@ -318,6 +318,25 @@ describe('GO.grid.GridPanel setColumns()', () => {
         assert.deepEqual(grid.defaultColumns.map(c => c.dataField), ['a', 'new', 'b', 'cf1'])
     });
 
+    it('takes the order of a drag that ended just before (its 100 ms sync still pending)', async () => {
+        const grid = stub({
+            touchedColumns  : new Set(),
+            columnOrderTimer: setTimeout(() => assert.fail('the pending sync must be cancelled'), 100),
+            // neo's headers after the drag: b before a
+            columns         : {items: [{dataField: 'b'}, {dataField: 'a'}]},
+            allColumns      : [
+                {dataField: 'a', hideable: true, hidden: false},
+                {dataField: 'b', hideable: true, hidden: false},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}
+            ],
+            syncColumnOrder: () => proto.syncColumnOrder.call(grid)
+        });
+
+        await proto.setColumns.call(grid, [{dataField: 'a'}, {dataField: 'b'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['b', 'a', 'cf1']);
+        assert.equal(grid.columnOrderTimer, null)
+    });
+
     it('takes the configured order when the user did not drag', async () => {
         const grid = stub({touchedColumns: new Set()});
 

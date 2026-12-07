@@ -249,7 +249,8 @@ class ModulePanel extends Container {
         me.activatePanel('center');
 
         (me.panels.east?.down?.({isDetailPanel: true}, false) || []).forEach(detail => {
-            const id   = detail.requestedId ?? detail.record?.id,
+            // hostRecord: a setRecord() whose relations still load (as leaveDeletedRecords())
+            const id   = detail.requestedId ?? detail.record?.id ?? detail.hostRecord?.id,
                   hash = id != null && detail.getRoute?.({id});
 
             // ifHash: a route the window got meanwhile wins

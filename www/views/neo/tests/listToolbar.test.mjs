@@ -258,8 +258,20 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
         assert.equal(toolbar.getReference('label').text, '0 selected');
         assert.equal(toolbar.hidden, true);
 
+        // a store set later: a selection in it moves the load listener there
+        const other = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}});
+
+        grid.store = other;
+        other.data = [{id: 7, name: 'G'}, {id: 8, name: 'H'}];
+        grid.view.selectionModel.setSelection([grid.view.getRecordId(other.get(7)), grid.view.getRecordId(other.get(8))]);
+        assert.equal(toolbar.getReference('label').text, '2 selected');
+        other.data = [];
+        other.fire('load', {items: other.items});
+        assert.equal(toolbar.getReference('label').text, '0 selected');
+
         container.destroy();
-        store.destroy()
+        store.destroy();
+        other.destroy()
     });
 
     it('a hidden multi select toolbar added to the grid\'s container later binds the grid', async () => {

@@ -157,6 +157,16 @@ describe('GO.scheduler.Scheduler', () => {
             assert.deepEqual(scheduler.store.items.map(r => r.id), ['c1', 'v1', 'r1', 'r2']);
         });
 
+        it('the bar of an event with eventFields.color gets its colour variables', () => {
+            const fields = scheduler.eventFields,
+                  bar    = () => scheduler.barRenderer({bar: {id: 7}}, {vdom: {cls: ['neo-timeline-bar'], style: {left: '1px'}}});
+
+            scheduler.eventFields = {...fields, color: () => 'E53935'};
+            assert.deepEqual(bar().style, {left: '1px', ...Scheduler.colorStyle('E53935')});
+            scheduler.eventFields = fields;
+            assert.deepEqual(bar().style, {left: '1px'})
+        });
+
         it('keeps the source record of an event', () => {
             assert.equal(scheduler.eventStore.getCount(), 1);
             assert.equal(scheduler.getSourceRecord(7), voyages[0]);

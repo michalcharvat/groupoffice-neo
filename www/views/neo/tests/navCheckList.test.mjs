@@ -101,18 +101,26 @@ describe('GO.NavGrid', () => {
         assert.equal(box().indeterminate, false)
     });
 
-    it('a click on the check box fires no itemClick, a click on the row text does', async () => {
+    it('itemClickOnBox false: a click on the check box fires no itemClick, a click on the row text does', async () => {
         const clicks = [],
-              item   = VDomUtil.find(nav.list.vdom, nav.list.getItemId('1')).vdom;
+              item   = VDomUtil.find(nav.list.vdom, nav.list.getItemId('1')).vdom,
+              onBox  = {path: [{cls: ['go-check']}, {id: item.id, cls: item.cls}]};
 
         nav.on('itemClick', ({record}) => clicks.push(record.id));
-        nav.onRowClick({path: [{cls: ['go-check']}, {id: item.id, cls: item.cls}]});
+        // the default: as before
+        nav.onRowClick(onBox);
         await Promise.resolve();
-        assert.deepEqual(clicks, []);
+        assert.deepEqual(clicks, ['1']);
+
+        nav.itemClickOnBox = false;
+        nav.onRowClick(onBox);
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1']);
 
         nav.onRowClick({path: [{cls: ['go-check-list-text']}, {id: item.id, cls: item.cls}]});
         await Promise.resolve();
-        assert.deepEqual(clicks, ['1'])
+        assert.deepEqual(clicks, ['1', '1']);
+        nav.itemClickOnBox = true
     });
 
     it('keeps checked rows hidden by a search, they count for the box', async () => {

@@ -101,6 +101,12 @@ class NavGrid extends Container {
          */
         toggleOnClick: false,
         /**
+         * false: a click on a row's check box only checks, no itemClick (classic; a phone can check several before
+         * an itemClick shows the center)
+         * @member {Boolean} itemClickOnBox=true
+         */
+        itemClickOnBox: true,
+        /**
          * Store config of the list (a GO.data.JmapStore); the NavGrid destroys it
          * @member {Object|null} store=null
          */
@@ -214,8 +220,8 @@ class NavGrid extends Container {
     onRowClick(data) {
         const me     = this,
               list   = me.list,
-              // a click on a row's check box only checks (classic left it out, so a phone can check several first)
-              onBox  = data.path.some(node => node.cls?.includes('go-check')),
+              // itemClickOnBox false: a click on a row's check box only checks
+              onBox  = !me.itemClickOnBox && data.path.some(node => node.cls?.includes('go-check')),
               index  = list.disableSelection || onBox ? undefined : list.getInteractiveItemIndex(data.path),
               record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
 

@@ -2058,6 +2058,13 @@ class GridPanel extends GridContainer {
     async replaceColumns(columns) {
         let me = this;
 
+        // a drag that ended just now: take its order before the headers are rebuilt from allColumns
+        if (me.columnOrderTimer) {
+            clearTimeout(me.columnOrderTimer);
+            me.columnOrderTimer = null;
+            me.syncColumnOrder()
+        }
+
         const custom  = me.defaultColumns.filter(column => column.goCustomField),
               current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
               all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...column}));
@@ -2347,7 +2354,7 @@ class GridPanel extends GridContainer {
 
         if (me.allColumns?.length) {
             clearTimeout(me.columnOrderTimer);
-            me.columnOrderTimer = setTimeout(() => me.syncColumnOrder(), 100)
+            me.columnOrderTimer = setTimeout(() => (me.columnOrderTimer = null, me.syncColumnOrder()), 100)
         }
     }
 

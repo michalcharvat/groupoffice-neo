@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: Panel}         = await import('../src/detail/Panel.mjs'),
+      {default: FilesPanel}    = await import('../src/detail/FilesPanel.mjs'),
       {default: Button}        = await import('../src/button/Button.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
@@ -145,7 +146,8 @@ describe('GO.detail.Panel', () => {
         let reloads = 0;
 
         files.folderId      = null;
-        files.folderChanged = record => (record.filesFolderId || null) !== files.folderId;
+        // FilesPanel's own check
+        files.folderChanged = record => FilesPanel.prototype.folderChanged.call(files, record);
         files.reload        = () => reloads++;
 
         panel.setRecord({id: 5, permissionLevel: 50});

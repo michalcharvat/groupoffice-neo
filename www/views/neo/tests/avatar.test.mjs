@@ -23,6 +23,7 @@ describe('GO avatar (avatarVdom / avatarHtml)', () => {
         assert.equal(thumbUrl('x', 200, 150), '/go/api/thumb.php?blob=x&w=200&h=150&zc=1');
         assert.equal(thumbUrl('x', 200, 200, false), '/go/api/thumb.php?blob=x&w=200&h=200&zc=0');
         assert.equal(thumbUrl('x', 200, 200, 0), '/go/api/thumb.php?blob=x&w=200&h=200&zc=0');
+        assert.equal(thumbUrl('x', 200, 0, false), '/go/api/thumb.php?blob=x&w=200&h=0&zc=0');
     });
 
     it('a photo wins over initials and icon', () => {

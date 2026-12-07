@@ -346,11 +346,12 @@ export function isLightColor(hex) {
 }
 
 /**
- * @summary URL of a thumbnail of a blob (api/thumb.php): square and cropped to fill by default; a height of its own
- * and `crop` false (zc=0: the whole image within w × h) for a preview, e.g. `thumbUrl(blobId, 200, 150, false)`.
+ * @summary URL of a thumbnail of a blob (api/thumb.php): square and cropped to fill by default, or with a height of
+ * its own. `crop` false (zc=0) resizes to exactly w × h, so the aspect changes; height 0 with it keeps the aspect at
+ * width w: `thumbUrl(blobId, 200, 0, false)`.
  * @param {String} blobId
  * @param {Number} [size=64] width px
- * @param {Number} [height=size] px
+ * @param {Number} [height=size] px; 0 (with crop false): from the aspect
  * @param {Boolean|Number} [crop=true] crop to fill w × h (zc=1)
  * @returns {String}
  */
