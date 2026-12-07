@@ -302,6 +302,29 @@ describe('GO.grid.GridPanel setColumns()', () => {
         assert.equal(saved, true)
     });
 
+    it('keeps a column order the user dragged, new columns at their configured place', async () => {
+        const grid = stub({
+            touchedColumns: new Set(['#order']),
+            allColumns    : [
+                {dataField: 'b', hideable: true, hidden: false},
+                {dataField: 'a', hideable: true, hidden: false},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}
+            ]
+        });
+
+        await proto.setColumns.call(grid, [{dataField: 'a'}, {dataField: 'new'}, {dataField: 'b'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['b', 'new', 'a', 'cf1']);
+        // the defaults keep the configured order
+        assert.deepEqual(grid.defaultColumns.map(c => c.dataField), ['a', 'new', 'b', 'cf1'])
+    });
+
+    it('takes the configured order when the user did not drag', async () => {
+        const grid = stub({touchedColumns: new Set()});
+
+        await proto.setColumns.call(grid, [{dataField: 'fuel'}, {dataField: 'name'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['fuel', 'name', 'cf1'])
+    });
+
     it('applies the stored state with a stateId', async () => {
         const grid = stub({stateId: 'tanks-totals'});
 

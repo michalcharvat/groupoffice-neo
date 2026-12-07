@@ -2075,6 +2075,9 @@ class GridPanel extends GridContainer {
             return copy
         });
 
+        // an order the user dragged: the kept columns keep it, new ones take their configured place
+        me.touchedColumns?.has('#order') && (me.allColumns = GridPanel.orderColumns(me.allColumns, [...current.keys()], GridPanel.columnKey));
+
         // the kept hidden flags may hide every new center column
         GridPanel.keepCenterColumn(me.allColumns);
 

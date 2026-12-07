@@ -2333,7 +2333,8 @@ cut the full text at its first space. Test `tests/timeZone.test.mjs`.
 
 `GO.grid.GridPanel#setColumns(columns)` replaces the configured columns (an `EntityList`: `list.getGrid().setColumns()`),
 e.g. a column per record loaded later (tanks totals: one per active content). Custom field columns stay at the end; a
-column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, and a center column
+column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, an order the user
+dragged stays (the kept columns in the dragged order, new ones at their configured place), and a center column
 stays visible; with a `stateId` the stored state applies to the new columns as on construction (`stateRestoring`
 covers the whole replacement, so a state save due meanwhile waits); summary lines are computed again for the new
 `summaryType`s; `switchState()` returns to the new set. Tests
