@@ -149,11 +149,20 @@ class ChartJs extends Base {
         config = me.pending[id] ?? config;
         delete me.pending[id];
 
+        entry  = {config, ctx: {locale, timeZone, hourCycle, emit: (name, data) => me.emit(id, name, data)}};
         canvas = document.createElement('canvas');
         host.appendChild(canvas);
 
-        entry = me.charts[id] = {config, ctx: {locale, timeZone, hourCycle, emit: (name, data) => me.emit(id, name, data)}};
-        entry.chart = new globalThis.Chart(canvas, me.buildConfig(entry));
+        // published only once drawn: a config that throws (a bad Intl option) leaves nothing half made behind
+        try {
+            entry.chart = new globalThis.Chart(canvas, me.buildConfig(entry))
+        } catch (e) {
+            globalThis.Chart.getChart(canvas)?.destroy();
+            canvas.remove();
+            throw e
+        }
+
+        me.charts[id] = entry;
 
         me.watchTheme();
         return true
@@ -251,14 +260,15 @@ class ChartJs extends Base {
     }
 
     /**
-     * @summary Colours the charts again when the body's class changes (GO's light / dark switch).
+     * @summary Colours the charts again when the body's class or style changes (GO's light / dark switch, a colour preview).
      */
     watchTheme() {
         let me = this;
 
         if (!me.themeObserver) {
             me.themeObserver = new MutationObserver(() => Object.values(me.charts).forEach(entry => me.redraw(entry, true)));
-            me.themeObserver.observe(document.body, {attributes: true, attributeFilter: ['class']})
+            // style: Appearance previews --fg-main on body.style
+            me.themeObserver.observe(document.body, {attributes: true, attributeFilter: ['class', 'style']})
         }
     }
 

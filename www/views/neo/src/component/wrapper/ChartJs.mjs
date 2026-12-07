@@ -133,6 +133,24 @@ class ChartJs extends Component {
     }
 
     /**
+     * @summary A move to another window retires the chart in the old one (a cross-window move may skip the unmount);
+     * the mount in the new window creates it again.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     * @protected
+     */
+    afterSetWindowId(value, oldValue) {
+        super.afterSetWindowId(value, oldValue);
+
+        let me = this;
+
+        if (oldValue && value !== oldValue && me.#request) {
+            me.removeChart();
+            me.mounted && me.createChart()
+        }
+    }
+
+    /**
      * @summary Imports the addon of this window and creates the chart there. Only the latest create goes out.
      * @returns {Promise<void>}
      * @protected

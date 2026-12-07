@@ -53,13 +53,14 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
         options.scales = {x: {stacked}, y: {stacked, beginAtZero: true}}
     }
 
-    if (shared) {
-        options.interaction = {mode: 'index', intersect: false}
-    }
-
     if (tooltip) {
         const {shared: s, ...spec} = typeof tooltip === 'string' ? {formatter: tooltip} : tooltip;
         options.plugins.tooltip = {formatter: spec}
+    }
+
+    // the tool tip's only: a click keeps hitting the one bar under the mouse
+    if (shared) {
+        Object.assign(options.plugins.tooltip, {mode: 'index', intersect: false})
     }
 
     if (click) {

@@ -10,6 +10,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: BasicChart} = await import('../src/chart/BasicChart.mjs');
+const {default: ChartJs}    = await import('../src/component/wrapper/ChartJs.mjs');
 
 const ctx    = {locale: 'en-US', timeZone: 'UTC'},
       tokens = {text: '#111', line: '#ccc', background: '#fff', palette: ['#a00', '#0a0', '#00a']};
@@ -48,12 +49,13 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             series: [{name: 'S', values: [1], color: '#123'}]});
 
         assert.equal(config.options.plugins.legend.display, false);
-        assert.deepEqual(config.options.interaction, {mode: 'index', intersect: false});
-        assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'number'}});
+        assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'number'}, mode: 'index', intersect: false});
+        // shared is the tool tip's only: a click hits one bar
+        assert.equal(config.options.interaction, undefined);
         assert.equal(config.options.onClick, 'event');
         assert.equal(config.data.datasets[0].color, '#123');
         // a pie's tool tip is never shared
-        assert.equal(toChartJsConfig({type: 'pie', tooltip: {formatter: 'number', shared: true}}).options.interaction, undefined);
+        assert.equal(toChartJsConfig({type: 'pie', tooltip: {formatter: 'number', shared: true}}).options.plugins.tooltip.mode, undefined);
     });
 
     it('reuses the CanvasJS template formatter: header as title, one line per series, as text', () => {
@@ -105,6 +107,9 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
     });
 
     it('BasicChart builds its config once from its configs and again on set()', () => {
+        // the default library path resolves against the page (not set when this file runs alone)
+        const hadLocation = 'location' in globalThis;
+        hadLocation || (globalThis.location = new URL('http://localhost/'));
         const chart = Neo.create(BasicChart, {appName: 'test', type: 'stackedBar', labels: ['a'], series: [{name: 'S', values: [1]}]});
 
         try {
@@ -116,7 +121,36 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             assert.deepEqual(chart.chartConfig.data, {labels: ['a', 'b'], datasets: [{label: 'S', data: [1, 2]}]});
             assert.match(chart.downloadPath, /views\/Extjs3\/javascript\/vendor\/chart\.js\?v=4\.4\.0$/);
         } finally {
-            chart.destroy()
+            chart.destroy();
+            hadLocation || delete globalThis.location
+        }
+    });
+
+    it('a move to another window removes the chart in the old window and creates it in the new one', async () => {
+        const calls   = [],
+              oldMain = Neo.Main.importAddon,
+              oldNs   = Neo.main.addon?.ChartJs;
+
+        Neo.Main.importAddon = async () => {};
+        Neo.ns('Neo.main.addon', true).ChartJs = {
+            create : async ({windowId}) => {calls.push(['create', windowId]); return true},
+            destroy: async ({windowId}) => calls.push(['destroy', windowId]),
+            update : async () => true
+        };
+
+        const wrapper = Neo.create(ChartJs, {appName: 'test', windowId: 'w1'});
+        wrapper.promiseUpdate = async () => {};
+        Object.defineProperty(wrapper, 'mounted', {value: true, writable: true});
+
+        try {
+            await wrapper.createChart();
+            wrapper.windowId = 'w2';
+            await new Promise(resolve => setTimeout(resolve, 0));
+            assert.deepEqual(calls, [['create', 'w1'], ['destroy', 'w1'], ['create', 'w2']]);
+        } finally {
+            wrapper.destroy();
+            Neo.Main.importAddon = oldMain;
+            oldNs ? (Neo.main.addon.ChartJs = oldNs) : delete Neo.main.addon.ChartJs
         }
     });
 });
