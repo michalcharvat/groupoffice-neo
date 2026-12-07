@@ -1307,7 +1307,8 @@ it hands to neo:
 Columns without header text (row ⋮, check boxes, icons), locked columns and columns the user resized
 (state) keep their width; dragging a filling column below its minWidth drops the minWidth. A
 narrower grid scrolls once the minWidths do not fit. go:neo-port: carry `autoExpandColumn` /
-`forceFit` over as these grid configs; don't hand-pick a flex column for it.
+`forceFit` over as these grid configs; don't hand-pick a flex column for it. Both work as a subclass's
+`static config` default too, also when the subclass passes its columns through `construct()`.
 
 The header column chooser (⋮, right click) is one menu per grid: the same ⋮ again closes it
 (`toggleColumnMenu()`, also when the press already closed it through focus leave),

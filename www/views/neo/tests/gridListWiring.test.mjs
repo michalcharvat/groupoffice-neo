@@ -220,6 +220,49 @@ describe('GO.grid.GridPanel static columns and dialog', () => {
         }
     });
 
+    it('sizes construct() columns with a subclass default autoExpandColumn / forceFit', () => {
+        class ClassDefaults extends Grid {
+            static config = {
+                className       : 'Test.grid.ClassDefaults',
+                autoExpandColumn: 'a'
+            }
+        }
+        Neo.setupClass(ClassDefaults);
+        class FitDefault extends Grid {
+            static config = {
+                className: 'Test.grid.FitDefault',
+                forceFit : true
+            }
+        }
+        Neo.setupClass(FitDefault);
+
+        const parent = Object.getPrototypeOf(Grid.prototype),
+              superConstruct = parent.construct,
+              columns = ['a', 'b', 'c'].map(dataField => ({dataField, text: dataField, width: 100})),
+              sized  = (cls, config) => {
+                  let passed;
+                  parent.construct = function(c) {passed = c};
+                  const grid = Object.create(cls.prototype);
+                  grid.removeThemeListener = null;
+                  proto.construct.call(grid, {columns, ...config});
+                  grid.removeThemeListener();
+                  return Object.fromEntries(passed.columns.map(column => [column.dataField, column]))
+              };
+
+        try {
+            const byDefault = sized(ClassDefaults, {});
+            assert.equal(byDefault.a.flex, 1);
+            assert.equal(byDefault.c.flex, undefined);
+            // the instance config still wins, also false (no filling column) and null (the last one fills)
+            assert.equal(sized(ClassDefaults, {autoExpandColumn: 'b'}).b.flex, 1);
+            assert.ok(Object.values(sized(ClassDefaults, {autoExpandColumn: false})).every(column => column.flex === undefined));
+            assert.equal(sized(ClassDefaults, {autoExpandColumn: null}).c.flex, 1);
+            assert.ok(sized(FitDefault, {}).a.flex > 0)
+        } finally {
+            parent.construct = superConstruct
+        }
+    });
+
     it('openDialog() notifies a failed dialog import instead of rejecting', async () => {
         const error = console.error,
               toast = Neo.toast,
