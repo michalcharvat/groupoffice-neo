@@ -65,7 +65,7 @@ function stateId() {
  * GO 6.8 start menu (MainLayout.js startMenu, Paper _modules.scss #startMenu): a full-screen
  * overlay with the logo, a search field and a grid of the user's apps.
  *
- * - `setApps(apps)` gives the tiles: [{name, title, iconUrl, icon, badge, classic}]. `title` is
+ * - `setApps(apps)` gives the tiles: [{name, title, iconUrl, icon, badge, badgeColor, classic}]. `title` is
  *   HTML like the module titles of the registry (escape server text); `classic` marks an app
  *   that opens the classic client in a new tab. The launcher sorts them by title.
  * - A click, Enter or Space on a tile fires `open` {name, app}; Enter in the search field opens
@@ -194,7 +194,7 @@ class AppLauncher extends Container {
     }
 
     /**
-     * @param {Object[]} apps [{name, title, iconUrl, icon, badge, classic}]
+     * @param {Object[]} apps [{name, title, iconUrl, icon, badge, badgeColor (CSS colour), classic}]
      */
     setApps(apps) {
         let me = this;
@@ -525,7 +525,8 @@ class AppLauncher extends Container {
                     text: app.icon || 'apps'
                 }, ...app.badge ? [{
                     cls : ['go-app-launcher-badge'],
-                    text: String(app.badge)
+                    text: String(app.badge),
+                    ...app.badgeColor ? {style: {'--go-badge-color': app.badgeColor}} : {}
                 }] : [], ...app.classic ? [{
                     tag : 'i',
                     cls : ['go-icon', 'go-app-launcher-external'],

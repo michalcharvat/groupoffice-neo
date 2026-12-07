@@ -29,7 +29,7 @@ Neo.setupClass(Model);
  *
  *     items: [{text: 'Edit', icon: 'edit', handler}, {separator: true}, {text: 'Delete', icon: 'delete', disabled: true}]
  *
- * An item's `badge` shows a count at its end (header main menu, see src/Badges.mjs).
+ * An item's `badge` shows a count at its end (header main menu, see src/Badges.mjs), `badgeColor` its CSS colour.
  * An item's `image` (URL) shows a picture instead of the icon, e.g. a bookmark's logo.
  * An item's `detail` shows a muted text after its own, e.g. the address book of an organization.
  * An item with `checked: true|false` is a check item (ExtJS menu checkitem): a check box icon in place of
@@ -79,6 +79,12 @@ class List extends MenuList {
     itemBadges = []
 
     /**
+     * CSS colour of the badge per item index (`badgeColor`, src/Badges.mjs color()), null for the default
+     * @member {String[]} itemBadgeColors=[]
+     */
+    itemBadgeColors = []
+
+    /**
      * Image URL per item index, like itemIcons
      * @member {String[]} itemImages=[]
      */
@@ -120,6 +126,7 @@ class List extends MenuList {
 
         me.itemIcons   = items.map(item => typeof item?.checked === 'boolean' ? (item.checked ? 'check_box' : 'check_box_outline_blank') : item?.icon || null);
         me.itemBadges  = items.map(item => item?.badge || null);
+        me.itemBadgeColors = items.map(item => item?.badgeColor || null);
         me.itemImages  = items.map(item => item?.image || null);
         me.itemDetails = items.map(item => item?.detail || null);
 
@@ -326,7 +333,9 @@ class List extends MenuList {
         }
 
         if (badge && Array.isArray(content)) {
-            content.push({tag: 'span', cls: ['go-menu-badge'], text: badge})
+            const color = this.itemBadgeColors[index];
+
+            content.push({tag: 'span', cls: ['go-menu-badge'], text: badge, ...color ? {style: {'--go-badge-color': color}} : {}})
         }
 
         const upload = !record.disabled && Array.isArray(content) && this.getItemUpload(index);

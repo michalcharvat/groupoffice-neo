@@ -54,8 +54,9 @@ import client from './jmap/Client.mjs';
  *     // optional: start page portlets (modules/summary/views/neo), id as in the ExtJS GO.summary.portlets
  *     portlets: [{id: 'portlet-notes', title: 'Notes', icon: 'sticky_note_2', view: () => import('./view/NotesPortlet.mjs')}],
  *     // optional: count on the module tab and main menu item (src/Badges.mjs), counted
- *     // again when one of the entities changes; badges.set(name, count) sets it directly
- *     badge: {entities: ['Note'], count: () => client.call('Note/countMine')},
+ *     // again when one of the entities changes; badges.set(name, count) sets it directly; color: optional CSS
+ *     // colour of the count (classic GO.mainLayout.setNotification(name, count, color)), default the danger colour
+ *     badge: {entities: ['Note'], count: () => client.call('Note/countMine'), color: 'orange'},
  *     // optional: "new item" entries of the detail panels' "Add link" menu (links/AddLinkButton.mjs,
  *     // ExtJS linkWindow): open() shows the module's dialog for a new item and links it to the
  *     // entity on save (Dialog.addLinkOnSave()). record is the entity's data (name, addressBookId…).

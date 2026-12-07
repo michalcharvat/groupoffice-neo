@@ -22,6 +22,11 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   separated list of module folders).
 - A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card container
   shares the dev database `groupoffice_neo`.
+- A spec that changes the App worker before the login (`attachPageSharedAppWorker()` + `worker.evaluate()`, e.g.
+  registering a test module) loses it when the user's language differs from the browser's: the login then loads a
+  new page with a new worker (`apps/go/app.mjs`) and `worker.evaluate()` hangs. Set the browser `locale` to the
+  user's language (`test.use({locale: 'en-GB'})` for neotest, `en_gb`; neoadmin is `en`), as
+  `e2e/moduleReplacesBadgeColor.spec.mjs` does.
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 
 # PHPUnit in neo card containers
