@@ -165,7 +165,7 @@ is the component view: which neo component a page uses for each reusable piece.
 
 | 6.8 / 26 ExtJS | 26 GOUI | neo | Used by (neo) |
 |---|---|---|---|
-| `ChartComponent.js`, `BarChart.js`, `LineChart.js`, `PieChart.js` (Chart.js; `options` passed through, e.g. sf/wakatime Activity: `plugins.title`, `scales.x/y.title`) | — | `chart/BasicChart.mjs` `GO.chart.BasicChart` (one class, `type` bar / stackedBar / line / pie / doughnut; no free Chart.js `options`, named configs instead): `title`, `axisXTitle`, `axisYTitle`; legend below, classic font sizes; `padding` (classic: CSS padding on the panel around it) | dev demo `#dev/core/Chart`; sf/wakatime Activity without sf/canvasjs |
+| `ChartComponent.js`, `BarChart.js`, `LineChart.js`, `PieChart.js` (Chart.js; `options` passed through, e.g. sf/wakatime Activity: `plugins.title`, `scales.x/y.title`) | — | `chart/BasicChart.mjs` `GO.chart.BasicChart` (one class, `type` bar / stackedBar / line / pie / doughnut; no free Chart.js `options`, named configs instead): `title`, `axisXTitle`, `axisYTitle`; legend below, classic font sizes; `padding` (classic: CSS padding on the panel around it); legend click takes down the stale shared tool tip | dev demo `#dev/core/Chart`; sf/wakatime Activity without sf/canvasjs |
 | CanvasJS screens (sf/canvasjs) | — | `chart/Chart.mjs` `GO.chart.Chart` | iot, wakatime, … |
 
 ## Decisions

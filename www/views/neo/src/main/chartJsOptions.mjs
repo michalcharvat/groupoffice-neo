@@ -138,7 +138,32 @@ function entryOf(item) {
 }
 
 /**
- * @summary Copies a config and puts in the functions: the tool tip formatter and the click event.
+ * @summary Legend click: hides or shows the series (pie: the slice), like Chart.js' own, and first takes down the
+ * tool tip drawn before the click: Chart.js keeps it, with the series just hidden, until the next mouse move.
+ * @param {Object} e Chart.js event
+ * @param {Object} item legend item: datasetIndex (bar / line) or index (pie / doughnut)
+ * @param {Object} legend Chart.js legend
+ */
+export function toggleSeries(e, item, legend) {
+    const chart = legend.chart;
+
+    chart.tooltip?.setActiveElements([], {x: 0, y: 0});
+
+    if (item.datasetIndex === undefined) {
+        chart.toggleDataVisibility(item.index);
+        chart.update()
+    } else if (chart.isDatasetVisible(item.datasetIndex)) {
+        chart.hide(item.datasetIndex);
+        item.hidden = true
+    } else {
+        chart.show(item.datasetIndex);
+        item.hidden = false
+    }
+}
+
+/**
+ * @summary Copies a config and puts in the functions: the tool tip formatter and filter, the legend click and the
+ * click event.
  * @param {Object} config Chart.js config from toChartJsConfig()
  * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
  * @returns {Object}
@@ -166,6 +191,16 @@ export function resolveConfig(config, ctx) {
         } else {
             console.warn('Chart.js: unknown formatter ' + formatter)
         }
+    }
+
+    // plugins: false (all) or legend / tooltip: false stay off
+    if (options.plugins !== false) {
+        const plugins = options.plugins ??= {};
+
+        plugins.legend !== false && (plugins.legend = {...plugins.legend, onClick: toggleSeries});
+        // a series (pie: a slice) being hidden still counts as visible while it fades out (Chart.js' hide animation)
+        plugins.tooltip !== false && (plugins.tooltip = {...plugins.tooltip,
+            filter: item => item.chart.isDatasetVisible(item.datasetIndex) && item.chart.getDataVisibility(item.dataIndex)})
     }
 
     if (options.onClick === 'event') {

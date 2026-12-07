@@ -2,7 +2,7 @@
 // src/main/chartJsOptions.mjs: GO.chart.BasicChart's {type, labels, series} as a Chart.js config, the CanvasJS
 // formatters as Chart.js tool tip callbacks, colours from GO's tokens
 import assert from 'node:assert/strict';
-import {htmlToText, resolveConfig, themeConfig, toChartJsConfig} from '../src/main/chartJsOptions.mjs';
+import {htmlToText, resolveConfig, themeConfig, toChartJsConfig, toggleSeries} from '../src/main/chartJsOptions.mjs';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -116,6 +116,41 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         onClick({}, [{datasetIndex: 1, index: 1}], {data: config.data});
         onClick({}, [], {data: config.data});
         assert.deepEqual(sent, [['click', {seriesIndex: 1, index: 1, label: 'b'}]]);
+    });
+
+    it('a legend click takes down the tool tip, then hides or shows the series (pie: the slice); hidden series stay out of the tool tip', () => {
+        const calls = [],
+              chart = {
+                  visible: [true, false],
+                  tooltip: {setActiveElements: (active, pos) => calls.push(['tooltip', active])},
+                  isDatasetVisible: i => chart.visible[i],
+                  getDataVisibility: i => i !== 3,
+                  hide: i => calls.push(['hide', i]),
+                  show: i => calls.push(['show', i]),
+                  toggleDataVisibility: i => calls.push(['toggleData', i]),
+                  update: () => calls.push(['update'])
+              },
+              legend = {chart},
+              bar = {datasetIndex: 0}, line = {datasetIndex: 1};
+
+        toggleSeries({}, bar, legend);
+        toggleSeries({}, line, legend);
+        toggleSeries({}, {index: 2}, legend);
+        assert.deepEqual(calls, [['tooltip', []], ['hide', 0], ['tooltip', []], ['show', 1], ['tooltip', []], ['toggleData', 2], ['update']]);
+        assert.deepEqual([bar.hidden, line.hidden], [true, false]);
+
+        const {legend: legendOptions, tooltip} = resolveConfig(toChartJsConfig({type: 'bar', legend: false}), ctx).options.plugins;
+
+        assert.equal(legendOptions.onClick, toggleSeries);
+        assert.equal(legendOptions.display, false);
+        assert.deepEqual([0, 1].map(datasetIndex => tooltip.filter({chart, datasetIndex, dataIndex: 0})), [true, false]);
+        // a pie slice hidden in the legend (its dataset stays visible)
+        assert.equal(tooltip.filter({chart, datasetIndex: 0, dataIndex: 3}), false);
+
+        // plugins switched off stay off
+        const off = config => resolveConfig({type: 'bar', options: config}, ctx).options.plugins;
+        assert.equal(off({plugins: false}), false);
+        assert.deepEqual(off({plugins: {legend: false, tooltip: false}}), {legend: false, tooltip: false});
     });
 
     it('colours series from the palette in turn, a pie per slice, text and lines from the tokens', () => {

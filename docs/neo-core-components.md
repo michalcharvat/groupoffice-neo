@@ -2535,6 +2535,9 @@ chart.type = 'line';                              // a new type creates the Char
 - Series without `color` take the palette in turn (`--fg-main`, then `--hue-orange`, `--hue-green`, … `--hue-bluegrey`;
   a pie one per slice). Text `--fg-secondary-text`, grid `--fg-line`, pie borders `--bg-lowest`. Colours are read on the
   main thread and follow `body.dark` (and a colour preview on `body.style`) live; series hidden in the legend stay hidden on a switch.
+- Legend click (`toggleSeries()` in `chartJsOptions.mjs`, Chart.js' own toggle otherwise): first takes down the
+  tool tip drawn before the click (Chart.js kept it, listing the series just hidden, until the next mouse move);
+  the tool tip `filter` leaves out a series that is hidden but still fading out (Chart.js counts it visible for ~1 s).
 - Click: `chartEvent {name: 'click', seriesIndex, index, label}` of the bar / point / slice under the mouse (`shared`
   widens only the tool tip); a click beside them sends nothing.
 - Pieces: `src/main/chartJsOptions.mjs` (DOM-free: `toChartJsConfig()` in the worker, `resolveConfig()` and
@@ -2544,7 +2547,7 @@ chart.type = 'line';                              // a new type creates the Char
   update while the chart is still being created is kept for it).
 - Not covered (use `GO.chart.Chart`): zoom / pan, date axes, strip lines, synced crosshair, export menu, an axis label
   formatter.
-- Demo `#dev/core/Chart` (section "BasicChart"), test `tests/chartJsOptions.test.mjs`.
+- Demo `#dev/core/Chart` (section "BasicChart"), test `tests/chartJsOptions.test.mjs`, e2e `e2e/basicChart.spec.mjs`.
 
 sf/wakatime Activity (`sf/wakatime/views/neo/view/ActivityPanel.mjs`) already draws with BasicChart when
 `ModuleRegistry.isInstalled('sf', 'canvasjs')` is false or CanvasJS fails to load (`basicChart()`), as below. Left
