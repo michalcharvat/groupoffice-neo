@@ -521,7 +521,9 @@ class Panel extends Container {
             if (String(card.current?.entityId ?? '') !== String(id ?? '')) {
                 card.setEntity(entity, id, record)
             } else if (record && card.current) {
-                card.current.record = record
+                card.current.record = record;
+                // the files card reads a folder the record got since it loaded (checkModelFolder before an upload)
+                card.folderChanged?.(record) && card.reload()
             }
         });
 

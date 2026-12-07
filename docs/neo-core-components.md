@@ -2466,3 +2466,11 @@ root (`replaceRoute(…, {ifHash})`, no history entry), as classic's narrow back
 detail again. The detail keeps its record; a click on the same row routes to it again. `setEastHidden(true)` still only
 switches the panel. Test `tests/modulePanel.test.mjs` "showCenter()". Every ModulePanel port gets it (dmarcreport,
 epo, …); ports with an own back handler that calls `activatePanel('center')` should call `showCenter()`.
+
+### Files card after a folder created elsewhere
+
+`GO.detail.Panel` keeps a card's content when the same record shows again (a reload); a card with `folderChanged(record)`
+returning true reloads anyway. `FilesPanel#folderChanged()` compares the record's `filesFolderId` with the folder it
+lists, so after `files/folder/checkModelFolder` and an upload elsewhere (epo's file drop) a `detail.reload()` is
+enough. Files stored into a folder the card already lists still need `detail.getReference('files').reload()`
+(nothing tells the card). Test `tests/detailPanel.test.mjs` "folder changed".

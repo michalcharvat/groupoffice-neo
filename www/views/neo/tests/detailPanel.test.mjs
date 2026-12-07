@@ -139,6 +139,23 @@ describe('GO.detail.Panel', () => {
         assert.deepEqual(panel.rendered.map(r => r?.name ?? null), ['Read only', 'Writable', null]);
     });
 
+    it('reloads a card of the same record whose folder changed (files card after checkModelFolder)', () => {
+        const panel = fakePanel(),
+              files = panel.refs.comments;
+        let reloads = 0;
+
+        files.folderId      = null;
+        files.folderChanged = record => (record.filesFolderId || null) !== files.folderId;
+        files.reload        = () => reloads++;
+
+        panel.setRecord({id: 5, permissionLevel: 50});
+        panel.setRecord({id: 5, permissionLevel: 50});
+        assert.equal(reloads, 0);
+        panel.setRecord({id: 5, permissionLevel: 50, filesFolderId: 12});
+        assert.equal(reloads, 1);
+        assert.equal(files.current.record.filesFolderId, 12)
+    });
+
     it('lets a subclass refuse edit', () => {
         const panel = fakePanel({canEdit: () => false});
 

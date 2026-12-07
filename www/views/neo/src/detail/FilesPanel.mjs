@@ -252,6 +252,15 @@ class FilesPanel extends Card {
     }
 
     /**
+     * @summary Whether the record names another files folder than the one listed (GO.detail.Panel reloads the card then).
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    folderChanged(record) {
+        return (record?.filesFolderId || null) !== this.folderId
+    }
+
+    /**
      * @summary Renders the files, or the empty text, and the buttons.
      * @param {Object} data files/folder/list response
      */
