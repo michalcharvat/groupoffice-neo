@@ -1,0 +1,35 @@
+# Notes: component map 6.8 → 26 → neo (the reference port)
+
+A module is ported **by component, not by page**: list the components of the classic client (6.8 `views/extjs3`)
+and of GOUI (26 `views/goui`) first, give every reusable one exactly one neo component with the matching name, then
+assemble the pages from them. A dialog, settings panel or filter never configures the same picker, grid or list
+inline again. Rule: `docs/neo-code-style.md`, "A picker of a module entity is a module component"; skills go:neo
+and go:neo-port.
+
+| 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
+|---|---|---|---|
+| `Module.js` | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
+| `MainPanel.js` | `Main.ts` | `view/NotesMain.mjs` `GO.notes.view.NotesMain` (a `GO.modules.ModulePanel`; neo modules name their main view `<Module>Main`) | route `#notes` |
+| `NoteBookGrid.js` (`go.NavGrid`) | `NoteBookGrid.ts` | `view/NoteBookGrid.mjs` `GO.notes.view.NoteBookGrid` (`GO.list.CheckList`) | NotesMain west |
+| `NoteGrid.js` (`go.grid.GridPanel`) | `NoteGrid.ts` | `view/NoteGrid.mjs` `GO.notes.view.NoteGrid` (`GO.grid.GridPanel`) | NotesMain center |
+| `NoteDetail.js` | `NoteDetail.ts` | `view/NoteDetail.mjs` `GO.notes.view.NoteDetail` | NotesMain east |
+| `NoteDialog.js` | `NoteDialog.ts` | `view/NoteDialog.mjs` `GO.notes.view.NoteDialog` | NotesMain, linkWindow |
+| `NoteBookDialog.js` | `NoteBookDialog.ts` | `view/NoteBookDialog.mjs` `GO.notes.view.NoteBookDialog` | NotesMain |
+| `NoteBookCombo.js` | `NoteBookCombo.ts` | `form/NoteBookCombo.mjs` `GO.notes.form.NoteBookCombo` (`GO.form.ComboBox`) | NoteDialog, SettingsPanel |
+| `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` `GO.notes.view.SettingsPanel` | My account → Notes |
+| `Decrypt.js`, `Decrypter.js` | `Encrypt.ts` | `view/Encrypt.mjs` | NoteDialog, NoteDetail, NotesMain |
+| `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Note |
+| store `fields` per grid | `Index.ts` `Note`, `NoteBook` interfaces | `model/Note.mjs`, `model/NoteBook.mjs` (`Neo.data.Model`) | NoteGrid, NoteBookGrid |
+
+## Decisions
+
+- **Note book permission level.** 6.8 `NoteBookCombo` lists books with write permission everywhere, GOUI lists all
+  books. Neo follows the server: creating a note needs create permission on its book (`EntityController::canCreate()`),
+  moving one needs write permission on both books (`AclItemEntity::internalValidate()`). `NoteBookCombo` lists the
+  books with create permission (new note, default book in the settings); NoteDialog of an existing note narrows it
+  to write.
+- **Defaults stay with the caller.** NotesMain and linkWindow pick the default book (the checked one, the user's
+  default, else the first the user may add to) and pass `values.noteBookId`; the combo shows a preset id by name
+  through Entity/get. No caller loads the books for the combo.
+- **GridPanel reads `multiSelect` and `store` from the instance config** in `construct()`, so `NoteGrid` passes them
+  there instead of in its static config (static `columns` and `customFieldsEntity` are read).

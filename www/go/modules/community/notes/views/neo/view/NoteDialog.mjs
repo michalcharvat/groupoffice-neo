@@ -103,6 +103,9 @@ class NoteDialog extends Dialog {
         this.on('save', ({data}) => this.fire('saved', {id: data.id}))
     }
 
+    /**
+     * @summary The fields: name, note book, editor switch, lock, passwords and the content editor.
+     */
     createFormItems() {
         let me = this;
 
