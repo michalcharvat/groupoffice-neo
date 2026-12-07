@@ -156,7 +156,7 @@ class RecipientPicker extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Select people'),
-        wrapperStyle: {height: 'min(600px, 90vh)', left: 'calc(50vw - min(400px, 48vw))', top: 'max(5vh, calc(50vh - 300px))', width: 'min(800px, 96vw)'},
+        wrapperStyle: {height: 'min(600px, 90vh)', width: 'min(800px, 96vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * Tabs: keys of SOURCES

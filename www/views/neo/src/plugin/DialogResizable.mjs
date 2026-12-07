@@ -34,6 +34,20 @@ class DialogResizable extends Resizable {
     }
 
     /**
+     * neo's resize proxy holds a clone of the dialog's vdom (the drag zone's dragElement): without the
+     * first-open centring transform (GO.Window initVnode()), else the clone's content sits half a dialog
+     * up and left inside the proxy. The zone builds the proxy only after an await (DragZone.dragStart()).
+     * @param {Object} data
+     */
+    onDragStart(data) {
+        super.onDragStart(data);
+
+        const style = this.dragZone?.dragElement?.style;
+
+        style?.transform && (style.transform = 'none')
+    }
+
+    /**
      * Escape cancelled the resize: the dialog must not close on that key (Dialog.onEscape())
      * @param {Object} [data]
      */

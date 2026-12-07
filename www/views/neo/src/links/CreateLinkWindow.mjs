@@ -40,7 +40,7 @@ class CreateLinkWindow extends Window {
         modal    : true,
         resizable: true,
         title    : t('Add link'),
-        wrapperStyle: {height: '70vh', left: 'max(2vw, calc(50vw - 420px))', top: '12vh', width: 'min(840px, 96vw)'},
+        wrapperStyle: {height: '70vh', width: 'min(840px, 96vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

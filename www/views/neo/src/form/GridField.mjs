@@ -6,6 +6,7 @@ import {dropIndex, enableDragDrop} from '../component/dragDrop.mjs';
 import {confirmDelete}  from '../data/destroyEntities.mjs';
 import GridPanel        from '../grid/GridPanel.mjs';
 import {escapeHtml}     from '../Format.mjs';
+import {intercept}      from '../../node_modules/neo.mjs/src/util/Function.mjs';
 import MenuList         from '../menu/List.mjs';
 import {notifyError}    from '../Notify.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
@@ -108,8 +109,6 @@ class GridField extends Container {
     rowKey = 0
     /** {value, reset} set before the grid existed */
     pendingValue = null
-    /** open row dialogs: they close with the field */
-    dialogs = new Set()
     /** counts value replacements: a dialog opened before one no longer writes */
     valueGeneration = 0
 
@@ -348,8 +347,8 @@ class GridField extends Container {
         if (typeof result?.then === 'function') {
             result.then(onSubmit, e => me.isDestroyed || notifyError(me, e))
         } else if (typeof result?.close === 'function') {
-            me.dialogs.forEach(d => d.isDestroyed && me.dialogs.delete(d));
-            me.dialogs.add(result)
+            // the row dialog closes with the field (a closable that is no GO.Window: through the field's destroy())
+            result.registerOwner ? result.registerOwner(me) : intercept(me, 'destroy', () => {result.isDestroyed || result.close(); return true})
         }
 
         return result
@@ -584,15 +583,6 @@ class GridField extends Container {
         return (!plugin?.session || plugin.completeEdit()) && this.isValid()
     }
 
-    /**
-     * @summary Closes the open row dialogs (the grid destroys the store it made for the rows).
-     * @param {...*} args
-     */
-    destroy(...args) {
-        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-
-        super.destroy(...args)
-    }
 
     /**
      * @summary neo's setValues() sets {value}: routes it to the value setter.

@@ -21,7 +21,7 @@ class DomainDialog extends Dialog {
         properties: ['id', 'userId', 'domain', 'description', 'transport', 'maxAliases', 'maxMailboxes',
                      'defaultQuota', 'totalQuota', 'active', 'backupMx', 'defaultFts', 'defaultAutoExpunge', 'acl'],
         title     : t('Domain'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 250px)', top: '10vh', width: '500px'}
+        wrapperStyle: {height: '80vh', width: '500px'}
     }
 
     onConstructed() {

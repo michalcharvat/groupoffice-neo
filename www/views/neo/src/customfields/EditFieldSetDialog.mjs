@@ -28,9 +28,7 @@ class EditFieldSetDialog extends Dialog {
         properties: null,
         wrapperStyle: {
             height   : '70vh',
-            left     : 'calc(50vw - 300px)',
             maxHeight: '90vh',
-            top      : '15vh',
             width    : '600px'
         },
         /**

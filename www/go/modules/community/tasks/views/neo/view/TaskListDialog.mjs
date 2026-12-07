@@ -25,7 +25,7 @@ class TaskListDialog extends Dialog {
         title     : t('List'),
         // a new list is a plain task list (not a project or support list)
         values    : {role: 'list'},
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 300px)', top: '15vh', width: '600px'}
+        wrapperStyle: {height: '70vh', width: '600px'}
     }
 
     construct(config) {

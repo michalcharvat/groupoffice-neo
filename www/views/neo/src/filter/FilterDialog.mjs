@@ -31,8 +31,7 @@ class FilterDialog extends Window {
         modal    : true,
         resizable: true,
         title    : t('Filter'),
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {left: 'calc(50vw - 360px)', top: '8vh', width: '720px', height: '600px', maxHeight: '84vh'},
+        wrapperStyle: { width: '720px', height: '600px', maxHeight: '84vh'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

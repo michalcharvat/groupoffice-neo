@@ -18,10 +18,8 @@ class GroupMemberWindow extends Window {
         title       : '',
         wrapperStyle: {
             height   : '600px',
-            left     : 'max(0px, calc(50vw - 300px))',
             maxHeight: '90vh',
             maxWidth : '100vw',
-            top      : 'max(5vh, calc(50vh - 300px))',
             width    : '600px'
         },
         containerConfig: {

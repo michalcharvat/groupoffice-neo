@@ -69,8 +69,6 @@ class EditorWindow extends Window {
         // GOUI: 1000 × 800 dp
         wrapperStyle: {
             height: 'min(80rem, 92vh)',
-            left  : 'calc((100vw - min(100rem, 96vw)) / 2)',
-            top   : 'calc((100vh - min(80rem, 92vh)) / 2)',
             width : 'min(100rem, 96vw)'
         },
         containerConfig: {

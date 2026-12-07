@@ -19,8 +19,7 @@ class CloseDialog extends Window {
         headerConfig: headerTools('close'),
         resizable   : false,
         title       : t('Close message'),
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {left: 'max(0px, calc(50vw - 210px))', top: '30vh', width: 'min(420px, 100vw)'},
+        wrapperStyle: { width: 'min(420px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

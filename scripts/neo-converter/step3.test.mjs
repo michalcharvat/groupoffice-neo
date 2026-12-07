@@ -35,7 +35,7 @@ test('go.Window → GO.Window: size, header tools, FormPanel items and buttons i
     assert.match(r.code, /class ExportDialog extends Window/);
     assert.match(r.code, /import \{headerTools\} from/);
     assert.match(r.code, /headerConfig\s+: headerTools\('maximize', 'close'\)/);
-    assert.match(r.code, /wrapperStyle\s+: \{left: 'max\(0px, calc\(50vw - 250px\)\)', top: '10vh', width: 'min\(500px, 100vw\)'\}/);
+    assert.match(r.code, /wrapperStyle\s+: \{width: 'min\(500px, 100vw\)'\}/);
     assert.match(r.code, /containerConfig: \{layout: \{ntype: 'vbox', align: 'stretch'\}\}/);
     assert.match(r.code, /module\s+: FormContainer,\n\s+reference: 'form'/);
     assert.match(r.code, /name\s+: 'fileName'/);

@@ -17,8 +17,7 @@ class SubConditionsDialog extends Window {
         modal    : true,
         resizable: true,
         title    : t('Conditions'),
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {left: 'calc(50vw - 320px)', top: '15vh', width: '640px'},
+        wrapperStyle: { width: '640px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

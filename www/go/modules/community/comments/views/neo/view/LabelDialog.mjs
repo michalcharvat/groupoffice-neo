@@ -13,7 +13,7 @@ class LabelDialog extends Dialog {
         className   : 'GO.comments.view.LabelDialog',
         entityName  : 'CommentLabel',
         title       : t('Label'),
-        wrapperStyle: {height: 'auto', left: 'calc(50vw - 200px)', top: '20vh', width: 'min(400px, 100vw)'}
+        wrapperStyle: {height: 'auto', width: 'min(400px, 100vw)'}
     }
 
     createFormItems() {

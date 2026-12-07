@@ -13,7 +13,7 @@ class NewCronDialog extends Dialog {
         entityName  : 'CronJobSchedule',
         title       : t('Scheduled tasks'),
         properties  : ['id', 'description', 'expression', 'enabled'],
-        wrapperStyle: {height: 'auto', left: 'calc(50vw - 230px)', top: '20vh', width: 'min(460px, 100vw)'}
+        wrapperStyle: {height: 'auto', width: 'min(460px, 100vw)'}
     }
 
     createFormItems() {

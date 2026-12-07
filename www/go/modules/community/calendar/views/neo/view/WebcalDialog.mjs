@@ -14,7 +14,7 @@ class WebcalDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'Calendar',
         title     : t('Enter webcal address'),
-        wrapperStyle: {height: '360px', left: 'calc(50vw - 300px)', top: '20vh', width: '600px'},
+        wrapperStyle: {height: '360px', width: '600px'},
         values    : {color: '356772'}
     }
 

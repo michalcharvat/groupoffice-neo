@@ -25,7 +25,7 @@ class ResourcesDialog extends Window {
         resizable   : true,
         headerConfig: headerTools('maximize', 'close'),
         title       : t('Manage resources'),
-        wrapperStyle: {height: '600px', left: 'calc(50vw - 450px)', top: '10vh', width: '900px'},
+        wrapperStyle: {height: '600px', width: '900px'},
         containerConfig: {layout: {ntype: 'hbox', align: 'stretch'}}
     }
 

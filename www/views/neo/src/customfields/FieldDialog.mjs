@@ -61,7 +61,7 @@ class FieldDialog extends Dialog {
         cls         : ['go-cf-field-dialog'],
         entityName  : 'Field',
         title       : t('Field'),
-        wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 450px))', top: '10vh', width: 'min(900px, 100vw)'},
+        wrapperStyle: {height: '80vh', width: 'min(900px, 100vw)'},
         /**
          * GO type name (Field.type)
          * @member {String|null} fieldType=null

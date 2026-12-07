@@ -31,7 +31,7 @@ class FilePropertiesDialog extends TabbedFormDialog {
         className    : 'GO.files.view.FilePropertiesDialog',
         cls          : ['go-files-properties'],
         title        : t('Properties'),
-        wrapperStyle : {height: '75vh', left: 'calc(50vw - 300px)', top: '12vh', width: '600px'},
+        wrapperStyle : {height: '75vh', width: '600px'},
         generalHeader: {text: t('Properties')},
         /**
          * files/file/load data

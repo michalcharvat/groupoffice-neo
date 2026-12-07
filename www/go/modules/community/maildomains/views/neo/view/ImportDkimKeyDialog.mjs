@@ -21,7 +21,7 @@ class ImportDkimKeyDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('DKIM key import'),
-        wrapperStyle: {height: '600px', left: 'calc(50vw - 300px)', maxHeight: '90vh', maxWidth: '100vw', top: 'max(5vh, calc(50vh - 300px))', width: '600px'},
+        wrapperStyle: {height: '600px', maxHeight: '90vh', maxWidth: '100vw', width: '600px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

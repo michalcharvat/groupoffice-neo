@@ -24,7 +24,7 @@ class FolderPickerDialog extends Window {
         modal    : true,
         headerConfig: headerTools('close'),
         resizable: true,
-        wrapperStyle: {height: '70vh', left: 'max(0px, calc(50vw - 200px))', top: '15vh', width: 'min(400px, 100vw)'},
+        wrapperStyle: {height: '70vh', width: 'min(400px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

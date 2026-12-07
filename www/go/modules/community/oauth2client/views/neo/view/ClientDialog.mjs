@@ -19,7 +19,7 @@ class ClientDialog extends Dialog {
         className   : 'GO.oauth2client.view.ClientDialog',
         entityName  : 'Oauth2Client',
         title       : t('OAuth2 Connection'),
-        wrapperStyle: {height: 'auto', left: 'calc(50vw - 400px)', top: '10vh', width: 'min(800px, 100vw)'}
+        wrapperStyle: {height: 'auto', width: 'min(800px, 100vw)'}
     }
 
     /**

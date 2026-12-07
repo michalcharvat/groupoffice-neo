@@ -18,7 +18,7 @@ class ChoiceDialog extends Window {
         modal       : true,
         resizable   : false,
         headerConfig: headerTools('close'),
-        wrapperStyle: {left: 'calc(50vw - 275px)', top: '25vh', width: '550px'},
+        wrapperStyle: { width: '550px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {String|null} icon Material icon left of the text */
         icon   : null,

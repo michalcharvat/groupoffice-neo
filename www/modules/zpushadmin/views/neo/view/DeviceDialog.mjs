@@ -16,7 +16,7 @@ class DeviceDialog extends TabbedFormDialog {
     static config = {
         className        : 'GO.zpushadmin.view.DeviceDialog',
         title            : t('Device'),
-        wrapperStyle     : {height: 'auto', left: 'calc(50vw - 260px)', top: '15vh', width: 'min(520px, 100vw)'},
+        wrapperStyle     : {height: 'auto', width: 'min(520px, 100vw)'},
         formControllerUrl: 'zpushadmin/device'
     }
 

@@ -14,7 +14,7 @@ class AddressBookDialog extends Dialog {
         entityName: 'AddressBook',
         properties: ['id', 'name', 'acl', 'salutationTemplate'],
         title     : t('Address book'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 320px)', top: '15vh', width: '640px'}
+        wrapperStyle: {height: '70vh', width: '640px'}
     }
 
     construct(config) {

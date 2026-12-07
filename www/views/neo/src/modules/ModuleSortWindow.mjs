@@ -25,8 +25,6 @@ class ModuleSortWindow extends Window {
         title       : t('Modules sorting'),
         wrapperStyle: {
             height: 'min(750px, 90vh)',
-            left  : 'max(0px, calc(50vw - 400px))',
-            top   : 'max(5vh, calc(50vh - 375px))',
             width : 'min(800px, 100vw)'
         },
         containerConfig: {

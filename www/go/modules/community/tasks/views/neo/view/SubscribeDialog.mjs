@@ -57,7 +57,7 @@ class SubscribeDialog extends Window {
         resizable   : true,
         headerConfig: headerTools('close'),
         title       : t('Subscribe to task list'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 200px)', top: '15vh', width: '400px'},
+        wrapperStyle: {height: '70vh', width: '400px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

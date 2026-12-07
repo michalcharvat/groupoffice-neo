@@ -26,8 +26,6 @@ class GroupRights extends Window {
         title       : t('Permissions'),
         wrapperStyle: {
             height: 'min(600px, 90vh)',
-            left  : 'max(0px, calc(50vw - 400px))',
-            top   : 'max(5vh, calc(50vh - 300px))',
             width : 'min(800px, 100vw)'
         },
         containerConfig: {

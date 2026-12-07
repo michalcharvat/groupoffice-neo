@@ -24,7 +24,7 @@ class TemplateGroupsDialog extends Window {
         title       : t('Groups'),
         modal       : true,
         headerConfig: headerTools('close'),
-        wrapperStyle: {height: 'min(500px, 90vh)', left: 'max(0px, calc(50vw - 225px))', top: '15vh', width: 'min(450px, 100vw)'},
+        wrapperStyle: {height: 'min(500px, 90vh)', width: 'min(450px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

@@ -24,7 +24,7 @@ class OverwriteDialog extends Window {
         headerConfig: headerTools('close'),
         resizable: false,
         title    : t('File exists'),
-        wrapperStyle: {left: 'calc(50vw - 240px)', top: '30vh', width: '480px'},
+        wrapperStyle: { width: '480px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

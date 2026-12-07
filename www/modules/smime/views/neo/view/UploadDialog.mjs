@@ -19,9 +19,7 @@ class UploadDialog extends TabbedFormDialog {
         generalHeader: {text: t('PKCS12 certificate')},
         wrapperStyle : {
             height   : 'min(380px, 90vh)',
-            left     : 'max(0px, calc(50vw - 240px))',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 190px))',
             width    : 'min(480px, 100vw)'
         },
         /**

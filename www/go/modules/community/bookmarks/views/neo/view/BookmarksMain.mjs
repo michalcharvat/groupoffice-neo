@@ -36,12 +36,6 @@ class BookmarksMain extends Container {
     }
 
     /**
-     * Open dialogs: closing the module closes them too
-     * @member {Set<GO.Window>} dialogs
-     */
-    dialogs = new Set()
-
-    /**
      * @summary Builds the toolbar and the bookmark tiles.
      */
     construct(config) {
@@ -159,8 +153,6 @@ class BookmarksMain extends Container {
     destroy(...args) {
         let me = this;
 
-        // close(), not destroy(): it removes the modal mask and the dialog's DOM
-        me.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
         me.categoryStore?.destroy();
         me.bookmarkStore?.destroy();
         super.destroy(...args)
@@ -286,9 +278,7 @@ class BookmarksMain extends Container {
      * @returns {GO.Window}
      */
     trackDialog(dialog) {
-        this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
-        this.dialogs.add(dialog);
-        return dialog
+        return dialog.registerOwner(this)
     }
 
     /**

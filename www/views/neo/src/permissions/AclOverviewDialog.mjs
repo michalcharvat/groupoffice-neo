@@ -58,10 +58,8 @@ class AclOverviewDialog extends Window {
         title       : '',
         wrapperStyle: {
             height   : '600px',
-            left     : 'max(0px, calc(50vw - 500px))',
             maxHeight: '90vh',
             maxWidth : '100vw',
-            top      : 'max(5vh, calc(50vh - 300px))',
             width    : '1000px'
         },
         containerConfig: {

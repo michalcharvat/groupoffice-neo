@@ -21,7 +21,7 @@ class AboutDialog extends Window {
         modal       : false,
         resizable   : false,
         title       : t('About GroupOffice'),
-        wrapperStyle: {left: 'max(0px, calc(50vw - 240px))', top: '20vh', width: 'min(480px, 100vw)'},
+        wrapperStyle: { width: 'min(480px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

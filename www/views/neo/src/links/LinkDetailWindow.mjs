@@ -44,7 +44,7 @@ class LinkDetailWindow extends Window {
         cls      : ['go-link-detail-window'],
         resizable: true,
         headerConfig: headerTools('maximize', 'close'),
-        wrapperStyle: {height: 'min(700px, 90vh)', left: 'max(2vw, calc(50vw - 500px))', top: '5vh', width: 'min(1000px, 96vw)'},
+        wrapperStyle: {height: 'min(700px, 90vh)', width: 'min(1000px, 96vw)'},
         containerConfig: {layout: 'fit'},
         /**
          * The detail class (a GO.detail.Panel subclass)

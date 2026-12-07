@@ -38,8 +38,6 @@ class NoteDialog extends Dialog {
         title     : t('Note'),
         wrapperStyle: {
             height: '70vh',
-            left  : 'calc(50vw - 320px)',
-            top   : '15vh',
             width : '640px'
         },
         /**

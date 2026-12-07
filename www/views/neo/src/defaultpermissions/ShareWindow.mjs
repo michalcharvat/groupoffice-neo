@@ -24,8 +24,6 @@ class ShareWindow extends Window {
         resizable   : true,
         wrapperStyle: {
             height: 'min(600px, 90vh)',
-            left  : 'max(0px, calc(50vw - 450px))',
-            top   : 'max(5vh, calc(50vh - 300px))',
             width : 'min(900px, 100vw)'
         },
         containerConfig: {

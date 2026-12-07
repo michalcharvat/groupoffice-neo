@@ -41,7 +41,7 @@ class EventDialog extends Dialog {
         entityName: 'CalendarEvent',
         hasLinks  : true,
         title     : t('Event'),
-        wrapperStyle: {height: '85vh', left: 'calc(50vw - 310px)', top: '7vh', width: '620px'},
+        wrapperStyle: {height: '85vh', width: '620px'},
         /**
          * @member {CalendarItem|null} item
          */

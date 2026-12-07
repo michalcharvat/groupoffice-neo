@@ -34,7 +34,7 @@ class ReminderDialog extends TabbedFormDialog {
         className        : 'GO.reminders.view.ReminderDialog',
         title            : t('Popup reminder'),
         generalHeader    : {text: coreT('Properties')},
-        wrapperStyle     : {height: 'min(560px, 90vh)', left: 'calc(50vw - 350px)', top: 'max(5vh, calc(50vh - 280px))', width: 'min(700px, 100vw)'},
+        wrapperStyle     : {height: 'min(560px, 90vh)', width: 'min(700px, 100vw)'},
         formControllerUrl: 'reminders/reminder'
     }
 

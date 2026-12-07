@@ -15,7 +15,7 @@ class MenuDialog extends TabbedFormDialog {
         className    : 'GO.site.view.MenuDialog',
         title        : t('Menu'),
         generalHeader: {text: t('Menu')},
-        wrapperStyle : {height: 'auto', left: 'calc(50vw - 220px)', top: '15vh', width: 'min(440px, 100vw)'},
+        wrapperStyle : {height: 'auto', width: 'min(440px, 100vw)'},
         /**
          * @member {String|Number|null} siteId=null
          */

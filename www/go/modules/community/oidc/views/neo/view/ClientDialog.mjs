@@ -19,7 +19,7 @@ class ClientDialog extends Dialog {
         className   : 'GO.oidc.view.ClientDialog',
         entityName  : 'OIDConnectClient',
         title       : t('Client'),
-        wrapperStyle: {height: 'auto', left: 'calc(50vw - 400px)', top: '10vh', width: 'min(800px, 100vw)'}
+        wrapperStyle: {height: 'auto', width: 'min(800px, 100vw)'}
     }
 
     createFormItems() {

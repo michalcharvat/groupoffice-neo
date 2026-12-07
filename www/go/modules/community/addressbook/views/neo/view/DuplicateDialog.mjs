@@ -33,7 +33,7 @@ class DuplicateDialog extends Window {
         modal       : true,
         resizable   : true,
         title       : t('Filter duplicates'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 500px)', top: '10vh', width: '1000px'},
+        wrapperStyle: {height: '80vh', width: '1000px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}}
     }
 

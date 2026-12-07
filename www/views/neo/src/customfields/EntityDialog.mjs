@@ -29,7 +29,7 @@ class EntityDialog extends Window {
         cls         : ['go-cf-entity-dialog'],
         modal       : true,
         resizable   : true,
-        wrapperStyle: {height: '86vh', left: 'max(0px, calc(50vw - 500px))', top: '7vh', width: 'min(1000px, 100vw)'},
+        wrapperStyle: {height: '86vh', width: 'min(1000px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * Entity name, e.g. 'Contact'

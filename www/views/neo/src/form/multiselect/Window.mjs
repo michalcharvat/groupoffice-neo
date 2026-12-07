@@ -26,10 +26,8 @@ class EntitySelectDialog extends Window {
         title    : '',
         wrapperStyle: {
             height   : '500px',
-            left     : 'calc(50vw - 250px)',
             maxHeight: '90vh',
             maxWidth : '100vw',
-            top      : 'max(5vh, calc(50vh - 250px))',
             width    : '500px'
         },
         containerConfig: {

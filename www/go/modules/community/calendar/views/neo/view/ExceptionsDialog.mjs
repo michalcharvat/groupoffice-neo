@@ -19,7 +19,7 @@ class ExceptionsDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Exceptions'),
-        wrapperStyle: {height: '400px', left: 'calc(50vw - 200px)', top: '20vh', width: '400px'},
+        wrapperStyle: {height: '400px', width: '400px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** @member {CalendarItem|null} item */
         item     : null,

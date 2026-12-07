@@ -16,7 +16,7 @@ class ResourceGroupDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'ResourceGroup',
         title     : t('Resource group'),
-        wrapperStyle: {height: '460px', left: 'calc(50vw - 250px)', top: '15vh', width: '500px'}
+        wrapperStyle: {height: '460px', width: '500px'}
     }
 
     createFormItems() {

@@ -29,7 +29,7 @@ class PdfPageExportDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Print or export pages'),
-        wrapperStyle: {height: '520px', left: 'calc(50vw - 300px)', top: 'calc(50vh - 260px)', width: '600px'},
+        wrapperStyle: {height: '520px', width: '600px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

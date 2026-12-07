@@ -21,9 +21,7 @@ class CertificateDetailWindow extends Window {
         title       : t('Certificate'),
         wrapperStyle: {
             height   : 'min(540px, 90vh)',
-            left     : 'max(0px, calc(50vw - 340px))',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 270px))',
             width    : 'min(680px, 100vw)'
         },
         containerConfig: {

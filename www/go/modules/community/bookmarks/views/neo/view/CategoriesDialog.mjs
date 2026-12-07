@@ -25,9 +25,7 @@ class CategoriesDialog extends Window {
         title    : t('Administrate categories'),
         wrapperStyle: {
             height: '500px',
-            left  : 'calc(50vw - 300px)',
             maxHeight: '90vh',
-            top   : 'max(5vh, calc(50vh - 250px))',
             width : '600px'
         },
         containerConfig: {
@@ -40,12 +38,6 @@ class CategoriesDialog extends Window {
      * @member {Map<String, String>} ownerNames
      */
     ownerNames = new Map()
-
-    /**
-     * Open category dialogs: closed with this one
-     * @member {Set<GO.Window>} dialogs
-     */
-    dialogs = new Set()
 
     /**
      * @summary Builds the categories grid and its toolbar.
@@ -123,12 +115,6 @@ class CategoriesDialog extends Window {
         grid.store.load().catch(() => {})
     }
 
-    destroy(...args) {
-        // the grid destroys its store
-        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-        super.destroy(...args)
-    }
-
     /**
      * @returns {Object|null} the selected category
      */
@@ -153,12 +139,13 @@ class CategoriesDialog extends Window {
             return
         }
 
-        me.dialogs.forEach(d => d.isDestroyed && me.dialogs.delete(d));
-        me.dialogs.add(Neo.create(CategoryDialog, {
-            appName   : me.appName,
-            windowId  : me.windowId,
-            categoryId: record?.id || null
-        }))
+        // closed with this dialog
+        Neo.create(CategoryDialog, {
+            appName       : me.appName,
+            windowId      : me.windowId,
+            categoryId    : record?.id || null,
+            ownerComponent: me
+        })
         // the grid reloads by itself (push of the change)
     }
 

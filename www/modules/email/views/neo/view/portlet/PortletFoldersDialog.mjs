@@ -40,7 +40,7 @@ class PortletFoldersDialog extends Window {
         title       : t('Folders'),
         modal       : true,
         headerConfig: headerTools('close'),
-        wrapperStyle: {height: 'min(500px, 90vh)', left: 'max(0px, calc(50vw - 200px))', top: '15vh', width: 'min(400px, 100vw)'},
+        wrapperStyle: {height: 'min(500px, 90vh)', width: 'min(400px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

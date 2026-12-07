@@ -19,7 +19,7 @@ class AliasDialog extends Dialog {
         entityName: 'MailAlias',
         properties: ['id', 'domainId', 'address', 'recipients', 'active'],
         title     : t('Alias'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 300px)', maxWidth: '100vw', top: '15vh', width: '600px'},
+        wrapperStyle: {height: '70vh', maxWidth: '100vw', width: '600px'},
         /**
          * Domain name, shown after the address and appended to a new one
          * @member {String} domain=''

@@ -14,7 +14,7 @@ class VariableFilterDialog extends FilterDialog {
         className : 'GO.filter.VariableFilterDialog',
         filterType: 'variable',
         title     : t('Input field'),
-        wrapperStyle: {left: 'calc(50vw - 260px)', top: '12vh', width: '520px', height: '480px', maxHeight: '84vh'}
+        wrapperStyle: { width: '520px', height: '480px', maxHeight: '84vh'}
     }
 
     /**

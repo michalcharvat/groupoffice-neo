@@ -19,9 +19,7 @@ class ImportDialog extends TabbedFormDialog {
         generalHeader: {text: t('Public SMIME certificates')},
         wrapperStyle : {
             height   : 'min(340px, 90vh)',
-            left     : 'max(0px, calc(50vw - 240px))',
             maxHeight: '90vh',
-            top      : 'max(5vh, calc(50vh - 170px))',
             width    : 'min(480px, 100vw)'
         }
     }

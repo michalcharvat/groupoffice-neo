@@ -270,7 +270,7 @@ class DateRangeDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         resizable   : false,
-        wrapperStyle: {left: 'calc(50vw - 180px)', top: '25vh', width: '360px'},
+        wrapperStyle: { width: '360px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /** 'range', 'from' or 'until' */
         mode : 'range',

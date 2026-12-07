@@ -1586,11 +1586,11 @@ const px = (ctx, node) => {
     return v && /^\d+$/.test(v) ? Number(v) : null
 };
 
-/** GO.Window / FormWindow wrapperStyle from a classic width and height (px), centred as classic */
+/** GO.Window / FormWindow wrapperStyle from a classic width and height (px): the size only, GO.Window centres it */
 function wrapperStyle(width, height) {
-    if (width && height) return `{height: 'min(${height}px, 90vh)', left: 'max(0px, calc(50vw - ${width / 2}px))', top: 'max(5vh, calc(50vh - ${height / 2}px))', width: 'min(${width}px, 100vw)'}`;
-    // autoHeight: the window grows with its content from near the top
-    if (width) return `{left: 'max(0px, calc(50vw - ${width / 2}px))', top: '10vh', width: 'min(${width}px, 100vw)'}`;
+    if (width && height) return `{height: 'min(${height}px, 90vh)', width: 'min(${width}px, 100vw)'}`;
+    // autoHeight: the window grows with its content
+    if (width) return `{width: 'min(${width}px, 100vw)'}`;
     return null
 }
 

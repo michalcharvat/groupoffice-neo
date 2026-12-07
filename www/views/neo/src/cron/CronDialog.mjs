@@ -42,7 +42,7 @@ class CronDialog extends TabbedFormDialog {
     static config = {
         className   : 'GO.cron.CronDialog',
         title       : t('Job'),
-        wrapperStyle: {height: 'min(720px, 90vh)', left: 'calc(50vw - 260px)', top: '5vh', width: 'min(520px, 100vw)'},
+        wrapperStyle: {height: 'min(720px, 90vh)', width: 'min(520px, 100vw)'},
         /**
          * CronJob id, null for a new job
          * @member {Number|null} jobId=null

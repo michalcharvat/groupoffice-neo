@@ -19,7 +19,7 @@ class ImportFileDialog extends Window {
         cls         : ['go-import-file-dialog'],
         modal       : true,
         title       : t('Import'),
-        wrapperStyle: {left: 'calc(50vw - 220px)', top: '25vh', width: 'min(440px, 100vw)'},
+        wrapperStyle: { width: 'min(440px, 100vw)'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         /**
          * @member {String|null} entity=null

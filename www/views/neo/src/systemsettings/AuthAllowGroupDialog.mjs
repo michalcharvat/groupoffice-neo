@@ -14,8 +14,6 @@ class AuthAllowGroupDialog extends Dialog {
         title       : t('Allowed groups'),
         wrapperStyle: {
             height: 'auto',
-            left  : 'calc(50vw - 230px)',
-            top   : '20vh',
             width : 'min(460px, 100vw)'
         }
     }

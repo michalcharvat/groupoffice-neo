@@ -57,8 +57,7 @@ class ComposerWindow extends Window {
         modal       : false,
         resizable   : true,
         title       : t('Compose an e-mail message'),
-        // no animateTarget: position explicitly, .neo-floating parks it off-screen
-        wrapperStyle: {height: 'min(800px, 90vh)', left: 'max(0px, calc(50vw - 500px))', top: 'max(0px, calc(50vh - 400px))', width: 'min(1000px, 100vw)'},
+        wrapperStyle: {height: 'min(800px, 90vh)', width: 'min(1000px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

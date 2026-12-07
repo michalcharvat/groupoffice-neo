@@ -20,7 +20,7 @@ class CategoryDialog extends Dialog {
         entityName: 'TaskCategory',
         properties: ['id', 'name', 'tasklistId', 'ownerId'],
         title     : t('Category'),
-        wrapperStyle: {height: '360px', left: 'calc(50vw - 200px)', top: 'max(5vh, calc(50vh - 180px))', width: '400px'}
+        wrapperStyle: {height: '360px', width: '400px'}
     }
 
     construct(config) {

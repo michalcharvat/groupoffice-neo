@@ -13,7 +13,7 @@ class CategoryDialog extends Dialog {
         entityName: 'BookmarksCategory',
         properties: ['id', 'name', 'acl'],
         title     : t('Category'),
-        wrapperStyle: {height: '70vh', left: 'calc(50vw - 300px)', top: '15vh', width: '600px'},
+        wrapperStyle: {height: '70vh', width: '600px'},
         /**
          * Id when editing, null for a new category (= entityId)
          * @member {String|null} categoryId=null

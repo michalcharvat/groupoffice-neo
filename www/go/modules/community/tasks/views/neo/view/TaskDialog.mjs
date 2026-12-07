@@ -63,9 +63,7 @@ class TaskDialog extends Dialog {
         redirectOnSave: true,
         wrapperStyle: {
             height   : '80vh',
-            left     : 'calc(50vw - 400px)',
             maxHeight: '90vh',
-            top      : '10vh',
             width    : '800px'
         }
     }

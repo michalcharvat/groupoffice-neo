@@ -103,7 +103,7 @@ class KeepDataDialog extends Window {
         resizable   : false,
         headerConfig: headerTools('close'),
         title       : t('Keep calendar data?'),
-        wrapperStyle: {left: 'calc(50vw - 260px)', top: '30vh', width: 'min(520px, 100vw)'},
+        wrapperStyle: { width: 'min(520px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         }

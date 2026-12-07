@@ -147,12 +147,6 @@ class AddressBookMain extends ModulePanel {
      */
     groupFilter = null
     /**
-     * Open dialogs: closing the module (MainView.closeModule) closes them too
-     * @member {Set<GO.Window>} dialogs
-     */
-    dialogs = new Set()
-
-    /**
      * @summary West panel: the module navigation, the address book tree with its search and row menu, the saved filters
      * @returns {Object}
      */
@@ -491,21 +485,13 @@ class AddressBookMain extends ModulePanel {
         }
     }
 
-    destroy(...args) {
-        // close(), not destroy(): it removes the modal mask and the dialog's DOM
-        this.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
-        super.destroy(...args)
-    }
-
     /**
-     * @summary Remembers an open dialog of the module, so the module can close it when it goes away.
+     * @summary Makes the module the dialog's owner: closing the module (MainView.closeModule) closes it.
      * @param {GO.Window} dialog
      * @returns {GO.Window}
      */
     trackDialog(dialog) {
-        this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
-        this.dialogs.add(dialog);
-        return dialog
+        return dialog.registerOwner(this)
     }
 
     /**

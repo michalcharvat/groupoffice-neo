@@ -13,13 +13,13 @@ import {notify, notifyError} from '../../Notify.mjs';
 import {t}             from '../../Translate.mjs';
 
 /**
- * Centred position and size of a dialog (no animateTarget: .neo-floating parks it off-screen)
+ * Size of a dialog (GO.Window centres it on its first open)
  * @param {Number} width px
  * @param {Number} height px
  * @returns {Object} wrapperStyle
  */
-function centred(width, height) {
-    return {left: `calc(50vw - ${width / 2}px)`, top: `calc(50vh - ${height / 2}px)`, width: width + 'px', height: height + 'px'}
+function size(width, height) {
+    return {width: width + 'px', height: height + 'px'}
 }
 
 /**
@@ -66,7 +66,7 @@ class Window extends Page {
                         draggable   : false,
                         resizable   : false,
                         headerConfig: headerTools('close'),
-                        wrapperStyle: centred(400, 200),
+                        wrapperStyle: size(400, 200),
                         text        : t("I'm a basic window. No features enabled.")
                     })),
                     button(t('Modal window'), () => me.openWindow({
@@ -75,7 +75,7 @@ class Window extends Page {
                         draggable   : false,
                         resizable   : false,
                         headerConfig: headerTools('close'),
-                        wrapperStyle: centred(400, 200),
+                        wrapperStyle: size(400, 200),
                         text        : t("I'm a modal window. You have to close me first.")
                     })),
                     button(t('Draggable and resizable window'), () => me.openWindow({
@@ -83,7 +83,7 @@ class Window extends Page {
                         modal       : false,
                         draggable   : true,
                         resizable   : true,
-                        wrapperStyle: centred(400, 220),
+                        wrapperStyle: size(400, 220),
                         text        : t("I'm a draggable window. Drag me with the header, resize me on the edges or corners, maximize or pop me out with the header tools.")
                     })),
                     button('Remembers its size', () => me.openWindow({
@@ -91,7 +91,7 @@ class Window extends Page {
                         modal       : false,
                         resizable   : true,
                         stateId     : 'dev-window-size',
-                        wrapperStyle: centred(400, 220),
+                        wrapperStyle: size(400, 220),
                         text        : 'Resize me and open me again: stateId keeps the size (localStorage "state-dev-window-size"), I open centred.'
                     })),
                     button(t('Dialog with form'), () => me.openFormWindow())
@@ -155,7 +155,7 @@ class Window extends Page {
             windowId       : me.windowId,
             title          : t('Dialog with form'),
             modal          : false,
-            wrapperStyle   : centred(800, 560),
+            wrapperStyle   : size(800, 560),
             containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
             items          : [{
                 module   : FormContainer,

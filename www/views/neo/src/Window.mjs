@@ -1,4 +1,6 @@
 import BaseDialog              from '../node_modules/neo.mjs/src/dialog/Base.mjs';
+import {isDescriptor}          from '../node_modules/neo.mjs/src/core/ConfigSymbols.mjs';
+import {intercept}             from '../node_modules/neo.mjs/src/util/Function.mjs';
 import DomEventManager         from '../node_modules/neo.mjs/src/manager/DomEvent.mjs';
 import Button                  from './button/Button.mjs';
 import DialogDragZone          from './view/DialogDragZone.mjs';
@@ -39,6 +41,35 @@ export function headerTools(...names) {
         })
     }
 }
+
+/**
+ * Merge strategy of GO.Window `keys`: a subclass or instance adds its shortcuts to the inherited ones
+ * (key by key, the own binding wins), and `null` for a key drops an inherited binding
+ * (`keys: {Enter: null}`). `keys: null` drops them all. Names match case-insensitively, as in neo's
+ * KeyNavigation. (The body-Escape patch below still calls onEscape() of a dialog without an Escape key.)
+ * @param {Object|null} inherited
+ * @param {Object|null} own
+ * @returns {Object|null}
+ */
+export function mergeKeys(inherited, own) {
+    if (Neo.typeOf(inherited) !== 'Object' || Neo.typeOf(own) !== 'Object') {
+        return own
+    }
+
+    // neo matches key names case-insensitively: an own 'ESCAPE' replaces the inherited 'Escape'
+    const ownNames = Object.keys(own).map(key => key.toLowerCase()),
+          keys     = Object.fromEntries(Object.entries(inherited).filter(([key]) => !ownNames.includes(key.toLowerCase())));
+
+    Object.entries(own).forEach(([key, value]) => value == null || (keys[key] = value));
+
+    return keys
+}
+
+/**
+ * Per owner component (GO.Window `ownerComponent`): its dialogs that are still open
+ * @type {WeakMap<Neo.component.Base, Set<GO.Window>>}
+ */
+const ownedDialogs = new WeakMap();
 
 /**
  * Mounted GO dialogs, oldest first: the last one of a window is its topmost
@@ -131,8 +162,10 @@ function dialogOnPath(path) {
  * - Escape also works with the focus on body (after a click on non-focusable content).
  * - Escape that cancels a header move or a resize does not close (onEscape()).
  *
- * Subclasses position themselves with wrapperStyle (left/top): without an
- * animateTarget, .neo-floating parks a dialog at -10000px.
+ * A dialog opens centred on the page and kept inside it (GOUI Window), unless it has its own
+ * position: wrapperStyle or style with left or top (an anchor), an animateTarget (neo grows it
+ * from there to the centre) or a size saved under `stateId` (restoreSize() centres that one).
+ * Subclasses set only the size in wrapperStyle.
  *
  * The "popout" header action moves the dialog, with its form state, into its
  * own browser window (src/Popup.mjs). Dragging such a dialog past the edge of the page does
@@ -149,8 +182,8 @@ class Window extends BaseDialog {
         // GOUI window tools: flat buttons with Material icons
         headerConfig: headerTools('popout', 'maximize', 'close'),
         // through onEscape(): Escape that cancels a drag does not close (subclasses override
-        // onKeyDownEscape())
-        keys        : {Escape: 'onEscape'},
+        // onKeyDownEscape()). Merged by key (mergeKeys()): a subclass adds Enter without restating Escape.
+        keys        : {[isDescriptor]: true, merge: mergeKeys, value: {Escape: 'onEscape'}},
         // resizing keeps working after the dialog was moved by its header
         resizablePluginConfig: {module: DialogResizable},
         // dragged past the edge of the page, a dialog with the popout tool moves into a window
@@ -159,10 +192,29 @@ class Window extends BaseDialog {
          * localStorage state id ("state-<stateId>"): remembers the size the user resized to
          * @member {String|null} stateId=null
          */
-        stateId: null
+        stateId: null,
+        /**
+         * The component the dialog belongs to (a module panel, a grid, a field): destroying it closes the
+         * dialog. A dialog that closes first leaves it. Without one, only closing its browser window closes
+         * an open dialog.
+         * @member {Neo.component.Base|null} ownerComponent=null
+         */
+        ownerComponent: null
     }
 
     isClosing = false
+
+    /**
+     * Whether initVnode() centred the dialog (it had no position of its own)
+     * @member {Boolean} centred=false
+     */
+    centred = false
+
+    /**
+     * Whether the first mount of a centred dialog kept it inside the page already
+     * @member {Boolean} constrained=false
+     */
+    constrained = false
 
     /**
      * Whether close() started neo's animateHide(), which ends with a second close(false)
@@ -278,6 +330,8 @@ class Window extends BaseDialog {
 
         me.stateId && me.restoreSize();
 
+        me.ownerComponent && me.registerOwner(me.ownerComponent);
+
         // double-click on the header toggles maximize, like ExtJS and GOUI windows
         me.addDomListeners({dblclick: me.onHeaderDblClick, delegate: '.neo-header-toolbar', scope: me});
 
@@ -297,7 +351,43 @@ class Window extends BaseDialog {
         })
     }
 
+    /**
+     * Makes `owner` the dialog's `ownerComponent`, also for a dialog created without one: destroying the
+     * owner closes the dialog (one destroy() hook per owner for all its dialogs)
+     * @param {Neo.component.Base} owner
+     * @returns {GO.Window} this
+     */
+    registerOwner(owner) {
+        const me = this;
+
+        me.ownerComponent && me.ownerComponent !== owner && ownedDialogs.get(me.ownerComponent)?.delete(me);
+        me.ownerComponent = owner;
+
+        // the owner went while the dialog was being made (an async opener): close it once it is constructed
+        if (owner.isDestroyed || owner.isDestroying) {
+            // (unless it got another owner meanwhile)
+            Promise.resolve().then(() => me.isDestroyed || me.ownerComponent !== owner || me.close());
+            return me
+        }
+
+        let dialogs = ownedDialogs.get(owner);
+
+        if (!dialogs) {
+            ownedDialogs.set(owner, dialogs = new Set());
+
+            intercept(owner, 'destroy', () => {
+                owner.isDestroyed || [...dialogs].forEach(dialog => dialog.isDestroyed || dialog.close());
+                return true
+            })
+        }
+
+        dialogs.add(me);
+
+        return me
+    }
+
     destroy(...args) {
+        this.ownerComponent && ownedDialogs.get(this.ownerComponent)?.delete(this);
         Neo.currentWorker.un('disconnect', this.disconnectListenerId);
         removeOpenDialog(this);
         pointerDialogs.forEach((dialog, windowId) => dialog === this && pointerDialogs.delete(windowId));
@@ -473,8 +563,35 @@ class Window extends BaseDialog {
         this.close()
     }
 
+    /**
+     * @summary Centres a dialog without its own position on its first open: neo's translate centring
+     * (as for its sheets), which a move, a resize or maximize turn into px (transform: 'none').
+     * @param {Boolean} [mount]
+     * @returns {Promise<Object>}
+     */
+    async initVnode(mount) {
+        const me                    = this,
+              {style, wrapperStyle} = me,
+              // 0 is a position too
+              given                 = value => value != null && value !== '';
+
+        if (!me.hasBeenMounted && !me.animateTargetId && ![wrapperStyle?.left, wrapperStyle?.top, style?.left, style?.top].some(given)) {
+            me.centred      = true;
+            me.wrapperStyle = {...wrapperStyle, left: '50%', top: '50%', transform: 'translate(-50%, -50%)'}
+        }
+
+        return super.initVnode(mount)
+    }
+
     afterSetMounted(value, oldValue) {
         super.afterSetMounted(value, oldValue);
+
+        // larger than the page: moved and shrunk to fit, the header stays reachable (neo writes px then)
+        // (a sheet or a maximized dialog has no floating geometry yet: it waits for a later mount)
+        if (value && this.centred && !this.constrained && !this.maximized && this.presentation !== 'sheet') {
+            this.constrained = true;
+            this.constrainToBoundary()
+        }
 
         // mounting again (popout) makes it the topmost dialog
         removeOpenDialog(this);
@@ -509,10 +626,11 @@ class Window extends BaseDialog {
         // style masks wrapperStyle (the resizer writes it too); never larger than the page
         me.style = {
             ...me.style,
-            height: `min(${height}px, 100vh)`,
-            left  : `max(0px, calc(50vw - ${width / 2}px))`,
-            top   : `max(0px, calc(50vh - ${height / 2}px))`,
-            width : `min(${width}px, 100vw)`
+            height   : `min(${height}px, 100vh)`,
+            left     : `max(0px, calc(50vw - ${width / 2}px))`,
+            top      : `max(0px, calc(50vh - ${height / 2}px))`,
+            transform: 'none', // the first-open centring (initVnode()) would move it a second time
+            width    : `min(${width}px, 100vw)`
         }
     }
 
@@ -750,7 +868,7 @@ class Window extends BaseDialog {
             // wrapperStyle merges: drop a dialog's max size too (Dialog maxHeight: 90vh), it
             // would leave a strip of the popup window empty
             // '0px': neo 14's initVnode() replaces a falsy left / top with 'initial'
-            wrapperStyle: {height: '100%', left: '0px', maxHeight: 'none', maxWidth: 'none', top: '0px', width: '100%'}
+            wrapperStyle: {height: '100%', left: '0px', maxHeight: 'none', maxWidth: 'none', top: '0px', transform: 'none', width: '100%'}
         });
 
         // the window manages size and position now; "Return to page" instead

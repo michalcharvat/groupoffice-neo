@@ -17,7 +17,7 @@ class ViewDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'CalendarView',
         title     : t('Create view'),
-        wrapperStyle: {height: '80vh', left: 'calc(50vw - 290px)', top: '10vh', width: '580px'}
+        wrapperStyle: {height: '80vh', width: '580px'}
     }
 
     createFormItems() {

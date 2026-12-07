@@ -24,8 +24,6 @@ class LookupSettingsDialog extends Window {
         resizable   : true,
         wrapperStyle: {
             height: '86vh',
-            left  : 'max(0px, calc(50vw - 500px))',
-            top   : '7vh',
             width : 'min(1000px, 100vw)'
         },
         containerConfig: {

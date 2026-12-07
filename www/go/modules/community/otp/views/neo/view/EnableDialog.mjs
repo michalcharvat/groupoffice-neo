@@ -23,7 +23,7 @@ class EnableDialog extends Window {
         modal    : true,
         resizable: false,
         title    : t('Enable OTP Authenticator'),
-        wrapperStyle: {left: 'calc(50vw - 260px)', top: 'max(2vh, calc(50vh - 340px))', width: 'min(520px, 100vw)'},
+        wrapperStyle: { width: 'min(520px, 100vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

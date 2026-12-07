@@ -238,7 +238,7 @@ class RecurrenceDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         resizable   : false,
-        wrapperStyle: {left: 'calc(50vw - 260px)', top: '20vh', width: '520px'},
+        wrapperStyle: { width: '520px'},
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}},
         rule     : null,
         startDate: null,

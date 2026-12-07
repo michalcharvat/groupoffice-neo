@@ -21,7 +21,7 @@ class MailboxExportDialog extends Window {
         modal       : true,
         headerConfig: headerTools('close'),
         resizable   : false,
-        wrapperStyle: {left: 'calc(50vw - 320px)', maxWidth: '100vw', top: '20vh', width: '640px'},
+        wrapperStyle: { maxWidth: '100vw', width: '640px'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },

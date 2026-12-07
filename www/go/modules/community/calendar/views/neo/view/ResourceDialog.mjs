@@ -18,7 +18,7 @@ class ResourceDialog extends Dialog {
         cls       : ['go-cal-form-dialog'],
         entityName: 'Calendar',
         title     : t('Resource'),
-        wrapperStyle: {height: '75vh', left: 'calc(50vw - 250px)', top: '12vh', width: '500px'}
+        wrapperStyle: {height: '75vh', width: '500px'}
     }
 
     construct(config) {

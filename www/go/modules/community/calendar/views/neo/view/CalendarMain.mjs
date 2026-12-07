@@ -104,8 +104,6 @@ class CalendarMain extends ModulePanel {
     visibleChanges = {}
     /** @member {Object} categoryFilter category id → true */
     categoryFilter = {}
-    /** @member {Set<GO.Window>} dialogs closed with the module */
-    dialogs = new Set()
     /** @member {Boolean} initialized */
     initialized = false
     /** @member {Object|null} swipe distance {x, y} the finger moved since touchstart */
@@ -426,14 +424,11 @@ class CalendarMain extends ModulePanel {
         CalendarItem.ui === me.itemUi && (CalendarItem.ui = [...CalendarMain.instances].pop()?.itemUi || null);
         me._adapter?.destroy();
         clearTimeout(me.saveVisibleTimer);
-        me.dialogs.forEach(dialog => dialog.isDestroyed || dialog.close());
         super.destroy(...args)
     }
 
     trackDialog(dialog) {
-        this.dialogs.forEach(d => d.isDestroyed && this.dialogs.delete(d));
-        this.dialogs.add(dialog);
-        return dialog
+        return dialog.registerOwner(this)
     }
 
     async init() {

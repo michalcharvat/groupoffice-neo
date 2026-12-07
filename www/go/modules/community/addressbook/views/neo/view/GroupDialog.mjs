@@ -13,7 +13,7 @@ class GroupDialog extends Dialog {
         entityName: 'AddressBookGroup',
         properties: ['id', 'name', 'addressBookId'],
         title     : t('Group'),
-        wrapperStyle: {height: '240px', left: 'calc(50vw - 220px)', top: '20vh', width: '440px'}
+        wrapperStyle: {height: '240px', width: '440px'}
     }
 
     createFormItems() {

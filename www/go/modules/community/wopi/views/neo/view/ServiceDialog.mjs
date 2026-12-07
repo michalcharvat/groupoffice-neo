@@ -16,7 +16,7 @@ class ServiceDialog extends Dialog {
         className   : 'GO.wopi.view.ServiceDialog',
         entityName  : 'WopiService',
         title       : t('Service'),
-        wrapperStyle: {height: 'min(600px, 90vh)', left: 'calc(50vw - 350px)', top: '5vh', width: 'min(700px, 100vw)'}
+        wrapperStyle: {height: 'min(600px, 90vh)', width: 'min(700px, 100vw)'}
     }
 
     createFormItems() {

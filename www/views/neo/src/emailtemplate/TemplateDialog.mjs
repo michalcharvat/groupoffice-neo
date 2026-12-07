@@ -16,7 +16,7 @@ class TemplateDialog extends Dialog {
         entityName  : 'EmailTemplate',
         title       : t('E-mail template'),
         modal       : false,
-        wrapperStyle: {height: '80vh', left: 'max(0px, calc(50vw - 450px))', top: '10vh', width: 'min(900px, 100vw)'}
+        wrapperStyle: {height: '80vh', width: 'min(900px, 100vw)'}
     }
 
     construct(config) {

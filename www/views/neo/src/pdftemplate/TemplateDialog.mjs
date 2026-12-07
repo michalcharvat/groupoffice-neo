@@ -61,7 +61,7 @@ class TemplateDialog extends Dialog {
         title       : t('PDF template'),
         modal       : false,
         closeOnSave : false,
-        wrapperStyle: {height: '86vh', left: 'max(0px, calc(50vw - 500px))', top: '7vh', width: 'min(1000px, 100vw)'}
+        wrapperStyle: {height: '86vh', width: 'min(1000px, 100vw)'}
     }
 
     construct(config) {
