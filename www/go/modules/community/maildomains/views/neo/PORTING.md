@@ -21,7 +21,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). In 
 | — | `DnsSettingsPanel.ts` | `view/DnsSettingsPanel.mjs`, `view/dkim.mjs` | DomainDetail |
 | — | `ImportDkimKeyDialog.ts` | `view/ImportDkimKeyDialog.mjs` | DnsSettingsPanel |
 | `DomainExportDialog.js` | `MailboxExportDialog.ts` | `view/MailboxExportDialog.mjs` | DomainDetail ⋮ Export |
-| — | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` | System settings → Mail domains |
+| — | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` `GO.maildomains.view.SystemSettingsPanel` (a core `GO.systemsettings.Panel`: module load, read-only keys, changed settings only) | System settings → Mail domains |
 | store `fields` per grid | `MailDomain.ts` (interfaces, `mailDomainStatus()`) | `model/MailDomain.mjs`, `model/MailBox.mjs`, `model/MailAlias.mjs`; status in `view/util.mjs` | the tables |
 
 No picker of a mail domain entity exists in 6.8 or GOUI, and no other module picks one: neo has none either.
