@@ -2158,6 +2158,14 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `data/destroyEntities.mjs` (destroyEntities' wording, `displayField`, default `name`). Open dialogs close with
   the field. `sortable: true`: `enableDragDrop` rows `between`, the grid gets `useInternalId: false` so
   `data-record-id` is the row key; `moveRow(key, targetKey, position)` reorders as a user change.
+- Add and remove policies, hooks (2026-12-07; instead of finding Add by its icon or the bin column by its
+  shape): `mayAdd` (reactive, default true) hides Add, or disables it with `addDenied: 'disable'`; `addText` labels
+  it. `mayRemove`: `false` (no bin column, the row ⋮ Delete disabled; fixed rows) or `(row, record) => Boolean`
+  per row (the bin shows only on those rows). The Add handler, the bin click and ⋮ Delete (`deleteRow()`) check
+  them; `addRow()` / `removeRow()` / `openRowDialog()` don't (the field's own code calls them). With `rowDialog`:
+  `toolbarItems: ({add}) => Object[]` builds the bar above the grid (default `['->', add]`, reference `toolbar`),
+  `rowMenuItems: ({edit, delete}, record) => Object[]` the row ⋮ (default edit, separator, delete;
+  `rowMenuItemsOf(record)` gives them). Add is the `addButton` reference in both modes.
 - Tests: `tests/cellEditing.test.mjs`; Dev demo `table/CellEditing`.
 
 ## Summary lines in GO.grid.GridPanel (2026-11-29)
