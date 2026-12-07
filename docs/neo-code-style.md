@@ -91,6 +91,49 @@ style single screens but components, and the modules put them together like lego
 The list of these components, built and still to build, with the snippet a module writes instead of
 its own CSS: `docs/neo-core-components.md`, "Module style audits".
 
+## Port by component, not by page (2026-12-07)
+
+A module is ported component by component: list the classic (6.8 `views/extjs3`) and GOUI (26 `views/goui`)
+components first, give every reusable one exactly one neo component with the matching name (grids, dialogs,
+detail, settings panel, pickers), then assemble the pages from them; no page configures a component inline that
+another page configures again. The reference is notes: `www/go/modules/community/notes/views/neo/PORTING.md`
+(the 6.8 → 26 → neo component map). The rule below is one consequence of it.
+
+## A picker of a module entity is a module component (2026-12-07)
+
+A picker of a module's own entity (its books, lists, categories) is a class in the module's
+`views/neo/form/`, named `GO.<module>.form.<Name>` after the ExtJS / GOUI combo where there is one:
+a subclass of core `GO.form.ComboBox` (or another core picker, e.g. `GO.form.Chips`) that sets the entity,
+field name, label, sort, properties and the permission filter its entity needs. Dialogs, settings panels and
+filters use it and override only what differs (`name`, `labelText`, `jmapFilter`); they don't configure the
+entity inline again, and they don't feed a combo an array the caller loaded first (the combo queries and
+pages, and shows a preset id through Entity/get). Other modules pick it the same way through the owning
+module's component. No module CSS for it: the core picker carries the look.
+
+```js
+// notes/views/neo/form/NoteBookCombo.mjs
+class NoteBookCombo extends ComboBox {
+    static config = {
+        className : 'GO.notes.form.NoteBookCombo',
+        entity    : 'NoteBook',
+        name      : 'noteBookId',
+        labelText : t('Notebook'),
+        labelPosition: 'inline',
+        properties: ['id', 'name'],
+        jmapFilter: {permissionLevel: LEVEL_CREATE},   // a note is created in a book with create permission
+                                                       // (NoteDialog of an existing note: LEVEL_WRITE, a move needs it)
+        jmapSort  : [{property: 'name', isAscending: true}]
+    }
+}
+// NoteDialog:     {module: NoteBookCombo, required: true, width: 240}
+// SettingsPanel:  {module: NoteBookCombo, name: 'notesSettings.defaultNoteBookId', labelText: t('Default note book')}
+```
+
+Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
+bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's event dialog, event detail and
+category dialog keep their LocalCombo over `calendarData` (the subscribed calendars the views show, with the
+event's own calendar added when the user may not add to it); a JMAP query would list unsubscribed calendars too.
+
 ## Check
 
 `npm run lint-summary` in `www/views/neo` (`buildScripts/lintSummary.mjs`) lists the classes and

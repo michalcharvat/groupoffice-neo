@@ -1,7 +1,7 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TasklistCombo from '../form/TasklistCombo.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {hasRight}   from '../util.mjs';
@@ -41,17 +41,10 @@ class CategoryDialog extends Dialog {
             required     : true,
             flex         : 'none'
         }, {
-            module       : ComboBox,
-            name         : 'tasklistId',
-            reference    : 'tasklistId',
-            entity       : 'TaskList',
-            jmapFilter   : {role: 'list'},
-            jmapSort     : [{property: 'name', isAscending: true}],
-            properties   : ['id', 'name'],
-            displayField : 'name',
-            labelText    : t('List'),
-            labelPosition: 'inline',
-            flex         : 'none'
+            module    : TasklistCombo,
+            reference : 'tasklistId',
+            jmapFilter: {role: 'list'},
+            flex      : 'none'
         }];
 
         if (hasRight('mayChangeCategories')) {

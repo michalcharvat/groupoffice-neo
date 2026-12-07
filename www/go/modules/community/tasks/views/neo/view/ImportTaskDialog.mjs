@@ -1,6 +1,5 @@
-import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox  from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TasklistCombo from '../form/TasklistCombo.mjs';
 import ImportFileDialog from '../../../../../../../views/neo/src/import/ImportFileDialog.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -44,20 +43,13 @@ class ImportTaskDialog extends ImportFileDialog {
         let me = this;
 
         return [{
-            module      : ComboBox,
-            reference   : 'tasklistId',
-            cls         : ['go-import-file-field'],
-            flex        : 'none',
-            entity      : 'TaskList',
-            // lists the user may add tasks to
-            jmapFilter  : {role: 'list', permissionLevel: LEVEL_CREATE},
-            jmapSort    : [{property: 'name', isAscending: true}],
-            properties  : ['id', 'name'],
-            displayField: 'name',
-            value       : me.tasklistId,
-            labelText   : t('List'),
-            labelPosition: 'inline',
-            listeners   : {change: () => me.syncUpload()}
+            module   : TasklistCombo,
+            name     : null,
+            reference: 'tasklistId',
+            cls      : ['go-import-file-field'],
+            flex     : 'none',
+            value    : me.tasklistId,
+            listeners: {change: () => me.syncUpload()}
         }, {
             module    : BoolCheckBox,
             reference : 'idFromFile',

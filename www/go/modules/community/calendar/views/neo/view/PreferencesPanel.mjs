@@ -1,6 +1,6 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import CalendarCombo from '../form/CalendarCombo.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import SelectField  from '../../../../../../../views/neo/src/form/SelectField.mjs';
@@ -39,27 +39,18 @@ class PreferencesPanel extends Container {
             hint(t('Only when one calendar is selected and the event has one category')),
             {module: BoolCheckBox, name: pref('printWeekInGrid'), valueLabel: t('Print week and workweek in a grid with hours')},
             {
-                module       : ComboBox,
-                name         : pref('defaultCalendarId'),
-                reference    : 'defaultCalendar',
-                entity       : 'Calendar',
-                jmapFilter   : {davaccountId: null},
-                properties   : ['id', 'name'],
-                jmapSort     : [{property: 'sortOrder'}, {property: 'name'}],
-                labelText    : t('Default calendar'),
-                labelPosition: 'inline',
-                width        : null
+                module   : CalendarCombo,
+                name     : pref('defaultCalendarId'),
+                reference: 'defaultCalendar',
+                labelText: t('Default calendar'),
+                width    : null
             }, hint(t('Start with this calendar selected')), {
-                module       : ComboBox,
-                name         : pref('personalCalendarId'),
-                reference    : 'personalCalendar',
-                entity       : 'Calendar',
-                jmapFilter   : {davaccountId: null, isResource: false, permissionLevel: 30},
-                properties   : ['id', 'name'],
-                jmapSort     : [{property: 'sortOrder'}, {property: 'name'}],
-                labelText    : t('Personal calendar'),
-                labelPosition: 'inline',
-                width        : null
+                module    : CalendarCombo,
+                name      : pref('personalCalendarId'),
+                reference : 'personalCalendar',
+                jmapFilter: {davaccountId: null, isResource: false, permissionLevel: 30},
+                labelText : t('Personal calendar'),
+                width     : null
             }, hint(t('Invitation to event will be added into this calendar')),
             select('weekViewGridSnap', t('Raster size for day/week view'), [
                 {value: 5, text: '5 ' + t('minutes')}, {value: 15, text: '15 ' + t('minutes')},

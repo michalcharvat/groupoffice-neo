@@ -1,6 +1,5 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
-import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {settings, t} from '../util.mjs';
 import {select}     from './fields.mjs';
@@ -15,14 +14,9 @@ class SettingsPanel extends Container {
         baseCls  : ['go-addressbook-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for address books'), [{
-            module    : ComboBox,
-            name      : 'addressBookSettings.defaultAddressBookId',
-            entity    : 'AddressBook',
-            jmapFilter: {permissionLevel: LEVEL_WRITE},
-            jmapSort  : [{property: 'name', isAscending: true}],
-            properties: ['id', 'name'],
-            labelText : t('Default address book'),
-            labelPosition: 'inline'
+            module   : AddressBookCombo,
+            name     : 'addressBookSettings.defaultAddressBookId',
+            labelText: t('Default address book')
         }, select('addressBookSettings.startIn', t('Start in'), [
             ['allcontacts', t('All contacts')],
             ['starred', t('Starred')],

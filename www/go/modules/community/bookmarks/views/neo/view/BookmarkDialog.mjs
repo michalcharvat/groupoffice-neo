@@ -1,8 +1,7 @@
 import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
-import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import CategoryCombo from '../form/CategoryCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {safeUrl, t} from '../util.mjs';
@@ -81,17 +80,9 @@ class BookmarkDialog extends Dialog {
             flex         : 'none',
             height       : 100
         }, {
-            module       : ComboBox,
-            name         : 'categoryId',
-            labelText    : t('Category'),
-            labelPosition: 'inline',
-            required     : true,
-            flex         : 'none',
-            entity       : 'BookmarksCategory',
-            displayField : 'name',
-            valueField   : 'id',
-            jmapFilter   : {permissionLevel: LEVEL_WRITE},
-            jmapSort     : [{property: 'name', isAscending: true}]
+            module  : CategoryCombo,
+            required: true,
+            flex    : 'none'
         }, {
             module   : LogoField,
             name     : 'logo',

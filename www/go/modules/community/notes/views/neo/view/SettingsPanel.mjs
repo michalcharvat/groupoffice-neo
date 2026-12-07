@@ -1,8 +1,7 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
 import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
-import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import NoteBookCombo from '../form/NoteBookCombo.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -18,15 +17,11 @@ class SettingsPanel extends Container {
         baseCls  : ['go-notes-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for notebooks'), [{
-            module    : ComboBox,
-            name      : 'notesSettings.defaultNoteBookId',
-            entity    : 'NoteBook',
-            jmapFilter: {permissionLevel: LEVEL_WRITE},
-            properties: ['id', 'name'],
-            jmapSort  : [{property: 'name', isAscending: true}],
-            labelText : t('Default note book'),
-            labelPosition: 'inline',
-            width     : null
+            // new notes go to this book: the combo lists the books the user may add notes to
+            module   : NoteBookCombo,
+            name     : 'notesSettings.defaultNoteBookId',
+            labelText: t('Default note book'),
+            width    : null
         }, {
             module    : BoolCheckBox,
             name      : 'notesSettings.rememberLastItems',

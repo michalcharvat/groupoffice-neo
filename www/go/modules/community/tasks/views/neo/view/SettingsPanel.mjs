@@ -1,7 +1,6 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import {LEVEL_CREATE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TasklistCombo from '../form/TasklistCombo.mjs';
 import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import {groupByOptions} from '../boardGroups.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
@@ -19,15 +18,10 @@ class SettingsPanel extends Container {
         baseCls  : ['go-tasks-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for lists'), [{
-            module    : ComboBox,
-            name      : 'tasksSettings.defaultTasklistId',
-            entity    : 'TaskList',
-            jmapFilter: {role: 'list', permissionLevel: LEVEL_CREATE},
-            properties: ['id', 'name'],
-            jmapSort  : [{property: 'name', isAscending: true}],
-            labelText : t('Default list'),
-            labelPosition: 'inline',
-            width     : null
+            module   : TasklistCombo,
+            name     : 'tasksSettings.defaultTasklistId',
+            labelText: t('Default list'),
+            width    : null
         }, {
             module    : BoolCheckBox,
             name      : 'tasksSettings.rememberLastItems',

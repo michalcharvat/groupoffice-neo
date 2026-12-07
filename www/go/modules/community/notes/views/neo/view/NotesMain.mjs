@@ -2,7 +2,6 @@ import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
@@ -10,10 +9,7 @@ import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import CheckList     from '../../../../../../../views/neo/src/list/CheckList.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError}    from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
@@ -21,24 +17,14 @@ import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPa
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import NoteBookModel from '../model/NoteBook.mjs';
-import NoteModel     from '../model/Note.mjs';
 import NoteBookDialog from './NoteBookDialog.mjs';
 import NoteDetail    from './NoteDetail.mjs';
 import NoteDialog    from './NoteDialog.mjs';
-import {isLegacyEncrypted, isLocked} from './Encrypt.mjs';
-
-// GOUI loads 20 per scroll step; 40 fills a tall screen in one request
-const PAGE_SIZE = 40;
+import {isLegacyEncrypted} from './Encrypt.mjs';
+import NoteBookGrid  from './NoteBookGrid.mjs';
+import NoteGrid      from './NoteGrid.mjs';
 
 const t = translator('community', 'notes');
-
-const dateTimeRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : '';
-
-/** Principal id → name, for the "Created by" / "Modified by" columns */
-const principalNames = new Map();
-
-const principalRenderer = ({value}) => value ? escapeHtml(principalNames.get(String(value)) ?? '') : '';
 
 // filters for saved filters, GOUI modules.register({entities: [{name: 'Note', filters}]})
 const NOTE_FILTERS = [
@@ -79,7 +65,7 @@ class NotesMain extends ModulePanel {
      */
     pendingNoteId = null
     /**
-     * All note books, also while the sidebar list is filtered by its search (the dialog needs them)
+     * All note books, also while the sidebar list is filtered by its search (the add button and the default book of a new note)
      * @member {Object[]} noteBooks=[]
      */
     noteBooks = []
@@ -88,6 +74,9 @@ class NotesMain extends ModulePanel {
      */
     noteBookSearch = ''
 
+    /**
+     * @summary Builds the west panel: the note books and the saved filters.
+     */
     createWest() {
         return {
             ntype : 'container',
@@ -120,23 +109,10 @@ class NotesMain extends ModulePanel {
                     handler  : () => this.openNoteBookDialog(null)
                 }, this.hideWestButton()]
             }, {
-                module      : CheckList,
-                reference   : 'noteBookList',
-                flex        : 'none',
-                displayField: 'name',
-                // GOUI NoteBookGrid: a Table with the default empty state
-                emptyText   : t('No items found'),
-                rowMenu     : record => this.getNoteBookMenu(record),
-                // notes can't be moved into it (onNoteBookDrop())
-                noDrop      : record => record.permissionLevel < LEVEL_WRITE,
-                store       : {
-                    module    : JmapStore,
-                    entity    : 'NoteBook',
-                    model     : NoteBookModel,
-                    // GOUI: note books the user can read (not all he can see as admin)
-                    jmapFilter: {permissionLevel: 10},
-                    jmapSort  : [{property: 'name', isAscending: true}]
-                }
+                module   : NoteBookGrid,
+                reference: 'noteBookList',
+                flex     : 'none',
+                rowMenu  : record => this.getNoteBookMenu(record)
             }, {
                 module   : FilterPanel,
                 reference: 'filterPanel',
@@ -201,72 +177,9 @@ class NotesMain extends ModulePanel {
                     }]
                 }]
             }, {
-                module   : GridPanel,
+                module   : NoteGrid,
                 reference: 'grid',
-                flex     : 1,
-                // ctrl/shift + click: more notes, deleted at once (MultiSelectToolbar)
-                multiSelect: true,
-                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
-                navigateOnRowClick: true,
-                notifyLoadError   : true,
-                store    : {
-                    module    : JmapStore,
-                    entity    : 'Note',
-                    model     : NoteModel,
-                    pageSize  : PAGE_SIZE,
-                    // GOUI: more notes load when the grid is scrolled to the end
-                    scrollLoad: true,
-                    // the creator/modifier columns show names: GO sorts names as creator/modifier
-                    serverSortProperties: {createdBy: 'creator', modifiedBy: 'modifier'},
-                    // shows the header's sort arrow; JmapStore sends it to the server
-                    sorters   : [{property: 'name', direction: 'ASC'}],
-                    properties: ['id', 'name', 'content', 'type', 'noteBookId', 'createdAt', 'modifiedAt',
-                                 'createdBy', 'modifiedBy', 'password', 'permissionLevel', 'filesFolderId']
-                },
-                // GOUI NoteGrid columns; right click on the header shows/hides them
-                stateId: 'notes-noteGrid',
-                // a column per custom field, hidden ones in the column menu
-                customFieldsEntity: 'Note',
-                columns: [{
-                    dataField: 'id',
-                    text     : t('ID'),
-                    width    : 80,
-                    hidden   : true
-                }, {
-                    dataField: 'name',
-                    text     : t('Name'),
-                    flex     : 1,
-                    hideable : false,
-                    renderer : ({record}) => (isLocked(record) ? '🔒 ' : '') + escapeHtml(record.name)
-                }, {
-                    dataField: 'createdAt',
-                    text     : t('Created at'),
-                    cellAlign: 'right',
-                    width    : 164,
-                    hidden   : true,
-                    renderer : dateTimeRenderer
-                }, {
-                    // GOUI datetimecolumn: right aligned, smart date, full date as title
-                    dataField: 'modifiedAt',
-                    text     : t('Modified at'),
-                    cellAlign: 'right',
-                    width    : 164,
-                    renderer : dateTimeRenderer
-                }, {
-                    dataField: 'createdBy',
-                    stateKey : 'creator/name',
-                    text     : t('Created by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : principalRenderer
-                }, {
-                    dataField: 'modifiedBy',
-                    stateKey : 'modifier/name',
-                    text     : t('Modified by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : principalRenderer
-                }]
+                flex     : 1
             }]
         }
     }
@@ -328,8 +241,6 @@ class NotesMain extends ModulePanel {
         });
         noteStore.on('load', me.onNotesLoad, me);
         noteStore.on('loadMore', me.updateNoteCount, me);
-        noteStore.on('load',     me.loadPrincipalNames, me);
-        noteStore.on('loadMore', me.loadPrincipalNames, me);
 
         // GOUI createEast(): back to the grid on a phone
         detail.getReference('toolbar').insert(0, me.showCenterButton());
@@ -439,10 +350,13 @@ class NotesMain extends ModulePanel {
         this.getReference('detail').setRecord(note)
     }
 
+    /**
+     * @summary Note books loaded: keeps the full list for the default book and the add button.
+     */
     async onNoteBooksLoad() {
         let me = this;
 
-        // a search shows a subset; keep the full list for the dialog and the add button
+        // a search shows a subset; keep the full list for the default book and the add button
         if (!me.noteBookSearch) {
             me.noteBooks = [...me.getReference('noteBookList').store.items]
         } else if (!me.noteBooks.length) {
@@ -594,34 +508,6 @@ class NotesMain extends ModulePanel {
     }
 
     /**
-     * Names for the "Created by" / "Modified by" columns, then the rows render again
-     */
-    async loadPrincipalNames() {
-        let me      = this,
-            grid    = me.getReference('grid'),
-            missing = new Set();
-
-        grid?.store.items.forEach(note => {
-            [note.createdBy, note.modifiedBy].forEach(id => id && !principalNames.has(String(id)) && missing.add(String(id)))
-        });
-
-        if (!missing.size) {
-            return
-        }
-
-        try {
-            (await client.get('Principal', [...missing], ['id', 'name'])).forEach(p => principalNames.set(String(p.id), p.name))
-        } catch (e) {
-            return
-        }
-
-        // unknown or deleted users: don't ask again
-        missing.forEach(id => principalNames.has(id) || principalNames.set(id, ''));
-
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
-    }
-
-    /**
      * @summary Selects the note asked for by a deep link once it is loaded, keeps the detail in step.
      */
     onNotesLoad() {
@@ -675,18 +561,20 @@ class NotesMain extends ModulePanel {
     }
 
     /**
-     * Header "+" menu (GO.view.MainView)
+     * @summary Header "+" menu (GO.view.MainView)
      */
     async onQuickAdd() {
-        // a fresh view still loads its note books (the dialog lists them)
+        // a fresh view still loads its note books (the default book of the new note)
         await this.initialLoad;
         this.isDestroyed || this.onNew()
     }
 
+    /**
+     * @summary Opens the note dialog: an existing note, or a new one in the checked (or first) book the user may add notes to.
+     */
     openDialog(note) {
         let me        = this,
-            books     = me.noteBooks,
-            writable  = books.filter(b => b.permissionLevel >= LEVEL_CREATE),
+            writable  = me.noteBooks.filter(b => b.permissionLevel >= LEVEL_CREATE),
             list      = me.getReference('noteBookList'),
             checked   = list.selectionModel.getSelection().map(itemId => String(list.getItemRecordId(itemId))),
             defaultId = writable.find(b => checked.includes(b.id))?.id || writable[0]?.id;
@@ -698,7 +586,6 @@ class NotesMain extends ModulePanel {
             appName  : me.appName,
             windowId : me.windowId,
             noteId   : note?.id || null,
-            noteBooks: note ? books : writable,
             defaultType: me.notesSettings?.defaultType || 'html',
             values   : note
                 ? {name: note.name, noteBookId: note.noteBookId, content: note.content}
