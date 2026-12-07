@@ -346,13 +346,16 @@ export function isLightColor(hex) {
 }
 
 /**
- * @summary URL of a square thumbnail of a blob (api/thumb.php, cropped to fill)
+ * @summary URL of a thumbnail of a blob (api/thumb.php): square and cropped to fill by default; a height of its own
+ * and `crop` false (zc=0: the whole image within w × h) for a preview, e.g. `thumbUrl(blobId, 200, 150, false)`.
  * @param {String} blobId
- * @param {Number} [size=64] px
+ * @param {Number} [size=64] width px
+ * @param {Number} [height=size] px
+ * @param {Boolean|Number} [crop=true] crop to fill w × h (zc=1)
  * @returns {String}
  */
-export function thumbUrl(blobId, size = 64) {
-    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${size}&zc=1`
+export function thumbUrl(blobId, size = 64, height = size, crop = true) {
+    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${height}&zc=${crop ? 1 : 0}`
 }
 
 /**

@@ -2597,3 +2597,10 @@ blocks, lists, checklists); classic put `Editor::getHeadStyles()` in every page 
 their files; `Neo.php` still imports the installed module's `views/neo/style.css` (`@import … layer(neo.rules)`), so a
 module sheet turned the spec red. The matcher now leaves out `views/neo/style.css` (libraries under `views/extjs3/`,
 `views/canvasjs.min.js` and module code still count). sf/editorjs may ship a `views/neo/style.css` now.
+
+### Thumbnails with a width, a height and crop
+
+`thumbUrl(blobId, size, height = size, crop = true)` (`src/Format.mjs`): `api/thumb.php` with its own height and
+`crop` false (`zc=0`, the whole image within w × h). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square,
+cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
+false)`). Test `tests/avatar.test.mjs`.
