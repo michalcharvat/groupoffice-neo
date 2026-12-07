@@ -1,7 +1,7 @@
 import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import PropertyList from '../../detail/PropertyList.mjs';
 import {cellsHtml, tableHtml} from '../../detail/cells.mjs';
-import {dotHtml, fillBarHtml, statusHtml, swatchHtml} from '../../Format.mjs';
+import {dotHtml, fillBarHtml, statHtml, statusHtml, swatchHtml} from '../../Format.mjs';
 
 const cell = (cls, label, value) => `<p class="${cls}"><label>${label}</label><span>${value}</span></p>`;
 
@@ -74,6 +74,9 @@ class DetailGridDemo extends Container {
             ['s4 pad go-stack', 'Access', {html: statusHtml('Read-only', 'neutral', {chip: true}) + ' ' + statusHtml('OK', 'success', {chip: true})}],
             ['s6 pad', 'Issuer', {html: '<span class="go-muted">none</span>'}],
             ['s6 pad', 'Filling (limit 95 %)', {html: fillBarHtml(72, {limit: 95, title: '72 % full'}) + fillBarHtml(97, {limit: 95, tone: 'danger', title: '97 % full'})}],
+            ['s4 pad go-row-start', null, {html: statHtml('1,284', 'Reports')}],
+            ['s4 pad', null, {html: statHtml('52,310', 'Messages')}],
+            ['s4 pad', null, {html: statHtml('97.4%', 'DMARC Pass Rate', {tone: 'success'})}],
             ['s12 pad go-row-start', 'Note', {html: '<span class="go-hint">A cell with go-row-start begins a new row below the tallest cell above. Text: <span class="go-success">success</span>, <span class="go-warning">warning</span>, <span class="go-danger">danger</span>, <span class="go-info">info</span>, <strong>bold</strong>.</span>'}],
             ['s12 pad', 'Sign-offs', {block: true, html: tableHtml(['Name', 'Rank', {text: 'Days', cls: 'r'}],
                 [['J. Smith', 'Master', {text: 120, cls: 'r'}], ['P. Novak', 'AB', {text: 64, cls: 'r'}]],

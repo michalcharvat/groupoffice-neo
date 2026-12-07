@@ -2421,3 +2421,19 @@ target}`, extra cells before and after the slots as renderer columns. Until then
   year is wanted; the list of years may stay).
 - resthours docs "Menus over a modal dialog (flaky)" and the e2e spec's `userChange` call instead of a menu click:
   fixed in core (`GO.menu.List#onFocusLeave()`); the spec can click the menu item again.
+
+## Core gaps from the sf ports: dmarcreport, epo, wakatime, sftp, mailqueue, editorjs, chat (2026-12-07)
+
+Gaps from the "Core gaps" sections of the sf neo ports (sf branch `neo`, `<module>/docs/neo-<module>-port.md`, chat
+`views/neo/PORTING.md`). The shortcuts the modules can drop are listed at the end.
+
+### Meter bar and stat tile
+
+- Meter (a value bar in a grid cell or a detail cell): core has it, `fillBarHtml(percent, {tone, title, limit})`
+  (above). A grid column renderer returns it as HTML: `renderer: ({value}) => fillBarHtml(value, {title: value + '%'})`.
+  Tone from the value is module logic (dmarcreport `rateTone()`), passed as `tone`. Its track uses `--bg-low`, so it
+  follows dark mode (the native `<meter>` / `<progress>` track stays light).
+- Stat tile: `statHtml(value, label, {tone})` (`src/Format.mjs`, styles `go/shared/_text.scss` `.go-stat`): a large
+  value over its secondary-colour label on a `--bg-low` block (classic dmarcreport `dashboard-card`); `tone` colours
+  the value. One tile per detail cell: `['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}]`. Demo
+  `#dev/detailgrid`, test `tests/coreComponents.test.mjs`.

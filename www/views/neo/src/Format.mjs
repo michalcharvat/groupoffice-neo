@@ -458,6 +458,23 @@ export function fillBarHtml(percent, {limit = null, tone = null, title = ''} = {
 }
 
 /**
+ * @summary A stat tile (a KPI): a large value over its label, on a tinted block (classic dmarcreport dashboard cards).
+ * `tone` colours the value (success, warning, danger, info). Composes into detail cells, one tile per cell:
+ *
+ *     cellsHtml([['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}], ...])
+ * @param {String|Number} value shown, escaped
+ * @param {String} label shown, escaped
+ * @param {Object} [options] {tone}
+ * @returns {String} HTML
+ */
+export function statHtml(value, label, {tone = null} = {}) {
+    const cls = statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '';
+
+    return `<span class="go-stat"><span class="go-stat-value${cls}">${escapeHtml(value ?? '')}</span>`
+        + `<span class="go-stat-label">${escapeHtml(label ?? '')}</span></span>`
+}
+
+/**
  * @summary A status dot (classic openvpn / wireguard grid column); the tooltip names the status for
  * users who don't see the colour.
  * @param {String} tone success, warning, danger, info or neutral
