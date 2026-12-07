@@ -202,14 +202,18 @@ export function formatDateTime(value, timeZone=null) {
 }
 
 /**
- * Full date and time in the user's format (GOUI: the cell's title)
+ * @summary Full date and time in the user's format (GOUI: the cell's title), or one part of it: `part` 'date' or
+ * 'time' gives the date or the time of the same wall time, e.g. a list with a Date and a Time column.
  * @param {String|Number|Date|null} value see toDate()
  * @param {String|null} [timeZone] IANA name: an instant is shown in that zone, null: the user's
+ * @param {String|null} [part] 'date', 'time' or null for both
  * @returns {String}
  */
-export function formatUserDateTime(value, timeZone=null) {
-    const date = toWall(value, timeZone);
-    return date ? formatDate(date, userFormat.dateFormat + ' ' + userFormat.timeFormat) : ''
+export function formatUserDateTime(value, timeZone=null, part=null) {
+    const date                     = toWall(value, timeZone),
+          {dateFormat, timeFormat} = userFormat;
+
+    return date ? formatDate(date, part === 'date' ? dateFormat : part === 'time' ? timeFormat : dateFormat + ' ' + timeFormat) : ''
 }
 
 /**

@@ -2263,3 +2263,9 @@ handler (about half the picks of a `SelectField` or a `showAt()` menu). `GO.menu
 of a root menu towards its own items or open submenus (the focusout's `relatedTarget`); a move to the field that opened
 it still closes it. Tests: `tests/menuList.test.mjs` "focus move between its items", `e2e/menuInDialog.spec.mjs`
 (fails without the fix). Other floating pickers that close on a focus leave can meet the same race.
+
+### Date or time of a date-time
+
+`formatUserDateTime(value, timeZone, part)` (`src/Format.mjs`) takes `part` `'date'` or `'time'`: one part of the same
+wall time in the user's format (a list with a Date and a Time column). Replaces tanks' `splitUserDateTime()`, which
+cut the full text at its first space. Test `tests/timeZone.test.mjs`.
