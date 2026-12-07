@@ -1,6 +1,6 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 import assert from 'node:assert/strict';
-import {cellHtml, cellsHtml} from '../src/detail/cells.mjs';
+import {cellHtml, cellsHtml, iconListHtml} from '../src/detail/cells.mjs';
 
 describe('detail grid cells (src/detail/cells.mjs)', () => {
     it('cellHtml: the classic markup <p class="s6 pad"><label>…</label><span>…</span></p>', () => {
@@ -35,5 +35,19 @@ describe('detail grid cells (src/detail/cells.mjs)', () => {
         ]), '<p class="s6 pad"><label>Active</label><span>Yes</span></p><p class="s6 pad"><label>City</label><span>Riga</span></p>');
         assert.equal(cellsHtml([]), '');
         assert.equal(cellsHtml(null), '')
+    });
+
+    it('iconListHtml: classic .icons rows, icon / value / label, text escaped, {html} kept, data attributes', () => {
+        assert.equal(iconListHtml([
+            {icon: 'payment', value: '10 <b>', label: 'Bank', title: 'a"b', data: {allocationId: 7, none: null}, cls: 'x'},
+            null,
+            {value: {html: '<a href="#x">x</a>'}}
+        ]), '<div class="go-detail-icons">'
+            + '<div class="go-detail-icon-row x" title="a&quot;b" data-allocation-id="7"><i class="go-icon" aria-hidden="true">payment</i>'
+            + '<span>10 &lt;b&gt;</span><label>Bank</label></div>'
+            + '<div class="go-detail-icon-row"><i class="go-icon" aria-hidden="true"></i><span><a href="#x">x</a></span></div>'
+            + '</div>');
+        assert.equal(iconListHtml([]), '');
+        assert.equal(iconListHtml(null), '')
     })
 });

@@ -108,6 +108,10 @@ class Window extends Page {
                         const name = await TextPrompt.ask({appName: me.appName, windowId: me.windowId, title: t('Enter your name'), label: t('Name')});
                         me.log(name === null ? 'prompt: cancelled' : `prompt: Hi ${name}`)
                     }),
+                    button(t('Multi-line prompt'), async () => {
+                        const reason = await TextPrompt.ask({appName: me.appName, windowId: me.windowId, title: t('Cancel allocation'), label: t('Reason'), multiline: true});
+                        me.log(reason === null ? 'prompt: cancelled' : `prompt: ${JSON.stringify(reason)}`)
+                    }),
                     button(t('Confirm'), async () => {
                         const ok = await ConfirmDialog.ask({appName: me.appName, windowId: me.windowId, message: t('Are you sure you want to do this?')});
                         me.log(`confirm: ${ok}`)

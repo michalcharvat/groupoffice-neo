@@ -208,7 +208,7 @@ still inside the field: the first Tab lands there).
 | Password prompt (go.PasswordPrompt, classic `Ext.MessageBox.prompt` with an optional password) | GO.neo (`PasswordPrompt.mjs`: `PasswordPrompt.ask({appName, windowId, title, message})` resolves the password as typed (never trimmed: its field keeps the input's own value, neo's text field trims on input and on focus leave; `TextPrompt` trims, don't use it for passwords), `null` on Cancel / close; OK with an empty field shows "Required field" unless `allowEmpty: true`, which resolves `''`) |
 | AboutDialog | GO.neo (`dialog/AboutDialog.mjs`, `GO.dialog.AboutDialog`: avatar menu About, legacy `core/about`) |
 | Overwrite question of an upload queue (ExtJS files `sendOverwrite()`, dms MainPanel) | GO.neo (`view/OverwriteDialog.mjs`: `OverwriteDialog.ask({file, failed})` resolves `'yes'`, `'yestoall'`, `'no'`, `'notoall'` or `null` (cancelled), the legacy `overwrite` parameter; `failed` lists the files not stored (dms `response.failed`) as text; `OverwriteDialog.storeInFolder(blobs, folderId, owner)` runs `files/folder/processUploadQueue` one blob at a time with the question, used by files neo and `FilesPanel`; demo `#dev/core/Upload`) |
-| prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled) |
+| prompt() (one line of text) | GO.neo (`view/TextPrompt.mjs`: `TextPrompt.ask({title, label, value, select: 'all'\|'name', validator})`, `null` when cancelled; `multiline: true` asks in a text area, ExtJS `Ext.Msg.prompt` multiline, Enter adds a line; adopt in amd/invoices CreditAllocationWindow `askCancel()`) |
 | Drag and drop (native) | GO.neo (`component/dragDrop.mjs` `enableDragDrop(component, {drag, drop, handle, group, files, position, horizontal, onHover, onDrop})` + addon `WS/DragDrop`: rows and tree nodes onto, before or after drop targets of the same group (nested drop roots: the nearest of the drag's group), `handle`: an item drags only from a descendant matching it, desktop files; the worker gets a `goDrop` DOM event with `position`, `goDragHover` after a second on a target; a target with class `go-no-drop` refuses drops and isn't highlighted: `TextList`/`CheckList` `noDrop: record => …`, tree nodes `cls: ['go-no-drop']`, e.g. note books, task lists and address books the user can't write to) |
 | RecurrenceField, RecurrencePicker | GO.neo (`GO.form.RecurrenceField`: presets menu + "Customize" dialog) |
 | Image (blob images, zoom) | GO.neo (`view/ImageWindow.mjs`: `enableImageZoom()` + addon `WS/ImageZoom`, `ImageWindow.show()`; images load by URL with the session cookie, no `getBlobURL()` needed) |
@@ -284,6 +284,7 @@ Module code is not switched here; separate cards switch the modules.
 | Display field: neo `form/field/Display`, `labelPosition: 'inline'` (demo `#dev/form/DisplayField`) | `displayfield` | crew, dms, pms | mcp connector URL | – | exists |
 | Field hint `.go-field-hint` | ExtJS hint | formbuilder | ntfy test result | – | exists |
 | Detail sub-heading `headingHtml()` / `{heading}` in cellsHtml | `.display-panel-heading` | crew, fleet, pms | – | S | batch 2 |
+| Detail icon list `iconListHtml(rows)` (`{icon, value, label, title, cls, data}`) | `<div class="icons">` | amd/invoices InvoiceDetail payments and payment orders (`invoiceDetailRules.mjs`, style.css `go-invoices-icons` goes); addressbook ContactDetail could follow | – | S | done |
 | Detail name header `nameHeaderHtml()` (title, subtitle, large avatar, aside); also the Panel head slot and profile card | `go-detail-view-avatar`, namePanel, chat `profileTpl` | crew, suppliers; core ContactDetail | mcp (C4), chat (C13) | M | batch 2 |
 | Equal widths `go-cols-5`, `-7` … `-11`; responsive `go-detail-stack` card | – (classic one column on phones) | formbuilder | – | S | batch 2 |
 | Read-only tag chip `tagHtml(name, color)` | tags outside ChipsField | diary | – | S | batch 2 |
@@ -372,6 +373,9 @@ Demo `#dev/modulecomponents` (admins, debug); tests `tests/coreComponents2.test.
 `e2e/moduleComponents.spec.mjs` (`NEO_SCREENSHOTS=<folder>` saves the page light and dark). Text that a module
 passes as `text` / title is escaped, `{html}` and `avatar` / `aside` markup are trusted.
 
+- **Icon list** (classic `<div class="icons">`: invoice payments and payment orders, contact e-mail / phones):
+  `iconListHtml([{icon: 'payment', value, label, title, data: {allocationId}}])`; the icon in a column of its own,
+  value and label under each other, a row without `icon` leaves the column empty (a list's icon on its first row only).
 - **Sub-heading** (crew certificate categories, pms `.go-pms-checklist-name`, fleet PMS headings):
   `cellsHtml([..., {heading: t('Checklist')}, ...])` or `headingHtml(text)`; starts a new row, inset like the cells.
 - **Name header** (crew MemberDetail, suppliers detail header, mcp `.go-mcp-call-head`, chat profile card; core

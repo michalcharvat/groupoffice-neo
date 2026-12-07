@@ -88,4 +88,17 @@ export function openAttachedMessageWindow({appName, windowId, parent, attachment
     return dialog
 }
 
+/**
+ * Message data the caller already has, e.g. another module's copy of an e-mail (ExtJS: a GO.Window with a
+ * LinkedMessagePanel and setMessage(data)); read only, see MessagePanel#setMessage()
+ * @param {Object} cfg appName, windowId, data (email/message/view shape), title
+ * @returns {GO.email.message.MessageDialog}
+ */
+export function openMessageDataWindow({appName, windowId, data, title=t('E-mail')}) {
+    const dialog = Neo.create(MessageDialog, {appName, windowId, title});
+
+    dialog.getReference('messagePanel').setMessage(data);
+    return dialog
+}
+
 export default openMessageWindow;

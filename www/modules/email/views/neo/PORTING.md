@@ -15,6 +15,7 @@ it has no GOUI client.
 | `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | EmailMain east, MessageDialog |
 | `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | EmailMain, EmailPortlet, MessagePanel |
 | `LinkedMessagePanel.js` (a saved `LinkedEmail` by id) | — | gap: belongs to the savemailas module (`LinkedEmail`, capability go:legacy:savemailas), which has no neo UI yet |
+| `LinkedMessagePanel.setMessage(data)` (message data another module already has) | `MessagePanel#setMessage()`, `openMessageDataWindow()` in `view/message/openMessageWindow.mjs`: read only like an attached message, reload shows the same data | amd/invoices IncomingDocumentDetail (to adopt) |
 | `AddressContextMenu.js` | `view/message/addressMenu.mjs` | MessagePanel |
 | `AttachmentContextMenu.js`, `AllAttachmentContextMenu.js`, `LinkAttachmentDialog.js` | `view/message/attachments.mjs` | MessagePanel |
 | `UnknownRecipientsDialog.js` | `view/message/UnknownRecipientsDialog.mjs` (contact: addressbook `ContactCombo`, book: `AddressBookCombo`) | ComposerWindow after send |

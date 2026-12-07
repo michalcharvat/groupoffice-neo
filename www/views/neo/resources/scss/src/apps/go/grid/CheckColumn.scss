@@ -12,4 +12,11 @@
         cursor: default;
         opacity: .38;
     }
+    // selection: true, the row's selection draws the box (GO.grid.CheckboxSelectionModel)
+    .go-grid .go-check-selection::before {
+        content: "check_box_outline_blank";
+    }
+    .go-grid .neo-selected .go-check-selection::before {
+        content: "check_box";
+    }
 }
