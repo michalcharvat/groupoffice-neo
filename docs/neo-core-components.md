@@ -2526,8 +2526,9 @@ chart.type = 'line';                              // a new type creates the Char
   in one tool tip (bar / line). null: Chart.js' own.
 - Series without `color` take the palette in turn (`--fg-main`, then `--hue-orange`, `--hue-green`, … `--hue-bluegrey`;
   a pie one per slice). Text `--fg-secondary-text`, grid `--fg-line`, pie borders `--bg-lowest`. Colours are read on the
-  main thread and follow `body.dark` live; series hidden in the legend stay hidden on a switch.
-- Click: `chartEvent {name: 'click', seriesIndex, index, label}` (with `shared` the column, any part of a stack).
+  main thread and follow `body.dark` (and a colour preview on `body.style`) live; series hidden in the legend stay hidden on a switch.
+- Click: `chartEvent {name: 'click', seriesIndex, index, label}` of the bar / point / slice under the mouse (`shared`
+  widens only the tool tip); a click beside them sends nothing.
 - Pieces: `src/main/chartJsOptions.mjs` (DOM-free: `toChartJsConfig()` in the worker, `resolveConfig()` and
   `themeConfig()` on the main thread), `Neo.component.wrapper.ChartJs` (`src/component/wrapper/ChartJs.mjs`, no GO
   code: `chartConfig` is a Chart.js config as JSON, create / update / destroy, `promiseUpdate()` before create; Chart.js
