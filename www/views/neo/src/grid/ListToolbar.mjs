@@ -117,6 +117,12 @@ class ListToolbar extends Container {
          */
         multiSelectItems: [],
         /**
+         * Delete selected in the multi select toolbar and the ⋮ menu; false for a list whose rows cannot be deleted
+         * (the server refuses it, e.g. a mail queue)
+         * @member {Boolean} deleteSelected=true
+         */
+        deleteSelected: true,
+        /**
          * Classes of the toolbar itself
          * @member {String[]} toolbarCls=['go-bg-mid','go-border-bottom']
          */
@@ -160,13 +166,13 @@ class ListToolbar extends Container {
                 reference: 'batchEditButton',
                 dialog   : me.batchEdit === true ? null : me.batchEdit,
                 listeners: {save: () => me.grid?.reloadEntities()}
-            }] : [], {
+            }] : [], ...me.deleteSelected ? [{
                 module   : Button,
                 icon     : 'delete',
                 reference: 'deleteSelectedButton',
                 tooltip  : t('Delete'),
                 handler  : () => me.grid?.deleteRecords(me.grid.getSelectedRecords())
-            }]
+            }] : []]
         }]
     }
 
@@ -237,9 +243,10 @@ class ListToolbar extends Container {
      * @protected
      */
     onSelectionChange() {
-        const grid = this.grid;
+        const grid   = this.grid,
+              button = this.getReference('deleteSelectedButton');
 
-        this.getReference('deleteSelectedButton').disabled = !grid.getSelectedRecords().some(record => grid.canDelete(record))
+        button && (button.disabled = !grid.getSelectedRecords().some(record => grid.canDelete(record)))
     }
 
     /**
@@ -284,13 +291,13 @@ class ListToolbar extends Container {
         const me      = this,
               grid    = me.grid,
               noScope = grid.store.hasScope?.() === false,
-              del     = grid.deleteSelectedMenuItem(),
+              del     = me.deleteSelected === false ? null : grid.deleteSelectedMenuItem(),
               items   = {
                   export: me.exportFormats ? exportMenuItem(me, {entity: grid.store.entity, store: grid.store, formats: me.exportFormats, disabled: noScope}) : null,
-                  delete: noScope ? {...del, disabled: true} : del
+                  delete: del && noScope ? {...del, disabled: true} : del
               };
 
-        return (me.moreItems?.(items) || (items.export ? [items.export, {separator: true}, items.delete] : [items.delete])).filter(Boolean)
+        return (me.moreItems?.(items) || (items.export && items.delete ? [items.export, {separator: true}, items.delete] : [items.export, items.delete])).filter(Boolean)
     }
 
     /**

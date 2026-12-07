@@ -2553,3 +2553,9 @@ A `GO.form.GridField` sizes its grid to its rows (`fitToRows`, one empty row wit
 that empty row (GridPanel `emptyRow: true`: the text without the icon, class `go-grid-empty-row`). Off by default, so
 existing GridFields (default `emptyText` "Empty") look as before. Demo `#dev/cellediting` (Steps), test
 `tests/gridListWiring.test.mjs` "empty state of a fitted grid".
+
+### ListToolbar without delete selected
+
+`GO.grid.ListToolbar` (and `EntityList` `toolbar: {...}`) `deleteSelected: false`: no Delete in the multi select
+toolbar and no "Delete" in the ⋮ (a list whose rows the server refuses to delete, e.g. mailqueue); with
+`showMore: 'auto'` the ⋮ hides when nothing is left. Test `tests/listToolbar.test.mjs` "deleteSelected: false".

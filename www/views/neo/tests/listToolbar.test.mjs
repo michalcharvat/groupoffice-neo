@@ -119,6 +119,20 @@ describe('GO.grid.ListToolbar', () => {
         assert.deepEqual(toolbar.moreMenuItems().map(item => item.text), ['Import', 'Delete']);
     });
 
+    it('deleteSelected: false leaves delete selected out of the ⋮ and the multi select toolbar', () => {
+        const rows = [{id: 1, permissionLevel: 50}],
+              none = fakeToolbar({deleteSelected: false, getReference: () => null}, rows);
+
+        assert.deepEqual(none.moreMenuItems(), []);
+        assert.deepEqual(fakeToolbar({deleteSelected: false, exportFormats: ['csv']}, rows).moreMenuItems().map(item => item.text), ['Export']);
+        // no button to follow the selection
+        none.onSelectionChange();
+
+        const real = Neo.create(ListToolbar, {appName: 'test', deleteSelected: false, batchEdit: false});
+        assert.equal(real.getReference('deleteSelectedButton'), null);
+        real.destroy()
+    });
+
     it('disables the bulk delete while no selected row may be deleted', () => {
         const none = fakeToolbar({}, [{id: 1, permissionLevel: 30}]),
               some = fakeToolbar({}, [{id: 1, permissionLevel: 30}, {id: 2, permissionLevel: 50}]);
