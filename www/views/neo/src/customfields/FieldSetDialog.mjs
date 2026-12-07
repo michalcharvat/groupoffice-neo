@@ -117,7 +117,8 @@ class FieldSetDialog extends Dialog {
             beforesave: event    => me.extension?.beforeSave?.(event.data, me)
         });
 
-        me.addSharePanel();
+        // FieldSet::canUpdate() is mayChangeCustomFields alone, with no manage check on the ACL
+        me.addSharePanel({readOnly: false});
 
         return result
     }

@@ -342,22 +342,27 @@ class Dialog extends Window {
      *
      * Subclasses of ACL entities call it from onConstructed():
      *
-     *     this.addSharePanel()                                   // editable, entityName
-     *     this.addSharePanel({readOnly: 'manage'})               // a saved entity needs manage permission
+     *     this.addSharePanel()                                   // entityName; a saved entity needs manage permission
+     *     this.addSharePanel({readOnly: false})                  // always editable
      *     this.addSharePanel({levels: [{value: '', name: ''}, {value: LEVEL_READ, name: t('Read')}]})
      *     this.addSharePanel({readOnly: ({currentId, entityData}) => …})   // module's own policy
      *
      * @param {Object} [options]
      * @param {String} [options.entity=this.entityName] entity whose ACL is shown
      * @param {Object[]|null} [options.levels=null] level options [{value, name}] (SharePanel.levels)
-     * @param {Boolean|String|Function} [options.readOnly=false] true; 'manage': read-only for a saved entity
-     * without manage permission; or a function ({currentId, entityData, dialog}) => Boolean. With a policy the
+     * @param {Boolean|String|Function} [options.readOnly='manage'] 'manage': read-only for a saved entity
+     * without manage permission (the server refuses an ACL change below manage, classic disabled the panel);
+     * true, false, or a function ({currentId, entityData, dialog}) => Boolean. With a policy the
      * panel stays read-only until the ACL has loaded.
      * @param {String} [options.title] card title, default "Permissions"
      * @returns {Neo.component.Base} the card
      */
-    addSharePanel({entity = this.entityName, levels = null, readOnly = false, title = t('Permissions')} = {}) {
+    addSharePanel({entity = this.entityName, levels = null, readOnly = 'manage', title = t('Permissions')} = {}) {
         let me = this;
+
+        // the 'manage' policy reads it: a dialog that lists its properties would load none
+        const properties = me.form.properties;
+        readOnly === 'manage' && properties && !properties.includes('permissionLevel') && (me.form.properties = [...properties, 'permissionLevel']);
 
         const card = me.addCard({
             header: {text: title},

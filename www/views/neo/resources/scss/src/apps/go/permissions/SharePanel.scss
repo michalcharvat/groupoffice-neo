@@ -159,6 +159,29 @@
         }
     }
 
+    // read-only level: plain text in the select's column
+    .go-sharepanel-level-text {
+        box-sizing: border-box;
+        color     : var(--fg-secondary-text);
+        flex      : none;
+        padding   : 0 1.2rem;
+        width     : 14rem;
+    }
+
+    // screen readers only (_components.scss go-visually-hidden)
+    .go-sharepanel-level-label {
+        clip       : rect(0 0 0 0);
+        height     : 1px;
+        overflow   : hidden;
+        position   : absolute;
+        white-space: nowrap;
+        width      : 1px;
+    }
+
+    .go-sharepanel-shared .go-sharepanel-level-text {
+        color: var(--fg-text);
+    }
+
     .go-sharepanel .go-empty {
         padding: 1.6rem;
         color  : var(--fg-secondary-text);

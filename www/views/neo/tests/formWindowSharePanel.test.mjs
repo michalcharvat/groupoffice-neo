@@ -31,7 +31,7 @@ function fakeDialog({entityData = {}, defaultAcl = {2: 10}, failSetEntity = fals
               isDestroyed: false,
               original   : {},
               listeners  : {},
-              form       : {entityData, setOriginalValue(path, value) {dialog.original[path] = value}},
+              form       : {entityData, properties: null, setOriginalValue(path, value) {dialog.original[path] = value}},
               addCard(config) {this.card = config; return config},
               on(event, fn) {this.listeners[event] = fn},
               getReference: name => name === 'sharePanel' ? panel : null,
@@ -50,14 +50,14 @@ describe('GO.form.Dialog addSharePanel()', () => {
     beforeEach(() => {error = console.error; console.error = () => {}});
     afterEach(() => console.error = error);
 
-    it('adds a SharePanel card, editable, with the default levels', () => {
+    it("adds a SharePanel card, 'manage' policy, with the default levels", () => {
         const dialog = fakeDialog(),
               item   = add(dialog).items[0];
 
         assert.equal(item.module, SharePanel);
         assert.equal(item.reference, 'sharePanel');
         assert.equal(item.levels, null);
-        assert.equal(item.readOnly, false);
+        assert.equal(item.readOnly, true);
         assert.ok(dialog.card.header.text);
     });
 
@@ -80,6 +80,28 @@ describe('GO.form.Dialog addSharePanel()', () => {
 
         assert.deepEqual(dialog.panel.bound, ['NoteBook', '5']);
         assert.deepEqual(dialog.original, {});
+        assert.equal(dialog.panel.readOnly, true);
+    });
+
+    it("'manage' adds permissionLevel to a form that lists its properties", () => {
+        const dialog = fakeDialog(),
+              listed = fakeDialog();
+
+        listed.form.properties = ['id', 'name', 'acl'];
+        add(dialog);
+        add(listed);
+        add(listed);
+
+        assert.equal(dialog.form.properties, null);
+        assert.deepEqual(listed.form.properties, ['id', 'name', 'acl', 'permissionLevel'])
+    });
+
+    it('readOnly false: editable without manage', async () => {
+        const dialog = fakeDialog({entityData: {permissionLevel: 30}});
+
+        assert.equal(add(dialog, {readOnly: false}).items[0].readOnly, false);
+        await dialog.ready('5');
+        assert.equal(dialog.panel.readOnly, false);
     });
 
     it('takes another entity and levels', async () => {
@@ -141,5 +163,32 @@ describe('GO.form.Dialog addSharePanel()', () => {
         await dialog.ready('5');
 
         assert.equal(dialog.panel.readOnly, true);
+    });
+});
+
+describe('GO.permissions.SharePanel createRow()', () => {
+    const levels = [{value: '', name: ''}, {value: 10, name: 'Read'}, {value: 50, name: 'Manage'}],
+          group  = {id: 3, name: 'Staff', users: []},
+          row    = readOnly => SharePanel.prototype.createRow.call(
+              {readOnly, principals: {}, createAvatar: () => ({})}, group, 50, levels),
+          find   = (node, cls) => node.cls?.includes(cls) ? node : (node.cn || []).map(c => find(c, cls)).find(Boolean);
+
+    it('editable: a level select', () => {
+        const r = row(false);
+        assert.ok(find(r, 'go-sharepanel-level'));
+        assert.equal(find(r, 'go-sharepanel-level-text'), undefined)
+    });
+
+    it('read-only: the level name as text, no select', () => {
+        const r = row(true);
+        assert.equal(find(r, 'go-sharepanel-level'), undefined);
+        assert.equal(find(r, 'go-sharepanel-level-text').cn[1].text, 'Manage');
+        assert.ok(find(r, 'go-sharepanel-level-label').text)
+    });
+
+    it('keeps a load error when readOnly renders the list again', () => {
+        let rendered;
+        SharePanel.prototype.afterSetReadOnly.call({loadGeneration: 1, loadError: 'offline', renderList: e => rendered = e});
+        assert.equal(rendered, 'offline')
     });
 });
