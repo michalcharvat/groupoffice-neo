@@ -766,7 +766,13 @@ class Client {
                 throw new Error(`JMAP request failed: ${response.status} ${response.statusText}`)
             }
 
-            responses = await response.json()
+            responses = await response.json();
+
+            // a proxy or PHP notice page can answer 200 with other JSON: every call must still settle
+            // args may be any JSON (a count method answers a number), the method and the call id are strings
+            if (!Array.isArray(responses) || !responses.every(r => Array.isArray(r) && typeof r[0] === 'string' && typeof r[2] === 'string')) {
+                throw new Error(t('Malformed response from the server'))
+            }
         } catch (e) {
             calls.forEach(c => c.reject(e));
             return
@@ -782,7 +788,10 @@ class Client {
                 c.reject(new Error('No response for ' + c.method))
             } else if (r.method === 'error') {
                 // type: JMAP error type, e.g. 'unauthorized'
-                c.reject(Object.assign(new Error(r.args.message || r.args.type || 'JMAP error'), {type: r.args.type}))
+                // only strings: a message object would throw in new Error() and leave the other calls pending
+                const text = [r.args?.message, r.args?.type].find(v => typeof v === 'string' && v) || 'JMAP error';
+
+                c.reject(Object.assign(new Error(text), {type: r.args?.type}))
             } else {
                 c.resolve(r.args)
             }

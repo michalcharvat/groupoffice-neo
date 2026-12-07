@@ -560,4 +560,5 @@ If you did not request a new password please delete this mail.',
   'Offline' => 'Offline',
   'Signature' => 'Signature',
   'Signed' => 'Signed',
+  'Malformed response from the server' => 'Malformed response from the server',
 );

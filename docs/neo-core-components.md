@@ -2225,6 +2225,16 @@ Notes:
 - A `groupRenderer` re-renders the rows' bands on every group update (like summary lines); grids without one keep
   rendering only when the groups change.
 
+## Core options from the sf neo ports, second round (2026-12-07)
+
+Gaps the sf neo ports of smartemailing, pohoda and drivelog left in their docs (`smartemailing/docs/neo-smartemailing-port.md`
+s.4, `pohoda/docs/neo-pohoda-port.md` row 20, `docs/neo-drivelog-port.md` s.4 of the sf repo), plus a Client bug noted
+by the sf workaround card. One test file per row.
+
+| Gap (port) | Core now | The port can drop | Tests |
+|---|---|---|---|
+| A 200 answer with JSON that is no response list (`{}`) threw outside the `try` of `Client.#send()`: no call promise settled (sf workaround card) | every call of the request rejects with "Malformed response from the server"; also for entries that are no `[method, args, id]` with a string method and id (args may be any JSON: `Task/countMine` answers a number); an `error` without args rejects its own call | nothing (no port worked around it) | `clientMalformed.test.mjs` |
+
 ## FormWindow classes (2026-12-07)
 
 - `go-form-window` comes from `baseCls` of `GO.form.Dialog` (with neo's `neo-dialog`, `neo-panel`, `neo-container`);
