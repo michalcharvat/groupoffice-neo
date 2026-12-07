@@ -208,3 +208,79 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
         store.destroy()
     });
 });
+
+describe('GO.grid.ListToolbar showMore', () => {
+    let getComponent, domEvents;
+
+    beforeEach(() => {
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}}
+    });
+
+    afterEach(() => {
+        Neo.getComponent   = getComponent;
+        Neo.main.DomEvents = domEvents
+    });
+
+    /**
+     * A container with a list toolbar (`config`) bound to a grid
+     */
+    async function build(config) {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [
+                  {module: ListToolbar, reference: 'listToolbar', gridRef: 'grid', batchEdit: false, ...config},
+                  {module: Grid, reference: 'grid', multiSelect: true, columns: [{dataField: 'name', text: 'Name'}], store}
+              ]});
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        const toolbar = container.getReference('listToolbar');
+
+        return {toolbar, more: toolbar.getReference('moreButton'), done: () => { container.destroy(); store.destroy() }}
+    }
+
+    it('shows ⋮ by default and leaves a ⋮ the host hid alone when the grid is bound again', async () => {
+        const {toolbar, more, done} = await build({});
+
+        assert.equal(more.hidden, false);
+        more.hidden = true;
+        toolbar.setGrid(toolbar.grid);
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it('false hides ⋮, and setting it shows or hides it', async () => {
+        const {toolbar, more, done} = await build({showMore: false});
+
+        assert.equal(more.hidden, true);
+        toolbar.showMore = true;
+        assert.equal(more.hidden, false);
+        toolbar.showMore = false;
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it("'auto' shows ⋮ only while its menu has an item other than a separator", async () => {
+        let extra = [];
+        const {toolbar, more, done} = await build({showMore: 'auto', moreItems: () => [{separator: true}, ...extra]});
+
+        assert.equal(more.hidden, true);
+        extra = [{text: 'Import'}];
+        toolbar.syncMoreButton();
+        assert.equal(more.hidden, false);
+        extra = [];
+        toolbar.syncMoreButton();
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it("'auto' with the default menu (delete selected) shows ⋮", async () => {
+        const {more, done} = await build({showMore: 'auto'});
+
+        assert.equal(more.hidden, false);
+        done()
+    });
+});

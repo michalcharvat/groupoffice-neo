@@ -37,6 +37,8 @@ import ListToolbar, {QUERY_FILTERS} from './ListToolbar.mjs';
  *     // when the notebook changes:
  *     const id = await list.addFor('NoteBook', noteBookIds);
  *     id && (list.addValues = {noteBookId: id}); // null: no permission (Add hidden) or a later call took over
+ *     // no ⋮ while moreItems returns none: toolbar: {showMore: 'auto', moreItems: …}, then after a rights change
+ *     list.syncMoreButton();
  *     // a deep link (route) to a row: selected once the scoped rows are in
  *     list.selectWhenLoaded(routeId);
  *
@@ -86,7 +88,7 @@ class EntityList extends Container {
          */
         grid: {},
         /**
-         * More GO.grid.ListToolbar config (searchFilters, exportFormats, moreItems, multiSelectItems …)
+         * More GO.grid.ListToolbar config (searchFilters, exportFormats, moreItems, showMore, multiSelectItems …)
          * @member {Object} toolbar={}
          */
         toolbar: {},
@@ -253,6 +255,14 @@ class EntityList extends Container {
         const button = this.getReference?.('addButton');
 
         button && (button[this.addDenied === 'disable' ? 'disabled' : 'hidden'] = !value)
+    }
+
+    /**
+     * @summary Shows or hides the toolbar's ⋮ again (`toolbar.showMore: 'auto'`: hidden while `toolbar.moreItems`
+     * returns none): call it when what moreItems returns changed (the user's rights were loaded …).
+     */
+    syncMoreButton() {
+        this.getReference('listToolbar')?.syncMoreButton()
     }
 
     /**

@@ -35,7 +35,8 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  *         exportFormats: ['xlsx', 'csv', 'json'],
  *         startItems   : [{module: Button, text: t('Show disabled'), …}],
  *         endItems     : [{module: Button, icon: 'add', ui: 'primary', text: t('Add'), handler: …}],
- *         moreItems    : ({export: exp, delete: del}) => [importItem, exp, {separator: true}, del]
+ *         moreItems    : ({export: exp, delete: del}) => [importItem, exp, {separator: true}, del],
+ *         showMore     : true // false: no ⋮; 'auto': no ⋮ while moreItems returns none (syncMoreButton())
  *     }, {module: Grid, reference: 'grid', multiSelect: true, entityActions: {…}, …}]
  *
  * References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`.
@@ -98,6 +99,13 @@ class ListToolbar extends Container {
          */
         moreItems: null,
         /**
+         * The ⋮ button: true shown, false hidden, 'auto' shown only while its menu has items (moreItems
+         * may return none, e.g. without delete rights): checked when the grid is bound, when this is set
+         * and on syncMoreButton()
+         * @member {Boolean|String} showMore_=true
+         */
+        showMore_: true,
+        /**
          * Batch edit in the multi select toolbar: true for the custom fields, or a
          * GO.form.BatchEditDialog subclass with module fields
          * @member {Boolean|Function} batchEdit=true
@@ -140,6 +148,7 @@ class ListToolbar extends Container {
                 module   : Button,
                 icon     : 'more_vert',
                 reference: 'moreButton',
+                hidden   : me.showMore !== true,
                 tooltip  : t('More options'),
                 handler  : () => me.showMoreMenu()
             }]
@@ -195,7 +204,31 @@ class ListToolbar extends Container {
         batchEdit && (batchEdit.entity = grid.store.entity);
         me.getReference('multiSelectToolbar').setGrid(grid);
         sm.on('selectionChange', me.onSelectionChange, me);
-        me.onSelectionChange()
+        me.onSelectionChange();
+        // only 'auto' depends on the grid: a host that hides ⋮ itself keeps it hidden
+        me.showMore === 'auto' && me.syncMoreButton()
+    }
+
+    /**
+     * @summary Shows or hides ⋮ (showMore).
+     * @param {Boolean|String} value
+     * @param {Boolean|String} oldValue
+     * @protected
+     */
+    afterSetShowMore(value, oldValue) {
+        this.syncMoreButton()
+    }
+
+    /**
+     * @summary Shows ⋮ per `showMore`; with 'auto' only while moreMenuItems() has an item other than a
+     * separator (hidden while no grid is bound). Call it when what moreItems returns changed.
+     */
+    syncMoreButton() {
+        const me     = this,
+              button = me.getReference?.('moreButton'),
+              show   = me.showMore;
+
+        button && (button.hidden = show === 'auto' ? !me.grid || !me.moreMenuItems().some(item => !item.separator) : !show)
     }
 
     /**

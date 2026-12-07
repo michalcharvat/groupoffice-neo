@@ -1336,6 +1336,12 @@ items: [{
   deleted. A list whose delete does more (clears its detail, legacy controller) keeps its own toolbar.
 - `GO.grid.BatchEditButton` `entity` is reactive now: it hides itself again and checks the custom
   fields when the entity is set later (ListToolbar sets it from `grid.store.entity` in setGrid()).
+- ⋮ visibility (2026-12-07): `showMore` (reactive; also in `EntityList.toolbar`): `true` (default) shown,
+  `false` hidden, `'auto'` shown only while `moreMenuItems()` has an item other than a separator (hidden while no
+  grid is bound; a `moreItems` that returns `[]` without delete rights hides it). 'auto' is checked when the grid is
+  bound, when `showMore` is set and on `syncMoreButton()` (`EntityList.syncMoreButton()` too), which a host calls
+  when what its moreItems returns changed (rights loaded). Don't hide the `moreButton` reference yourself: with
+  `true` setGrid() leaves `hidden` alone (old screens that do it keep working), every other value overwrites it.
 - References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`, `batchEditButton`
   (the host's `getReference()` finds them; neo searches down).
 - Tests: `tests/listToolbar.test.mjs`.
