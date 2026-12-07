@@ -187,6 +187,7 @@ class NotesMain extends ModulePanel {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'multiSelectToolbar',
+                    gridRef  : 'grid',
                     items    : [{
                         module   : BatchEditButton,
                         entity   : 'Note',
@@ -305,7 +306,6 @@ class NotesMain extends ModulePanel {
         bookList.store.on('load', me.onNoteBooksLoad, me);
 
         grid.view.selectionModel.on('selectionChange', me.onNoteSelectionChange, me);
-        me.getReference('multiSelectToolbar').setGrid(grid);
         // GOUI NoteGrid "delete": the Delete key deletes the selected notes
         grid.on('deleteKey', ({records}) => {
             if (records.length > 1) {

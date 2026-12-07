@@ -1312,12 +1312,22 @@ over a text-less last column (the row ⋮) is centred on the row ⋮ (`HeaderBut
 The toolbar of an entity list is core too (`src/grid/ListToolbar.mjs`), next to a GO.grid.GridPanel
 with `entityActions`: start items, search, end items (Add), ⋮, and the MultiSelectToolbar over
 it (batch edit, delete). A component, not a grid config: the toolbar sits above the grid in the
-host's vbox and is bound with `setGrid(grid)` in the host's `onConstructed()`.
+host's vbox and names its grid in `gridRef` (2026-12-07, GOUI MultiSelectToolbar took its table too):
+a reference looked up from the toolbar's parents (the nearest one that has it), the grid itself, or a
+resolver `(toolbar) => grid`. It is bound with `setGrid()` a microtask after the toolbar was created (the
+siblings created in the same run exist then) and again when it is added to another container (not on mount: a
+hidden MultiSelectToolbar never mounts), only while it has no living grid: a grid bound with `setGrid()` stays.
+`setGrid(grid)` in the host's `onConstructed()` still works (EntityList keeps it: sync).
+`GO.grid.MultiSelectToolbar` has the same `gridRef`; `resolveGrid()` / `bindGridRef()` of
+`MultiSelectToolbar.mjs` do it, `GO.grid.SelectAllCheckbox.grid` resolves through `resolveGrid()` too.
+The community screens with an own MultiSelectToolbar (notes, tasks, addressbook, maildomains, email) and
+the system settings user / group grids use `gridRef: 'grid'`.
 
 ```js
 items: [{
     module       : ListToolbar,
     reference    : 'listToolbar',
+    gridRef      : 'grid',                         // the grid below (reference, component or resolver)
     flex         : 'none',
     toolbarCls   : ['go-users-tbar'],             // default go-bg-mid go-border-bottom
     searchFilters: QUERY_FILTERS,                  // default; tbsearch filters, null: no search
@@ -1339,6 +1349,12 @@ items: [{
   deleted. A list whose delete does more (clears its detail, legacy controller) keeps its own toolbar.
 - `GO.grid.BatchEditButton` `entity` is reactive now: it hides itself again and checks the custom
   fields when the entity is set later (ListToolbar sets it from `grid.store.entity` in setGrid()).
+- ⋮ visibility (2026-12-07): `showMore` (reactive; also in `EntityList.toolbar`): `true` (default) shown,
+  `false` hidden, `'auto'` shown only while `moreMenuItems()` has an item other than a separator (hidden while no
+  grid is bound; a `moreItems` that returns `[]` without delete rights hides it). 'auto' is checked when the grid is
+  bound, when `showMore` is set and on `syncMoreButton()` (`EntityList.syncMoreButton()` too), which a host calls
+  when what its moreItems returns changed (rights loaded). Don't hide the `moreButton` reference yourself: with
+  `true` setGrid() leaves `hidden` alone (old screens that do it keep working), every other value overwrites it.
 - References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`, `batchEditButton`
   (the host's `getReference()` finds them; neo searches down).
 - Tests: `tests/listToolbar.test.mjs`.
@@ -2155,6 +2171,14 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `data/destroyEntities.mjs` (destroyEntities' wording, `displayField`, default `name`). Open dialogs close with
   the field. `sortable: true`: `enableDragDrop` rows `between`, the grid gets `useInternalId: false` so
   `data-record-id` is the row key; `moveRow(key, targetKey, position)` reorders as a user change.
+- Add and remove policies, hooks (2026-12-07; instead of finding Add by its icon or the bin column by its
+  shape): `mayAdd` (reactive, default true) hides Add, or disables it with `addDenied: 'disable'`; `addText` labels
+  it. `mayRemove`: `false` (no bin column, the row ⋮ Delete disabled; fixed rows) or `(row, record) => Boolean`
+  per row (the bin shows only on those rows). The Add handler, the bin click and ⋮ Delete (`deleteRow()`) check
+  them; `addRow()` / `removeRow()` / `openRowDialog()` don't (the field's own code calls them). With `rowDialog`:
+  `toolbarItems: ({add}) => Object[]` builds the bar above the grid (default `['->', add]`, reference `toolbar`),
+  `rowMenuItems: ({edit, delete}, record) => Object[]` the row ⋮ (default edit, separator, delete;
+  `rowMenuItemsOf(record)` gives them). Add is the `addButton` reference in both modes.
 - Tests: `tests/cellEditing.test.mjs`; Dev demo `table/CellEditing`.
 
 ## Summary lines in GO.grid.GridPanel (2026-11-29)

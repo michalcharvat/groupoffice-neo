@@ -259,6 +259,7 @@ class AddressBookMain extends ModulePanel {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'multiSelectToolbar',
+                    gridRef  : 'grid',
                     items    : [{
                         module   : BatchEditButton,
                         entity   : 'Contact',
@@ -516,7 +517,6 @@ class AddressBookMain extends ModulePanel {
         });
 
         grid.view.selectionModel.on('selectionChange', me.onContactSelectionChange, me);
-        me.getReference('multiSelectToolbar').setGrid(grid);
 
         // a click on the open contact again (a phone after "close") shows it
         grid.on('navigate', ({record}) => {

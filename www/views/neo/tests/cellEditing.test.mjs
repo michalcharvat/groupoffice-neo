@@ -397,7 +397,7 @@ describe('GO.form.GridField', () => {
         const store = Neo.create(JmapStore, {entity: 'Row', keyProperty: 'goRowKey',
                   model: {keyProperty: 'goRowKey', fields: [{name: 'goRowKey', type: 'String'}, {name: 'name'}]}}),
               // appName / windowId are neo configs: own values, not their setters
-              field = Object.assign(Object.create(proto, {appName: {value: 'test'}, windowId: {value: 1}}), {
+              field = Object.assign(Object.create(proto, {appName: {value: 'test'}, windowId: {value: 1}, mayAdd: {value: true}}), {
                   fields : ['name'],
                   columns: [],
                   newRow : {},
@@ -518,5 +518,124 @@ describe('GO.data.JmapStore reload after a save', () => {
             Object.assign(client, {set, queryGet});
             store.destroy()
         }
+    });
+});
+
+describe('GO.form.GridField add and remove policies, toolbar and row menu hooks', () => {
+    let getComponent, domEvents;
+    const columns = [{dataField: 'name', text: 'Name', editable: true}];
+
+    beforeEach(() => {
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}}
+    });
+
+    afterEach(() => {
+        Neo.getComponent   = getComponent;
+        Neo.main.DomEvents = domEvents
+    });
+
+    const removeColumn = field => field.getGrid().columns.items.find(column => column.dataField === 'goRowKey');
+
+    it('keeps Add and the bin column by default', () => {
+        const field = Neo.create(GridField, {appName: 'test', columns});
+
+        assert.equal(field.getReference('addButton').hidden, false);
+        assert.ok(removeColumn(field));
+        field.destroy()
+    });
+
+    it('mayAdd hides or disables Add, follows a later change, and the handler checks it', () => {
+        const field = Neo.create(GridField, {appName: 'test', columns, mayAdd: false, addText: 'Add account'}),
+              add   = field.getReference('addButton');
+
+        assert.equal(add.hidden, true);
+        assert.equal(add.text, 'Add account');
+        add.handler();
+        assert.equal(field.getSubmitValue().length, 0, 'no row added while mayAdd is false');
+        field.mayAdd = true;
+        assert.equal(add.hidden, false);
+        field.destroy();
+
+        const disabled = Neo.create(GridField, {appName: 'test', columns, mayAdd: false, addDenied: 'disable'});
+
+        assert.equal(disabled.getReference('addButton').disabled, true);
+        assert.equal(disabled.getReference('addButton').hidden, false);
+        disabled.mayAdd = true;
+        assert.equal(disabled.getReference('addButton').disabled, false);
+        disabled.destroy()
+    });
+
+    it('mayRemove false drops the bin column; a function decides per row, also on a bin click', () => {
+        const fixed = Neo.create(GridField, {appName: 'test', columns, mayRemove: false});
+
+        assert.equal(removeColumn(fixed), undefined);
+        fixed.destroy();
+
+        const field = Neo.create(GridField, {appName: 'test', columns, mayRemove: row => row.name !== 'keep'});
+
+        field.reset([{name: 'keep'}, {name: 'drop'}]);
+        const [keep, drop] = field.getGrid().store.items;
+
+        assert.equal(field.mayRemoveRow(keep), false);
+        assert.equal(field.mayRemoveRow(drop), true);
+        assert.equal(removeColumn(field).renderer({record: keep}), '', 'no bin on a row that stays');
+        assert.match(removeColumn(field).renderer({record: drop}), /go-gridfield-remove/);
+        field.getGrid().fire('cellClick', {data: {}, dataField: 'goRowKey', record: keep});
+        field.getGrid().fire('cellClick', {data: {}, dataField: 'goRowKey', record: drop});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'keep'}]);
+        field.destroy()
+    });
+
+    it('rowDialog: toolbarItems builds the bar, rowMenuItems the row ⋮, Delete follows mayRemove', async () => {
+        const field = Neo.create(GridField, {
+            appName     : 'test',
+            columns,
+            rowDialog   : () => null,
+            mayRemove   : row => row.name !== 'keep',
+            toolbarItems: ({add}) => [{ntype: 'component', reference: 'extra', text: 'x'}, '->', add],
+            rowMenuItems: ({edit, delete: del}) => [edit, {text: 'Change password'}, del]
+        });
+
+        assert.ok(field.getReference('toolbar').getReference('extra'));
+        assert.ok(field.getReference('addButton'));
+
+        field.reset([{name: 'keep'}]);
+        const [keep] = field.getGrid().store.items,
+              items  = field.rowMenuItemsOf(keep);
+
+        assert.deepEqual(items.map(item => item.text), ['Edit', 'Change password', 'Delete']);
+        assert.equal(items[2].disabled, true);
+        assert.equal(await field.deleteRow(keep), false, 'no confirmation for a row that may not be removed');
+        assert.equal(field.getSubmitValue().length, 1);
+        field.destroy()
+    });
+
+    it('an Add dialog opened before mayAdd turned false adds nothing; an edit still saves', () => {
+        let submit;
+        const field = Neo.create(GridField, {appName: 'test', columns, rowDialog: config => (submit = config.onSubmit, null)});
+
+        field.reset([{name: 'a'}]);
+        field.getReference('addButton').handler();
+        const addSubmit = submit;
+
+        field.openRowDialog(field.getGrid().store.items[0]);
+        field.mayAdd = false;
+        addSubmit({name: 'new'});
+        submit({name: 'edited'});
+        assert.deepEqual(field.getSubmitValue(), [{name: 'edited'}]);
+        field.destroy()
+    });
+
+    it('rowDialog without hooks: Add in the bar, the row ⋮ is Edit, separator, Delete', () => {
+        const field = Neo.create(GridField, {appName: 'test', columns, rowDialog: () => null});
+
+        field.reset([{name: 'a'}]);
+        assert.deepEqual(field.rowMenuItemsOf(field.getGrid().store.items[0]).map(item => item.text || 'sep'), ['Edit', 'sep', 'Delete']);
+        assert.equal(field.getReference('toolbar').items.at(-1).reference, 'addButton');
+        field.destroy()
     });
 });

@@ -241,6 +241,7 @@ class EmailMain extends ModulePanel {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'multiSelectToolbar',
+                    gridRef  : 'grid',
                     items    : [{
                         module : Button,
                         icon   : 'mark_email_read',
@@ -400,7 +401,6 @@ class EmailMain extends ModulePanel {
         tree.on('loadError', ({error}) => me.showError(error));
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
-        me.getReference('multiSelectToolbar').setGrid(grid);
         grid.on('rowClick', event => {
             const sm     = grid.view.selectionModel,
                   data   = event.data || {},

@@ -7,7 +7,7 @@ import MenuList        from '../menu/List.mjs';
 import {t}             from '../Translate.mjs';
 import {searchFilter}  from '../filter/filterTypes.mjs';
 import BatchEditButton from './BatchEditButton.mjs';
-import MultiSelectToolbar from './MultiSelectToolbar.mjs';
+import MultiSelectToolbar, {bindGridRef} from './MultiSelectToolbar.mjs';
 
 /**
  * tbsearch filters of a plain list: the query (GO.grid.ListToolbar searchFilters)
@@ -19,7 +19,8 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  * @summary The toolbar of an entity list: start items, search, end items, ⋮ (export, delete
  * selected, the host's items), and the multi select toolbar (batch edit, delete) over it.
  *
- * The list toolbar works on a GO.grid.GridPanel over a GO.data.JmapStore, bound with setGrid() once
+ * The list toolbar works on a GO.grid.GridPanel over a GO.data.JmapStore: name it in `gridRef` (a
+ * reference looked up from the parents, the component, or a resolver), or bind it with setGrid() once
  * both exist. Search runs the text through the tbsearch filters (`searchFilters`, GO's
  * "name: value" syntax, custom fields of the entity too) and sets the store filter; only the
  * latest search counts. Delete goes through the grid's entity actions (deleteRecords(): the
@@ -29,14 +30,14 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  *     items: [{
  *         module       : ListToolbar,
  *         reference    : 'listToolbar',
+ *         gridRef      : 'grid',
  *         flex         : 'none',
  *         exportFormats: ['xlsx', 'csv', 'json'],
  *         startItems   : [{module: Button, text: t('Show disabled'), …}],
  *         endItems     : [{module: Button, icon: 'add', ui: 'primary', text: t('Add'), handler: …}],
- *         moreItems    : ({export: exp, delete: del}) => [importItem, exp, {separator: true}, del]
+ *         moreItems    : ({export: exp, delete: del}) => [importItem, exp, {separator: true}, del],
+ *         showMore     : true // false: no ⋮; 'auto': no ⋮ while moreItems returns none (syncMoreButton())
  *     }, {module: Grid, reference: 'grid', multiSelect: true, entityActions: {…}, …}]
- *     // onConstructed():
- *     me.getReference('listToolbar').setGrid(me.getReference('grid'))
  *
  * References inside: `moreButton`, `multiSelectToolbar`, `deleteSelectedButton`.
  * @class GO.grid.ListToolbar
@@ -63,6 +64,12 @@ class ListToolbar extends Container {
          * @member {Object[]} startItems=[]
          */
         startItems: [],
+        /**
+         * The grid: the component, its reference (looked up from the parents) or a resolver
+         * (toolbar) => grid; bound with setGrid() once it exists. null: call setGrid() yourself
+         * @member {GO.grid.GridPanel|String|Function|null} gridRef=null
+         */
+        gridRef: null,
         /**
          * Items right of the search, before ⋮ (Add)
          * @member {Object[]} endItems=[]
@@ -91,6 +98,13 @@ class ListToolbar extends Container {
          * @member {Function|null} moreItems=null
          */
         moreItems: null,
+        /**
+         * The ⋮ button: true shown, false hidden, 'auto' shown only while its menu has items (moreItems
+         * may return none, e.g. without delete rights): checked when the grid is bound, when this is set
+         * and on syncMoreButton()
+         * @member {Boolean|String} showMore_=true
+         */
+        showMore_: true,
         /**
          * Batch edit in the multi select toolbar: true for the custom fields, or a
          * GO.form.BatchEditDialog subclass with module fields
@@ -134,6 +148,7 @@ class ListToolbar extends Container {
                 module   : Button,
                 icon     : 'more_vert',
                 reference: 'moreButton',
+                hidden   : me.showMore !== true,
                 tooltip  : t('More options'),
                 handler  : () => me.showMoreMenu()
             }]
@@ -156,6 +171,25 @@ class ListToolbar extends Container {
     }
 
     /**
+     * @summary Binds the grid of `gridRef` once the components created with this one exist.
+     */
+    onConstructed() {
+        super.onConstructed();
+        this.gridRef && Promise.resolve().then(() => bindGridRef(this))
+    }
+
+    /**
+     * @summary Binds the grid of `gridRef` once added to another container, if not bound yet (a hidden
+     * toolbar is not mounted).
+     * @param {String} value
+     * @param {String} oldValue
+     */
+    afterSetParentId(value, oldValue) {
+        super.afterSetParentId(value, oldValue);
+        this.gridRef && oldValue !== undefined && Promise.resolve().then(() => bindGridRef(this))
+    }
+
+    /**
      * @summary Binds the list's grid: the multi select toolbar, batch edit of its entity and the
      * delete button follow its selection.
      * @param {GO.grid.GridPanel} grid GO.grid.GridPanel with multiSelect and a JmapStore
@@ -171,7 +205,31 @@ class ListToolbar extends Container {
         batchEdit && (batchEdit.entity = grid.store.entity);
         me.getReference('multiSelectToolbar').setGrid(grid);
         sm.on('selectionChange', me.onSelectionChange, me);
-        me.onSelectionChange()
+        me.onSelectionChange();
+        // only 'auto' depends on the grid: a host that hides ⋮ itself keeps it hidden
+        me.showMore === 'auto' && me.syncMoreButton()
+    }
+
+    /**
+     * @summary Shows or hides ⋮ (showMore).
+     * @param {Boolean|String} value
+     * @param {Boolean|String} oldValue
+     * @protected
+     */
+    afterSetShowMore(value, oldValue) {
+        this.syncMoreButton()
+    }
+
+    /**
+     * @summary Shows ⋮ per `showMore`; with 'auto' only while moreMenuItems() has an item other than a
+     * separator (hidden while no grid is bound). Call it when what moreItems returns changed.
+     */
+    syncMoreButton() {
+        const me     = this,
+              button = me.getReference?.('moreButton'),
+              show   = me.showMore;
+
+        button && (button.hidden = show === 'auto' ? !me.grid || !me.moreMenuItems().some(item => !item.separator) : !show)
     }
 
     /**

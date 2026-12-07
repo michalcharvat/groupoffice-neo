@@ -44,6 +44,7 @@ class MultiSelectDemo extends Container {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'mstb',
+                    gridRef  : 'grid',
                     items    : [{
                         module : Button,
                         icon   : 'delete',
@@ -83,7 +84,6 @@ class MultiSelectDemo extends Container {
         let me   = this,
             grid = me.getReference('grid');
 
-        me.getReference('mstb').setGrid(grid);
         grid.view.selectionModel.on('selectionChange', ({records, record}) => {
             me.getReference('output').html = escapeHtml(`selectionChange: ${records.map(r => r.name).join(', ')}` + (record ? ` (clicked ${record.name})` : ''))
         })

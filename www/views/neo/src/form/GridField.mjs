@@ -94,7 +94,40 @@ class GridField extends Container {
          * Text shown without rows
          * @member {String} emptyText=t('Empty')
          */
-        emptyText: t('Empty')
+        emptyText: t('Empty'),
+        /**
+         * The user may add rows: false hides Add (or disables it, addDenied); the Add handler checks it too
+         * @member {Boolean} mayAdd_=true
+         */
+        mayAdd_: true,
+        /**
+         * Add while mayAdd is false: 'hide' or 'disable'
+         * @member {String} addDenied='hide'
+         */
+        addDenied: 'hide',
+        /**
+         * Text of the Add button (default: the icon only)
+         * @member {String|null} addText=null
+         */
+        addText: null,
+        /**
+         * The user may remove rows: false (no bin column; the row ⋮ Delete disabled) or (row, record) => Boolean
+         * per row (the bin shows on those rows). Checked again when a bin or Delete is clicked; removeRow() does
+         * not check it
+         * @member {Boolean|Function} mayRemove=true
+         */
+        mayRemove: true,
+        /**
+         * rowDialog: the items of the toolbar above the grid, ({add}) => Object[] (default ['->', add]).
+         * The toolbar is the `toolbar` reference, Add the `addButton` reference
+         * @member {Function|null} toolbarItems=null
+         */
+        toolbarItems: null,
+        /**
+         * rowDialog: the row ⋮, ({edit, delete}, record) => Object[] (default [edit, separator, delete])
+         * @member {Function|null} rowMenuItems=null
+         */
+        rowMenuItems: null
     }
 
     /** marks it as a field for forms (nestedFields.mjs) */
@@ -121,19 +154,24 @@ class GridField extends Container {
         let me       = this,
             fields   = me.getFieldNames(),
             inDialog = !!me.rowDialog,
+            add      = {
+                module   : Button,
+                reference: 'addButton',
+                icon     : 'add',
+                ...me.addText ? {text: me.addText} : null,
+                tooltip  : t('Add'),
+                hidden   : !me.mayAdd && me.addDenied === 'hide',
+                disabled : !me.mayAdd && me.addDenied === 'disable',
+                handler  : () => me.mayAdd && (inDialog ? me.openRowDialog(null) : me.addRow())
+            },
             grid;
 
         me.add([...inDialog ? [{
-            module: Toolbar,
-            flex  : 'none',
-            cls   : ['go-bg-mid', 'go-border-bottom'],
-            items : ['->', {
-                module : Button,
-                icon   : 'add',
-                ui     : 'primary',
-                tooltip: t('Add'),
-                handler: () => me.openRowDialog(null)
-            }]
+            module   : Toolbar,
+            reference: 'toolbar',
+            flex     : 'none',
+            cls      : ['go-bg-mid', 'go-border-bottom'],
+            items    : me.toolbarItems ? me.toolbarItems({add: {...add, ui: 'primary'}}) : ['->', {...add, ui: 'primary'}]
         }] : [], {
             module     : GridPanel,
             reference  : 'grid',
@@ -151,27 +189,19 @@ class GridField extends Container {
             ...me.sortable ? {useInternalId: false} : null,
             ...me.gridConfig,
             // the value keeps the order of the rows: no header sort
-            columns: [...me.columns.map(column => ({sortable: false, ...column})), inDialog ? {
+            columns: [...me.columns.map(column => ({sortable: false, ...column})), ...inDialog ? [{
                 ...GridPanel.rowMenuColumn(),
                 // no id by record.id: form rows have none
                 renderer: () => `<i class="go-icon go-row-menu" title="${escapeHtml(t('More options'))}">more_vert</i>`
-            } : {
+            }] : me.mayRemove === false ? [] : [{
                 dataField: ROW_KEY,
                 text     : '',
                 width    : 48,
                 hideable : false,
                 sortable : false,
-                renderer : () => `<i class="go-icon go-gridfield-remove" title="${escapeHtml(t('Delete'))}">delete</i>`
-            }]
-        }, ...inDialog ? [] : [{
-            module   : Button,
-            reference: 'addButton',
-            cls      : ['go-gridfield-add'],
-            flex     : 'none',
-            icon     : 'add',
-            tooltip  : t('Add'),
-            handler  : () => me.addRow()
-        }]]);
+                renderer : ({record}) => record && me.mayRemoveRow(record) ? `<i class="go-icon go-gridfield-remove" title="${escapeHtml(t('Delete'))}">delete</i>` : ''
+            }]]
+        }, ...inDialog ? [] : [{...add, cls: ['go-gridfield-add'], flex: 'none'}]]);
 
         grid = me.getGrid();
 
@@ -183,7 +213,7 @@ class GridField extends Container {
             if (inDialog && dataField === 'rowMenu') {
                 const cell = data.path.find(node => node.cls?.includes('neo-grid-cell'));
                 me.showRowMenu(record, cell?.id || data.currentTarget)
-            } else if (!inDialog && dataField === ROW_KEY) {
+            } else if (!inDialog && dataField === ROW_KEY && me.mayRemoveRow(record)) {
                 me.removeRow(record)
             }
         });
@@ -328,7 +358,8 @@ class GridField extends Container {
             if (existing) {
                 const fields = me.getFieldNames();
                 existing.set(Object.fromEntries(Object.entries(values).filter(([name]) => fields.includes(name))))
-            } else {
+            } else if (me.mayAdd) {
+                // a new row (or one removed meanwhile) is an add: not after Add was taken away
                 key = me.addRow(values)[ROW_KEY]
             }
         };
@@ -355,7 +386,46 @@ class GridField extends Container {
     }
 
     /**
-     * @summary The ⋮ of a row (rowDialog): Edit, Delete.
+     * @summary Shows or hides Add, or enables or disables it (addDenied).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetMayAdd(value, oldValue) {
+        const button = this.getReference?.('addButton');
+
+        button && (button[this.addDenied === 'disable' ? 'disabled' : 'hidden'] = !value)
+    }
+
+    /**
+     * @summary Whether the user may remove the row (mayRemove).
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    mayRemoveRow(record) {
+        const {mayRemove} = this;
+
+        return typeof mayRemove === 'function' ? !!mayRemove(this.rowValues(record), record) : mayRemove !== false
+    }
+
+    /**
+     * @summary The items of a row's ⋮ (rowDialog): rowMenuItems() of Edit and Delete, or Edit, separator, Delete.
+     * Delete is disabled when the row may not be removed (mayRemove).
+     * @param {Object} record
+     * @returns {Object[]}
+     */
+    rowMenuItemsOf(record) {
+        const me    = this,
+              items = {
+                  edit  : {text: t('Edit'), icon: 'edit', handler: () => me.openRowDialog(record)},
+                  delete: {text: t('Delete'), icon: 'delete', disabled: !me.mayRemoveRow(record), handler: () => me.deleteRow(record)}
+              };
+
+        return (me.rowMenuItems?.(items, record) || [items.edit, {separator: true}, items.delete]).filter(Boolean)
+    }
+
+    /**
+     * @summary The ⋮ of a row (rowDialog): rowMenuItemsOf().
      * @param {Object} record
      * @param {String} target DOM id the menu aligns to
      */
@@ -366,15 +436,7 @@ class GridField extends Container {
             appName : me.appName,
             windowId: me.windowId,
             target,
-            items   : [{
-                text   : t('Edit'),
-                icon   : 'edit',
-                handler: () => me.openRowDialog(record)
-            }, {separator: true}, {
-                text   : t('Delete'),
-                icon   : 'delete',
-                handler: () => me.deleteRow(record)
-            }]
+            items   : me.rowMenuItemsOf(record)
         })
     }
 
@@ -386,14 +448,14 @@ class GridField extends Container {
     async deleteRow(record) {
         const me = this;
 
-        if (!await confirmDelete(me, [me.rowValues(record)], {displayField: me.displayField}) || me.isDestroyed || record.isDestroyed) {
+        if (!me.mayRemoveRow(record) || !await confirmDelete(me, [me.rowValues(record)], {displayField: me.displayField}) || me.isDestroyed || record.isDestroyed) {
             return false
         }
 
         const store = me.getGrid().store;
 
-        // the dialog was open while the rows were replaced: that row is gone
-        if (!store.get(record[ROW_KEY])) {
+        // the dialog was open while the rows were replaced: that row is gone; or it may not be removed any more
+        if (!store.get(record[ROW_KEY]) || !me.mayRemoveRow(record)) {
             return false
         }
 

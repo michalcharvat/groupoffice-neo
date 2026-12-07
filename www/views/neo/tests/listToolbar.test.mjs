@@ -7,7 +7,10 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: ListToolbar, QUERY_FILTERS} = await import('../src/grid/ListToolbar.mjs'),
-      {default: Grid}                       = await import('../src/grid/GridPanel.mjs');
+      {default: Grid}                       = await import('../src/grid/GridPanel.mjs'),
+      {default: Container}                  = await import('../node_modules/neo.mjs/src/container/Base.mjs'),
+      {default: Store}                      = await import('../node_modules/neo.mjs/src/data/Store.mjs'),
+      {default: MultiSelectToolbar, resolveGrid, bindGridRef} = await import('../src/grid/MultiSelectToolbar.mjs');
 
 const proto = ListToolbar.prototype;
 
@@ -124,5 +127,187 @@ describe('GO.grid.ListToolbar', () => {
         some.onSelectionChange();
         assert.equal(none.deleteButton.disabled, true);
         assert.equal(some.deleteButton.disabled, false);
+    });
+});
+
+describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => {
+    let getComponent, domEvents;
+
+    beforeEach(() => {
+        // the selection model finds its view through the component manager; another test file stubs it
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        // the App worker's remote of the main thread DomEvents, which the grid's onConstructed() calls
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}}
+    });
+
+    afterEach(() => {
+        Neo.getComponent   = getComponent;
+        Neo.main.DomEvents = domEvents
+    });
+
+    it('resolves a component, a reference of the nearest parent that has it, and a resolver', () => {
+        const near    = {id: 'near'},
+              far     = {id: 'far'},
+              outer   = {getReference: name => name === 'grid' ? far : null},
+              inner   = {parent: outer, getReference: name => name === 'grid' ? near : null},
+              toolbar = {parent: {parent: inner, getReference: () => null}};
+
+        assert.equal(resolveGrid(toolbar, near), near);
+        assert.equal(resolveGrid(toolbar, 'grid'), near);
+        assert.equal(resolveGrid(toolbar, 'other'), null);
+        assert.equal(resolveGrid(toolbar, tb => tb === toolbar ? far : null), far);
+        assert.equal(resolveGrid(toolbar, null), null)
+    });
+
+    it('bindGridRef() binds once, and not a destroyed grid or a destroyed toolbar', () => {
+        const grid    = {},
+              bound   = [],
+              toolbar = {gridRef: grid, grid: null, setGrid(g) { bound.push(g); this.grid = g }};
+
+        bindGridRef(toolbar);
+        bindGridRef(toolbar);
+        assert.deepEqual(bound, [grid]);
+
+        // a grid bound by setGrid() stays, a destroyed one is replaced
+        toolbar.gridRef = {};
+        bindGridRef(toolbar);
+        assert.deepEqual(bound, [grid]);
+        grid.isDestroyed = true;
+        bindGridRef(toolbar);
+        assert.equal(bound.length, 2);
+        bound.pop();
+
+        toolbar.gridRef = {isDestroyed: true};
+        bindGridRef(toolbar);
+        toolbar.gridRef = {};
+        toolbar.isDestroyed = true;
+        bindGridRef(toolbar);
+        assert.equal(bound.length, 1)
+    });
+
+    it('binds the grid named by a sibling reference once the container is built', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  module   : ListToolbar,
+                  reference: 'listToolbar',
+                  gridRef  : 'grid',
+                  batchEdit: false
+              }, {
+                  ntype: 'container',
+                  items: [{module: MultiSelectToolbar, reference: 'mstb', gridRef: 'grid'}]
+              }, {
+                  module     : Grid,
+                  reference  : 'grid',
+                  multiSelect: true,
+                  columns    : [{dataField: 'name', text: 'Name'}],
+                  store
+              }]}),
+              grid      = container.getReference('grid');
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(container.getReference('listToolbar').grid, grid);
+        assert.equal(container.getReference('mstb').grid, grid);
+        // the list toolbar's own multi select toolbar follows the same grid
+        assert.equal(container.getReference('listToolbar').getReference('multiSelectToolbar').grid, grid);
+
+        container.destroy();
+        store.destroy()
+    });
+
+    it('a hidden multi select toolbar added to the grid\'s container later binds the grid', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  module: Grid, reference: 'grid', multiSelect: true, columns: [{dataField: 'name', text: 'Name'}], store
+              }]}),
+              mstb      = Neo.create(MultiSelectToolbar, {appName: 'test', gridRef: 'grid'});
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(mstb.grid, null);
+        container.add(mstb);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(mstb.hidden, true);
+        assert.equal(mstb.grid, container.getReference('grid'));
+
+        container.destroy();
+        store.destroy()
+    });
+});
+
+describe('GO.grid.ListToolbar showMore', () => {
+    let getComponent, domEvents;
+
+    beforeEach(() => {
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}}
+    });
+
+    afterEach(() => {
+        Neo.getComponent   = getComponent;
+        Neo.main.DomEvents = domEvents
+    });
+
+    /**
+     * A container with a list toolbar (`config`) bound to a grid
+     */
+    async function build(config) {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [
+                  {module: ListToolbar, reference: 'listToolbar', gridRef: 'grid', batchEdit: false, ...config},
+                  {module: Grid, reference: 'grid', multiSelect: true, columns: [{dataField: 'name', text: 'Name'}], store}
+              ]});
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        const toolbar = container.getReference('listToolbar');
+
+        return {toolbar, more: toolbar.getReference('moreButton'), done: () => { container.destroy(); store.destroy() }}
+    }
+
+    it('shows ⋮ by default and leaves a ⋮ the host hid alone when the grid is bound again', async () => {
+        const {toolbar, more, done} = await build({});
+
+        assert.equal(more.hidden, false);
+        more.hidden = true;
+        toolbar.setGrid(toolbar.grid);
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it('false hides ⋮, and setting it shows or hides it', async () => {
+        const {toolbar, more, done} = await build({showMore: false});
+
+        assert.equal(more.hidden, true);
+        toolbar.showMore = true;
+        assert.equal(more.hidden, false);
+        toolbar.showMore = false;
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it("'auto' shows ⋮ only while its menu has an item other than a separator", async () => {
+        let extra = [];
+        const {toolbar, more, done} = await build({showMore: 'auto', moreItems: () => [{separator: true}, ...extra]});
+
+        assert.equal(more.hidden, true);
+        extra = [{text: 'Import'}];
+        toolbar.syncMoreButton();
+        assert.equal(more.hidden, false);
+        extra = [];
+        toolbar.syncMoreButton();
+        assert.equal(more.hidden, true);
+        done()
+    });
+
+    it("'auto' with the default menu (delete selected) shows ⋮", async () => {
+        const {more, done} = await build({showMore: 'auto'});
+
+        assert.equal(more.hidden, false);
+        done()
     });
 });
