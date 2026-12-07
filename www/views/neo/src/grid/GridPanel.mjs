@@ -810,7 +810,11 @@ class GridPanel extends GridContainer {
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
             ...(config.totalDisplay || config.showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
-            columns      : GridPanel.visibleColumns(all, config),
+            // a subclass's static autoExpandColumn / forceFit, when the instance config has none
+            columns      : GridPanel.visibleColumns(all, {
+                autoExpandColumn: 'autoExpandColumn' in config ? config.autoExpandColumn : this.constructor.config.autoExpandColumn,
+                forceFit        : 'forceFit' in config ? config.forceFit : this.constructor.config.forceFit
+            }),
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
         });
 
