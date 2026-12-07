@@ -4,10 +4,10 @@ import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/too
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {fmt, t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import TreePanel          from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
-import {isValidName, toTreeNode} from '../util.mjs';
+import {isValidName} from '../util.mjs';
+import TreePanel     from './TreePanel.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -74,15 +74,10 @@ class SelectFolderDialog extends Window {
             cls   : ['go-scroll'],
             flex  : 1,
             items : [{
-                module      : TreePanel,
-                reference   : 'tree',
-                cls         : ['go-files-tree'],
-                defaultIcon : 'folder',
-                nodeProvider: async node => {
-                    const nodes = await client.legacy('files/folder/tree', {node: node ? node.id : 'root'});
-                    // no trash: nothing can be saved there
-                    return (Array.isArray(nodes) ? nodes : []).filter(n => n.id !== 'trash').map(toTreeNode)
-                }
+                module   : TreePanel,
+                reference: 'tree',
+                // no trash: nothing can be saved there
+                hideTrash: true
             }]
         }, {
             module   : FormContainer,

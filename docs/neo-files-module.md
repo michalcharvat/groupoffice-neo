@@ -3,6 +3,7 @@
 The legacy files module (`www/modules/files`, ExtJS only) gets a neo UI in
 `www/modules/files/views/neo`. The backend stays the legacy controllers
 (`client.legacy('files/...')`); a JMAP rewrite is out of scope.
+The component map (ExtJS → neo, which neo component replaces each classic one): [PORTING.md](../www/modules/files/views/neo/PORTING.md).
 
 ## ExtJS feature set (what parity means)
 
