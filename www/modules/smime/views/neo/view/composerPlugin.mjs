@@ -1,6 +1,6 @@
-import PasswordPrompt from '../../../../../views/neo/src/PasswordPrompt.mjs';
 import * as api       from '../api.mjs';
 import {t}            from '../api.mjs';
+import askPassword    from './askPassword.mjs';
 
 const check = on => on ? 'check_box' : 'check_box_outline_blank';
 
@@ -46,11 +46,9 @@ function applyAlias(composer, alias) {
  * @param {Number} accountId
  * @returns {Promise<Boolean>} the server has the password
  */
-async function askPassword(composer, accountId) {
-    let message = t('Please enter the password of your SMIME certificate.');
-
-    for (;;) {
-        const password = await PasswordPrompt.ask({appName: composer.appName, windowId: composer.windowId, title: 'SMIME ' + t('Password'), message});
+async function unlockCertificate(composer, accountId) {
+    for (let wrong = false; ; wrong = true) {
+        const password = await askPassword(composer, wrong);
 
         if (password === null || composer.isDestroyed) {
             return false
@@ -59,8 +57,6 @@ async function askPassword(composer, accountId) {
         if (await api.checkPassword(accountId, password)) {
             return true
         }
-
-        message = t('The SMIME password was incorrect.') + ' ' + t('Please enter the password of your SMIME certificate.')
     }
 }
 
@@ -108,7 +104,7 @@ export default {
             return true
         }
 
-        return askPassword(composer, composer.accountId)
+        return unlockCertificate(composer, composer.accountId)
     },
 
     submitParams(composer, params, {draft}) {
