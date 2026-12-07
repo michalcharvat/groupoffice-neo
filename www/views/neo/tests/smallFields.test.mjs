@@ -229,7 +229,16 @@ describe('GO.form.TimeField', () => {
             seconds.inputValue = '';
             assert.equal(seconds.getSubmitValue(), null);
 
-            [seconds, minutes, string].forEach(f => f.destroy())
+            // "H:i" (withSeconds false) takes "H:i" and "H:i:s" from the server
+            const short = Neo.create(TimeField, {name: 't', asInteger: false, withSeconds: false, value: '07:30'});
+            assert.equal(short.inputValue, '7:30 am');
+            assert.equal(short.getSubmitValue(), '07:30');
+            short.value = '13:05:00';
+            assert.equal(short.getSubmitValue(), '13:05');
+            short.inputValue = '9p';
+            assert.equal(short.getSubmitValue(), '21:00');
+
+            [seconds, minutes, string, short].forEach(f => f.destroy())
         } finally {
             userFormat.timeFormat = saved
         }

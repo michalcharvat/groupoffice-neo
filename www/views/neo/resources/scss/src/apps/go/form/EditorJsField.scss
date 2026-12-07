@@ -50,3 +50,28 @@
 }
 
 // .go-ejs* (read-only HTML of editorJsToHtml()) are in go/shared/_content.scss: details use them without an editor
+
+// Editor.js and its tools inject unlayered CSS, which beats this layered sheet whatever the selector: the dark theme
+// sets their colour variables with !important (light keeps the tools' own colours). Table tool (.tc-*): without it the
+// heading row is white with light text.
+.neo-theme-go.dark .go-editorjsfield {
+    .tc-wrap {
+        --color-background    : var(--bg-input) !important;
+        --color-border        : var(--fg-line) !important;
+        --color-text-secondary: var(--fg-secondary-text) !important;
+    }
+
+    .tc-popover {
+        --color-background      : var(--bg-layer) !important;
+        --color-background-hover: var(--bg-hover) !important;
+        --color-border          : var(--fg-line) !important;
+    }
+
+    .ce-popover {
+        --color-background           : var(--bg-layer) !important;
+        --color-background-item-hover: var(--bg-hover) !important;
+        --color-border               : var(--fg-line) !important;
+        --color-text-primary         : var(--fg-text) !important;
+        --color-text-secondary       : var(--fg-secondary-text) !important;
+    }
+}

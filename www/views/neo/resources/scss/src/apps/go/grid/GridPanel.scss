@@ -196,6 +196,12 @@
     &[data-empty-icon]::after {
         top: calc(30px + #{go.dp(84)});
     }
+
+    // emptyRow: a fitted grid (GridField showEmptyText) shows the text in its one empty row below the header
+    &.go-grid-empty-row::after {
+        line-height: go.dp(40);
+        top        : 30px;
+    }
 }
 
 // ⋮ of Grid.rowMenuColumn() (was nested in .go-grid-empty, so the pointer showed in empty grids only)

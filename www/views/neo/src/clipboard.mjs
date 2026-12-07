@@ -3,6 +3,10 @@
  * handler: browsers only allow it shortly after a user gesture.
  *
  *     await writeText(me.windowId, url) || notify(me, t('Sorry, the text could not be copied to the clipboard'))
+ *
+ * After the worker round trip older Safari no longer counts the click as a gesture. What setCopyValue() and
+ * copyOnClick() register is copied on the main thread in the click itself; the handler's writeText() of the same
+ * text then only reports that copy. `data-go-copy` alone does nothing there: HTML a user wrote may carry it.
  */
 import {escapeHtml} from './Format.mjs';
 import {notify, notifyError} from './Notify.mjs';
@@ -33,11 +37,30 @@ export async function readText(windowId) {
 }
 
 /**
+ * @summary Makes a component (a button) copy `text` in its click on the main thread (registered by its id);
+ * its handler still calls writeText(windowId, text) for the answer. Call again when the text changes; null removes it.
+ *
+ *     setCopyValue(button, command);  handler: async () => await writeText(me.windowId, command) || notify(...)
+ * @param {Neo.component.Base} component
+ * @param {String|null} text
+ * @returns {Promise<void>} once the main thread listens for the click
+ */
+export async function setCopyValue(component, text) {
+    await Neo.Main.importAddon({name: ADDON, windowId: component.windowId});
+    await Neo.ns('GO.main.addon.ClipboardWriter').register({id: component.id, text: text ?? null, windowId: component.windowId})
+}
+
+/**
  * @summary Click-to-copy inside a component: a click on an element with class `go-copy-value` copies its
  * `data-go-copy` value and says so (copyValueHtml() writes such an element).
  * @param {Neo.component.Base} component the detail card or grid body that renders the elements
  */
 export function copyOnClick(component) {
+    // the main thread copies in the click itself (see above)
+    component.windowId && Neo.Main.importAddon({name: ADDON, windowId: component.windowId})
+        .then(() => Neo.ns('GO.main.addon.ClipboardWriter').register({id: component.id, scope: true, windowId: component.windowId}))
+        .catch(() => {});
+
     component.addDomListeners({
         click   : data => copyClickedValue(component, data),
         delegate: '.go-copy-value'
@@ -71,7 +94,7 @@ async function copyClickedValue(component, data) {
     }
 
     try {
-        // shortcut: written after a worker round trip, which older Safari refuses (see GO.detail.Panel#onCopyLink())
+        // the main thread copied it in the click (data-go-copy); this reports that copy
         notify(component, await writeText(component.windowId, value)
             ? t('Value copied to clipboard')
             : t('Sorry, the text could not be copied to the clipboard'))

@@ -24,9 +24,9 @@ function fakePanel(detail) {
     return panel
 }
 
-function fakeDetail(entityName, {record = null, requestedId = null} = {}) {
+function fakeDetail(entityName, {record = null, requestedId = null, hostRecord = null} = {}) {
     return {
-        entityName, record, requestedId, loads: [],
+        entityName, record, requestedId, hostRecord, loads: [],
         getRoute: ({id}) => `suppliers/supplier/${id}`,
         load(id) {this.loads.push(id)}
     }
@@ -67,6 +67,37 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(detail.loads, [null]);
         assert.deepEqual(panel.activated, ['center']);
         assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
+    });
+
+    it('showCenter(): the center, and the module root while the hash is still the shown record', async () => {
+        const shown = fakeDetail('Supplier', {requestedId: '5'}),
+              empty = fakeDetail('Supplier'),
+              panel = fakePanel([shown, empty]);
+
+        panel.showCenter = ModulePanel.prototype.showCenter;
+        hash = 'suppliers/supplier/5';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(panel.activated, ['center']);
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
+
+        // the user went elsewhere meanwhile: the hash stays
+        replaced.length = 0;
+        hash = 'notes';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [])
+    });
+
+    it('showCenter(): a record whose relations still load (only hostRecord) goes back to the root too', async () => {
+        const panel = fakePanel([fakeDetail('Supplier', {hostRecord: {id: 6}})]);
+
+        panel.showCenter = ModulePanel.prototype.showCenter;
+        replaced.length = 0;
+        hash = 'suppliers/supplier/6';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/6'}])
     });
 
     it('keeps a phone on the west panel while it empties the detail', async () => {

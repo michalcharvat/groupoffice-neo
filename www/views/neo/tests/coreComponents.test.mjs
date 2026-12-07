@@ -8,7 +8,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {cellHtml, tableHtml}           = await import('../src/detail/cells.mjs'),
-      {statusHtml, dotHtml, swatchHtml, fillBarHtml} = await import('../src/Format.mjs'),
+      {statusHtml, dotHtml, swatchHtml, fillBarHtml, statHtml} = await import('../src/Format.mjs'),
       {fieldRow}                      = await import('../src/form/fieldRow.mjs'),
       {westFields}                    = await import('../src/modules/ModulePanel.mjs'),
       {default: Fieldset}             = await import('../src/form/fieldset.mjs'),
@@ -67,6 +67,13 @@ describe('core components from the module style audits', () => {
         assert.ok(!fillBarHtml(50).includes('go-fill-bar-limit'));
         assert.ok(fillBarHtml(50, {limit: 0}).includes('left:0%'));
         assert.ok(fillBarHtml(50, {tone: 'bogus" x="'}).startsWith('<span class="go-fill-bar" '))
+    });
+
+    it('statHtml: value over its label, escaped, tone on the value', () => {
+        assert.equal(statHtml('98 %', 'Pass <rate>', {tone: 'success'}),
+            '<span class="go-stat"><span class="go-stat-value go-success">98 %</span><span class="go-stat-label">Pass &lt;rate&gt;</span></span>');
+        assert.ok(statHtml(0, 'Reports').includes('<span class="go-stat-value">0</span>'));
+        assert.ok(statHtml(null, 'x', {tone: 'bogus'}).includes('<span class="go-stat-value"></span>'))
     });
 
     it('dotHtml: tone class and an accessible name', () => {

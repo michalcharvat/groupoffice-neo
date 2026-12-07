@@ -435,6 +435,14 @@ class EntityPanel extends FormContainer {
 
                 field.goServerError = {validator};
                 field.validator     = f => Neo.isEqual(f.value, value) ? description : (typeof validator === 'function' ? validator.call(f, f) : true);
+
+                // neo runs a validator only on a value: an empty field gets the error as neo's externalError, which
+                // a new value clears
+                if ((value === null || value === undefined || value === '') && 'externalError' in field) {
+                    field.externalError          = description;
+                    field.goServerError.external = true
+                }
+
                 field.validate(false);
                 me.serverErrorFields.push(field)
             } else {
@@ -453,6 +461,7 @@ class EntityPanel extends FormContainer {
     async clearServerErrors() {
         (this.serverErrorFields || []).forEach(field => {
             if (!field.isDestroyed && field.goServerError) {
+                field.goServerError.external && (field.externalError = null);
                 field.validator = field.goServerError.validator;
                 delete field.goServerError
             }

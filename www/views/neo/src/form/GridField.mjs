@@ -96,6 +96,11 @@ class GridField extends Container {
          */
         emptyText: t('Empty'),
         /**
+         * Shows emptyText in the grid's empty row (the grid is sized to its rows, a GridPanel empty state has no room)
+         * @member {Boolean} showEmptyText=false
+         */
+        showEmptyText: false,
+        /**
          * The user may add rows: false hides Add (or disables it, addDenied); the Add handler checks it too
          * @member {Boolean} mayAdd_=true
          */
@@ -179,6 +184,7 @@ class GridField extends Container {
             cellEditing: !inDialog,
             emptyText  : me.emptyText,
             emptyIcon  : null,
+            emptyRow   : me.showEmptyText,
             flex       : 'none',
             store      : {
                 keyProperty: ROW_KEY,

@@ -36,7 +36,9 @@ class EditorJsFieldDemo extends Container {
             value    : {blocks: [
                 {type: 'header', data: {text: 'Inspection', level: 2}},
                 {type: 'paragraph', data: {text: 'Checked the <b>bilge pumps</b>.'}},
-                {type: 'list', data: {style: 'unordered', items: [{content: 'Pump 1', items: []}, {content: 'Pump 2', items: []}]}}
+                {type: 'list', data: {style: 'unordered', items: [{content: 'Pump 1', items: []}, {content: 'Pump 2', items: []}]}},
+                // the table tool's colours follow the dark theme (EditorJsField.scss)
+                {type: 'table', data: {withHeadings: true, content: [['Pump', 'State'], ['1', 'OK'], ['2', 'Worn']]}}
             ]}
         }, {
             module: Toolbar,

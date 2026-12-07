@@ -31,11 +31,12 @@ import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
  * Saved checks: `setCheckedIds(ids, true)` before the grid's first load.
  * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped;
  * itemClick {record} when the user clicks a row (also the selected one: a phone then shows the module's grid),
- * after the selection change of that click.
+ * after the selection change of that click; not for a click on the row's check box, which only checks.
  *
  * `singleSelect: true` (classic go.NavGrid singleSelect, e.g. the diary assets): no checks and no
  * select-all box; a click selects the row (highlighted), selectionChange {ids: [id]}. The selected id
  * outlives searches and paging like the checks do; `setCheckedIds([id], true)` restores it.
+ * `toggleOnClick: true` with it: a click on the selected row clears the selection (classic simpleSelect).
  * Enter on the focused row clicks it (neo's Navigator), so the keyboard gets itemClick too.
  * `setCheckedIds([])` is the only full reset: `list.selectionModel.deselectAll()` clears only the
  * loaded rows, a selected row a search or paging hides stays selected.
@@ -93,6 +94,18 @@ class NavGrid extends Container {
          * @member {Boolean} singleSelect=false
          */
         singleSelect: false,
+        /**
+         * With singleSelect: a click on the selected row clears the selection (classic simpleSelect), selectionChange
+         * {ids: []} before its itemClick
+         * @member {Boolean} toggleOnClick=false
+         */
+        toggleOnClick: false,
+        /**
+         * false: a click on a row's check box only checks, no itemClick (classic; a phone can check several before
+         * an itemClick shows the center)
+         * @member {Boolean} itemClickOnBox=true
+         */
+        itemClickOnBox: true,
         /**
          * Store config of the list (a GO.data.JmapStore); the NavGrid destroys it
          * @member {Object|null} store=null
@@ -207,10 +220,20 @@ class NavGrid extends Container {
     onRowClick(data) {
         const me     = this,
               list   = me.list,
-              index  = list.disableSelection ? undefined : list.getInteractiveItemIndex(data.path),
+              // itemClickOnBox false: a click on a row's check box only checks
+              onBox  = !me.itemClickOnBox && data.path.some(node => node.cls?.includes('go-check')),
+              index  = list.disableSelection || onBox ? undefined : list.getInteractiveItemIndex(data.path),
               record = index === undefined ? null : list.store.get(list.getItemRecordId(data.path[index].id));
 
-        record && queueMicrotask(() => me.isDestroyed || me.fire('itemClick', {record}))
+        // checkedIds before this click's selection
+        const toggle = record && me.singleSelect && me.toggleOnClick && me.checkedIds.has(String(record.id));
+
+        record && queueMicrotask(() => {
+            if (!me.isDestroyed) {
+                toggle && me.setCheckedIds([]);
+                me.fire('itemClick', {record})
+            }
+        })
     }
 
     /**

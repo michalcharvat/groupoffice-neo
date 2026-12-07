@@ -9,7 +9,7 @@ setup({appConfig: {name: 'test'}});
 const {default: Grid}          = await import('../src/grid/GridPanel.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs'),
-      {destroyEntities}        = await import('../src/data/destroyEntities.mjs');
+      {destroyEntities, setDeleteMessage} = await import('../src/data/destroyEntities.mjs');
 
 const proto = Grid.prototype;
 
@@ -826,5 +826,33 @@ describe('GO.grid.GridPanel entity actions', () => {
     it('destroyEntities() does nothing without records', async () => {
         assert.equal(await destroyEntities({appName: 'test', windowId: 1}, 'Group', []), false);
         assert.equal(asked.length, 0);
+    });
+});
+
+describe('destroyEntities() own question', () => {
+    const ask = ConfirmDialog.ask;
+    let asked;
+
+    beforeEach(() => {
+        asked = [];
+        ConfirmDialog.ask = async config => {asked.push(config.message); return false};
+    });
+
+    afterEach(() => {
+        ConfirmDialog.ask = ask;
+        setDeleteMessage('SftpAccount', null)
+    });
+
+    it('takes a message option, else the entity\'s setDeleteMessage(), else the generic question', async () => {
+        const owner = {appName: 'test', windowId: 1};
+
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}], {message: 'Own'});
+        setDeleteMessage('SftpAccount', records => `Delete ${records[0].name}? The files stay.`);
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}]);
+        await destroyEntities(owner, 'Note', [{id: 1, name: 'web'}]);
+        setDeleteMessage('SftpAccount', null);
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}]);
+
+        assert.deepEqual(asked, ['Own', 'Delete web? The files stay.', "Are you sure you want to delete 'web'?", "Are you sure you want to delete 'web'?"])
     });
 });

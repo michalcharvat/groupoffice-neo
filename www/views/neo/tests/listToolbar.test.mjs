@@ -119,6 +119,20 @@ describe('GO.grid.ListToolbar', () => {
         assert.deepEqual(toolbar.moreMenuItems().map(item => item.text), ['Import', 'Delete']);
     });
 
+    it('deleteSelected: false leaves delete selected out of the ⋮ and the multi select toolbar', () => {
+        const rows = [{id: 1, permissionLevel: 50}],
+              none = fakeToolbar({deleteSelected: false, getReference: () => null}, rows);
+
+        assert.deepEqual(none.moreMenuItems(), []);
+        assert.deepEqual(fakeToolbar({deleteSelected: false, exportFormats: ['csv']}, rows).moreMenuItems().map(item => item.text), ['Export']);
+        // no button to follow the selection
+        none.onSelectionChange();
+
+        const real = Neo.create(ListToolbar, {appName: 'test', deleteSelected: false, batchEdit: false});
+        assert.equal(real.getReference('deleteSelectedButton'), null);
+        real.destroy()
+    });
+
     it('disables the bulk delete while no selected row may be deleted', () => {
         const none = fakeToolbar({}, [{id: 1, permissionLevel: 30}]),
               some = fakeToolbar({}, [{id: 1, permissionLevel: 30}, {id: 2, permissionLevel: 50}]);
@@ -215,6 +229,49 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
 
         container.destroy();
         store.destroy()
+    });
+
+    it('a multi select toolbar counts again after a reload replaced the selected rows', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  ntype: 'container',
+                  items: [{module: MultiSelectToolbar, reference: 'mstb', gridRef: 'grid'}]
+              }, {
+                  module     : Grid,
+                  reference  : 'grid',
+                  multiSelect: true,
+                  columns    : [{dataField: 'name', text: 'Name'}],
+                  store
+              }]}),
+              grid      = container.getReference('grid'),
+              toolbar   = container.getReference('mstb');
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        store.data = [{id: 1, name: 'A'}, {id: 2, name: 'B'}, {id: 3, name: 'C'}];
+        grid.view.selectionModel.setSelection([grid.view.getRecordId(store.get(1)), grid.view.getRecordId(store.get(2))]);
+        assert.equal(toolbar.getReference('label').text, '2 selected');
+        assert.equal(toolbar.hidden, false);
+
+        // the reload (a keepCount load) drops the selected rows: no selectionChange, the toolbar counts on load
+        store.data = [{id: 3, name: 'C'}];
+        store.fire('load', {items: store.items});
+        assert.equal(toolbar.getReference('label').text, '0 selected');
+        assert.equal(toolbar.hidden, true);
+
+        // a store set later: a selection in it moves the load listener there
+        const other = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}});
+
+        grid.store = other;
+        other.data = [{id: 7, name: 'G'}, {id: 8, name: 'H'}];
+        grid.view.selectionModel.setSelection([grid.view.getRecordId(other.get(7)), grid.view.getRecordId(other.get(8))]);
+        assert.equal(toolbar.getReference('label').text, '2 selected');
+        other.data = [];
+        other.fire('load', {items: other.items});
+        assert.equal(toolbar.getReference('label').text, '0 selected');
+
+        container.destroy();
+        store.destroy();
+        other.destroy()
     });
 
     it('a hidden multi select toolbar added to the grid\'s container later binds the grid', async () => {

@@ -23,7 +23,7 @@ import {t} from '../Translate.mjs';
  *
  * - `string`: an operator (contains, equals, starts with, ends with) and text, saved with GO's
  *   wildcards (go.filter.types.string); `multiple` takes a comma separated list. The "text"
- *   filter has no wildcards (go.util.Filters.normalize): plain text.
+ *   filter has no wildcards (go.util.Filters.normalize): plain text; neither has one with `wildcards: false`.
  * - `number`: an operator (=, >, >=, <, <=) and a number (go.filter.types.number)
  * - `date`: before / after today plus N days, months or years, before / after / on a date,
  *   or empty (go.filter.types.date)
@@ -45,11 +45,13 @@ import {t} from '../Translate.mjs';
  */
 
 /**
+ * @summary Whether a string filter matches with %…% (GO's wildcard filters): every string filter but "text", unless the
+ * definition says `wildcards: false` (exact match, classic go.filter) or `true`.
  * @param {Object} def
  * @returns {Boolean}
  */
 export function usesWildcards(def) {
-    return def?.type === 'string' && def.name.toLowerCase() !== 'text'
+    return def?.type === 'string' && (def.wildcards ?? def.name.toLowerCase() !== 'text')
 }
 
 const isEmpty = v => v === null || v === undefined || v === '';

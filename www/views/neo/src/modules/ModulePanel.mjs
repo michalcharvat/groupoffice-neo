@@ -238,8 +238,24 @@ class ModulePanel extends Container {
         return false
     }
 
+    /**
+     * @summary The back button from the detail: shows the center and, while the hash is still the route of a record an
+     * east detail shows, goes back to the module root without a history entry (classic narrow back), so a reload shows
+     * the list, not the detail again.
+     */
     showCenter() {
-        this.activatePanel('center')
+        const me = this;
+
+        me.activatePanel('center');
+
+        (me.panels.east?.down?.({isDetailPanel: true}, false) || []).forEach(detail => {
+            // hostRecord: a setRecord() whose relations still load (as leaveDeletedRecords())
+            const id   = detail.requestedId ?? detail.record?.id ?? detail.hostRecord?.id,
+                  hash = id != null && detail.getRoute?.({id});
+
+            // ifHash: a route the window got meanwhile wins
+            hash && replaceRoute(me.windowId, hash.split('/')[0], {ifHash: hash}).catch(() => {})
+        })
     }
 
     /**
@@ -294,7 +310,7 @@ class ModulePanel extends Container {
         center.wrapperStyle = {...centerStyle, flex: hidden ? '1 1 0%' : me.centerFlex ?? null};
 
         // phone: the hidden east can't stay the one card shown
-        hidden && east.cls?.includes('go-active') && me.showCenter()
+        hidden && east.cls?.includes('go-active') && me.activatePanel('center')
     }
 
     /**

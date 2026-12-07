@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: Panel}         = await import('../src/detail/Panel.mjs'),
+      {default: FilesPanel}    = await import('../src/detail/FilesPanel.mjs'),
       {default: Button}        = await import('../src/button/Button.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
@@ -137,6 +138,24 @@ describe('GO.detail.Panel', () => {
         assert.equal(refs.comments.current, null);
         assert.equal(refs.customFields.current, null);
         assert.deepEqual(panel.rendered.map(r => r?.name ?? null), ['Read only', 'Writable', null]);
+    });
+
+    it('reloads a card of the same record whose folder changed (files card after checkModelFolder)', () => {
+        const panel = fakePanel(),
+              files = panel.refs.comments;
+        let reloads = 0;
+
+        files.folderId      = null;
+        // FilesPanel's own check
+        files.folderChanged = record => FilesPanel.prototype.folderChanged.call(files, record);
+        files.reload        = () => reloads++;
+
+        panel.setRecord({id: 5, permissionLevel: 50});
+        panel.setRecord({id: 5, permissionLevel: 50});
+        assert.equal(reloads, 0);
+        panel.setRecord({id: 5, permissionLevel: 50, filesFolderId: 12});
+        assert.equal(reloads, 1);
+        assert.equal(files.current.record.filesFolderId, 12)
     });
 
     it('lets a subclass refuse edit', () => {

@@ -101,6 +101,28 @@ describe('GO.NavGrid', () => {
         assert.equal(box().indeterminate, false)
     });
 
+    it('itemClickOnBox false: a click on the check box fires no itemClick, a click on the row text does', async () => {
+        const clicks = [],
+              item   = VDomUtil.find(nav.list.vdom, nav.list.getItemId('1')).vdom,
+              onBox  = {path: [{cls: ['go-check']}, {id: item.id, cls: item.cls}]};
+
+        nav.on('itemClick', ({record}) => clicks.push(record.id));
+        // the default: as before
+        nav.onRowClick(onBox);
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1']);
+
+        nav.itemClickOnBox = false;
+        nav.onRowClick(onBox);
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1']);
+
+        nav.onRowClick({path: [{cls: ['go-check-list-text']}, {id: item.id, cls: item.cls}]});
+        await Promise.resolve();
+        assert.deepEqual(clicks, ['1', '1']);
+        nav.itemClickOnBox = true
+    });
+
     it('keeps checked rows hidden by a search, they count for the box', async () => {
         client.get = async (entity, ids) => ids.map(id => ({id}));
         clickRow('1');
@@ -282,6 +304,26 @@ describe('GO.NavGrid singleSelect', () => {
         await Promise.resolve();
         // itemClick after the selection: record id, then the selected id
         assert.deepEqual(clicks, ['1', '1', '2', '2', '2', '2'])
+    });
+
+    it('toggleOnClick: a click on the selected row clears it, then fires itemClick', async () => {
+        nav.toggleOnClick = true;
+        const order = [];
+        nav.on('selectionChange', ({ids}) => order.push(['change', ids]));
+        nav.on('itemClick', ({record}) => order.push(['click', record.id, nav.getCheckedIds()]));
+
+        rowClick('1');
+        await Promise.resolve();
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(nav.list.getCheckedIds(), []);
+        assert.deepEqual(order, [['change', ['1']], ['click', '1', ['1']], ['change', []], ['click', '1', []]]);
+
+        // the next click selects it again
+        rowClick('1');
+        await Promise.resolve();
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
     });
 
     it('drops the selected row when it is gone', async () => {

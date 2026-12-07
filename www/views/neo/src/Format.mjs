@@ -346,13 +346,17 @@ export function isLightColor(hex) {
 }
 
 /**
- * @summary URL of a square thumbnail of a blob (api/thumb.php, cropped to fill)
+ * @summary URL of a thumbnail of a blob (api/thumb.php): square and cropped to fill by default, or with a height of
+ * its own. `crop` false (zc=0) resizes to exactly w × h, so the aspect changes; height 0 with it keeps the aspect at
+ * width w: `thumbUrl(blobId, 200, 0, false)`.
  * @param {String} blobId
- * @param {Number} [size=64] px
+ * @param {Number} [size=64] width px
+ * @param {Number} [height=size] px; 0 (with crop false): from the aspect
+ * @param {Boolean|Number} [crop=true] crop to fill w × h (zc=1)
  * @returns {String}
  */
-export function thumbUrl(blobId, size = 64) {
-    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${size}&zc=1`
+export function thumbUrl(blobId, size = 64, height = size, crop = true) {
+    return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) + `&w=${size}&h=${height}&zc=${crop ? 1 : 0}`
 }
 
 /**
@@ -458,6 +462,23 @@ export function fillBarHtml(percent, {limit = null, tone = null, title = ''} = {
 }
 
 /**
+ * @summary A stat tile (a KPI): a large value over its label, on a tinted block (classic dmarcreport dashboard cards).
+ * `tone` colours the value (success, warning, danger, info). Composes into detail cells, one tile per cell:
+ *
+ *     cellsHtml([['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}], ...])
+ * @param {String|Number} value shown, escaped
+ * @param {String} label shown, escaped
+ * @param {Object} [options] {tone}
+ * @returns {String} HTML
+ */
+export function statHtml(value, label, {tone = null} = {}) {
+    const cls = statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '';
+
+    return `<span class="go-stat"><span class="go-stat-value${cls}">${escapeHtml(value ?? '')}</span>`
+        + `<span class="go-stat-label">${escapeHtml(label ?? '')}</span></span>`
+}
+
+/**
  * @summary A status dot (classic openvpn / wireguard grid column); the tooltip names the status for
  * users who don't see the colour.
  * @param {String} tone success, warning, danger, info or neutral
@@ -475,7 +496,7 @@ export function dotHtml(tone, title = '') {
  * @param {*} color
  * @returns {String|null} the hex digits, null for anything that is no hex colour
  */
-const hexColor = color => /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim())?.[1] ?? null;
+export const hexColor = color => /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color ?? '').trim())?.[1] ?? null;
 
 /**
  * @summary A colour of the data (a job status, a tag colour) as a 16px square; `round: true` for a

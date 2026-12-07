@@ -2333,7 +2333,8 @@ cut the full text at its first space. Test `tests/timeZone.test.mjs`.
 
 `GO.grid.GridPanel#setColumns(columns)` replaces the configured columns (an `EntityList`: `list.getGrid().setColumns()`),
 e.g. a column per record loaded later (tanks totals: one per active content). Custom field columns stay at the end; a
-column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, and a center column
+column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width, an order the user
+dragged stays (the kept columns in the dragged order, new ones at their configured place), and a center column
 stays visible; with a `stateId` the stored state applies to the new columns as on construction (`stateRestoring`
 covers the whole replacement, so a state save due meanwhile waits); summary lines are computed again for the new
 `summaryType`s; `switchState()` returns to the new set. Tests
@@ -2420,3 +2421,190 @@ target}`, extra cells before and after the slots as renderer columns. Until then
   year is wanted; the list of years may stay).
 - resthours docs "Menus over a modal dialog (flaky)" and the e2e spec's `userChange` call instead of a menu click:
   fixed in core (`GO.menu.List#onFocusLeave()`); the spec can click the menu item again.
+
+## Core gaps from the sf ports: dmarcreport, epo, wakatime, sftp, mailqueue, editorjs, chat (2026-12-07)
+
+Gaps from the "Core gaps" sections of the sf neo ports (sf branch `neo`, `<module>/docs/neo-<module>-port.md`, chat
+`views/neo/PORTING.md`). The shortcuts the modules can drop are listed at the end.
+
+### Meter bar and stat tile
+
+- Meter (a value bar in a grid cell or a detail cell): core has it, `fillBarHtml(percent, {tone, title, limit})`
+  (above). A grid column renderer returns it as HTML: `renderer: ({value}) => fillBarHtml(value, {title: value + '%'})`.
+  Tone from the value is module logic (dmarcreport `rateTone()`), passed as `tone`. Its track uses `--bg-low`, so it
+  follows dark mode (the native `<meter>` / `<progress>` track stays light).
+- Stat tile: `statHtml(value, label, {tone})` (`src/Format.mjs`, styles `go/shared/_text.scss` `.go-stat`): a large
+  value over its secondary-colour label on a `--bg-low` block (classic dmarcreport `dashboard-card`); `tone` colours
+  the value. One tile per detail cell: `['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}]`. Demo
+  `#dev/detailgrid`, test `tests/coreComponents.test.mjs`.
+
+### NavGrid single select: click the selected row to clear
+
+`GO.NavGrid` `toggleOnClick: true` (with `singleSelect: true`): a click on the selected row clears the selection
+(classic `simpleSelect`): `selectionChange {ids: []}`, then the click's `itemClick` (a phone still shows the center).
+neo's own `ListModel.toggleOnClick` works only without `singleSelect`. Test `tests/navCheckList.test.mjs`
+"toggleOnClick".
+
+### NavGrid: a click on the check box only checks (`itemClickOnBox: false`)
+
+With `itemClickOnBox: false` `GO.NavGrid` fires no `itemClick` for a click on a row's check box (`.go-check`), only
+the selection change; a click on the row's text still fires it. Ports that switch a phone to the center on
+`itemClick` (`activatePanel('center')`: epo, sftp, instances) set it, so the user can check several rows first, as
+classic did (its check column was no row click). Default true, as before: sf drivelog's `onVehicleClick` opens the
+vehicle detail on a box click too. Test `tests/navCheckList.test.mjs` "itemClickOnBox".
+
+### TimeField "H:i"
+
+`GO.form.TimeField` `asInteger: false, withSeconds: false`: the value is "H:i" ("07:30", ExtJS timefield format
+'H:i'); a stored "H:i:s" is read and cut to "H:i". Default `withSeconds: true` keeps "H:i:s". Test
+`tests/smallFields.test.mjs`.
+
+### Phone back button goes to the module root
+
+`ModulePanel#showCenter()` (the `showCenterButton()` handler, `handler: 'up.showCenter'`) shows the center and, while
+the window's hash is still the route of a record an east detail shows (`getRoute({id})`), replaces it with the module
+root (`replaceRoute(…, {ifHash})`, no history entry), as classic's narrow back did: a reload shows the list, not the
+detail again. The detail keeps its record; a click on the same row routes to it again. `setEastHidden(true)` still only
+switches the panel. Test `tests/modulePanel.test.mjs` "showCenter()". Every ModulePanel port gets it (dmarcreport,
+epo, …); ports with an own back handler that calls `activatePanel('center')` should call `showCenter()`.
+
+### Files card after a folder created elsewhere
+
+`GO.detail.Panel` keeps a card's content when the same record shows again (a reload); a card with `folderChanged(record)`
+returning true reloads anyway. `FilesPanel#folderChanged()` compares the record's `filesFolderId` with the folder it
+lists, so after `files/folder/checkModelFolder` and an upload elsewhere (epo's file drop) a `detail.reload()` is
+enough. Files stored into a folder the card already lists still need `detail.getReference('files').reload()`
+(nothing tells the card). Test `tests/detailPanel.test.mjs` "folder changed".
+
+### Scheduler event colour
+
+`GO.scheduler.Scheduler` `eventFields.color` (a source field or `record => …`): a hex colour, with or without '#' (GO
+stores it without), per event; the bar's border takes it and its fill is the colour mixed 22 % into `--bg-lowest`, like
+the built-in tones, so light and dark both work (`Scheduler.colorStyle()`, neo's `--neo-timeline-bar-*` variables on the
+bar). A point's dot takes it too. Anything that is no hex colour is ignored, so data never reaches the style
+(`hexColor()` of `Format.mjs`, now exported). Demo `#dev/modulecomponents3`, test `tests/scheduler.test.mjs`
+"colorStyle()". The calendar has its own colours (calendar / category); this is the scheduler only.
+
+### Detail card without a title
+
+`GO.detail.Card` `header: false`: no title row (no title, tools or collapse button), the body only, always expanded
+(`collapsed`, `setCollapsed()` and a saved state are ignored), e.g. wakatime's summary card whose stat cells name themselves:
+`{module: Card, header: false, items: [...]}`. Test `tests/sfPortGaps.test.mjs` "header: false".
+
+### String filter without wildcards
+
+A string filter definition with `wildcards: false` (classic go.filter) is exact: `usesWildcards(def)` honours it, so
+the filter dialog shows a plain text field (no operator), a variable filter and the search box send the value as
+typed (no `%…%`). `wildcards: true` on "text" turns them on; non-string types (`entity` with `wildcards: true` in amd
+ports / epo) keep their search behaviour. Test `tests/filterDialog.test.mjs` "wildcards: false".
+
+### Charts without sf/canvasjs: assessed, not built
+
+`GO.chart.Chart` draws with CanvasJS, which only sf/canvasjs ships (licensed). Classic core charts used Chart.js
+(`www/views/Extjs3/javascript/vendor/chart.js`, v4.4.0, MIT, core `go.chart.*` BarChart / LineChart / PieChart), so a
+classic installation without sf/canvasjs had charts (wakatime Activity: stacked columns, legend, a column click
+opens the day's files); in neo it shows "the CanvasJS module is not available".
+
+Proposal (not built): `GO.chart.BasicChart` on the Chart.js copy core already ships, a sibling of `GO.chart.Chart`,
+not a backend switch inside it (the option sets differ too much to translate: CanvasJS `dataPoints`, strip lines,
+crosshair groups and `updateChart()` paths have no 1:1 Chart.js form).
+
+- Scope: what the classic core `go.chart.*` did: `type` bar / stackedBar / line / pie / doughnut, `labels`,
+  `series: [{name, values, color}]`, legend toggling, a tooltip by the same `{formatter, template}` names as
+  `canvasJsOptions.mjs` (one formatter registry for both), `chartEvent {name: 'click', seriesIndex, index}`.
+- Pieces: the worker wrapper (`Neo.component.wrapper.ChartJs`, like `CanvasJS.mjs`: create / update / destroy /
+  resize, `promiseUpdate()` before create) and a main-thread addon loading the vendor file once, theming from GO's
+  tokens (`--fg-main`, `--fg-line`, the hue palette; follows `body.dark` like the CanvasJS addon).
+- Cost: about a day with tests (option mapping, formatter reuse) and a `#dev/core/Chart` demo; then wakatime's
+  Activity tab could pick `BasicChart` when `isInstalled('sf/canvasjs')` is false (or use it always: it needs no
+  zoom).
+- Open question for the owner: is a second chart library in neo wanted, or is "charts need sf/canvasjs" accepted (and
+  the modules declare the dependency)? Until decided, nothing changes; wakatime keeps `GO.chart.Chart`.
+
+### Own delete question per entity
+
+`setDeleteMessage(entity, message)` (`src/data/destroyEntities.mjs`) gives a JMAP entity its own "Confirm delete"
+question for every core delete that goes through `destroyEntities()` (grid Delete / row ⋮, detail ⋮ Delete, settings
+lists); `message` is plain text or `records => text`, null restores the generic question. A single call can pass
+`{message}` to `destroyEntities()` / `confirmDelete()` instead. A module registers it once, e.g. from its `Index.mjs`.
+Test `tests/entityActions.test.mjs` "own question".
+
+### Server validation error on an empty field
+
+neo runs a field's `validator` only on a value, so `EntityPanel#showServerErrors()` could not mark an empty, not
+required field (sftp: "Enter a password to enable password login"). An empty text-based field now gets the server's
+description as neo's `externalError` as well (shown by `validate()` with or without a value); a new value clears it
+(neo), and `clearServerErrors()` (next submit, a load) clears it. Fields without `externalError` (neo `Select`) keep
+the validator path only. Test `tests/formFields.test.mjs` "on an empty field".
+
+### Copy to the clipboard in the click (main thread)
+
+`writeText()` from the App worker writes after a worker round trip, which older Safari no longer counts as a user
+gesture. The `ClipboardWriter` addon now listens for clicks (capture phase) and copies in the click itself what the App
+worker registered for an element id (`register({id, text | scope})`); the worker's `writeText(windowId, text)` of the
+same text within 5 s reports that copy instead of writing again. A button registers its text with
+`setCopyValue(button, text)` (`src/clipboard.mjs`; call again when the text changes, null removes it) and keeps its
+handler's `writeText()` for the answer; `copyOnClick(component)` registers the component as a scope, in which
+`copyValueHtml()` elements copy their `data-go-copy`. `data-go-copy` alone copies nothing: HTML a user wrote (a note,
+a mail, an HtmlEditor) may carry it, and a click there must not fill the clipboard. Clicks in editable content never
+copy. Test
+`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.
+
+### GridField empty text
+
+A `GO.form.GridField` sizes its grid to its rows (`fitToRows`, one empty row without rows), and a fitted
+`GridPanel` hides its empty state (no room for the icon). `GridField` `showEmptyText: true` shows its `emptyText` in
+that empty row (GridPanel `emptyRow: true`: the text without the icon, class `go-grid-empty-row`). Off by default, so
+existing GridFields (default `emptyText` "Empty") look as before. Demo `#dev/cellediting` (Steps), test
+`tests/gridListWiring.test.mjs` "empty state of a fitted grid".
+
+### ListToolbar without delete selected
+
+`GO.grid.ListToolbar` (and `EntityList` `toolbar: {...}`) `deleteSelected: false`: no Delete in the multi select
+toolbar and no "Delete" in the ⋮ (a list whose rows the server refuses to delete, e.g. mailqueue); with
+`showMore: 'auto'` the ⋮ hides when nothing is left. Test `tests/listToolbar.test.mjs` "deleteSelected: false".
+
+### Multi select count after a reload
+
+A reload that replaces the rows (a `keepCount` load after an action, mailqueue's Discard) fires no `selectionChange`,
+so `GO.grid.MultiSelectToolbar` kept "2 selected" while no row was highlighted. The toolbar now also counts on the
+bound grid's store `load` (`grid.getSelectedRecords()`, which drops ids the store no longer has) and hides below
+`minSelected`. The selection model itself is unchanged (`deleteRecords()` still maps the old row ids). Test
+`tests/listToolbar.test.mjs` "counts again after a reload" (fails without the fix). A store the grid gets later
+(`grid.store = …`) is not followed.
+
+### SMTP accounts grid: search and sort
+
+`GO.smtp.GridPanel` (a module's SMTP accounts, classic `go.smtp.GridPanel`) has a search button (JMAP `text` filter:
+hostname, from name, from e-mail, `SmtpAccount::textFilterColumns()`) and sortable Hostname / E-mail headers
+(`ActionTable` `sortable`, a JMAP sort); both query the accounts again, a later load wins. Until a header is clicked
+the server's order stays. Test `tests/smtpGrid.test.mjs`.
+
+### Editor.js table tool in dark mode
+
+Editor.js and its tools inject unlayered CSS, and theme-go's sheets sit in neo's `neo.rules` cascade layer, so a
+theme rule loses to them whatever its selector; only `!important` wins. `EditorJsField.scss` sets the colour variables
+of the table tool (`.tc-wrap`: background, border, secondary text; `.tc-popover`) and of Editor.js's popover
+(`.ce-popover`) to GO tokens with `!important`, in dark mode only (light keeps the tools' own colours). Seen in the
+browser (`#dev` Editor.js field with a table, dark). The checklist tool's unchecked box stays white (not asked).
+
+### Styles of server-rendered Editor.js HTML
+
+`Editor::toHtml()` of sf/editorjs renders `editorjs-*` classes (tables, captions, bordered / background images, code
+blocks, lists, checklists); classic put `Editor::getHeadStyles()` in every page head, neo had none. Core
+`go/shared/_content.scss` now carries those rules on GO tokens (`--fg-line`, `--bg-low` instead of `#ddd` / `#f2f2f2` /
+`#fff`), so they work in dark mode too. No server change; the module needs no `views/neo/style.css` for them.
+
+### moduleGuards e2e: a module's own sheet is no library request
+
+`e2e/moduleGuards.spec.mjs` hides sf/canvasjs, sf/rtm and sf/editorjs from the session and fails on any request of
+their files; `Neo.php` still imports the installed module's `views/neo/style.css` (`@import … layer(neo.rules)`), so a
+module sheet turned the spec red. The matcher now leaves out `views/neo/style.css` (libraries under `views/extjs3/`,
+`views/canvasjs.min.js` and module code still count). sf/editorjs may ship a `views/neo/style.css` now.
+
+### Thumbnails with a width, a height and crop
+
+`thumbUrl(blobId, size, height = size, crop = true)` (`src/Format.mjs`): `api/thumb.php` with its own height and
+`crop` false (`zc=0`). thumb.php then resizes to exactly w × h (the aspect changes); height 0 keeps the aspect at
+width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
+false)`). Test `tests/avatar.test.mjs`.

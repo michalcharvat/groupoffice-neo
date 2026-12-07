@@ -337,6 +337,11 @@ class GridPanel extends GridContainer {
          */
         emptyIcon_: 'article',
         /**
+         * A grid sized by fitToRows() shows its emptyText (no icon) in its one empty row (GridField showEmptyText)
+         * @member {Boolean} emptyRow=false
+         */
+        emptyRow: false,
+        /**
          * Edit / delete of the rows' JMAP entity (see the class comment), null: none
          * @member {Object|null} entityActions=null
          */
@@ -564,21 +569,25 @@ class GridPanel extends GridContainer {
             {store} = me,
             vdom    = me.vdom,
             // a fitted grid (detail card) is too low for it, its owner shows its own text
-            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && me.fittedRows === null && !me.autoHeight && !me.emptyLoadFailed && !me.emptyLoading;
+            fitted  = me.fittedRows !== null,
+            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && (!fitted || me.emptyRow) && !me.autoHeight && !me.emptyLoadFailed && !me.emptyLoading;
 
         if (!vdom || me.isDestroyed) {
             return
         }
 
         const text = show ? String(me.emptyText) : null,
-              icon = show && me.emptyIcon ? String(me.emptyIcon) : null;
+              icon = show && me.emptyIcon && !fitted ? String(me.emptyIcon) : null,
+              row  = show && fitted;
 
-        if ((vdom['data-empty-text'] ?? null) === text && (vdom['data-empty-icon'] ?? null) === icon) {
+        if ((vdom['data-empty-text'] ?? null) === text && (vdom['data-empty-icon'] ?? null) === icon && me.cls.includes('go-grid-empty-row') === row) {
             return
         }
 
         vdom['data-empty-text'] = text;
         vdom['data-empty-icon'] = icon;
+        // the text in the one empty row of a fitted grid
+        me.cls.includes('go-grid-empty-row') !== row && me.toggleCls('go-grid-empty-row', row);
 
         // a class change updates the vdom with the attributes
         me.cls.includes('go-grid-empty') !== show ? me.toggleCls('go-grid-empty', show) : me.update()
@@ -2049,6 +2058,13 @@ class GridPanel extends GridContainer {
     async replaceColumns(columns) {
         let me = this;
 
+        // a drag that ended just now: take its order before the headers are rebuilt from allColumns
+        if (me.columnOrderTimer) {
+            clearTimeout(me.columnOrderTimer);
+            me.columnOrderTimer = null;
+            me.syncColumnOrder()
+        }
+
         const custom  = me.defaultColumns.filter(column => column.goCustomField),
               current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
               all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...column}));
@@ -2074,6 +2090,9 @@ class GridPanel extends GridContainer {
 
             return copy
         });
+
+        // an order the user dragged: the kept columns keep it, new ones take their configured place
+        me.touchedColumns?.has('#order') && (me.allColumns = GridPanel.orderColumns(me.allColumns, [...current.keys()], GridPanel.columnKey));
 
         // the kept hidden flags may hide every new center column
         GridPanel.keepCenterColumn(me.allColumns);
@@ -2335,7 +2354,7 @@ class GridPanel extends GridContainer {
 
         if (me.allColumns?.length) {
             clearTimeout(me.columnOrderTimer);
-            me.columnOrderTimer = setTimeout(() => me.syncColumnOrder(), 100)
+            me.columnOrderTimer = setTimeout(() => (me.columnOrderTimer = null, me.syncColumnOrder()), 100)
         }
     }
 

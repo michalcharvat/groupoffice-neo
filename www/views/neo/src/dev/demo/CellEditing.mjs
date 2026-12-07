@@ -100,6 +100,9 @@ class CellEditing extends Page {
                     module   : GridField,
                     name     : 'steps',
                     sortable : true,
+                    // the text in the empty row (showEmptyText)
+                    showEmptyText: true,
+                    emptyText    : 'No steps yet: add one with +',
                     // a function returning a Promise of the values; a dialog class calls onSubmit() on each Apply
                     rowDialog: ({appName, windowId, row, isNew}) => TextPrompt.ask({
                         appName, windowId, title: isNew ? t('Add') : t('Edit'), label: t('Name'), value: row.name || ''

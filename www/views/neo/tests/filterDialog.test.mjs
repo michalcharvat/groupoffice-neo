@@ -63,6 +63,18 @@ describe('filter dialog', () => {
             comp.destroy()
         });
 
+        it('wildcards: false opts a string filter out of %…%', () => {
+            const exact = {name: 'project', title: 'Project', type: 'string', wildcards: false};
+
+            assert.equal(types.usesWildcards(exact), false);
+            assert.equal(types.usesWildcards(FILTERS[1]), true);
+            assert.equal(types.usesWildcards(FILTERS[0]), false);
+            assert.equal(types.usesWildcards({...FILTERS[0], wildcards: true}), true);
+            // the plain text editor (no operator), the value as typed
+            assert.equal(filterType(exact).field(exact, 'x').module.prototype.className, 'Neo.form.field.Text');
+            assert.deepEqual(types.variableCondition(exact, ['GroupOffice']), {project: 'GroupOffice'})
+        });
+
         it('keeps an unchanged string value and builds a changed one with the operator', () => {
             const {def, comp} = editor('name', ['a, b%']);
             assert.deepEqual(filterType(def).read(def, comp), ['a, b%']);

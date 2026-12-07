@@ -59,6 +59,17 @@ describe('GO.scheduler.Scheduler', () => {
         assert.equal(Scheduler.mergeBar(node(), 'Bob').cn[0].text, 'Bob');
     });
 
+    it('colorStyle(): an event colour as the bar variables, nothing for a non-hex value', () => {
+        assert.deepEqual(Scheduler.colorStyle('E53935'), {
+            '--neo-timeline-bar-border-color'      : '#E53935',
+            '--neo-timeline-bar-border-color-hover': '#E53935',
+            '--neo-timeline-bar-background'        : 'color-mix(in srgb, #E53935 22%, var(--bg-lowest))'
+        });
+        assert.equal(Scheduler.colorStyle('#abc')['--neo-timeline-bar-border-color'], '#abc');
+        assert.equal(Scheduler.colorStyle('red;background:url(x)'), null);
+        assert.equal(Scheduler.colorStyle(null), null)
+    });
+
     it('paints a band on its row and, with inherit, on every descendant', () => {
         const rows = Scheduler.mapBackgrounds([
             {resourceId: 'v1', startDate: '2026-11-03T00:00:00Z', endDate: '2026-11-05T00:00:00Z', cls: 'port', inherit: true},
@@ -144,6 +155,16 @@ describe('GO.scheduler.Scheduler', () => {
             assert.deepEqual(scheduler.store.items.map(r => r.id), ['c1', 'v1']);
             scheduler.store.expand(scheduler.store.get('v1'));
             assert.deepEqual(scheduler.store.items.map(r => r.id), ['c1', 'v1', 'r1', 'r2']);
+        });
+
+        it('the bar of an event with eventFields.color gets its colour variables', () => {
+            const fields = scheduler.eventFields,
+                  bar    = () => scheduler.barRenderer({bar: {id: 7}}, {vdom: {cls: ['neo-timeline-bar'], style: {left: '1px'}}});
+
+            scheduler.eventFields = {...fields, color: () => 'E53935'};
+            assert.deepEqual(bar().style, {left: '1px', ...Scheduler.colorStyle('E53935')});
+            scheduler.eventFields = fields;
+            assert.deepEqual(bar().style, {left: '1px'})
         });
 
         it('keeps the source record of an event', () => {

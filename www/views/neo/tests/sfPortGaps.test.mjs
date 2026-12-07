@@ -157,6 +157,23 @@ describe('sf port gaps: GO.detail.Card items', () => {
         card.destroy()
     });
 
+    it('header: false leaves out the title row, the body shows even when collapsed', () => {
+        const card = Neo.create(Card, {appName: 'test', header: false, collapsed: true, items: [{ntype: 'component', reference: 'lines'}]}),
+              head = card.items[0];
+
+        assert.equal(head.cls.includes('go-detail-card-header'), true);
+        assert.equal(head.hidden, true);
+        assert.equal(card.getReference('body').hidden, false);
+        // a later collapse (CustomFieldRelationGrid on its first load) would leave nothing to expand it
+        card.setCollapsed(true, false);
+        assert.equal(card.getReference('body').hidden, false);
+        card.destroy();
+
+        const titled = Neo.create(Card, {appName: 'test', title: 'Lines'});
+        assert.equal(titled.items[0].hidden, false);
+        titled.destroy()
+    });
+
     it('keeps a component instance as it is', () => {
         const inner = Neo.ntype({ntype: 'component', appName: 'test'}),
               card  = Neo.create(Card, {appName: 'test', title: 'Lines', items: [inner]});

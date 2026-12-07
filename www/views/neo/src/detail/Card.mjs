@@ -12,6 +12,8 @@ import {t} from '../Translate.mjs';
  * showData(data) and clearData().
  * They reload when the server reports a change of their `watch` entities.
  *
+ * `header: false` leaves out the title row: a card of its body only.
+ *
  * Configured `items` fill the body after createBody()'s, so a window or form gets a titled,
  * collapsible block of its own components (no subclass needed):
  *
@@ -40,6 +42,12 @@ class Card extends Container {
          * @member {Boolean} collapsed=false
          */
         collapsed: false,
+        /**
+         * False: no title row (and so no collapse button), the body only, e.g. a summary card whose cells name
+         * themselves; `collapsed` and a saved collapsed state are ignored then
+         * @member {Boolean} header=true
+         */
+        header: true,
         /**
          * Entities whose changes reload the card
          * @member {String[]} watch=[]
@@ -93,6 +101,7 @@ class Card extends Container {
             ntype : 'container',
             cls   : ['go-detail-card-header'],
             flex  : 'none',
+            hidden: !me.header,
             layout: {ntype: 'hbox', align: 'center'},
             // a direct handle, no reference: a card with reference 'cardTitle' would find itself
             items : [me.titleCmp = Neo.ntype({
@@ -113,7 +122,7 @@ class Card extends Container {
             ntype    : 'container',
             reference: 'body',
             cls      : ['go-detail-card-body'],
-            hidden   : me.collapsed,
+            hidden   : me.header && me.collapsed,
             layout   : {ntype: 'vbox', align: 'stretch'},
             // the card grows with its content: no item shrinks (a squeezed button row clips)
             // an instance is kept as it is: a copy would not be the component its owner holds
@@ -156,7 +165,7 @@ class Card extends Container {
     async restoreCollapsed() {
         let me = this;
 
-        if (me.stateId) {
+        if (me.stateId && me.header !== false) {
             const {collapsed = me.collapsed} = await getState(me.stateId, me.windowId);
             // a toggle during the read is newer than the saved state
             me.isDestroyed || me.toggled || me.setCollapsed(!!collapsed, false)
@@ -189,6 +198,11 @@ class Card extends Container {
     setCollapsed(collapsed, save=true) {
         let me     = this,
             button = me.getReference('collapseButton');
+
+        // without a header nothing could expand it again (CustomFieldRelationGrid collapses on its first load)
+        if (me.header === false) {
+            return
+        }
 
         me.toggled   = me.toggled || save;
         me.collapsed = collapsed;

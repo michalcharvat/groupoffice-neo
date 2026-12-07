@@ -15,7 +15,67 @@ class ClipboardWriter extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['readText', 'writeText']
+            app: ['readText', 'register', 'writeText']
+        }
+    }
+
+    /**
+     * The copy a click on a registered element did in its own gesture: {text, time, result}
+     * @member {Object|null} lastCopy=null
+     */
+    lastCopy = null
+
+    /**
+     * Element id → {text} (setCopyValue()) or {scope: true} (copyOnClick(): its `.go-copy-value` elements). Only the
+     * App worker registers: `data-go-copy` in HTML a user wrote (a note, a mail) copies nothing by itself.
+     * @member {Map} copies
+     */
+    copies = new Map()
+
+    /**
+     * @summary Copies a registered element's value in the click itself (capture phase), while the gesture still
+     * counts (older Safari refuses a write after the worker round trip).
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+        document.addEventListener('click', this.onCopyClick.bind(this), true)
+    }
+
+    /**
+     * @summary Registers what a click on the element copies; text and scope both empty removes it.
+     * @param {Object} data
+     * @param {String} data.id element (component) id
+     * @param {String|null} [data.text] copied on a click in the element
+     * @param {Boolean} [data.scope] a click on a `.go-copy-value[data-go-copy]` inside copies that value
+     */
+    register({id, text = null, scope = false}) {
+        text !== null || scope ? this.copies.set(id, {text, scope}) : this.copies.delete(id)
+    }
+
+    /**
+     * @summary A click in a registered element: writes its value now. Editable content never copies.
+     * @param {MouseEvent} event
+     * @protected
+     */
+    onCopyClick(event) {
+        const target = event.target;
+
+        if (!target?.closest || target.closest('[contenteditable]:not([contenteditable="false"])')) {
+            return
+        }
+
+        for (let el = target; el; el = el.parentElement) {
+            const entry = el.id && this.copies.get(el.id);
+
+            if (entry) {
+                const value = entry.text ?? target.closest('.go-copy-value[data-go-copy]');
+                // a scope copies only a copy element inside itself
+                const text = typeof value === 'string' ? value : el.contains(value) ? value?.dataset.goCopy : null;
+
+                text != null && (this.lastCopy = {text, time: Date.now(), result: this.write(text)});
+                return
+            }
         }
     }
 
@@ -39,11 +99,26 @@ class ClipboardWriter extends Base {
     /**
      * @summary Writes the text with the Clipboard API, or through a hidden text area and execCommand('copy') where
      * the API is missing (a page over plain http) or refuses. Both need the click that asked for it to be recent.
+     * The same text a `data-go-copy` click copied just before is not written again: its result is the answer.
      * @param {Object} data
      * @param {String} data.text
      * @returns {Promise<Boolean>} false when the browser refused
      */
-    async writeText({text}) {
+    writeText({text}) {
+        const last = this.lastCopy;
+
+        this.lastCopy = null;
+
+        return last && last.text === text && Date.now() - last.time < 5000 ? last.result : this.write(text)
+    }
+
+    /**
+     * @summary writeText() without the reuse of a click's copy.
+     * @param {String} text
+     * @returns {Promise<Boolean>}
+     * @protected
+     */
+    async write(text) {
         try {
             await navigator.clipboard.writeText(text);
             return true

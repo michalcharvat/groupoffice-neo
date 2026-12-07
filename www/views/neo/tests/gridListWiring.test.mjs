@@ -302,6 +302,48 @@ describe('GO.grid.GridPanel setColumns()', () => {
         assert.equal(saved, true)
     });
 
+    it('keeps a column order the user dragged, new columns at their configured place', async () => {
+        const grid = stub({
+            touchedColumns: new Set(['#order']),
+            allColumns    : [
+                {dataField: 'b', hideable: true, hidden: false},
+                {dataField: 'a', hideable: true, hidden: false},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}
+            ]
+        });
+
+        await proto.setColumns.call(grid, [{dataField: 'a'}, {dataField: 'new'}, {dataField: 'b'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['b', 'new', 'a', 'cf1']);
+        // the defaults keep the configured order
+        assert.deepEqual(grid.defaultColumns.map(c => c.dataField), ['a', 'new', 'b', 'cf1'])
+    });
+
+    it('takes the order of a drag that ended just before (its 100 ms sync still pending)', async () => {
+        const grid = stub({
+            touchedColumns  : new Set(),
+            columnOrderTimer: setTimeout(() => assert.fail('the pending sync must be cancelled'), 100),
+            // neo's headers after the drag: b before a
+            columns         : {items: [{dataField: 'b'}, {dataField: 'a'}]},
+            allColumns      : [
+                {dataField: 'a', hideable: true, hidden: false},
+                {dataField: 'b', hideable: true, hidden: false},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}
+            ],
+            syncColumnOrder: () => proto.syncColumnOrder.call(grid)
+        });
+
+        await proto.setColumns.call(grid, [{dataField: 'a'}, {dataField: 'b'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['b', 'a', 'cf1']);
+        assert.equal(grid.columnOrderTimer, null)
+    });
+
+    it('takes the configured order when the user did not drag', async () => {
+        const grid = stub({touchedColumns: new Set()});
+
+        await proto.setColumns.call(grid, [{dataField: 'fuel'}, {dataField: 'name'}]);
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['fuel', 'name', 'cf1'])
+    });
+
     it('applies the stored state with a stateId', async () => {
         const grid = stub({stateId: 'tanks-totals'});
 
@@ -346,5 +388,46 @@ describe('GO.grid.GridPanel header groups', () => {
         ]};
 
         assert.deepEqual(proto.columnMenuItems.call(grid).map(item => item.text), ['Fuel ROB', 'Date'])
+    });
+});
+
+describe('GO.grid.GridPanel empty state of a fitted grid', () => {
+    const fake = (extra = {}) => {
+        const grid = {
+            emptyText : 'No subfolders', emptyIcon: 'article', emptyRow: false, fittedRows: 1, autoHeight: false,
+            store     : {isLoaded: true, count: 0},
+            vdom      : {}, cls: ['go-grid'], updates: 0,
+            toggleCls : (cls, on) => grid.cls = on ? [...grid.cls, cls] : grid.cls.filter(c => c !== cls),
+            update    : () => grid.updates++,
+            ...extra
+        };
+
+        grid.updateEmptyState = proto.updateEmptyState;
+        return grid
+    };
+
+    it('stays hidden in a fitted grid, emptyRow shows the text (no icon) in its empty row', () => {
+        const hidden = fake();
+        hidden.updateEmptyState();
+        assert.equal(hidden.vdom['data-empty-text'], undefined);
+        assert.equal(hidden.cls.includes('go-grid-empty'), false);
+
+        const row = fake({emptyRow: true});
+        row.updateEmptyState();
+        assert.equal(row.vdom['data-empty-text'], 'No subfolders');
+        assert.equal(row.vdom['data-empty-icon'], null);
+        assert.deepEqual(row.cls, ['go-grid', 'go-grid-empty-row', 'go-grid-empty']);
+
+        // a row added: gone again
+        row.store.count = 1;
+        row.updateEmptyState();
+        assert.deepEqual(row.cls, ['go-grid'])
+    });
+
+    it('a grid that is not fitted keeps its icon and no row class', () => {
+        const grid = fake({fittedRows: null, emptyRow: true});
+        grid.updateEmptyState();
+        assert.equal(grid.vdom['data-empty-icon'], 'article');
+        assert.deepEqual(grid.cls, ['go-grid', 'go-grid-empty'])
     });
 });
