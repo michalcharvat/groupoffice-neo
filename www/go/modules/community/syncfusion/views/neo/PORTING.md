@@ -1,14 +1,23 @@
-# Syncfusion in neo
+# Syncfusion: component map 6.8 → 26 → neo
 
-Port of the GOUI frontend (`../goui`, see `../goui/PORTING.md`) to the neo webclient. The classic client keeps
-using the GOUI bundle; neo only loads this folder (`Index.mjs`, `style.css`).
+Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). 26 replaced the 6.8 ExtJS client with
+GOUI (`../goui`, see `../goui/PORTING.md`); the classic client keeps using the GOUI bundle, neo only loads this
+folder (`Index.mjs`, `style.css`).
 
-| File | What |
-|---|---|
-| `Index.mjs` | registration: System settings card, `fileHandlers` for `filehandler\Syncfusion` (Files "Open" / "Open with"), `fileMenuItems` "Edit with Syncfusion" for one supported file (GOUI `FilesContextMenu.ts`) |
-| `view/EditorWindow.mjs` | App worker side of GOUI `EditorWindow.ts`: dialog, JMAP calls (`community/syncfusion/Editor/*`), upload, save, unsaved-changes question |
-| `addon/Syncfusion.mjs` | main thread side (GOUI `Loader.ts` + the DOM half of `EditorWindow.ts`): loads ej2, creates the editor, Ctrl/Cmd+S, export |
-| `view/SystemSettingsPanel.mjs` | GOUI `SystemSettings.ts` on `SettingsPanel` |
+| 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
+|---|---|---|---|
+| `Module.js` | `Index.ts` (`modules.register`, globals `openFile`, `loadLibrary`) | `Index.mjs` (`ModuleRegistry.register`; `fileHandlers` for `filehandler\Syncfusion`) | Files "Open" / "Open with" |
+| `Module.js` "Edit with Syncfusion" menu override | `FilesContextMenu.ts` (prototype override of the legacy Files menu) | `Index.mjs` `fileMenuItems` (one selected supported file) | Files item menu |
+| `EditorWindow.js` | `EditorWindow.ts` | `view/EditorWindow.mjs` `GO.syncfusion.view.EditorWindow` (App worker side: dialog, `community/syncfusion/Editor/*` calls, upload, save, unsaved-changes question) and `addon/Syncfusion.mjs` (main thread side: the DOM half of `EditorWindow.ts`, Ctrl/Cmd+S, export) | Index.mjs |
+| `Loader.js` | `Loader.ts` | `addon/Syncfusion.mjs` (loads ej2 and registers the license: once per browser window for spreadsheets, in each document's iframe for documents) | EditorWindow |
+| `Module.js` `openBlob()` | `Api.ts` `openBlob()` (amd/dms `DocumentDetail.js`) | — not ported: no neo caller yet | |
+| `SystemSettingsPanel.js` | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` `GO.syncfusion.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Syncfusion |
+
+## Decisions
+
+- **One editor component, two halves.** The ej2 editor needs the DOM, so neo splits GOUI's `EditorWindow.ts` (and
+  `Loader.ts`) into the worker dialog and a main thread addon; nothing else opens the editor.
+- **`style.css`** holds the editor host sizing and the setup hint of the settings card (see Gotchas: add it with `git add -f`).
 
 ## Behaviour
 
