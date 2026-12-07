@@ -5,20 +5,20 @@ import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import FormGroup   from '../../../../../../../views/neo/src/form/FormGroup.mjs';
-import Chips from '../../../../../../../views/neo/src/form/Chips.mjs';
 import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import FormContainer from '../../../../../../../views/neo/src/form/FormContainer.mjs';
 import DateField    from '../../../../../../../views/neo/src/form/DateField.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
 import DurationField from '../../../../../../../views/neo/src/form/DurationField.mjs';
 import TasklistCombo from '../form/TasklistCombo.mjs';
-import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import PriorityCombo from '../form/PriorityCombo.mjs';
+import ProgressCombo from '../form/ProgressCombo.mjs';
+import TaskCategoryChips from '../form/TaskCategoryChips.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {priorityOptions, progressOptions} from '../util.mjs';
 
 const t = translator('community', 'tasks');
 
@@ -105,12 +105,8 @@ class TaskDialog extends Dialog {
                 required  : true,
                 flex      : 1
             }), {
-                module   : Chips,
-                name     : 'categories',
+                module   : TaskCategoryChips,
                 reference: 'categories',
-                entity   : 'TaskCategory',
-                jmapSort : [{property: 'name', isAscending: true}],
-                labelText: t('Categories'),
                 flex     : 'none'
             }, fieldset(t('Date'), [row({
                 module       : DateField,
@@ -135,14 +131,8 @@ class TaskDialog extends Dialog {
                 maxValue    : 24 * 60,
                 flex        : 1
             }), row({
-                module       : LocalCombo,
-                name         : 'progress',
-                labelText    : t('Progress'),
-                labelPosition: 'inline',
-                displayField : 'name',
-                valueField   : 'id',
-                store        : {keyProperty: 'id', data: progressOptions()},
-                flex         : 1
+                module: ProgressCombo,
+                flex  : 1
             }, {
                 module       : RangeField,
                 name         : 'percentComplete',
@@ -154,14 +144,8 @@ class TaskDialog extends Dialog {
                 value        : 0,
                 flex         : 1
             }, {
-                module       : LocalCombo,
-                name         : 'priority',
-                labelText    : t('Priority'),
-                labelPosition: 'inline',
-                displayField : 'name',
-                valueField   : 'id',
-                store        : {keyProperty: 'id', data: priorityOptions()},
-                flex         : 1
+                module: PriorityCombo,
+                flex  : 1
             }), {
                 module   : RecurrenceField,
                 name     : 'recurrenceRule',

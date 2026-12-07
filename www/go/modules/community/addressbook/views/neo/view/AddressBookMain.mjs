@@ -2,16 +2,12 @@ import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
-import {parseYmd}    from '../../../../../../../views/neo/src/DateUtil.mjs';
-import {escapeHtml, formatDate, formatUserDateTime, smartDateTime, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import {download} from '../../../../../../../views/neo/src/download.mjs';
 import {exportEntities, exportMenuItem} from '../../../../../../../views/neo/src/export/exportEntities.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
@@ -23,42 +19,14 @@ import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPa
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
-import ContactModel  from '../model/Contact.mjs';
-import {contactAvatarHtml, downloadUrl, indexChar, renderName, settings, t, typeName, userRights} from '../util.mjs';
+import {downloadUrl, settings, t, userRights} from '../util.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
 import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
 import ContactDetail     from './ContactDetail.mjs';
+import ContactGrid, {addressBookNames, CONTACT_PROPERTIES} from './ContactGrid.mjs';
 import GroupDialog       from './GroupDialog.mjs';
 import NavMenu           from '../../../../../../../views/neo/src/NavMenu.mjs';
-
-// GOUI loads 20 per scroll step; 40 fills a tall screen in one request
-const PAGE_SIZE = 40;
-
-const GENDERS = {M: 'Male', F: 'Female', N: 'Non-binary', P: "Won't say"};
-
-const CONTACT_PROPERTIES = ['id', 'name', 'firstName', 'middleName', 'lastName', 'prefixes', 'suffixes', 'isOrganization',
-    'addressBookId', 'jobTitle', 'department', 'gender', 'color', 'photoBlobId', 'starred', 'groups', 'organizationIds',
-    'emailAddresses', 'phoneNumbers', 'addresses', 'dates', 'urls', 'notes', 'IBAN', 'BIC', 'nameBank', 'vatNo',
-    'vatReverseCharge', 'registrationNumber', 'debtorNumber', 'age', 'birthday', 'actionAt', 'lastContactAt',
-    'createdAt', 'modifiedAt', 'createdBy', 'modifiedBy', 'permissionLevel', 'filesFolderId', 'goUserId'];
-
-/** Names of principals (created/modified by), organizations and address books by id */
-const principalNames   = new Map(),
-      organizationNames = new Map(),
-      addressBookNames  = new Map();
-
-const esc = escapeHtml;
-
-const dateRenderer = ({value}) => value ? `<span title="${esc(formatUserDateTime(value))}">${esc(smartDateTime(value, false))}</span>` : '';
-
-const ymdRenderer = ({value}) => {
-    const date = parseYmd(value);
-    return date ? esc(formatDate(date, userFormat.dateFormat)) : ''
-};
-
-/** "a, b" of a property of the contact's addresses (ExtJS ContactGrid convert functions) */
-const addressPart = part => ({record}) => esc([...new Set((record.addresses || []).map(a => a[part]).filter(Boolean))].join(', '));
 
 // filters for saved filters (ExtJS Module.js entities Contact filters; text, date and number types)
 const CONTACT_FILTERS = [
@@ -282,201 +250,15 @@ class AddressBookMain extends ModulePanel {
                     }]
                 }]
             }, {
-                module     : GridPanel,
-                reference  : 'grid',
-                cls        : ['go-addressbook-grid'],
-                rowLines   : 2, // avatar column
-                emptyText  : t('No items to display'), // ExtJS ContactGrid
-                emptyIcon  : 'description',
-                flex       : 1,
-                multiSelect: true,
-                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
-                navigateOnRowClick: true,
-                notifyLoadError   : true,
-                store      : {
-                    module    : JmapStore,
-                    entity    : 'Contact',
-                    model     : ContactModel,
-                    pageSize  : PAGE_SIZE,
-                    scrollLoad: true,
-                    serverSortProperties: {createdBy: 'creator', modifiedBy: 'modifier', addressBookId: 'addressBook'},
-                    sorters   : [{property: settings.sortBy === 'lastName' ? 'lastName' : 'name', direction: 'ASC'}],
-                    properties: CONTACT_PROPERTIES
-                },
-                stateId: 'contact-grid',
-                // a column per custom field, hidden ones in the column menu
-                customFieldsEntity: 'Contact',
-                columns: me.createColumns()
+                module   : ContactGrid,
+                reference: 'grid',
+                // the contact menu on right click (onConstructed)
+                cls      : ['go-addressbook-grid', 'go-addressbook-main-grid'],
+                flex     : 1,
+                // GO.grid.GridPanel: `navigate` on a row click
+                navigateOnRowClick: true
             }]
         }
-    }
-
-    /**
-     * ExtJS ContactGrid columns; name, organizations and last contact visible by default
-     * @returns {Object[]}
-     */
-    createColumns() {
-        const sortedByName = store => {
-            const property = store.sorters?.[0]?.property;
-            return !property || ['name', 'firstName', 'lastName'].includes(property)
-        };
-
-        return [{
-            // letter of the alphabet when it changes (ExtJS index column)
-            dataField: 'indexChar',
-            text     : '',
-            width    : 48,
-            sortable : false,
-            hideable : false,
-            renderer : ({record, rowIndex, store}) => {
-                if (!sortedByName(store)) {
-                    return ''
-                }
-
-                const key  = c => c.isOrganization || settings.sortBy !== 'lastName' ? c.name : c.lastName,
-                      char = indexChar(key(record)),
-                      prev = rowIndex > 0 ? store.getAt(rowIndex - 1) : null;
-
-                return char && (!prev || indexChar(key(prev)) !== char) ? `<span class="go-addressbook-index">${esc(char)}</span>` : ''
-            }
-        }, {
-            dataField: 'photoBlobId',
-            text     : '',
-            width    : 56,
-            sortable : false,
-            hideable : false,
-            renderer : ({record}) => contactAvatarHtml(record, ['go-avatar-small'])
-        }, {
-            dataField: 'id',
-            text     : 'ID',
-            width    : 80,
-            hidden   : true
-        }, {
-            // the sort follows "sort names by" of the user (go.User.addressBookSettings.sortBy)
-            dataField: settings.sortBy === 'lastName' ? 'lastName' : 'name',
-            stateKey : 'name',
-            text     : t('Name'),
-            // ExtJS dp(220): the center is narrow next to the detail
-            width    : 220,
-            hideable : false,
-            renderer : ({record}) => {
-                const color = record.color ? ` style="color:#${esc(String(record.color).replace(/[^0-9a-f]/gi, ''))}"` : '';
-                return `<span${color}>${esc(renderName(record))}</span>`
-            }
-        }, {
-            dataField: 'gender',
-            text     : t('Gender'),
-            width    : 120,
-            hidden   : true,
-            renderer : ({value}) => GENDERS[value] ? esc(t(GENDERS[value])) : ''
-        }, {
-            dataField: 'organizationIds',
-            stateKey : 'organizations',
-            text     : t('Organizations'),
-            width    : 240,
-            sortable : false,
-            renderer : ({value}) => esc((value || []).map(id => organizationNames.get(String(id)) ?? '').filter(Boolean).join(', '))
-        }, {
-            dataField: 'addressBookId',
-            stateKey : 'addressbook',
-            text     : t('Address Book'),
-            width    : 200,
-            hidden   : true,
-            renderer : ({value}) => esc(addressBookNames.get(String(value)) ?? '')
-        }, {
-            dataField: 'lastContactAt',
-            text     : t('Last contact at'),
-            width    : 140,
-            cellAlign: 'right',
-            renderer : dateRenderer
-        }, {
-            dataField: 'createdAt',
-            text     : t('Created at'),
-            width    : 140,
-            cellAlign: 'right',
-            hidden   : true,
-            renderer : dateRenderer
-        }, {
-            dataField: 'modifiedAt',
-            text     : t('Modified at'),
-            width    : 140,
-            cellAlign: 'right',
-            hidden   : true,
-            renderer : dateRenderer
-        }, {
-            dataField: 'createdBy',
-            stateKey : 'creator',
-            text     : t('Created by'),
-            width    : 160,
-            hidden   : true,
-            renderer : ({value}) => value ? esc(principalNames.get(String(value)) ?? '') : ''
-        }, {
-            dataField: 'modifiedBy',
-            stateKey : 'modifier',
-            text     : t('Modified by'),
-            width    : 160,
-            hidden   : true,
-            renderer : ({value}) => value ? esc(principalNames.get(String(value)) ?? '') : ''
-        }, ...[
-            ['jobTitle', t('Job title')],
-            ['department', t('Department')],
-            ['registrationNumber', t('Registration number')],
-            ['debtorNumber', t('Customer number')],
-            ['IBAN', 'IBAN'],
-            ['vatNo', t('VAT number')],
-            ['firstName', t('First name')],
-            ['middleName', t('Middle name')]
-        ].map(([dataField, text]) => ({
-            dataField, text, width: 160, hidden: true, renderer: ({value}) => esc(value)
-        })), {
-            // the name column already sorts by last name for "Last, First" users
-            dataField: settings.sortBy === 'lastName' ? 'lastNameColumn' : 'lastName',
-            stateKey : 'lastName',
-            text     : t('Last name'),
-            width    : 160,
-            hidden   : true,
-            sortable : settings.sortBy !== 'lastName',
-            renderer : ({record}) => esc(record.lastName)
-        }, {
-            dataField: 'phoneNumbers',
-            text     : t('Phone numbers'),
-            width    : 240,
-            hidden   : true,
-            sortable : false,
-            renderer : ({value}) => esc((value || []).map(p => p.number).join(', '))
-        }, {
-            dataField: 'emailAddresses',
-            text     : t('E-mail addresses'),
-            width    : 240,
-            hidden   : true,
-            sortable : false,
-            renderer : ({value}) => esc((value || []).map(m => m.email).join(', '))
-        }, ...[
-            ['address', t('Address')],
-            ['zipCode', t('ZIP code')],
-            ['city', t('City')],
-            ['state', t('State')],
-            ['country', t('Country')]
-        ].map(([dataField, text]) => ({
-            dataField, text, width: 200, hidden: true, renderer: addressPart(dataField)
-        })), {
-            dataField: 'birthday',
-            text     : typeName('dateTypes', 'birthday') || t('Birthday'),
-            width    : 120,
-            hidden   : true,
-            renderer : ({record}) => ymdRenderer({value: (record.dates || []).find(d => d.type === 'birthday')?.date})
-        }, {
-            dataField: 'age',
-            text     : t('Age'),
-            width    : 80,
-            hidden   : true
-        }, {
-            dataField: 'actionAt',
-            text     : t('Action date'),
-            width    : 120,
-            hidden   : true,
-            renderer : ymdRenderer
-        }]
     }
 
     createEast() {
@@ -535,13 +317,11 @@ class AddressBookMain extends ModulePanel {
         me.enableContactDragDrop();
 
         // right click on a row: the contact menu (ExtJS rowcontextmenu)
-        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-addressbook-grid'], windowId: me.windowId});
+        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-addressbook-main-grid'], windowId: me.windowId});
         grid.addDomListeners({contextmenu: me.onGridContextMenu, scope: me});
 
         store.on('load', me.onContactsLoad, me);
         store.on('loadMore', me.updateCount, me);
-        store.on('load', me.loadNames, me);
-        store.on('loadMore', me.loadNames, me);
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
 
@@ -871,50 +651,6 @@ class AddressBookMain extends ModulePanel {
     updateCount() {
         const total = this.getReference('grid').store.totalCount || 0;
         this.getReference('tableTitle').subtitle = String(total)
-    }
-
-    /**
-     * Names for the organizations, address book and creator/modifier columns, then the
-     * rows render again
-     */
-    async loadNames() {
-        let me     = this,
-            grid   = me.getReference('grid'),
-            orgs   = new Set(),
-            people = new Set(),
-            books  = new Set();
-
-        grid?.store.items.forEach(c => {
-            (c.organizationIds || []).forEach(id => organizationNames.has(String(id)) || orgs.add(String(id)));
-            [c.createdBy, c.modifiedBy].forEach(id => id && !principalNames.has(String(id)) && people.add(String(id)));
-            c.addressBookId && !addressBookNames.has(String(c.addressBookId)) && books.add(String(c.addressBookId))
-        });
-
-        if (!orgs.size && !people.size && !books.size) {
-            return
-        }
-
-        const fetch = async (entity, ids, map, props) => {
-            if (!ids.size) {
-                return
-            }
-
-            try {
-                (await client.get(entity, [...ids], props)).forEach(e => map.set(String(e.id), e.name));
-            } catch (e) {
-                return
-            }
-
-            ids.forEach(id => map.has(id) || map.set(id, ''))
-        };
-
-        await Promise.all([
-            fetch('Contact', orgs, organizationNames, ['id', 'name', 'addressBookId']),
-            fetch('Principal', people, principalNames, ['id', 'name']),
-            fetch('AddressBook', books, addressBookNames, ['id', 'name'])
-        ]);
-
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
     }
 
     // ----- address books and groups -----

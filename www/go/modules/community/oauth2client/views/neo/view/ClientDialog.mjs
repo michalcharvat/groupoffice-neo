@@ -1,7 +1,7 @@
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ComboBox  from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import DefaultClientCombo from '../form/DefaultClientCombo.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 
@@ -30,12 +30,11 @@ class ClientDialog extends Dialog {
 
         return [
             field(TextField, 'name', t('Name'), {required: true}),
-            field(ComboBox, 'defaultClientId', t('Provider'), {
-                entity    : 'DefaultClient',
-                properties: ['id', 'name'],
-                required  : true,
-                listeners : {change: ({value}) => this.syncProjectLabel(value)}
-            }),
+            {
+                module   : DefaultClientCombo,
+                required : true,
+                listeners: {change: ({value}) => this.syncProjectLabel(value)}
+            },
             field(TextField, 'clientId', t('Client Id'), {required: true}),
             // The secret is never sent to the browser: when editing, an empty field keeps the current secret
             field(PasswordField, 'clientSecret', t('Client Secret'), {required: !this.entityId, autoComplete: 'new-password'}),

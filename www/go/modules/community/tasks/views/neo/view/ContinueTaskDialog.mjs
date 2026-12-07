@@ -5,10 +5,9 @@ import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml}   from '../../../../../../../views/neo/src/Format.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
 import TasklistCombo from '../form/TasklistCombo.mjs';
-import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
+import ProgressCombo from '../form/ProgressCombo.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {progressOptions} from '../util.mjs';
 import {row}        from './TaskDialog.mjs';
 
 const t = translator('community', 'tasks');
@@ -45,14 +44,8 @@ class ContinueTaskDialog extends Dialog {
             required : true,
             flex     : 'none'
         }, row({
-            module       : LocalCombo,
-            name         : 'progress',
-            labelText    : t('Progress'),
-            labelPosition: 'inline',
-            displayField : 'name',
-            valueField   : 'id',
-            store        : {keyProperty: 'id', data: progressOptions()},
-            flex         : 1
+            module: ProgressCombo,
+            flex  : 1
         }, {
             module       : RangeField,
             name         : 'percentComplete',

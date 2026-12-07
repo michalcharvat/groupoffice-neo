@@ -1,7 +1,7 @@
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import ColorField   from '../../../../../../../views/neo/src/form/ColorField.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import TaskListGroupingCombo from '../form/TaskListGroupingCombo.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
@@ -76,15 +76,8 @@ class TaskListDialog extends Dialog {
             labelPosition  : 'inline',
             flex           : 'none'
         }] : [], {
-            module       : ComboBox,
-            name         : 'groupingId',
-            entity       : 'TaskListGrouping',
-            jmapSort     : [{property: 'name', isAscending: true}],
-            properties   : ['id', 'name'],
-            displayField : 'name',
-            labelText    : t('Group'),
-            labelPosition: 'inline',
-            flex         : 'none'
+            module: TaskListGroupingCombo,
+            flex  : 'none'
         }]
     }
 }

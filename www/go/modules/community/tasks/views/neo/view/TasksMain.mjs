@@ -6,7 +6,6 @@ import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import Board         from '../../../../../../../views/neo/src/board/Board.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
@@ -14,8 +13,7 @@ import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
 import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
-import CheckList     from '../../../../../../../views/neo/src/list/CheckList.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -24,10 +22,10 @@ import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import TaskModel     from '../model/Task.mjs';
+import TaskCategoryGrid from './TaskCategoryGrid.mjs';
+import TaskGrid, {PAGE_SIZE} from './TaskGrid.mjs';
 import TaskListModel from '../model/TaskList.mjs';
-import {categories, dateState, fetchTaskNames, formatDuration, formatTaskDate, hasRight, principalHtml, principals, progressBarHtml,
-        progressHtml, progressOptions, taskLists} from '../util.mjs';
+import {categories, dateState, fetchTaskNames, formatTaskDate, hasRight, principals, progressOptions, taskLists} from '../util.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
 import ContinueTaskDialog from './ContinueTaskDialog.mjs';
 import ScheduleList  from './ScheduleList.mjs';
@@ -41,12 +39,6 @@ import {boardColumns, columnsOf, compareTasks, dropPatch, GROUP_BY, groupByOptio
 
 const t = translator('community', 'tasks');
 
-// GOUI loads all tasks (limit 0); scroll loading keeps big lists fast
-const PAGE_SIZE = 50;
-
-const dateTimeRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : '';
-
-const nameRenderer = cache => ({value}) => escapeHtml(cache.get(value)?.name ?? '');
 
 // filters for saved filters (Task::defineFilters)
 const TASK_FILTERS = [
@@ -209,18 +201,10 @@ class TasksMain extends ModulePanel {
                     handler: () => this.openCategoryDialog(null)
                 }]
             }, {
-                module      : CheckList,
-                reference   : 'categoryList',
-                flex        : 'none',
-                displayField: 'name',
-                rowMenu     : record => this.getCategoryMenu(record),
-                store       : {
-                    module    : JmapStore,
-                    entity    : 'TaskCategory',
-                    model     : TaskListModel,
-                    jmapSort  : [{property: 'name', isAscending: true}],
-                    properties: ['id', 'name', 'ownerId', 'tasklistId']
-                }
+                module   : TaskCategoryGrid,
+                reference: 'categoryList',
+                flex     : 'none',
+                rowMenu  : record => this.getCategoryMenu(record)
             }, {
                 module   : FilterPanel,
                 reference: 'filterPanel',
@@ -302,152 +286,11 @@ class TasksMain extends ModulePanel {
                     }]
                 }]
             }, {
-                module     : GridPanel,
-                reference  : 'grid',
-                flex       : 1,
-                multiSelect: true,
-                // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
-                navigateOnRowClick: true,
-                notifyLoadError   : true,
-                store      : {
-                    module    : JmapStore,
-                    entity    : 'Task',
-                    model     : TaskModel,
-                    pageSize  : PAGE_SIZE,
-                    scrollLoad: true,
-                    // a list rename or a new category shows in the rows
-                    watch     : ['Task', 'TaskList', 'TaskCategory'],
-                    // GOUI TaskGrid relations: GO sorts these by name; lists of the same name apart by id (one header each)
-                    serverSortProperties: {tasklistId: ['tasklist', 'tasklistId'], responsibleUserId: 'responsible', createdBy: 'creator', modifiedBy: 'modifier'},
-                    // GOUI: grouped by list, then by start
-                    sorters   : [{property: 'tasklistId', direction: 'ASC'}, {property: 'start', direction: 'ASC'}],
-                    jmapFilter: {role: 'list'}
-                },
-                stateId: 'tasks-taskGrid',
-                // GOUI TaskGrid groupBy "tasklist": a header per list in the list's colour
-                groupBy      : 'tasklistId',
-                groupRenderer: ({value}) => TasksMain.listHeaderHtml(value),
-                // a column per custom field, hidden ones in the column menu
-                customFieldsEntity: 'Task',
-                columns: [{
-                    dataField: 'complete',
-                    text     : '',
-                    width    : 48,
-                    hideable : false,
-                    sortable : false,
-                    renderer : ({record}) => `<span class="go-check${record.progress === 'completed' ? ' go-checked' : ''}" role="checkbox" aria-checked="${record.progress === 'completed'}"></span>`
-                }, {
-                    dataField: 'id',
-                    text     : t('ID'),
-                    width    : 80,
-                    cellAlign: 'right',
-                    hidden   : true
-                }, {
-                    dataField: 'title',
-                    text     : t('Title'),
-                    width    : 300,
-                    hideable : false,
-                    renderer : ({record}) => /^[0-9a-f]{6}$/i.test(record.color || '')
-                        ? `<span style="color:#${record.color}">${escapeHtml(record.title)}</span>`
-                        : escapeHtml(record.title)
-                }, {
-                    dataField: 'icons',
-                    text     : '',
-                    width    : 80,
-                    hideable : false,
-                    sortable : false,
-                    renderer : ({record}) => TasksMain.iconsHtml(record)
-                }, {
-                    dataField: 'start',
-                    text     : t('Start at'),
-                    width    : 120,
-                    cellCls  : ({record}) => dateState(record) === 'go-tasks-success' ? ['go-tasks-success'] : [],
-                    renderer : ({value}) => escapeHtml(formatTaskDate(value))
-                }, {
-                    dataField: 'due',
-                    text     : t('Due at'),
-                    width    : 120,
-                    cellCls  : ({record}) => dateState(record) === 'go-tasks-danger' ? ['go-tasks-danger'] : [],
-                    renderer : ({value}) => escapeHtml(formatTaskDate(value))
-                }, {
-                    dataField: 'responsibleUserId',
-                    stateKey : 'responsible',
-                    text     : t('Responsible'),
-                    width    : 180,
-                    renderer : ({value}) => principalHtml(principals.get(value)) || '-'
-                }, {
-                    dataField: 'percentComplete',
-                    text     : t('% complete'),
-                    width    : 120,
-                    renderer : ({value}) => progressBarHtml(value)
-                }, {
-                    dataField: 'progress',
-                    text     : t('Progress'),
-                    width    : 130,
-                    renderer : ({value}) => progressHtml(value)
-                }, {
-                    dataField: 'tasklistId',
-                    stateKey : 'tasklist',
-                    text     : t('List'),
-                    width    : 160,
-                    renderer : nameRenderer(taskLists)
-                }, {
-                    dataField: 'categories',
-                    text     : t('Categories'),
-                    width    : 160,
-                    sortable : false,
-                    renderer : ({value}) => (value || []).map(id => categories.get(id))
-                        .filter(Boolean).map(c => `<span class="go-tasks-category">${escapeHtml(c.name)}</span>`).join('')
-                }, {
-                    // ExtJS TaskGrid: 1 high, 9 low, anything else normal
-                    dataField: 'priority',
-                    text     : t('Priority'),
-                    width    : 100,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(value === 1 ? t('High') : (value === 9 ? t('Low') : t('Normal')))
-                }, {
-                    dataField: 'location',
-                    text     : t('Location'),
-                    width    : 140,
-                    hidden   : true,
-                    sortable : false,
-                    renderer : ({value}) => escapeHtml(value || '')
-                }, {
-                    dataField: 'estimatedDuration',
-                    text     : t('Estimated duration'),
-                    cellAlign: 'right',
-                    width    : 100,
-                    hidden   : true,
-                    renderer : ({value}) => escapeHtml(formatDuration(value))
-                }, {
-                    dataField: 'createdAt',
-                    text     : t('Created at'),
-                    cellAlign: 'right',
-                    width    : 164,
-                    hidden   : true,
-                    renderer : dateTimeRenderer
-                }, {
-                    dataField: 'modifiedAt',
-                    text     : t('Modified at'),
-                    cellAlign: 'right',
-                    width    : 164,
-                    hidden   : true,
-                    renderer : dateTimeRenderer
-                }, {
-                    dataField: 'createdBy',
-                    stateKey : 'creator',
-                    text     : t('Created by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : nameRenderer(principals)
-                }, {
-                    dataField: 'modifiedBy',
-                    stateKey : 'modifier',
-                    text     : t('Modified by'),
-                    width    : 160,
-                    hidden   : true,
-                    renderer : nameRenderer(principals)
-                }]
+                module   : TaskGrid,
+                reference: 'grid',
+                flex     : 1,
+                // GO.grid.GridPanel: `navigate` on a row click
+                navigateOnRowClick: true
             }, {
                 ntype    : 'component',
                 reference: 'boardHint',
@@ -476,50 +319,6 @@ class TasksMain extends ModulePanel {
             module   : TaskDetail,
             reference: 'detail'
         }
-    }
-
-    /**
-     * GOUI TaskGrid groupByRenderer: "List: <name>" in the list's colour
-     * @param {String|null} tasklistId
-     * @returns {String} HTML
-     */
-    static listHeaderHtml(tasklistId) {
-        if (tasklistId === null || tasklistId === undefined || tasklistId === '') {
-            return escapeHtml(t('List: None'))
-        }
-
-        // empty until loadNames() has the list
-        const list = taskLists.get(tasklistId);
-
-        if (!list) {
-            return ''
-        }
-
-        const text = escapeHtml(t('List') + ': ' + (list.name ?? ''));
-
-        return /^[0-9a-f]{6}$/i.test(list.color || '') ? `<span style="color:#${list.color}">${text}</span>` : text
-    }
-
-    /**
-     * @summary GOUI TaskGrid "icons" column: priority, repeating, files, alerts, time booked
-     * @param {Object} task
-     * @returns {String} HTML
-     */
-    static iconsHtml(task) {
-        const icons = [];
-
-        if (task.priority > 0 && task.priority < 5) {
-            icons.push(['priority_high', 'go-tasks-orange', t('High')])
-        } else if (task.priority > 5) {
-            icons.push(['low_priority', 'go-tasks-blue', t('Low')])
-        }
-
-        task.recurrenceRule && icons.push(['repeat', '', t('Recurrence')]);
-        task.filesFolderId && icons.push(['attachment', '', t('Files')]);
-        task.alerts?.length && icons.push(['alarm', '', t('Alerts')]);
-        task.timeBooked > 0 && icons.push(['timer', '', t('Time booked')]);
-
-        return icons.map(([icon, cls, title]) => `<i class="go-icon ${cls}" title="${escapeHtml(title)}">${icon}</i>`).join('')
     }
 
     /**
