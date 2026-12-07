@@ -34,6 +34,11 @@ const RECORD_API = ['constructor', 'get', 'set', 'setSilent', 'setOriginal', 're
  * registration after a vehicle name, a star icon; also in GO.list.CheckList and so GO.NavGrid's
  * `listConfig`): escape every value it puts in.
  *
+ * Badge (ExtJS "badge right", classic invoices Inbox count): with `badgeField`, a count above 0 in
+ * that field shows as a red badge at the right of the row (go-list-badge, as GO.NavMenu's).
+ *
+ *     {module: TextList, displayField: 'name', badgeField: 'unread'}
+ *
  * Shared with GO.grid.GridPanel (GO.grid.GridTrait): `showMore` adds a "Show more..." item below the
  * rows while a scrollLoad JmapStore has more (ExtJS showMoreLoader, GO.NavGrid), and the select-all
  * API of GO.grid.SelectAllCheckbox (getSelectedRecords(), selectAllRecords(), clearSelection()).
@@ -86,7 +91,12 @@ class TextList extends List {
          * HTML of an item instead of its escaped text: record => String (trusted markup)
          * @member {Function|null} itemRenderer=null
          */
-        itemRenderer: null
+        itemRenderer: null,
+        /**
+         * Field of a count shown as a badge at the right of the row when above 0, null for none
+         * @member {String|null} badgeField=null
+         */
+        badgeField: null
     }
 
     /**
@@ -112,7 +122,7 @@ class TextList extends List {
                   names  = new Set();
 
             // secondaryField: GO.list.CheckList
-            [value.keyProperty || 'id', this.displayField, this.groupField, this.secondaryField].forEach(name => {
+            [value.keyProperty || 'id', this.displayField, this.groupField, this.secondaryField, this.badgeField].forEach(name => {
                 typeof name === 'string' && name && names.add(name.split('.')[0])
             });
 
@@ -144,18 +154,30 @@ class TextList extends List {
     }
 
     /**
-     * @summary The HTML of an item: itemRenderer(record), else the escaped displayRenderer(record) or displayField
+     * @summary The HTML of an item: itemRenderer(record), else the escaped displayRenderer(record) or displayField;
+     * with `badgeField` followed by its count
      * @param {Object} record
      * @returns {String} HTML
      */
     createItemContent(record) {
-        if (this.itemRenderer) {
-            return String(this.itemRenderer(record) ?? '')
+        const me = this;
+        let html;
+
+        if (me.itemRenderer) {
+            html = String(me.itemRenderer(record) ?? '')
+        } else {
+            const text = me.displayRenderer ? me.displayRenderer(record) : record[me.displayField];
+            html = escapeHtml(String(text ?? ''))
         }
 
-        const text = this.displayRenderer ? this.displayRenderer(record) : record[this.displayField];
+        if (!me.badgeField) {
+            return html
+        }
 
-        return escapeHtml(String(text ?? ''))
+        const count = Number(Neo.ns(me.badgeField, false, record)) || 0;
+
+        return `<div class="go-list-row"><span class="go-list-text">${html}</span>`
+            + (count > 0 ? `<span class="go-list-badge">${count}</span>` : '') + '</div>'
     }
 
     /**

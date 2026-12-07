@@ -27,7 +27,7 @@ const ALL = [
  * checkboxes, an expanded node, leaves, badges, a row menu, "Show more..." paging (Big
  * folder, 5 per page), openPath(), multi-selection (Ctrl / Cmd, Shift), a drag of several
  * nodes, the search with hits in place and the saved shape (stateId: expand, select, check, reload
- * the page; revealNode() through parentProvider), check cascade (checkCascade) and soloNode().
+ * the page; revealNode() through parentProvider), check cascade (checkCascade, true or 'down') and soloNode().
  * @class GO.dev.demo.Tree
  * @extends Neo.container.Base
  */
@@ -135,6 +135,16 @@ class TreeDemo extends Container {
                 handler: data => {
                     const demo = data.component.up({className: 'GO.dev.demo.Tree'});
                     demo.log('checked: ' + demo.getReference('tree').getCheckedIds().join(', '))
+                }
+            }, {
+                module : Button,
+                ui     : 'secondary',
+                text   : "checkCascade: true / 'down'",
+                handler: data => {
+                    const demo = data.component.up({className: 'GO.dev.demo.Tree'}),
+                          tree = demo.getReference('tree');
+                    tree.checkCascade = tree.checkCascade === 'down' ? true : 'down';
+                    demo.log('checkCascade: ' + tree.checkCascade)
                 }
             }, {
                 module : Button,

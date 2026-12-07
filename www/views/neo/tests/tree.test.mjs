@@ -993,6 +993,34 @@ describe('GO.tree.TreePanel', () => {
             assert.deepEqual(tree.getCheckedIds(), ['s']);
         });
 
+        it('checkCascade down: the subtree follows a click, the ancestors keep their own check', async () => {
+            tree = checkTree({expandedIds: ['r', 'p'], selectedId: null, checkedIds: []}, {checkCascade: 'down'});
+            await tree.reload();
+
+            click('p');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'q']);
+
+            // all children checked: the parent stays unchecked
+            click('s');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'q', 's']);
+
+            click('r');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'q', 'r', 's']);
+
+            // unchecking a child leaves its ancestors checked
+            click('q');
+            await new Promise(resolve => setTimeout(resolve, 5));
+            assert.deepEqual(checked(tree), ['p', 'r', 's']);
+
+            // a reload keeps the saved uncheck under the checked parent
+            await tree.reload();
+            assert.deepEqual(checked(tree), ['p', 'r', 's']);
+            assert.deepEqual(tree.getCheckedIds().sort(), ['p', 'r', 's']);
+        });
+
         it('checkCascade: unchecking a node drops saved ids under it that are not loaded', async () => {
             tree = checkTree({expandedIds: ['r'], selectedId: null, checkedIds: ['p', 'u', 'far']}, {checkCascade: true});
             await tree.reload();

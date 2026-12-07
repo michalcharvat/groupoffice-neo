@@ -98,7 +98,7 @@ class ModuleComponents extends Page {
                     + `<div class="go-card go-pad"><img class="go-qr" alt="QR code" src="${QR}"></div>`
             },
 
-            h3('GridPanel: tints, disabled row, action column, iconText and link renderers, no row lines'),
+            h3('GridPanel: tints, accents, disabled row, action column, iconText and link renderers, no row lines'),
             {
                 module            : GridPanel,
                 reference         : 'grid',
@@ -106,7 +106,7 @@ class ModuleComponents extends Page {
                 style             : {margin: 0},
                 height            : 260,
                 navigateOnRowClick: true,
-                rowCls            : record => record.state ? 'go-row-' + record.state : null,
+                rowCls            : record => record.state ? record.state.split(' ').map(state => 'go-row-' + state) : null,
                 rowDisabled       : record => record.state === 'disabled',
                 store             : {module: Store, model: MODEL, data: [
                     {id: 1, name: 'Paid invoice', state: 'success', folder: false},
@@ -115,7 +115,9 @@ class ModuleComponents extends Page {
                     {id: 4, name: 'Matched', state: 'info', folder: true},
                     {id: 5, name: 'Locked (disabled)', state: 'disabled', folder: true},
                     {id: 6, name: 'Plain', state: '', folder: false},
-                    {id: 7, name: 'Unread (go-row-bold)', state: 'bold', folder: false}
+                    {id: 7, name: 'Unread (go-row-bold)', state: 'bold', folder: false},
+                    {id: 8, name: 'AI editable (go-row-accent)', state: 'accent', folder: false},
+                    {id: 9, name: 'Paid, missing file (go-row-accent-danger)', state: 'success accent-danger', folder: false}
                 ]},
                 columns           : [
                     {dataField: 'name', text: 'Name', flex: 1, icon: r => r.folder ? 'folder' : 'description', renderer: ColumnRenderers.iconText},

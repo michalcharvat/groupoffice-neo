@@ -39,6 +39,6 @@ describe('GO.NavMenu', () => {
         const content = menu.createItemContent(menu.store.get('sent'));
 
         assert.deepEqual(content[0].cls, ['go-icon', 'go-nav-icon']);
-        assert.deepEqual(content[2], {tag: 'span', cls: ['go-nav-badge'], text: '3'})
+        assert.deepEqual(content[2], {tag: 'span', cls: ['go-list-badge'], text: '3'})
     });
 });

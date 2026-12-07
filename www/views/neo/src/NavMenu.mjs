@@ -6,7 +6,7 @@ import {escapeHtml} from './Format.mjs';
  * Material icon, the name and an optional badge per item (e.g. "All contacts", "Starred").
  *
  * Records: {id, name, icon, color, badge}. `color` is a hue (blue, orange, green, purple, red)
- * for the icon, `badge` a count shown on the right (ExtJS store field badge). ExtJS takes the
+ * for the icon, `badge` a count shown on the right (ExtJS store field badge, TextList's go-list-badge). ExtJS takes the
  * view from `inputValue`; here it is the record id, and the `selectionChange` event of
  * its `selectionModel` replaces ExtJS selectionchange.
  *
@@ -38,7 +38,7 @@ class NavMenu extends TextList {
         return [
             {tag: 'i', cls: ['go-icon', 'go-nav-icon', record.color ? 'go-nav-' + record.color : ''].filter(Boolean), text: record.icon || ''},
             {tag: 'span', cls: ['go-nav-text'], html: escapeHtml(String(record.name ?? ''))},
-            badge ? {tag: 'span', cls: ['go-nav-badge'], text: String(badge)} : null
+            badge ? {tag: 'span', cls: ['go-list-badge'], text: String(badge)} : null
         ].filter(Boolean)
     }
 }
