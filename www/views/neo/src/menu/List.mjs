@@ -374,6 +374,74 @@ class List extends MenuList {
     returnFocusModality = undefined
 
     /**
+     * @summary The root is focusable (tabIndex -1), so a menu opened with the pointer can hold the focus without an
+     * active item.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+        this.vdom.tabIndex = -1
+    }
+
+    /**
+     * @summary Like classic menus: opened with the pointer, the menu itself takes the focus and no item is active;
+     * ArrowDown activates the first one. Opened with the keyboard (or no modality known: the main-thread addon
+     * InputModality is missing), the first item takes it, as in neo.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async focusOnArrival() {
+        let me         = this,
+            {windowId} = me,
+            modality   = null;
+
+        // shortcut: reads the last input once the menu mounted, so a key pressed while a menu loads its items (detail
+        // "More") counts as a keyboard open; pass the modality from the opening event if that ever matters
+        try {
+            modality = await Neo.main.addon.InputModality?.getModality({windowId})
+        } catch (e) {
+            // a window without the addon: neo's default below
+        }
+
+        if (me.isDestroyed || !me.mounted) {
+            return
+        }
+
+        modality === 'pointer' ? Neo.main.DomAccess.focus({id: me.id, modality, windowId}) : me.focus()
+    }
+
+    /**
+     * @summary A focus on the menu goes to its first item, as in neo: the root is focusable itself and would keep it
+     * (neo's submenu preview entered with ArrowRight calls focus(id)). A menu without an enabled item (StoreMenu's
+     * "Loading...") keeps it on the root, so Escape still closes it.
+     * @param {String|Number} [id=this.id]
+     */
+    focus(id=this.id) {
+        let me = this;
+
+        if (id !== me.id) {
+            super.focus(id)
+        } else if (me.store?.items.some(record => !record.disabled && !record.separator)) {
+            super.focus(0)
+        } else {
+            me.mounted && Neo.main.DomAccess.focus({id, windowId: me.windowId})
+        }
+    }
+
+    /**
+     * @summary The focus landed on the menu itself (a click on its padding): no item is active any more. neo's
+     * Navigator keeps the last one after the blur and Enter would click it; subscribing again starts afresh.
+     * @param {Object} data
+     * @protected
+     */
+    onFocusMove(data) {
+        let me = this;
+
+        super.onFocusMove(data);
+        data.path?.[0]?.id === me.id && me.mounted && me.hasNavigator && Neo.main.addon.Navigator.subscribe(me.navigator)
+    }
+
+    /**
      * @summary neo's hand-back with the modality of the open (Neo.main.DomAccess.focus() modality)
      */
     revertFocusOnDeparture() {

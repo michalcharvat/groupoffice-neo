@@ -360,6 +360,8 @@ class Neo {
 			'environment' => 'development',
 			'themes' => ['neo-theme-go'],
 			'useFontAwesome' => false,
+			// neo's defaults plus InputModality: a menu opened with the mouse shows no active item (GO.menu.List focusOnArrival())
+			'mainThreadAddons' => ['DragDrop', 'InputModality', 'Navigator', 'Stylesheet'],
 			// one App worker for all GO windows: a dialog can move to a popup window
 			'useSharedWorkers' => true,
 			// Neural Link (docs/neo-neural-link.md): agents drive the App worker over ws://127.0.0.1:8081
