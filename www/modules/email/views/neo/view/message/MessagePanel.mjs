@@ -31,6 +31,7 @@ import * as messageApi from './messageApi.mjs';
  *   when another load() replaced it); options are the route's flags (unblock, filterXSS,
  *   no_max_body_size, plaintext, password) and stay for reload()
  * - loadAttached(parent, attachment): a message attached to another one (.eml, read only)
+ * - setMessage(data): message data the caller already has (read only), see openMessageDataWindow()
  * - reset() empties the panel
  * - reference 'toolbar': the host may insert buttons (EmailMain adds the phone's close button at 0)
  * - events: load {message} (the response; EmailMain marks the message as read), loadError {error},
@@ -308,6 +309,34 @@ class MessagePanel extends Container {
     }
 
     /**
+     * @summary Shows message data the caller already has, e.g. another module's copy of an e-mail in the shape of
+     * email/message/view (ExtJS LinkedMessagePanel.setMessage()). Read only like an attached message: reply needs an account level
+     * and, like forward, the data's temporary `path`; reload() (Unblock images, Show entire message) shows the same
+     * data again: the server is not asked for another version.
+     *
+     *     panel.setMessage(await client.call('AmdInvoiceIncomingDocument/emailMessage', {id}))
+     * @param {Object} data
+     * @returns {Promise<Object|null>} the data, null when another message replaced it
+     */
+    async setMessage(data) {
+        const me         = this,
+              generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
+
+        me.loadKey = null;
+        me.message = {attachment: {name: data.subject || ''}, parent: null, data};
+        me.options = {};
+        me.addCls('go-has-selection');
+        await me.showMessage(data, generation);
+
+        if (me.isDestroyed || generation !== me.loadGeneration) {
+            return null
+        }
+
+        me.fire('load', {message: data});
+        return data
+    }
+
+    /**
      * Loads the shown message again
      * @param {Object} [extra] flags to add, e.g. {unblock: true}
      * @returns {Promise<Object|null>}
@@ -320,6 +349,10 @@ class MessagePanel extends Container {
         }
 
         me.loadKey = null;
+
+        if (me.message.data) {
+            return me.setMessage(me.message.data)
+        }
 
         return me.message.attachment
             ? me.loadAttached(me.message.parent, me.message.attachment, {...me.options, ...extra})
@@ -406,9 +439,12 @@ class MessagePanel extends Container {
         me.getReference('editButton').hidden       = !draft;
         me.getReference('replyButton').hidden      = draft;
         me.getReference('replyAllButton').hidden   = draft;
-        me.getReference('replyButton').disabled    = !data || level < LEVEL_DELEGATED;
-        me.getReference('replyAllButton').disabled = !data || level < LEVEL_DELEGATED;
-        me.getReference('forwardButton').disabled  = !data;
+        // data of setMessage() replies and forwards from its temporary copy only
+        const noSource = !!me.message?.data && !data?.path;
+
+        me.getReference('replyButton').disabled    = !data || noSource || level < LEVEL_DELEGATED;
+        me.getReference('replyAllButton').disabled = !data || noSource || level < LEVEL_DELEGATED;
+        me.getReference('forwardButton').disabled  = !data || noSource;
         me.getReference('deleteButton').hidden     = attached;
         me.getReference('deleteButton').disabled   = !data || level < LEVEL_CREATE;
         me.getReference('moreButton').disabled     = !data

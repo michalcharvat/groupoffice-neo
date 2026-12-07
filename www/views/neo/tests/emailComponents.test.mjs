@@ -83,3 +83,74 @@ describe('email module components', () => {
             '<div class="go-email-row-from" title="a@b">&lt;a&gt;</div><div class="go-email-row-subject">S&amp;P</div>')
     });
 });
+
+describe('GO.email.message.MessagePanel setMessage()', () => {
+    /**
+     * @returns {Object} a stand-in panel with the prototype's setMessage / reload / updateButtons
+     */
+    async function fakePanel() {
+        const {default: MessagePanel} = await import(base + 'view/message/MessagePanel.mjs'),
+              proto  = MessagePanel.prototype,
+              refs   = {},
+              panel  = {
+                  shown: [], fired: [], cls: [],
+                  addCls(cls) {this.cls.push(cls)},
+                  fire(name, event) {this.fired.push([name, event.message])},
+                  showMessage(data) {this.messageData = data; this.shown.push(data); return Promise.resolve()},
+                  getReference: name => refs[name] ||= {},
+                  permissionLevel: proto.permissionLevel,
+                  setMessage: proto.setMessage,
+                  reload: proto.reload,
+                  updateButtons: proto.updateButtons
+              };
+
+        return panel
+    }
+
+    it('shows the given data read only, fires load and shows it again on reload()', async () => {
+        const panel = await fakePanel(),
+              data  = {subject: 'Invoice', htmlbody: '<p>x</p>'};
+
+        assert.equal(await panel.setMessage(data), data);
+        assert.equal(panel.message.attachment.name, 'Invoice');
+        assert.equal(panel.message.parent, null);
+        assert.deepEqual(panel.cls, ['go-has-selection']);
+        assert.deepEqual(panel.fired, [['load', data]]);
+
+        await panel.reload({unblock: true});
+        assert.deepEqual(panel.shown, [data, data])
+    });
+
+    it('a later setMessage() outdates the earlier one', async () => {
+        const panel = await fakePanel();
+        let release;
+
+        panel.showMessage = () => new Promise(resolve => release = resolve);
+        const first = panel.setMessage({subject: 'a'});
+
+        panel.showMessage = () => Promise.resolve();
+        await panel.setMessage({subject: 'b'});
+        release();
+        assert.equal(await first, null);
+        assert.equal(panel.message.data.subject, 'b')
+    });
+
+    it('forwards only with a temporary copy, replies and deletes not without an account level', async () => {
+        const panel = await fakePanel();
+
+        await panel.setMessage({subject: 'a'});
+        panel.updateButtons();
+        assert.equal(panel.getReference('forwardButton').disabled, true);
+        assert.equal(panel.getReference('replyButton').disabled, true);
+        assert.equal(panel.getReference('deleteButton').hidden, true);
+
+        await panel.setMessage({subject: 'a', permission_level: 50});
+        panel.updateButtons();
+        assert.equal(panel.getReference('replyButton').disabled, true);
+
+        await panel.setMessage({subject: 'a', path: 'email/tmp.eml', permission_level: 50});
+        panel.updateButtons();
+        assert.equal(panel.getReference('forwardButton').disabled, false);
+        assert.equal(panel.getReference('replyButton').disabled, false)
+    });
+});
