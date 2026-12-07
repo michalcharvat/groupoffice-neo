@@ -75,7 +75,7 @@ class StartPage extends Container {
                 icon     : 'campaign',
                 text     : t('Manage announcements'),
                 // GO.settings.modules.summary.write_permission
-                hidden   : !(client.isAdmin || client.session?.capabilities?.['go:legacy:summary']?.mayManage),
+                hidden   : !(client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage')),
                 handler  : () => me.manageAnnouncements()
             }, {
                 module   : Button,

@@ -3,13 +3,11 @@ import Toolbar    from '../../../../../../views/neo/node_modules/neo.mjs/src/too
 import Button     from '../../../../../../views/neo/src/button/Button.mjs';
 import HtmlEditor  from '../../../../../../views/neo/src/form/HtmlEditor.mjs';
 import LocalCombo from '../../../../../../views/neo/src/form/LocalCombo.mjs';
-import client     from '../../../../../../views/neo/src/jmap/Client.mjs';
 import TextList   from '../../../../../../views/neo/src/list/TextList.mjs';
 import SharePanel from '../../../../../../views/neo/src/permissions/SharePanel.mjs';
 import TabbedFormDialog from '../../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {LEVEL_MANAGE} from '../../../../../../views/neo/src/Acl.mjs';
-// the legacy ACL helpers of the files module (core/aclGroup), see docs/neo-email-module.md
-import {saveAcl} from '../../../../../files/views/neo/view/acl.mjs';
+import {loadAcl, saveAcl} from '../../../../../../views/neo/src/permissions/legacyAcl.mjs';
 import {t} from '../../util.mjs';
 import {groupStore, loadTemplate, submitTemplate} from './api.mjs';
 import {autodataMenu} from './autodata.mjs';
@@ -218,16 +216,5 @@ class EmailTemplateDialog extends TabbedFormDialog {
     }
 }
 
-/**
- * @param {Number} aclId
- * @returns {Promise<{value: Object, manage: Boolean}>}
- */
-async function loadAcl(aclId) {
-    const {results = [], manage_permission} = await client.legacy('core/aclGroup/selectedStore', {model_id: aclId, limit: 0}),
-          value = {};
-
-    results.forEach(r => value[r.id] = +r.level);
-    return {value, manage: !!manage_permission}
-}
 
 export default Neo.setupClass(EmailTemplateDialog);

@@ -96,7 +96,7 @@ no JMAP backend for files yet.
 | New folder, rename, cut / copy / paste (overwrite queue), move to trash, delete permanently | done; Delete key = trash, ctrl+Delete = delete permanently (Grid `deleteKey` with `ctrlKey`) |
 | Drag and drop of rows onto folder rows and tree nodes (move, Ctrl copy) | done (`enableDragDrop()`) |
 | Trash: list, restore, delete permanently | done; Delete key and a row context menu (Restore / Delete permanently) too |
-| Folder properties: name, comment, activate sharing, notify (with subfolders question), apply display settings, permissions (SharePanel on the folder's ACL, `core/aclGroup` routes) | done (`FolderPropertiesDialog`, `acl.mjs`) |
+| Folder properties: name, comment, activate sharing, notify (with subfolders question), apply display settings, permissions (SharePanel on the folder's ACL, `core/aclGroup` routes) | done (`FolderPropertiesDialog`, core `permissions/legacyAcl.mjs`) |
 | File properties: name, comment, content expiry, default "Open with", older versions (download on double click) | done (`FilePropertiesDialog`) |
 | Lock / unlock, favorites (bookmarks) below the tree | done |
 | Open / "Open with": the server's handlers (`files/file/handlers`) | done (`fileHandlers.mjs`: Download, Inline, ImageViewer built in; a handler whose JavaScript opens a URL, like WOPI Collabora / Office Online, opens that URL; modules add their own handler classes via ModuleRegistry `fileHandlers`); modules add items to the menu of one file with `fileMenuItems: ({file, component}) => [items]` (Syncfusion "Edit with Syncfusion"). A handler gets `component`: Syncfusion calls `component.refresh()` after a save to show the new size and date |
