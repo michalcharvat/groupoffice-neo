@@ -237,3 +237,50 @@ describe('GO.grid.GridPanel static columns and dialog', () => {
         assert.deepEqual(shown, ['offline']);
     });
 });
+
+describe('GO.grid.GridPanel setColumns()', () => {
+    const stub = (extra = {}) => {
+        const grid = {
+            customColumnsLoaded: null,
+            defaultColumns     : [{dataField: 'name', hideable: true, hidden: false, flex: 1}, {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: false}],
+            allColumns         : [
+                {dataField: 'name', hideable: true, hidden: false, width: 300, resized: true},
+                {dataField: 'old', hideable: true, hidden: true},
+                {dataField: 'cf1', goCustomField: {}, hideable: true, hidden: true}
+            ],
+            applied     : 0,
+            restored    : 0,
+            applyColumns: async () => grid.applied++,
+            restoreColumnState: async () => grid.restored++,
+            ...extra
+        };
+
+        return grid
+    };
+
+    it('replaces the configured columns, keeps the custom field columns and what the user changed', async () => {
+        const grid = stub();
+
+        await proto.setColumns.call(grid, [{dataField: 'name', text: 'Name', flex: 1}, {dataField: 'fuel', text: 'Fuel'}]);
+
+        assert.deepEqual(grid.allColumns.map(c => c.dataField), ['name', 'fuel', 'cf1']);
+        assert.deepEqual(grid.defaultColumns.map(c => c.dataField), ['name', 'fuel', 'cf1']);
+        // the dragged width of a kept column, without flex; the hidden custom field column stays hidden
+        assert.equal(grid.allColumns[0].width, 300);
+        assert.equal('flex' in grid.allColumns[0], false);
+        assert.equal(grid.allColumns[2].hidden, true);
+        assert.equal(grid.allColumns[1].hidden, false);
+        // the defaults keep the flex, with the minimum width next to custom field columns
+        assert.equal(grid.defaultColumns[0].flex, 1);
+        assert.equal(grid.defaultColumns[0].minWidth, Grid.FLEX_MIN_WIDTH);
+        assert.equal(grid.applied, 1);
+        assert.equal(grid.restored, 0)
+    });
+
+    it('applies the stored state with a stateId', async () => {
+        const grid = stub({stateId: 'tanks-totals'});
+
+        await proto.setColumns.call(grid, [{dataField: 'fuel'}]);
+        assert.equal(grid.restored, 1)
+    });
+});

@@ -1986,6 +1986,60 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Replaces the configured columns after construction, e.g. columns that come from loaded records (a
+     * column per active content). Custom field columns stay at the end; a column with the key (`stateKey` or
+     * `dataField`) of a shown one keeps its hidden flag and width; the stored state (`stateId`) applies to the new
+     * ones as on construction.
+     *
+     *     await grid.setColumns([...fixedColumns, ...contents.map(c => ({dataField: 'qty_' + c.id, text: c.name}))])
+     * @param {Object[]} columns column configs, as the `columns` config
+     * @returns {Promise<void>}
+     */
+    async setColumns(columns) {
+        let me = this;
+
+        // custom field columns are appended once they loaded
+        await me.customColumnsLoaded;
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        const custom  = me.defaultColumns.filter(column => column.goCustomField),
+              current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
+              all     = columns.map(column => ({hideable: true, hidden: false, ...column}));
+
+        // as addCustomFieldColumns(): shown fields would squeeze a flex column to nothing
+        custom.length && all.forEach(column => column.flex && !column.minWidth && (column.minWidth = GridPanel.FLEX_MIN_WIDTH));
+
+        me.defaultColumns = [...all, ...custom].map(column => ({...column}));
+        me.allColumns     = [...all, ...custom].map(column => {
+            const shown = current.get(GridPanel.columnKey(column)),
+                  copy  = {...column};
+
+            if (shown) {
+                copy.hidden = shown.hidden;
+
+                // a width the user dragged (as restoreColumnState())
+                if (shown.resized) {
+                    copy.width   = shown.width;
+                    copy.resized = true;
+                    delete copy.flex
+                }
+            }
+
+            return copy
+        });
+
+        await me.applyColumns();
+
+        if (!me.isDestroyed && me.stateId) {
+            me.stateRestoring = me.restoreColumnState();
+            await me.stateRestoring
+        }
+    }
+
+    /**
      * @summary Shows the visible columns of allColumns, sized (visibleColumns()).
      * @protected
      */

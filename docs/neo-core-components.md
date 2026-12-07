@@ -2269,3 +2269,11 @@ it still closes it. Tests: `tests/menuList.test.mjs` "focus move between its ite
 `formatUserDateTime(value, timeZone, part)` (`src/Format.mjs`) takes `part` `'date'` or `'time'`: one part of the same
 wall time in the user's format (a list with a Date and a Time column). Replaces tanks' `splitUserDateTime()`, which
 cut the full text at its first space. Test `tests/timeZone.test.mjs`.
+
+### Replacing grid columns after construction
+
+`GO.grid.GridPanel#setColumns(columns)` replaces the configured columns (an `EntityList`: `list.getGrid().setColumns()`),
+e.g. a column per record loaded later (tanks totals: one per active content). Custom field columns stay at the end; a
+column whose key (`stateKey` or `dataField`) was shown keeps its hidden flag and dragged width; with a `stateId` the
+stored state applies to the new columns as on construction; `switchState()` returns to the new set. Tests
+`tests/gridListWiring.test.mjs` "setColumns()". Replaces tanks' rebuild of its whole `EntityList`.
