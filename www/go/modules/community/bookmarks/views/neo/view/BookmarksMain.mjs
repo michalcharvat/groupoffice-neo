@@ -4,7 +4,7 @@ import {LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../../../../.
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import ComboBox from '../../../../../../../views/neo/src/form/ComboBox.mjs';
+import CategoryCombo from '../form/CategoryCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
@@ -76,13 +76,12 @@ class BookmarksMain extends Container {
                     cls  : ['go-bookmarks-filter-label'],
                     text : t('Category')
                 }, {
-                    module      : ComboBox,
+                    // every category the user can read
+                    module      : CategoryCombo,
+                    name        : null,
+                    jmapFilter  : {},
                     reference   : 'categoryFilter',
                     cls         : ['go-bookmarks-filter'],
-                    entity      : 'BookmarksCategory',
-                    displayField: 'name',
-                    valueField  : 'id',
-                    jmapSort    : [{property: 'name', isAscending: true}],
                     hideLabel   : true,
                     placeholderText: t('Show all'),
                     width       : 200,
