@@ -29,6 +29,9 @@ const BUFFER = 300;
  *     {module: AutocompleteField, name: 'origin', forceSelection: false, displayField: 'text', valueProperty: 'text',
  *      fetch: async text => (await places()).filter(p => p.toLowerCase().includes(text.toLowerCase())).map(text => ({text}))}
  *
+ * Keyboard: ArrowDown moves the focus into the suggestions (opening them first), where the arrow keys and Enter
+ * pick one and Escape goes back to the input.
+ *
  * Events: select ({record}) after a pick, besides change / userChange of the value.
  * @class GO.form.AutocompleteField
  * @extends GO.form.Field
@@ -96,7 +99,12 @@ class AutocompleteField extends Field {
          * false: the typed text is the value, the suggestions only help (ExtJS combo forceSelection)
          * @member {Boolean} forceSelection=true
          */
-        forceSelection: true
+        forceSelection: true,
+        /**
+         * Most characters the input takes (input maxlength), null: no limit
+         * @member {Number|null} maxLength=null
+         */
+        maxLength: null
     }
 
     /** Text in the input */
@@ -109,6 +117,8 @@ class AutocompleteField extends Field {
     bufferTimer = null
     /** @member {GO.menu.List|null} menu=null */
     menu = null
+    /** the text the open suggestions were fetched for */
+    menuText = null
     /** the value whose text the input shows, so setting it again keeps what was typed */
     shownValue = undefined
 
@@ -215,6 +225,7 @@ class AutocompleteField extends Field {
             autocomplete: 'off',
             placeholder : me.placeholder,
             value       : me.inputText,
+            maxLength   : me.maxLength ?? null,
             ...me.inputFlags()
         }, editable && {
             tag  : 'button',
@@ -306,7 +317,8 @@ class AutocompleteField extends Field {
     }
 
     /**
-     * @summary Enter picks the first suggestion (free text: keeps the text), Escape closes them, ArrowDown opens them.
+     * @summary Enter picks the first suggestion (free text: keeps the text), Escape closes them, ArrowDown moves
+     * into them (opening them first).
      * @param {Object} data neo keydown event
      */
     onKeyDown({key}) {
@@ -328,15 +340,22 @@ class AutocompleteField extends Field {
             clearTimeout(me.bufferTimer);
             me.queryGeneration++;
             me.closeMenu()
-        } else if (key === 'ArrowDown' && !me.menuOpen()) {
+        } else if (key === 'ArrowDown') {
             clearTimeout(me.bufferTimer);
-            me.showMenu()
+            // typing left them open without focus: hand it to the first item, else (none, or for older text) open them with it
+            if (me.menuOpen() && me.menuText === me.inputText.trim()) {
+                // not mounted yet: it takes the focus as it mounts
+                me.menu.mounted ? me.menu.focusOnArrival() : (me.menu.focusOnMount = true)
+            } else {
+                me.showMenu(false, true)
+            }
         }
     }
 
     /**
      * Suggestions opened while typing don't take the focus, so they don't close with it:
-     * close them when the focus leaves the field and did not go into them
+     * close them when the focus leaves the field and did not go into them. A lookup still running then is dropped,
+     * so its late answer does not open them after the user moved on.
      */
     onFocusLeave(data) {
         super.onFocusLeave?.(data);
@@ -346,7 +365,10 @@ class AutocompleteField extends Field {
         clearTimeout(me.bufferTimer);
 
         setTimeout(() => {
-            !me.isDestroyed && !me.containsFocus && me.menuOpen() && !me.menu.containsFocus && me.closeMenu()
+            if (!me.isDestroyed && !me.containsFocus && !(me.menuOpen() && me.menu.containsFocus)) {
+                me.queryGeneration++;
+                me.closeMenu()
+            }
         }, 200)
     }
 
@@ -387,7 +409,9 @@ class AutocompleteField extends Field {
      */
     pick(record) {
         let me    = this,
-            value = me.recordToValue(record);
+            value = me.recordToValue(record),
+            // a keyboard pick in the menu: the focus goes back to the input, not to the page
+            refocus = me.menuOpen() && me.menu.containsFocus;
 
         clearTimeout(me.bufferTimer);
         me.queryGeneration++;
@@ -396,14 +420,16 @@ class AutocompleteField extends Field {
         me.textGeneration++;
         me.setInputText(String(record[me.displayField] ?? value ?? ''));
         me.userChange(value);
+        refocus && me.focus(me.id + '__input');
         me.fire('select', {record})
     }
 
     /**
      * The suggestions for the typed text below the box
      * @param {Boolean} [all=false] the ▾ button: all suggestions, not only those of the text
+     * @param {Boolean} [focus=false] the menu takes the focus (ArrowDown), else typing goes on in the input
      */
-    async showMenu(all = false) {
+    async showMenu(all = false, focus = false) {
         let me         = this,
             generation = ++me.queryGeneration,
             text       = all && Neo.isEqual(me.value, me.shownValue) && me.value !== null ? '' : me.inputText.trim(),
@@ -416,19 +442,20 @@ class AutocompleteField extends Field {
             return
         }
 
-        if (me.isDestroyed || generation !== me.queryGeneration || me.readOnly || me.disabled) {
+        // ArrowDown, then Tab before the answer: the menu must not take the focus back from the next field
+        if (me.isDestroyed || generation !== me.queryGeneration || me.readOnly || me.disabled || (focus && !me.containsFocus)) {
             return
         }
 
         me.closeMenu();
+        me.menuText = text;
 
         me.menu = MenuList.showAt({
             appName     : me.appName,
             windowId    : me.windowId,
             target      : me.id,
             align       : {edgeAlign: 't0-b0'},
-            // typing goes on in the input
-            focusOnMount: false,
+            focusOnMount: focus,
             cls     : ['go-menu', 'go-autocomplete-menu'],
             items   : records.length
                 ? records.slice(0, me.limit).map(record => ({
@@ -436,6 +463,11 @@ class AutocompleteField extends Field {
                     handler: () => me.pick(record)
                 }))
                 : [{text: t('No items to display'), disabled: true}]
+        });
+
+        // Escape in the menu hands the focus back to the input (neo looks for a component, the input is a node)
+        me.menu.getFocusReturnTarget = () => ({
+            focus: (id, children, preventScroll, modality, restoreFrom) => me.focus(me.id + '__input', false, preventScroll, modality, restoreFrom)
         })
     }
 
