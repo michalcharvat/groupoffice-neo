@@ -1,8 +1,8 @@
-import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import Splitter      from '../../../../../../../views/neo/src/component/Splitter.mjs';
+import CardMenu      from '../../../../../../../views/neo/src/component/CardMenu.mjs';
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
@@ -47,19 +47,19 @@ const t = translator('community', 'calendar');
 /** Pixels a finger has to move sideways before a swipe changes the period (GOUI: 10, which a tap can reach) */
 const SWIPE_DISTANCE = 50;
 
-/** timeSpan → [card index, index of the pressed view button (-1: none)] (GOUI updateView()) */
+/** timeSpan → card index (GOUI updateView()) */
 const SPANS = {
-    day  : [0, 0],
-    days : [0, -1],
-    week : [0, 2],
-    weeks: [1, -1],
-    month: [1, 3],
-    year : [2, 4],
-    split: [3, 5],
-    list : [4, 6]
+    day  : 0,
+    days : 0,
+    week : 0,
+    weeks: 1,
+    month: 1,
+    year : 2,
+    split: 3,
+    list : 4
 };
 
-/** View buttons: [icon, text, route] */
+/** View buttons: [icon, text, route]; the route is the button's value in the view menu */
 const VIEW_BUTTONS = () => [
     ['view_day', t('Day'), 'day'],
     ['view_week', t('5 Days'), 'days-5'],
@@ -82,6 +82,8 @@ class CalendarMain extends ModulePanel {
         className: 'GO.calendar.CalendarMain',
         cls      : ['go-calendar'],
         stateName: 'calendar',
+        // west | splitter | center, no east panel
+        regions  : {west: {width: 274, minWidth: 274}, center: {width: 0}, east: false},
         /**
          * Route prefix, set by the shell (GO.view.MainView)
          * @member {String|null} moduleName=null
@@ -111,29 +113,6 @@ class CalendarMain extends ModulePanel {
 
     get adapter() {
         return this._adapter ??= new CalendarAdapter()
-    }
-
-    /**
-     * @summary west | splitter | center (ModulePanel without the east panel)
-     */
-    createItems() {
-        let me = this;
-
-        const panel = (config, cls, width, minWidth) => ({
-            ...config,
-            cls     : [...(config.cls || []), ...[cls].flat()],
-            flex    : width ? 'none' : 1,
-            minWidth: `${minWidth / 10}rem`,
-            ...(width ? {width: `${width / 10}rem`} : {})
-        });
-
-        me._items = [
-            {...panel(me.createWest(), 'go-west', 274, 274), reference: 'west'},
-            {module: Splitter, reference: 'westSplitter', stateId: `${me.stateName}-west-splitter`},
-            panel(me.createCenter(), ['go-center', 'go-active'], 0, 300)
-        ];
-
-        Container.prototype.createItems.call(me)
     }
 
     createWest() {
@@ -298,15 +277,18 @@ class CalendarMain extends ModulePanel {
                     flex     : 'none',
                     text     : t('Today')
                 }, {
-                    ntype    : 'container',
+                    module   : CardMenu,
                     reference: 'viewButtons',
                     cls      : ['go-cal-view-buttons', 'go-cal-not-phone'],
                     flex     : 'none',
-                    layout   : {ntype: 'hbox'},
+                    cards    : 'cards',
+                    // the 5-day week and the split view are buttons of their span
+                    cardMap  : {...SPANS, 'days-5': SPANS.days, 'split-5': SPANS.split},
                     items    : VIEW_BUTTONS().map(([icon, text, route]) => ({
                         module : Button,
                         icon,
                         text,
+                        value  : route,
                         handler: () => me.routeTo(route, me.date)
                     }))
                 }, {
@@ -390,7 +372,7 @@ class CalendarMain extends ModulePanel {
      * @returns {GO.calendar.CalendarView}
      */
     get view() {
-        const index = SPANS[this.timeSpan]?.[0] ?? 1;
+        const index = SPANS[this.timeSpan] ?? 1;
         return [this.getReference('weekView'), this.getReference('monthView'), this.getReference('yearView'),
                 this.getReference('splitView'), this.getReference('listView')][index]
     }
@@ -967,7 +949,7 @@ class CalendarMain extends ModulePanel {
     setSpan(span, amount) {
         let me = this;
 
-        if (!SPANS[span]) {
+        if (!Object.hasOwn(SPANS, span)) {
             span = 'month'
         }
 
@@ -984,7 +966,6 @@ class CalendarMain extends ModulePanel {
      */
     updateView() {
         let me    = this,
-            [card, button] = SPANS[me.timeSpan],
             start = new Date(me.date),
             title = me.getReference('periodTitle'),
             end;
@@ -996,11 +977,9 @@ class CalendarMain extends ModulePanel {
         me.shown     = true;
         me.shownDate = ymd(me.date);
 
-        me.getReference('cards').layout.activeIndex = card;
-
-        me.getReference('viewButtons').items.forEach((b, i) => {
-            b.pressed = i === button || (me.timeSpan === 'days' && me.spanAmount === 5 && i === 1)
-        });
+        // shows the span's card and presses its button (none for the days and weeks spans other than 5 days)
+        me.getReference('viewButtons').value = me.timeSpan === 'days' && me.spanAmount === 5 ? 'days-5'
+            : me.timeSpan === 'split' ? 'split-5' : me.timeSpan;
 
         const monthTitle = d => `${escapeHtml(format(d, 'F'))} <em>${d.getFullYear()}</em>`;
 

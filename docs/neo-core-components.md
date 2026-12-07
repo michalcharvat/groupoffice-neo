@@ -111,7 +111,7 @@ across core, amd and sf (the import paths already switched).
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
 | Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y; opens centred and inside the page (GOUI), so subclasses set only the size in `wrapperStyle`; `keys` merge by key; `ownerComponent` closes the dialog with its owner; see "GO.Window base" below) |
-| Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo |
+| Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo; a CardMenu apart from its cards (a toolbar's view buttons): GO.neo `GO.component.CardMenu` (`cards` reference, `cardMap` value → card index, reactive `value` presses the button and shows the card, a button without a handler selects its value and fires `change`; Calendar's view buttons) |
 | Splitter | component/Splitter | GO.neo (`GO.component.Splitter`, state) |
 | Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
 | Paginator | toolbar/Paging | neo (Notes uses infinite scroll) |
@@ -506,6 +506,18 @@ The east keeps at least `min(40rem, 45%)` of the module (2026-12-06, before 140d
 splitter width shrinks for it down to its 300dp minimum: a center width saved on a 1600px screen no longer squeezes
 the detail to two 70px columns at 1024px (classic gave the east region its own width). Measured on the addressbook
 at 1024px with a 900px saved center: center 623px, east 400px.
+
+### Regions (2026-12-07)
+
+A module sets the `regions` config instead of overriding `createItems()`: per region (`west`, `center`, `east`)
+`width` in dp (0: the region flexes) and `minWidth` (dp or a CSS length) over the defaults (west 300/140, center
+`centerWidth`/300, east flex/`min(40rem, 45%)`); `west: false` or `east: false` leaves the panel and its splitter
+out. The center splitter resizes the center, or, when only the east has a width (a flexing conversation beside a
+280dp channel info, sf/chat), the east (`resizeTarget: 'next'`, state id `<stateName>-east-splitter`).
+`createItems()` adds `go-west`/`go-center go-active`/`go-east` to the constructed panels, so the `cls` a panel's
+class declares (NoteDetail's `go-notes-detail`) stays; before, the item config's `cls` replaced it. Calendar
+(`{west: {width: 274, minWidth: 274}, center: {width: 0}, east: false}`) and History use it; `panels` still
+finds the regions of a subclass that builds its own five items.
 
 `showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
 (`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
