@@ -2334,4 +2334,5 @@ Pokud jste o nové heslo nežádali, tento e-mail prosím smažte.',
   'Return to page' => 'Vrátit do stránky',
   'Board' => 'Tabule',
   'Malformed response from the server' => 'Neplatná odpověď serveru',
+  'Full logo' => 'Celé logo',
 );

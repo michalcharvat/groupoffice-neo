@@ -34,6 +34,8 @@ import {LAST_STATE, SERVER_STATE, WINDOW_KEY, decodeServerTabs, encodeServerTabs
 
 // header menus open below their button, right edges aligned (they sit at the right)
 const RIGHT = {edgeAlign: 't100-b100'};
+// src/State.mjs id of the header logo: {expanded}
+const BRAND_STATE = 'go-header-brand';
 
 
 /**
@@ -352,6 +354,12 @@ class MainView extends Container {
     launcherItems = []
 
     /**
+     * @summary True once the user clicked the header logo: the stored logo state read at start no longer applies.
+     * @member {Boolean} brandTouched=false
+     */
+    brandTouched = false
+
+    /**
      * @summary Builds the top bar (logo, module buttons) and the rest of the shell of this window.
      */
     onConstructed() {
@@ -366,11 +374,18 @@ class MainView extends Container {
         const userName = client.user?.displayName || client.user?.username || '';
 
         me.getReference('topbar').add([{
-            // GO header logo (views/Extjs3/themes/Paper/img/logo-white.svg, see MainView.scss)
-            ntype: 'component',
-            cls  : ['go-brand'],
-            role : 'img',
-            title: Neo.config.goTitle || 'GroupOffice'
+            // GO header logo (resources/images/logo-white.svg, see MainView.scss): the icon, a click shows the whole logo
+            module   : Button,
+            cls      : ['go-brand'],
+            flex     : 'none',
+            reference: 'brand',
+            ariaLabel: t('Full logo'),
+            pressed  : false, // aria-pressed: whether the whole logo shows
+            tooltip  : Neo.config.goTitle || 'GroupOffice',
+            handler  : () => {
+                me.brandTouched = true; // a stored state read later must not undo this click
+                me.setBrandExpanded(!me.getReference('brand').pressed)
+            }
         },
         // hidden until opened (tabs), in GO's module order
         ...available.flatMap(m => [{
@@ -586,7 +601,25 @@ class MainView extends Container {
         me.getReference('modules').addDomListeners({click: () => me.getReference('notifications').hidden || me.getReference('notifications').close()});
 
         // modules that act after login (OTP: setup enforced by the administrator)
-        ModuleRegistry.callHook('onMainView', me)
+        ModuleRegistry.callHook('onMainView', me);
+
+        // the logo as the user left it (src/State.mjs: per user, also on the server)
+        me.windowId && getState(BRAND_STATE, me.windowId).then(state => state.expanded && !me.brandTouched && me.setBrandExpanded(true, false))
+    }
+
+    /**
+     * @summary Shows the whole header logo or only its icon, and stores the choice.
+     * @param {Boolean} expanded
+     * @param {Boolean} [save=true]
+     */
+    setBrandExpanded(expanded, save=true) {
+        let me    = this,
+            brand = me.getReference('brand');
+
+        if (!brand || brand.isDestroyed) return;
+
+        brand.pressed = expanded; // the 'pressed' class (MainView.scss) and aria-pressed
+        save && me.windowId && setState(BRAND_STATE, {expanded}, me.windowId)
     }
 
     /**

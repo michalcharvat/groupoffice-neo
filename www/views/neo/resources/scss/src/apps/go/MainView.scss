@@ -20,12 +20,31 @@
         z-index         : 2;
     }
 
-    .go-brand { /* GO #go-logo: dp(240) x dp(40), logo-white.svg */
-        background    : url(../../../../../../resources/images/logo-white.svg) no-repeat left center / contain;
-        flex          : none;
-        height        : 4rem;
-        margin-right  : 2.4rem;
-        width         : 24rem;
+    /* header logo (a button, MainView.setBrandExpanded()): logo-white.svg 4rem high, only its icon square shows;
+       .pressed shows the whole wordmark and moves the module tabs */
+    .go-topbar.neo-toolbar .neo-button.go-brand {
+        border-bottom   : none;
+        margin-right    : 2.4rem;
+        min-width       : 4rem; /* the toolbar layout sets an inline flex: 0 1 auto, a full topbar would squeeze it */
+        padding         : 0;
+        position        : relative;
+        transition      : width .2s ease, min-width .2s ease;
+        width           : 4rem;
+
+        /* on a pseudo element: neo's button :hover sets background-image: none !important on the button */
+        &::before {
+            background    : url(../../../../../../resources/images/logo-white.svg) no-repeat left center / auto 4rem;
+            content       : '';
+            inset         : 0;
+            pointer-events: none;
+            position      : absolute;
+        }
+
+        &.pressed {
+            box-shadow: none; /* not the module tab's underline */
+            min-width : 24.6rem;
+            width     : 24.6rem; /* 264.5 x 43 viewBox at 4rem high */
+        }
     }
 
     .go-topbar .neo-button {

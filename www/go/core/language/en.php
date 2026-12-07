@@ -561,4 +561,5 @@ If you did not request a new password please delete this mail.',
   'Signature' => 'Signature',
   'Signed' => 'Signed',
   'Malformed response from the server' => 'Malformed response from the server',
+  'Full logo' => 'Full logo',
 );
