@@ -45,6 +45,24 @@ class LanguageCombo extends LocalCombo {
             ...config
         })
     }
+
+    /**
+     * @summary A stored code the list lacks (an uninstalled language, a locale such as "cs_CZ") stays the value and
+     * shows as the code, as the classic combo kept it: the field adds it as an option instead of submitting null.
+     * @param {Object|String|null} value
+     * @param {Object|null} oldValue
+     * @returns {Object|null}
+     * @protected
+     */
+    beforeSetValue(value, oldValue) {
+        let me = this;
+
+        if (typeof value === 'string' && value !== '' && me.store && !me.store.get(value)) {
+            me.store.add({id: value, name: value})
+        }
+
+        return super.beforeSetValue(value, oldValue)
+    }
 }
 
 export default Neo.setupClass(LanguageCombo);

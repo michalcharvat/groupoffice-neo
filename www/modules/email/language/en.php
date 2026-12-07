@@ -28,4 +28,5 @@ return array (
   'You sent an e-mail to recipients that are not in your address book. Select the ones you want to add as a contact.' => 'You sent an e-mail to recipients that are not in your address book. Select the ones you want to add as a contact.',
   'Don\'t show this window next time' => 'Don\'t show this window next time',
   'Add to existing contact' => 'Add to existing contact',
+  'E-mail accounts' => 'E-mail accounts',
 );

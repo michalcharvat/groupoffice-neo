@@ -5,6 +5,7 @@ import {flattenOptions, getType} from '../customfields/types.mjs';
 import Chips from '../form/Chips.mjs';
 import ChipsField     from '../form/ChipsField.mjs';
 import GroupChips     from '../groups/GroupChips.mjs';
+import UserChips      from '../users/UserChips.mjs';
 import GroupCombo     from '../groups/GroupCombo.mjs';
 import ComboBox   from '../form/ComboBox.mjs';
 import DateField      from '../form/DateField.mjs';
@@ -524,7 +525,8 @@ export function variableField(def, scope={}) {
         case 'link':
             return {module: OptionsChips, options: linkFilterEntities().map(e => ({value: e.entity, text: e.title}))};
         case 'user':
-            return {module: Chips, entity: 'Principal', jmapFilter: {entity: 'User'}, displayField: 'name', jmapSort: [{property: 'name', isAscending: true}]};
+            // principal ids (strings) as before: saved filter values keep their type
+            return {module: UserChips, pickerRecordToValue: null};
         case 'group':
             return {module: GroupChips};
         case 'entity':

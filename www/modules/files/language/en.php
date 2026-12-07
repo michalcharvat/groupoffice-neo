@@ -19,4 +19,5 @@ return array (
 	'Are you sure you want to stop sharing this folder? Everyone except you loses access.' => 'Are you sure you want to stop sharing this folder? Everyone except you loses access.',
 	'Double click a version to download it' => 'Double click a version to download it',
 	'Upload folder' => 'Upload folder',
+	'Select file' => 'Select file',
 );

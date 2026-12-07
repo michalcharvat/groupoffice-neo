@@ -122,6 +122,13 @@ class Chips extends ChipsField {
             return {text: record ? me.recordText(record) ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
 
+        // a value given at construction was set before the renderer existed: its chips show the raw ids
+        if (!config.chipRenderer && me.value?.length) {
+            me.chipTexts.clear();
+            me.chipColors.clear();
+            me.resolveTexts()
+        }
+
         // Enter / "," : the first entity matching the text; with createNew one of exactly that
         // name, else a new one
         me.textInputToValue ??= async text => {
@@ -354,6 +361,14 @@ class Chips extends ChipsField {
             return
         }
 
+        // measured once the rows are there (the page may have scrolled meanwhile): the menu must not leave the field
+        // (MenuList.dropDownMaxHeight())
+        const [fieldRect, viewRect] = await me.getDomRect([me.id, 'document.body']).catch(() => null) || [];
+
+        if (me.isDestroyed || generation !== me.queryGeneration) {
+            return
+        }
+
         me.closeMenu();
 
         const selected = new Set((me.value || []).map(v => me.valueKey(v))),
@@ -373,7 +388,8 @@ class Chips extends ChipsField {
             appName : me.appName,
             windowId: me.windowId,
             target  : me.id,
-            align   : {edgeAlign: 't0-b0'},
+            align   : {edgeAlign: 't0-b0', axisLock: true},
+            ...fieldRect && viewRect ? {maxHeight: MenuList.dropDownMaxHeight(fieldRect, viewRect)} : {},
             items   : [
                 // first, so Enter on the opened menu creates it
                 ...me.createNew && text ? [{text: fmt(t("Create '{text}'"), {text}), icon: 'add', handler: () => me.createFromMenu(text)}] : [],

@@ -47,6 +47,32 @@ describe('email module components', () => {
         plain.destroy()
     });
 
+    it('FolderCombo.setFolders(): the folders of another account, a picked folder they lack is cleared', () => {
+        const combo = Neo.create(FolderCombo, {appName: 'test', folders: ['INBOX', 'Pohoda']});
+
+        combo.value = 'Pohoda';
+        combo.setFolders(['INBOX', 'Pohoda', 'Sent']);
+        assert.deepEqual(combo.store.items.map(r => r.id), ['INBOX', 'Pohoda', 'Sent']);
+        assert.equal(combo.getSubmitValue(), 'Pohoda');
+
+        combo.setFolders(['INBOX'], 'Saved');
+        assert.deepEqual(combo.store.items.map(r => r.id), ['INBOX', 'Saved']);
+        assert.equal(combo.value, null);
+        combo.value = 'Saved';
+        assert.equal(combo.getSubmitValue(), 'Saved');
+        combo.destroy()
+    });
+
+    it('FolderCombo.setFolders(): a folder typed over that the new list lacks is not restored on blur', () => {
+        const combo = Neo.create(FolderCombo, {appName: 'test', folders: ['INBOX', 'Old']});
+
+        combo.value = null;
+        combo.valueBeforeInput = {id: 'Old', name: 'Old'};
+        combo.setFolders(['INBOX']);
+        assert.equal(combo.valueBeforeInput, null);
+        combo.destroy()
+    });
+
     it('MessagesGrid: status icons and sender over subject, escaped', () => {
         const icons = iconRenderer({record: {seen: false, answered: true, flagged: true, x_priority: 1}});
 

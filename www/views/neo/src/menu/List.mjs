@@ -438,6 +438,22 @@ class List extends MenuList {
     }
 
     /**
+     * @summary The maxHeight of a drop-down that stays attached to its field: the larger of the space below and above
+     * it. With `axisLock` the menu goes below when it fits, else above, else it shrinks to this height on the larger
+     * side; neo would otherwise place a list that fits neither side beside the field, at the top of the page.
+     * @param {DOMRect|Object} fieldRect the field, viewport coordinates
+     * @param {DOMRect|Object} viewRect the box the menu is constrained to (document.body)
+     * @param {Number} [margin=4] kept free at the edge
+     * @returns {Number} px
+     */
+    static dropDownMaxHeight(fieldRect, viewRect, margin=4) {
+        const below = viewRect.bottom - fieldRect.bottom - margin,
+              above = fieldRect.top - viewRect.top - margin;
+
+        return Math.max(0, Math.floor(Math.max(below, above)))
+    }
+
+    /**
      * Shows a floating menu below a DOM element, e.g. a row's "more" icon.
      * The menu destroys itself when it closes.
      * @param {Object} config appName, windowId, target (DOM id), items, optional align

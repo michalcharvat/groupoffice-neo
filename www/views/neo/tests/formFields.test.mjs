@@ -29,6 +29,8 @@ describe('AutocompleteChips.showMenu()', () => {
             chipColors     : new Map(),
             value          : [],
             query          : async () => [{id: 1, name: 'Intermesh'}, {id: 2, name: 'Smartflows'}],
+            // a field 400px down a 700px high page: 266px below, 396px above
+            getDomRect     : async () => [{top: 400, bottom: 430}, {top: 0, bottom: 700}],
             closeMenu() {},
             valueKey       : AutocompleteChips.prototype.valueKey,
             recordToValue  : AutocompleteChips.prototype.recordToValue,
@@ -50,6 +52,26 @@ describe('AutocompleteChips.showMenu()', () => {
 
         assert.deepEqual(shown.items.map(i => i.text), ['AMD › Intermesh', 'AMD › Smartflows']);
         assert.equal(chips.chipTexts.get('1'), 'AMD › Intermesh');
+    });
+
+    it('keeps the menu attached: flips above or shrinks to the larger side, never beside the field', async () => {
+        await AutocompleteChips.prototype.showMenu.call(fakeChips());
+
+        assert.deepEqual(shown.align, {edgeAlign: 't0-b0', axisLock: true});
+        assert.equal(shown.maxHeight, 396);
+
+        // not measured (no view): no maxHeight, the CSS limit applies
+        shown = null;
+        const unmeasured = fakeChips();
+        unmeasured.getDomRect = async () => { throw new Error('gone') };
+        await AutocompleteChips.prototype.showMenu.call(unmeasured);
+        assert.equal(shown.maxHeight, undefined);
+    });
+
+    it('MenuList.dropDownMaxHeight(): the larger of the space below and above, minus the margin', () => {
+        assert.equal(MenuList.dropDownMaxHeight({top: 380, bottom: 416}, {top: 0, bottom: 800}), 380);
+        assert.equal(MenuList.dropDownMaxHeight({top: 100, bottom: 136}, {top: 0, bottom: 800}), 660);
+        assert.equal(MenuList.dropDownMaxHeight({top: 0, bottom: 900}, {top: 0, bottom: 800}), 0);
     });
 
     it('passes queryArgs to Entity/query', async () => {

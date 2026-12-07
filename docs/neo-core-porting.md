@@ -25,7 +25,7 @@ is the component view: which neo component a page uses for each reusable piece.
 | `UserGroupGrid.js` | — | `users/UserGroupGrid.mjs` `GO.users.UserGroupGrid` | UserSettingsDialog (groups tab) |
 | `UserCombo.js` (`go.users.UserCombo`, `…Reset`) | `components/PrincipalCombo.ts` | `PrincipalCombo.mjs` `GO.PrincipalCombo` with `principalEntity: 'User'` (no own class: the GOUI one is the same combo) | custom field type User, module dialogs |
 | `UserGrid.js`, `SelectDialogPanel.js` | `components/picker/RecipientPicker.ts` | `view/RecipientPicker.mjs` `GO.view.RecipientPicker` (its users tab: group filter + user grid; their only user) | "Select people" |
-| user chips (filter type `user`) | — | `GO.form.Chips` over Principal `{entity: 'User'}` in `filter/filterTypes.mjs` (one user) | filter variables |
+| user chips (`go.form.Chips` over the Principal store with `entity: 'User'`, configured per screen) | — | `users/UserChips.mjs` `GO.users.UserChips` (value: user ids as numbers; the user name below each name in the menu) | filter type `user` (variables, principal ids as strings as before), sf/chat ChannelDialog (follow-up card) |
 | — | — | `users/password.mjs` (neo only): password rules from the core Module settings | AccountSettingsPanel, GO.form.PasswordGeneratorField |
 
 ## Groups (`groups/`)
@@ -73,7 +73,7 @@ is the component view: which neo component a page uses for each reusable piece.
 | `EditFieldSetDialog.js` | — | `customfields/EditFieldSetDialog.mjs` | DetailFieldsets edit tool |
 | `FieldDialog.js` + `type/*Dialog.js` | — | `customfields/FieldDialog.mjs` + `registerFieldType()` in `fieldTypes.mjs` (per type items), `type/OptionDialog.mjs`, `SelectOptionsField.mjs` (`type/SelectOptionsTree.js`) | EntityDialog |
 | `ExportDialog.js` | — | `customfields/ExportDialog.mjs` | EntityDialog |
-| `CustomFields.js`, `type/*.js` (form field, column, detail per type) | `customfields/CustomFields.ts`, `Types.ts` | `customFields.mjs`, `types.mjs` (`TYPES`), `form.mjs`, `gridColumns.mjs`, `conditions.mjs`; the type User uses PrincipalCombo, Group GroupCombo | every entity dialog, grid and detail |
+| `CustomFields.js`, `type/*.js` (form field, column, detail per type) | `customfields/CustomFields.ts`, `Types.ts` | `customFields.mjs`, `types.mjs` (`TYPES`), `form.mjs`, `gridColumns.mjs`, `conditions.mjs`; the type User uses PrincipalCombo, Group GroupCombo, Contact addressbook ContactCombo | every entity dialog, grid and detail |
 | `FormFieldSet.js` | `customfields/FormFieldset.ts` | `customfields/FormFieldSet.mjs` `GO.customfields.FormFieldSet` | GO.form.Dialog |
 | `DetailPanel.js` | `customfields/DetailFieldset.ts` | `customfields/DetailFieldsets.mjs` `GO.customfields.DetailPanel` | GO.detail.Panel |
 | `type/TreeSelectField.js` | `customfields/TreeSelectField.ts` | `TYPES.Select` (partial: a flat select, `docs/neo-core-map.md`) | |
@@ -175,6 +175,10 @@ is the component view: which neo component a page uses for each reusable piece.
   it (each screen configured `go.form.Chips` / `go.form.multiselect.Field` on the Group store), the name follows
   the combo, like `OrganizationChips` in addressbook. The callers keep their own filters: the default groups
   without personal groups and Everyone, the filter variable every group.
+- **User chips.** The multi-user pickers configured inline (filter type `user`, sf/chat ChannelDialog) get
+  `GO.users.UserChips`, the chips counterpart of `go.users.UserCombo`: Principal with `entity: 'User'` (enabled
+  users, Principal's default), by name, the user name as detail. Its value is the user ids as numbers; the filter
+  variable keeps the principal id strings (`pickerRecordToValue: null`) so saved filter values don't change type.
 - **Group members.** `GO.groups.GroupUserGrid` (ExtJS `GroupUserGrid`) replaces the two inline Principal check
   lists of GroupDialog and GroupMemberWindow. GroupMemberWindow lists members only (`{groupId}`), GroupDialog
   every user with the members first (`groupMember`), as before.
@@ -184,10 +188,12 @@ is the component view: which neo component a page uses for each reusable piece.
 - **Group check lists that stay apart.** `GO.users.UserGroupGrid` (a user's groups, with the first members of
   each) and the group filter of `GO.view.RecipientPicker` (names only, filters the users tab) look and act
   differently; they share `GO.form.multiselect.Field`, not a class.
-- **Left as is.** The custom field type Contact (`customfields/types.mjs`) configures the Contact combo inline;
-  6.8 used `contactcombo`. Switching to addressbook `ContactCombo` would add its write-permission filter to a
-  field that picks any readable contact: a behaviour change, so not here. MultiContact is `GO.form.Chips` over
-  Contact in neo as in 6.8 (`xtype: "chips"`), no combo involved.
+- **Custom field type Contact uses addressbook `ContactCombo`** (`customfields/types.mjs`), as 6.8 used
+  `contactcombo`, with the 6.8 options: `permissionLevel` read (the inline combo also listed every readable
+  contact, no write filter), the field's `isOrganization` (unset: persons and organizations) and `addressBookId`,
+  no "+" when `allowNew` is off. New against the inline combo: the list shows avatar, e-mail and organizations,
+  the sort follows "sort names by", Contact/get reads `addressBookId` (the inline combo's `['id', 'name']` failed
+  on it). MultiContact is `GO.form.Chips` over Contact in neo as in 6.8 (`xtype: "chips"`), no combo involved.
 - **Core imports addressbook's `AddressBookCombo` statically** (UserDefaultsWindow). Addressbook is a community
   module in the core repository, so the file is always there; whether the field shows still depends on the
   `go:community:addressbook` capability.
