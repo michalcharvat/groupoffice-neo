@@ -361,6 +361,14 @@ class Chips extends ChipsField {
             return
         }
 
+        // measured once the rows are there (the page may have scrolled meanwhile): the menu must not leave the field
+        // (MenuList.dropDownMaxHeight())
+        const [fieldRect, viewRect] = await me.getDomRect([me.id, 'document.body']).catch(() => null) || [];
+
+        if (me.isDestroyed || generation !== me.queryGeneration) {
+            return
+        }
+
         me.closeMenu();
 
         const selected = new Set((me.value || []).map(v => me.valueKey(v))),
@@ -380,7 +388,8 @@ class Chips extends ChipsField {
             appName : me.appName,
             windowId: me.windowId,
             target  : me.id,
-            align   : {edgeAlign: 't0-b0'},
+            align   : {edgeAlign: 't0-b0', axisLock: true},
+            ...fieldRect && viewRect ? {maxHeight: MenuList.dropDownMaxHeight(fieldRect, viewRect)} : {},
             items   : [
                 // first, so Enter on the opened menu creates it
                 ...me.createNew && text ? [{text: fmt(t("Create '{text}'"), {text}), icon: 'add', handler: () => me.createFromMenu(text)}] : [],
