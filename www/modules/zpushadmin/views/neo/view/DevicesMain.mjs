@@ -11,6 +11,7 @@ import client          from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog   from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {decodeEntities, escapeHtml} from '../../../../../views/neo/src/Format.mjs';
+import {print}         from '../../../../../views/neo/src/print.mjs';
 import {fmt, t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
 import DeviceDialog    from './DeviceDialog.mjs';
 
@@ -177,6 +178,14 @@ class DevicesMain extends Container {
                     tooltip  : coreT('Refresh'),
                     disabled : true,
                     handler  : () => me.showDevice(me.device?.id)
+                }, {
+                    // DevicePanel (GO.DisplayPanel) printed the shown device
+                    module   : Button,
+                    reference: 'printButton',
+                    icon     : 'print',
+                    tooltip  : coreT('Print'),
+                    disabled : true,
+                    handler  : () => print(me.getReference('details'), {title: me.getReference('heading').text})
                 }]
             }, {
                 module    : EmptyState,
@@ -308,7 +317,7 @@ class DevicesMain extends Container {
         // a selected device that loads or failed shows no empty state
         me.getReference('empty').hidden   = shown || !!me.device;
 
-        ['resyncButton', 'editButton', 'reloadButton'].forEach(ref => me.getReference(ref).disabled = !shown)
+        ['resyncButton', 'editButton', 'reloadButton', 'printButton'].forEach(ref => me.getReference(ref).disabled = !shown)
     }
 
     /**
