@@ -27,7 +27,8 @@ test('sf port gaps 2: SelectField "+" and AutocompleteField keyboard work on the
 
 	// AutocompleteField: maxLength on the input, ArrowDown into the suggestions, Enter picks, focus back in the input
 	const currencyId = await find({className: 'GO.form.AutocompleteField', name: 'currency'}),
-		  input      = page.locator(`#${currencyId}__input`);
+		  input      = page.locator(`#${currencyId}__input`),
+		  item       = index => page.locator('.go-autocomplete-menu .neo-list-item').nth(index);
 
 	await expect(input).toHaveAttribute('maxlength', '3');
 	await input.click();
@@ -37,8 +38,11 @@ test('sf port gaps 2: SelectField "+" and AutocompleteField keyboard work on the
 	await input.fill('');
 	await input.pressSequentially('u');
 	await expect(page.locator('.go-autocomplete-menu')).toBeVisible();
+	// the focus moves into the suggestions through the App worker: a key pressed before it arrived goes to the input
 	await input.press('ArrowDown');
+	await expect(item(0)).toBeFocused();
 	await page.keyboard.press('ArrowDown');
+	await expect(item(1)).toBeFocused();
 	await page.keyboard.press('Enter');
 	await until(async () => (await app.getComponent(currencyId, ['value'])).value === 'USD', 'second suggestion picked with the keyboard');
 	await expect(input).toBeFocused();
@@ -48,6 +52,7 @@ test('sf port gaps 2: SelectField "+" and AutocompleteField keyboard work on the
 	await input.pressSequentially('e');
 	await expect(page.locator('.go-autocomplete-menu')).toBeVisible();
 	await input.press('ArrowDown');
+	await expect(item(0)).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.go-autocomplete-menu')).toHaveCount(0);
 	await expect(input).toBeFocused();
