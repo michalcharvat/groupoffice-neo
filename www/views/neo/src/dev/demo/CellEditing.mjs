@@ -1,4 +1,5 @@
 import Button      from '../../button/Button.mjs';
+import CheckboxSelectionModel from '../../grid/CheckboxSelectionModel.mjs';
 import DateField   from '../../form/DateField.mjs';
 import FormContainer from '../../../node_modules/neo.mjs/src/form/Container.mjs';
 import GridField   from '../../form/GridField.mjs';
@@ -30,7 +31,7 @@ const MODEL = {keyProperty: 'id', fields: [
 
 /**
  * @summary Dev demo: cell editing in GO.grid.GridPanel (GO.grid.CellEditing): text, number, date and combo editors in typed columns (numbercolumn, datecolumn),
- * GO.grid.CheckColumn, mayEditCell, the afterEdit event and GO.form.GridField in a form.
+ * GO.grid.CheckColumn (headerCheck), GO.grid.CheckboxSelectionModel, mayEditCell, the afterEdit event and GO.form.GridField in a form.
  * @class GO.dev.demo.CellEditing
  * @extends GO.dev.demo.Page
  */
@@ -70,11 +71,28 @@ class CellEditing extends Page {
                     {type: 'datecolumn', dateOnly: true, dataField: 'due', text: t('Due'), editable: true, editor: {module: DateField}},
                     {dataField: 'unitId', text: t('Unit'), width: 120, editable: true, editor: unitEditor,
                      renderer: ({value}) => escapeHtml(unitName(value))},
-                    {type: 'check', dataField: 'done', text: t('Done')}
+                    // the header box checks every row it may, or clears them (classic CheckboxSelectionModel header)
+                    {type: 'check', dataField: 'done', headerCheck: true}
                 ],
                 listeners  : {
                     afterEdit: ({dataField, oldValue, record, value}) => me.log(`afterEdit #${record.id} ${dataField}: ${JSON.stringify(oldValue)} → ${JSON.stringify(value)}`)
                 }
+            },
+            h3('GO.grid.CheckboxSelectionModel'),
+            p(t('A check box selection (classic CheckboxSelectionModel): a click toggles its row, shift + click a range, the header box selects every row or none.')),
+            {
+                module   : GridPanel,
+                reference: 'pickGrid',
+                ...card,
+                height   : 180,
+                viewConfig: {selectionModel: {module: CheckboxSelectionModel}},
+                store    : {module: Store, model: MODEL, data: [
+                    {id: 1, name: 'Bolts'}, {id: 2, name: 'Cement'}, {id: 3, name: 'Sand'}
+                ]},
+                columns  : [
+                    {type: 'check', selection: true, headerCheck: true},
+                    {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)}
+                ]
             },
             h3('GO.form.GridField'),
             p(t('An editable grid as one form field: + adds a row and edits it, the bin removes a row. The value is the array of rows.')),

@@ -784,7 +784,7 @@ class GridPanel extends GridContainer {
      */
     construct(config) {
         // a subclass's static columns, when the instance config has none
-        const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...column})),
+        const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...(column.selection ? CheckColumn.selectionDefaults : null), ...column})),
               dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper;
 
         // custom field values come with the entity's `customFields` property
@@ -2072,7 +2072,7 @@ class GridPanel extends GridContainer {
 
         const custom  = me.defaultColumns.filter(column => column.goCustomField),
               current = new Map(me.allColumns.map(column => [GridPanel.columnKey(column), column])),
-              all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...column}));
+              all     = GridPanel.flattenGroups(columns).map(column => ({hideable: true, hidden: false, ...(column.selection ? CheckColumn.selectionDefaults : null), ...column}));
 
         // as addCustomFieldColumns(): shown fields would squeeze a flex column to nothing
         custom.length && all.forEach(column => column.flex && !column.minWidth && (column.minWidth = GridPanel.FLEX_MIN_WIDTH));

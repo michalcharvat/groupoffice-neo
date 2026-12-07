@@ -306,6 +306,76 @@ describe('GO.grid.CheckColumn', () => {
         assert.match(column.cellRenderer({column, record: {}, value: false}), /class="go-icon go-check-column".*check_box_outline_blank/)
     });
 
+    /**
+     * @param {Object} [config] column config
+     * @returns {{column: GO.grid.CheckColumn, grid: Object, rows: Object[]}} rows 1 (unchecked), 2 (checked), 3 (disabled)
+     */
+    function headerColumn(config = {}) {
+        const rows = [{done: false}, {done: true}, {done: false, disabled: true}].map(data => ({
+                  data, get: name => data[name], set: values => Object.assign(data, values), get disabled() {return data.disabled}
+              })),
+              grid = {
+                  fired: [], selected: [], button: {text: null},
+                  store      : {items: rows, get count() {return rows.length}, getAt: i => rows[i]},
+                  on         : () => 'listener-1',
+                  fire(name, event) {this.fired.push([name, event.value])},
+                  getButton  : dataField => dataField === column.dataField ? grid.button : null,
+                  allRecordsSelected() {return this.selected.length === rows.length},
+                  selectAllRecords() {this.selected = [...rows]},
+                  clearSelection() {this.selected = []}
+              },
+              column = Neo.create(CheckColumn, {dataField: 'done', headerCheck: true, parent: grid, ...config});
+
+        return {column, grid, rows}
+    }
+
+    it('headerCheck: the header box checks every row that may be toggled, then clears them, with an afterEdit each', () => {
+        const {column, grid, rows} = headerColumn();
+
+        column.syncHeader();
+        assert.equal(grid.button.text[0].text, 'check_box_outline_blank');
+        column.toggleAll();
+        assert.deepEqual(rows.map(row => row.data.done), [true, true, false]);
+        assert.deepEqual(grid.fired, [['afterEdit', true]]);
+        assert.equal(grid.button.text[0].text, 'check_box');
+        assert.equal(grid.button.text[0]['aria-checked'], 'true');
+        column.toggleAll();
+        assert.deepEqual(rows.map(row => row.data.done), [false, false, false]);
+        assert.equal(grid.button.text[0].text, 'check_box_outline_blank')
+    });
+
+    it('selection: the header box selects every row or none, cells draw the row selection, a cell click edits nothing', () => {
+        const {column, grid, rows} = headerColumn({selection: true, dataField: null});
+
+        assert.equal(column.dataField, 'goCheckSelection');
+        assert.equal(column.clickListener, null);
+        assert.match(column.cellRenderer({column, record: rows[0], value: undefined}), /go-check-selection/);
+        column.toggleAll();
+        assert.equal(grid.selected.length, 3);
+        assert.equal(grid.button.text[0].text, 'check_box');
+        column.toggleAll();
+        assert.equal(grid.selected.length, 0);
+        assert.deepEqual(grid.fired, [])
+    });
+
+    it('CheckboxSelectionModel: a plain click toggles like ctrl + click, shift + click keeps its range', async () => {
+        const {default: CheckboxSelectionModel} = await import('../src/grid/CheckboxSelectionModel.mjs'),
+              {default: RowSelectionModel}      = await import('../src/grid/RowSelectionModel.mjs'),
+              seen = [],
+              original = RowSelectionModel.prototype.onRowClick;
+
+        RowSelectionModel.prototype.onRowClick = event => seen.push(event.data);
+
+        try {
+            CheckboxSelectionModel.prototype.onRowClick.call({}, {data: {}});
+            CheckboxSelectionModel.prototype.onRowClick.call({}, {data: {shiftKey: true}})
+        } finally {
+            RowSelectionModel.prototype.onRowClick = original
+        }
+
+        assert.deepEqual(seen, [{ctrlKey: true}, {shiftKey: true}])
+    });
+
     it('is the check column type of GO.grid.GridPanel, next to the date / number / valuta types', () => {
         assert.equal(GridPanel.columnTypes.check, CheckColumn);
         ['datecolumn', 'numbercolumn', 'valutacolumn'].forEach(type => assert.ok(GridPanel.columnTypes[type], type))
