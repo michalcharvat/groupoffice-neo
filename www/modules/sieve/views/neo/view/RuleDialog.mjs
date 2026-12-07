@@ -5,10 +5,11 @@ import TextList         from '../../../../../views/neo/src/list/TextList.mjs';
 import {t as coreT}     from '../../../../../views/neo/src/Translate.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import * as sieveApi    from '../sieveApi.mjs';
-import {actionText, centered, criteriumText, field, fullAction, fullCriterium, isSpamRule, t} from '../util.mjs';
+import {actionText, criteriumText, fullAction, fullCriterium, isSpamRule, t} from '../util.mjs';
 import ActionDialog     from './ActionDialog.mjs';
 import CriteriumDialog  from './CriteriumDialog.mjs';
 import RulePartsPanel   from './RulePartsPanel.mjs';
+import {centered, field} from '../../../../email/views/neo/view/account/RecordDialog.mjs';
 
 /**
  * Opens a dialog and resolves with the data of its `save` event, null when it closes without

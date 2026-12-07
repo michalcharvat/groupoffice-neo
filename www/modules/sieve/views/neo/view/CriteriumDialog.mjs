@@ -5,8 +5,9 @@ import LocalCombo       from '../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList         from '../../../../../views/neo/src/list/TextList.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
 import {
-    bodyOperators, centered, criteriumFields, dateOperators, field, headerOperators, sizeOperators, sizeUnits, t
+    bodyOperators, criteriumFields, dateOperators, headerOperators, sizeOperators, sizeUnits, t
 } from '../util.mjs';
+import {centered, field} from '../../../../email/views/neo/view/account/RecordDialog.mjs';
 
 const KNOWN_HEADERS = ['Subject', 'From', 'To', 'X-Spam-Flag', 'List-Unsubscribe'];
 
