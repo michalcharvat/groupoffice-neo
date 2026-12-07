@@ -1,0 +1,182 @@
+import {formatters} from './canvasJsOptions.mjs';
+
+/**
+ * Chart.js configs as JSON (functions cannot cross from the App worker to the main thread):
+ *
+ * - toChartJsConfig() turns GO.chart.BasicChart's {type, labels, series} into a Chart.js config (App worker).
+ * - resolveConfig() puts the functions in on the main thread (Neo.main.addon.ChartJs): `options.plugins.tooltip.formatter`
+ *   is a formatter spec of the CanvasJS registry ({formatter: 'template', header, template} …, one registry for both
+ *   chart libraries), `options.onClick: 'event'` sends {seriesIndex, index, label} to the worker.
+ * - themeConfig() colours a config from GO's tokens, read on the main thread.
+ *
+ * DOM-free, so the App worker tests can import it.
+ */
+
+/** BasicChart type → Chart.js type */
+const TYPES = {bar: 'bar', stackedBar: 'bar', line: 'line', pie: 'pie', doughnut: 'doughnut'};
+
+/**
+ * @summary Is it a pie or doughnut (one colour per label, no axes)?
+ * @param {String} type Chart.js type
+ * @returns {Boolean}
+ */
+const isRound = type => type === 'pie' || type === 'doughnut';
+
+/**
+ * @summary The Chart.js config of a BasicChart.
+ * @param {Object} data
+ * @param {String} data.type bar, stackedBar, line, pie or doughnut
+ * @param {String[]} [data.labels] x labels (pie: slice labels)
+ * @param {Object[]} [data.series] [{name, values, color}]; color: a CSS colour, or for a pie one per value
+ * @param {Boolean} [data.legend=true]
+ * @param {String|Object|null} [data.tooltip] formatter spec, e.g. {formatter: 'template', header: '{label}',
+ *     template: '{name}: {y:number}', shared: true}; shared: one tool tip for all series at a label
+ * @param {Boolean} [data.click=false] send clicks to the worker
+ * @returns {Object} Chart.js config, functions by name
+ */
+export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false}) {
+    const chartType = TYPES[type];
+
+    if (!chartType) {
+        throw new Error('BasicChart: unknown type ' + type)
+    }
+
+    const stacked = type === 'stackedBar',
+          shared  = !!tooltip?.shared && !isRound(chartType),
+          options = {
+              responsive         : true,
+              maintainAspectRatio: false,
+              plugins            : {legend: {display: legend !== false}}
+          };
+
+    if (!isRound(chartType)) {
+        options.scales = {x: {stacked}, y: {stacked, beginAtZero: true}}
+    }
+
+    if (tooltip) {
+        const {shared: s, ...spec} = typeof tooltip === 'string' ? {formatter: tooltip} : tooltip;
+        options.plugins.tooltip = {formatter: spec}
+    }
+
+    // the tool tip's only: a click keeps hitting the one bar under the mouse
+    if (shared) {
+        Object.assign(options.plugins.tooltip, {mode: 'index', intersect: false})
+    }
+
+    if (click) {
+        options.onClick = 'event'
+    }
+
+    return {
+        type: chartType,
+        data: {
+            labels  : [...labels],
+            datasets: series.map(({name, values, color}) => {
+                const dataset = {label: name ?? '', data: [...(values || [])]};
+                color && (dataset.color = color);
+                return dataset
+            })
+        },
+        options
+    }
+}
+
+/**
+ * @summary Plain text of the HTML a CanvasJS formatter makes: Chart.js draws tool tips as canvas text.
+ * @param {String} html
+ * @returns {String[]} lines
+ */
+export function htmlToText(html) {
+    const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' '};
+
+    return String(html ?? '')
+        .split(/<br\s*\/?>/i)
+        .map(line => line.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m, k) => entities[k]))
+}
+
+/**
+ * @summary A Chart.js tool tip item as a CanvasJS tool tip entry, so the CanvasJS formatters read it:
+ * {name} the series, {label} the x label (pie: the slice), {y} / {value} the value.
+ * @param {Object} item Chart.js TooltipItem
+ * @returns {Object}
+ */
+function entryOf(item) {
+    const label = item.label ?? item.chart?.data?.labels?.[item.dataIndex],
+          y     = item.raw;
+
+    return {dataSeries: {name: item.dataset?.label}, dataPoint: {x: label, y, label}, value: y, label}
+}
+
+/**
+ * @summary Copies a config and puts in the functions: the tool tip formatter and the click event.
+ * @param {Object} config Chart.js config from toChartJsConfig()
+ * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
+ * @returns {Object}
+ */
+export function resolveConfig(config, ctx) {
+    const out     = structuredClone(config),
+          options = out.options ??= {},
+          spec    = options.plugins?.tooltip?.formatter;
+
+    if (spec) {
+        const {formatter, header, ...opts} = typeof spec === 'string' ? {formatter: spec} : spec,
+              factory = formatters[formatter];
+
+        delete options.plugins.tooltip.formatter;
+
+        if (factory) {
+            const format = factory(opts, ctx, 'contentFormatter'),
+                  title  = header ? formatters.template({template: header}, ctx) : null;
+
+            options.plugins.tooltip.callbacks = {
+                // without a header: no title line (CanvasJS shows none either)
+                title: items => title && items.length ? htmlToText(title({entries: [entryOf(items[0])]})) : '',
+                label: item => htmlToText(format({entries: [entryOf(item)], ...entryOf(item)}))
+            }
+        } else {
+            console.warn('Chart.js: unknown formatter ' + formatter)
+        }
+    }
+
+    if (options.onClick === 'event') {
+        options.onClick = (e, elements, chart) => {
+            const el = elements?.[0];
+
+            el && ctx.emit?.('click', {seriesIndex: el.datasetIndex, index: el.index, label: chart?.data?.labels?.[el.index] ?? null})
+        }
+    }
+
+    return out
+}
+
+/**
+ * @summary Colours a config from GO's tokens: series without a colour take the palette in turn (a pie one per
+ * slice), text and grid lines the token colours.
+ * @param {Object} config Chart.js config, changed in place
+ * @param {Object} tokens {text, line, background, palette: String[]}
+ * @returns {Object} config
+ */
+export function themeConfig(config, {text, line, background, palette}) {
+    const round   = isRound(config.type),
+          options = config.options ??= {},
+          pick    = i => palette[i % palette.length];
+
+    config.data?.datasets?.forEach((dataset, i) => {
+        const color = dataset.color ?? (round ? (config.data.labels || []).map((l, j) => pick(j)) : pick(i));
+
+        dataset.backgroundColor = color;
+        dataset.borderColor     = round ? background : color;
+        delete dataset.color
+    });
+
+    options.color       = text;
+    options.borderColor = line;
+
+    Object.values(options.scales || {}).forEach(scale => {
+        scale.ticks = {...scale.ticks, color: text};
+        scale.grid  = {...scale.grid, color: line};
+        scale.border = {...scale.border, color: line}
+    });
+
+    return config
+}

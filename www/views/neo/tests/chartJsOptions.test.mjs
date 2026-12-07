@@ -1,0 +1,156 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+// src/main/chartJsOptions.mjs: GO.chart.BasicChart's {type, labels, series} as a Chart.js config, the CanvasJS
+// formatters as Chart.js tool tip callbacks, colours from GO's tokens
+import assert from 'node:assert/strict';
+import {htmlToText, resolveConfig, themeConfig, toChartJsConfig} from '../src/main/chartJsOptions.mjs';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: BasicChart} = await import('../src/chart/BasicChart.mjs');
+const {default: ChartJs}    = await import('../src/component/wrapper/ChartJs.mjs');
+
+const ctx    = {locale: 'en-US', timeZone: 'UTC'},
+      tokens = {text: '#111', line: '#ccc', background: '#fff', palette: ['#a00', '#0a0', '#00a']};
+
+/**
+ * @summary A Chart.js tool tip item of a bar chart.
+ * @param {Object} config Chart.js config
+ * @param {Number} datasetIndex
+ * @param {Number} dataIndex
+ * @returns {Object}
+ */
+function item(config, datasetIndex, dataIndex) {
+    const dataset = config.data.datasets[datasetIndex];
+    return {dataset, datasetIndex, dataIndex, raw: dataset.data[dataIndex], label: config.data.labels[dataIndex], chart: {data: config.data}}
+}
+
+describe('chartJsOptions (GO.chart.BasicChart)', () => {
+    it('maps the types: stackedBar stacks both axes, pie has no axes, an unknown type throws', () => {
+        const bar     = toChartJsConfig({type: 'bar', labels: ['a'], series: [{name: 'S', values: [1]}]}),
+              stacked = toChartJsConfig({type: 'stackedBar'}),
+              line    = toChartJsConfig({type: 'line'}),
+              pie     = toChartJsConfig({type: 'pie'}),
+              donut   = toChartJsConfig({type: 'doughnut'});
+
+        assert.deepEqual([bar.type, stacked.type, line.type, pie.type, donut.type], ['bar', 'bar', 'line', 'pie', 'doughnut']);
+        assert.equal(bar.options.scales.x.stacked, false);
+        assert.equal(stacked.options.scales.x.stacked, true);
+        assert.equal(stacked.options.scales.y.stacked, true);
+        assert.equal(pie.options.scales, undefined);
+        assert.deepEqual(bar.data, {labels: ['a'], datasets: [{label: 'S', data: [1]}]});
+        assert.throws(() => toChartJsConfig({type: 'radar'}), /unknown type radar/);
+    });
+
+    it('maps legend, a shared tool tip, the click and a series colour', () => {
+        const config = toChartJsConfig({type: 'bar', legend: false, click: true, tooltip: {formatter: 'number', shared: true},
+            series: [{name: 'S', values: [1], color: '#123'}]});
+
+        assert.equal(config.options.plugins.legend.display, false);
+        assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'number'}, mode: 'index', intersect: false});
+        // shared is the tool tip's only: a click hits one bar
+        assert.equal(config.options.interaction, undefined);
+        assert.equal(config.options.onClick, 'event');
+        assert.equal(config.data.datasets[0].color, '#123');
+        // a pie's tool tip is never shared
+        assert.equal(toChartJsConfig({type: 'pie', tooltip: {formatter: 'number', shared: true}}).options.plugins.tooltip.mode, undefined);
+    });
+
+    it('reuses the CanvasJS template formatter: header as title, one line per series, as text', () => {
+        const config   = toChartJsConfig({type: 'stackedBar', labels: ['Mon & Tue'], series: [{name: 'Mail <b>', values: [1234.5]}],
+                  tooltip: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}'}}),
+              resolved = resolveConfig(config, ctx),
+              {title, label} = resolved.options.plugins.tooltip.callbacks;
+
+        assert.deepEqual(title([item(config, 0, 0)]), ['Mon & Tue']);
+        assert.deepEqual(label(item(config, 0, 0)), ['Mail <b>: 1,234.5']);
+        // the JSON config is left alone
+        assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}'}});
+    });
+
+    it('reuses the number formatter, no title without a header', () => {
+        const config = toChartJsConfig({type: 'line', labels: ['x'], series: [{name: 'S', values: [0.256]}],
+                  tooltip: {formatter: 'number', style: 'percent'}}),
+              {title, label} = resolveConfig(config, ctx).options.plugins.tooltip.callbacks;
+
+        assert.equal(title([item(config, 0, 0)]), '');
+        assert.deepEqual(label(item(config, 0, 0)), ['26%']);
+    });
+
+    it('sends a click as {seriesIndex, index, label}, nothing for a click beside the bars', () => {
+        const sent   = [],
+              config = toChartJsConfig({type: 'bar', labels: ['a', 'b'], click: true}),
+              {onClick} = resolveConfig(config, {...ctx, emit: (name, data) => sent.push([name, data])}).options;
+
+        onClick({}, [{datasetIndex: 1, index: 1}], {data: config.data});
+        onClick({}, [], {data: config.data});
+        assert.deepEqual(sent, [['click', {seriesIndex: 1, index: 1, label: 'b'}]]);
+    });
+
+    it('colours series from the palette in turn, a pie per slice, text and lines from the tokens', () => {
+        const bar = themeConfig(toChartJsConfig({type: 'bar', series: [{name: 'a'}, {name: 'b', color: '#123'}, {name: 'c'}, {name: 'd'}]}), tokens),
+              pie = themeConfig(toChartJsConfig({type: 'pie', labels: ['x', 'y', 'z', 'w'], series: [{name: 'p', values: [1, 2, 3, 4]}]}), tokens);
+
+        assert.deepEqual(bar.data.datasets.map(d => d.backgroundColor), ['#a00', '#123', '#00a', '#a00']);
+        assert.equal(bar.data.datasets[0].color, undefined);
+        assert.equal(bar.options.scales.y.ticks.color, '#111');
+        assert.equal(bar.options.scales.x.grid.color, '#ccc');
+        assert.equal(bar.options.color, '#111');
+        assert.deepEqual(pie.data.datasets[0].backgroundColor, ['#a00', '#0a0', '#00a', '#a00']);
+        assert.equal(pie.data.datasets[0].borderColor, '#fff');
+    });
+
+    it('turns formatter HTML into text lines', () => {
+        assert.deepEqual(htmlToText('<strong>a &amp; b</strong><br>c &lt;d&gt;'), ['a & b', 'c <d>']);
+    });
+
+    it('BasicChart builds its config once from its configs and again on set()', () => {
+        // the default library path resolves against the page (not set when this file runs alone)
+        const hadLocation = 'location' in globalThis;
+        hadLocation || (globalThis.location = new URL('http://localhost/'));
+        const chart = Neo.create(BasicChart, {appName: 'test', type: 'stackedBar', labels: ['a'], series: [{name: 'S', values: [1]}]});
+
+        try {
+            assert.equal(chart.chartConfig.type, 'bar');
+            assert.equal(chart.chartConfig.options.scales.y.stacked, true);
+            assert.equal(chart.chartConfig.options.onClick, 'event');
+
+            chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}]});
+            assert.deepEqual(chart.chartConfig.data, {labels: ['a', 'b'], datasets: [{label: 'S', data: [1, 2]}]});
+            assert.match(chart.downloadPath, /views\/Extjs3\/javascript\/vendor\/chart\.js\?v=4\.4\.0$/);
+        } finally {
+            chart.destroy();
+            hadLocation || delete globalThis.location
+        }
+    });
+
+    it('a move to another window removes the chart in the old window and creates it in the new one', async () => {
+        const calls   = [],
+              oldMain = Neo.Main.importAddon,
+              oldNs   = Neo.main.addon?.ChartJs;
+
+        Neo.Main.importAddon = async () => {};
+        Neo.ns('Neo.main.addon', true).ChartJs = {
+            create : async ({windowId}) => {calls.push(['create', windowId]); return true},
+            destroy: async ({windowId}) => calls.push(['destroy', windowId]),
+            update : async () => true
+        };
+
+        const wrapper = Neo.create(ChartJs, {appName: 'test', windowId: 'w1'});
+        wrapper.promiseUpdate = async () => {};
+        Object.defineProperty(wrapper, 'mounted', {value: true, writable: true});
+
+        try {
+            await wrapper.createChart();
+            wrapper.windowId = 'w2';
+            await new Promise(resolve => setTimeout(resolve, 0));
+            assert.deepEqual(calls, [['create', 'w1'], ['destroy', 'w1'], ['create', 'w2']]);
+        } finally {
+            wrapper.destroy();
+            Neo.Main.importAddon = oldMain;
+            oldNs ? (Neo.main.addon.ChartJs = oldNs) : delete Neo.main.addon.ChartJs
+        }
+    });
+});
