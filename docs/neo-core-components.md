@@ -2457,3 +2457,12 @@ now let the user check several rows first, as classic did (its check column was 
 `GO.form.TimeField` `asInteger: false, withSeconds: false`: the value is "H:i" ("07:30", ExtJS timefield format
 'H:i'); a stored "H:i:s" is read and cut to "H:i". Default `withSeconds: true` keeps "H:i:s". Test
 `tests/smallFields.test.mjs`.
+
+### Phone back button goes to the module root
+
+`ModulePanel#showCenter()` (the `showCenterButton()` handler, `handler: 'up.showCenter'`) shows the center and, while
+the window's hash is still the route of a record an east detail shows (`getRoute({id})`), replaces it with the module
+root (`replaceRoute(…, {ifHash})`, no history entry), as classic's narrow back did: a reload shows the list, not the
+detail again. The detail keeps its record; a click on the same row routes to it again. `setEastHidden(true)` still only
+switches the panel. Test `tests/modulePanel.test.mjs` "showCenter()". Every ModulePanel port gets it (dmarcreport,
+epo, …); ports with an own back handler that calls `activatePanel('center')` should call `showCenter()`.

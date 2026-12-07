@@ -69,6 +69,26 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
     });
 
+    it('showCenter(): the center, and the module root while the hash is still the shown record', async () => {
+        const shown = fakeDetail('Supplier', {requestedId: '5'}),
+              empty = fakeDetail('Supplier'),
+              panel = fakePanel([shown, empty]);
+
+        panel.showCenter = ModulePanel.prototype.showCenter;
+        hash = 'suppliers/supplier/5';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(panel.activated, ['center']);
+        assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
+
+        // the user went elsewhere meanwhile: the hash stays
+        replaced.length = 0;
+        hash = 'notes';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [])
+    });
+
     it('keeps a phone on the west panel while it empties the detail', async () => {
         const detail = fakeDetail('Supplier', {requestedId: '5'}),
               panel  = fakePanel(detail);
