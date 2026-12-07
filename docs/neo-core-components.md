@@ -2314,3 +2314,11 @@ the combo's `select`). Every GO date field and combo (`GO.form.DateField`, `GO.f
 subclasses) gets it; `change` and `select` are unchanged. A listener on both `select` and `userChange` of a combo
 now runs twice per pick: none in core. Test `tests/pickUserChange.test.mjs`. Replaces resthours' `PickDateField`
 and its member combo's `select` listener.
+
+### General card items at their own height
+
+The General card of `GO.form.Dialog` is a vbox with `align: 'stretch'`; neo's flexbox gives an item without `flex`
+`flex: 1` there, so short fields grow to fill the card. Existing dialogs rely on that (a lone list or editor fills) or
+set `flex: 'none'` per item, so the default stays. `generalItemDefaults: {flex: 'none'}` (the card's `itemDefaults`)
+keeps every item at its own height; an item's own `flex` still wins. Test `tests/formWindowCls.test.mjs`. Replaces
+resthours' `fixedHeight()` helper.

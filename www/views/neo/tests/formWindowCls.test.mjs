@@ -33,3 +33,41 @@ describe('GO.form.Dialog cls', () => {
         });
     }
 });
+
+/** A dialog of short fields and one that fills */
+class FixedDialog extends FormWindow {
+    static config = {
+        className          : 'Test.form.FixedDialog',
+        generalItemDefaults: {flex: 'none'}
+    }
+
+    createFormItems() {
+        return [{ntype: 'component', reference: 'short'}, {ntype: 'component', reference: 'fills', flex: 1}]
+    }
+}
+
+Neo.setupClass(FixedDialog);
+
+describe('GO.form.Dialog generalItemDefaults', () => {
+    let getComponent;
+
+    // other test files stub Neo.getComponent; references resolve through it
+    before(() => {getComponent = Neo.getComponent; Neo.getComponent = id => Neo.manager.Component.get(id)});
+    after(() => Neo.getComponent = getComponent);
+
+    it('keeps the General card\'s items at their own height, an own flex wins; without it items fill as before', () => {
+        const fixed = Neo.create(FixedDialog, {appName: 'test'}),
+              plain = Neo.create(FixedDialog, {appName: 'test', generalItemDefaults: null});
+
+        try {
+            const items = win => win.generalTab.items;
+
+            assert.equal(items(fixed)[0].flex, 'none');
+            assert.equal(items(fixed)[1].flex, 1);
+            assert.notEqual(items(plain)[0].flex, 'none')
+        } finally {
+            fixed.destroy();
+            plain.destroy()
+        }
+    });
+});
