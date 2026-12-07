@@ -1,6 +1,8 @@
-import HtmlEditor  from '../form/HtmlEditor.mjs';
-import HtmlFieldMentionPlugin from '../form/HtmlEditorMentionPlugin.mjs';
 import Button     from '../button/Button.mjs';
+import CommentEditor from '../comments/CommentEditor.mjs';
+import MenuList   from '../menu/List.mjs';
+import {destroyEntities} from '../data/destroyEntities.mjs';
+import {LEVEL_DELETE} from '../Acl.mjs';
 import relations  from '../Relations.mjs';
 import client     from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
@@ -18,12 +20,15 @@ const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
  *
  * Comment text is HTML from other users: the server's XSS check (Comment::$validateXSS,
  * a heuristic that can be switched off) is not trusted, the text goes through
- * Format.sanitizeHtml(). New comments are typed in a GO.form.HtmlEditor; "@name"
+ * Format.sanitizeHtml(). New comments are typed in a GO.comments.CommentEditor; "@name"
  * mentions a user (HtmlEditorMentionPlugin), who gets an alert from the server.
  *
  * Labels (CommentLabel, GOUI CommentEditor / CommentList): a new comment gets the labels
- * picked with the label button, comments show theirs as coloured icons. Administrators
+ * picked in the editor, comments show theirs as coloured icons. Administrators
  * manage the labels in System settings (the comments module's card, settings button).
+ *
+ * A comment the user may change (their own, or any for administrators: the server's permissionLevel) has a ⋮ with
+ * Edit (GO.comments.CommentDialog) and Delete (GOUI CommentList menu).
  */
 class CommentsPanel extends Card {
     static config = {
@@ -36,10 +41,10 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * Labels picked for the next comment (ids)
-     * @member {String[]} pickedLabels=[]
+     * The shown comments by id, from the last load
+     * @member {Object} comments={}
      */
-    pickedLabels = []
+    comments = {}
 
     /**
      * All labels by id, from the last load
@@ -69,41 +74,28 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * @summary The comments list of the card.
+     * @summary The comments list of the card and the editor of a new comment.
      */
     createBody() {
         return [{
             ntype    : 'component',
             reference: 'list',
             cls      : ['go-comments', 'go-image-zoom'],
-            html     : ''
+            html     : '',
+            domListeners: [{click: data => this.onListClick(data), delegate: '.go-comment-more'},
+                {keydown: data => ['Enter', ' '].includes(data.key) && this.onListClick(data), delegate: '.go-comment-more'}]
         }, {
-            module     : HtmlEditor,
+            module     : CommentEditor,
             reference  : 'input',
+            fieldNames : false,
             // controls are left out of print (src/print.mjs)
-            cls        : ['go-comment-editor', 'go-print-hide'],
-            placeholder: t('Add a comment...'),
-            toolbar    : ['bold', 'italic', 'underline', '-', 'insertOrderedList', 'insertUnorderedList', '-', 'createLink'],
-            plugins    : [{module: HtmlFieldMentionPlugin}]
-        }, {
-            // labels picked for the new comment, a click removes one
-            ntype    : 'container',
-            reference: 'pickedLabels',
-            cls      : ['go-comment-picked-labels', 'go-print-hide'],
-            layout   : {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-            hidden   : true,
-            items    : []
+            cls        : ['go-print-hide'],
+            placeholder: t('Add a comment...')
         }, {
             ntype : 'container',
             cls   : ['go-detail-card-buttons', 'go-print-hide'],
             layout: {ntype: 'hbox', align: 'center'},
             items : [{
-                module   : Button,
-                reference: 'labelButton',
-                icon     : 'label',
-                tooltip  : t('Add labels', 'community', 'comments'),
-                hidden   : true
-            }, {
                 ntype    : 'component',
                 reference: 'error',
                 cls      : ['go-form-error'],
@@ -119,12 +111,17 @@ class CommentsPanel extends Card {
         }]
     }
 
+    /**
+     * @summary Shows the comments of another item; its draft and error are emptied.
+     * @param {String} entity
+     * @param {String} entityId
+     * @param {Object} [record]
+     */
     setEntity(entity, entityId, record) {
         // a draft belongs to the item it was typed for (File 5 and Folder 5 differ)
         if (this.current?.entity !== entity || this.current?.entityId !== entityId) {
-            this.getReference('input').value = '';
-            this.getReference('error').text  = '';
-            this.setPickedLabels([])
+            this.getReference('input').clear();
+            this.getReference('error').text = ''
         }
 
         super.setEntity(entity, entityId, record)
@@ -140,7 +137,7 @@ class CommentsPanel extends Card {
         const {list} = await client.queryGet('Comment', {
             filter    : {entity, entityId},
             sort      : [{property: 'date', isAscending: true}],
-            properties: ['id', 'text', 'date', 'createdBy', 'labels']
+            properties: ['id', 'text', 'date', 'createdBy', 'labels', 'permissionLevel']
         });
 
         const [, labels] = await Promise.all([
@@ -154,16 +151,15 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * @summary Renders the comments and the label menu.
+     * @summary Renders the comments, each with a ⋮ when the user may change it.
      * @param {Object} data {list, labels} of loadData()
      */
     showData({list, labels}) {
         let me = this;
 
-        me.labels = Object.fromEntries(labels.map(l => [String(l.id), l]));
-        me.setLabelMenu(labels);
-        // a label deleted meanwhile
-        me.setPickedLabels(me.pickedLabels.filter(id => me.labels[id]));
+        me.labels    = Object.fromEntries(labels.map(l => [String(l.id), l]));
+        me.getReference('input').setLabelsShown(labels.length > 0);
+        me.comments  = Object.fromEntries(list.map(c => [String(c.id), c]));
 
         me.getReference('list').html = list.map(c => {
             const name = c.creator?.name || t('Unknown'),
@@ -172,7 +168,8 @@ class CommentsPanel extends Card {
             return `<div class="go-comment">
                 ${avatarHtml(name)}
                 <div class="go-comment-body">
-                    <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span title="${formatUserDateTime(c.date)}">${smartDateTime(c.date)}</span>${tags}</div>
+                    <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span title="${formatUserDateTime(c.date)}">${smartDateTime(c.date)}</span>${tags}${CommentsPanel.mayChange(c)
+                        ? `<span class="go-icon go-comment-more go-print-hide" id="${me.id}__more-${escapeHtml(String(c.id))}" data-comment-id="${escapeHtml(String(c.id))}" role="button" tabindex="0" title="${escapeHtml(t('More options'))}">more_vert</span>` : ''}</div>
                     <div class="go-comment-text">${sanitizeHtml(blobImages(c.text))}</div>
                 </div>
             </div>`
@@ -193,56 +190,86 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * The label button's menu (hidden without labels)
-     * @param {Object[]} labels
-     * @protected
+     * @summary Whether the user may edit and delete a comment.
+     * @param {Object} comment with its permissionLevel
+     * @returns {Boolean} the user may edit and delete it (their own, or an administrator: the server's permissionLevel)
      */
-    setLabelMenu(labels) {
-        let me     = this,
-            button = me.getReference('labelButton');
-
-        button.hidden = !labels.length;
-        button.menu   = labels.length ? labels.map(label => ({
-            text   : label.name,
-            icon   : 'label',
-            handler: () => me.pickedLabels.includes(String(label.id)) || me.setPickedLabels([...me.pickedLabels, String(label.id)])
-        })) : null
+    static mayChange(comment) {
+        return comment.permissionLevel >= LEVEL_DELETE
     }
 
     /**
-     * @param {String[]} ids
+     * @summary A click on a comment's ⋮: Edit and Delete (GOUI CommentList menu).
+     * @param {Object} data neo click event
      * @protected
      */
-    setPickedLabels(ids) {
-        let me        = this,
-            container = me.getReference('pickedLabels');
+    onListClick(data) {
+        let me      = this,
+            el      = data.path?.find(node => node.data?.commentId !== undefined),
+            comment = el && me.comments?.[el.data.commentId];
 
-        me.pickedLabels = ids;
+        if (!comment) {
+            return
+        }
 
-        container.removeAll();
-        container.add(ids.map(id => ({
-            module : Button,
-            cls    : ['small', 'go-comment-picked-label'],
-            icon   : 'close',
-            text   : me.labels[id]?.name || id,
-            tooltip: t('Remove'),
-            handler: () => me.setPickedLabels(me.pickedLabels.filter(other => other !== id))
-        })));
-        container.hidden = !ids.length
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : el.id,
+            align   : {edgeAlign: 't100-b100'},
+            items   : [
+                {text: t('Edit'), icon: 'edit', handler: () => me.editComment(comment)},
+                {text: t('Delete'), icon: 'delete', handler: () => me.deleteComment(comment)}
+            ]
+        })
     }
 
+    /**
+     * @summary Opens a comment in GO.comments.CommentDialog; the card reloads on its save (Comment is watched).
+     * @param {Object} comment
+     * @returns {Promise<void>}
+     */
+    async editComment(comment) {
+        const {default: CommentDialog} = await import('../comments/CommentDialog.mjs');
+
+        this.isDestroyed || Neo.create(CommentDialog, {appName: this.appName, windowId: this.windowId, entityId: comment.id})
+    }
+
+    /**
+     * @summary Asks and deletes a comment (core destroyEntities()), then reloads the card.
+     * @param {Object} comment
+     * @returns {Promise<void>}
+     */
+    async deleteComment(comment) {
+        let me = this;
+
+        // no name: "Are you sure you want to delete the selected item?" (GOUI confirmDestroy())
+        await destroyEntities(me, 'Comment', [{id: comment.id}]) && !me.isDestroyed && me.reload()
+    }
+
+    /**
+     * @summary Empties the list, the editor and the error.
+     */
     clearData() {
         let me = this;
 
-        me.getReference('list').html  = '';
-        me.getReference('input').value = '';
-        me.getReference('error').text  = ''
+        me.getReference('list').html = '';
+        me.getReference('input').clear();
+        me.getReference('error').text = ''
     }
 
+    /**
+     * @summary Shows why adding the comment failed.
+     * @param {Error|String} e
+     */
     showError(e) {
-        this.getReference('error').text = e.message || String(e)
+        this.isDestroyed || (this.getReference('error').text = e.message || String(e))
     }
 
+    /**
+     * @summary Adds the typed comment with its labels to the shown item, then reloads.
+     * @returns {Promise<void>}
+     */
     async onAdd() {
         let me      = this,
             input   = me.getReference('input'),
@@ -257,8 +284,7 @@ class CommentsPanel extends Card {
         me.getReference('error').text = '';
 
         try {
-            // typing the debounced sync has not sent yet
-            const text = (await input.flush()).trim();
+            const {text, labels} = await input.getValues();
 
             if (!text || me.current !== current) {
                 return
@@ -267,14 +293,13 @@ class CommentsPanel extends Card {
             await client.set('Comment', {create: {new: {
                 entity  : current.entity,
                 entityId: current.entityId,
-                labels  : me.pickedLabels,
+                labels,
                 text
             }}});
 
             // the user may have moved on to another note meanwhile
             if (me.current === current) {
-                input.value = '';
-                me.setPickedLabels([]);
+                input.clear();
                 me.reload()
             }
         } catch (e) {

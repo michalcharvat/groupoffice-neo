@@ -13,7 +13,7 @@ GOUI client (`views/goui/script`); 6.8 had a legacy module `modules/jitsimeet` (
 
 - **The event form stays the calendar's.** GOUI's service patched the calendar form itself; neo's `onlineMeeting`
   only creates the meeting URL and the join text, the calendar's dialog writes them into the event (one place that
-  knows the form). The appended text is the same, except that neo puts the two line breaks before it into an empty
-  description too (GOUI only after existing text). Neo follows 26 GOUI, not 6.8 (location = the URL).
+  knows the form). The appended text is the same as GOUI's: the two line breaks only after existing text, so an empty
+  description gets no blank lines (`EventDialog#addOnlineMeeting()`). Neo follows 26 GOUI, not 6.8 (location = the URL).
 - **Settings at meeting time** come from `Module/query` + `Module/get` of the module (`client.queryGet()`) (GOUI: `modules.get().settings` of the
   session). The card is named `SystemSettingsPanel`, as the System settings cards of the other modules.

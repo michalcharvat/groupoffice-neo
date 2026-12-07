@@ -500,6 +500,12 @@ class EventDialog extends Dialog {
         me.isDestroyed || generation !== me.availabilityGeneration || field.setBusy(busy)
     }
 
+    /**
+     * @summary Adds an online meeting (a module's `onlineMeeting`, e.g. jitsimeet): the location becomes its URL and the
+     * join text is appended to the description.
+     * @param {Object} service {create(), joinText()}
+     * @returns {Promise<void>}
+     */
     async addOnlineMeeting(service) {
         let me = this;
 
@@ -513,7 +519,8 @@ class EventDialog extends Dialog {
             location.inputText = url;
             location.renderControl();
 
-            desc && (desc.value = (desc.value || '') + `\n\n${line}\n${service.joinText?.() || ''}:\n\n${url}\n${line}\n\n`)
+            // GOUI: the blank lines only after existing text
+            desc && (desc.value = (desc.value ? desc.value + '\n\n' : '') + `${line}\n${service.joinText?.() || ''}:\n\n${url}\n${line}\n\n`)
         } catch (e) {
             this.item.ui.error(e)
         }

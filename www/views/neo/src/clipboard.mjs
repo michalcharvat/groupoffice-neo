@@ -46,8 +46,32 @@ export async function readText(windowId) {
  * @returns {Promise<void>} once the main thread listens for the click
  */
 export async function setCopyValue(component, text) {
-    await Neo.Main.importAddon({name: ADDON, windowId: component.windowId});
-    await Neo.ns('GO.main.addon.ClipboardWriter').register({id: component.id, text: text ?? null, windowId: component.windowId})
+    await setCopyValueById(component.windowId, component.id, text)
+}
+
+/**
+ * @summary setCopyValue() of a DOM element that is no component, by its id (a GO.menu.List item, see its `copyValue`).
+ * @param {String} windowId
+ * @param {String} id DOM id
+ * @param {String|null} text null removes it
+ * @returns {Promise<void>} once the main thread listens for the click
+ */
+export async function setCopyValueById(windowId, id, text) {
+    await Neo.Main.importAddon({name: ADDON, windowId});
+    await Neo.ns('GO.main.addon.ClipboardWriter').register({id, text: text ?? null, windowId})
+}
+
+/**
+ * @summary Reports a copy that setCopyValue() made in the click: "Value copied to clipboard", or that the browser refused.
+ * @param {Object} owner {appName, windowId}: a component, or the ids of one that may be destroyed meanwhile (a closed menu)
+ * @param {String} text
+ * @returns {Promise<Boolean>} false when the browser refused
+ */
+export async function copyAndNotify(owner, text) {
+    const copied = await writeText(owner.windowId, text);
+
+    notify(owner, copied ? t('Value copied to clipboard') : t('Sorry, the text could not be copied to the clipboard'));
+    return copied
 }
 
 /**

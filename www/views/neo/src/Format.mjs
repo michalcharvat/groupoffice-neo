@@ -443,22 +443,26 @@ export function statusHtml(text, tone, {chip = false} = {}) {
 /**
  * @summary A fill bar (a tank's filling, a quota) with an optional limit mark: a thin vertical line at `limit` percent
  * (classic tanks' sounding card). `tone` colours the fill (success, warning, danger, info; none: the primary colour).
- * A meter for assistive technology; `title` names it.
+ * A meter for assistive technology; `title` names it. `label` is a short text on the bar's line, after it
+ * (classic dmarcreport progress-label: the bar and its "97%" side by side).
  *
  *     fillBarHtml(pct, {limit: tank.maxFillingPercent, tone: pct > limit ? 'danger' : null, title: t('% full')})
+ *     fillBarHtml(rate, {tone, label: rate + '%'})
  * @param {Number|null} percent 0–100, clamped; null shows an empty bar
- * @param {Object} [options] {limit, tone, title}
+ * @param {Object} [options] {limit, tone, title, label}
  * @returns {String} HTML
  */
-export function fillBarHtml(percent, {limit = null, tone = null, title = ''} = {}) {
+export function fillBarHtml(percent, {limit = null, tone = null, title = '', label = ''} = {}) {
     const clamp = value => Math.max(0, Math.min(100, Number(value) || 0)),
           value = clamp(percent),
           cls   = statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '',
-          label = title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : '',
-          mark  = limit === null || limit === undefined || limit === '' ? '' : `<span class="go-fill-bar-limit" style="left:${clamp(limit)}%"></span>`;
+          name  = title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : '',
+          mark  = limit === null || limit === undefined || limit === '' ? '' : `<span class="go-fill-bar-limit" style="left:${clamp(limit)}%"></span>`,
+          bar   = `<span class="go-fill-bar${cls}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${name}>`
+              + `<span class="go-fill-bar-value" style="width:${value}%"></span>${mark}</span>`;
 
-    return `<span class="go-fill-bar${cls}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${label}>`
-        + `<span class="go-fill-bar-value" style="width:${value}%"></span>${mark}</span>`
+    return label === '' || label === null || label === undefined ? bar
+        : `<span class="go-fill-bar-line">${bar}<span class="go-fill-bar-label">${escapeHtml(label)}</span></span>`
 }
 
 /**

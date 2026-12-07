@@ -835,12 +835,28 @@ describe('destroyEntities() own question', () => {
 
     beforeEach(() => {
         asked = [];
-        ConfirmDialog.ask = async config => {asked.push(config.message); return false};
+        ConfirmDialog.ask = async config => {asked.push(config.message); titles.push(config.title); return false};
+        titles = [];
     });
 
     afterEach(() => {
         ConfirmDialog.ask = ask;
         setDeleteMessage('SftpAccount', null)
+    });
+
+    let titles;
+
+    it('takes a title option, else the entity\'s setDeleteMessage() title, else "Confirm delete" (classic jobqueue: "Confirm")', async () => {
+        const owner = {appName: 'test', windowId: 1};
+
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}], {title: 'Confirm', message: 'Own'});
+        setDeleteMessage('SftpAccount', 'Reassigned', {title: 'Entity title'});
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}]);
+        await destroyEntities(owner, 'SftpAccount', [{id: 1, name: 'web'}], {title: 'Call title'});
+        await destroyEntities(owner, 'Note', [{id: 1, name: 'web'}]);
+
+        assert.deepEqual(titles, ['Confirm', 'Entity title', 'Call title', 'Confirm delete']);
+        assert.deepEqual(asked, ['Own', 'Reassigned', 'Reassigned', "Are you sure you want to delete 'web'?"])
     });
 
     it('takes a message option, else the entity\'s setDeleteMessage(), else the generic question', async () => {

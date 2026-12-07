@@ -18,6 +18,8 @@ import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mj
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
+import CommentEditor from '../../../../../../../views/neo/src/comments/CommentEditor.mjs';
+import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'tasks');
@@ -168,7 +170,14 @@ class TaskDialog extends Dialog {
                 labelPosition: 'inline',
                 height       : 60,
                 flex         : 'none'
-            }]), fieldset(t('Alerts'), [{
+            }]), fieldset(t('Comment'), [{
+                // classic ComposerFieldset: a comment with the new task, added once the task is saved
+                module    : CommentEditor,
+                reference : 'comment',
+                fieldNames: false,
+                height    : 180,
+                flex      : 'none'
+            }], {reference: 'commentSet', hidden: true}), fieldset(t('Alerts'), [{
                 module    : FormGroup,
                 name      : 'alerts',
                 reference : 'alerts',
@@ -226,7 +235,9 @@ class TaskDialog extends Dialog {
             }
         });
 
-        me.on('formReady', () => {
+        me.on('formReady', ({currentId}) => {
+            // a comment only with a new task, and only with the comments module (classic TaskDialog)
+            me.getReference('commentSet').hidden = !!currentId || !client.hasCapability('go:community:comments');
             me.onStartChange(me.getReference('start').value, true);
             me.onTasklistChange(me.getReference('tasklistId').getSubmitValue())
         });
@@ -274,8 +285,54 @@ class TaskDialog extends Dialog {
             data.alerts = map
         });
 
+        // the comment field has no name: the form neither submits nor resets it, so it still holds the comment here
+        me.on('save', ({data}) => !me.getReference('commentSet').hidden && data?.id && me.addComment(data.id));
+
         // GOUI: after saving, the task is shown
         me.on('save', ({data}) => me.redirectOnSave && data?.id && Neo.Main.setRoute({value: 'tasks/task/' + data.id, windowId: me.windowId}))
+    }
+
+    /**
+     * @summary A typed comment of a new task counts as a change: closing asks before it is lost.
+     * @returns {Promise<Boolean>}
+     */
+    async isModified() {
+        let me = this;
+
+        return await super.isModified() || (!me.isDestroyed && !me.getReference('commentSet').hidden && !!me.getReference('comment').currentValues().text)
+    }
+
+    /**
+     * @summary Adds the comment typed for a new task (classic ComposerFieldset), once the task is saved. The field is
+     * hidden and emptied once the comment is added, so Apply and a second save add it once; a failure says so and,
+     * with the dialog still open (Apply), keeps it for the next save.
+     * @param {String} taskId
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async addComment(taskId) {
+        let me     = this,
+            editor = me.getReference('comment'),
+            owner  = {appName: me.appName, windowId: me.windowId},
+            // submit() flushed the editor; the dialog may close right after this event
+            {text, labels} = editor.currentValues();
+
+        if (!text) {
+            return
+        }
+
+        try {
+            await client.set('Comment', {create: {c: {entity: 'Task', entityId: taskId, text, labels}}})
+        } catch (e) {
+            // the dialog may be closed: the toast goes to its window
+            notifyError(owner, e);
+            return
+        }
+
+        if (!me.isDestroyed) {
+            me.getReference('commentSet').hidden = true;
+            editor.clear()
+        }
     }
 
     /**

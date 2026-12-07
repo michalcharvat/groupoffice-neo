@@ -3,6 +3,8 @@ import TextField from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button    from '../button/Button.mjs';
 import client    from '../jmap/Client.mjs';
 import EntityGrid from '../links/EntityGrid.mjs';
+import {detailViewLoader} from '../links/LinkDetailWindow.mjs';
+import {openEntity} from '../links/links.mjs';
 import {escapeHtml, smartDateTime} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
@@ -206,7 +208,8 @@ class SearchField extends Container {
         }
 
         results.html = list.map((r, i) => {
-            const route = me.routeOf(r);
+            // an entity without a module tab (a Comment) opens its module's detail view in a window
+            const route = me.routeOf(r) || (detailViewLoader(r.entity) ? true : null);
 
             return `<div class="go-search-result${route ? '' : ' go-disabled'}" data-index="${i}" title="${route ? '' : escapeHtml(t('Open it in the classic UI'))}">
                 <span class="go-search-entity">${escapeHtml(r.entity)}</span>
@@ -225,6 +228,10 @@ class SearchField extends Container {
         return record.route ?? this.resolveRoute?.(record.entity, record.entityId) ?? null
     }
 
+    /**
+     * @summary Opens the clicked result by its route, or its module's detail view in a window (a Comment).
+     * @param {Object} data neo click event
+     */
     onResultClick({path}) {
         let me    = this,
             // neo passes a node's dataset as `data`
@@ -236,6 +243,9 @@ class SearchField extends Container {
         if (route) {
             me.close();
             Neo.Main.setRoute({value: route, windowId: me.windowId})
+        } else if (record && detailViewLoader(record.entity)) {
+            me.close();
+            openEntity(me, record.entity, record.entityId)
         }
     }
 }

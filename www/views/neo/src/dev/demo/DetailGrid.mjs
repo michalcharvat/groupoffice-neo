@@ -74,6 +74,7 @@ class DetailGridDemo extends Container {
             ['s4 pad go-stack', 'Access', {html: statusHtml('Read-only', 'neutral', {chip: true}) + ' ' + statusHtml('OK', 'success', {chip: true})}],
             ['s6 pad', 'Issuer', {html: '<span class="go-muted">none</span>'}],
             ['s6 pad', 'Filling (limit 95 %)', {html: fillBarHtml(72, {limit: 95, title: '72 % full'}) + fillBarHtml(97, {limit: 95, tone: 'danger', title: '97 % full'})}],
+            ['s6 pad', 'Pass rate (label)', {html: fillBarHtml(97, {tone: 'success', label: '97%'}) + fillBarHtml(81, {tone: 'warning', label: '81%'})}],
             ['s4 pad go-row-start', null, {html: statHtml('1,284', 'Reports')}],
             ['s4 pad', null, {html: statHtml('52,310', 'Messages')}],
             ['s4 pad', null, {html: statHtml('97.4%', 'DMARC Pass Rate', {tone: 'success'})}],

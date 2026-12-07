@@ -1,4 +1,4 @@
-// GO.detail.CommentsPanel
+// GO.detail.CommentsPanel, GO.comments.CommentEditor
 .neo-theme-go {
     .go-comment {
         display: flex;
@@ -26,8 +26,8 @@
         max-width: 100%;
     }
 
-    // the editor for a new comment: smaller than a form's HtmlField
-    .go-comment-editor.go-htmleditor {
+    // the comment text: smaller than a form's HtmlField
+    .go-comment-editor .go-htmleditor {
         min-height: 12rem;
     }
 
@@ -38,8 +38,11 @@
         vertical-align: middle;
     }
 
-    .go-comment-picked-labels {
-        gap       : .4rem;
-        margin-top: .4rem;
+    // ⋮ of a comment the user may change
+    .go-comment-more {
+        cursor        : pointer;
+        font-size     : 1.2em;
+        margin-left   : .2rem;
+        vertical-align: middle;
     }
 }

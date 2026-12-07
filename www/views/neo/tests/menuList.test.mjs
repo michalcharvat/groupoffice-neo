@@ -207,3 +207,80 @@ describe('GO.menu.List upload items', () => {
         assert.ok(open.isDestroyed)
     });
 });
+
+describe('GO.menu.List copyValue items', () => {
+    let writer, origImport, origRegister, origWrite, origToast, registered, toasts;
+
+    beforeEach(() => {
+        // other test files put the real addon at this namespace
+        writer = Neo.ns('GO.main.addon.ClipboardWriter', true);
+        origImport = Neo.Main.importAddon;
+        origRegister = writer.register;
+        origWrite = writer.writeText;
+        origToast = Neo.toast;
+        registered = new Map();
+        toasts = [];
+        Neo.Main.importAddon = async () => {};
+        writer.register = async ({id, text}) => text === null ? registered.delete(id) : registered.set(id, text);
+        writer.writeText = async ({text}) => text === 'refused' ? false : true;
+        Neo.toast = args => toasts.push(args.msg)
+    });
+
+    afterEach(() => {
+        Neo.Main.importAddon = origImport;
+        writer.register = origRegister;
+        writer.writeText = origWrite;
+        Neo.toast = origToast
+    });
+
+    const settle = () => new Promise(r => setTimeout(r, 10));
+
+    it('registers the item elements with their text while shown, the default handler reports the copy', async () => {
+        const own  = [],
+              menu = Neo.create(MenuList, {appName: 'test', windowId: 1, selectionModel: {module: SelectionModel}, items: [
+                  {text: 'Copy command', copyValue: 'ssh web@host'},
+                  {text: 'Plain'},
+                  {text: 'Own', copyValue: 'refused', handler: () => own.push('own')}
+              ]}),
+              idOf = index => menu.getItemId(menu.store.getAt(index));
+
+        menu.registerCopyValues(true);
+        await settle();
+        assert.deepEqual([...registered], [[idOf(0), 'ssh web@host'], [idOf(2), 'refused']]);
+
+        await menu.store.getAt(0).handler();
+        menu.store.getAt(2).handler();
+        assert.deepEqual(toasts, ['Value copied to clipboard']);
+        assert.deepEqual(own, ['own']);
+
+        menu.registerCopyValues(false);
+        await settle();
+        assert.equal(registered.size, 0);
+        menu.destroy()
+    });
+
+    it('a refused copy says so', async () => {
+        const menu = Neo.create(MenuList, {appName: 'test', windowId: 1, selectionModel: {module: SelectionModel}, items: [{text: 'Copy', copyValue: 'refused'}]});
+
+        await menu.store.getAt(0).handler();
+        assert.deepEqual(toasts, ['Sorry, the text could not be copied to the clipboard']);
+        menu.destroy()
+    });
+
+    it('items replaced while shown (loadMoreMenu() after "Loading...") register the new values only', async () => {
+        const menu = Neo.create(MenuList, {appName: 'test', windowId: 1, selectionModel: {module: SelectionModel}, items: [{text: 'Loading...'}]});
+
+        menu._mounted = true;
+        menu.items = [{id: 'copyCommand', text: 'Copy', copyValue: 'one'}];
+        await settle();
+        assert.deepEqual([...registered.values()], ['one']);
+
+        menu.items = [{id: 'copyCommand2', text: 'Copy', copyValue: 'two'}];
+        await settle();
+        assert.deepEqual([...registered.values()], ['two']);
+
+        menu.destroy();
+        await settle();
+        assert.equal(registered.size, 0)
+    });
+});

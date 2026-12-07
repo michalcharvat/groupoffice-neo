@@ -90,6 +90,21 @@
         }
     }
 
+    // fillBarHtml() with a label: the bar and its text on one line
+    .go-fill-bar-line {
+        align-items: center;
+        display    : flex;
+        gap        : .8rem;
+
+        .go-fill-bar { flex: 1; min-width: 0; }
+    }
+
+    .go-fill-bar-label {
+        flex       : none;
+        font-size  : .85em;
+        white-space: nowrap;
+    }
+
     // statHtml(): a stat tile, a large value over its label (classic dmarcreport dashboard cards)
     .go-stat {
         background-color: var(--bg-low);

@@ -2357,6 +2357,9 @@ filled to `percent` (clamped 0–100) with a vertical mark at `limit` percent (c
 against `maxFillingPercent`); `tone` (success, warning, danger, info) colours the fill, the primary colour otherwise;
 `role="meter"` with `title` as its name. Composes into detail cells and card html like `statusHtml()`. Demo
 `#dev/detailgrid`, test `tests/coreComponents.test.mjs`. Replaces tanks' native `<progress>`.
+`label` (plain text, escaped) puts a short text on the bar's line, after it (`.go-fill-bar-line`, classic dmarcreport
+`progress-label`: `fillBarHtml(rate, {tone, label: rate + '%'})`); without it the bar is the block it was. sf/dmarcreport
+`Dashboard.mjs` `rateHtml()` should use it instead of the toned % below the bar.
 
 ### Enter in a field: its own handler, Enter to next
 
@@ -2573,6 +2576,10 @@ for it (sf follow-up): the titles and the padding of the last two bullets.
 question for every core delete that goes through `destroyEntities()` (grid Delete / row ⋮, detail ⋮ Delete, settings
 lists); `message` is plain text or `records => text`, null restores the generic question. A single call can pass
 `{message}` to `destroyEntities()` / `confirmDelete()` instead. A module registers it once, e.g. from its `Index.mjs`.
+A classic dialog title other than "Confirm delete" (`Ext.MessageBox.confirm(t('Confirm'), …)`, sf/jobqueue): `{title}`
+in the same options, or `setDeleteMessage(entity, message, {title})` for every core delete of the entity. sf/jobqueue
+`QueueGrid#deleteQueue()` can then keep its default-queue guard and call `destroyEntities(me, 'JobQueueQueue', [record],
+{title: t('Confirm'), message: …})` instead of its own dialog and `Entity/set`.
 Test `tests/entityActions.test.mjs` "own question".
 
 ### Server validation error on an empty field
@@ -2594,7 +2601,16 @@ handler's `writeText()` for the answer; `copyOnClick(component)` registers the c
 `copyValueHtml()` elements copy their `data-go-copy`. `data-go-copy` alone copies nothing: HTML a user wrote (a note,
 a mail, an HtmlEditor) may carry it, and a click there must not fill the clipboard. Clicks in editable content never
 copy. Test
-`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" (a menu item) still writes after the round trip.
+`tests/clipboardGesture.test.mjs`. `GO.detail.Panel` "Copy link" still writes after the round trip (its menu is built
+without the record; it could move to `loadMoreMenu()`).
+
+A menu item copies with `copyValue` (`GO.menu.List`): `{text: t('Copy connection command'), icon: 'content_copy',
+copyValue: command}`. The menu registers its shown items' element ids with their text (`setCopyValueById()`) while it is
+mounted, also items replaced while shown (`GO.detail.Panel#loadMoreMenu()` after "Loading..."), and forgets them on
+close and destroy. Without its own `handler` the item says "Value copied to clipboard" (or that the browser refused,
+`copyAndNotify()`); with one, the handler's `writeText()` of the same text gets the answer. A ⋮ item that depends on the
+record goes into `loadMoreMenu(record, items)`. sf/sftp `AccountDetail` "Copy connection command" should use it
+(drops its `onCopyCommand` shortcut). Test `tests/menuList.test.mjs` "copyValue items".
 
 ### GridField empty text
 
@@ -2654,3 +2670,16 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 `crop` false (`zc=0`). thumb.php then resizes to exactly w × h (the aspect changes); height 0 keeps the aspect at
 width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.
+
+### Comments: editor, dialog and link detail
+
+Core `src/comments/`: `GO.comments.CommentEditor` (HtmlEditor with mentions and CommentLabel chips; fields `text` /
+`labels`, `fieldNames: false` in a form over another entity, `getValues()` / `currentValues()` / `clear()`),
+`GO.comments.CommentDialog` (edit a comment: date + editor) and `GO.comments.CommentDetail` (a comment from a link).
+The comments card (`GO.detail.CommentsPanel`) uses the editor and gives own comments (administrators: every comment)
+a ⋮ Edit / Delete. Map and decisions: `www/go/modules/community/comments/views/neo/PORTING.md`. Tests
+`tests/comments.test.mjs`, e2e `comments/views/neo/e2e/comments.spec.mjs`.
+
+An entity without a module tab opens in a `GO.links.LinkDetailWindow` when its module registers a `detailViews`
+entry: `openEntity(owner, entity, id)` (`src/links/links.mjs`, used by `openLink()`) and the header search
+(`GO.search.SearchField`) fall back to it when `resolveRoute()` gives nothing; the window then hides its "Open" button.
