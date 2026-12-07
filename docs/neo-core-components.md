@@ -2322,3 +2322,10 @@ The General card of `GO.form.Dialog` is a vbox with `align: 'stretch'`; neo's fl
 set `flex: 'none'` per item, so the default stays. `generalItemDefaults: {flex: 'none'}` (the card's `itemDefaults`)
 keeps every item at its own height; an item's own `flex` still wins. Test `tests/formWindowCls.test.mjs`. Replaces
 resthours' `fixedHeight()` helper.
+
+### NumberField without thousand separators
+
+`GO.form.NumberField` `thousandsSeparator: false` (with `decimals: 0`) shows a year as 2026, not 2.026 for a user
+with "." as thousand separator; typing reads back as before. `formatNumber(value, decimals, thousands)` takes the same
+switch as its third argument. Test `tests/smallFields.test.mjs`. Replaces the `SelectField` resthours' calendar dialog
+uses for its Year.

@@ -31,9 +31,10 @@ export const userFormat = {
  * go.util.Format.number()). 1234.5 → "1.234,50" for decimal ",".
  * @param {Number|String|null} value
  * @param {Number} [decimals=2] fixed decimals
+ * @param {Boolean} [thousands=true] false: no thousand separators (a year, an id)
  * @returns {String} '' for null or not a number
  */
-export function formatNumber(value, decimals=2) {
+export function formatNumber(value, decimals=2, thousands=true) {
     const number = value === null || value === undefined || value === '' ? NaN : Number(value);
 
     if (!isFinite(number)) {
@@ -43,7 +44,7 @@ export function formatNumber(value, decimals=2) {
     const [int, frac] = Math.abs(number).toFixed(decimals).split('.'),
           sign        = number < 0 && /[1-9]/.test(int + (frac || '')) ? '-' : '';
 
-    return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) + (frac ? userFormat.decimalSeparator + frac : '')
+    return sign + (thousands ? int.replace(/\B(?=(\d{3})+(?!\d))/g, userFormat.thousandsSeparator) : int) + (frac ? userFormat.decimalSeparator + frac : '')
 }
 
 /**
