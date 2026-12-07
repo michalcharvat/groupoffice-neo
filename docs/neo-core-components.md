@@ -648,9 +648,11 @@ but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
     without its own position neo's translate centring (`left/top: 50%`, `transform: translate(-50%, -50%)`, as neo
     centres its sheets); the first mount then runs neo's `constrainToBoundary()`, which moves and shrinks a dialog
     larger than the page into it (px, `transform: 'none'`). A move, a resize and maximize already write
-    `transform: 'none'` (neo 14), so nothing jumps; `DialogResizable.onDragStart()` hides the transform while neo clones
-    the dialog's vdom into the resize proxy (else the clone sits half a dialog up and left in it). `left: 0` is an anchor.
-    A sheet or a maximized first mount leaves the constrain to a later mount. Not centred: a dialog with `left` or `top` in `wrapperStyle` or
+    `transform: 'none'` (neo 14), so nothing jumps; `DialogResizable.onDragStart()` drops the transform from the clone of
+    the dialog's vdom in the resize proxy (else the clone sits half a dialog up and left in it). `left: 0` is an anchor.
+    A sheet or a maximized first mount leaves the constrain to a later mount (none without
+    `keepInBoundary`: a dialog larger than the page that first opens maximized is not shrunk on restore). A numeric
+    `0` anchor still becomes `'initial'` in neo's `initVnode()`: write `'0px'`. Not centred: a dialog with `left` or `top` in `wrapperStyle` or
     `style` (an anchor), one with an `animateTargetId` (neo's `animateShow()` grows it to the centre), and a saved
     size (`restoreSize()` centres that one itself and sets `transform: 'none'`). Subclasses set only `width` /
     `height` (`min(..., 100vw)`); a `left: calc(50vw - Npx)` with a capped width went off the left edge on a narrow
