@@ -2519,3 +2519,11 @@ crosshair groups and `updateChart()` paths have no 1:1 Chart.js form).
   zoom).
 - Open question for the owner: is a second chart library in neo wanted, or is "charts need sf/canvasjs" accepted (and
   the modules declare the dependency)? Until decided, nothing changes; wakatime keeps `GO.chart.Chart`.
+
+### Own delete question per entity
+
+`setDeleteMessage(entity, message)` (`src/data/destroyEntities.mjs`) gives a JMAP entity its own "Confirm delete"
+question for every core delete that goes through `destroyEntities()` (grid Delete / row ⋮, detail ⋮ Delete, settings
+lists); `message` is plain text or `records => text`, null restores the generic question. A single call can pass
+`{message}` to `destroyEntities()` / `confirmDelete()` instead. A module registers it once, e.g. from its `Index.mjs`.
+Test `tests/entityActions.test.mjs` "own question".
