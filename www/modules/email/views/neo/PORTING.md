@@ -34,6 +34,7 @@ it has no GOUI client.
 | `MoveOldMailDialog.js` | `view/account/MoveOldMailDialog.mjs` | tree folder menu |
 | `FilterDialog.js`, `MoveOldMailDialog.js`, sieve `ActionCreatorDialog.js` folder combos (`GO.email.subscribedFoldersStore`, MoveOldMailDialog: email/folder/store) | `form/FolderCombo.mjs` `GO.email.form.FolderCombo` (`GO.form.LocalCombo` over `accountApi.folderNames()`) | FilterDialog, MoveOldMailDialog, sieve ActionDialog |
 | `SelectAccount.js` | `form/SelectAccount.mjs` `GO.email.form.SelectAccount` (`GO.form.ComboBox` over email/account/store) | sync `SettingsPanel` |
+| account chips (core `go.form.Chips` over a JsonStore of email/account/store, configured per screen, e.g. sf/dmarcreport) | `form/AccountChips.mjs` `GO.email.form.AccountChips` (`GO.form.Chips` over email/account/store, `baseParams`) | sf/dmarcreport SystemSettingsPanel (follow-up card) |
 | `Settings.js` | `view/settings/UserSettingsPanel.mjs` | My account → E-mail |
 | `SystemSettingsPanel.js` | `view/settings/SystemSettingsPanel.mjs` | System settings → E-mail |
 | `TemplatesGrid.js` | `view/template/TemplatesGrid.mjs` | UserSettingsPanel, SystemSettingsPanel |
