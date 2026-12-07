@@ -1,8 +1,8 @@
 import Toolbar           from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button            from '../button/Button.mjs';
-import Chips from '../form/Chips.mjs';
-import ComboBox      from '../form/ComboBox.mjs';
+import AddressBookCombo  from '../../../../go/modules/community/addressbook/views/neo/form/AddressBookCombo.mjs';
 import {fieldset}        from '../form/fieldset.mjs';
+import GroupChips        from '../groups/GroupChips.mjs';
 import client            from '../jmap/Client.mjs';
 import {notifyError}     from '../Notify.mjs';
 import SettingsPanel     from '../systemsettings/Panel.mjs';
@@ -52,24 +52,14 @@ class UserDefaultsPanel extends SettingsPanel {
             checkField('defaultConfirmOnMove', t('Show confirmation dialog on move')),
             hint(t('When this is on and items are moved by dragging, confirmation is requested')),
             {
-                module       : Chips,
-                name         : 'settings.defaultGroups',
-                entity       : 'Group',
-                jmapFilter   : {hideUsers: true, excludeEveryone: true},
-                jmapSort     : [{property: 'name', isAscending: true}],
-                labelText    : t('Groups'),
-                labelPosition: 'inline'
+                module    : GroupChips,
+                name      : 'settings.defaultGroups',
+                jmapFilter: {hideUsers: true, excludeEveryone: true}
             },
             hint(t('Users will automatically be added to these groups')),
             ...client.hasCapability('go:community:addressbook') ? [{
-                module       : ComboBox,
-                name         : 'settings.userAddressBookId',
-                entity       : 'AddressBook',
-                displayField : 'name',
-                properties   : ['id', 'name'],
-                jmapSort     : [{property: 'name', isAscending: true}],
-                labelText    : t('Address book'),
-                labelPosition: 'inline'
+                module: AddressBookCombo,
+                name  : 'settings.userAddressBookId'
             }] : []
         ])]
     }

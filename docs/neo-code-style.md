@@ -129,7 +129,7 @@ class NoteBookCombo extends ComboBox {
 // SettingsPanel:  {module: NoteBookCombo, name: 'notesSettings.defaultNoteBookId', labelText: t('Default note book')}
 ```
 
-Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
+Core: `GO.groups.GroupCombo`, `GroupChips`, `GroupUserGrid` (`docs/neo-core-porting.md`). Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
 bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's `WritableCalendarCombo` (event
 dialog and event detail) lists `calendarData.writableCalendars`, with the event's own calendar added when the user
 may not add to it: `Calendar/query` cannot leave out read-only webcal calendars (calendar `PORTING.md`, Decisions).

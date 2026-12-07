@@ -1,11 +1,11 @@
 import TextField         from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import {LEVEL_MANAGE}    from '../Acl.mjs';
-import EntityCheckList   from '../form/multiselect/Field.mjs';
 import client            from '../jmap/Client.mjs';
 import {notifyError}     from '../Notify.mjs';
 import {t}               from '../Translate.mjs';
 import Dialog        from '../form/Dialog.mjs';
 import GroupModulesPanel from './GroupModuleGrid.mjs';
+import GroupUserGrid     from './GroupUserGrid.mjs';
 
 /** core group "Everyone": every user is a member, the list is hidden */
 const EVERYONE = '2';
@@ -36,6 +36,10 @@ class GroupDialog extends Dialog {
         super.construct(config)
     }
 
+    /**
+     * @summary Name and the members (GO.groups.GroupUserGrid; hidden for Everyone).
+     * @returns {Object[]}
+     */
     createFormItems() {
         let me = this;
 
@@ -47,13 +51,10 @@ class GroupDialog extends Dialog {
             flex         : 'none',
             required     : true
         }, {
-            module    : EntityCheckList,
+            module    : GroupUserGrid,
             reference : 'members',
-            name      : 'users',
             title     : t('Members'),
             flex      : 1,
-            entity    : 'Principal',
-            properties: ['id', 'name', 'description', 'avatarId'],
             // groupMember sorts the members on top
             jmapFilter: {entity: 'User', ...me.entityId ? {groupMember: me.entityId} : {}},
             hidden    : String(me.entityId) === EVERYONE
