@@ -1,12 +1,11 @@
 import {parseYmd}   from '../../../../../../views/neo/src/DateUtil.mjs';
 import DescriptionList from '../../../../../../views/neo/src/component/DescriptionList.mjs';
 import DateField    from '../../../../../../views/neo/src/form/DateField.mjs';
-import LocalCombo   from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import {formatDate, userFormat} from '../../../../../../views/neo/src/Format.mjs';
-import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
 import {notify}     from '../../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import FolderCombo  from '../../form/FolderCombo.mjs';
 import {t}          from '../../util.mjs';
 import * as accountApi from './accountApi.mjs';
 import LegacyFormWindow from './LegacyFormWindow.mjs';
@@ -62,15 +61,7 @@ class MoveOldMailDialog extends LegacyFormWindow {
             flex : 'none',
             text : t('Select a date. If you click OK after that, all the emails in the selected folder before that date will be moved to the selected target folder.')
         },
-        field(LocalCombo, 'target_mailbox', t('Move to'), {
-            required    : true,
-            width       : null,
-            displayField: 'name',
-            valueField  : 'id',
-            editable    : false,
-            listConfig  : {module: TextList},
-            store       : {keyProperty: 'id', data: me.folders.filter(name => name !== me.mailbox).map(name => ({id: name, name}))}
-        }),
+        field(FolderCombo, 'target_mailbox', t('Move to'), {required: true, folders: me.folders.filter(name => name !== me.mailbox)}),
         field(DateField, 'until_date', t('All emails before'), {required: true})]
     }
 

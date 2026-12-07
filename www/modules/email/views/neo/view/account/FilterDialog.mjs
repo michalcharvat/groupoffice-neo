@@ -2,6 +2,7 @@ import TextField    from '../../../../../../views/neo/node_modules/neo.mjs/src/f
 import BoolCheckBox from '../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import LocalCombo   from '../../../../../../views/neo/src/form/LocalCombo.mjs';
 import TextList     from '../../../../../../views/neo/src/list/TextList.mjs';
+import FolderCombo  from '../../form/FolderCombo.mjs';
 import {t}          from '../../util.mjs';
 import RecordDialog, {centered, field} from './RecordDialog.mjs';
 
@@ -49,26 +50,21 @@ class FilterDialog extends RecordDialog {
     }
 
     createFormItems() {
-        let me      = this,
-            combo   = (name, label, data, config) => field(LocalCombo, name, label, {
+        let me = this;
+
+        return [
+            field(LocalCombo, 'field', t('Field'), {
+                required    : true,
                 width       : null,
                 displayField: 'name',
                 valueField  : 'id',
                 editable    : false,
                 listConfig  : {module: TextList},
-                store       : {keyProperty: 'id', data},
-                ...config
+                store       : {keyProperty: 'id', data: filterFields()}
             }),
-            current = me.values?.folder,
-            folders = [...me.folders];
-
-        // a filter may point to a folder that is gone or not subscribed
-        current && !folders.includes(current) && folders.push(current);
-
-        return [
-            combo('field', t('Field'), filterFields(), {required: true}),
             field(TextField, 'keyword', t('Keyword'), {required: true}),
-            combo('folder', t('Move to folder'), folders.map(name => ({id: name, name})), {required: true}),
+            // a filter may point to a folder that is gone or not subscribed: current
+            field(FolderCombo, 'folder', t('Move to folder'), {folders: me.folders, current: me.values?.folder, required: true}),
             {module: BoolCheckBox, name: 'mark_as_read', valueLabel: t('Mark as read'), flex: 'none'}
         ]
     }
