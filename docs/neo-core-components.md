@@ -2583,3 +2583,10 @@ theme rule loses to them whatever its selector; only `!important` wins. `EditorJ
 of the table tool (`.tc-wrap`: background, border, secondary text; `.tc-popover`) and of Editor.js's popover
 (`.ce-popover`) to GO tokens with `!important`, in dark mode only (light keeps the tools' own colours). Seen in the
 browser (`#dev` Editor.js field with a table, dark). The checklist tool's unchecked box stays white (not asked).
+
+### Styles of server-rendered Editor.js HTML
+
+`Editor::toHtml()` of sf/editorjs renders `editorjs-*` classes (tables, captions, bordered / background images, code
+blocks, lists, checklists); classic put `Editor::getHeadStyles()` in every page head, neo had none. Core
+`go/shared/_content.scss` now carries those rules on GO tokens (`--fg-line`, `--bg-low` instead of `#ddd` / `#f2f2f2` /
+`#fff`), so they work in dark mode too. No server change; the module needs no `views/neo/style.css` for them.

@@ -111,6 +111,98 @@
     padding-left: 1.6rem;
 }
 
+// Editor::toHtml() of sf/editorjs (server-rendered EditorJS HTML in a detail, classes editorjs-*): classic
+// Editor::getHeadStyles() on GO tokens, so dark mode works too (classic emitted them in every page head)
+.neo-theme-go {
+    .editorjs-with-border {
+        border       : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
+        margin-bottom: 1em;
+    }
+
+    .editorjs-container-image {
+        margin  : 2rem 0;
+        overflow: hidden;
+    }
+
+    .editorjs-with-background {
+        background-color: var(--bg-low);
+    }
+
+    .editorjs-caption,
+    .editorjs-image,
+    .flowcharts-image-wrapper,
+    .a2s-image-wrapper {
+        text-align: center;
+    }
+
+    .editorjs-image img {
+        display  : block;
+        height   : auto;
+        max-width: 100%;
+    }
+
+    .editorjs-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .editorjs-table-stretched {
+        width: 100%;
+    }
+
+    .editorjs-table {
+        border         : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
+        border-collapse: collapse;
+        margin         : 0 auto;
+
+        th, td {
+            border    : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
+            padding   : .8rem;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--bg-low);
+            font-weight     : bold;
+        }
+    }
+
+    .editorjs-code-wrapper {
+        background-color: var(--bg-low);
+        padding         : 1em;
+    }
+
+    ul.editorjs-list {
+        margin-left: 4rem;
+
+        &.editorjs-list--unordered,
+        &.editorjs-list--unordered ul.editorjs-nested-list {
+            list-style-type: disc;
+        }
+
+        &.editorjs-list--ordered,
+        &.editorjs-list--ordered ul.editorjs-nested-list {
+            list-style-type: decimal;
+        }
+    }
+
+    li.editorjs-checklist-item {
+        label {
+            display    : block;
+            line-height: 2.6em;
+            margin-left: 6px;
+            white-space: normal;
+            word-break : break-word;
+        }
+
+        input {
+            float   : left;
+            margin  : 0 8px 0 0;
+            position: relative;
+            top     : .4em;
+        }
+    }
+}
+
 // signatureHtml() (src/form/SignatureField.mjs): a signature in a detail, the pad's size at most
 .neo-theme-go .go-signaturefield-img {
     display   : block;
