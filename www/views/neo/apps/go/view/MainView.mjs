@@ -11,7 +11,7 @@ import {resolveRoute} from '../../../src/links/linkTypes.mjs';
 import client         from '../../../src/jmap/Client.mjs';
 import AppLauncher, {getMainMenuMode, moduleIconUrl} from '../../../src/view/AppLauncher.mjs';
 import SearchField   from '../../../src/search/SearchField.mjs';
-import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
+import ModuleRegistry, {folderOf} from '../../../src/ModuleRegistry.mjs';
 import {maySeeSystemSettings} from '../../../src/systemsettings/cards.mjs';
 import badges         from '../../../src/Badges.mjs';
 import activityWatcher    from '../../../src/alerts/ActivityWatcher.mjs';
@@ -1075,7 +1075,7 @@ class MainView extends Container {
         launcher.setApps([...apps.map(m => ({
             name   : m.name,
             title  : m.title,
-            iconUrl: m.iconUrl || moduleIconUrl(m.package, m.name),
+            iconUrl: m.iconUrl || moduleIconUrl(m.package, folderOf(m)),
             badge  : badges.text(m.name) || null
         })), ...getClassicApps().map(app => ({
             name   : app.name,

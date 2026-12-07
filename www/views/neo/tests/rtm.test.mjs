@@ -59,7 +59,9 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         client.user     = {id: 7};
 
         ModuleRegistry.register({package: 'amd', name: 'dms', capability: 'go:amd:dms', rtm: {onRescanComplete: args => received.push(args)}});
-        ModuleRegistry.register({package: 'sf', name: 'secret', capability: 'go:sf:secret', rtm: {leak: args => received.push(['secret', args])}})
+        ModuleRegistry.register({package: 'sf', name: 'secret', capability: 'go:sf:secret', rtm: {leak: args => received.push(['secret', args])}});
+        // registered under another name than its folder (amd/tasks as 'amdtasks')
+        ModuleRegistry.register({package: 'amd', name: 'amdtasks', module: 'tasks', capability: 'go:amd:tasks', rtm: {aiSolveTask: args => received.push(['tasks', args])}})
     });
 
     afterEach(() => {
@@ -69,7 +71,8 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         client.session   = null;
         client.user      = null;
         ModuleRegistry.unregister('dms');
-        ModuleRegistry.unregister('secret')
+        ModuleRegistry.unregister('secret');
+        ModuleRegistry.unregister('amdtasks')
     });
 
     async function connect() {
@@ -193,6 +196,17 @@ describe('GO Rtm (sf/rtm real-time channel)', () => {
         socket.receive('message', ['amd', 'dms', 'onRescanComplete', 'other channel'], 'private-user.8');
 
         assert.deepEqual(received, [{folderId: 3}])
+    });
+
+    it('dispatches by the module folder of a module registered under another name', async () => {
+        await connect();
+        client.session.capabilities['go:amd:tasks'] = {mayRead: true};
+
+        assert.equal(rtm.dispatch(['amd', 'tasks', 'aiSolveTask', {taskId: 5}]), true);
+        // the registry name is not the folder; another package's folder of that name is not it
+        assert.equal(rtm.dispatch(['amd', 'amdtasks', 'aiSolveTask', 1]), false);
+        assert.equal(rtm.dispatch(['community', 'tasks', 'aiSolveTask', 2]), false);
+        assert.deepEqual(received, [['tasks', {taskId: 5}]])
     });
 
     it('answers pings', async () => {

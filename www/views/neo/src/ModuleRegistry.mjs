@@ -6,6 +6,9 @@ import client from './jmap/Client.mjs';
  * ModuleRegistry.register({
  *     package   : 'community',
  *     name      : 'notes',
+ *     // optional: the module's folder when `name` differs from it (amd/tasks registers as 'amdtasks', community/tasks
+ *     // owns 'tasks'); sf/rtm messages [package, folder, …], the entry point order and the classic apps match the folder (folderOf())
+ *     module    : 'notes',
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
  *     capability: 'go:community:notes',
@@ -108,6 +111,15 @@ export function moduleKey(url) {
     return legacy ? 'legacy/' + legacy[1] : null
 }
 
+/**
+ * @summary The folder of a registered module: its `module` config, else its name
+ * @param {Object} module a registered module
+ * @returns {String} e.g. 'tasks' for amd/tasks registered as 'amdtasks'
+ */
+export function folderOf(module) {
+    return module.module || module.name
+}
+
 class ModuleRegistry {
     #modules = new Map()
 
@@ -119,13 +131,13 @@ class ModuleRegistry {
      * Puts the registered modules in the order of their entry points (Neo.config.goModules, which
      * Neo.php lists in GO's module sort order, like the classic client's tabs). The entry points
      * load in parallel and register when they finish loading, so the registration order changes
-     * with every page load. A module registered under another name than its folder follows the
-     * others, by name.
+     * with every page load. A module registered under another name than its folder without a `module`
+     * config follows the others, by name.
      * @param {String[]} urls the entry points' URLs, e.g. 'go/modules/community/notes/views/neo/Index.mjs?v=1'
      */
     sortByEntryPoints(urls) {
         const rank = new Map(urls.map((url, i) => [moduleKey(url), i])),
-              key  = m => rank.get(m.package + '/' + m.name) ?? urls.length;
+              key  = m => rank.get(m.package + '/' + folderOf(m)) ?? urls.length;
 
         this.#modules = new Map([...this.#modules.entries()].sort(([nameA, a], [nameB, b]) =>
             key(a) - key(b) || (key(a) === urls.length ? nameA.localeCompare(nameB) : 0)))
