@@ -56,6 +56,7 @@ class SystemSettingsUserGrid extends Container {
         me.items = [{
             module       : ListToolbar,
             reference    : 'listToolbar',
+            gridRef      : 'grid',
             flex         : 'none',
             toolbarCls   : ['go-users-tbar'],
             exportFormats: ['xlsx', 'csv', 'json'],
@@ -131,7 +132,6 @@ class SystemSettingsUserGrid extends Container {
         let me   = this,
             grid = me.grid;
 
-        me.getReference('listToolbar').setGrid(grid);
         grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
         grid.store.on('loadError', ({error}) => notifyError(me, error))
     }

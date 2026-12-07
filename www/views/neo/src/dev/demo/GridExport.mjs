@@ -62,6 +62,7 @@ class GridExportDemo extends Container {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'mstb',
+                    gridRef  : 'grid',
                     items    : [{
                         module   : BatchEditButton,
                         entity   : 'Note',
@@ -101,7 +102,6 @@ class GridExportDemo extends Container {
         let me   = this,
             grid = me.getReference('grid');
 
-        me.getReference('mstb').setGrid(grid);
         grid.store.load().catch(e => console.error(e))
     }
 

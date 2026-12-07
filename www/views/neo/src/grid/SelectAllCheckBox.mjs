@@ -1,5 +1,6 @@
 import CheckBox from '../component/CheckBox.mjs';
 import {t}      from '../Translate.mjs';
+import {resolveGrid} from './MultiSelectToolbar.mjs';
 
 /**
  * @summary A "Select all" box for a grid or list with GO.grid.GridTrait (GO.grid.GridPanel with
@@ -62,21 +63,7 @@ class SelectAllCheckbox extends CheckBox {
      * @returns {Neo.component.Base|null}
      */
     getGrid() {
-        const {grid} = this;
-
-        if (typeof grid !== 'string') {
-            return grid || null
-        }
-
-        for (let parent = this.parent; parent; parent = parent.parent) {
-            const found = parent.getReference?.(grid);
-
-            if (found) {
-                return found
-            }
-        }
-
-        return null
+        return resolveGrid(this, this.grid)
     }
 
     /**

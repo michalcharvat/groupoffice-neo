@@ -102,6 +102,7 @@ class DomainGridCard extends Container {
             }, {
                 module   : MultiSelectToolbar,
                 reference: 'multiSelectToolbar',
+                gridRef  : 'grid',
                 items    : [{
                     module : Button,
                     icon   : 'delete',
@@ -151,7 +152,6 @@ class DomainGridCard extends Container {
             grid  = me.getReference('grid'),
             store = grid.store;
 
-        me.getReference('multiSelectToolbar').setGrid(grid);
 
         store.on({
             load     : me.onStoreLoad,

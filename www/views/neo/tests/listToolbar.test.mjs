@@ -7,7 +7,10 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: ListToolbar, QUERY_FILTERS} = await import('../src/grid/ListToolbar.mjs'),
-      {default: Grid}                       = await import('../src/grid/GridPanel.mjs');
+      {default: Grid}                       = await import('../src/grid/GridPanel.mjs'),
+      {default: Container}                  = await import('../node_modules/neo.mjs/src/container/Base.mjs'),
+      {default: Store}                      = await import('../node_modules/neo.mjs/src/data/Store.mjs'),
+      {default: MultiSelectToolbar, resolveGrid, bindGridRef} = await import('../src/grid/MultiSelectToolbar.mjs');
 
 const proto = ListToolbar.prototype;
 
@@ -124,5 +127,84 @@ describe('GO.grid.ListToolbar', () => {
         some.onSelectionChange();
         assert.equal(none.deleteButton.disabled, true);
         assert.equal(some.deleteButton.disabled, false);
+    });
+});
+
+describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => {
+    let getComponent, domEvents;
+
+    beforeEach(() => {
+        // the selection model finds its view through the component manager; another test file stubs it
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        // the App worker's remote of the main thread DomEvents, which the grid's onConstructed() calls
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}}
+    });
+
+    afterEach(() => {
+        Neo.getComponent   = getComponent;
+        Neo.main.DomEvents = domEvents
+    });
+
+    it('resolves a component, a reference of the nearest parent that has it, and a resolver', () => {
+        const near    = {id: 'near'},
+              far     = {id: 'far'},
+              outer   = {getReference: name => name === 'grid' ? far : null},
+              inner   = {parent: outer, getReference: name => name === 'grid' ? near : null},
+              toolbar = {parent: {parent: inner, getReference: () => null}};
+
+        assert.equal(resolveGrid(toolbar, near), near);
+        assert.equal(resolveGrid(toolbar, 'grid'), near);
+        assert.equal(resolveGrid(toolbar, 'other'), null);
+        assert.equal(resolveGrid(toolbar, tb => tb === toolbar ? far : null), far);
+        assert.equal(resolveGrid(toolbar, null), null)
+    });
+
+    it('bindGridRef() binds once, and not a destroyed grid or a destroyed toolbar', () => {
+        const grid    = {},
+              bound   = [],
+              toolbar = {gridRef: grid, grid: null, setGrid(g) { bound.push(g); this.grid = g }};
+
+        bindGridRef(toolbar);
+        bindGridRef(toolbar);
+        assert.deepEqual(bound, [grid]);
+
+        toolbar.gridRef = {isDestroyed: true};
+        bindGridRef(toolbar);
+        toolbar.gridRef = {};
+        toolbar.isDestroyed = true;
+        bindGridRef(toolbar);
+        assert.equal(bound.length, 1)
+    });
+
+    it('binds the grid named by a sibling reference once the container is built', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  module   : ListToolbar,
+                  reference: 'listToolbar',
+                  gridRef  : 'grid',
+                  batchEdit: false
+              }, {
+                  ntype: 'container',
+                  items: [{module: MultiSelectToolbar, reference: 'mstb', gridRef: 'grid'}]
+              }, {
+                  module     : Grid,
+                  reference  : 'grid',
+                  multiSelect: true,
+                  columns    : [{dataField: 'name', text: 'Name'}],
+                  store
+              }]}),
+              grid      = container.getReference('grid');
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(container.getReference('listToolbar').grid, grid);
+        assert.equal(container.getReference('mstb').grid, grid);
+        // the list toolbar's own multi select toolbar follows the same grid
+        assert.equal(container.getReference('listToolbar').getReference('multiSelectToolbar').grid, grid);
+
+        container.destroy();
+        store.destroy()
     });
 });

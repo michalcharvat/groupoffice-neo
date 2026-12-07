@@ -1300,12 +1300,21 @@ over a text-less last column (the row ⋮) is centred on the row ⋮ (`HeaderBut
 The toolbar of an entity list is core too (`src/grid/ListToolbar.mjs`), next to a GO.grid.GridPanel
 with `entityActions`: start items, search, end items (Add), ⋮, and the MultiSelectToolbar over
 it (batch edit, delete). A component, not a grid config: the toolbar sits above the grid in the
-host's vbox and is bound with `setGrid(grid)` in the host's `onConstructed()`.
+host's vbox and names its grid in `gridRef` (2026-12-07, GOUI MultiSelectToolbar took its table too):
+a reference looked up from the toolbar's parents (the nearest one that has it), the grid itself, or a
+resolver `(toolbar) => grid`. It is bound with `setGrid()` a microtask after the toolbar was created (the
+siblings created in the same run exist then) and again when mounted, if not bound yet (a toolbar added to a
+container later). `setGrid(grid)` in the host's `onConstructed()` still works (EntityList keeps it: sync).
+`GO.grid.MultiSelectToolbar` has the same `gridRef`; `resolveGrid()` / `bindGridRef()` of
+`MultiSelectToolbar.mjs` do it, `GO.grid.SelectAllCheckbox.grid` resolves through `resolveGrid()` too.
+The community screens with an own MultiSelectToolbar (notes, tasks, addressbook, maildomains, email) and
+the system settings user / group grids use `gridRef: 'grid'`.
 
 ```js
 items: [{
     module       : ListToolbar,
     reference    : 'listToolbar',
+    gridRef      : 'grid',                         // the grid below (reference, component or resolver)
     flex         : 'none',
     toolbarCls   : ['go-users-tbar'],             // default go-bg-mid go-border-bottom
     searchFilters: QUERY_FILTERS,                  // default; tbsearch filters, null: no search

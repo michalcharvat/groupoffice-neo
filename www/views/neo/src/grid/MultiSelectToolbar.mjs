@@ -3,17 +3,60 @@ import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t}     from '../Translate.mjs';
 
 /**
+ * @summary The grid a `gridRef` config names: the component itself, a reference looked up from the
+ * parents of `component` (the nearest parent that has it), or a resolver (component) => grid.
+ * @param {Neo.component.Base} component the component that has the config
+ * @param {Neo.component.Base|String|Function|null} gridRef
+ * @returns {Neo.component.Base|null}
+ */
+export function resolveGrid(component, gridRef) {
+    if (typeof gridRef === 'function') {
+        return gridRef(component) || null
+    }
+
+    if (typeof gridRef !== 'string') {
+        return gridRef || null
+    }
+
+    for (let parent = component.parent; parent; parent = parent.parent) {
+        const found = parent.getReference?.(gridRef);
+
+        if (found) {
+            return found
+        }
+    }
+
+    return null
+}
+
+/**
+ * @summary Binds a toolbar to the grid of its `gridRef` with toolbar.setGrid(), when the grid is
+ * found and not bound yet. Toolbars call it after their creation (the siblings created in the same
+ * run exist then) and when mounted (a toolbar added to a container later).
+ * @param {Object} toolbar a component with `gridRef`, `grid` and setGrid()
+ */
+export function bindGridRef(toolbar) {
+    if (!toolbar.gridRef || toolbar.isDestroyed) {
+        return
+    }
+
+    const grid = resolveGrid(toolbar, toolbar.gridRef);
+
+    grid && !grid.isDestroyed && grid !== toolbar.grid && toolbar.setGrid(grid)
+}
+
+/**
  * @summary GOUI MultiSelectToolbar: overlays a grid's toolbar while two or more rows are
  * selected: back (clears the selection), "N selected", then the given actions.
  *
  * Put it next to the toolbar it covers, in a container with the class "go-mstb-host"
- * (position: relative), and bind the grid once both exist:
+ * (position: relative), and name its grid in `gridRef` (or bind it with setGrid(grid) once both exist):
  *
  *     {ntype: 'container', cls: ['go-mstb-host'], items: [tbar, {
- *         module: MultiSelectToolbar, reference: 'mstb',
- *         items : [{module: Button, icon: 'delete', handler: 'up.onDeleteSelected'}]
+ *         module : MultiSelectToolbar, reference: 'mstb',
+ *         gridRef: 'grid', // GO.grid.GridPanel with multiSelect: true (`bind` is a neo config)
+ *         items  : [{module: Button, icon: 'delete', handler: 'up.onDeleteSelected'}]
  *     }]}
- *     mstb.setGrid(grid) // grid: GO.grid.GridPanel with multiSelect: true (`bind` is a neo config)
  *
  * Fires `show` / `hide` ({count}).
  */
@@ -27,7 +70,13 @@ class MultiSelectToolbar extends Toolbar {
          * Rows needed to show it (GOUI: 2)
          * @member {Number} minSelected=2
          */
-        minSelected: 2
+        minSelected: 2,
+        /**
+         * The grid: the component, its reference (looked up from the parents) or a resolver
+         * (toolbar) => grid; bound with setGrid() once it exists. null: call setGrid() yourself
+         * @member {GO.grid.GridPanel|String|Function|null} gridRef=null
+         */
+        gridRef: null
     }
 
     /** @member {GO.grid.GridPanel|null} grid=null */
@@ -52,6 +101,24 @@ class MultiSelectToolbar extends Toolbar {
                 text     : ''
             }, '->', ...actions]
         })
+    }
+
+    /**
+     * @summary Binds the grid of `gridRef` once the components created with this one exist.
+     */
+    onConstructed() {
+        super.onConstructed();
+        this.gridRef && Promise.resolve().then(() => bindGridRef(this))
+    }
+
+    /**
+     * @summary Binds the grid of `gridRef` when mounted, if not bound yet.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+        value && bindGridRef(this)
     }
 
     /**

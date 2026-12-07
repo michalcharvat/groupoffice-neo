@@ -284,6 +284,7 @@ class TasksMain extends ModulePanel {
                 }, {
                     module   : MultiSelectToolbar,
                     reference: 'multiSelectToolbar',
+                    gridRef  : 'grid',
                     items    : [{
                         module   : BatchEditButton,
                         entity   : 'Task',
@@ -578,7 +579,6 @@ class TasksMain extends ModulePanel {
         catList.store.on('load', me.onCategoriesLoad, me);
 
         grid.view.selectionModel.on('selectionChange', me.onTaskSelectionChange, me);
-        me.getReference('multiSelectToolbar').setGrid(grid);
         me.enableTaskDragDrop();
         grid.on('navigate', ({record}) => {
             me.showInDetail(record);
