@@ -8,7 +8,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {cellHtml, tableHtml}           = await import('../src/detail/cells.mjs'),
-      {statusHtml, dotHtml, swatchHtml} = await import('../src/Format.mjs'),
+      {statusHtml, dotHtml, swatchHtml, fillBarHtml} = await import('../src/Format.mjs'),
       {fieldRow}                      = await import('../src/form/fieldRow.mjs'),
       {westFields}                    = await import('../src/modules/ModulePanel.mjs'),
       {default: Fieldset}             = await import('../src/form/fieldset.mjs'),
@@ -55,6 +55,18 @@ describe('core components from the module style audits', () => {
         assert.equal(statusHtml('Expired', 'danger'), '<span class="go-danger">Expired</span>');
         assert.equal(statusHtml('<ok>', 'success', {chip: true}), '<span class="go-status go-success">&lt;ok&gt;</span>');
         assert.equal(statusHtml('x', 'bogus" onclick="y'), '<span class="go-status-neutral">x</span>')
+    });
+
+    it('fillBarHtml: clamped fill, a limit mark, tone and an accessible name', () => {
+        assert.equal(fillBarHtml(42.5, {limit: 95, tone: 'warning', title: 'Fill "A"'}),
+            '<span class="go-fill-bar go-warning" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42.5" title="Fill &quot;A&quot;" aria-label="Fill &quot;A&quot;">'
+            + '<span class="go-fill-bar-value" style="width:42.5%"></span><span class="go-fill-bar-limit" style="left:95%"></span></span>');
+        // over 100 and unknown are clamped; no limit, no mark; an unknown tone takes the default colour
+        assert.ok(fillBarHtml(130).includes('width:100%'));
+        assert.ok(fillBarHtml(null).includes('width:0%'));
+        assert.ok(!fillBarHtml(50).includes('go-fill-bar-limit'));
+        assert.ok(fillBarHtml(50, {limit: 0}).includes('left:0%'));
+        assert.ok(fillBarHtml(50, {tone: 'bogus" x="'}).startsWith('<span class="go-fill-bar" '))
     });
 
     it('dotHtml: tone class and an accessible name', () => {

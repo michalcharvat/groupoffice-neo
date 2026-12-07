@@ -2286,3 +2286,11 @@ stored state applies to the new columns as on construction; `switchState()` retu
 the state and the column menu stay per column; the menu names a grouped column with its group ("Fuel ROB"). A line
 under the group text shows its span (`GridPanel.scss`). `setColumns()` takes groups too. Demo `#dev/table` "Header
 groups", tests `tests/gridListWiring.test.mjs` "header groups". Replaces tanks' group-in-the-header-text.
+
+### Fill bar with a limit mark
+
+`fillBarHtml(percent, {limit, tone, title})` (`src/Format.mjs`, styles `go/shared/_text.scss` `.go-fill-bar`): a bar
+filled to `percent` (clamped 0–100) with a vertical mark at `limit` percent (classic tanks' sounding card: the fill
+against `maxFillingPercent`); `tone` (success, warning, danger, info) colours the fill, the primary colour otherwise;
+`role="meter"` with `title` as its name. Composes into detail cells and card html like `statusHtml()`. Demo
+`#dev/detailgrid`, test `tests/coreComponents.test.mjs`. Replaces tanks' native `<progress>`.
