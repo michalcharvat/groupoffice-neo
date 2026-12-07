@@ -252,6 +252,8 @@ describe('GO.grid.GridPanel setColumns()', () => {
             restored    : 0,
             applyColumns: async () => grid.applied++,
             restoreColumnState: async () => grid.restored++,
+            hasSummaries      : () => false,
+            replaceColumns    : columns => proto.replaceColumns.call(grid, columns),
             ...extra
         };
 
@@ -277,6 +279,29 @@ describe('GO.grid.GridPanel setColumns()', () => {
         assert.equal(grid.restored, 0)
     });
 
+    it('shows a center column when the kept hidden flags would hide them all', async () => {
+        const grid = stub();
+
+        await proto.setColumns.call(grid, [{dataField: 'old'}]);
+        assert.equal(grid.allColumns.find(c => c.dataField === 'old').hidden, false)
+    });
+
+    it('a state save waits for the whole replacement', async () => {
+        let release;
+        const grid = stub({stateId: 's', restoreColumnState: () => new Promise(resolve => release = resolve)});
+
+        const done = proto.setColumns.call(grid, [{dataField: 'fuel'}]);
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        let saved = false;
+        grid.stateRestoring.then(() => saved = true);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(saved, false);
+        release();
+        await done;
+        assert.equal(saved, true)
+    });
+
     it('applies the stored state with a stateId', async () => {
         const grid = stub({stateId: 'tanks-totals'});
 
@@ -298,8 +323,20 @@ describe('GO.grid.GridPanel header groups', () => {
         assert.equal(flat[1].headerGroup, flat[2].headerGroup);
         assert.equal(flat[1].headerGroup.text, 'Fuel');
         assert.equal('locked' in flat[1], false);
-        assert.deepEqual(flat[3].headerGroup, {id: 'lo', text: 'LO'});
+        assert.equal(flat[3].headerGroup.text, 'LO');
+        assert.ok(flat[3].headerGroup.id.includes('lo-'));
         assert.equal(flat[3].locked, 'end')
+    });
+
+    it('nested groups take the outer one, ids are unique per grid', () => {
+        const config = [{text: 'Fuel', id: 'fuel', columns: [{text: 'Inner', columns: [{dataField: 'a'}]}, {dataField: 'b'}]}],
+              one    = Grid.flattenGroups(config),
+              two    = Grid.flattenGroups(config);
+
+        assert.deepEqual(one.map(c => c.dataField), ['a', 'b']);
+        assert.equal(one[0].headerGroup, one[1].headerGroup);
+        assert.equal(one[0].headerGroup.text, 'Fuel');
+        assert.notEqual(one[0].headerGroup.id, two[0].headerGroup.id)
     });
 
     it('the column menu names a grouped column with its group', () => {
