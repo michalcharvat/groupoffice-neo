@@ -2329,3 +2329,30 @@ resthours' `fixedHeight()` helper.
 with "." as thousand separator; typing reads back as before. `formatNumber(value, decimals, thousands)` takes the same
 switch as its third argument. Test `tests/smallFields.test.mjs`. Replaces the `SelectField` resthours' calendar dialog
 uses for its Year.
+
+### Slot matrix / paint grid: assessed, not built
+
+resthours is the only user: `DayGrid` (366 lines, the editor's paintable day × half-hour table) and the detail's
+read-only matrix, both on module CSS. A core component is not small: rows × slots with a value per slot, a header
+of slot groups (hour pairs), a stroke that paints every slot the pointer enters (`mousedown` / `mouseenter` /
+`mouseup`), keyboard painting for accessibility, a read-only mode, and touch drag-painting, which needs a main-thread
+addon (pointer capture and `elementFromPoint()`: the App worker cannot find the cell under a moving finger). Proposal,
+once a second module needs it (crew rotas, planning): `GO.component.SlotMatrix` with `rows: [{id, label, slots}]`,
+`slotCount`, `slotGroups` (header groups), `slotCls(value)` mapping a value to a tone class from
+`go/shared` (work / rest / split as `go-slot-*` on GO tokens), `readOnly`, events `paint {rows}` and `rowMenu {row,
+target}`, extra cells before and after the slots as renderer columns. Until then the module keeps its shortcut.
+
+### Shortcuts amd neo can drop (follow-up, not done here)
+
+- tanks `view/TotalsList.mjs`: `splitUserDateTime()` → `formatUserDateTime(value, null, 'date' | 'time')`; the
+  group text in the header (`[group, head, unit].join(' ')`) → a `{text: group, columns: [...]}` header group; the
+  EntityList rebuild when the contents change → `list.getGrid().setColumns(columns)`.
+- tanks `view/SoundingCard.mjs`: the native `<progress>` → `fillBarHtml(pct, {limit, tone})` (the chips can stay).
+- tanks Enter to next card (deviation "No Enter-to-next-card"): `keys: {Enter: focusNextOnEnter()}` on the card inputs.
+- resthours `view/PickDateField.mjs` → core `GO.form.DateField` (a pick fires `userChange`); the editor's member
+  combo `select` listener → `userChange`.
+- resthours `view/fixedHeight.mjs` → `generalItemDefaults: {flex: 'none'}` on the settings dialogs.
+- resthours calendar Year `SelectField` → `NumberField` with `decimals: 0, thousandsSeparator: false` (if a free
+  year is wanted; the list of years may stay).
+- resthours docs "Menus over a modal dialog (flaky)" and the e2e spec's `userChange` call instead of a menu click:
+  fixed in core (`GO.menu.List#onFocusLeave()`); the spec can click the menu item again.
