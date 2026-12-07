@@ -62,4 +62,14 @@ class Group extends AclItemEntity {
 			$criteria->andWhere(['addressBookId' => $value]);			
 		});
 	}
+
+	/**
+	 * The "text" filter searches the group name
+	 *
+	 * @return string[]
+	 */
+	protected static function textFilterColumns(): array
+	{
+		return ['name'];
+	}
 }
