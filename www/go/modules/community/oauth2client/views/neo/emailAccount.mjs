@@ -1,5 +1,5 @@
 import Button       from '../../../../../../views/neo/src/button/Button.mjs';
-import ComboBox from '../../../../../../views/neo/src/form/ComboBox.mjs';
+import ClientCombo  from './form/ClientCombo.mjs';
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
@@ -121,15 +121,9 @@ export default {
     target: 'properties',
 
     items: dialog => [{
-        module      : ComboBox,
-        reference   : 'oauth2ClientField',
-        name        : 'oauth2_client_id',
-        entity      : 'Oauth2Client',
-        properties  : ['id', 'name', 'defaultClientId'],
-        displayField: 'name',
-        labelText    : t('OAuth2 connection'),
-        labelPosition: 'inline',
-        flex        : 'none',
+        module   : ClientCombo,
+        reference: 'oauth2ClientField',
+        flex     : 'none',
         listeners   : {change: ({value}) => onConnectionChange(dialog, value)}
     }, {
         module   : Button,
