@@ -23,6 +23,19 @@ const TYPES = {bar: 'bar', stackedBar: 'bar', line: 'line', pie: 'pie', doughnut
 const isRound = type => type === 'pie' || type === 'doughnut';
 
 /**
+ * Font sizes in px of the CanvasJS charts GO screens draw (sf/wakatime Activity: title 16, axis titles and legend 13,
+ * axis labels 11)
+ */
+const FONT_SIZE = {title: 16, axisTitle: 13, legend: 13, label: 11};
+
+/**
+ * @summary The Chart.js title of an axis, shown when there is a text.
+ * @param {String|null} text
+ * @returns {Object} {title} or {}
+ */
+const axisTitle = text => text ? {title: {display: true, text, font: {size: FONT_SIZE.axisTitle}}} : {};
+
+/**
  * @summary The Chart.js config of a BasicChart.
  * @param {Object} data
  * @param {String} data.type bar, stackedBar, line, pie or doughnut
@@ -32,9 +45,14 @@ const isRound = type => type === 'pie' || type === 'doughnut';
  * @param {String|Object|null} [data.tooltip] formatter spec, e.g. {formatter: 'template', header: '{label}',
  *     template: '{name}: {y:number}', shared: true}; shared: one tool tip for all series at a label
  * @param {Boolean} [data.click=false] send clicks to the worker
+ * @param {String|null} [data.title] chart title above the chart
+ * @param {String|null} [data.axisXTitle] title below the x axis (not for pie / doughnut)
+ * @param {String|null} [data.axisYTitle] title beside the y axis (not for pie / doughnut)
+ * @param {Number|Object} [data.padding=0] space in px around the chart, or {top, right, bottom, left}
  * @returns {Object} Chart.js config, functions by name
  */
-export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false}) {
+export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false,
+    title = null, axisXTitle = null, axisYTitle = null, padding = 0}) {
     const chartType = TYPES[type];
 
     if (!chartType) {
@@ -46,11 +64,23 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
           options = {
               responsive         : true,
               maintainAspectRatio: false,
-              plugins            : {legend: {display: legend !== false}}
+              // legend below the chart, as classic (CanvasJS' default, wakatime's Chart.js `position: 'bottom'`)
+              plugins            : {legend: {display: legend !== false, position: 'bottom', labels: {font: {size: FONT_SIZE.legend}}}}
           };
 
     if (!isRound(chartType)) {
-        options.scales = {x: {stacked}, y: {stacked, beginAtZero: true}}
+        const ticks = {font: {size: FONT_SIZE.label}};
+
+        options.scales = {x: {stacked, ticks, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ticks: {...ticks}, ...axisTitle(axisYTitle)}}
+    }
+
+    // inside the canvas: the canvas fills its host absolutely, CSS padding on the component does not reach it
+    if (padding) {
+        options.layout = {padding: typeof padding === 'object' ? {...padding} : padding}
+    }
+
+    if (title) {
+        options.plugins.title = {display: true, text: title, font: {size: FONT_SIZE.title}}
     }
 
     if (tooltip) {
@@ -108,7 +138,54 @@ function entryOf(item) {
 }
 
 /**
- * @summary Copies a config and puts in the functions: the tool tip formatter and the click event.
+ * @summary Legend click: hides or shows the series (pie: the slice), like Chart.js' own, and first takes down the
+ * tool tip drawn before the click: Chart.js keeps it, with the series just hidden, until the next mouse move.
+ * @param {Object} e Chart.js event
+ * @param {Object} item legend item: datasetIndex (bar / line) or index (pie / doughnut)
+ * @param {Object} legend Chart.js legend
+ */
+export function toggleSeries(e, item, legend) {
+    const chart = legend.chart;
+
+    chart.tooltip?.setActiveElements([], {x: 0, y: 0});
+
+    if (item.datasetIndex === undefined) {
+        chart.toggleDataVisibility(item.index);
+        chart.update()
+    } else if (chart.isDatasetVisible(item.datasetIndex)) {
+        chart.hide(item.datasetIndex);
+        item.hidden = true
+    } else {
+        chart.show(item.datasetIndex);
+        item.hidden = false
+    }
+}
+
+/**
+ * Inline Chart.js plugin: Chart.js keeps the hovered bar / slice highlighted while the pointer is over the legend,
+ * the titles, the axes or the padding (outside the chart area, still on the canvas); this drops the highlight there,
+ * as when the pointer leaves the canvas
+ * @type {Object}
+ */
+export const clearHoverOutside = {
+    id: 'goClearHoverOutside',
+
+    /**
+     * @summary Drops the hover of a pointer move outside the chart area.
+     * @param {Object} chart
+     * @param {Object} args {event, inChartArea}; changed: true draws the chart again
+     */
+    beforeEvent(chart, args) {
+        if (!args.inChartArea && args.event.type === 'mousemove' && chart.getActiveElements().length) {
+            chart.setActiveElements([]);
+            args.changed = true
+        }
+    }
+};
+
+/**
+ * @summary Copies a config and puts in the functions: the tool tip formatter and filter, the legend click, the
+ * hover outside the chart area and the click event.
  * @param {Object} config Chart.js config from toChartJsConfig()
  * @param {Object} ctx {locale, timeZone, hourCycle, emit(name, data)}
  * @returns {Object}
@@ -137,6 +214,18 @@ export function resolveConfig(config, ctx) {
             console.warn('Chart.js: unknown formatter ' + formatter)
         }
     }
+
+    // plugins: false (all) or legend / tooltip: false stay off
+    if (options.plugins !== false) {
+        const plugins = options.plugins ??= {};
+
+        plugins.legend !== false && (plugins.legend = {...plugins.legend, onClick: toggleSeries});
+        // a series (pie: a slice) being hidden still counts as visible while it fades out (Chart.js' hide animation)
+        plugins.tooltip !== false && (plugins.tooltip = {...plugins.tooltip,
+            filter: item => item.chart.isDatasetVisible(item.datasetIndex) && item.chart.getDataVisibility(item.dataIndex)})
+    }
+
+    out.plugins = [...(out.plugins || []), clearHoverOutside];
 
     if (options.onClick === 'event') {
         options.onClick = (e, elements, chart) => {
@@ -171,11 +260,14 @@ export function themeConfig(config, {text, line, background, palette}) {
 
     options.color       = text;
     options.borderColor = line;
+    // the title plugin takes Chart.js' default colour, not options.color
+    typeof options.plugins?.title === 'object' && (options.plugins.title.color = text);
 
     Object.values(options.scales || {}).forEach(scale => {
         scale.ticks = {...scale.ticks, color: text};
         scale.grid  = {...scale.grid, color: line};
-        scale.border = {...scale.border, color: line}
+        scale.border = {...scale.border, color: line};
+        scale.title && (scale.title = {...scale.title, color: text})
     });
 
     return config

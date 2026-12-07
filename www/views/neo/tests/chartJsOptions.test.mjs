@@ -2,7 +2,7 @@
 // src/main/chartJsOptions.mjs: GO.chart.BasicChart's {type, labels, series} as a Chart.js config, the CanvasJS
 // formatters as Chart.js tool tip callbacks, colours from GO's tokens
 import assert from 'node:assert/strict';
-import {htmlToText, resolveConfig, themeConfig, toChartJsConfig} from '../src/main/chartJsOptions.mjs';
+import {clearHoverOutside, htmlToText, resolveConfig, themeConfig, toChartJsConfig, toggleSeries} from '../src/main/chartJsOptions.mjs';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
@@ -49,6 +49,10 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             series: [{name: 'S', values: [1], color: '#123'}]});
 
         assert.equal(config.options.plugins.legend.display, false);
+        // classic: legend below the chart, 13px; axis labels 11px
+        assert.deepEqual(toChartJsConfig({type: 'pie'}).options.plugins.legend, {display: true, position: 'bottom', labels: {font: {size: 13}}});
+        assert.deepEqual(config.options.scales.x.ticks, {font: {size: 11}});
+        assert.deepEqual(themeConfig(structuredClone(config), tokens).options.scales.y.ticks, {font: {size: 11}, color: '#111'});
         assert.deepEqual(config.options.plugins.tooltip, {formatter: {formatter: 'number'}, mode: 'index', intersect: false});
         // shared is the tool tip's only: a click hits one bar
         assert.equal(config.options.interaction, undefined);
@@ -56,6 +60,31 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         assert.equal(config.data.datasets[0].color, '#123');
         // a pie's tool tip is never shared
         assert.equal(toChartJsConfig({type: 'pie', tooltip: {formatter: 'number', shared: true}}).options.plugins.tooltip.mode, undefined);
+    });
+
+    it('maps the chart title and the axis titles in the classic font sizes, coloured from the tokens', () => {
+        const bar  = toChartJsConfig({type: 'bar', title: 'Activity', axisXTitle: 'Date', axisYTitle: 'Heartbeats'}),
+              none = toChartJsConfig({type: 'bar'}),
+              pie  = toChartJsConfig({type: 'pie', title: 'Share', axisXTitle: 'ignored'});
+
+        assert.deepEqual(bar.options.plugins.title, {display: true, text: 'Activity', font: {size: 16}});
+        assert.deepEqual(bar.options.scales.x.title, {display: true, text: 'Date', font: {size: 13}});
+        assert.deepEqual(bar.options.scales.y.title, {display: true, text: 'Heartbeats', font: {size: 13}});
+        assert.equal(none.options.plugins.title, undefined);
+        assert.equal(none.options.scales.x.title, undefined);
+        assert.equal(pie.options.plugins.title.text, 'Share');
+        assert.equal(pie.options.scales, undefined);
+        themeConfig(bar, tokens);
+        assert.equal(bar.options.scales.x.title.color, '#111');
+        assert.equal(bar.options.plugins.title.color, '#111');
+        // Chart.js' own `title: true` is left alone
+        assert.equal(themeConfig({type: 'bar', options: {plugins: {title: true}}}, tokens).options.plugins.title, true);
+    });
+
+    it('maps the padding around the chart: none by default, a number or the sides', () => {
+        assert.equal(toChartJsConfig({type: 'bar'}).options.layout, undefined);
+        assert.deepEqual(toChartJsConfig({type: 'bar', padding: 20}).options.layout, {padding: 20});
+        assert.deepEqual(toChartJsConfig({type: 'pie', padding: {top: 4, left: 8}}).options.layout, {padding: {top: 4, left: 8}});
     });
 
     it('reuses the CanvasJS template formatter: header as title, one line per series, as text', () => {
@@ -89,6 +118,61 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         assert.deepEqual(sent, [['click', {seriesIndex: 1, index: 1, label: 'b'}]]);
     });
 
+    it('a legend click takes down the tool tip, then hides or shows the series (pie: the slice); hidden series stay out of the tool tip', () => {
+        const calls = [],
+              chart = {
+                  visible: [true, false],
+                  tooltip: {setActiveElements: (active, pos) => calls.push(['tooltip', active])},
+                  isDatasetVisible: i => chart.visible[i],
+                  getDataVisibility: i => i !== 3,
+                  hide: i => calls.push(['hide', i]),
+                  show: i => calls.push(['show', i]),
+                  toggleDataVisibility: i => calls.push(['toggleData', i]),
+                  update: () => calls.push(['update'])
+              },
+              legend = {chart},
+              bar = {datasetIndex: 0}, line = {datasetIndex: 1};
+
+        toggleSeries({}, bar, legend);
+        toggleSeries({}, line, legend);
+        toggleSeries({}, {index: 2}, legend);
+        assert.deepEqual(calls, [['tooltip', []], ['hide', 0], ['tooltip', []], ['show', 1], ['tooltip', []], ['toggleData', 2], ['update']]);
+        assert.deepEqual([bar.hidden, line.hidden], [true, false]);
+
+        const {legend: legendOptions, tooltip} = resolveConfig(toChartJsConfig({type: 'bar', legend: false}), ctx).options.plugins;
+
+        assert.equal(legendOptions.onClick, toggleSeries);
+        assert.equal(legendOptions.display, false);
+        assert.deepEqual([0, 1].map(datasetIndex => tooltip.filter({chart, datasetIndex, dataIndex: 0})), [true, false]);
+        // a pie slice hidden in the legend (its dataset stays visible)
+        assert.equal(tooltip.filter({chart, datasetIndex: 0, dataIndex: 3}), false);
+
+        // plugins switched off stay off
+        const off = config => resolveConfig({type: 'bar', options: config}, ctx).options.plugins;
+        assert.equal(off({plugins: false}), false);
+        assert.deepEqual(off({plugins: {legend: false, tooltip: false}}), {legend: false, tooltip: false});
+    });
+
+    it('drops the hover of a pointer move outside the chart area (legend, titles, padding), keeps it inside', () => {
+        const chart = {active: [{datasetIndex: 0, index: 0}], getActiveElements: () => chart.active, setActiveElements: a => chart.active = a},
+              move  = (type, inChartArea) => {
+                  const args = {event: {type}, inChartArea};
+                  clearHoverOutside.beforeEvent(chart, args);
+                  return args.changed
+              };
+
+        assert.equal(move('mousemove', true), undefined);
+        assert.equal(chart.active.length, 1);
+        // a click on the legend leaves Chart.js' own handling alone
+        assert.equal(move('click', false), undefined);
+        assert.equal(chart.active.length, 1);
+        assert.equal(move('mousemove', false), true);
+        assert.deepEqual(chart.active, []);
+        assert.equal(move('mousemove', false), undefined);
+
+        assert.deepEqual(resolveConfig(toChartJsConfig({type: 'pie'}), ctx).plugins, [clearHoverOutside]);
+    });
+
     it('colours series from the palette in turn, a pie per slice, text and lines from the tokens', () => {
         const bar = themeConfig(toChartJsConfig({type: 'bar', series: [{name: 'a'}, {name: 'b', color: '#123'}, {name: 'c'}, {name: 'd'}]}), tokens),
               pie = themeConfig(toChartJsConfig({type: 'pie', labels: ['x', 'y', 'z', 'w'], series: [{name: 'p', values: [1, 2, 3, 4]}]}), tokens);
@@ -117,7 +201,11 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             assert.equal(chart.chartConfig.options.scales.y.stacked, true);
             assert.equal(chart.chartConfig.options.onClick, 'event');
 
-            chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}]});
+            chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}], title: 'T', axisYTitle: 'Y'});
+            assert.equal(chart.chartConfig.options.plugins.title.text, 'T');
+            assert.equal(chart.chartConfig.options.scales.y.title.text, 'Y');
+            chart.padding = 20;
+            assert.deepEqual(chart.chartConfig.options.layout, {padding: 20});
             assert.deepEqual(chart.chartConfig.data, {labels: ['a', 'b'], datasets: [{label: 'S', data: [1, 2]}]});
             assert.match(chart.downloadPath, /views\/Extjs3\/javascript\/vendor\/chart\.js\?v=4\.4\.0$/);
         } finally {

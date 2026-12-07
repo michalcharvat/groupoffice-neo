@@ -129,6 +129,10 @@ class ChartDemo extends Page {
                 reference    : 'basicChart',
                 style        : {height: '300px'},
                 type         : 'stackedBar',
+                title        : 'Weekly activity',
+                axisXTitle   : 'Day',
+                axisYTitle   : 'Count',
+                padding      : 20,
                 labels       : WEEK,
                 series       : basicSeries(1),
                 tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
@@ -147,6 +151,7 @@ class ChartDemo extends Page {
             output(),
             code(`{module: BasicChart, type: 'stackedBar',          // bar, stackedBar, line, pie, doughnut
  labels: ['Mon', 'Tue'], series: [{name: 'Mail', values: [3, 5]}, {name: 'Calls', values: [1, 0], color: '#E57373'}],
+ title: 'Weekly activity', axisXTitle: 'Day', axisYTitle: 'Count', padding: 20,   // padding: px around the chart
  tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
  listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
 
