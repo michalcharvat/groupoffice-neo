@@ -7,7 +7,9 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 | File | ExtJS | What |
 |---|---|---|
 | `Index.mjs` | `Module.js` | registry: main view, routes `#addressbook/contact/<id>`, quick add, My account and System settings cards |
-| `view/AddressBookMain.mjs` | `MainPanel.js`, `ContactGrid.js`, `ContactContextMenu.js` | views (all / starred / organizations / contacts), address books with groups, saved filters, contacts grid (index letter, avatar, all ExtJS columns), detail; right click / more button menus; import, export, labels, duplicates |
+| `view/AddressBookMain.mjs` | `MainPanel.js`, `ContactContextMenu.js` | views (all / starred / organizations / contacts), address books with groups, saved filters, contacts grid, detail; right click / more button menus; import, export, labels, duplicates |
+| `view/ContactGrid.mjs` | `ContactGrid.js` | contacts grid (index letter, avatar, all ExtJS columns, `enabledColumns`) |
+| `form/ContactCombo.mjs`, `AddressBookCombo.mjs`, `OrganizationChips.mjs` | `ContactCombo.js`, `AddressBookCombo.js` | pickers for this and other modules; component map: `PORTING.md` |
 | `view/AddressBookTree.mjs`, core `GO.NavMenu` | `AddressBookTree.js`, `TreeLoader.js`, `go.NavMenu` | `GO.tree.TreePanel` with a row menu; address books checkable, groups below |
 | `view/ContactDetail.mjs` | `ContactDetail.js` | name, e-mail, phone, addresses, dates, company, notes, action date (saved at once), custom fields, comments, files, links, history |
 | `view/ContactDialog.mjs`, `fields.mjs` | `ContactDialog.js`, `NameField.js`, `*Field.js` | contact / organization form (core `ColorField`, `ImageField`); typed lists shared with the profile card |

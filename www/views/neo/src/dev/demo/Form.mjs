@@ -3,7 +3,7 @@ import EntityPanel from '../../form/EntityPanel.mjs';
 import DateField      from '../../form/DateField.mjs';
 import FormContainer  from '../../../node_modules/neo.mjs/src/form/Container.mjs';
 import HtmlEditor      from '../../form/HtmlEditor.mjs';
-import ComboBox   from '../../form/ComboBox.mjs';
+import ContactCombo from '../../../../../go/modules/community/addressbook/views/neo/form/ContactCombo.mjs';
 import TextField      from '../../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar        from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import client         from '../../jmap/Client.mjs';
@@ -55,14 +55,12 @@ class Form extends Page {
                     ]),
                     {module: TextField, name: 'email', labelText: t('E-mail'), ...inline, inputType: 'email',
                         validator: field => !field.value || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(field.value) ? true : t('Please enter a valid e-mail address')},
+                    // the address book's picker (ExtJS ContactCombo)
                     client.hasCapability('go:community:addressbook') && {
-                        module    : ComboBox,
-                        entity    : 'Contact',
-                        name      : 'contactId',
-                        labelText : t('Contact'),
+                        module   : ContactCombo,
+                        labelText: t('Contact'),
                         ...inline,
-                        width     : null,
-                        properties: ['id', 'name']
+                        width    : null
                     },
                     row([
                         {module: TextField, inputType: 'password', name: 'password', labelText: t('Password'), ...inline, required: true, autoComplete: 'new-password'},

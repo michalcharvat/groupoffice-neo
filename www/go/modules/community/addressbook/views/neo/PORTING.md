@@ -1,0 +1,48 @@
+# Address book: component map 6.8 → 26 → neo
+
+Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The address book has no GOUI client in
+26: the 26 column is the classic `views/extjs3`, which is also the 6.8 one. Differences and gotchas of the port:
+`README.md`.
+
+| 6.8 / 26 ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
+|---|---|---|
+| `Module.js` | `Index.mjs` (`ModuleRegistry.register`) | |
+| `MainPanel.js` | `view/AddressBookMain.mjs` `GO.addressbook.view.AddressBookMain` (`GO.modules.ModulePanel`) | route `#addressbook` |
+| `ContactGrid.js` (`enabledColumns`) | `view/ContactGrid.mjs` `GO.addressbook.view.ContactGrid` (`GO.grid.GridPanel`, `enabledColumns` as ExtJS) | AddressBookMain center, DuplicateDialog |
+| `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
+| `ContactCombo.js` `ContactComboReset` | `form/ContactCombo.mjs`: every neo combo has a clear trigger | |
+| `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
+| `AddressBookCombo.js` | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
+| `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | AddressBookMain west |
+| `ContactDetail.js` | `view/ContactDetail.mjs` | AddressBookMain east |
+| `ContactDialog.js` | `view/ContactDialog.mjs` | AddressBookMain, ContactCombo "+", linkWindow |
+| `NameField.js`, `EmailAddressesField.js`, `PhoneNumbersField.js`, `AddressesField.js`, `DatesField.js`, `UrlsField.js` | `view/fields.mjs` (field builders) | ContactDialog, ProfilePanel |
+| `ICDCombo.js` | `view/icd.mjs` | ContactDialog |
+| `AddressBookDialog.js`, `GroupDialog.js` | `view/AddressBookDialog.mjs`, `view/GroupDialog.mjs` | AddressBookMain |
+| `ContactContextMenu.js` | `AddressBookMain` contact menu (`showContactMenu()`) | AddressBookMain grid and detail |
+| `DuplicateDialog.js` | `view/DuplicateDialog.mjs` | AddressBookMain ⋮ |
+| `LabelsDialog.js` | `view/LabelsDialog.mjs` | AddressBookMain ⋮ |
+| `BirthdaysPortlet.js`, `BirthdaysPortletSettingsDialog.js` | `view/BirthdaysPortlet.mjs` (`openSettings()`) | start page |
+| `SettingsPanel.js`, `SettingsProfilePanel.js`, `SystemSettingsPanel.js` | `view/SettingsPanel.mjs`, `view/ProfilePanel.mjs`, `view/SystemSettingsPanel.mjs` | My account, System settings |
+| `CustomFieldSetDialog.js`, `customfield/ContactDialog.js`, `customfield/MultiContactDialog.js` | `customFieldsAdmin.mjs` | System settings → Custom fields |
+| `customfield/Contact.js`, `customfield/MultiContact.js` | core `src/customfields/types.mjs` (Contact, MultiContact) | every entity with custom fields |
+| `customfield/ContactRelationGrid.js` | core `src/customfields/CustomFieldRelationGrid.mjs` | ContactDetail |
+| `Utils.js` | `util.mjs` | |
+| `Module.js` `links` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Contact / Organization |
+| store `fields` | `model/Contact.mjs` | ContactGrid |
+| `SelectDialogPanel.js` (the contacts tab of `go.util.SelectDialog`) | not needed: core `src/view/RecipientPicker.mjs` lists contacts itself | |
+
+## Decisions
+
+- **ContactCombo filter.** As ExtJS: write permission (`permissionLevel`), persons unless `isOrganization` is
+  true or null, `addressBookId` when given; a caller's `jmapFilter` goes on top. Sort and the shown name follow the
+  user's "sort names by" (organizations by name). The list row is the ExtJS template: avatar, name, first e-mail
+  address, "organizations - address book" (relations `organizations`, `addressbook` as `Module.js`), in core
+  PrincipalList's `go-principal-list` look. The "+" opens ContactDialog for the combo's type in `newAddressBookId`,
+  else the user's default address book.
+- **ContactGrid columns** are built when the grid is created: the name column and the sort follow the user's
+  address book settings, which `Index.mjs` loads before the main view. DuplicateDialog uses it with the ExtJS
+  DuplicateDialog columns and `stateId` `contact-duplicate` (before: its own four columns, sorted by name, pages of
+  100). Its sort now follows "sort names by" and it loads 40 per scroll step, as the ExtJS ContactGrid it uses.
+- **Open:** core custom field type Contact (`src/customfields/types.mjs`) reads `properties: ['id', 'name']`
+  without `addressBookId` (see README Gotchas); ExtJS used ContactCombo there. Not changed in this card.

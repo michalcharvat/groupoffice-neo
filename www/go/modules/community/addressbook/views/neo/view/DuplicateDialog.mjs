@@ -2,16 +2,13 @@ import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import {LEVEL_DELETE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import GridPanel         from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window       from '../../../../../../../views/neo/src/Window.mjs';
-import ContactModel from '../model/Contact.mjs';
-import {contactAvatarHtml, t} from '../util.mjs';
+import {t}          from '../util.mjs';
+import ContactGrid  from './ContactGrid.mjs';
 
 // ExtJS DuplicateDialog checkboxes: the properties that must be equal
 const DUPLICATE_PROPERTIES = [
@@ -61,47 +58,12 @@ class DuplicateDialog extends Window {
                 listeners: {search: ({text}) => me.getReference('grid').store.setFilter({text: text || undefined}).catch(() => {})}
             }]
         }, {
-            module     : GridPanel,
-            reference  : 'grid',
-            flex       : 1,
-            rowLines   : 2, // avatar column
-            multiSelect: true,
-            store      : {
-                module    : JmapStore,
-                entity    : 'Contact',
-                model     : ContactModel,
-                pageSize  : 100,
-                scrollLoad: true,
-                sorters   : [{property: 'name', direction: 'ASC'}],
-                properties: ['id', 'name', 'isOrganization', 'color', 'photoBlobId', 'emailAddresses', 'phoneNumbers',
-                             'addressBookId', 'permissionLevel']
-            },
-            columns: [{
-                dataField: 'photoBlobId',
-                text     : '',
-                width    : 56,
-                sortable : false,
-                hideable : false,
-                renderer : ({record}) => contactAvatarHtml(record, ['go-avatar-small'])
-            }, {
-                dataField: 'name',
-                text     : t('Name'),
-                flex     : 1,
-                hideable : false,
-                renderer : ({value}) => escapeHtml(value)
-            }, {
-                dataField: 'emailAddresses',
-                text     : t('E-mail addresses'),
-                width    : 260,
-                sortable : false,
-                renderer : ({value}) => escapeHtml((value || []).map(m => m.email).join(', '))
-            }, {
-                dataField: 'phoneNumbers',
-                text     : t('Phone numbers'),
-                width    : 200,
-                sortable : false,
-                renderer : ({value}) => escapeHtml((value || []).map(p => p.number).join(', '))
-            }]
+            // ExtJS DuplicateDialog: a ContactGrid with these columns
+            module        : ContactGrid,
+            reference     : 'grid',
+            flex          : 1,
+            stateId       : 'contact-duplicate',
+            enabledColumns: ['name', 'organizations', 'emailAddresses', 'phoneNumbers', 'addressbook']
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -118,13 +80,8 @@ class DuplicateDialog extends Window {
     onConstructed() {
         super.onConstructed();
 
-        let me   = this,
-            grid = me.getReference('grid');
-
-        grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
-        grid.store.on('loadError', ({error}) => notifyError(me, error));
-
-        me.doFilter()
+        // ContactGrid loads more on scroll and notifies a failed load
+        this.doFilter()
     }
 
     doFilter() {
