@@ -116,7 +116,49 @@ class ChartJs extends Base {
      * @returns {Object}
      */
     buildConfig({config, ctx}) {
-        return themeConfig(resolveConfig(config, ctx), this.readTokens())
+        return themeConfig(resolveConfig(config, ctx), this.readTokens(), color => this.hatch(color))
+    }
+
+    /**
+     * colour → its hatch pattern, made once per colour
+     * @member {Object} hatches={}
+     */
+    hatches = {}
+
+    /**
+     * @summary A diagonal hatch in a colour over a light fill of it (classic amd invoices OverviewSummaryPanel hatch()).
+     * @param {String} color
+     * @returns {CanvasPattern|String} the colour itself where a canvas has no 2d context
+     */
+    hatch(color) {
+        let me = this;
+
+        if (!me.hatches[color]) {
+            const size   = 6,
+                  canvas = document.createElement('canvas'),
+                  ctx    = canvas.getContext('2d');
+
+            if (!ctx) {
+                return color
+            }
+
+            canvas.width = canvas.height = size;
+            ctx.globalAlpha = .25;
+            ctx.fillStyle   = color;
+            ctx.fillRect(0, 0, size, size);
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = color;
+            ctx.lineWidth   = size / 4;
+            ctx.beginPath();
+            // the corner strokes continue the diagonal across the tile edges
+            ctx.moveTo(0, size);         ctx.lineTo(size, 0);
+            ctx.moveTo(-size / 2, size / 2); ctx.lineTo(size / 2, -size / 2);
+            ctx.moveTo(size / 2, size * 1.5); ctx.lineTo(size * 1.5, size / 2);
+            ctx.stroke();
+            me.hatches[color] = ctx.createPattern(canvas, 'repeat')
+        }
+
+        return me.hatches[color]
     }
 
     /**

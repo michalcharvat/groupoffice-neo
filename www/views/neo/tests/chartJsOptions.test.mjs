@@ -186,6 +186,72 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         assert.equal(pie.data.datasets[0].borderColor, '#fff');
     });
 
+    it('formats the axis labels with a formatter of the registry: y the value, a category x its label', () => {
+        const config = toChartJsConfig({type: 'bar', labels: ['Jan'], axisYFormat: {formatter: 'template', template: '{value:number} €'},
+                  axisXFormat: {formatter: 'template', template: '<b>{label}</b>!'}}),
+              {x, y} = resolveConfig(config, ctx).options.scales;
+
+        assert.equal(y.ticks.callback.call({type: 'linear', getLabelForValue: v => String(v)}, 12500), '12,500 €');
+        assert.equal(x.ticks.callback.call({type: 'category', getLabelForValue: () => 'Jan'}, 0), 'Jan!');
+        assert.equal(y.ticks.formatter, undefined);
+        // the JSON config is left alone; no format, no callback; pie has no axes
+        assert.deepEqual(config.options.scales.y.ticks.formatter, {formatter: 'template', template: '{value:number} €'});
+        assert.equal(resolveConfig(toChartJsConfig({type: 'bar'}), ctx).options.scales.y.ticks.callback, undefined);
+        assert.equal(toChartJsConfig({type: 'pie', axisYFormat: 'number'}).options.scales, undefined);
+    });
+
+    it('mixes a line into a stacked bar chart: unstacked, drawn on top; pie ignores the series type', () => {
+        const config = toChartJsConfig({type: 'stackedBar', labels: ['a', 'b'], series: [{name: 'A', values: [1, 2]},
+                  {name: 'B', values: [3, 4]}, {name: 'Paid', values: [2, 5], type: 'line'}]}),
+              [a, b, paid] = config.data.datasets;
+
+        assert.equal(config.type, 'bar');
+        assert.equal(a.type, undefined);
+        assert.equal(b.type, undefined);
+        assert.deepEqual({type: paid.type, stack: paid.stack, order: paid.order}, {type: 'line', stack: 'line2', order: -1});
+        const lineWithBar = toChartJsConfig({type: 'line', series: [{name: 'B', type: 'bar'}]});
+
+        // bars in a line chart are drawn below the lines
+        assert.deepEqual(lineWithBar.data.datasets[0], {label: 'B', data: [], type: 'bar', order: 1});
+        assert.equal(lineWithBar.options.plugins.legend.labels.sort, 'series');
+        assert.equal(lineWithBar.options.scales.x.offset, true);
+        assert.equal(toChartJsConfig({type: 'line'}).options.scales.x.offset, undefined);
+        assert.equal(toChartJsConfig({type: 'pie', series: [{name: 'P', type: 'line'}]}).data.datasets[0].type, undefined);
+        // legend and tool tip keep the series order, not the drawing order
+        const {legend, tooltip} = resolveConfig(config, ctx).options.plugins,
+              items = [{datasetIndex: 2}, {datasetIndex: 0}, {datasetIndex: 1}];
+
+        assert.deepEqual([...items].sort(legend.labels.sort).map(i => i.datasetIndex), [0, 1, 2]);
+        assert.deepEqual([...items].sort(tooltip.itemSort).map(i => i.datasetIndex), [0, 1, 2]);
+        assert.equal(legend.labels.font.size, 13);
+        assert.equal(resolveConfig(toChartJsConfig({type: 'bar'}), ctx).options.plugins.legend.labels.sort, undefined);
+        // a Chart.js config of its own with an order keeps Chart.js' sorting
+        assert.equal(resolveConfig({type: 'bar', data: {datasets: [{order: 10}, {order: 0}]}, options: {plugins: {legend: {}}}}, ctx).options.plugins.legend.labels?.sort, undefined);
+    });
+
+    it('hatches a series: every bar, or only those below zero with a plain legend colour', () => {
+        const pattern = color => 'hatch(' + color + ')',
+              config  = themeConfig(toChartJsConfig({type: 'bar', series: [{name: 'All', values: [1], hatch: true},
+                  {name: 'Neg', values: [5, -2], color: ['#111', '#222'], hatch: 'negative'}, {name: 'Plain', values: [1]}]}), tokens, pattern),
+              [all, neg, plain] = config.data.datasets,
+              data = (raw, dataIndex) => ({type: 'data', raw, dataIndex});
+
+        assert.equal(all.backgroundColor(data(1, 0)), 'hatch(#a00)');
+        assert.equal(all.backgroundColor({type: 'dataset'}), 'hatch(#a00)');
+        assert.equal(neg.backgroundColor(data(5, 0)), '#111');
+        assert.equal(neg.backgroundColor(data(-2, 1)), 'hatch(#222)');
+        // a colour array cycles, as in Chart.js
+        assert.equal(neg.backgroundColor(data(-1, 2)), 'hatch(#111)');
+        // the bar legend takes the first bar's style: 'negative' gets its plain colour back
+        const chart = {constructor: {defaults: {plugins: {legend: {labels: {generateLabels: () =>
+                  [0, 1, 2].map(datasetIndex => ({datasetIndex, fillStyle: 'style of bar 0'}))}}}}}};
+        assert.deepEqual(config.options.plugins.legend.labels.generateLabels(chart).map(item => item.fillStyle), ['style of bar 0', '#111', 'style of bar 0']);
+        assert.equal(plain.backgroundColor, '#00a');
+        assert.equal(neg.hatch, undefined);
+        // without a pattern maker (no canvas): the plain colour
+        assert.equal(themeConfig(toChartJsConfig({type: 'bar', series: [{name: 'A', hatch: true}]}), tokens).data.datasets[0].backgroundColor, '#a00');
+    });
+
     it('turns formatter HTML into text lines', () => {
         assert.deepEqual(htmlToText('<strong>a &amp; b</strong><br>c &lt;d&gt;'), ['a & b', 'c <d>']);
     });

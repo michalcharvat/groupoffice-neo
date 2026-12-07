@@ -2527,6 +2527,11 @@ option sets differ too much (CanvasJS `dataPoints`, strip lines, crosshair group
  tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
  listeners: {chartEvent: ({name, seriesIndex, index, label}) => …, loadError: ({error}) => …}}
 
+// a line over stacked bars, a negative bar hatched, y labels in €
+{module: BasicChart, type: 'stackedBar', labels: ['01/2026', '02/2026'], series: [{name: t('Crew'), values: [12000, -1800], hatch: 'negative'},
+     {name: t('Owner payments'), values: [15000, 5000], type: 'line', color: '#2E7D32'}],
+ axisYFormat: {formatter: 'template', template: '{value:number} €'}}
+
 chart.set({labels, series});                      // draws again, one redraw
 chart.type = 'line';                              // a new type creates the Chart.js chart again
 ```
@@ -2536,6 +2541,16 @@ chart.type = 'line';                              // a new type creates the Char
   `{name}` the series, `{label}` the x label (pie: the slice), `{y}` / `{value}` the value. `header` becomes the tool
   tip title; the HTML is shown as text (Chart.js draws tool tips on the canvas). `shared: true`: all series of a label
   in one tool tip (bar / line). null: Chart.js' own.
+- `axisXFormat` / `axisYFormat`: axis label format with the same formatter registry (classic CanvasJS
+  `axisY.suffix: ' €'` / `labelFormatter`), e.g. `{formatter: 'template', template: '{value:number} €'}` or
+  `{formatter: 'number', maximumFractionDigits: 0}`. `{value}` is the number (y) or the label (category x), `{label}`
+  the label. Not for pie / doughnut.
+- Mixed series: a series' `type: 'line'` in a bar / stackedBar chart is drawn as a line on top of the bars and is not
+  stacked on them (classic CanvasJS `type: "line"` next to `stackedColumn`); `type: 'bar'` in a line chart is drawn as
+  bars below the lines (the x axis gets Chart.js `offset`). Legend and tool tip keep the series order. Ignored for pie / doughnut.
+- `hatch` (a series): `true` fills its bars with a diagonal hatch of their colour (25 % fill, the main thread draws the
+  pattern, `Neo.main.addon.ChartJs` `hatch()`), `'negative'` only the bars below zero; the legend keeps the plain
+  colour then (`generateLabels`: Chart.js takes the first bar's style) (classic amd invoices OverviewSummaryPanel: a credit month hatched). A series `color` may be one per value.
 - `title` (16px, above the chart), `axisXTitle` / `axisYTitle` (13px) are the classic Chart.js `plugins.title` /
   `scales.*.title` (CanvasJS `title.text`, `axisX.title`, `axisY.title`) in the sizes of the CanvasJS GO charts.
 - The legend is below the chart (classic wakatime `position: 'bottom'`, CanvasJS' default), 13px; axis labels 11px.
