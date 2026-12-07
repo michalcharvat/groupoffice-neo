@@ -2451,3 +2451,9 @@ neo's own `ListModel.toggleOnClick` works only without `singleSelect`. Test `tes
 on the row's text still fires it. Ports that switch a phone to the center on `itemClick` (`activatePanel('center')`)
 now let the user check several rows first, as classic did (its check column was no row click). Test
 `tests/navCheckList.test.mjs` "check box".
+
+### TimeField "H:i"
+
+`GO.form.TimeField` `asInteger: false, withSeconds: false`: the value is "H:i" ("07:30", ExtJS timefield format
+'H:i'); a stored "H:i:s" is read and cut to "H:i". Default `withSeconds: true` keeps "H:i:s". Test
+`tests/smallFields.test.mjs`.

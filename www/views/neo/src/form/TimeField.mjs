@@ -15,6 +15,7 @@ const pad = n => String(n).padStart(2, '0');
  * - asInteger (default): seconds since midnight (3900 for "1:05")
  * - asInteger, inMinutes: minutes (65)
  * - asInteger false: "H:i:s" ("01:05:00", like a MySQL time)
+ * - asInteger false, withSeconds false: "H:i" ("01:05", ExtJS timefield format 'H:i')
  *
  *     {module: TimeField, name: 'reminderTime', labelText: t('Time'), labelPosition: 'inline', asInteger: false}
  * @class GO.form.TimeField
@@ -42,7 +43,12 @@ class TimeField extends TextField {
          * With asInteger: minutes instead of seconds
          * @member {Boolean} inMinutes=false
          */
-        inMinutes: false
+        inMinutes: false,
+        /**
+         * Without asInteger: "H:i:s" (true) or "H:i" (false)
+         * @member {Boolean} withSeconds=true
+         */
+        withSeconds: true
     }
 
     /**
@@ -119,7 +125,7 @@ class TimeField extends TextField {
             return null
         }
 
-        return me.asInteger ? (me.inMinutes ? minutes : minutes * 60) : `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`
+        return me.asInteger ? (me.inMinutes ? minutes : minutes * 60) : `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}${me.withSeconds ? ':00' : ''}`
     }
 
     /**
