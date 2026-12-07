@@ -161,6 +161,13 @@ is the component view: which neo component a page uses for each reusable piece.
 | `AccountSettingsPanel.js`, `LookAndFeelPanel.js`, `VisibleToPanel.js`, `NotificationPanel.js` (*26 only*) | — | same names, `GO.usersettings.*` | UserSettingsDialog |
 | `AppPasswordsFieldset.js`, `AppPasswordDialog.js` (*26 only*) | — | `AppPasswordsPanel.mjs`, `AppPasswordDialog.mjs` | AccountSettingsPanel |
 
+## Charts (`chart/`)
+
+| 6.8 / 26 ExtJS | 26 GOUI | neo | Used by (neo) |
+|---|---|---|---|
+| `ChartComponent.js`, `BarChart.js`, `LineChart.js`, `PieChart.js` (Chart.js; `options` passed through, e.g. sf/wakatime Activity: `plugins.title`, `scales.x/y.title`) | — | `chart/BasicChart.mjs` `GO.chart.BasicChart` (one class, `type` bar / stackedBar / line / pie / doughnut; no free Chart.js `options`, named configs instead): `title`, `axisXTitle`, `axisYTitle` | dev demo `#dev/core/Chart`; sf/wakatime Activity without sf/canvasjs |
+| CanvasJS screens (sf/canvasjs) | — | `chart/Chart.mjs` `GO.chart.Chart` | iot, wakatime, … |
+
 ## Decisions
 
 - **Group pickers.** Every single-group picker is `GO.groups.GroupCombo` (it already was). The multi-group pickers

@@ -19,6 +19,7 @@ const LIBRARY = 'views/Extjs3/javascript/vendor/chart.js?v=4.4.0';
  *
  *     {module: BasicChart, type: 'stackedBar', labels: ['Mon', 'Tue'],
  *      series: [{name: t('Mail'), values: [3, 5]}, {name: t('Calls'), values: [1, 0], color: '#E57373'}],
+ *      title: t('Daily activity'), axisXTitle: t('Date'), axisYTitle: t('Count'),
  *      tooltipFormat: {formatter: 'template', header: '{label}', template: '{name}: {y:number}', shared: true},
  *      listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
  *
@@ -30,6 +31,18 @@ const LIBRARY = 'views/Extjs3/javascript/vendor/chart.js?v=4.4.0';
 class BasicChart extends ChartJs {
     static config = {
         className: 'GO.chart.BasicChart',
+        /**
+         * Title below the x axis (classic Chart.js `scales.x.title`, CanvasJS `axisX.title`); not for pie / doughnut
+         * @member {String|null} axisXTitle_=null
+         * @reactive
+         */
+        axisXTitle_: null,
+        /**
+         * Title beside the y axis (classic Chart.js `scales.y.title`, CanvasJS `axisY.title`); not for pie / doughnut
+         * @member {String|null} axisYTitle_=null
+         * @reactive
+         */
+        axisYTitle_: null,
         /**
          * Labels of the x axis (pie / doughnut: of the slices)
          * @member {String[]} labels_=[]
@@ -49,6 +62,12 @@ class BasicChart extends ChartJs {
          * @reactive
          */
         series_: [],
+        /**
+         * Chart title above the chart (classic Chart.js `plugins.title`, CanvasJS `title.text`)
+         * @member {String|null} title_=null
+         * @reactive
+         */
+        title_: null,
         /**
          * Tool tip formatter spec, e.g. {formatter: 'template', header: '{label}', template: '{name}: {y:number}'};
          * shared: true shows all series of a label in one tool tip (bar / line). null: Chart.js' own
@@ -95,8 +114,29 @@ class BasicChart extends ChartJs {
         let me = this;
 
         if (me.#ready) {
-            me.chartConfig = toChartJsConfig({type: me.type, labels: me.labels, series: me.series, legend: me.legend, tooltip: me.tooltipFormat, click: true})
+            me.chartConfig = toChartJsConfig({type: me.type, labels: me.labels, series: me.series, legend: me.legend, tooltip: me.tooltipFormat, click: true,
+                title: me.title, axisXTitle: me.axisXTitle, axisYTitle: me.axisYTitle})
         }
+    }
+
+    /**
+     * @summary Draws the chart with the new x axis title.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     * @protected
+     */
+    afterSetAxisXTitle(value, oldValue) {
+        this.buildChartConfig()
+    }
+
+    /**
+     * @summary Draws the chart with the new y axis title.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     * @protected
+     */
+    afterSetAxisYTitle(value, oldValue) {
+        this.buildChartConfig()
     }
 
     /**
@@ -126,6 +166,16 @@ class BasicChart extends ChartJs {
      * @protected
      */
     afterSetSeries(value, oldValue) {
+        this.buildChartConfig()
+    }
+
+    /**
+     * @summary Draws the chart with the new title.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     * @protected
+     */
+    afterSetTitle(value, oldValue) {
         this.buildChartConfig()
     }
 

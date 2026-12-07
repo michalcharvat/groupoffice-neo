@@ -23,6 +23,18 @@ const TYPES = {bar: 'bar', stackedBar: 'bar', line: 'line', pie: 'pie', doughnut
 const isRound = type => type === 'pie' || type === 'doughnut';
 
 /**
+ * Font sizes in px of the CanvasJS charts GO screens draw (sf/wakatime Activity: title 16, axis titles 13)
+ */
+const FONT_SIZE = {title: 16, axisTitle: 13};
+
+/**
+ * @summary The Chart.js title of an axis, shown when there is a text.
+ * @param {String|null} text
+ * @returns {Object} {title} or {}
+ */
+const axisTitle = text => text ? {title: {display: true, text, font: {size: FONT_SIZE.axisTitle}}} : {};
+
+/**
  * @summary The Chart.js config of a BasicChart.
  * @param {Object} data
  * @param {String} data.type bar, stackedBar, line, pie or doughnut
@@ -32,9 +44,13 @@ const isRound = type => type === 'pie' || type === 'doughnut';
  * @param {String|Object|null} [data.tooltip] formatter spec, e.g. {formatter: 'template', header: '{label}',
  *     template: '{name}: {y:number}', shared: true}; shared: one tool tip for all series at a label
  * @param {Boolean} [data.click=false] send clicks to the worker
+ * @param {String|null} [data.title] chart title above the chart
+ * @param {String|null} [data.axisXTitle] title below the x axis (not for pie / doughnut)
+ * @param {String|null} [data.axisYTitle] title beside the y axis (not for pie / doughnut)
  * @returns {Object} Chart.js config, functions by name
  */
-export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false}) {
+export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false,
+    title = null, axisXTitle = null, axisYTitle = null}) {
     const chartType = TYPES[type];
 
     if (!chartType) {
@@ -50,7 +66,11 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
           };
 
     if (!isRound(chartType)) {
-        options.scales = {x: {stacked}, y: {stacked, beginAtZero: true}}
+        options.scales = {x: {stacked, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ...axisTitle(axisYTitle)}}
+    }
+
+    if (title) {
+        options.plugins.title = {display: true, text: title, font: {size: FONT_SIZE.title}}
     }
 
     if (tooltip) {
@@ -171,11 +191,14 @@ export function themeConfig(config, {text, line, background, palette}) {
 
     options.color       = text;
     options.borderColor = line;
+    // the title plugin takes Chart.js' default colour, not options.color
+    typeof options.plugins?.title === 'object' && (options.plugins.title.color = text);
 
     Object.values(options.scales || {}).forEach(scale => {
         scale.ticks = {...scale.ticks, color: text};
         scale.grid  = {...scale.grid, color: line};
-        scale.border = {...scale.border, color: line}
+        scale.border = {...scale.border, color: line};
+        scale.title && (scale.title = {...scale.title, color: text})
     });
 
     return config

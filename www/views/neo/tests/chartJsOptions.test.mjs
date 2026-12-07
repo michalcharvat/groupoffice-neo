@@ -58,6 +58,25 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
         assert.equal(toChartJsConfig({type: 'pie', tooltip: {formatter: 'number', shared: true}}).options.plugins.tooltip.mode, undefined);
     });
 
+    it('maps the chart title and the axis titles in the classic font sizes, coloured from the tokens', () => {
+        const bar  = toChartJsConfig({type: 'bar', title: 'Activity', axisXTitle: 'Date', axisYTitle: 'Heartbeats'}),
+              none = toChartJsConfig({type: 'bar'}),
+              pie  = toChartJsConfig({type: 'pie', title: 'Share', axisXTitle: 'ignored'});
+
+        assert.deepEqual(bar.options.plugins.title, {display: true, text: 'Activity', font: {size: 16}});
+        assert.deepEqual(bar.options.scales.x.title, {display: true, text: 'Date', font: {size: 13}});
+        assert.deepEqual(bar.options.scales.y.title, {display: true, text: 'Heartbeats', font: {size: 13}});
+        assert.equal(none.options.plugins.title, undefined);
+        assert.equal(none.options.scales.x.title, undefined);
+        assert.equal(pie.options.plugins.title.text, 'Share');
+        assert.equal(pie.options.scales, undefined);
+        themeConfig(bar, tokens);
+        assert.equal(bar.options.scales.x.title.color, '#111');
+        assert.equal(bar.options.plugins.title.color, '#111');
+        // Chart.js' own `title: true` is left alone
+        assert.equal(themeConfig({type: 'bar', options: {plugins: {title: true}}}, tokens).options.plugins.title, true);
+    });
+
     it('reuses the CanvasJS template formatter: header as title, one line per series, as text', () => {
         const config   = toChartJsConfig({type: 'stackedBar', labels: ['Mon & Tue'], series: [{name: 'Mail <b>', values: [1234.5]}],
                   tooltip: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}'}}),
@@ -117,7 +136,9 @@ describe('chartJsOptions (GO.chart.BasicChart)', () => {
             assert.equal(chart.chartConfig.options.scales.y.stacked, true);
             assert.equal(chart.chartConfig.options.onClick, 'event');
 
-            chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}]});
+            chart.set({labels: ['a', 'b'], series: [{name: 'S', values: [1, 2]}], title: 'T', axisYTitle: 'Y'});
+            assert.equal(chart.chartConfig.options.plugins.title.text, 'T');
+            assert.equal(chart.chartConfig.options.scales.y.title.text, 'Y');
             assert.deepEqual(chart.chartConfig.data, {labels: ['a', 'b'], datasets: [{label: 'S', data: [1, 2]}]});
             assert.match(chart.downloadPath, /views\/Extjs3\/javascript\/vendor\/chart\.js\?v=4\.4\.0$/);
         } finally {
