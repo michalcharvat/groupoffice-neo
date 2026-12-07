@@ -12,12 +12,12 @@ and go:neo-port.
 | `MainPanel.js` | `Main.ts` | `view/NotesMain.mjs` `GO.notes.view.NotesMain` (a `GO.modules.ModulePanel`; neo modules name their main view `<Module>Main`) | route `#notes` |
 | `NoteBookGrid.js` (`go.NavGrid`) | `NoteBookGrid.ts` | `view/NoteBookGrid.mjs` `GO.notes.view.NoteBookGrid` (`GO.list.CheckList`) | NotesMain west |
 | `NoteGrid.js` (`go.grid.GridPanel`) | `NoteGrid.ts` | `view/NoteGrid.mjs` `GO.notes.view.NoteGrid` (`GO.grid.GridPanel`) | NotesMain center |
-| `NoteDetail.js` | `NoteDetail.ts` | `view/NoteDetail.mjs` `GO.notes.view.NoteDetail` | NotesMain east |
+| `NoteDetail.js` | `NoteDetail.ts` | `view/NoteDetail.mjs` `GO.notes.view.NoteDetail` | NotesMain east, link detail window (`Index.mjs`) |
 | `NoteDialog.js` | `NoteDialog.ts` | `view/NoteDialog.mjs` `GO.notes.view.NoteDialog` | NotesMain, linkWindow |
 | `NoteBookDialog.js` | `NoteBookDialog.ts` | `view/NoteBookDialog.mjs` `GO.notes.view.NoteBookDialog` | NotesMain |
 | `NoteBookCombo.js` | `NoteBookCombo.ts` | `form/NoteBookCombo.mjs` `GO.notes.form.NoteBookCombo` (`GO.form.ComboBox`) | NoteDialog, SettingsPanel |
 | `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` `GO.notes.view.SettingsPanel` | My account → Notes |
-| `Decrypt.js`, `Decrypter.js` | `Encrypt.ts` | `view/Encrypt.mjs` | NoteDialog, NoteDetail, NotesMain |
+| `Decrypt.js`, `Decrypter.js` | `Encrypt.ts` | `view/Encrypt.mjs` | NoteDialog, NoteDetail, NotesMain, NoteGrid |
 | `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Note |
 | store `fields` per grid | `Index.ts` `Note`, `NoteBook` interfaces | `model/Note.mjs`, `model/NoteBook.mjs` (`Neo.data.Model`) | NoteGrid, NoteBookGrid |
 
@@ -28,8 +28,8 @@ and go:neo-port.
   moving one needs write permission on both books (`AclItemEntity::internalValidate()`). `NoteBookCombo` lists the
   books with create permission (new note, default book in the settings); NoteDialog of an existing note narrows it
   to write.
-- **Defaults stay with the caller.** NotesMain and linkWindow pick the default book (the checked one, the user's
-  default, else the first the user may add to) and pass `values.noteBookId`; the combo shows a preset id by name
+- **Defaults stay with the caller.** NotesMain picks the checked book the user may add to, else the first one;
+  linkWindow the user's default book, else the first one the user may add to. Both pass `values.noteBookId`; the combo shows a preset id by name
   through Entity/get. No caller loads the books for the combo.
 - **GridPanel reads `multiSelect` and `store` from the instance config** in `construct()`, so `NoteGrid` passes them
   there instead of in its static config (static `columns` and `customFieldsEntity` are read).
