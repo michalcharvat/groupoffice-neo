@@ -17,6 +17,7 @@ import {t} from '../Translate.mjs';
  * Subclasses implement createWest(), createCenter() and createEast(), returning item configs.
  * Sizes are in dp like GOUI (west 300, center `centerWidth` 500, east flexes); both splitters remember
  * the size under the GOUI state ids "<stateName>-west-splitter" and "<stateName>-center-splitter".
+ * The `regions` config leaves out the west or east, or changes a region's width (see there).
  * The east keeps at least 400dp (at most 45% of the module): a wide center, e.g. saved on a larger
  * screen, gives way down to its 300dp minimum, so a detail is not squeezed into two narrow columns.
  *
@@ -55,7 +56,18 @@ class ModulePanel extends Container {
          * the east still keeps its minimum and the center gives way for it
          * @member {Number} centerWidth=500
          */
-        centerWidth: 500
+        centerWidth: 500,
+        /**
+         * Region options merged over the defaults, per region (west, center, east): `false` leaves out the
+         * west or east panel and its splitter; `width` in dp fixes the width (0: the region flexes),
+         * `minWidth` in dp or a CSS length. The center splitter resizes the center, or the east when only
+         * the east has a width (state id "<stateName>-east-splitter"). Calendar, a flexing center without an east:
+         *
+         *     regions: {west: {width: 274, minWidth: 274}, center: {width: 0}, east: false}
+         *
+         * @member {Object|null} regions=null
+         */
+        regions: null
     }
 
     /**
@@ -166,6 +178,11 @@ class ModulePanel extends Container {
     activatePanel(name) {
         let me = this;
 
+        // a region left out (`regions`): the shown card stays
+        if (!me.panels[name]) {
+            return
+        }
+
         name === 'east' && me.eastHidden && me.setEastHidden(false);
 
         ['west', 'center', 'east'].forEach(panel => {
@@ -230,8 +247,9 @@ class ModulePanel extends Container {
      * @member {Object} panels
      */
     get panels() {
-        const [west, , center, , east] = this.items;
-        return {west, center, east}
+        // a subclass that builds its own items (not yet on `regions`) keeps the item order
+        const [west, , center, , east] = this._panels ? [] : this.items;
+        return this._panels || {west, center, east}
     }
 
     /**
@@ -239,6 +257,10 @@ class ModulePanel extends Container {
      */
     setWestHidden(hidden) {
         let me = this;
+
+        if (!me.panels.west) {
+            return
+        }
 
         me.getReference('west').hidden         = hidden;
         me.getReference('westSplitter').hidden = hidden;
@@ -259,7 +281,7 @@ class ModulePanel extends Container {
 
         hidden = !!hidden;
 
-        if (hidden === me.eastHidden) {
+        if (hidden === me.eastHidden || !east) {
             return
         }
 
@@ -276,39 +298,84 @@ class ModulePanel extends Container {
     }
 
     /**
-     * @summary Builds west, splitter, center, splitter and east from the create*() configs.
+     * @summary The region options: the defaults merged with the `regions` config, false for a region left out.
+     * @returns {{west: Object|false, center: Object, east: Object|false}}
+     * @protected
+     */
+    getRegions() {
+        const me       = this,
+              regions  = me.regions || {},
+              defaults = {
+                  west  : {width: 300, minWidth: 140},
+                  center: {width: me.centerWidth, minWidth: 300},
+                  // classic gave the detail its own region width; here the center shrinks for it (ModulePanel.scss)
+                  east  : {width: 0, minWidth: 'min(40rem, 45%)'}
+              };
+
+        return Object.fromEntries(Object.entries(defaults).map(([name, region]) =>
+            [name, regions[name] === false && name !== 'center' ? false : {...region, ...regions[name]}]
+        ))
+    }
+
+    /**
+     * @summary Builds west, splitter, center, splitter and east from the create*() configs and the regions.
+     *
+     * The region classes (go-west, go-center, go-east) are added to the constructed panels, so the class
+     * a panel declares (e.g. NoteDetail's go-notes-detail) stays.
      * @protected
      */
     createItems() {
-        let me = this;
+        let me                   = this,
+            {west, center, east} = me.getRegions();
 
-        const panel = (config, cls, width, minWidth) => ({
+        const panel = (config, {width, minWidth}) => ({
             ...config,
-            cls     : [...(config.cls || []), ...[cls].flat()],
             flex    : width ? 'none' : 1,
             minWidth: typeof minWidth === 'number' ? `${minWidth / 10}rem` : minWidth,
             ...(width ? {width: `${width / 10}rem`} : {})
         });
 
-        const center = panel(me.createCenter(), ['go-center', 'go-active'], me.centerWidth, 300);
+        const centerItem = panel(me.createCenter(), center),
+              // the splitter resizes the fixed-width side: the center, or a fixed east beside a flexing center
+              eastSized  = !center.width && !!east?.width;
 
-        // the flex layout only sets flex on an item that has a wrapperStyle
-        if (me.eastHidden) {
-            me.centerFlex       = center.wrapperStyle?.flex;
-            center.wrapperStyle = {...center.wrapperStyle, flex: '1 1 0%'}
+        // the flex layout only sets flex on an item that has a wrapperStyle; setEastHidden() gives
+        // a flexing center its flex back when the east shows again
+        if (me.eastHidden || eastSized) {
+            me.centerFlex           = centerItem.wrapperStyle?.flex ?? (center.width ? undefined : '1 1 0%');
+            centerItem.wrapperStyle = {...centerItem.wrapperStyle, flex: me.eastHidden ? '1 1 0%' : me.centerFlex}
         }
 
-        me._items = [
-            {...panel(me.createWest(), 'go-west', 300, 140), reference: 'west'},
-            {module: Splitter, reference: 'westSplitter', stateId: me.stateName && `${me.stateName}-west-splitter`},
-            center,
-            {module: Splitter, reference: 'centerSplitter', hidden: me.eastHidden, stateId: me.stateName && `${me.stateName}-center-splitter`},
-            // classic gave the detail its own region width; here the center shrinks for it (ModulePanel.scss)
-            {...panel(me.createEast(), 'go-east', 0, 'min(40rem, 45%)'), hidden: me.eastHidden}
-        ];
+        const items = [
+            west && [{...panel(me.createWest(), west), reference: 'west'}, 'west'],
+            west && [{module: Splitter, reference: 'westSplitter', stateId: me.stateName && `${me.stateName}-west-splitter`}],
+            [centerItem, 'center'],
+            east && [{
+                module      : Splitter,
+                reference   : 'centerSplitter',
+                hidden      : me.eastHidden,
+                resizeTarget: eastSized ? 'next' : 'previous',
+                stateId     : me.stateName && `${me.stateName}-${eastSized ? 'east' : 'center'}-splitter`
+            }],
+            east && [{...panel(me.createEast(), east), hidden: me.eastHidden}, 'east']
+        ].filter(Boolean);
 
+        me._items = items.map(([item]) => item);
 
-        super.createItems()
+        super.createItems();
+
+        me._panels = {};
+        // a plugin may have appended items (a popover) after these
+        items.forEach(([, name], i) => {
+            const item = me.items[i];
+
+            if (name) {
+                me._panels[name] = item;
+                // shortcut: a lazy region (module: () => import()) is a placeholder without addCls and gets no
+                // region class; give it one when a module needs a lazy region
+                item.addCls?.(name === 'center' ? ['go-center', 'go-active'] : `go-${name}`)
+            }
+        })
     }
 }
 

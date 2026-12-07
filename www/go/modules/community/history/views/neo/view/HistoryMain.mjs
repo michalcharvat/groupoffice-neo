@@ -1,6 +1,5 @@
 import Toolbar        from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import SearchButton   from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import Splitter       from '../../../../../../../views/neo/src/component/Splitter.mjs';
 import TableTitle     from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import JmapStore      from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import HistoryDetailDialog from '../../../../../../../views/neo/src/detail/HistoryDetailDialog.mjs';
@@ -38,6 +37,8 @@ class HistoryMain extends ModulePanel {
         className : 'GO.history.view.HistoryMain',
         cls       : ['go-history'],
         stateName : 'history',
+        // two columns: west | center, no detail panel
+        regions   : {west: {width: 340}, center: {width: 0}, east: false},
         /**
          * Route prefix, set by the shell
          * @member {String|null} moduleName=null
@@ -201,33 +202,6 @@ class HistoryMain extends ModulePanel {
                 }]
             }]
         }
-    }
-
-    /**
-     * @summary Two columns: west | center (no detail panel)
-     */
-    createItems() {
-        let me = this;
-
-        me._items = [{
-            ...me.createWest(),
-            reference: 'west',
-            cls      : ['go-scroll', 'go-west'],
-            flex     : 'none',
-            minWidth : '14rem',
-            width    : '34rem'
-        }, {
-            module   : Splitter,
-            reference: 'westSplitter',
-            stateId  : 'history-west-splitter'
-        }, {
-            ...me.createCenter(),
-            cls     : ['go-center', 'go-active'],
-            flex    : 1,
-            minWidth: '30rem'
-        }];
-
-        Object.getPrototypeOf(ModulePanel.prototype).createItems.call(me)
     }
 
     onConstructed() {

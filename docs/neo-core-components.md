@@ -507,6 +507,18 @@ splitter width shrinks for it down to its 300dp minimum: a center width saved on
 the detail to two 70px columns at 1024px (classic gave the east region its own width). Measured on the addressbook
 at 1024px with a 900px saved center: center 623px, east 400px.
 
+### Regions (2026-12-07)
+
+A module sets the `regions` config instead of overriding `createItems()`: per region (`west`, `center`, `east`)
+`width` in dp (0: the region flexes) and `minWidth` (dp or a CSS length) over the defaults (west 300/140, center
+`centerWidth`/300, east flex/`min(40rem, 45%)`); `west: false` or `east: false` leaves the panel and its splitter
+out. The center splitter resizes the center, or, when only the east has a width (a flexing conversation beside a
+280dp channel info, sf/chat), the east (`resizeTarget: 'next'`, state id `<stateName>-east-splitter`).
+`createItems()` adds `go-west`/`go-center go-active`/`go-east` to the constructed panels, so the `cls` a panel's
+class declares (NoteDetail's `go-notes-detail`) stays; before, the item config's `cls` replaced it. Calendar
+(`{west: {width: 274, minWidth: 274}, center: {width: 0}, east: false}`) and History use it; `panels` still
+finds the regions of a subclass that builds its own five items.
+
 `showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
 (`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
 in the classic detail toolbar. A separate east toolbar `['->', showCenterButton()]` (crew) is

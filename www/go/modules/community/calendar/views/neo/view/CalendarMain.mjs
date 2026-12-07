@@ -1,4 +1,3 @@
-import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
@@ -82,6 +81,8 @@ class CalendarMain extends ModulePanel {
         className: 'GO.calendar.CalendarMain',
         cls      : ['go-calendar'],
         stateName: 'calendar',
+        // west | splitter | center, no east panel
+        regions  : {west: {width: 274, minWidth: 274}, center: {width: 0}, east: false},
         /**
          * Route prefix, set by the shell (GO.view.MainView)
          * @member {String|null} moduleName=null
@@ -111,29 +112,6 @@ class CalendarMain extends ModulePanel {
 
     get adapter() {
         return this._adapter ??= new CalendarAdapter()
-    }
-
-    /**
-     * @summary west | splitter | center (ModulePanel without the east panel)
-     */
-    createItems() {
-        let me = this;
-
-        const panel = (config, cls, width, minWidth) => ({
-            ...config,
-            cls     : [...(config.cls || []), ...[cls].flat()],
-            flex    : width ? 'none' : 1,
-            minWidth: `${minWidth / 10}rem`,
-            ...(width ? {width: `${width / 10}rem`} : {})
-        });
-
-        me._items = [
-            {...panel(me.createWest(), 'go-west', 274, 274), reference: 'west'},
-            {module: Splitter, reference: 'westSplitter', stateId: `${me.stateName}-west-splitter`},
-            panel(me.createCenter(), ['go-center', 'go-active'], 0, 300)
-        ];
-
-        Container.prototype.createItems.call(me)
     }
 
     createWest() {
