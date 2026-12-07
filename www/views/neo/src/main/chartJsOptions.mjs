@@ -40,7 +40,9 @@ const axisTitle = text => text ? {title: {display: true, text, font: {size: FONT
  * @param {Object} data
  * @param {String} data.type bar, stackedBar, line, pie or doughnut
  * @param {String[]} [data.labels] x labels (pie: slice labels)
- * @param {Object[]} [data.series] [{name, values, color}]; color: a CSS colour, or for a pie one per value
+ * @param {Object[]} [data.series] [{name, values, color, type, hatch}]; color: a CSS colour, or one per value;
+ *     type: 'bar' or 'line' to mix both in a bar / line chart (a line is never stacked and is drawn above the bars);
+ *     hatch: true fills the bars with a diagonal hatch of their colour, 'negative' only the bars below zero
  * @param {Boolean} [data.legend=true]
  * @param {String|Object|null} [data.tooltip] formatter spec, e.g. {formatter: 'template', header: '{label}',
  *     template: '{name}: {y:number}', shared: true}; shared: one tool tip for all series at a label
@@ -49,10 +51,13 @@ const axisTitle = text => text ? {title: {display: true, text, font: {size: FONT
  * @param {String|null} [data.axisXTitle] title below the x axis (not for pie / doughnut)
  * @param {String|null} [data.axisYTitle] title beside the y axis (not for pie / doughnut)
  * @param {Number|Object} [data.padding=0] space in px around the chart, or {top, right, bottom, left}
+ * @param {String|Object|null} [data.axisXFormat] formatter spec of the x axis labels ({value} / {label}: the label)
+ * @param {String|Object|null} [data.axisYFormat] formatter spec of the y axis labels, e.g. {formatter: 'template',
+ *     template: '{value:number} €'} ({value}: the number)
  * @returns {Object} Chart.js config, functions by name
  */
 export function toChartJsConfig({type, labels = [], series = [], legend = true, tooltip = null, click = false,
-    title = null, axisXTitle = null, axisYTitle = null, padding = 0}) {
+    title = null, axisXTitle = null, axisYTitle = null, padding = 0, axisXFormat = null, axisYFormat = null}) {
     const chartType = TYPES[type];
 
     if (!chartType) {
@@ -71,7 +76,12 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
     if (!isRound(chartType)) {
         const ticks = {font: {size: FONT_SIZE.label}};
 
-        options.scales = {x: {stacked, ticks, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ticks: {...ticks}, ...axisTitle(axisYTitle)}}
+        options.scales = {x: {stacked, ticks, ...axisTitle(axisXTitle)}, y: {stacked, beginAtZero: true, ticks: {...ticks}, ...axisTitle(axisYTitle)}};
+        // resolveConfig() makes the tick callback of the spec
+        axisXFormat && (options.scales.x.ticks.formatter = axisXFormat);
+        axisYFormat && (options.scales.y.ticks.formatter = axisYFormat);
+        // bars in a line chart: half a category of room at both ends, as in a bar chart
+        chartType === 'line' && series.some(item => item.type === 'bar') && (options.scales.x.offset = true)
     }
 
     // inside the canvas: the canvas fills its host absolutely, CSS padding on the component does not reach it
@@ -97,13 +107,29 @@ export function toChartJsConfig({type, labels = [], series = [], legend = true, 
         options.onClick = 'event'
     }
 
+    // drawn in another order (mixed types): the legend and the tool tip keep the series order (resolveConfig())
+    if (!isRound(chartType) && series.some(item => item.type && TYPES[item.type] !== chartType)) {
+        options.plugins.legend.labels.sort = 'series';
+        options.plugins.tooltip = {...options.plugins.tooltip, itemSort: 'series'}
+    }
+
     return {
         type: chartType,
         data: {
             labels  : [...labels],
-            datasets: series.map(({name, values, color}) => {
+            datasets: series.map(({name, values, color, type: seriesType, hatch}, i) => {
                 const dataset = {label: name ?? '', data: [...(values || [])]};
                 color && (dataset.color = color);
+                hatch && (dataset.hatch = hatch);
+
+                if (!isRound(chartType) && (seriesType === 'bar' || seriesType === 'line')) {
+                    dataset.type = seriesType;
+                    // classic CanvasJS: a line over stacked columns is not stacked on them, and is drawn on top
+                    seriesType === 'line' && chartType === 'bar' && Object.assign(dataset, {stack: 'line' + i, order: -1});
+                    // bars in a line chart are drawn below the lines
+                    seriesType === 'bar' && chartType === 'line' && (dataset.order = 1)
+                }
+
                 return dataset
             })
         },
@@ -215,6 +241,29 @@ export function resolveConfig(config, ctx) {
         }
     }
 
+    Object.values(options.scales || {}).forEach(scale => {
+        const tickSpec = scale.ticks?.formatter;
+
+        if (tickSpec) {
+            const {formatter, ...opts} = typeof tickSpec === 'string' ? {formatter: tickSpec} : tickSpec,
+                  factory = formatters[formatter];
+
+            delete scale.ticks.formatter;
+
+            if (factory) {
+                const format = factory(opts, ctx, 'labelFormatter');
+
+                // a category axis gives the index: its label is the value
+                scale.ticks.callback = function(value) {
+                    const label = this.getLabelForValue?.(value) ?? value;
+                    return htmlToText(format({value: this.type === 'category' ? label : value, label})).join(' ')
+                }
+            } else {
+                console.warn('Chart.js: unknown formatter ' + formatter)
+            }
+        }
+    });
+
     // plugins: false (all) or legend / tooltip: false stay off
     if (options.plugins !== false) {
         const plugins = options.plugins ??= {};
@@ -224,6 +273,10 @@ export function resolveConfig(config, ctx) {
         plugins.tooltip !== false && (plugins.tooltip = {...plugins.tooltip,
             filter: item => item.chart.isDatasetVisible(item.datasetIndex) && item.chart.getDataVisibility(item.dataIndex)})
     }
+
+    const bySeries = (a, b) => a.datasetIndex - b.datasetIndex;
+    options.plugins?.legend?.labels?.sort === 'series' && (options.plugins.legend.labels.sort = bySeries);
+    options.plugins?.tooltip?.itemSort === 'series' && (options.plugins.tooltip.itemSort = bySeries);
 
     out.plugins = [...(out.plugins || []), clearHoverOutside];
 
@@ -243,20 +296,44 @@ export function resolveConfig(config, ctx) {
  * slice), text and grid lines the token colours.
  * @param {Object} config Chart.js config, changed in place
  * @param {Object} tokens {text, line, background, palette: String[]}
+ * @param {Function|null} [pattern] colour → its hatch (a CanvasPattern, main thread) for the series' `hatch`
  * @returns {Object} config
  */
-export function themeConfig(config, {text, line, background, palette}) {
+export function themeConfig(config, {text, line, background, palette}, pattern = null) {
     const round   = isRound(config.type),
           options = config.options ??= {},
-          pick    = i => palette[i % palette.length];
+          pick    = i => palette[i % palette.length],
+          plain   = {};
 
     config.data?.datasets?.forEach((dataset, i) => {
         const color = dataset.color ?? (round ? (config.data.labels || []).map((l, j) => pick(j)) : pick(i));
 
         dataset.backgroundColor = color;
         dataset.borderColor     = round ? background : color;
-        delete dataset.color
+
+        if (dataset.hatch && pattern) {
+            const hatch   = dataset.hatch,
+                  // Chart.js cycles a colour array
+                  colorAt = j => Array.isArray(color) ? color[(j ?? 0) % color.length] : color;
+
+            dataset.backgroundColor = c => hatch === true || c.raw < 0 ? pattern(colorAt(c.dataIndex)) : colorAt(c.dataIndex);
+            hatch === 'negative' && !round && (plain[i] = colorAt(0))
+        }
+
+        delete dataset.color;
+        delete dataset.hatch
     });
+
+    // the bar legend takes the style of the first bar: a hatched first month would hatch the swatch of 'negative'
+    if (Object.keys(plain).length && typeof options.plugins?.legend === 'object') {
+        const legend = options.plugins.legend;
+
+        legend.labels = {...legend.labels, generateLabels: chart => {
+            const generate = chart.constructor.defaults?.plugins?.legend?.labels?.generateLabels;
+
+            return (generate ? generate(chart) : []).map(item => item.datasetIndex in plain ? {...item, fillStyle: plain[item.datasetIndex]} : item)
+        }}
+    }
 
     options.color       = text;
     options.borderColor = line;

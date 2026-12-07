@@ -138,6 +138,23 @@ class ChartDemo extends Page {
                 tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
                 listeners    : {chartEvent: 'up.onBasicEvent', loadError: 'up.onLoadError'}
             },
+            p('Mixed series, hatch and axis label format (classic invoices overview): stacked columns per chapter, a negative month hatched (hatch: \'negative\'), the payments as an unstacked line on top (series type: \'line\'), y labels in € (axisYFormat).'),
+            {
+                module       : BasicChart,
+                reference    : 'basicMixed',
+                style        : {height: '300px'},
+                type         : 'stackedBar',
+                padding      : 20,
+                labels       : ['01/2026', '02/2026', '03/2026', '04/2026'],
+                series       : [
+                    {name: 'Crew', values: [12000, 9500, -1800, 11000], hatch: 'negative'},
+                    {name: 'Fuel', values: [4000, 5200, 4800, 3900], hatch: 'negative'},
+                    {name: 'Owner payments', values: [15000, 15000, 5000, 15000], type: 'line', color: '#2E7D32'}
+                ],
+                axisYFormat  : {formatter: 'template', template: '{value:number} €'},
+                tooltipFormat: {formatter: 'template', header: '{label}', template: '{name}: {y:number} €', shared: true},
+                listeners    : {chartEvent: 'up.onBasicEvent'}
+            },
             {
                 module       : BasicChart,
                 reference    : 'basicPie',
@@ -154,6 +171,11 @@ class ChartDemo extends Page {
  title: 'Weekly activity', axisXTitle: 'Day', axisYTitle: 'Count', padding: 20,   // padding: px around the chart
  tooltipFormat: {formatter: 'template', header: '<strong>{label}</strong>', template: '{name}: {y:number}', shared: true},
  listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
+
+// mixed: a line over stacked columns, a negative bar hatched, y labels in €
+{module: BasicChart, type: 'stackedBar', labels: ['01/2026', '02/2026'], series: [{name: 'Crew', values: [12000, -1800], hatch: 'negative'},
+     {name: 'Owner payments', values: [15000, 5000], type: 'line'}],
+ axisYFormat: {formatter: 'template', template: '{value:number} €'}}
 
 basicChart.set({labels, series});             // draws again
 basicChart.type = 'line';`),
