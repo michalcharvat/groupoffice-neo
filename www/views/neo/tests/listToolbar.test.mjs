@@ -231,6 +231,37 @@ describe('gridRef of GO.grid.ListToolbar and GO.grid.MultiSelectToolbar', () => 
         store.destroy()
     });
 
+    it('a multi select toolbar counts again after a reload replaced the selected rows', async () => {
+        const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
+              container = Neo.create(Container, {appName: 'test', items: [{
+                  ntype: 'container',
+                  items: [{module: MultiSelectToolbar, reference: 'mstb', gridRef: 'grid'}]
+              }, {
+                  module     : Grid,
+                  reference  : 'grid',
+                  multiSelect: true,
+                  columns    : [{dataField: 'name', text: 'Name'}],
+                  store
+              }]}),
+              grid      = container.getReference('grid'),
+              toolbar   = container.getReference('mstb');
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        store.data = [{id: 1, name: 'A'}, {id: 2, name: 'B'}, {id: 3, name: 'C'}];
+        grid.view.selectionModel.setSelection([grid.view.getRecordId(store.get(1)), grid.view.getRecordId(store.get(2))]);
+        assert.equal(toolbar.getReference('label').text, '2 selected');
+        assert.equal(toolbar.hidden, false);
+
+        // the reload (a keepCount load) drops the selected rows: no selectionChange, the toolbar counts on load
+        store.data = [{id: 3, name: 'C'}];
+        store.fire('load', {items: store.items});
+        assert.equal(toolbar.getReference('label').text, '0 selected');
+        assert.equal(toolbar.hidden, true);
+
+        container.destroy();
+        store.destroy()
+    });
+
     it('a hidden multi select toolbar added to the grid\'s container later binds the grid', async () => {
         const store     = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}),
               container = Neo.create(Container, {appName: 'test', items: [{

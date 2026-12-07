@@ -2559,3 +2559,12 @@ existing GridFields (default `emptyText` "Empty") look as before. Demo `#dev/cel
 `GO.grid.ListToolbar` (and `EntityList` `toolbar: {...}`) `deleteSelected: false`: no Delete in the multi select
 toolbar and no "Delete" in the ⋮ (a list whose rows the server refuses to delete, e.g. mailqueue); with
 `showMore: 'auto'` the ⋮ hides when nothing is left. Test `tests/listToolbar.test.mjs` "deleteSelected: false".
+
+### Multi select count after a reload
+
+A reload that replaces the rows (a `keepCount` load after an action, mailqueue's Discard) fires no `selectionChange`,
+so `GO.grid.MultiSelectToolbar` kept "2 selected" while no row was highlighted. The toolbar now also counts on the
+bound grid's store `load` (`grid.getSelectedRecords()`, which drops ids the store no longer has) and hides below
+`minSelected`. The selection model itself is unchanged (`deleteRecords()` still maps the old row ids). Test
+`tests/listToolbar.test.mjs` "counts again after a reload" (fails without the fix). A store the grid gets later
+(`grid.store = …`) is not followed.
