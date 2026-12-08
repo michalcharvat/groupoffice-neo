@@ -54,6 +54,41 @@ test('header check all, check box selection, multi-line prompt, icon list, setMe
 		  checked = () => page.locator(`#${pickId} .neo-grid-row.neo-selected`).count(),
 		  pickAll = page.locator(`#${pickId} .neo-grid-header-button .go-check-column`);
 
+	// the header box fits a 48 px column (the invoices dialogs' width) whole, over the rows' boxes, also as the last column
+	// next to the ⋮: light, dark, compact
+	for (const [dark, compact] of [[false, false], [true, false], [false, true]]) {
+		await page.evaluate(([dark, compact]) => {
+			document.body.classList.toggle('dark', dark);
+			document.documentElement.classList.toggle('compact', compact)
+		}, [dark, compact]);
+
+		for (const box of [pickAll, header]) {
+			const fit = await box.evaluate(icon => {
+				const button  = icon.closest('.neo-grid-header-button').getBoundingClientRect(),
+					  // the text span clips (overflow hidden)
+					  text    = icon.parentElement.getBoundingClientRect(),
+					  row     = icon.closest('.neo-grid-container').querySelector('.neo-grid-row .go-check-column'),
+					  rect    = icon.getBoundingClientRect();
+
+				return {width: button.width, inText: rect.left >= text.left - .5 && rect.right <= text.right + .5,
+					// next to the ⋮ of the last column its element may cover the box's edge, not its middle
+					clickable: (hit => !hit.closest('.go-grid-header-trigger') && hit.closest('.neo-grid-header-button') === icon.closest('.neo-grid-header-button'))
+						(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
+					// the same place in its header as the rows' box in its cell
+					offset: (rect.left - button.left) - (row.getBoundingClientRect().left - row.parentElement.getBoundingClientRect().left)}
+			}), info = JSON.stringify(fit);
+
+			expect(fit.width, info).toBe(48);
+			expect(fit.inText, info).toBe(true);
+			expect(fit.clickable, info).toBe(true);
+			expect(Math.abs(fit.offset), info).toBeLessThanOrEqual(1)
+		}
+	}
+	await page.evaluate(() => {
+		document.body.classList.remove('dark');
+		document.documentElement.classList.remove('compact')
+	});
+
 	await rows.nth(0).click();
 	await rows.nth(2).click();
 	await until(async () => await checked() === 2, 'two rows selected');

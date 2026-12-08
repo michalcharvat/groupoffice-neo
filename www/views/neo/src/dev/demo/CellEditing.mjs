@@ -72,7 +72,7 @@ class CellEditing extends Page {
                     {dataField: 'unitId', text: t('Unit'), width: 120, editable: true, editor: unitEditor,
                      renderer: ({value}) => escapeHtml(unitName(value))},
                     // the header box checks every row it may, or clears them (classic CheckboxSelectionModel header)
-                    {type: 'check', dataField: 'done', headerCheck: true}
+                    {type: 'check', dataField: 'done', headerCheck: true, width: 48}
                 ],
                 listeners  : {
                     afterEdit: ({dataField, oldValue, record, value}) => me.log(`afterEdit #${record.id} ${dataField}: ${JSON.stringify(oldValue)} → ${JSON.stringify(value)}`)
@@ -90,7 +90,7 @@ class CellEditing extends Page {
                     {id: 1, name: 'Bolts'}, {id: 2, name: 'Cement'}, {id: 3, name: 'Sand'}
                 ]},
                 columns  : [
-                    {type: 'check', selection: true, headerCheck: true},
+                    {type: 'check', selection: true, headerCheck: true, width: 48},
                     {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)}
                 ]
             },
