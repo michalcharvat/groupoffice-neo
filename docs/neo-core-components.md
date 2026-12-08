@@ -488,7 +488,7 @@ Theme: the components' own sheets (`apps/go/form/{CodeField,BlobField,AffixTrigg
   `triggers: [prefix('€')]`. The text sits inside the field box after (before) the input, so the field keeps the
   width of its neighbours; secondary colour, not in the value, named in the input's `aria-describedby`, stays on a
   read-only field. For a field that already has triggers, add it to them. The same works on neo's TextArea (it
-  extends TextField, so it hosts triggers; no core class needed): pms's Comment with the unit after it is
+  extends TextField, so it hosts triggers; no core class needed; also added later: "Text field triggers"): pms's Comment with the unit after it is
   `{module: TextArea, name: 'comment', triggers: [suffix(question.unit)]}`; a CSS rule in `AffixTrigger.scss` puts the
   unit top right on the first line (the textarea's top padding and line height), the text wraps before it.
 - **ModulePanel east width**: see "GO.modules.ModulePanel widths" below.
@@ -2731,11 +2731,30 @@ A module decorates every text field of the webclient with the registry hook `onT
 (`src/form/textFieldHook.mjs`, loaded by `apps/go/app.mjs`). It gets each `Neo.form.field.Text` and subclass (text
 area, number, combo, date, password …) once fully constructed (`onAfterConstructed()`: after the subclass's `onConstructed()`, `isConstructed` true), from
 the modules the user has access to (a module whose `available()` throws is skipped, the others still run);
-the hook picks its fields (`field.ntype`, `readOnly`, `field.parent`) and may add triggers or listen to
+the hook picks its fields (`field.ntype`, `readOnly`, `field.parent`) and may add triggers
+(`field.triggers = [...field.triggers || [], MyTrigger]`, text areas too: "Text field triggers" below) or listen to
 `focusEnter` / `focusLeave`. A field configured `decorate: false` is skipped (opt-out, e.g. a composer with its own
 mic). Classic: an `Ext.override` of `Ext.form.TextField.initComponent`. Fields made before login see only the modules
 registered then. Test `tests/textFieldHook.test.mjs`. First user: sf/aiassistant field dictation (`FieldDictation`,
 not ported yet; its chat composer sets `decorate: false`).
+
+### Text field triggers: text areas, changes after construction
+
+Any `Neo.form.field.Text`, a `TextArea` too, takes triggers at any time: in its config, from an `onTextField` hook
+(constructed, not rendered) or on a rendered field: `field.triggers = [...field.triggers || [], MyTrigger]` (an
+`isConstructed` trick is not needed).
+Classic: a trigger on any `Ext.form.TextField` (sf/aiassistant's dictation mic on text areas, aligned 'tr-tr').
+On a text area the triggers sit top right, centred on the first line as on a one line field, the text wraps before
+them, also with `autoGrow` (`resources/scss/go/form/field/Text.scss`: fixed sizes, because `autoGrow` writes the
+grown height into `--neo-textfield-input-height`, which neo's own textarea trigger rule uses).
+Known neo 14.1 issue, not fixed here: after a trigger hides itself (`hidden: true`), its next own update (`hidden:
+false`) stays in its vdom (`needsVdomUpdate`) until the field renders again; the same for a configured trigger (a
+combo's ▾). Show or hide a trigger that must follow the focus by a class on the field (sf/aiassistant
+`aia-mic-active`) until that is fixed.
+Core: `src/form/textTriggers.mjs` (loaded by `apps/go/app.mjs`) replaces neo 14.1 `Text.afterSetTriggers()`, which
+put a `<textarea>` into its own `cn` (a cyclic vdom, "Maximum call stack size exceeded") and dropped a type-ahead
+combo's hint wrapper on a later change. Test `tests/textTriggers.test.mjs`. First user:
+sf/aiassistant field dictation (`Index.mjs` `addTrigger()`, `fieldRules.mjs` text areas, `form/MicTrigger.mjs`).
 
 ### GO.grid.GridPanel `hideHeaders`
 
