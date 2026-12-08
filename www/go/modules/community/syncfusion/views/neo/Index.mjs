@@ -42,7 +42,8 @@ ModuleRegistry.register({
      * go.modules.community.syncfusion.openFile())
      */
     fileHandlers: {
-        'go\\modules\\community\\syncfusion\\filehandler\\Syncfusion': ({file, component}) => openFile(file, component)
+        // classic icon ic-edit
+        'go\\modules\\community\\syncfusion\\filehandler\\Syncfusion': {icon: 'edit', handler: ({file, component}) => openFile(file, component)}
     },
     /**
      * "Edit with Syncfusion" in the item menu of one file (GOUI FilesContextMenu.ts)
