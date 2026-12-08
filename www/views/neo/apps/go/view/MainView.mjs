@@ -175,9 +175,10 @@ class MainView extends Container {
         cls      : ['go-main'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [{
+            // logo | the module tabs, which scroll when they don't fit (reference 'topbar') | the tools
             module   : Toolbar,
             cls      : ['go-topbar'],
-            reference: 'topbar',
+            reference: 'header',
             flex     : 'none'
         }, {
             // GO's header search, over the top bar
@@ -348,6 +349,12 @@ class MainView extends Container {
     hotKeys = {}
 
     /**
+     * The main-thread addon WS/TabScroll handles the module tabs (initTabScroll())
+     * @member {Boolean} tabScrollReady=false
+     */
+    tabScrollReady = false
+
+    /**
      * The launcher row's entries of the extensions (launcherItems hook), shown last
      * @member {Object[]} launcherItems=[]
      */
@@ -373,7 +380,7 @@ class MainView extends Container {
 
         const userName = client.user?.displayName || client.user?.username || '';
 
-        me.getReference('topbar').add([{
+        me.getReference('header').add([{
             // GO header logo (resources/images/logo-white.svg, see MainView.scss): the icon, a click shows the whole logo
             module   : Button,
             cls      : ['go-brand'],
@@ -387,32 +394,39 @@ class MainView extends Container {
                 me.setBrandExpanded(!me.getReference('brand').pressed)
             }
         },
-        // hidden until opened (tabs), in GO's module order
-        ...available.flatMap(m => [{
-            module   : Button,
-            cls      : ['go-module-button'],
-            hidden   : true,
-            iconCls  : m.iconCls,
-            reference: 'module-' + m.name,
-            // the module's count (src/Badges.mjs), GO.mainLayout.setNotification()
-            badgeText: badges.text(m.name) || null,
-            ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {},
-            // not route: neo renders it as <a href="#name">, which <base href> turns
-            // into views/neo/apps/go/#name. The standalone view, not a workspace panel of the module.
-            handler  : () => me.showStandalone(m.name),
-            // module titles are HTML (bookmarks escape their names), vdom text is not
-            text     : htmlToText(m.title)
-        }, {
-            module   : Button,
-            cls      : ['go-module-close'],
-            flex     : 'none',
-            hidden   : true,
-            iconCls  : 'fa fa-xmark',
-            reference: 'close-' + m.name,
-            tooltip  : t('Close'),
-            handler  : () => me.closeModule(m.name)
-        }]),
-        '->', {
+        // classic MainLayout.js enableTabScroll: arrows at both ends while the tabs don't fit (main-thread addon
+        // WS/TabScroll, MainView.scss)
+        me.tabScrollArrow(-1, 'chevron_left', t('Scroll left')), {
+            module   : Toolbar,
+            cls      : ['go-module-tabs'],
+            reference: 'topbar',
+            flex     : 1,
+            // hidden until opened (tabs), in GO's module order
+            items    : available.flatMap(m => [{
+                module   : Button,
+                cls      : ['go-module-button'],
+                hidden   : true,
+                iconCls  : m.iconCls,
+                reference: 'module-' + m.name,
+                // the module's count (src/Badges.mjs), GO.mainLayout.setNotification()
+                badgeText: badges.text(m.name) || null,
+                ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {},
+                // not route: neo renders it as <a href="#name">, which <base href> turns
+                // into views/neo/apps/go/#name. The standalone view, not a workspace panel of the module.
+                handler  : () => me.showStandalone(m.name),
+                // module titles are HTML (bookmarks escape their names), vdom text is not
+                text     : htmlToText(m.title)
+            }, {
+                module   : Button,
+                cls      : ['go-module-close'],
+                flex     : 'none',
+                hidden   : true,
+                iconCls  : 'fa fa-xmark',
+                reference: 'close-' + m.name,
+                tooltip  : t('Close'),
+                handler  : () => me.closeModule(m.name)
+            }])
+        }, me.tabScrollArrow(1, 'chevron_right', t('Scroll right')), {
             // go.Notifier status icon: shown while there are notifications, the count on it
             module   : GoButton,
             icon     : 'notifications',
@@ -542,6 +556,7 @@ class MainView extends Container {
             }))).then(results => results.flat().filter(Boolean)));
 
         me.initHotKeys();
+        me.initTabScroll();
 
         // load the module code now: a popout click must reach window.open() while the
         // browser still counts it as user activation
@@ -854,6 +869,58 @@ class MainView extends Container {
     }
 
     /**
+     * @summary A scroll arrow of the module tabs (classic tab panel enableTabScroll), shown while they don't fit
+     * @param {Number} direction -1 towards the first tab, 1 towards the last
+     * @param {String} icon
+     * @param {String} tooltip
+     * @returns {Object} config
+     * @protected
+     */
+    tabScrollArrow(direction, icon, tooltip) {
+        return {
+            module : GoButton,
+            icon,
+            cls    : ['go-header-button', 'go-tabs-scroll', direction < 0 ? 'go-tabs-scroll-start' : 'go-tabs-scroll-end'],
+            flex   : 'none',
+            tooltip,
+            handler: () => this.tabScrollReady && Neo.ns('GO.main.addon.TabScroll').scroll({
+                id: this.getReference('topbar').id, direction, windowId: this.windowId
+            })
+        }
+    }
+
+    /**
+     * @summary The module tabs scroll when they don't fit (main-thread addon WS/TabScroll): once the top bar is in
+     * the DOM
+     * @protected
+     */
+    async initTabScroll() {
+        let me     = this,
+            strip  = me.getReference('topbar'),
+            header = me.getReference('header');
+
+        try {
+            strip.mounted || await new Promise(resolve => strip.on('mounted', resolve, me, {once: true}));
+            await Neo.Main.importAddon({name: 'WS/TabScroll', windowId: me.windowId});
+            // mounted is set before the element may be in the DOM
+            await strip.promiseUpdate();
+
+            const registered = !me.isDestroyed && await Neo.ns('GO.main.addon.TabScroll').register({
+                id: strip.id, ownerId: header.id, windowId: me.windowId
+            });
+
+            // destroyed while it registered: destroy() did not unregister
+            if (registered && me.isDestroyed) {
+                Neo.ns('GO.main.addon.TabScroll').unregister({id: strip.id, windowId: me.windowId})
+            } else {
+                me.tabScrollReady = registered
+            }
+        } catch (e) {
+            console.warn('GO.view.MainView: the module tabs do not scroll', e)
+        }
+    }
+
+    /**
      * @summary Window-wide key combinations: Ctrl/Cmd + P and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
      * @protected
      */
@@ -951,6 +1018,7 @@ class MainView extends Container {
         mainViews.delete(this);
         // the window may be gone already
         Object.keys(this.hotKeys).length && Promise.resolve(Neo.ns('GO.main.addon.HotKeys')?.unregister?.({id: this.id, windowId: this.windowId})).catch(() => {});
+        this.tabScrollReady && Promise.resolve(Neo.ns('GO.main.addon.TabScroll')?.unregister?.({id: this.getReference('topbar').id, windowId: this.windowId})).catch(() => {});
         HashHistory.un('change', this.hashListenerId);
         this.removeNotificationListener?.();
         this.removeBadgeListener?.();
@@ -1993,18 +2061,17 @@ class MainView extends Container {
     // ------------------------------------------------------------ extension API (docs/neo-small-modules.md)
 
     /**
-     * Inserts items into the top bar, before the module tabs or after them
+     * Inserts items into the top bar: before the module tabs, scrolling with them (the 'topbar' reference holds
+     * the tabs), or among the tools on the right, which stay in place
      * @param {Object[]} items configs
      * @param {Object} [options]
-     * @param {Boolean} [options.start=false] before the module tabs (right after the logo)
+     * @param {Boolean} [options.start=false] before the module tabs, else before the notification button
      * @returns {Neo.component.Base[]}
      */
     insertTopbarItems(items, {start = false} = {}) {
-        const topbar = this.getReference('topbar'),
-              // after the logo, or before the '->' spacer in front of the notification button
-              at     = start ? 1 : topbar.indexOf(this.getReference('notificationButton')) - 1;
+        const bar = this.getReference(start ? 'topbar' : 'header');
 
-        return [].concat(topbar.insert(at, items))
+        return [].concat(bar.insert(start ? 0 : bar.indexOf(this.getReference('notificationButton')), items))
     }
 
     /**

@@ -81,12 +81,41 @@
         font-size: calc(1.1rem * var(--font-scale));
     }
 
-    /* many module tabs on a medium screen: the tabs shrink and cut their title with an ellipsis (it
-       ran into the next tab); the close icons and the buttons on the right keep their size
-       (flex: 'none' in apps/go/view/MainView.mjs: the toolbar sets flex inline) */
-    /* not overflow: hidden on the tab: it would clip the count badge at its top right */
-    .go-topbar .neo-button.go-module-button {
-        min-width: 0;
+    /* the module tabs (MainView 'topbar') between the logo and the tools: more tabs than fit scroll sideways, the
+       logo and the tools stay (classic MainLayout.js enableTabScroll). Main-thread addon WS/TabScroll: arrows,
+       mouse wheel, the pressed tab into view. No scrollbar, as classic: the arrows, the wheel and touch scroll. */
+    .go-topbar .go-module-tabs.neo-toolbar {
+        background-color: transparent;
+        gap             : 0;
+        height          : 100%;
+        min-width       : 0;
+        overflow-x      : auto;
+        overflow-y      : hidden;
+        padding         : 0;
+        scrollbar-width : none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    /* the tabs keep their size and scroll (!important: the toolbar layout sets flex: 0 1 auto inline, also on the
+       tabs extensions insert, sf/workspaces) */
+    @media (min-width: 577px) {
+        .go-topbar .go-module-tabs > .neo-button {
+            flex-shrink: 0 !important;
+        }
+    }
+
+    /* the scroll arrows show while the tabs don't fit, dimmed at either end */
+    .go-topbar:not(.go-tabs-overflow) .neo-button.go-tabs-scroll {
+        display: none;
+    }
+
+    .go-topbar.go-tabs-at-start .neo-button.go-tabs-scroll-start,
+    .go-topbar.go-tabs-at-end .neo-button.go-tabs-scroll-end {
+        opacity       : .3;
+        pointer-events: none;
     }
 
     /* below GO's medium breakpoint only the active tab shows its close icon (the others close from
@@ -191,6 +220,7 @@
         }
 
         .go-topbar .go-brand,
+        .go-topbar .neo-button.go-tabs-scroll,
         .go-topbar .neo-button.go-module-close,
         .go-topbar .neo-button.go-module-button:not(.pressed) {
             display: none;
