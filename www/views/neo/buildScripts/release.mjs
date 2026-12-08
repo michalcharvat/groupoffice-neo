@@ -1,10 +1,14 @@
 // Turns a built neo webclient into its release form, IN PLACE (docs/neo-switch.md, "Release build").
 //
+// The scripts stay as they are: without $config['debug'] the installation minifies them itself into one tree in its data
+// folder, with the modules installed later (go\core\webclient\neo\Build, "Debug switch"), and $config['debug'] = true
+// serves these sources for troubleshooting.
+//
 // Usage: node buildScripts/release.mjs --in-place [www dir]
 //
 // build/build.sh runs it on the release package after scripts/install-npm.sh, instead of
-// `npm prune --omit=dev` (see trimPackages()). It refuses to run in a git checkout: the minified
-// files would replace the sources.
+// `npm prune --omit=dev` (see trimPackages()). It refuses to run in a git checkout: it deletes test
+// code and node_modules packages and minifies the theme CSS.
 //
 // Why not neo's own production builds: `dist/esm` (buildScripts/build/esmodules.mjs) flattens
 // the workspace and the engine into one dist/esm tree and only takes sources inside views/neo,
@@ -13,11 +17,10 @@
 // and import views/neo/src and views/neo/node_modules/neo.mjs/src by relative path. A module
 // that kept importing node_modules/neo.mjs/src next to a dist/esm copy would start a second
 // engine (two class registries). So the release keeps every URL and the runtime environment
-// 'development' (neo derives worker, theme and app paths from it) and makes the files smaller:
+// 'development' (neo derives worker, theme and app paths from it) and makes the package smaller:
 //
 // 0. the Playwright e2e specs (views/neo/e2e and each module's views/neo/e2e) removed: test code only;
-// 1. every .mjs/.js of the shell (apps, src), of neo.mjs/src and of all module views/neo folders
-//    minified with Terser, with the options of neo's dist/esm build (exports keep their names);
+// 1. (until 2026-12-08 the scripts were minified here with Terser; the installation does it now, see above);
 // 2. the theme CSS (dist/development) minified with cssnano, without source maps, and only
 //    the themes GO loads (theme-go, neo's theme-base bindings and the structural src sheets);
 // 3. node_modules without the build tools, neo.mjs, pdf.js, CodeMirror and Leaflet trimmed to what the
@@ -29,7 +32,6 @@
 // it ships as is.
 import fs           from 'node:fs';
 import path         from 'node:path';
-import * as Terser  from 'terser';
 import postcss      from 'postcss';
 import cssnano      from 'cssnano';
 
@@ -98,49 +100,6 @@ function removeE2e() {
     for (const dir of [neoDir, ...moduleViewDirs()]) {
         fs.rmSync(path.join(dir, 'e2e'), {recursive: true, force: true})
     }
-}
-
-/**
- * 1. Minifies the ES modules in place
- */
-async function minifyScripts() {
-    const dirs = [
-        path.join(neoDir, 'apps'),
-        path.join(neoDir, 'src'),
-        path.join(neoDir, 'node_modules/neo.mjs/src'),
-        ...moduleViewDirs()
-    ];
-
-    let count = 0, before = 0, after = 0;
-
-    for (const dir of dirs) {
-        for (const file of files(dir)) {
-            if (!/\.m?js$/.test(file) || file.includes(`${path.sep}node_modules${path.sep}`) && !file.includes(`${path.sep}node_modules${path.sep}neo.mjs${path.sep}src${path.sep}`)) {
-                continue
-            }
-            const source = fs.readFileSync(file, 'utf8');
-            try {
-                // the options of neo's dist/esm build (buildScripts/build/esmodules.mjs), plus the
-                // class names: neo.mjs/src/Main.mjs registers main thread addons by
-                // constructor.name (Neo.Main.addon.Stylesheet), core/Base.mjs falls back to it
-                const result = await Terser.minify(source, {
-                    module         : true,
-                    compress       : {dead_code: true},
-                    mangle         : {toplevel: true},
-                    keep_classnames: true
-                });
-                fs.writeFileSync(file, result.code);
-                count++;
-                before += Buffer.byteLength(source);
-                after  += Buffer.byteLength(result.code)
-            } catch (error) {
-                failures.push(file);
-                console.error(`Error minifying ${path.relative(www, file)}:`, error.message)
-            }
-        }
-    }
-
-    console.log(`Minified ${count} scripts: ${mb(before)} → ${mb(after)}`)
 }
 
 /**
@@ -249,7 +208,6 @@ function mb(bytes) {
 }
 
 removeE2e();
-await minifyScripts();
 await minifyThemes();
 
 if (failures.length) {

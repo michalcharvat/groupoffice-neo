@@ -370,9 +370,10 @@ build_package() {
 		(cd "$PACKAGE_DIR" && npm prune --omit=dev --ignore-scripts --audit=false --fund=false)
 	fi
 
-	# neo webclient: own node_modules (see install-npm.sh). release.mjs minifies its scripts (and those
-	# of the modules) and theme CSS in place and removes the build tools from node_modules, instead
-	# of npm prune, which would reinstall the trimmed neo.mjs (docs/neo-switch.md, "Release build").
+	# neo webclient: own node_modules (see install-npm.sh). release.mjs minifies its theme CSS in place
+	# and removes the build tools from node_modules, instead of npm prune, which would reinstall the
+	# trimmed neo.mjs (docs/neo-switch.md, "Release build"). The scripts ship as sources: the
+	# installation minifies them itself unless $config['debug'] is on ("Debug switch").
 	# The generated theme sources are build input only.
 	(cd "$PACKAGE_DIR/views/neo" && node buildScripts/release.mjs --in-place "$PACKAGE_DIR")
 	rm -rf "$PACKAGE_DIR/views/neo/resources/css" "$PACKAGE_DIR/views/neo/resources/scss/theme-go"
