@@ -204,10 +204,12 @@ class Neo {
 		if ($this->popupId() !== null && is_string($build) && preg_match('/^[\w.-]{1,100}$/', $build)) {
 			return $build;
 		}
-		if (empty(go()->getConfig()['debug']) && Build::ensure($this->buildId())) {
-			return 'min.' . $this->buildId() . '-' . $iso;
+		// once: uncached for a debug_usernames user, a second call could name a tree that was never built
+		$id = $this->buildId();
+		if (empty(go()->getConfig()['debug']) && Build::ensure($id)) {
+			return 'min.' . $id . '-' . $iso;
 		}
-		return $this->buildId() . '-' . $iso;
+		return $id . '-' . $iso;
 	}
 
 	/**
@@ -255,22 +257,22 @@ class Neo {
 
 	private function findBuildId(): string
 	{
-		$sourceDirs = Build::sourceDirs();
-		// the neo.mjs version stands for the engine's files
-		$dirs = array_map(fn($dir) => GO::config()->root_path . $dir, array_diff($sourceDirs, ['views/neo/node_modules/neo.mjs/src']));
+		$contents = empty(go()->getConfig()['debug']);
+		// with debug off everything build.php serves for good: the tree's sources, the engine (also patched under the
+		// same version) and the theme (Build::THEME); with debug the neo.mjs version stands for the engine
+		$dirs = $contents ? [...Build::sourceDirs(), Build::THEME[0]] : array_diff(Build::sourceDirs(), ['views/neo/node_modules/neo.mjs/src']);
+		$dirs = array_map(fn($dir) => GO::config()->root_path . $dir, $dirs);
 
 		// a theme build adds CSS files the worker only knows from its theme map
 		$themeMap = GO::config()->root_path . 'views/neo/resources/theme-map.json';
-		$contents = empty(go()->getConfig()['debug']);
 		$hash = hash_init('md5');
-		hash_update($hash, is_file($themeMap) ? filemtime($themeMap) . '-' . filesize($themeMap) : '0');
+		hash_update($hash, Build::FORMAT);
+		hash_update($hash, !is_file($themeMap) ? '0' : ($contents ? md5_file($themeMap) : filemtime($themeMap) . '-' . filesize($themeMap)));
 		foreach ($dirs as $dir) {
-			if (!is_dir($dir)) {
-				continue;
-			}
-			$it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
-			foreach ($it as $file) {
-				hash_update($hash, "\n" . $file->getPathname() . ':' . ($contents ? md5_file($file->getPathname()) : $file->getMTime() . ':' . $file->getSize()));
+			foreach (Build::files($dir) as $file) {
+				// a dangling or unreadable link counts as a name: the build skips it, the page must still render
+				$readable = $file->isFile() && $file->isReadable();
+				hash_update($hash, "\n" . $file->getPathname() . ':' . (!$readable ? '-' : ($contents ? md5_file($file->getPathname()) : $file->getMTime() . ':' . $file->getSize())));
 			}
 		}
 		return go()->getVersion() . '-' . $this->neoVersion() . '-' . substr(hash_final($hash), 0, 12);

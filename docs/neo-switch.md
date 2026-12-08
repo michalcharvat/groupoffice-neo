@@ -259,7 +259,14 @@ place), and all tabs and popups of a browser share one App worker.
 uninstalled modules: the core imports some of their scripts (`src/customfields/types.mjs` the
 address book's `ContactCombo`), and a missing one would be a 404 only with debug off, only the `.mjs`/`.js` files, without `e2e`, `tests` and a module's own
 `node_modules`. Modules import the core by relative path, so a script loaded from the tree only
-reaches the tree's engine: one class registry. The www folder is not writable on Debian; the
+reaches the tree's engine: one class registry. The theme (`Build::THEME`: `views/neo/dist/development`
+and `resources/theme-map.json`, not audit output elsewhere in `dist/`) is copied into the
+tree as well, contained in `views/neo` also when `dist` is a link; a theme path the tree
+lacks is a 404, never the installation's file, so an old build URL (a popup
+joining its opener's tree after a deploy) gets the old theme and never new bytes under a URL
+cached for good. The minifier gets the file's path, not its text (`new JS($text)` reads a file
+whose name the text is). `Build::FORMAT` is in the build id: a change of what a tree holds
+gives new trees without a new GO version. The www folder is not writable on Debian; the
 data folder is, for every install type.
 
 - Minifier: `MatthiasMullie\Minify\JS`, which the classic client already uses for `all.js`, so
@@ -271,11 +278,13 @@ data folder is, for every install type.
   legacy, amd and sf modules): normalised by Terser (no compress, no mangle) every file equals
   its source except `a["b"]` → `a.b` in 5 neo.mjs files. A file the minifier throws on goes
   into the tree unminified (it still imports the tree's engine) and the error is logged.
-- Build id: `Neo::buildId()`: GO version, neo.mjs version and a hash of every file of the
-  source folders and the theme map. With debug off it hashes the contents (the tree's URLs
-  are cached for good, so also a same-size edit or a deploy that keeps old mtimes must give a
-  new id; about 0.3 s for 2489 files, once per cache flush); with debug on it runs on every
-  page load and hashes path, mtime and size (0.08 s). It is cached like before and
+- Build id: `Neo::buildId()`: GO version, neo.mjs version and a hash of files. With debug off
+  it hashes the contents of everything `build.php` serves for good: the source folders, the
+  engine (`neo.mjs/src`, also when patched under the same version), the theme (`dist/`) and
+  the theme map, so a same-size edit or a deploy that keeps old mtimes gives a new id too
+  (once per cache flush; about 0.3 s for the 2489 source files on the card container). With
+  debug on it runs on every page load and hashes path, mtime and size of the sources and the
+  theme map (0.08 s); the neo.mjs version stands for the engine. It is cached like before and
   the cache is flushed on module install / enable / upgrade, so those rebuild on the next
   page load. A same-version deploy needs the cache flush, as before.
 - Built by the neo page when its tree is missing (`Build::ensure()`), or beforehand with
@@ -283,7 +292,23 @@ data folder is, for every install type.
   complete; `build.php` never serves a `.tmp` id. A non-blocking `flock` on `<id>.lock`: a
   request that finds another one building loads the sources (the whole page) instead of
   waiting. Lock files stay (empty, one per build id): unlinked, a request that opened one
-  before could build next to one that creates a new file. A data folder it can't write logs
+  before could build next to one that creates a new file. A build that fails leaves
+  `<id>.failed`: for 10 minutes the pages load the sources without trying again, then the next
+  page load retries (each failure is logged).
+- The failure mark is written before the work under the lock and removed on success, so also
+  a build killed by a memory or time limit (or one blocked by a foreign folder or link under
+  its id) makes the next page loads wait. A missing or unreadable source folder counts as
+  empty (`Build::files()`), so it can't break the page.
+- Data folder: `Build::root()` refuses a `cache` or `cache/neo` that is a link (checked before
+  it creates anything; the locks, the trees being written and `prune()` must stay in the data
+  folder): the pages load the sources and the error is logged. A tree is a real folder with
+  the `.neo-build` marker `write()` leaves: a link or a foreign folder under a build id is
+  neither served nor taken as built. `prune()` deletes only trees whose name has the exact
+  build id form (`<version>-<neo.mjs version>-<12 hex>`). The failure mark is checked again
+  under the lock. A dangling or unreadable link in the sources is hashed by name only, so
+  it can't break the page.
+- Links in the sources: `write()` skips a script that resolves (`realpath()`) outside its
+  source folder or to another extension, and logs it: the tree is public. A data folder it can't write logs
   the error and gives the sources. The three newest older trees stay for open tabs and popups
   of an older build; older ones are deleted after a build.
 - Time: 2765 files (core plus the amd, sf, business and nuw modules) in 3.7 s on the card
@@ -291,14 +316,16 @@ data folder is, for every install type.
 
 **Serving.** `views/neo/build.php/<build id>/<path in the install folder>`
 (`Build::resolve()`). A script comes from the tree, `Cache-Control: public, max-age=31536000,
-immutable` (the URL carries the build id). Other files of a `views/neo` folder come from the
-install folder: theme CSS (`dist/`) and `resources/theme-map.json` immutable too (the theme
-build writes the map, which is in the build id), fonts, images and the libraries of `lib/` and
-`node_modules/` (marked, pdf.js, CodeMirror, Leaflet) revalidated (ETag, 304). A shell, engine
+immutable` (the URL carries the build id), and so does the theme. Other files of a `views/neo`
+folder come from the install folder: fonts, images and the libraries of `lib/` and
+`node_modules/` (marked, pdf.js, CodeMirror, Leaflet), revalidated (ETag, 304). A shell, engine
 or module script missing from the tree is a 404, never the source file. Only paths in the
-core's or a module folder's `views/neo/`, no `.`/`..` segments, a fixed list of file types,
-and a fallback file must resolve (`realpath()`) inside the install folder, or for
-`views/neo/node_modules/` inside that folder (a checkout may link it). The page sets
+core's or a module folder's `views/neo/`, no `.`/`..` segments, a fixed list of file types.
+Every file, also of the tree, must resolve (`realpath()`) inside its folder (the tree; the
+`views/neo` folder the path names; for `views/neo/node_modules/` that folder, which a
+checkout may link) to a file with the requested extension: a link named `x.css` can't serve
+a PHP file or one from elsewhere. A library script must not really be in a source folder of
+the tree (also through a linked `lib/`). Revalidated files get an ETag of their contents. The page sets
 `<base href>`, the `boot.mjs` import and `goModules` to the tree; `appPath`, `basePath` and
 `workerBasePath` stay relative, so neo's workers, theme and app resolve into it unchanged.
 Font Awesome and module `style.css` keep their install folder URLs (CSS, no engine).

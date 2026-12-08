@@ -24,7 +24,8 @@ header('X-Content-Type-Options: nosniff');
 if ($file['immutable']) {
 	header('Cache-Control: public, max-age=31536000, immutable');
 } else {
-	$etag = '"' . filemtime($file['path']) . '-' . filesize($file['path']) . '"';
+	// the contents: a library replaced with one of the same size and mtime is a new file too
+	$etag = '"' . md5_file($file['path']) . '"';
 	header('Cache-Control: no-cache');
 	header('ETag: ' . $etag);
 	if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {

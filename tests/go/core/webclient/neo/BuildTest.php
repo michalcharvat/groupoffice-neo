@@ -13,6 +13,9 @@ class BuildTest extends TestCase
 {
 	private array $config;
 
+	/** @var string[] links and files a test made, removed in tearDown() */
+	private array $made = [];
+
 	protected function setUp(): void
 	{
 		$this->config = go()->getConfig();
@@ -25,6 +28,15 @@ class BuildTest extends TestCase
 	{
 		go()->setConfig($this->config);
 		unset($_GET['neoPopup'], $_GET['neoBuild']);
+		foreach (array_reverse($this->made) as $path) {
+			is_dir($path) && !is_link($path) ? (new Folder($path))->delete() : @unlink($path);
+		}
+	}
+
+	private function link(string $target, string $link): void
+	{
+		$this->assertTrue(symlink($target, $link), $link);
+		$this->made[] = $link;
 	}
 
 	private function workerBuild(): string
@@ -111,9 +123,9 @@ class BuildTest extends TestCase
 		$this->assertNull(Build::resolve('/' . $id . '/views/neo/src/NoSuchFile.mjs'));
 		$this->assertNull(Build::resolve('/no-such-build/views/neo/src/main/boot.mjs'));
 
-		// the other files of a views/neo folder come from the install folder
+		// the theme is in the tree too, the other files of a views/neo folder come from the install folder
 		$this->assertSame(
-			['path' => GO::config()->root_path . 'views/neo/resources/theme-map.json', 'type' => 'application/json', 'immutable' => true],
+			['path' => $tree . 'views/neo/resources/theme-map.json', 'type' => 'application/json', 'immutable' => true],
 			Build::resolve('/' . $id . '/views/neo/resources/theme-map.json')
 		);
 		$this->assertSame(
@@ -143,12 +155,199 @@ class BuildTest extends TestCase
 	}
 
 	/**
+	 * A fallback file must be a file of its views/neo folder of an allowed type, also behind a link
+	 */
+	public function testFallbackStaysInItsFolder(): void
+	{
+		$id = $this->buildId();
+		Build::ensure($id);
+		$dir = GO::config()->root_path . 'views/neo/resources/';
+		$name = 'test-link-' . uniqid();
+
+		// out of the install folder
+		$this->link('/etc/passwd', $dir . $name . '.png');
+		// a PHP file of the same folder, named like a stylesheet
+		$this->link(GO::config()->root_path . 'views/neo/lang.php', $dir . $name . '.css');
+		// a file of the install folder outside views/neo
+		$this->link(GO::config()->root_path . 'package.json', $dir . $name . '.json');
+
+		foreach (['png', 'css', 'json'] as $ext) {
+			$this->assertNull(Build::resolve('/' . $id . '/views/neo/resources/' . $name . '.' . $ext), $ext);
+		}
+
+		// a library name that leads to a shell script
+		$this->link(GO::config()->root_path . 'views/neo/src/Window.mjs', GO::config()->root_path . 'views/neo/lib/' . $name . '.mjs');
+		$this->assertNull(Build::resolve('/' . $id . '/views/neo/lib/' . $name . '.mjs'));
+
+		// the theme comes only from the tree: what it lacks is never the installation's newer theme
+		$this->link(GO::config()->root_path . 'views/neo/resources', GO::config()->root_path . 'views/neo/dist/' . $name);
+		$this->assertNull(Build::resolve('/' . $id . '/views/neo/dist/' . $name . '/theme-map.json'));
+
+		// a link inside the folder to a file of an allowed type still works
+		$this->link($dir . 'theme-map.json', $dir . $name . '-ok.json');
+		$this->assertSame(realpath($dir . 'theme-map.json'), Build::resolve('/' . $id . '/views/neo/resources/' . $name . '-ok.json')['path'] ?? null);
+
+		// the theme is in the tree: an old build keeps its own, cached for good
+		$tree = Build::root()->getPath() . '/' . $id . '/';
+		$this->assertSame(['path' => $tree . 'views/neo/resources/theme-map.json', 'type' => 'application/json', 'immutable' => true],
+			Build::resolve('/' . $id . '/views/neo/resources/theme-map.json'));
+	}
+
+	/**
+	 * A file of a tree is served only when it is one: not through a link someone put there
+	 */
+	public function testTreeFileStaysInTheTree(): void
+	{
+		$id = $this->buildId();
+		Build::ensure($id);
+		$src = Build::root()->getPath() . '/' . $id . '/views/neo/src/';
+		$name = 'test-link-' . uniqid();
+
+		$this->link('/etc/passwd', $src . $name . '.mjs');
+		$this->link(GO::config()->root_path . 'views/neo/lang.php', $src . $name . '-php.mjs');
+
+		$this->assertNull(Build::resolve('/' . $id . '/views/neo/src/' . $name . '.mjs'));
+		$this->assertNull(Build::resolve('/' . $id . '/views/neo/src/' . $name . '-php.mjs'));
+	}
+
+	/**
+	 * The tree is public: a script linked out of its source folder is not copied into it
+	 */
+	public function testBuildSkipsLinksOutOfTheSources(): void
+	{
+		$secret = sys_get_temp_dir() . '/neo-secret-' . uniqid() . '.mjs';
+		file_put_contents($secret, 'export default "secret";');
+		$this->made[] = $secret;
+		$name = 'zz-test-link-' . uniqid() . '.mjs';
+		$this->link($secret, GO::config()->root_path . 'views/neo/src/' . $name);
+		$named = 'zz-test-named-' . uniqid() . '.mjs';
+		file_put_contents(GO::config()->root_path . 'views/neo/src/' . $named, $secret);
+		$this->made[] = GO::config()->root_path . 'views/neo/src/' . $named;
+
+		$id = 'test-links-' . uniqid();
+		$this->made[] = Build::root()->getPath() . '/' . $id;
+		$this->assertTrue(Build::ensure($id));
+
+		$this->assertFileDoesNotExist(Build::root()->getPath() . '/' . $id . '/views/neo/src/' . $name);
+		$this->assertFileExists(Build::root()->getPath() . '/' . $id . '/views/neo/src/main/boot.mjs');
+		// the minifier reads a file whose name is a script's whole text: it gets the path instead
+		$this->assertStringNotContainsString('export default', file_get_contents(Build::root()->getPath() . '/' . $id . '/views/neo/src/' . $named));
+	}
+
+	/**
+	 * A tree is a folder write() made: a link named like a build is neither served nor taken as built
+	 */
+	public function testLinkedTreeIsRefused(): void
+	{
+		$id = '26.0.1-14.1.0-' . substr(md5(uniqid()), 0, 12);
+		$this->link(GO::config()->root_path, Build::root()->getPath() . '/' . $id);
+
+		$this->assertNull(Build::resolve('/' . $id . '/views/neo/src/main/boot.mjs'));
+		$this->assertFalse(Build::ensure($id));
+		// and the next page loads don't try again at once
+		$this->made[] = Build::root()->getPath() . '/' . $id . '.failed';
+		$this->assertFileExists(Build::root()->getPath() . '/' . $id . '.failed');
+	}
+
+	/**
+	 * A dangling link in a module's views/neo doesn't stop the page: the build id skips it
+	 */
+	public function testDanglingLinkInTheSources(): void
+	{
+		go()->setConfig(['debug' => false] + $this->config);
+		$this->link('/nonexistent/' . uniqid() . '.mjs', GO::config()->root_path . 'views/neo/src/zz-dangling-' . uniqid() . '.mjs');
+		// nor a folder it can't read
+		$closed = GO::config()->root_path . 'views/neo/src/zz-closed-' . uniqid();
+		mkdir($closed);
+		touch($closed . '/x.mjs');
+		chmod($closed, 0);
+		$this->made[] = $closed . '/x.mjs';
+		$this->made[] = $closed;
+
+		try {
+			$this->assertMatchesRegularExpression('/-[0-9a-f]{12}$/', (new \ReflectionMethod(Neo::class, 'findBuildId'))->invoke(Neo::get()));
+			// a source folder itself unreadable (a module's views/neo)
+			$this->assertSame([], iterator_to_array(Build::files($closed)));
+		} finally {
+			chmod($closed, 0755);
+		}
+	}
+
+	/**
+	 * Locks, trees being written and prune() stay in the data folder: a linked cache/neo is refused
+	 */
+	public function testLinkedCacheFolderIsRefused(): void
+	{
+		$cache = go()->getDataFolder()->getPath() . '/cache/neo';
+		$keep = $cache . '-keep-' . uniqid();
+		$elsewhere = sys_get_temp_dir() . '/neo-elsewhere-' . uniqid();
+		mkdir($elsewhere);
+		Build::root();
+		$this->assertTrue(rename($cache, $keep));
+
+		try {
+			symlink($elsewhere, $cache);
+
+			$this->assertFalse(Build::ensure('test-linked-' . uniqid()));
+			$this->assertNull(Build::resolve('/' . $this->buildId() . '/views/neo/src/main/boot.mjs'));
+			$this->assertSame([], array_values(array_diff(scandir($elsewhere), ['.', '..'])));
+			$this->expectException(\RuntimeException::class);
+			Build::root();
+		} finally {
+			@unlink($cache);
+			rename($keep, $cache);
+			rmdir($elsewhere);
+		}
+	}
+
+	/**
+	 * A build that failed waits RETRY_AFTER before a page load tries again; the pages load the sources meanwhile
+	 */
+	public function testLinkedCacheParentIsRefused(): void
+	{
+		$data = go()->getDataFolder()->getPath();
+		$keep = $data . '/cache-keep-' . uniqid();
+		$elsewhere = sys_get_temp_dir() . '/neo-elsewhere-' . uniqid();
+		mkdir($elsewhere);
+		$this->assertTrue(rename($data . '/cache', $keep));
+
+		try {
+			symlink($elsewhere, $data . '/cache');
+
+			$this->assertFalse(Build::ensure('test-linked-' . uniqid()));
+			// nothing created through the link
+			$this->assertSame([], array_values(array_diff(scandir($elsewhere), ['.', '..'])));
+		} finally {
+			@unlink($data . '/cache');
+			rename($keep, $data . '/cache');
+			rmdir($elsewhere);
+		}
+	}
+
+	public function testFailedBuildWaits(): void
+	{
+		$id = 'test-failed-' . uniqid();
+		$failed = Build::root()->getPath() . '/' . $id . '.failed';
+		touch($failed);
+		$this->made[] = $failed;
+
+		$this->assertFalse(Build::ensure($id));
+		$this->assertDirectoryDoesNotExist(Build::root()->getPath() . '/' . $id);
+
+		// later it tries again, and a success removes the mark
+		touch($failed, time() - 3600);
+		$this->made[] = Build::root()->getPath() . '/' . $id;
+		$this->assertTrue(Build::ensure($id));
+		$this->assertFileDoesNotExist($failed);
+	}
+
+	/**
 	 * A request that finds another one building the tree loads the sources instead of waiting
 	 */
 	public function testEnsureWhileAnotherRequestBuilds(): void
 	{
 		$id = 'test-locked-' . uniqid();
-		$root = Build::root()->create();
+		$root = Build::root();
 		$lock = fopen($root->getPath() . '/' . $id . '.lock', 'c');
 		flock($lock, LOCK_EX);
 
@@ -164,22 +363,32 @@ class BuildTest extends TestCase
 
 	public function testOlderTreesArePruned(): void
 	{
-		$root = Build::root()->create();
+		$root = Build::root();
 		foreach ($root->getChildren() as $child) {
 			$child instanceof Folder && $child->delete();
 		}
 		foreach (range(1, 5) as $i) {
-			$root->getFolder('old-' . $i)->create();
-			touch($root->getPath() . '/old-' . $i, time() - 100 + $i);
+			$root->getFolder('26.0.1-14.1.0-00000000000' . $i)->create();
+			touch($root->getPath() . '/26.0.1-14.1.0-00000000000' . $i . '/.neo-build');
+			touch($root->getPath() . '/26.0.1-14.1.0-00000000000' . $i, time() - 100 + $i);
 		}
 		$root->getFolder('other.tmp')->create();
 		$root->getFolder('current')->create();
+		// only trees write() made: not a folder without its marker, nor one with a name no build id has
+		$root->getFolder('foreign')->create();
+		touch($root->getPath() . '/foreign', time() - 1000);
+		foreach (['backup', 'backup-0123456789ab'] as $name) {
+			$root->getFolder($name)->create();
+			touch($root->getPath() . '/' . $name . '/.neo-build');
+			touch($root->getPath() . '/' . $name, time() - 1000);
+		}
 
 		(new \ReflectionMethod(Build::class, 'prune'))->invoke(null, 'current');
 
 		$names = array_map(fn($f) => $f->getName(), array_filter($root->getChildren(), fn($f) => $f instanceof Folder));
 		sort($names);
-		$this->assertSame(['current', 'old-3', 'old-4', 'old-5', 'other.tmp'], $names);
+		$this->assertSame(['26.0.1-14.1.0-000000000003', '26.0.1-14.1.0-000000000004', '26.0.1-14.1.0-000000000005', 'backup',
+			'backup-0123456789ab', 'current', 'foreign', 'other.tmp'], $names);
 	}
 
 	/**
