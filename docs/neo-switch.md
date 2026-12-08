@@ -153,6 +153,10 @@ no longer reads GOUI (own copies of the tokens and the iconfont since 2026-11-24
 
 ### Release build (2026-11-25)
 
+Since 2026-12-08 the release ships the scripts as sources and the installation minifies them
+itself (see "Debug switch" below); step 1 is gone. The rest of this section is the state of
+2026-11-25.
+
 The release runs neo minified, from the same URLs as a checkout. `build/build.sh` runs
 `views/neo/buildScripts/release.mjs --in-place <package>` on the package after `install-npm.sh`.
 The script refuses to run in a git checkout (also through a symlink), because it overwrites
@@ -162,7 +166,7 @@ the sources. It needs Node 20.12+ (`Dirent.parentPath`); the locked neo.mjs and 
    minifying: test code doesn't ship. `@playwright/test` is a devDependency, so step 3 drops it.
    `build_package()` fails when a `views/neo/e2e` folder or `node_modules/@playwright` is left
    in the package;
-1. minifies every `.mjs`/`.js` of `views/neo/apps`, `views/neo/src`, `node_modules/neo.mjs/src`
+1. (until 2026-12-08) minified every `.mjs`/`.js` of `views/neo/apps`, `views/neo/src`, `node_modules/neo.mjs/src`
    and of each module's `views/neo` (`modules/*`, `go/modules/*/*`, `promodules/*`) with
    Terser. It uses the options of neo's own `dist/esm` build (`module`, `mangle.toplevel`), so
    export names stay the same, plus `keep_classnames`: neo's `Main.mjs` registers main thread
@@ -194,8 +198,8 @@ CSS (`dist/<env>`) and app paths from the environment, and the `dist/*` values e
 flattened tree. In `development` neo also parses html templates at runtime (GO uses none),
 mirrors worker errors to the console and reports late config sets. That costs little.
 
-A module installed after the release (unminified) imports the same, now minified, engine
-files and works unchanged. Checked on a copy of the worktree with the release build applied
+(Until 2026-12-08) a module installed after the release (unminified) imported the same, then minified, engine
+files and worked unchanged. Checked on a copy of the worktree with the release build applied
 (container with the business/amd/sf modules unminified): login, shell, overview, address
 book, tasks, calendar, e-mail and files render as on the dev build, with no console errors or
 failed requests.
@@ -237,6 +241,146 @@ Found and fixed:
   `# Depends: headers`, so `a2enconf` warns when it's off. In a docker container
   `policy-rc.d` blocks the restart that `apache2_invoke` asks for; on a host it restarts
   Apache.
+
+### Debug switch (2026-12-08)
+
+`$config['debug']` picks the code the neo page loads, like the classic client's `all.js`:
+off (the default) a minified copy, on the sources. The release ships the sources, so
+`debug = true` on a production install serves them for troubleshooting.
+
+**Which setting.** The installation's `$config['debug']`, not the debugger
+(`debug_usernames`): the login page renders before neo knows the user (it authenticates in
+place), and all tabs and popups of a browser share one App worker.
+
+**The tree.** `go\core\webclient\neo\Build` writes one tree per build id to the data folder,
+`cache/neo/<build id>/`, with the layout of the install folder: `views/neo/apps`,
+`views/neo/src`, `views/neo/node_modules/neo.mjs/src` and the `views/neo` of every module folder
+(`go/modules/*/*`, `modules/*`, `promodules/*`; `Build::sourceDirs()`), also of disabled and
+uninstalled modules: the core imports some of their scripts (`src/customfields/types.mjs` the
+address book's `ContactCombo`), and a missing one would be a 404 only with debug off, only the `.mjs`/`.js` files, without `e2e`, `tests` and a module's own
+`node_modules`. Modules import the core by relative path, so a script loaded from the tree only
+reaches the tree's engine: one class registry. The theme (`Build::THEME`: `views/neo/dist/development`
+and `resources/theme-map.json`, not audit output elsewhere in `dist/`) is copied into the
+tree as well, contained in `views/neo` also when `dist` is a link; a theme path the tree
+lacks is a 404, never the installation's file, so an old build URL (a popup
+joining its opener's tree after a deploy) gets the old theme and never new bytes under a URL
+cached for good. The minifier gets the file's path, not its text (`new JS($text)` reads a file
+whose name the text is). `Build::FORMAT` is in the build id: a change of what a tree holds
+gives new trees without a new GO version. The www folder is not writable on Debian; the
+data folder is, for every install type.
+
+- Minifier: `MatthiasMullie\Minify\JS`, which the classic client already uses for `all.js`, so
+  the server needs no Node. It doesn't rename (Terser had to keep class names for `Main.mjs`).
+  It strips the whitespace inside a template literal nested in another one's `${...}`
+  (`${name ? `${name} <${mail}>` : mail}` lost its space in `messageHtml.mjs`), so
+  `Build::hasNestedTemplate()` keeps such files unminified (51 of 2928; it skips comments,
+  strings and regular expression literals, and a file its scan can't follow counts as nested). Checked on the whole tree (2803 scripts: core, neo.mjs, community,
+  legacy, amd and sf modules): normalised by Terser (no compress, no mangle) every file equals
+  its source except `a["b"]` → `a.b` in 5 neo.mjs files. A file the minifier throws on goes
+  into the tree unminified (it still imports the tree's engine) and the error is logged.
+- Build id: `Neo::buildId()`: GO version, neo.mjs version and a hash of files. With debug off
+  it hashes the contents of everything `build.php` serves for good: the source folders, the
+  engine (`neo.mjs/src`, also when patched under the same version), the theme (`dist/`) and
+  the theme map, so a same-size edit or a deploy that keeps old mtimes gives a new id too
+  (once per cache flush; about 0.3 s for the 2489 source files on the card container). With
+  debug on it runs on every page load and hashes path, mtime and size of the sources and the
+  theme map (0.08 s); the neo.mjs version stands for the engine. It is cached like before and
+  the cache is flushed on module install / enable / upgrade, so those rebuild on the next
+  page load. A same-version deploy needs the cache flush, as before.
+- Built by the neo page when its tree is missing (`Build::ensure()`), or beforehand with
+  `cli.php core/Neo/build` (deploy scripts). Atomic: written to `<id>.tmp`, renamed when
+  complete; `build.php` never serves a `.tmp` id. A non-blocking `flock` on `<id>.lock`: a
+  request that finds another one building loads the sources (the whole page) instead of
+  waiting. Lock files stay (empty, one per build id): unlinked, a request that opened one
+  before could build next to one that creates a new file. A build that fails leaves
+  `<id>.failed`: for 10 minutes the pages load the sources without trying again, then the next
+  page load retries (each failure is logged).
+- The failure mark is written before the work under the lock and removed on success, so also
+  a build killed by a memory or time limit (or one blocked by a foreign folder or link under
+  its id) makes the next page loads wait. A missing or unreadable source folder counts as
+  empty (`Build::files()`), so it can't break the page; but a missing or unreadable required
+  root (`Build::REQUIRED`: `apps`, `src`, `neo.mjs/src`, the theme) fails the build instead of
+  marking an incomplete tree ready. An unreadable theme map hashes as missing, so the page
+  still renders and the build fails on it. A link at `<id>.lock`, `<id>.failed` or `<id>.tmp`
+  fails the build; a tree whose marker is a link is no tree. `Build::FORMAT` is also in the
+  cache key of the build id, so a format-only deploy doesn't keep the cached id. Build id
+  names for `prune()`: versions may carry a prerelease (`26.0.1-rc1-14.1.0-beta.2-<hex>`).
+  Path checks for the theme, the engine exclusion and library containment ignore case
+  (a case-insensitive file system finds the same file under another case).
+- Data folder: `Build::root()` refuses a `cache` or `cache/neo` that is a link (checked before
+  it creates anything; the locks, the trees being written and `prune()` must stay in the data
+  folder): the pages load the sources and the error is logged. A tree is a real folder with
+  the `.neo-build` marker `write()` leaves: a link or a foreign folder under a build id is
+  neither served nor taken as built. `prune()` deletes only trees whose name has the exact
+  build id form (`<version>-<neo.mjs version>-<12 hex>`). The failure mark is checked again
+  under the lock. A dangling or unreadable link in the sources is hashed by name only, so
+  it can't break the page.
+- Links in the sources: `write()` skips a script that resolves (`realpath()`) outside its
+  source folder or to another extension, and logs it: the tree is public. A data folder it can't write logs
+  the error and gives the sources. The three newest older trees stay for open tabs and popups
+  of an older build; older ones are deleted after a build.
+- Time: 2765 files (core plus the amd, sf, business and nuw modules) in 3.7 s on the card
+  container (amd64 emulated on arm64), 17 MB.
+
+**Serving.** `views/neo/build.php/<build id>/<path in the install folder>`
+(`Build::resolve()`). A script comes from the tree, `Cache-Control: public, max-age=31536000,
+immutable` (the URL carries the build id), and so does the theme. Other files of a `views/neo`
+folder come from the install folder: fonts, images and the libraries of `lib/` and
+`node_modules/` (marked, pdf.js, CodeMirror, Leaflet), revalidated (ETag, 304). A shell, engine
+or module script missing from the tree is a 404, never the source file. Only paths in the
+core's or a module folder's `views/neo/`, no `.`/`..` segments, a fixed list of file types.
+Every file, also of the tree, must resolve (`realpath()`) inside its folder (the tree; the
+`views/neo` folder the path names; for `views/neo/node_modules/` that folder, which a
+checkout may link) to a file with the requested extension: a link named `x.css` can't serve
+a PHP file or one from elsewhere. A library script must not really be in a source folder of
+the tree (also through a linked `lib/`). Revalidated files get an ETag of their contents. The page sets
+`<base href>`, the `boot.mjs` import and `goModules` to the tree; `appPath`, `basePath` and
+`workerBasePath` stay relative, so neo's workers, theme and app resolve into it unchanged.
+Font Awesome and module `style.css` keep their install folder URLs (CSS, no engine).
+
+- `.htaccess`: its `REQUEST_FILENAME` rule doesn't match (the file is `build.php`), checked.
+  The Debian `LocationMatch` matched the URL and would replace the immutable header with
+  `no-cache`: it now skips `/views/neo/build.php/` (checked in Apache).
+- Why PHP and not an Apache `Alias` to the data folder: measured on the card container
+  (localhost:8030, headless Chromium, fresh profile, 2 runs each, as neotest):
+
+  | | login screen | login → shell | reload (warm cache) |
+  |---|---|---|---|
+  | debug on: sources, Apache | 0.96–1.01 s | 1.39–1.83 s | 1.42–1.55 s |
+  | debug off: tree, build.php | 0.89–0.96 s | 0.84–1.40 s | 0.86–0.94 s |
+
+  One script: 4 ms through `build.php` vs 1.3 ms from Apache, but the tree's scripts are a
+  third of the bytes and never revalidated. A full admin session (shell, six modules) made
+  1535 requests to `build.php`, none to a source script. An Alias would need a config per
+  install type and a fallback for the non-script files; not worth it.
+
+**Popups.** The worker build tells the code: `min.<build id>-<iso>` for the tree, `<build
+id>-<iso>` for the sources. A popup (`?neoPopup=`) takes the opener's `?neoBuild=` and loads
+the same copy, whatever the setting is now (a different copy would be another SharedWorker
+script URL, so a worker that doesn't hold the component).
+
+Known limit: a file swapped between `resolve()` and `readfile()` (TOCTOU) is served; that
+needs write access to the data cache, which already means full compromise.
+
+Not handled, on purpose: a tab still open after four newer builds loses its tree (lazy imports
+404 until reload); an old tab that first asks for a theme sheet after a theme deploy gets the
+new one (as with the sources).
+
+**Release.** `release.mjs` no longer minifies the scripts. Package impact: the views/neo
+scripts ship unminified (about +7 MB of 10.8 MB JavaScript, uncompressed); the data folder
+gets the tree (17 MB with the business, amd, sf and nuw modules; up to 4 trees).
+
+**Checks.** PHPUnit `tests/go/core/webclient/neo/BuildTest.php` (path choice per setting,
+popup, `resolve()` incl. path traversal, lock, prune, build id). Playwright
+`views/neo/e2e/debugSwitch.spec.mjs` (run it once per setting, `NEO_DEBUG=true|false`): login, notes (a module view
+imported on demand), the note dialog's HtmlEditor (main thread addon) and its popout, as
+neotest and neoadmin; the popup has the opener's base, `goModules` (the worker's imports) and the
+windows' scripts all come from the page's copy.
+Passed in both modes.
+
+Found on the way, fixed on its own card (292fb8d895): with debug off the legacy routes answered
+"Security token mismatch" after the in-place login (`AbstractController::checkSecurityToken()`
+skips the check when debug is on, so dev never saw it). The spec runs as admin to cover it.
 
 ## 3. Choosing the client (entry point; needs D1/D2 approved)
 

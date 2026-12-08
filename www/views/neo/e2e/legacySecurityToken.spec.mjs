@@ -13,9 +13,10 @@ test('legacy calls after a login in place pass the security token check, for eac
 		const worker = await attachPageSharedAppWorker({browser, page});
 
 		try {
-			// the App worker's own Client instance (same module URL): what the shell sends
+			// the App worker's own Client instance (same module URL): what the shell sends. Relative to the worker's script
+			// (node_modules/neo.mjs/src/worker/App.mjs), so with debug off it is the minified tree's copy (docs/neo-switch.md)
 			const result = await worker.evaluate(async () => {
-				const {default: client} = await import(new URL('/views/neo/src/jmap/Client.mjs', self.location.origin).href),
+				const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href),
 					  calls = {};
 
 				for (const route of ['core/reminder/store', 'email/account/tree', 'summary/announcement/store']) {

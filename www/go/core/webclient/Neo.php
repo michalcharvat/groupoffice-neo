@@ -6,6 +6,7 @@ use GO;
 use go\core\ErrorHandler;
 use go\core\fs\File;
 use go\core\SingletonTrait;
+use go\core\webclient\neo\Build;
 
 /**
  * neo.mjs webclient
@@ -191,7 +192,11 @@ class Neo {
 	 * A popup (?neoPopup=) must join its opener's worker, which holds the component
 	 * it adopts. The opener passes its own build (?neoBuild=): the UI sources may
 	 * have changed since the opener loaded, and a fresh buildId() would start a new
-	 * worker that knows nothing of the component.
+	 * worker that knows nothing of the component. The build also tells which code the
+	 * opener loaded: "min.<build id>-<iso>" the minified tree (Build), else the sources.
+	 *
+	 * Without $config['debug'] the page loads the minified tree (built here when missing);
+	 * with it, or while another request is still building the tree, the sources.
 	 */
 	private function workerBuild(string $iso): string
 	{
@@ -199,7 +204,33 @@ class Neo {
 		if ($this->popupId() !== null && is_string($build) && preg_match('/^[\w.-]{1,100}$/', $build)) {
 			return $build;
 		}
-		return $this->buildId() . '-' . $iso;
+		// once: uncached for a debug_usernames user, a second call could name a tree that was never built
+		$id = $this->buildId();
+		if (empty(go()->getConfig()['debug']) && Build::ensure($id)) {
+			return 'min.' . $id . '-' . $iso;
+		}
+		return $id . '-' . $iso;
+	}
+
+	/**
+	 * Builds the minified tree of the installed client code unless it exists (cli.php core/Neo/build)
+	 *
+	 * The neo page builds it itself when it is missing; a deploy script can build it beforehand.
+	 *
+	 * @return string|null its build id, null when another process is building it or the build failed
+	 */
+	public function build(): ?string
+	{
+		$id = $this->buildId();
+		return Build::ensure($id) ? $id : null;
+	}
+
+	/**
+	 * The minified tree a worker build loads, null for the sources
+	 */
+	private static function treeOf(string $build): ?string
+	{
+		return preg_match('/^min\.(.+)-\w+$/', $build, $m) ? $m[1] : null;
 	}
 
 	private function popupId(): ?string
@@ -212,35 +243,41 @@ class Neo {
 	 * Build id for the shared worker name
 	 *
 	 * A SharedWorker lives as long as any GO tab is open, and new tabs connect
-	 * to it. Its name carries the GO and neo.mjs versions and the newest mtime of the
-	 * neo UI sources and theme map, so a changed UI gets a new worker instead of the old code.
-	 * The neo.mjs version is needed because npm installs its files with a fixed mtime.
+	 * to it. Its name carries the GO and neo.mjs versions and a hash of every file of the neo UI
+	 * sources (Build::sourceDirs()) and the theme map, so a changed UI gets a new worker instead
+	 * of the old code. The neo.mjs version is needed because npm installs its files with a fixed
+	 * mtime. Without $config['debug'] it names the minified tree (Build), whose URLs are cached
+	 * for good: the hash is of the files' contents (once per cache flush). With debug it is computed
+	 * on every page load and the sources are revalidated: path, mtime and size are enough.
 	 */
 	private function buildId(): string
 	{
-		return $this->cached('neoBuildId', fn() => $this->findBuildId());
+		// the format too: a deploy that only changes what a tree holds must not keep the cached id
+		return $this->cached('neoBuildId-' . Build::FORMAT, fn() => $this->findBuildId());
 	}
 
 	private function findBuildId(): string
 	{
-		$dirs = [GO::config()->root_path . 'views/neo/apps', GO::config()->root_path . 'views/neo/src'];
-		foreach (GO::modules()->getAllModules(true) as $module) {
-			$dirs[] = $module->moduleManager->path() . 'views/neo';
-		}
+		$contents = empty(go()->getConfig()['debug']);
+		// with debug off everything build.php serves for good: the tree's sources, the engine (also patched under the
+		// same version) and the theme (Build::THEME); with debug the neo.mjs version stands for the engine
+		$dirs = $contents ? [...Build::sourceDirs(), Build::THEME[0]] : array_diff(Build::sourceDirs(), ['views/neo/node_modules/neo.mjs/src']);
+		$dirs = array_map(fn($dir) => GO::config()->root_path . $dir, $dirs);
 
 		// a theme build adds CSS files the worker only knows from its theme map
 		$themeMap = GO::config()->root_path . 'views/neo/resources/theme-map.json';
-		$mtime = is_file($themeMap) ? filemtime($themeMap) : 0;
+		$hash = hash_init('md5');
+		hash_update($hash, Build::FORMAT);
+		// unreadable counts as missing: the page renders, the build fails on it (Build::REQUIRED) and the pages load the sources
+		hash_update($hash, !is_file($themeMap) || !is_readable($themeMap) ? '0' : ($contents ? md5_file($themeMap) : filemtime($themeMap) . '-' . filesize($themeMap)));
 		foreach ($dirs as $dir) {
-			if (!is_dir($dir)) {
-				continue;
-			}
-			$it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
-			foreach ($it as $file) {
-				$mtime = max($mtime, $file->getMTime());
+			foreach (Build::files($dir) as $file) {
+				// a dangling or unreadable link counts as a name: the build skips it, the page must still render
+				$readable = $file->isFile() && $file->isReadable();
+				hash_update($hash, "\n" . $file->getPathname() . ':' . (!$readable ? '-' : ($contents ? md5_file($file->getPathname()) : $file->getMTime() . ':' . $file->getSize())));
 			}
 		}
-		return go()->getVersion() . '-' . $this->neoVersion() . '-' . $mtime;
+		return go()->getVersion() . '-' . $this->neoVersion() . '-' . substr(hash_final($hash), 0, 12);
 	}
 
 	/**
@@ -350,8 +387,11 @@ class Neo {
 
 		$iso = go()->getLanguage()->getIsoCode();
 		$build = $this->workerBuild($iso);
+		$tree = self::treeOf($build);
 
+		// the minified tree has the layout of the install folder (Build)
 		$root = Extjs3::get()->getRelativeUrl();
+		$code = $tree === null ? $root : $root . 'views/neo/build.php/' . $tree . '/';
 
 		$config = [
 			'appPath' => '../../apps/go/app.mjs',
@@ -369,7 +409,7 @@ class Neo {
 			'useAiClient' => !empty(go()->getConfig()['debug']) && (go()->getConfig()['neuralLink'] ?? false) === true,
 			// custom keys, read by the GO shell
 			'goBaseUrl' => $root,
-			'goModules' => array_map(fn($s) => $root . $s, $this->moduleFiles('Index.mjs')),
+			'goModules' => array_map(fn($s) => $code . ($tree === null ? $s : strtok($s, '?')), $this->moduleFiles('Index.mjs')),
 			'goTitle' => GO::config()->title,
 			'goVersion' => go()->getVersion(),
 			// the App worker loads the translations before any view, see src/Translate.mjs
@@ -406,7 +446,7 @@ class Neo {
 			'goBuild' => $build
 		];
 
-		$neo = $root . 'views/neo/';
+		$neo = $code . 'views/neo/';
 		$theme = $this->theme();
 		?><!DOCTYPE html>
 <html lang="<?= htmlspecialchars($iso) ?>"<?= $theme['compact'] ? ' class="compact"' : '' ?>>
