@@ -5,17 +5,13 @@ import {credentials, expect, login, test} from './neuralLink.mjs';
 // connects only on a debug installation. The shared worker's requests are not visible here; the module entry points
 // it imports (Neo.config.goModules) are checked instead.
 
-// pre-existing, not part of the switch: after the in-place login the legacy routes get the login page's security token
-// (Client.securityToken()), which AbstractController::checkSecurityToken() refuses unless debug is on
-const KNOWN = /Security token mismatch/;
-
 /**
  * Console errors and warnings, uncaught errors and failed requests of a window
  * @param {import('@playwright/test').Page} page
  * @param {String[]} problems
  */
 function watch(page, problems) {
-	page.on('console', message => ['error', 'warning'].includes(message.type()) && !KNOWN.test(message.text()) && problems.push(message.text()));
+	page.on('console', message => ['error', 'warning'].includes(message.type()) && problems.push(message.text()));
 	page.on('pageerror', error => problems.push(error.message));
 	page.on('response', response => response.status() >= 400 && problems.push(response.status() + ' ' + response.url()));
 }

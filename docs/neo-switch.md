@@ -340,11 +340,9 @@ neotest and neoadmin; the popup has the opener's base, `goModules` (the worker's
 windows' scripts all come from the page's copy.
 Passed in both modes.
 
-Found on the way, not caused by the switch: with debug off the legacy routes (`index.php?r=`)
-answer "Security token mismatch" after the in-place login (start page portlets, e-mail
-account tree, reminders as admin): `Client.securityToken()` sends the login page's token,
-and `AbstractController::checkSecurityToken()` skips the check when debug is on. Same on the
-sources. The spec ignores that message until it is fixed.
+Found on the way, fixed on its own card (292fb8d895): with debug off the legacy routes answered
+"Security token mismatch" after the in-place login (`AbstractController::checkSecurityToken()`
+skips the check when debug is on, so dev never saw it). The spec runs as admin to cover it.
 
 ## 3. Choosing the client (entry point; needs D1/D2 approved)
 
