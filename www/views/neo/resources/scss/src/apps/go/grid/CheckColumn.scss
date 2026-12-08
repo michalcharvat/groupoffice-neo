@@ -1,5 +1,3 @@
-@use "../../../../go/go";
-
 // GO.grid.CheckColumn: a check box icon a click toggles
 .neo-theme-go {
     .go-grid .go-check-column {
@@ -9,14 +7,9 @@
         vertical-align: middle;
     }
     // headerCheck: a click checks the rows and never sorts, so the sort glyph's room goes to the box; it then fits a
-    // 48px column and sits over the rows' boxes (the cells' left padding, GridPanel.scss)
+    // 48px column and sits over the rows' boxes (headers and cells share their inset)
     .go-grid .neo-grid-header-button:has(.go-check-column) {
         justify-content: flex-end; // row-reverse (icon-right): the left end, where the cells put their box
-        padding-left   : go.dp(8);
-
-        &:first-child {
-            padding-left: go.dp(16);
-        }
 
         > .neo-button-glyph {
             display: none;

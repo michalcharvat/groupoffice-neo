@@ -66,7 +66,7 @@ class Table extends Page {
                 columns    : [
                     {dataField: 'id', text: t('ID'), width: 80, cellAlign: 'right', hideable: false},
                     {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)},
-                    {dataField: 'group', text: t('Group'), width: 120},
+                    {dataField: 'group', text: t('Group'), width: 120, cellAlign: 'center'},
                     {dataField: 'amount', text: t('Amount'), width: 120, cellAlign: 'right', renderer: ({value}) => value.toFixed(2)},
                     {dataField: 'createdAt', text: t('Created at'), width: 140, hidden: true}
                 ]

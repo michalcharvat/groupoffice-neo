@@ -1,4 +1,5 @@
 // GOUI th: surface low, .8em, padding dp(8), border-bottom fg-border, column resizer = hr
+// padding = the cells' inset (src/apps/go/grid/GridPanel.scss, dp(16) on the first column there), so header text starts over cell text
 :where(.neo-theme-go) {
     --neo-grid-header-button-background-color      : var(--bg-low);
     --neo-grid-header-button-background-color-hover: var(--bg-low);
@@ -11,5 +12,5 @@
     --neo-grid-header-button-glyph-color           : var(--fg-text);
     --neo-grid-header-button-glyph-color-hover     : var(--fg-text);
     --neo-grid-header-button-justify-content       : space-between;
-    --neo-grid-header-button-padding               : #{go.dp(8)} #{go.dp(8)} #{go.dp(8)} #{go.dp(16)};
+    --neo-grid-header-button-padding               : #{go.dp(8)};
 }

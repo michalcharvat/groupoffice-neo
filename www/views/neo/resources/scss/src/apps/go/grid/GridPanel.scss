@@ -9,12 +9,18 @@
         padding     : 0 go.dp(8);
         white-space : nowrap;
 
-        &:first-child {
+        // the grid's first column, also in a row scrolled sideways (its first cell then holds a later column)
+        &[aria-colindex="1"] {
             padding-left: go.dp(16);
         }
 
         &.neo-last-column {
             box-shadow   : none;
+            padding-right: go.dp(16);
+        }
+
+        // the last column of a locked start region, under its header's dp(16)
+        &.neo-locked-start-last-column {
             padding-right: go.dp(16);
         }
 
@@ -40,13 +46,32 @@
     .neo-grid-header-button {
         line-height: go.dp(20);
 
-        &:first-child {
+        // the cells' inset (Button.scss gives dp(8)): dp(16) at the grid's first column and at a region's last, like
+        // .neo-last-column cells (the last region's last header keeps room for the ⋮, HeaderButton.scss)
+        &[aria-colindex="1"] {
             padding-left: go.dp(16);
+        }
+
+        &:last-child {
+            padding-right: go.dp(16);
         }
 
         // header of a right aligned column (cellAlign: 'right'); the glyph is on the right (row-reverse)
         &.go-align-right {
             justify-content: flex-start;
+        }
+
+        &.go-align-center {
+            justify-content: center;
+        }
+
+        // unsorted, the (transparent) glyph's room would keep the text off its cells' right edge or middle; GOUI's
+        // th.sorted:after takes room only when sorted
+        &.go-align-right.neo-sort-hidden,
+        &.go-align-center.neo-sort-hidden {
+            .neo-button-glyph {
+                display: none;
+            }
         }
 
         // GOUI th.sorted:after: Material "south" (asc), neo rotates it for desc
@@ -151,8 +176,9 @@
         top          : 0;
         white-space  : nowrap;
 
-        &:first-child     { padding-left: go.dp(16); }
-        &.neo-last-column { padding-right: go.dp(16); }
+        &[aria-colindex="1"] { padding-left: go.dp(16); }
+        &.neo-last-column,
+        &.neo-locked-start-last-column { padding-right: go.dp(16); }
         &.neo-center      { text-align: center; }
         &.neo-right       { text-align: right; }
     }
