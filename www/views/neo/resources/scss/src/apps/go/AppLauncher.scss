@@ -179,7 +179,7 @@
 
     // module counts (src/Badges.mjs): as on the module tabs
     .go-app-launcher .go-app-launcher-badge {
-        background-color: var(--c-danger, #c62828);
+        background-color: var(--go-badge-color, var(--c-danger, #c62828));
         border-radius   : go.dp(10.5);
         box-sizing      : border-box;
         color           : rgba(255, 255, 255, .87);

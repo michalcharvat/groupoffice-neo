@@ -1,6 +1,6 @@
-import client         from './jmap/Client.mjs';
-import ModuleRegistry from './ModuleRegistry.mjs';
-import {download}     from './download.mjs';
+import client                   from './jmap/Client.mjs';
+import ModuleRegistry, {folderOf} from './ModuleRegistry.mjs';
+import {download}               from './download.mjs';
 
 /** pusher-js version the classic client sends (sf/rtm views/pusher.js) */
 const PROTOCOL = 'protocol=7&client=js&version=8.6.0&flash=false';
@@ -157,12 +157,12 @@ class Rtm {
 
     /**
      * @summary Hands a message to the `rtm` handler of the module it is for
-     * @param {Array} message [package, module, method, args]
+     * @param {Array} message [package, module folder, method, args], the folder as the registry's folderOf()
      * @returns {Boolean} whether a handler took it
      */
     dispatch(message) {
         const [pkg, name, method, args] = Array.isArray(message) ? message : [],
-              module = pkg === 'sf' && name === 'rtm' && Object.hasOwn(this.builtIns, method) ? {rtm: this.builtIns} : ModuleRegistry.getModules('rtm').find(m => m.package === pkg && m.name === name),
+              module = pkg === 'sf' && name === 'rtm' && Object.hasOwn(this.builtIns, method) ? {rtm: this.builtIns} : ModuleRegistry.getModules('rtm').find(m => m.package === pkg && folderOf(m) === name),
               fn     = Object.hasOwn(module?.rtm || {}, method) ? module.rtm[method] : null;
 
         if (typeof fn !== 'function') {

@@ -11,7 +11,7 @@ import {resolveRoute} from '../../../src/links/linkTypes.mjs';
 import client         from '../../../src/jmap/Client.mjs';
 import AppLauncher, {getMainMenuMode, moduleIconUrl} from '../../../src/view/AppLauncher.mjs';
 import SearchField   from '../../../src/search/SearchField.mjs';
-import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
+import ModuleRegistry, {folderOf} from '../../../src/ModuleRegistry.mjs';
 import {maySeeSystemSettings} from '../../../src/systemsettings/cards.mjs';
 import badges         from '../../../src/Badges.mjs';
 import activityWatcher    from '../../../src/alerts/ActivityWatcher.mjs';
@@ -396,6 +396,7 @@ class MainView extends Container {
             reference: 'module-' + m.name,
             // the module's count (src/Badges.mjs), GO.mainLayout.setNotification()
             badgeText: badges.text(m.name) || null,
+            ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {},
             // not route: neo renders it as <a href="#name">, which <base href> turns
             // into views/neo/apps/go/#name. The standalone view, not a workspace panel of the module.
             handler  : () => me.showStandalone(m.name),
@@ -1063,6 +1064,7 @@ class MainView extends Container {
                     icon   : m.icon || 'apps',
                     image  : m.iconUrl || null,
                     badge  : badges.text(m.name) || null,
+                    badgeColor: badges.color(m.name),
                     handler: () => Neo.Main.setRoute({value: m.name, windowId: me.windowId})
                 })), ...me.classicMenuItems()]
             });
@@ -1075,8 +1077,9 @@ class MainView extends Container {
         launcher.setApps([...apps.map(m => ({
             name   : m.name,
             title  : m.title,
-            iconUrl: m.iconUrl || moduleIconUrl(m.package, m.name),
-            badge  : badges.text(m.name) || null
+            iconUrl: m.iconUrl || moduleIconUrl(m.package, folderOf(m)),
+            badge  : badges.text(m.name) || null,
+            badgeColor: badges.color(m.name)
         })), ...getClassicApps().map(app => ({
             name   : app.name,
             // server data; the launcher renders titles as HTML

@@ -1,6 +1,6 @@
 import {classicEntityRoute} from '../classicApps.mjs';
 import client from '../jmap/Client.mjs';
-import ModuleRegistry from '../ModuleRegistry.mjs';
+import ModuleRegistry, {folderOf} from '../ModuleRegistry.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -39,7 +39,7 @@ function types(accessible = false) {
     const all = {...TYPES};
 
     ModuleRegistry.getModules('linkTypes', accessible).forEach(m => Object.entries(m.linkTypes).forEach(([key, type]) => {
-        all[key] = {...type, pkg: m.package, module: m.name, offered: !key.includes(',')}
+        all[key] = {...type, pkg: m.package, module: folderOf(m), offered: !key.includes(',')}
     }));
 
     return all

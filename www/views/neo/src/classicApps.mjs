@@ -1,5 +1,5 @@
-import client         from './jmap/Client.mjs';
-import ModuleRegistry from './ModuleRegistry.mjs';
+import client                   from './jmap/Client.mjs';
+import ModuleRegistry, {folderOf} from './ModuleRegistry.mjs';
 
 /**
  * Modules the user has in the classic client but not in neo (docs/neo-switch.md, D3)
@@ -51,7 +51,7 @@ export async function loadClassicApps() {
     const neo = ModuleRegistry.getModules('mainView');
 
     all  = list;
-    apps = list.filter(app => !neo.some(m => m.name === app.name && (m.package || 'legacy') === (app.package || 'legacy')));
+    apps = list.filter(app => !neo.some(m => folderOf(m) === app.name && (m.package || 'legacy') === (app.package || 'legacy')));
 
     return apps
 }

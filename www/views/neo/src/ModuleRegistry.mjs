@@ -6,6 +6,14 @@ import client from './jmap/Client.mjs';
  * ModuleRegistry.register({
  *     package   : 'community',
  *     name      : 'notes',
+ *     // optional: the module's folder when `name` differs from it (amd/tasks registers as 'amdtasks', community/tasks
+ *     // owns 'tasks'); sf/rtm messages [package, folder, …], the entry point order and the classic apps match the
+ *     // folder (folderOf())
+ *     module    : 'notes',
+ *     // optional: 'package/folder' of modules whose main view this one takes over (classic amd/tasks hid community/tasks'
+ *     // tab and start menu entry): while the user has access to this module they have no tab, main menu entry, route
+ *     // or "+" entry (getAvailable()); their settings cards, hooks, link types and detail views stay
+ *     replaces  : ['community/tasks'],
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
  *     capability: 'go:community:notes',
@@ -46,8 +54,9 @@ import client from './jmap/Client.mjs';
  *     // optional: start page portlets (modules/summary/views/neo), id as in the ExtJS GO.summary.portlets
  *     portlets: [{id: 'portlet-notes', title: 'Notes', icon: 'sticky_note_2', view: () => import('./view/NotesPortlet.mjs')}],
  *     // optional: count on the module tab and main menu item (src/Badges.mjs), counted
- *     // again when one of the entities changes; badges.set(name, count) sets it directly
- *     badge: {entities: ['Note'], count: () => client.call('Note/countMine')},
+ *     // again when one of the entities changes; badges.set(name, count) sets it directly; color: optional CSS
+ *     // colour of the count (classic GO.mainLayout.setNotification(name, count, color)), default the danger colour
+ *     badge: {entities: ['Note'], count: () => client.call('Note/countMine'), color: 'orange'},
  *     // optional: "new item" entries of the detail panels' "Add link" menu (links/AddLinkButton.mjs,
  *     // ExtJS linkWindow): open() shows the module's dialog for a new item and links it to the
  *     // entity on save (Dialog.addLinkOnSave()). record is the entity's data (name, addressBookId…).
@@ -108,6 +117,15 @@ export function moduleKey(url) {
     return legacy ? 'legacy/' + legacy[1] : null
 }
 
+/**
+ * @summary The folder of a registered module: its `module` config, else its name
+ * @param {Object} module a registered module
+ * @returns {String} e.g. 'tasks' for amd/tasks registered as 'amdtasks'
+ */
+export function folderOf(module) {
+    return module.module || module.name
+}
+
 class ModuleRegistry {
     #modules = new Map()
 
@@ -119,13 +137,13 @@ class ModuleRegistry {
      * Puts the registered modules in the order of their entry points (Neo.config.goModules, which
      * Neo.php lists in GO's module sort order, like the classic client's tabs). The entry points
      * load in parallel and register when they finish loading, so the registration order changes
-     * with every page load. A module registered under another name than its folder follows the
-     * others, by name.
+     * with every page load. A module registered under another name than its folder without a `module`
+     * config follows the others, by name.
      * @param {String[]} urls the entry points' URLs, e.g. 'go/modules/community/notes/views/neo/Index.mjs?v=1'
      */
     sortByEntryPoints(urls) {
         const rank = new Map(urls.map((url, i) => [moduleKey(url), i])),
-              key  = m => rank.get(m.package + '/' + m.name) ?? urls.length;
+              key  = m => rank.get(m.package + '/' + folderOf(m)) ?? urls.length;
 
         this.#modules = new Map([...this.#modules.entries()].sort(([nameA, a], [nameB, b]) =>
             key(a) - key(b) || (key(a) === urls.length ? nameA.localeCompare(nameB) : 0)))
@@ -238,11 +256,15 @@ class ModuleRegistry {
     }
 
     /**
-     * Modules (apps) the logged-in user has access to
+     * @summary Modules (apps) the logged-in user has access to, without those another of them `replaces`
      * @returns {Object[]}
      */
     getAvailable() {
-        return this.#accessible().filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable()))
+        const accessible = this.#accessible(),
+              replaced   = new Set(accessible.flatMap(m => m.replaces || []));
+
+        return accessible.filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable())
+            && !replaced.has(m.package + '/' + folderOf(m)))
     }
 
     /**

@@ -10,7 +10,8 @@ import ModuleRegistry from './ModuleRegistry.mjs';
  *
  *     badge: {
  *         entities: ['CalendarEvent'],                            // counted again when they change (push)
- *         count   : () => client.call('CalendarEvent/countMine')  // Promise<Number>
+ *         count   : () => client.call('CalendarEvent/countMine'), // Promise<Number>
+ *         color   : 'orange'                                      // optional CSS colour, default the danger colour
  *     }
  *
  * or sets the count whenever it knows it (e.g. the unseen mails of a mail check):
@@ -164,6 +165,16 @@ class Badges {
      */
     get(name) {
         return this.#counts.get(name) || 0
+    }
+
+    /**
+     * @summary Colour of a module's badge, its `badge.color` (GO.mainLayout.setNotification()'s color): the tab, main
+     * menu item and app launcher tile set it as `--go-badge-color`
+     * @param {String} name module name
+     * @returns {String|null} a CSS colour, null for the default
+     */
+    color(name) {
+        return ModuleRegistry.get(name)?.badge?.color || null
     }
 
     /**

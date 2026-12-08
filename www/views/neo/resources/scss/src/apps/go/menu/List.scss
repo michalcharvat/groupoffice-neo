@@ -77,7 +77,7 @@
 
     // count of a module in the header main menu (src/Badges.mjs)
     .go-menu-badge {
-        background-color: var(--c-danger, #c62828);
+        background-color: var(--go-badge-color, var(--c-danger, #c62828));
         border-radius   : go.dp(10.5);
         color           : rgba(255, 255, 255, .87);
         font-size       : go.sp(13);
