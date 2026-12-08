@@ -2,3 +2,19 @@
 :where(.neo-theme-go) {
     --neo-tab-container-content-border: 1px solid var(--fg-line);
 }
+
+/* more tabs than fit: the top tab bar scrolls on its own, else the browser scrolls the whole tab container (or the
+   dialog body) sideways to bring a clicked tab into view, cards and button bar off-screen. Every tab container, not
+   only GO.form.Dialog's cards (a settings card has 11 tabs). Left tab bars (My account, go-settings-cards) keep their
+   own width. The padding keeps the pressed tab's underline (3px below the button) inside the scroll box. */
+.neo-theme-go .neo-tab-container > .neo-tab-header-toolbar.neo-dock-top {
+    margin-bottom  : calc(var(--neo-tab-strip-height) * -1);
+    min-width      : 0;
+    overflow-x     : auto;
+    padding-bottom : var(--neo-tab-strip-height);
+    scrollbar-width: thin;
+
+    > .neo-button {
+        flex-shrink: 0;
+    }
+}

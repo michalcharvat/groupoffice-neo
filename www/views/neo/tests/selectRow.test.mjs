@@ -24,6 +24,23 @@ function fakeGrid(rows) {
 }
 
 describe('GO.grid selectRow()', () => {
+    it('selects a row of a store whose keyProperty is not id', async () => {
+        const rows = [{code: 'a'}, {code: 'b'}],
+              grid = fakeGrid(rows);
+        let called = 0;
+
+        grid.store.get        = key => rows.find(row => row.code === key);
+        grid.store.getKey     = row => row.code;
+        grid.view.getRecordId = row => row.code;
+        let waits = 0;
+        // the first wait selects, the next ends the repaint watch
+        grid.timeout          = async () => ++waits > 1 && (grid.isDestroyed = true);
+
+        await selectRow(grid, 'b', () => called++);
+        assert.equal(called, 1);
+        assert.deepEqual(grid.view.selectionModel.selectedRows, ['b']);
+    });
+
     it('does not select again in a store the grid switched to during a repaint retry', async () => {
         const grid  = fakeGrid([{id: 2}]),
               other = {get: id => String(id) === '2' ? {id: 2} : null};

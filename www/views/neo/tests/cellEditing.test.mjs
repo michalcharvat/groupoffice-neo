@@ -376,6 +376,32 @@ describe('GO.grid.CheckColumn', () => {
         assert.deepEqual(seen, [{ctrlKey: true}, {shiftKey: true}])
     });
 
+    it('selectTraitRecords() selects one row by the store\'s keyProperty (CheckboxSelectionModel select all of one row)', async () => {
+        const rows     = [{code: 'x'}],
+              selected = [],
+              grid     = {
+                  store  : {get: key => rows.find(row => row.code === key), getKey: row => row.code, items: rows},
+                  view   : {
+                      getRecordId   : row => row.code,
+                      bodies        : [],
+                      selectionModel: {
+                          selectedRows : selected,
+                          isSelectedRow: id => selected.includes(id),
+                          selectRow    : id => selected.push(id),
+                          deselectRow  : id => selected.splice(selected.indexOf(id), 1)
+                      }
+                  },
+                  getTraitSelectionModel() {
+                      return this.view.selectionModel
+                  },
+                  // the first wait selects, the next ends the repaint watch
+                  timeout: async () => grid.waits = (grid.waits || 0) + 1 > 1 ? (grid.isDestroyed = true) : 1
+              };
+
+        await GridPanel.prototype.selectTraitRecords.call(grid, rows);
+        assert.deepEqual(selected, ['x'])
+    });
+
     it('is the check column type of GO.grid.GridPanel, next to the date / number / valuta types', () => {
         assert.equal(GridPanel.columnTypes.check, CheckColumn);
         ['datecolumn', 'numbercolumn', 'valutacolumn'].forEach(type => assert.ok(GridPanel.columnTypes[type], type))

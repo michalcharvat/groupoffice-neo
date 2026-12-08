@@ -762,7 +762,7 @@ class GridPanel extends GridContainer {
         }
 
         if (records.length === 1) {
-            return selectRow(me, records[0].id, () => {
+            return selectRow(me, me.store.getKey(records[0]), () => {
                 sm.fireRowSelectionChange?.();
                 onSelected?.()
             })
@@ -2819,7 +2819,7 @@ class GridPanel extends GridContainer {
                   }
               };
 
-        me.getSelectedRecords().includes(record) || selectRow(me, record.id);
+        me.getSelectedRecords().includes(record) || selectRow(me, me.store.getKey(record));
 
         MenuList.showAt({
             appName : me.appName,
