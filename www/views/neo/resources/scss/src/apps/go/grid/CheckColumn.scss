@@ -8,6 +8,24 @@
         line-height: 1;
         vertical-align: middle;
     }
+    // headerCheck: a click checks the rows and never sorts, so the sort glyph's room goes to the box; it then fits a
+    // 48px column and sits over the rows' boxes (the cells' left padding, GridPanel.scss)
+    .go-grid .neo-grid-header-button:has(.go-check-column) {
+        justify-content: flex-end; // row-reverse (icon-right): the left end, where the cells put their box
+        padding-left   : go.dp(8);
+
+        &:first-child {
+            padding-left: go.dp(16);
+        }
+
+        > .neo-button-glyph {
+            display: none;
+        }
+        // the last column keeps 22px for the ⋮ (HeaderButton.scss): the box may use part of it, the ⋮ starts after it
+        > .neo-button-text {
+            flex-shrink: 0;
+        }
+    }
     .go-grid .go-check-column.go-disabled {
         cursor: default;
         opacity: .38;
