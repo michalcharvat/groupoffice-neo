@@ -143,6 +143,20 @@ class Table extends Page {
                 store    : {module: Store, model: MODEL, data: demoData(15)},
                 columns  : Table.headerGroupColumns(false)
             },
+            h3(t('No headers')),
+            p(t('hideHeaders: no header row (a list of titles); the column widths stay as with the header.')),
+            {
+                module     : GridPanel,
+                reference  : 'noHeaders',
+                ...card,
+                hideHeaders: true,
+                height     : 200,
+                store      : {module: Store, model: MODEL, data: demoData(10)},
+                columns    : [
+                    {dataField: 'name', text: t('Title'), flex: 1, renderer: ({value}) => escapeHtml(value)},
+                    {dataField: 'id', text: t('ID'), width: 80, cellAlign: 'right'}
+                ]
+            },
             h3(t('Empty state')),
             {
                 module   : GridPanel,
