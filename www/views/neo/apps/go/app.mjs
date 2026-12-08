@@ -4,6 +4,7 @@ import {load}  from '../../src/Translate.mjs';
 import '../../src/form/textAutoComplete.mjs';
 import '../../src/form/textReadOnly.mjs';
 import '../../src/form/textTrim.mjs';
+import '../../src/form/textFieldHook.mjs';
 import '../../src/form/noNativeSubmit.mjs';
 import '../../src/form/pickUserChange.mjs';
 import '../../src/data/stringFieldsKeepTags.mjs';

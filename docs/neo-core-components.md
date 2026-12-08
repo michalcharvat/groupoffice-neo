@@ -2725,3 +2725,14 @@ checks the paths only: every `WS/` name of core and of the modules in the checko
 neo class in a folder the release ships. The loading itself was checked by hand on a release copy (minified class names,
 resolved URLs); `keep_classnames` in `release.mjs` must stay (neo registers addons by `constructor.name`).
 
+### Text field hook: `onTextField`
+
+A module decorates every text field of the webclient with the registry hook `onTextField: field => {}`
+(`src/form/textFieldHook.mjs`, loaded by `apps/go/app.mjs`). It gets each `Neo.form.field.Text` and subclass (text
+area, number, combo, date, password …) once fully constructed (`onAfterConstructed()`: after the subclass's `onConstructed()`, `isConstructed` true), from
+the modules the user has access to (a module whose `available()` throws is skipped, the others still run);
+the hook picks its fields (`field.ntype`, `readOnly`, `field.parent`) and may add triggers or listen to
+`focusEnter` / `focusLeave`. A field configured `decorate: false` is skipped (opt-out, e.g. a composer with its own
+mic). Classic: an `Ext.override` of `Ext.form.TextField.initComponent`. Fields made before login see only the modules
+registered then. Test `tests/textFieldHook.test.mjs`. First user: sf/aiassistant field dictation (`FieldDictation`,
+not ported yet; its chat composer sets `decorate: false`).

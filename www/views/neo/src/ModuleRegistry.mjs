@@ -91,6 +91,9 @@ import client from './jmap/Client.mjs';
  *     // optional, called with each new src/view/FormWindow: {load, save} to add fields and save data,
  *     // or null to leave it alone (src/form/formExtensions.mjs, docs/neo-core-components.md)
  *     onFormWindow: win => win.entityName === 'Voyage' ? {load: async data => {}, save: async event => {}} : null,
+ *     // optional, called with every text field (Neo.form.field.Text and subclasses) once constructed, except those
+ *     // configured decorate: false (src/form/textFieldHook.mjs; classic Ext.override of TextField.initComponent)
+ *     onTextField: field => {},
  *     // optional, awaited after login before the main view is built: may register more modules
  *     onLogin     : async () => {}
  * });
@@ -174,9 +177,11 @@ class ModuleRegistry {
      * @param {...*} args
      */
     callHook(name, ...args) {
-        this.#accessible().forEach(m => {
+        // only the modules with the hook; the access check inside the try: a failing available() of one module
+        // does not stop the others or the caller (onTextField runs on every field creation)
+        [...this.#modules.values()].filter(m => m[name]).forEach(m => {
             try {
-                m[name]?.(...args)
+                this.#isAccessible(m) && m[name](...args)
             } catch (e) {
                 console.error(`${name} of ${m.name}`, e)
             }
@@ -331,8 +336,15 @@ class ModuleRegistry {
      * @returns {Object[]} registered modules the user has the capability of
      */
     #accessible() {
-        return [...this.#modules.values()].filter(m => (!m.capability || client.hasCapability(m.capability))
-            && (!m.available || m.available()))
+        return [...this.#modules.values()].filter(m => this.#isAccessible(m))
+    }
+
+    /**
+     * @param {Object} module a registered module
+     * @returns {Boolean} the user has its capability and its available() check passes
+     */
+    #isAccessible(module) {
+        return (!module.capability || client.hasCapability(module.capability)) && (!module.available || module.available())
     }
 }
 
