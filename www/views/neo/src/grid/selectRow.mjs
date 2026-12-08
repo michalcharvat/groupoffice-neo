@@ -14,10 +14,13 @@
  * @returns {Promise<void>}
  */
 export async function selectRow(grid, recordId, onSelected) {
-    // the store's own key: a deep link passes the id as a string, the grid selects numbers
-    const found = grid.store.get(recordId),
+    // the record's key by the store's keyProperty (a store keyed by `code` has no record.id)
+    const {store: keyStore} = grid,
+          keyOf = row => keyStore.getKey ? keyStore.getKey(row) : row.id,
+          // the store's own key: a deep link passes the id as a string, the grid selects numbers
+          found = grid.store.get(recordId),
           // a load (push refresh) during the wait below gives the row a new row id: find it again by entity id
-          key   = found ? found.id : recordId;
+          key   = found ? keyOf(found) : recordId;
     found && (recordId = grid.view.getRecordId(found));
 
     const sm         = grid.view.selectionModel,
@@ -26,10 +29,10 @@ export async function selectRow(grid, recordId, onSelected) {
           // another store meanwhile: its row with that id is another record
           current    = () => !grid.isDestroyed && grid.goSelectGeneration === generation && grid.store === store,
           // row id → entity id of the rows now: a load during the wait replaces the row ids a click selected
-          rowEntity  = new Map((store.items || []).map(row => [String(grid.view.getRecordId(row)), String(row.id)])),
+          rowEntity  = new Map((store.items || []).map(row => [String(grid.view.getRecordId(row)), String(keyOf(row))])),
           entityOf   = id => {
               const row = store.get(id);
-              return row ? String(row.id) : rowEntity.get(String(id)) ?? null
+              return row ? String(keyOf(row)) : rowEntity.get(String(id)) ?? null
           },
           before     = [...sm.selectedRows],
           // a row the user selected since this call (rows selected before are replaced), by entity id:
