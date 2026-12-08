@@ -373,7 +373,9 @@ class MainView extends Container {
         super.onConstructed();
 
         let me        = this,
-            available = ModuleRegistry.getAvailable();
+            available = ModuleRegistry.getAvailable(),
+            // without the modules another replaces (ModuleRegistry `replaces`): no tab or "+" entry, their routes work
+            shown     = ModuleRegistry.getShown();
 
         mainViews.add(me);
         me.tabsUserId = client.user?.id ?? null;
@@ -402,7 +404,7 @@ class MainView extends Container {
             reference: 'topbar',
             flex     : 1,
             // hidden until opened (tabs), in GO's module order
-            items    : available.flatMap(m => [{
+            items    : shown.flatMap(m => [{
                 module   : Button,
                 cls      : ['go-module-button'],
                 hidden   : true,
@@ -450,8 +452,8 @@ class MainView extends Container {
             cls    : ['go-header-button'],
             flex   : 'none',
             tooltip: t('Add'),
-            hidden : !available.some(m => m.quickAdd),
-            menu   : {align: RIGHT, items: available.filter(m => m.quickAdd).map(m => ({
+            hidden : !shown.some(m => m.quickAdd),
+            menu   : {align: RIGHT, items: shown.filter(m => m.quickAdd).map(m => ({
                 text   : m.quickAdd.text,
                 icon   : m.quickAdd.icon,
                 handler: () => me.quickAdd(m)
@@ -989,8 +991,8 @@ class MainView extends Container {
      */
     start(current) {
         let me        = this,
-            available = ModuleRegistry.getAvailable(),
-            start     = available.find(m => m.name === client.user?.start_module) || (available.length === 1 && available[0]);
+            shown     = ModuleRegistry.getShown(),
+            start     = shown.find(m => m.name === client.user?.start_module) || (shown.length === 1 && shown[0]);
 
         // a hash that came while the extensions started is shown instead (onHashChange())
         if (me.hashSeen != null && me.hashSeen !== (current?.hashString || '')) {
@@ -1091,7 +1093,7 @@ class MainView extends Container {
         let me       = this,
             button   = me.getReference('mainMenuButton'),
             launcher = me.getReference('launcher'),
-            apps     = ModuleRegistry.getAvailable();
+            apps     = ModuleRegistry.getShown();
 
         if (launcher.isOpen()) {
             launcher.close();
@@ -1712,7 +1714,9 @@ class MainView extends Container {
         me.syncActiveCard();
 
         if (closedActive || (prefer && me.activeModule !== prefer)) {
-            const next = prefer || Object.keys(me.openModules).at(-1) || me.callExtensions('fallbackRoute').find(Boolean) || '';
+            // a module another replaces has no tab to go back to (ModuleRegistry `replaces`)
+            const shown = new Set(ModuleRegistry.getShown().map(m => m.name)),
+                  next  = prefer || Object.keys(me.openModules).filter(name => shown.has(name)).at(-1) || me.callExtensions('fallbackRoute').find(Boolean) || '';
 
             Neo.Main.setRoute({value: next, windowId: me.windowId})
         }
@@ -1830,8 +1834,9 @@ class MainView extends Container {
     addTab(name) {
         let me = this;
 
-        // one view per window, held by an extension
-        if (me.isSingleInstance(name) && me.claimsOf(name).length) {
+        // one view per window, held by an extension; a module another replaces has no tab (classic amd/tasks hid
+        // community/tasks' tab), its route still shows its view
+        if ((me.isSingleInstance(name) && me.claimsOf(name).length) || !ModuleRegistry.getShown().some(m => m.name === name)) {
             return
         }
 
@@ -1907,7 +1912,8 @@ class MainView extends Container {
             restoredTabs({
                 windowTabs,
                 lastTabs : Array.isArray(lastTabs) ? lastTabs : null,
-                available: ModuleRegistry.getAvailable().map(m => m.name),
+                // not a module another replaces: it has no tab (ModuleRegistry `replaces`)
+                available: ModuleRegistry.getShown().map(m => m.name),
                 // and closed meanwhile: not brought back
                 // a `singleInstance` module an extension holds has no tab; the others may have one beside
                 claimed  : [...Object.values(me.claimed).filter(c => me.isSingleInstance(c.name)).map(c => c.name), ...me.tabsClosedEarly],
@@ -1962,10 +1968,12 @@ class MainView extends Container {
         me.updateMainMenuDot();
         me.getReference('launcher')?.setBadge(name, text);
 
-        // an open list (main menu "list" mode): its items are the modules, in registry order
-        const index = ModuleRegistry.getAvailable().findIndex(m => m.name === name);
+        // an open list (main menu "list" mode): the extensions' entries and a separator (openMainMenu()), then the
+        // modules in registry order
+        const index  = ModuleRegistry.getShown().findIndex(m => m.name === name),
+              offset = me.launcherItems?.length ? me.launcherItems.length + 1 : 0;
 
-        index > -1 && me.mainMenuList && !me.mainMenuList.isDestroyed && me.mainMenuList.setItemBadge(index, text)
+        index > -1 && me.mainMenuList && !me.mainMenuList.isDestroyed && me.mainMenuList.setItemBadge(offset + index, text)
     }
 
     /**
@@ -1980,7 +1988,7 @@ class MainView extends Container {
         }
 
         // a module an extension holds shows its count there (onBadge())
-        const show = ModuleRegistry.getAvailable().some(m => badges.get(m.name) && !me.claimsOf(m.name).length &&
+        const show = ModuleRegistry.getShown().some(m => badges.get(m.name) && !me.claimsOf(m.name).length &&
             !me.callExtensions('showsBadge', m.name).some(Boolean) && me.getReference('module-' + m.name)?.hidden !== false);
 
         button.toggleCls('go-badge-dot', show)

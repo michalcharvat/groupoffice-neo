@@ -1,9 +1,9 @@
 import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {credentials, expect, test, until} from './neuralLink.mjs';
+import {component, credentials, expect, jmap, openModule, test, until} from './neuralLink.mjs';
 
 // ModuleRegistry `replaces` and `badge.color` (classic amd/tasks hid community/tasks' tab and start menu entry and
-// showed its count in orange). No core module uses them, so the App worker registers one before the login: it
-// replaces community/tasks and counts 7 in orange. NEO_SCREENSHOTS=<folder> also saves the header and the tile in
+// showed its count in orange; community/tasks' routes, portlet and links kept working). No core module uses them, so
+// the App worker registers one before the login: it replaces community/tasks and counts 7 in orange. NEO_SCREENSHOTS=<folder> also saves the header and the tile in
 // the light and the dark theme.
 const ORANGE = 'rgb(255, 165, 0)';
 
@@ -63,8 +63,11 @@ async function shoot(page, locator, name) {
 for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '', 'en-GB']]) test.describe(role, () => {
 	test.use({locale});
 
-	test(`${role}: a module replacing community/tasks hides its tab, tile and route and shows its count in orange`, async ({browser, page}) => {
+	const title = `e2e replaces ${role} ${Date.now()}`;
+
+	test(`${role}: a module replacing community/tasks hides its tab and tile, keeps its route and portlet, shows its count in orange`, async ({browser, page, neuralLink}) => {
 		const worker = await loginWithReplacer(browser, page, credentials(prefix));
+		let app, taskId = null, addedPortletId = null;
 
 		try {
 			// the tab with the orange count
@@ -75,9 +78,41 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 			await expect(tab.locator('.neo-button-badge')).toHaveCSS('background-color', ORANGE);
 			await shoot(page, page.locator('.go-topbar'), `replacer-tab-${role}`);
 
-			// community/tasks: no tab, also not through its route (amd/tasks, also "Tasks", is 'module-amdtasks')
+			// community/tasks: its route opens its view, without a tab (amd/tasks, also "Tasks", is 'module-amdtasks');
+			// not openModule(): a user's workspace (sf/workspaces) may hold the view in a panel
+			app = await neuralLink.connectToApp('go');
 			await page.evaluate(() => location.hash = '#tasks');
-			await expect(page.getByText('Not found')).toBeVisible();
+			await expect(page.locator('.go-tasks:visible').first()).toBeVisible();
+			await expect(page.getByText('Not found')).toHaveCount(0);
+			await expect(page.locator('[data-ref="module-tasks"]')).toHaveCount(0);
+
+			// its start page portlet: a click on a row opens the task (a task that started today, in the default list)
+			const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+				  [[, {list: [user]}]] = await jmap(page, [['User/get', {ids: [userId], properties: ['tasksSettings', 'taskPortletTaskLists', 'timezone']}, 'u']]),
+				  tasklistId = user.taskPortletTaskLists?.[0] || user.tasksSettings.defaultTasklistId,
+				  // the user's today (the portlet shows tasks started by then), YYYY-MM-DD
+				  today = new Intl.DateTimeFormat('en-CA', {timeZone: user.timezone || 'UTC'}).format(new Date()),
+				  [[, {created}]] = await jmap(page, [['Task/set', {create: {t: {title, tasklistId, start: today}}}, 's']]);
+
+			taskId = created.t.id;
+
+			const startId = await openModule(app, 'summary'),
+				  // the start page adds the portlets of the user's layout all at once, after its view (StartPage.load())
+				  portletIds = await until(async () => {
+					  // mounted: the shell's start page, not one in a workspace panel (sf/workspaces)
+					  const list = (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
+					  return list.length && list.map(c => c.properties['portlet.id'])
+				  }, 'the start page portlets');
+			if (!portletIds.includes('portlet-tasks')) {
+				await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: startId})).click();
+				await page.locator('.neo-menu-list:visible').getByText('Tasks', {exact: true}).click();
+				// the wrapper, not its lazily loaded view: removed again also when the view failed
+				addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted']))
+					.find(c => c.properties.mounted && c.properties['portlet.id'] === 'portlet-tasks')?.id, 'the added Tasks portlet')
+			}
+			await page.locator('.go-tasks-portlet:visible .go-portlet-row', {hasText: title}).click();
+			await until(async () => (await page.evaluate(() => location.hash)) === '#tasks/task/' + taskId, 'the task route');
+			await expect(page.locator('.go-tasks-card:visible', {hasText: title}).first()).toBeVisible();
 			await expect(page.locator('[data-ref="module-tasks"]')).toHaveCount(0);
 
 			// launcher: a tile of the replacer with the orange count, none of community/tasks
@@ -91,6 +126,18 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 			await shoot(page, launcher.locator('[data-go-module="e2ereplacer"]'), `replacer-tile-${role}`);
 			await page.keyboard.press('Escape')
 		} finally {
+			// by id: a text query of Task searches only the subscribed lists
+			taskId && await jmap(page, [['Task/set', {destroy: [taskId]}, 'd']]).catch(() => {});
+			// the portlet this test added goes again, also when it failed, so the saved start page ends as it was
+			if (addedPortletId) {
+				await page.keyboard.press('Escape');
+				await openModule(app, 'summary');
+				await page.locator(`#${addedPortletId} .go-portlet-header button`).last().click();
+				await page.locator('.neo-menu-list:visible').getByText('Remove', {exact: true}).click();
+				await until(async () => !(await app.queryComponent({id: addedPortletId}, ['id'])).length, 'the Tasks portlet removed');
+				// the layout goes to the server after a delay: send it before the context closes
+				await worker.evaluate(async origin => (await import(origin + '/views/neo/src/State.mjs')).flushServerState(), new URL(page.url()).origin)
+			}
 			// the context closes with the test and takes the worker along; do not wait on a worker that is going
 			await Promise.race([worker.evaluate(async origin => {
 				(await import(origin + '/views/neo/src/ModuleRegistry.mjs')).default.unregister('e2ereplacer')
