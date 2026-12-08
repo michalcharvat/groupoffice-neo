@@ -298,7 +298,15 @@ data folder is, for every install type.
 - The failure mark is written before the work under the lock and removed on success, so also
   a build killed by a memory or time limit (or one blocked by a foreign folder or link under
   its id) makes the next page loads wait. A missing or unreadable source folder counts as
-  empty (`Build::files()`), so it can't break the page.
+  empty (`Build::files()`), so it can't break the page; but a missing or unreadable required
+  root (`Build::REQUIRED`: `apps`, `src`, `neo.mjs/src`, the theme) fails the build instead of
+  marking an incomplete tree ready. An unreadable theme map hashes as missing, so the page
+  still renders and the build fails on it. A link at `<id>.lock`, `<id>.failed` or `<id>.tmp`
+  fails the build; a tree whose marker is a link is no tree. `Build::FORMAT` is also in the
+  cache key of the build id, so a format-only deploy doesn't keep the cached id. Build id
+  names for `prune()`: versions may carry a prerelease (`26.0.1-rc1-14.1.0-beta.2-<hex>`).
+  Path checks for the theme, the engine exclusion and library containment ignore case
+  (a case-insensitive file system finds the same file under another case).
 - Data folder: `Build::root()` refuses a `cache` or `cache/neo` that is a link (checked before
   it creates anything; the locks, the trees being written and `prune()` must stay in the data
   folder): the pages load the sources and the error is logged. A tree is a real folder with
@@ -350,6 +358,9 @@ Font Awesome and module `style.css` keep their install folder URLs (CSS, no engi
 id>-<iso>` for the sources. A popup (`?neoPopup=`) takes the opener's `?neoBuild=` and loads
 the same copy, whatever the setting is now (a different copy would be another SharedWorker
 script URL, so a worker that doesn't hold the component).
+
+Known limit: a file swapped between `resolve()` and `readfile()` (TOCTOU) is served; that
+needs write access to the data cache, which already means full compromise.
 
 Not handled, on purpose: a tab still open after four newer builds loses its tree (lazy imports
 404 until reload); an old tab that first asks for a theme sheet after a theme deploy gets the

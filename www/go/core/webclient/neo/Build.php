@@ -28,7 +28,7 @@ class Build {
 	/**
 	 * What a tree holds and how: Neo::buildId() hashes it, so a change here gives new trees also without a new GO version
 	 */
-	public const FORMAT = '3';
+	public const FORMAT = '4';
 
 	/**
 	 * The theme the worker loads: copied into each tree (not audit output or other files in dist/)
@@ -48,7 +48,12 @@ class Build {
 	/**
 	 * Names prune() may delete: exactly what Neo::buildId() makes
 	 */
-	private const BUILT_ID = '/^\d+(\.\d+)+[\w.]*-\d+(\.\d+)+[\w.]*-[0-9a-f]{12}$/';
+	private const BUILT_ID = '/^\d+(\.\d+)+(-[a-z][0-9a-z.]*)?-\d+(\.\d+)+(-[a-z][0-9a-z.]*)?-[0-9a-f]{12}$/i';
+
+	/**
+	 * Without these a tree would lack the shell, the engine or the theme: the build fails instead
+	 */
+	private const REQUIRED = ['views/neo/apps', 'views/neo/src', 'views/neo/node_modules/neo.mjs/src', ...self::THEME];
 
 	/**
 	 * File in each tree write() made: no folder without it is served or deleted
@@ -107,12 +112,13 @@ class Build {
 		}
 
 		// the theme of a tree is in the tree: an old build URL never gets the installation's newer one
-		if (str_starts_with($path, 'views/neo/dist/') || $path === 'views/neo/resources/theme-map.json') {
+		// (also in another case: a case-insensitive file system finds the same file)
+		if (str_starts_with(strtolower($path), 'views/neo/dist/') || strtolower($path) === 'views/neo/resources/theme-map.json') {
 			return null;
 		}
 
 		// only libraries run beside the tree: GO.main.addon.* load them as classic scripts or with their own base URL
-		if ($type === 'text/javascript' && !preg_match('#^views/neo/(lib/|node_modules/(?!neo\.mjs/))#', $path)) {
+		if ($type === 'text/javascript' && !preg_match('#^views/neo/(lib/|node_modules/(?!neo\.mjs/))#i', $path)) {
 			return null;
 		}
 
@@ -142,7 +148,8 @@ class Build {
 	private static function inside(string $real, string $folder): bool
 	{
 		$folder = realpath($folder);
-		return $folder !== false && str_starts_with($real, $folder . '/');
+		// case-insensitive: refuses more, never less
+		return $folder !== false && str_starts_with(strtolower($real), strtolower($folder) . '/');
 	}
 
 	/**
@@ -150,7 +157,7 @@ class Build {
 	 */
 	private static function isTree(string $path): bool
 	{
-		return is_dir($path) && !is_link($path) && is_file($path . '/' . self::MARKER);
+		return is_dir($path) && !is_link($path) && is_file($path . '/' . self::MARKER) && !is_link($path . '/' . self::MARKER);
 	}
 
 	/**
@@ -244,6 +251,11 @@ class Build {
 			if ($waiting()) {
 				return false;
 			}
+			foreach (['.lock', '.failed', '.tmp'] as $suffix) {
+				if (is_link($root->getPath() . '/' . $id . $suffix)) {
+					throw new \RuntimeException($root->getPath() . '/' . $id . $suffix . ' is a link: remove it');
+				}
+			}
 			$lock = fopen($root->getPath() . '/' . $id . '.lock', 'c');
 			// again under the lock: a build that failed meanwhile
 			if (!flock($lock, LOCK_EX | LOCK_NB) || $waiting()) {
@@ -269,7 +281,7 @@ class Build {
 			return true;
 		} catch (\Throwable $e) {
 			// holding the lock: this request tried, so the next ones wait (not when root() refused the data folder)
-			$lock && isset($failed) && @touch($failed);
+			$lock && isset($failed) && !is_link($failed) && @touch($failed);
 			ErrorHandler::logException($e, 'neo build ' . $id . ' (the pages load the sources; next try in ' . self::RETRY_AFTER . ' s)');
 			return false;
 		} finally {
@@ -292,6 +304,11 @@ class Build {
 		}
 		mkdir($target, 0777, true);
 		$rootPath = GO::config()->root_path;
+		foreach (self::REQUIRED as $required) {
+			if (!is_readable($rootPath . $required) || !file_exists($rootPath . $required)) {
+				throw new \RuntimeException($rootPath . $required . ' is missing or unreadable: no tree without it');
+			}
+		}
 		// the theme too: build.php serves the tree for good, and Neo::buildId() hashes these with debug off
 		$sources = self::sourceDirs();
 		foreach ([...$sources, ...self::THEME] as $dir) {

@@ -324,6 +324,62 @@ class BuildTest extends TestCase
 		}
 	}
 
+	/**
+	 * A tree without the shell, the engine or the theme is no tree: the build fails and waits
+	 */
+	public function testMissingSourceRootFailsTheBuild(): void
+	{
+		$theme = GO::config()->root_path . 'views/neo/dist/development';
+		$keep = $theme . '-keep-' . uniqid();
+		$id = 'test-missing-' . uniqid();
+		$this->made[] = Build::root()->getPath() . '/' . $id . '.failed';
+		$this->assertTrue(rename($theme, $keep));
+		try {
+			$this->assertFalse(Build::ensure($id));
+		} finally {
+			rename($keep, $theme);
+		}
+		$this->assertDirectoryDoesNotExist(Build::root()->getPath() . '/' . $id);
+		$this->assertFileExists(Build::root()->getPath() . '/' . $id . '.failed');
+	}
+
+	/**
+	 * The cached build id changes with Build::FORMAT: a deploy that only changes the tree format gets new trees
+	 */
+	public function testBuildIdCacheKeyHasTheFormat(): void
+	{
+		$debugger = go()->getDebugger()->enabled;
+		go()->getDebugger()->enabled = false;
+		$themeMap = GO::config()->root_path . 'views/neo/resources/theme-map.json';
+		$neoVersion = (new \ReflectionMethod(Neo::class, 'neoVersion'))->invoke(Neo::get());
+		// the key before FORMAT was in it
+		$old = 'neoBuildId-' . go()->getVersion() . '-' . $neoVersion . '-' . (is_file($themeMap) ? filemtime($themeMap) : 0);
+		go()->getCache()->set($old, 'stale-id');
+		try {
+			$this->assertNotSame('stale-id', (new \ReflectionMethod(Neo::class, 'buildId'))->invoke(Neo::get()));
+		} finally {
+			go()->getCache()->delete($old);
+			go()->getDebugger()->enabled = $debugger;
+		}
+	}
+
+	/**
+	 * A link at a build's lock, failure mark or staging folder is refused, not followed
+	 */
+	public function testLinkedLockIsRefused(): void
+	{
+		$target = sys_get_temp_dir() . '/neo-target-' . uniqid();
+		file_put_contents($target, 'keep');
+		$this->made[] = $target;
+		foreach (['.lock', '.failed', '.tmp'] as $suffix) {
+			$id = 'test-linked-' . uniqid();
+			$this->link($target, Build::root()->getPath() . '/' . $id . $suffix);
+			$this->assertFalse(Build::ensure($id), $suffix);
+			$this->assertDirectoryDoesNotExist(Build::root()->getPath() . '/' . $id);
+			$this->assertSame('keep', file_get_contents($target), $suffix);
+		}
+	}
+
 	public function testFailedBuildWaits(): void
 	{
 		$id = 'test-failed-' . uniqid();
@@ -377,7 +433,14 @@ class BuildTest extends TestCase
 		// only trees write() made: not a folder without its marker, nor one with a name no build id has
 		$root->getFolder('foreign')->create();
 		touch($root->getPath() . '/foreign', time() - 1000);
-		foreach (['backup', 'backup-0123456789ab'] as $name) {
+		// a prerelease build id is a build id; a malformed one, or a tree whose marker is a link, is not
+		$root->getFolder('26.0.1-rc1-14.1.0-beta.2-00000000000a')->create();
+		touch($root->getPath() . '/26.0.1-rc1-14.1.0-beta.2-00000000000a/.neo-build');
+		touch($root->getPath() . '/26.0.1-rc1-14.1.0-beta.2-00000000000a', time() - 1000);
+		$root->getFolder('26.0.1-14.1.0-0000000000ab')->create();
+		$this->link('/etc/hostname', $root->getPath() . '/26.0.1-14.1.0-0000000000ab/.neo-build');
+		touch($root->getPath() . '/26.0.1-14.1.0-0000000000ab', time() - 1000);
+		foreach (['backup', 'backup-0123456789ab', '26.0.1_x-14.1.0-0000000000ac', '26.0.1-14.1.0--0000000000ad'] as $name) {
 			$root->getFolder($name)->create();
 			touch($root->getPath() . '/' . $name . '/.neo-build');
 			touch($root->getPath() . '/' . $name, time() - 1000);
@@ -387,7 +450,8 @@ class BuildTest extends TestCase
 
 		$names = array_map(fn($f) => $f->getName(), array_filter($root->getChildren(), fn($f) => $f instanceof Folder));
 		sort($names);
-		$this->assertSame(['26.0.1-14.1.0-000000000003', '26.0.1-14.1.0-000000000004', '26.0.1-14.1.0-000000000005', 'backup',
+		$this->assertSame(['26.0.1-14.1.0--0000000000ad', '26.0.1-14.1.0-000000000003', '26.0.1-14.1.0-000000000004',
+			'26.0.1-14.1.0-000000000005', '26.0.1-14.1.0-0000000000ab', '26.0.1_x-14.1.0-0000000000ac', 'backup',
 			'backup-0123456789ab', 'current', 'foreign', 'other.tmp'], $names);
 	}
 

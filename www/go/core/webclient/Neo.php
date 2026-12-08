@@ -252,7 +252,8 @@ class Neo {
 	 */
 	private function buildId(): string
 	{
-		return $this->cached('neoBuildId', fn() => $this->findBuildId());
+		// the format too: a deploy that only changes what a tree holds must not keep the cached id
+		return $this->cached('neoBuildId-' . Build::FORMAT, fn() => $this->findBuildId());
 	}
 
 	private function findBuildId(): string
@@ -267,7 +268,8 @@ class Neo {
 		$themeMap = GO::config()->root_path . 'views/neo/resources/theme-map.json';
 		$hash = hash_init('md5');
 		hash_update($hash, Build::FORMAT);
-		hash_update($hash, !is_file($themeMap) ? '0' : ($contents ? md5_file($themeMap) : filemtime($themeMap) . '-' . filesize($themeMap)));
+		// unreadable counts as missing: the page renders, the build fails on it (Build::REQUIRED) and the pages load the sources
+		hash_update($hash, !is_file($themeMap) || !is_readable($themeMap) ? '0' : ($contents ? md5_file($themeMap) : filemtime($themeMap) . '-' . filesize($themeMap)));
 		foreach ($dirs as $dir) {
 			foreach (Build::files($dir) as $file) {
 				// a dangling or unreadable link counts as a name: the build skips it, the page must still render
