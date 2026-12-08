@@ -250,6 +250,12 @@ class GridPanel extends GridContainer {
          */
         rowLines_: 1,
         /**
+         * No header row (classic GridPanel hideHeaders): the header keeps its place in the layout at 0 height, so the
+         * column widths (flex, autoExpandColumn) are still measured from it; no sorting or column menu by header
+         * @member {Boolean} hideHeaders_=false
+         */
+        hideHeaders_: false,
+        /**
          * GOUI multiSelect: ctrl/shift + click select more rows (GO.grid.RowSelectionModel),
          * GO.grid.MultiSelectToolbar shows actions for them
          * @member {Boolean} multiSelect=false
@@ -487,6 +493,21 @@ class GridPanel extends GridContainer {
     static CHROME_HEIGHT = 30 + 17 + 2
 
     /**
+     * The 30px header of CHROME_HEIGHT
+     * @member {Number} HEADER_HEIGHT
+     */
+    static HEADER_HEIGHT = 30
+
+    /**
+     * @summary CHROME_HEIGHT, without the header when hideHeaders
+     * @param {Boolean} [hideHeaders]
+     * @returns {Number} px
+     */
+    static chromeHeight(hideHeaders) {
+        return GridPanel.CHROME_HEIGHT - (hideHeaders ? GridPanel.HEADER_HEIGHT : 0)
+    }
+
+    /**
      * Rows the grid is sized to by fitToRows(), null when it isn't
      * @member {Number|null} fittedRows=null
      */
@@ -513,7 +534,7 @@ class GridPanel extends GridContainer {
      * @returns {Number} px
      */
     heightForRows(count) {
-        return GridPanel.CHROME_HEIGHT + (this.footerToolbar ? this.footerHeight : 0) + count * this.rowHeight + 1
+        return GridPanel.chromeHeight(this.hideHeaders) + (this.footerToolbar ? this.footerHeight : 0) + count * this.rowHeight + 1
     }
 
     /**
@@ -534,9 +555,47 @@ class GridPanel extends GridContainer {
      */
     fitHeight() {
         const me     = this,
-              height = GridPanel.CHROME_HEIGHT + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + 1;
+              height = GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + 1;
 
         me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
+    }
+
+    /**
+     * Triggered after the hideHeaders config got changed
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetHideHeaders(value, oldValue) {
+        const me = this;
+
+        me.syncHideHeaders();
+
+        // a later switch: the fitted heights change by the header
+        if (oldValue !== undefined && me.isConstructed) {
+            me.fittedRows !== null ? me.fitToRows(me.fittedRows) : me.autoHeight && me.view?.rowGeometry && me.fitHeight()
+        }
+    }
+
+    /**
+     * @summary hideHeaders on the grid's own header wrapper (not a nested grid's): collapsed by CSS and inert (no
+     * keyboard focus on its invisible buttons). The wrapper is created after the configs, so onConstructed() calls it too.
+     * @protected
+     */
+    syncHideHeaders() {
+        const wrapper = this.headerWrapper,
+              hide    = !!this.hideHeaders;
+
+        if (!wrapper || wrapper.cls.includes('go-grid-headers-hidden') === hide) {
+            return
+        }
+
+        if (hide) {
+            wrapper.vdom.inert = true
+        } else {
+            delete wrapper.vdom.inert
+        }
+        wrapper.toggleCls('go-grid-headers-hidden', hide)
     }
 
     /**
@@ -1871,6 +1930,7 @@ class GridPanel extends GridContainer {
 
         // the wrapper holds the header of every region (locked start, center, locked end)
         me.headerWrapper?.addCls('go-grid-header');
+        me.syncHideHeaders();
         me.headerWrapper?.addDomListeners({contextmenu: me.onHeaderContextMenu, scope: me});
         me.addDomListeners({keydown: me.onGridKeyDown, scope: me});
         me.collapsibleGroups && me.addDomListeners([

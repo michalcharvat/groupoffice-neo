@@ -366,3 +366,14 @@
     background-color: inherit;
     color           : inherit;
 }
+
+// hideHeaders (classic GridPanel hideHeaders): the header stays in the layout at 0 height, so neo still measures the
+// column widths from its buttons (display: none would give them no width); on the grid's own header only (GridPanel
+// syncHideHeaders(), which also makes it inert), not on a nested grid's
+.go-grid-header.go-grid-headers-hidden {
+    border    : 0;
+    flex      : none;
+    height    : 0;
+    min-height: 0;
+    overflow  : hidden;
+}

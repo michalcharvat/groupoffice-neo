@@ -2736,3 +2736,15 @@ the hook picks its fields (`field.ntype`, `readOnly`, `field.parent`) and may ad
 mic). Classic: an `Ext.override` of `Ext.form.TextField.initComponent`. Fields made before login see only the modules
 registered then. Test `tests/textFieldHook.test.mjs`. First user: sf/aiassistant field dictation (`FieldDictation`,
 not ported yet; its chat composer sets `decorate: false`).
+
+### GO.grid.GridPanel `hideHeaders`
+
+`hideHeaders: true` (classic GridPanel `hideHeaders`) shows no header row. The grid's own header wrapper gets
+`go-grid-headers-hidden` and `inert` (`syncHideHeaders()`, also from `onConstructed()`: the wrapper comes after the
+configs; a nested grid keeps its header; no keyboard focus on the invisible buttons). It stays in the layout at 0 height
+(`GridPanel.scss`), because neo measures the column widths (flex,
+`autoExpandColumn`) from the header buttons; `display: none` gives them no width, which is why hiding it by CSS from a
+module collapsed the columns. `heightForRows()` / `autoHeight` leave the 30 px header out (`GridPanel.chromeHeight()`,
+`GridPanel.HEADER_HEIGHT`); switching it later fits a `fitToRows()` / `autoHeight` grid again. No sorting or column menu without the header. Demo `#dev/table/Table` "No headers", tests
+`tests/gridHideHeaders.test.mjs` and `e2e/gridHideHeaders.spec.mjs`. First user: sf/aiassistant conversation list
+(`ConversationGrid`, the "Title" header).
