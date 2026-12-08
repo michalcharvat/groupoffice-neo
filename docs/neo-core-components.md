@@ -1840,8 +1840,15 @@ module contract).
 A library that needs the real DOM (Syncfusion ej2) runs in a main-thread addon of the module,
 next to its views: `go/modules/community/syncfusion/views/neo/addon/Syncfusion.mjs`. neo resolves
 `WS/<name>` addons in `views/neo/src/main/addon/`, so a module addon is imported with a relative
-name: `Neo.Main.importAddon({name: 'WS/../../../../../go/modules/<pkg>/<module>/views/neo/addon/<Name>', windowId})`
-(development build only, like all of neo here). The worker component gives the addon a DOM id,
+name: `Neo.Main.importAddon({name: 'WS/../../../../../go/modules/<pkg>/<module>/views/neo/addon/<Name>', windowId})`.
+This works in the release build too, the same way as the core addons (`WS/TabScroll`): the release keeps
+`environment: 'development'` and the URLs, and `buildScripts/release.mjs` minifies the module's `views/neo` with
+`keep_classnames` (checked 2026-12-08 on a release copy with sf/aiassistant and community/syncfusion). The path must
+stay inside `www` and point into a shipped module folder (`go/modules/<pkg>/<module>` or `modules/<module>`, not
+`promodules`, which the package moves): `tests/moduleAddons.test.mjs` checks every `WS/` name of core and the mounted
+modules. Module addons on 2026-12-08: community/syncfusion `Syncfusion`; sf/aiassistant `ChatComposer`, `VoiceInput`;
+sf/aiinstructions `InstructionsEditor`; sf/instances `Terminal`; sf/tours `TourPlayer`, `TourAuthoring`; sf/webrtc
+`Ringer`; amd none. The worker component gives the addon a DOM id,
 listens for custom DOM events the addon sends (`DomEvents.sendMessageToApp`, e.g. `syncfusionSave`
 on the dialog) and does the JMAP calls itself; Blobs and Files come back from addon remotes by
 structured clone. Details and gotchas: `go/modules/community/syncfusion/views/neo/PORTING.md`.
@@ -1988,7 +1995,7 @@ chart.updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null}
   yet (create found no host on about half of the first loads).
 - `'up.onX'` handlers are looked up on the firing component first: a wrapper method named like a parent's handler
   (`onChartEvent`, `onLoadError`) is called instead and recursed. Hence `onCanvasJsEvent` / `handleLoadError`.
-- Module addons only work in the dev build (D7); the first real user is amd/buoys.
+- Module addons load in the release build as well (see "Third-party DOM libraries in a module").
 - `updateChart(data, changes)` (2026-11-30): live data with new strip lines / Y axes without creating the chart
   again; `changes` are dot paths, `null` removes (a former `axisY2`). The addon changes CanvasJS's own options
   object in place (replacing it breaks the chart). The changes stay over `chartConfig` (a remount keeps them)
@@ -2705,3 +2712,16 @@ a ⋮ Edit / Delete. Map and decisions: `www/go/modules/community/comments/views
 An entity without a module tab opens in a `GO.links.LinkDetailWindow` when its module registers a `detailViews`
 entry: `openEntity(owner, entity, id)` (`src/links/links.mjs`, used by `openLink()`) and the header search
 (`GO.search.SearchField`) fall back to it when `resolveRoute()` gives nothing; the window then hides its "Open" button.
+
+## Core gaps from the sf/aiassistant port (2026-12-08)
+
+From sf `aiassistant/views/neo/PORTING.md` "Missing core pieces".
+
+### Module main-thread addons in the release build
+
+Nothing was missing: a module addon (`WS/../../../../../go/modules/<pkg>/<module>/views/neo/addon/<Name>`) loads in the
+release build the same way the core ones do (see "Third-party DOM libraries in a module"). `tests/moduleAddons.test.mjs`
+checks the paths only: every `WS/` name of core and of the modules in the checkout (incl. `promodules`) resolves to a
+neo class in a folder the release ships. The loading itself was checked by hand on a release copy (minified class names,
+resolved URLs); `keep_classnames` in `release.mjs` must stay (neo registers addons by `constructor.name`).
+
