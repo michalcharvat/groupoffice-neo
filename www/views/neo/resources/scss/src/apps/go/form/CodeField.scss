@@ -10,11 +10,6 @@
         flex     : 1 1 auto;
         min-width: 0;
 
-        .CodeMirror {
-            font-family: monospace;
-            font-size  : 1.4rem;
-        }
-
         // material-darker (dark mode) draws line numbers at contrast 2.3
         .cm-s-material-darker .CodeMirror-linenumber {
             color: var(--fg-secondary-text);
@@ -47,4 +42,16 @@
             resize: none;
         }
     }
+}
+
+// the editor's font, without weight: a module sheet (`.my-editor .go-codefield-editor {font-family: inherit}`) or the `font`
+// config (inline on the holder) wins. CodeMirror's own sheet is in layer neo.vendor (GO.main.addon.CodeMirror).
+:where(.neo-theme-go .go-codefield-editor) {
+    font-family: monospace;
+    font-size  : 1.4rem;
+}
+
+:where(.neo-theme-go .go-codefield-editor .CodeMirror) {
+    font-family: inherit;
+    font-size  : inherit;
 }

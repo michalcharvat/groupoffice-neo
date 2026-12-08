@@ -18,6 +18,10 @@ function fakeAddon() {
         setValue      : async ({value}) => addon.text = String(value ?? '').replace(/\r\n?/g, '\n'),
         getValue      : async () => addon.text,
         setReadOnly   : async () => {},
+        options       : {},
+        setOption     : async ({name, value}) => addon.options[name] = value,
+        refresh       : async () => {},
+        insertText    : async ({text}) => { addon.text += text; return true },
         destroyInstance: async () => {}
     };
     return addon
@@ -153,6 +157,57 @@ describe('GO.form.CodeField', () => {
             // typed back to the loaded text
             field.onTextareaInput({value: '{}'});
             assert.equal(field.isDirty, false)
+        } finally {
+            console.warn = warn
+        }
+    });
+
+    it('sends the editor options on create and their changes later', async () => {
+        let sent;
+        const create = addon.createInstance;
+        addon.createInstance = async args => { sent = args; return create(args) };
+
+        const field = await mounted({value: 'x', mode: 'md', lineNumbers: false, lineWrapping: true, autoCloseBrackets: false});
+
+        assert.deepEqual([sent.lineNumbers, sent.lineWrapping, sent.autoCloseBrackets], [false, true, false]);
+
+        field.lineNumbers = true;
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(addon.options.lineNumbers, true)
+    });
+
+    it('font sets the holder\'s inline style', async () => {
+        const field = await mounted({value: 'x', mode: 'md', font: {family: 'inherit', size: 14}});
+
+        assert.equal(field.boxNode.cn[0].style.fontFamily, 'inherit');
+        assert.equal(field.boxNode.cn[0].style.fontSize, '14px');
+
+        field.font = {size: '1.2em'};
+        assert.equal(field.boxNode.cn[0].style.fontFamily, undefined);
+        assert.equal(field.boxNode.cn[0].style.fontSize, '1.2em')
+    });
+
+    it('insertText() types at the cursor, not when read-only', async () => {
+        const field = await mounted({value: 'a', mode: 'md'});
+
+        assert.equal(await field.insertText('#ref'), true);
+        assert.equal(await field.flush(), 'a#ref');
+
+        field.readOnly = true;
+        assert.equal(await field.insertText('x'), false);
+        assert.equal(addon.text, 'a#ref')
+    });
+
+    it('insertText() appends in the fallback textarea', async () => {
+        addon.createInstance = async () => { throw new Error('Failed to load') };
+        const warn = console.warn;
+        console.warn = () => {};
+
+        try {
+            const field = await mounted({value: 'a', mode: 'md'});
+
+            assert.equal(await field.insertText('b'), true);
+            assert.equal(field.value, 'ab')
         } finally {
             console.warn = warn
         }
