@@ -11,8 +11,9 @@ import client from './jmap/Client.mjs';
  *     // folder (folderOf())
  *     module    : 'notes',
  *     // optional: 'package/folder' of modules whose main view this one takes over (classic amd/tasks hid community/tasks'
- *     // tab and start menu entry): while the user has access to this module they have no tab, main menu entry, route
- *     // or "+" entry (getAvailable()); their settings cards, hooks, link types and detail views stay
+ *     // tab and start menu entry): while the user has access to this module they have no tab, main menu / launcher
+ *     // entry, "+" entry or badge (getShown()); their routes (#tasks, a portlet or link opens them), portlets,
+ *     // settings cards, hooks, link types and detail views stay
  *     replaces  : ['community/tasks'],
  *     title     : 'Notes',
  *     iconCls   : 'fa fa-sticky-note',
@@ -306,15 +307,23 @@ class ModuleRegistry {
     }
 
     /**
-     * @summary Modules (apps) the logged-in user has access to, without those another of them `replaces`
+     * @summary Modules (apps) the logged-in user has access to; their routes work, also of those another `replaces`
      * @returns {Object[]}
      */
     getAvailable() {
-        const accessible = this.#accessible(),
-              replaced   = new Set(accessible.flatMap(m => m.replaces || []));
+        return this.#accessible().filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable()))
+    }
 
-        return accessible.filter(m => m.mainView && (!m.mainViewAvailable || m.mainViewAvailable())
-            && !replaced.has(m.package + '/' + folderOf(m)))
+    /**
+     * @summary The available modules with a tab, main menu / app launcher entry, "+" entry and badge: without those
+     * another of them `replaces` (classic amd/tasks hid community/tasks' tab and start menu entry only)
+     * @returns {Object[]}
+     */
+    getShown() {
+        // an accessible module replaces also while its own main view is not available to the user (mainViewAvailable)
+        const replaced = new Set(this.#accessible().flatMap(m => m.replaces || []));
+
+        return this.getAvailable().filter(m => !replaced.has(m.package + '/' + folderOf(m)))
     }
 
     /**

@@ -138,7 +138,7 @@ class LookAndFeelPanel extends Container {
                         }]),
 
                     fieldset(t('Global'), [
-                        select('start_module', t('Start in module'), ModuleRegistry.getAvailable().map(m => [m.name, m.title])),
+                        select('start_module', t('Start in module'), ModuleRegistry.getShown().map(m => [m.name, m.title])),
                         // not a User property: this browser's choice for the logged-in user, stored
                         // when the dialog saves (onSave()), not on cancel
                         select(null, t('Main menu'), [['launcher', t('Launcher')], ['list', t('List')]], {

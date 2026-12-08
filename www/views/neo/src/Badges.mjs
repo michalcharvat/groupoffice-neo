@@ -47,7 +47,7 @@ class Badges {
         me.stop();
         me.#userId = client.user.id;
 
-        const modules  = ModuleRegistry.getAvailable().filter(m => m.badge?.count),
+        const modules  = ModuleRegistry.getShown().filter(m => m.badge?.count),
               entities = [...new Set(modules.flatMap(m => m.badge.entities || []))];
 
         me.#off.push(
