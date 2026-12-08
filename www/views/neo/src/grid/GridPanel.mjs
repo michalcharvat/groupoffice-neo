@@ -1622,7 +1622,9 @@ class GridPanel extends GridContainer {
                 cls: ['go-grid-summary-line', 'go-grid-summary-line-' + line.type],
                 cn : cells.map((cell, j) => ({
                     id   : `${row.id}__summary-${i}-${j}`,
-                    cls  : ['go-grid-summary-cell', ...(cell.cls || []).filter(cls => ['neo-right', 'neo-center', 'neo-last-column'].includes(cls))],
+                    cls  : ['go-grid-summary-cell', ...(cell.cls || []).filter(cls => ['neo-right', 'neo-center', 'neo-last-column', 'neo-locked-start-last-column'].includes(cls))],
+                    // the column's inset (GridPanel.scss)
+                    'aria-colindex': cell['aria-colindex'],
                     style: {left: cell.style.left, width: cell.style.width, ...(cell.style.visibility ? {visibility: cell.style.visibility} : {})},
                     html : me.renderSummary(me.allColumns.find(column => column.dataField === cell.data.field), line)
                 }))
