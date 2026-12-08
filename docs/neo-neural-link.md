@@ -79,7 +79,9 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   properties)` with dotted paths such as `store.count`, `queryComponent(selector, properties)`, `callMethod(id,
   method, args)`, `setProperties`, `inspectStore`, `setRoute`, ...; list in `dedicatedWorkerNeuralLink.mjs`,
   `buildAppConnectionSurface`). Helpers in `neuralLink.mjs`, all return ids or plain JSON:
-  `openModule(app, 'notes')` (the shell's view of the module), `routeTo(app, route)` (routes like the address bar
+  `openModule(app, 'notes')` (routes, waits until the shell shows that hash with no route running, and returns the view that shows the module: its tab,
+  or the sf/workspaces panel the route went to, in the shown workspace or, without a tab, in another open one;
+  specs must not assume a tab, the dev users keep their workspaces), `routeTo(app, route)` (routes like the address bar
   and waits until the shell has handled it, `navCount` up and no `routesRunning`; the module's view, or null when the
   shell refused the route: the negative check of a user without access; then it also waits until the shell has put
   the address back; give the canonical route, an alias the shell rewrites counts as refused), `component(app, selector, {rootId})`
