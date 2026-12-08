@@ -414,8 +414,6 @@ class Neo {
 			// (?SET_LANGUAGE=) or the logged-in user's language
 			'goLanguageFixed' => isset($_COOKIE['GO_LANGUAGE']) || (go()->getAuthState() && go()->getAuthState()->isAuthenticated()),
 			'goLanguageUrl' => $root . 'views/neo/lang.php?lang=' . rawurlencode($iso) . '&v=' . $this->getLanguageFile()->getModifiedAt()->format('U'),
-			// legacy controllers (index.php?r=..., e.g. files) check it like GO.securityToken in Extjs3.php
-			'goSecurityToken' => GO::session()->values['security_token'] ?? null,
 			// login screen (go.login.LoginPanel / UsernamePanel): language menu, forgot link, remember box
 			'goLanguages' => $this->languages(),
 			// My account, Look & feel (GO.lang.holidaySets in Extjs3::getLanguageScript())

@@ -287,7 +287,8 @@ text (no rich text editor, labels, attachments), no import/export menu. Dark mod
   `loadMore()`. `isLoading`/`isLoaded` must be set *before* `data =`/`add()`: the grid fires
   `scrollEdge` while it renders the new rows.
 - **Legacy controllers** (`client.legacy()`, e.g. files): need `security_token`
-  (`Neo.config.goSecurityToken`, from the PHP session) and may return JS functions inside
+  (`Client.securityToken()`, the JMAP session's `securityToken`; a login in place gives the
+  PHP session a new one, so never a token rendered with the page) and may return JS functions inside
   their JSON (`startjs:…:endjs`); `Client.parseLegacyJson()` turns those into null.
 - **Files across containers**: :8026 and :8027 share the DB, not the file storage. A file
   uploaded in neo is missing for the classic UI ("Folder … doesn't exist on the filesystem").
