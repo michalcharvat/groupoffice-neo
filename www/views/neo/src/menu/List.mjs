@@ -29,6 +29,8 @@ Neo.setupClass(Model);
  *
  *     items: [{text: 'Edit', icon: 'edit', handler}, {separator: true}, {text: 'Delete', icon: 'delete', disabled: true}]
  *
+ * An item's `iconColor` colours its icon with a classic hue (ExtJS `iconCls: 'ic-picture-as-pdf red'`): blue, red,
+ * pink, purple, cyan, green, orange, brown, yellow or bluegrey (the --hue-* tokens).
  * An item's `badge` shows a count at its end (header main menu, see src/Badges.mjs), `badgeColor` its CSS colour.
  * An item's `image` (URL) shows a picture instead of the icon, e.g. a bookmark's logo.
  * An item's `detail` shows a muted text after its own, e.g. the address book of an organization.
@@ -71,6 +73,12 @@ class List extends MenuList {
      * @member {String[]} itemIcons=[]
      */
     itemIcons = []
+
+    /**
+     * Classic hue name of the icon per item index (`iconColor`), like itemIcons
+     * @member {String[]} itemIconColors=[]
+     */
+    itemIconColors = []
 
     /**
      * Badge text per item index, like itemIcons
@@ -125,6 +133,7 @@ class List extends MenuList {
             items = value || [];
 
         me.itemIcons   = items.map(item => typeof item?.checked === 'boolean' ? (item.checked ? 'check_box' : 'check_box_outline_blank') : item?.icon || null);
+        me.itemIconColors = items.map(item => item?.iconColor || null);
         me.itemBadges  = items.map(item => item?.badge || null);
         me.itemBadgeColors = items.map(item => item?.badgeColor || null);
         me.itemImages  = items.map(item => item?.image || null);
@@ -325,7 +334,8 @@ class List extends MenuList {
         if (image && Array.isArray(content) && !record.iconCls) {
             content.unshift({tag: 'img', cls: ['neo-menu-icon', 'go-menu-image'], src: image, alt: ''})
         } else if (icon && Array.isArray(content) && !record.iconCls) {
-            content.unshift({tag: 'i', cls: ['neo-menu-icon', 'go-icon'], text: icon})
+            const color = this.itemIconColors[index];
+            content.unshift({tag: 'i', cls: ['neo-menu-icon', 'go-icon', ...color ? ['go-hue-' + color] : []], text: icon})
         }
 
         if (detail && Array.isArray(content)) {

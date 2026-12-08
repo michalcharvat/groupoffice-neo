@@ -20,6 +20,7 @@ const LIBRARY = 'views/Extjs3/javascript/vendor/chart.js?v=4.4.0';
  *     {module: BasicChart, type: 'stackedBar', labels: ['Mon', 'Tue'],
  *      series: [{name: t('Mail'), values: [3, 5]}, {name: t('Calls'), values: [1, 0], color: '#E57373'}],
  *      title: t('Daily activity'), axisXTitle: t('Date'), axisYTitle: t('Count'), padding: 20,
+ *      axisYFormat: {formatter: 'template', template: '{value:number} €'},
  *      tooltipFormat: {formatter: 'template', header: '{label}', template: '{name}: {y:number}', shared: true},
  *      listeners: {chartEvent: ({name, seriesIndex, index, label}) => …}}
  *
@@ -32,11 +33,26 @@ class BasicChart extends ChartJs {
     static config = {
         className: 'GO.chart.BasicChart',
         /**
+         * Formatter spec of the x axis labels (classic CanvasJS `axisX.labelFormatter`), like tooltipFormat; {value}
+         * and {label} are the label. Not for pie / doughnut
+         * @member {String|Object|null} axisXFormat_=null
+         * @reactive
+         */
+        axisXFormat_: null,
+        /**
          * Title below the x axis (classic Chart.js `scales.x.title`, CanvasJS `axisX.title`); not for pie / doughnut
          * @member {String|null} axisXTitle_=null
          * @reactive
          */
         axisXTitle_: null,
+        /**
+         * Formatter spec of the y axis labels (classic CanvasJS `axisY.suffix` / `labelFormatter`), e.g.
+         * {formatter: 'template', template: '{value:number} €'} or {formatter: 'number', maximumFractionDigits: 0}.
+         * Not for pie / doughnut
+         * @member {String|Object|null} axisYFormat_=null
+         * @reactive
+         */
+        axisYFormat_: null,
         /**
          * Title beside the y axis (classic Chart.js `scales.y.title`, CanvasJS `axisY.title`); not for pie / doughnut
          * @member {String|null} axisYTitle_=null
@@ -63,8 +79,10 @@ class BasicChart extends ChartJs {
          */
         padding_: 0,
         /**
-         * [{name, values, color}], values in the order of labels; without color the series takes the next palette
-         * colour (pie / doughnut: one per slice, or color as an array)
+         * [{name, values, color, type, hatch}], values in the order of labels; without color the series takes the next
+         * palette colour (pie / doughnut: one per slice; color may be one per value). type 'line' or 'bar' mixes a
+         * series of the other kind in (a line over stacked bars, unstacked, drawn on top; classic CanvasJS series
+         * type); hatch: true fills its bars with a diagonal hatch of their colour, 'negative' only the bars below zero
          * @member {Object[]} series_=[]
          * @reactive
          */
@@ -122,8 +140,29 @@ class BasicChart extends ChartJs {
 
         if (me.#ready) {
             me.chartConfig = toChartJsConfig({type: me.type, labels: me.labels, series: me.series, legend: me.legend, tooltip: me.tooltipFormat, click: true,
-                title: me.title, axisXTitle: me.axisXTitle, axisYTitle: me.axisYTitle, padding: me.padding})
+                title: me.title, axisXTitle: me.axisXTitle, axisYTitle: me.axisYTitle, padding: me.padding,
+                axisXFormat: me.axisXFormat, axisYFormat: me.axisYFormat})
         }
+    }
+
+    /**
+     * @summary Draws the chart with the new x axis label format.
+     * @param {String|Object|null} value
+     * @param {String|Object|null} oldValue
+     * @protected
+     */
+    afterSetAxisXFormat(value, oldValue) {
+        this.buildChartConfig()
+    }
+
+    /**
+     * @summary Draws the chart with the new y axis label format.
+     * @param {String|Object|null} value
+     * @param {String|Object|null} oldValue
+     * @protected
+     */
+    afterSetAxisYFormat(value, oldValue) {
+        this.buildChartConfig()
     }
 
     /**

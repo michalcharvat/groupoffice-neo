@@ -129,6 +129,18 @@ describe('GO.menu.List item text', () => {
     });
 });
 
+describe('GO.menu.List icon colour', () => {
+    it('iconColor adds the hue class to the icon, items without one keep the plain icon', () => {
+        const menu = Neo.create(MenuList, {appName: 'test', items: [{text: 'PDF', icon: 'picture_as_pdf', iconColor: 'red'}, {text: 'Edit', icon: 'edit'}],
+                  selectionModel: {module: SelectionModel}}),
+              icon = i => menu.createItemContent(menu.store.getAt(i), i).find(node => node.tag === 'i');
+
+        assert.deepEqual(icon(0).cls, ['neo-menu-icon', 'go-icon', 'go-hue-red']);
+        assert.deepEqual(icon(1).cls, ['neo-menu-icon', 'go-icon']);
+        menu.destroy()
+    });
+});
+
 describe('GO.menu.List upload items', () => {
     let initVnode;
 
