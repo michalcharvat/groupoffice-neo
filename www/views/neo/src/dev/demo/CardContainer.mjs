@@ -39,6 +39,20 @@ class CardContainer extends Page {
                     text
                 }))
             },
+            p(t('More tabs than fit: the tab bar scrolls on its own, the cards stay in place.')),
+            {
+                module   : TabContainer,
+                reference: 'manyTabs',
+                height   : 160,
+                cls      : ['go-card'],
+                style    : {margin: 0, maxWidth: '480px'},
+                items    : Array.from({length: 12}, (_, i) => ({
+                    module: Component,
+                    header: {text: t('Settings tab') + ' ' + (i + 1)},
+                    style : {padding: '16px'},
+                    text  : TEXTS[i % TEXTS.length]
+                }))
+            },
             h3(t('Card layout')),
             p(t("Without the tab header: layout: {ntype: 'card'} and layout.activeIndex chooses the visible card.")),
             {
