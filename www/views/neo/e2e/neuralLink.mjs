@@ -120,25 +120,47 @@ export function component(app, selector, {rootId} = {}) {
 }
 
 /**
- * Opens a route in the main window, e.g. `notes` or `notes/note/5`, and returns the id of the module's view.
+ * The id of the view that shows module `name` now: the shell's own (its tab, the active one), else the mounted view a
+ * shell extension holds for it (an sf/workspaces panel: a route goes to the module's panel in the shown workspace, so
+ * the user's saved workspaces decide where it opens). Null while there is none.
+ * @param {Object} app
+ * @param {String} mainId the MainView's id
+ * @param {String} name module name
+ * @returns {Promise<String|null>}
+ */
+async function moduleViewId(app, mainId, name) {
+	const path  = `openModules.${name}.view.id`,
+		  props = await app.getComponent(mainId, [path, 'activeModule']);
+
+	if (props.activeModule === name && props[path]) {
+		return props[path]
+	}
+
+	// shortcut: the first mounted panel of the module; with two mounted panels of it the routed one may be the other,
+	// then pick it by the extension's last focused panel
+	return (await app.callMethod(mainId, 'claimsOf', [name]) || []).find(claim => claim.view?.mounted)?.view.id || null
+}
+
+/**
+ * Opens a route in the main window, e.g. `notes` or `notes/note/5`, and returns the id of the module's view: its tab,
+ * or its panel when the shown workspace has one (moduleViewId()).
  * @param {Object} app
  * @param {String} route
  * @returns {Promise<String>}
  */
 export async function openModule(app, route) {
 	const mainId = await component(app, {className: 'GO.view.MainView'}),
-		  {windowId} = await app.getComponent(mainId, ['windowId']);
+		  {windowId} = await app.getComponent(mainId, ['windowId']),
+		  name = route.split('/')[0];
 
-	const name = route.split('/')[0],
-		  path = `openModules.${name}.view.id`;
-
+	// always routed: the worker's activeHash can lag behind the address (a closed tab's fallback route on its way)
 	await app.setRoute(route, windowId);
 
-	// the shell's own view of the module (the Workspace can hold a second, mounted one), once it is the active tab
+	// the shell took this hash (not the previous route of the module) and runs no route, and the module's view shows
 	return until(async () => {
-		const props = await app.getComponent(mainId, [path, 'activeModule']);
+		const props = await app.getComponent(mainId, ['activeHash', 'routesRunning']);
 
-		return props.activeModule === name && props[path]
+		return props.activeHash === (route || null) && !props.routesRunning && moduleViewId(app, mainId, name)
 	}, 'the view of ' + route)
 }
 
@@ -185,9 +207,7 @@ export async function routeTo(app, route) {
 		return null
 	}
 
-	const path = `openModules.${name}.view.id`;
-
-	return until(async () => (await app.getComponent(mainId, [path]))[path], 'the view of ' + route)
+	return until(() => moduleViewId(app, mainId, name), 'the view of ' + route)
 }
 
 /**
