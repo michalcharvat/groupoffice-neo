@@ -39,6 +39,17 @@
     textarea {
         flex: 1 1 auto;
     }
+
+    // its triggers (a module's mic, src/form/textTriggers.mjs) top right, centred on the first line as on a one
+    // line field, also while it grows (classic FieldDictation 'tr-tr'); the theme's auto margins
+    // (trigger/Base.scss) would centre them on the whole box. Fixed sizes: autoGrow writes the grown height into
+    // --neo-textfield-input-height, which neo's own textarea trigger rule uses
+    .neo-input-wrapper > .neo-field-trigger {
+        align-self   : flex-start;
+        height       : 3.2rem;
+        margin-bottom: 0;
+        margin-top   : calc((#{go.dp(46)} - 3.2rem) / 2);
+    }
 }
 
 /* Empty text field: the inline label acts as placeholder. neo puts it 4px below the top
