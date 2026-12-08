@@ -9,24 +9,51 @@ import ImageWindow    from '../../../../views/neo/src/view/ImageWindow.mjs';
  * Modules add handlers for their classes in the ModuleRegistry:
  *
  *     ModuleRegistry.register({..., fileHandlers: {
- *         'go\\modules\\community\\addressbook\\filehandler\\VCard': ({file, component}) => {...}
+ *         'go\\modules\\community\\addressbook\\filehandler\\VCard': ({file, component}) => {...},
+ *         // with its own "Open with" icon (classic: the handler's getIconCls()), a Material Symbols name
+ *         'go\\modules\\sf\\mediaplayer\\filehandler\\MediaPlayer': {icon: 'play_arrow', handler: options => {...}}
  *     }})
  *
  * Without one, a handler whose JavaScript opens a URL (WOPI: Collabora, Office Online)
  * opens that URL; everything else opens the file inline in a new window.
  */
 
-/** handler class (end of the name) → action */
+/** "Open with" icon of a handler that gives none */
+export const DEFAULT_ICON = 'open_in_new';
+
+/** handler class (end of the name) → action (classic icons: btn-download, fs-browser, fs-imageviewer) */
 const BUILT_IN = {
-    'Filehandler\\Download'   : ({file, component}) => openUrl(component, downloadUrl(file, false)),
-    'Filehandler\\Inline'     : ({file, component}) => openUrl(component, downloadUrl(file, true)),
-    'Filehandler\\ImageViewer': ({file, component}) => ImageWindow.show({
+    'Filehandler\\Download'   : {icon: 'download', handler: ({file, component}) => openUrl(component, downloadUrl(file, false))},
+    'Filehandler\\Inline'     : {icon: DEFAULT_ICON, handler: ({file, component}) => openUrl(component, downloadUrl(file, true))},
+    'Filehandler\\ImageViewer': {icon: 'image', handler: ({file, component}) => ImageWindow.show({
         appName : component.appName,
         windowId: component.windowId,
         src     : downloadUrl(file, true),
         alt     : file.name || ''
-    })
+    })}
 };
+
+/**
+ * The neo action of a handler class: a module's (a function or {icon, handler}) or a built-in one
+ * @param {Object} handler {cls}
+ * @returns {Object|null} {icon, handler}
+ */
+function findAction(handler) {
+    const cls     = String(handler?.cls || ''),
+          modules = Object.assign({}, ...ModuleRegistry.getConfigs('fileHandlers')),
+          own     = modules[cls] || Object.entries(BUILT_IN).find(([suffix]) => cls.endsWith(suffix))?.[1];
+
+    return typeof own === 'function' ? {handler: own} : (typeof own?.handler === 'function' ? own : null)
+}
+
+/**
+ * The "Open with" icon of a handler: the one its module registered, else DEFAULT_ICON
+ * @param {Object} handler {cls}
+ * @returns {String} Material Symbols name
+ */
+export function handlerIcon(handler) {
+    return findAction(handler)?.icon || DEFAULT_ICON
+}
 
 /**
  * @param {Object} file {id, name}
@@ -63,12 +90,10 @@ export async function getHandlers(file, all=false) {
  * @param {Neo.component.Base} component the view that opens it (window, dialogs)
  */
 export function runHandler(handler, file, component) {
-    const cls     = String(handler?.cls || ''),
-          modules = Object.assign({}, ...ModuleRegistry.getConfigs('fileHandlers')),
-          own     = modules[cls] || Object.entries(BUILT_IN).find(([suffix]) => cls.endsWith(suffix))?.[1];
+    const own = findAction(handler);
 
     if (own) {
-        own({file, component, handler});
+        own.handler({file, component, handler});
         return
     }
 

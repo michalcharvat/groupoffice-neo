@@ -1,4 +1,4 @@
-import {component, expect, login, openModule, records, test, until} from 'go-neo-e2e';
+import {component, credentials, expect, login, openModule, records, test, until} from 'go-neo-e2e';
 
 /** NEO_SCREENSHOTS=<folder>: the page in the light and the dark theme */
 async function shoot(page, name) {
@@ -117,3 +117,41 @@ test('files: the properties of a file list its versions', async ({neuralLink, pa
 
 	await app.callMethod(dialogId, 'close');
 });
+
+// "Open with": each handler with its own icon (classic OpenFileWindow: the handler's iconCls), Download as download
+// shortcut: admin's home may hold no file; the admin run then opens the user run's file (admin reads every file),
+// which needs the user run first in the same worker (the default, one worker)
+let userFile = null;
+
+for (const user of ['', 'admin_']) {
+	test(`files: Open with shows each handler icon (${user || 'user'})`, async ({neuralLink, page}) => {
+		await login(page, credentials(user));
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'files'),
+			  gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const file = (await records(app, gridId)).find(r => String(r.type_id).startsWith('f:')) || (user && userFile);
+
+		test.skip(!file, 'no file in the home folder');
+		user || (userFile = file);
+
+		// opens it again while none is mounted: on a cold first run a late focus change of the loading view closed it
+		const menuId = await until(async () => {
+				  const shown = (await app.queryComponent({className: 'GO.menu.List'}, ['mounted'])).find(c => c.properties.mounted)?.id;
+
+				  shown || await app.callMethod(viewId, 'openWith', [{id: file.id, name: file.name}, gridId]);
+				  return shown
+			  }, 'the Open with menu'),
+			  {itemIcons} = await app.getComponent(menuId, ['itemIcons']);
+
+		// Download is offered for every file; its own icon, drawn in the menu (not only in the component)
+		expect(itemIcons).toContain('download');
+		await expect(page.locator('#' + menuId + ' i.neo-menu-icon', {hasText: /^download$/})).toBeVisible();
+		await shoot(page, `files-open-with-${user || 'user'}`);
+
+		await page.keyboard.press('Escape');
+	});
+}

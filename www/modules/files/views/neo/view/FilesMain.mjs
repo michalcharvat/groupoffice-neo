@@ -17,7 +17,7 @@ import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isFolder, isValidName, splitFileName} from '../util.mjs';
 import FileDetail   from './FileDetail.mjs';
 import OverwriteDialog from '../../../../../views/neo/src/view/OverwriteDialog.mjs';
-import {downloadUrl, getHandlers, openFile, openUrl, runHandler, submitFile} from '../fileHandlers.mjs';
+import {downloadUrl, getHandlers, handlerIcon, openFile, openUrl, runHandler, submitFile} from '../fileHandlers.mjs';
 import FilePropertiesDialog   from './FilePropertiesDialog.mjs';
 import FolderPropertiesDialog from './FolderPropertiesDialog.mjs';
 import {showComposer} from '../../../../../views/neo/src/Mail.mjs';
@@ -524,7 +524,7 @@ class FilesMain extends ModulePanel {
                 target,
                 items   : handlers.map(handler => ({
                     text   : handler.name,
-                    icon   : 'open_in_new',
+                    icon   : handlerIcon(handler),
                     handler: () => runHandler(handler, file, me)
                 }))
             })

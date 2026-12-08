@@ -6,7 +6,7 @@ folder (`Index.mjs`, `style.css`).
 
 | 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|---|
-| `Module.js` | `Index.ts` (`modules.register`, globals `openFile`, `loadLibrary`) | `Index.mjs` (`ModuleRegistry.register`; `fileHandlers` for `filehandler\Syncfusion`) | Files "Open" / "Open with" |
+| `Module.js` | `Index.ts` (`modules.register`, globals `openFile`, `loadLibrary`) | `Index.mjs` (`ModuleRegistry.register`; `fileHandlers` for `filehandler\Syncfusion`, "Open with" icon `edit` as classic `ic-edit`) | Files "Open" / "Open with" |
 | `Module.js` "Edit with Syncfusion" menu override | `FilesContextMenu.ts` (prototype override of the legacy Files menu) | `Index.mjs` `fileMenuItems` (one selected supported file) | Files item menu |
 | `EditorWindow.js` | `EditorWindow.ts` | `view/EditorWindow.mjs` `GO.syncfusion.view.EditorWindow` (App worker side: dialog, `community/syncfusion/Editor/*` calls, upload, save, unsaved-changes question) and `addon/Syncfusion.mjs` (main thread side: the DOM half of `EditorWindow.ts`, Ctrl/Cmd+S, export) | Index.mjs |
 | `Loader.js` | `Loader.ts` | `addon/Syncfusion.mjs` (loads ej2 and registers the license: once per browser window for spreadsheets, in each document's iframe for documents) | EditorWindow |

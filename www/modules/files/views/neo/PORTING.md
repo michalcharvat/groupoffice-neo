@@ -22,7 +22,7 @@ Feature parity: `docs/neo-files-module.md`.
 | e-mail `GO.email.openFolderTree` over `TreeFilePanel` | `view/SelectFilesDialog.mjs` (`single`: one file) | FilesMain "Email files" of a folder, ModuleRegistry `selectFile` |
 | `ContextMenu.js` (`GO.files.FilesContextMenu`) | `FilesMain.showItemMenu()` and the grid / tree / trash context menus (core `GO.menu.List`) | FilesMain |
 | `NewFolderDialog.js` | core `GO.view.TextPrompt` (`FilesMain.newFolder()`) | FilesMain |
-| `OpenFileWindow.js` ("Open with"), `ImageViewer.js`, `GO.files.openFile` / `launchFile` | `fileHandlers.mjs` (server handlers, Download, Inline, ImageViewer; ModuleRegistry `fileHandlers`, `fileMenuItems`) | FilesMain, FileDetail, ModuleRegistry `openFile` |
+| `OpenFileWindow.js` ("Open with"), `ImageViewer.js`, `GO.files.openFile` / `launchFile` | `fileHandlers.mjs` (server handlers, Download, Inline, ImageViewer; ModuleRegistry `fileHandlers`, `fileMenuItems`; `handlerIcon()`: a handler's "Open with" icon, classic `getIconCls()`: a module registers `{icon, handler}` instead of a function, the default is `open_in_new`) | FilesMain, FileDetail, ModuleRegistry `openFile` |
 | `DnDFileUpload.js` | core `GO.component.UploadButton`, `dragDrop.mjs`, `jmap/Uploader.mjs`, `GO.view.OverwriteDialog` | FilesMain |
 | `FilesDetailPanel.js`, `FileBrowserButton.js`, `FileBrowserMenuItem.js` (files of an entity) | core `GO.detail.FilesPanel` (opens files through ModuleRegistry `openFile`) | detail panels of every module |
 | stores of `FileBrowser.js` (`files/folder/list`, the trash `files/folder/trash`) | `data/FolderStore.mjs` (legacy `JsonStore`, paging, search; the trash through `loadFolder('trash')`) | FilesGrid, TrashGrid |

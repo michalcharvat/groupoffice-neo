@@ -35,8 +35,8 @@ ModuleRegistry.register({
     title     : t('PDF editor'),
     iconCls   : 'fa fa-file-pdf',
     capability: 'go:community:pdfeditor',
-    // the files module's "Open" / "Open with" (modules/files/views/neo/fileHandlers.mjs)
+    // the files module's "Open" / "Open with" (modules/files/views/neo/fileHandlers.mjs); classic icon pdfeditor-icon
     fileHandlers: {
-        'go\\modules\\community\\pdfeditor\\filehandler\\PdfFileHandler': openPdf
+        'go\\modules\\community\\pdfeditor\\filehandler\\PdfFileHandler': {icon: 'picture_as_pdf', handler: openPdf}
     }
 });
