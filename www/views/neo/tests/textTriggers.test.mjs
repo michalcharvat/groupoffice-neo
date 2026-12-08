@@ -81,5 +81,17 @@ describe('GO text field triggers (textTriggers)', () => {
         assert.ok(combo.getTrigger('testMic'));
         assert.ok(combo.getTrigger('picker'));
         combo.destroy()
+    });
+
+    it('leaves the triggers\' vnodes to the render (no updateTriggerVnodes())', async () => {
+        const text = Neo.create(TextField, {});
+        let called = false;
+
+        text.updateTriggerVnodes = () => called = true;
+        text.triggers = [MicTrigger];
+        await text.timeout(20);
+        assert.equal(called, false);
+        assert.deepEqual(shows(text), ['input', 'testMic']);
+        text.destroy()
     })
 });

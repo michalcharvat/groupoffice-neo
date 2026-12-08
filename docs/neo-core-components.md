@@ -2742,7 +2742,7 @@ not ported yet; its chat composer sets `decorate: false`).
 
 Any `Neo.form.field.Text`, a `TextArea` too, takes triggers at any time: in its config, from an `onTextField` hook
 (constructed, not rendered) or on a rendered field: `field.triggers = [...field.triggers || [], MyTrigger]` (an
-`isConstructed` trick is not needed).
+`isConstructed` trick is not needed). A trigger's later updates (`hidden`, `iconCls`, a combo's ×) reach the DOM.
 Classic: a trigger on any `Ext.form.TextField` (sf/aiassistant's dictation mic on text areas, aligned 'tr-tr').
 On a text area the triggers sit top right, centred on the first line as on a one line field, the text wraps before
 them, also with `autoGrow` (`resources/scss/go/form/field/Text.scss`: fixed sizes, because `autoGrow` writes the
@@ -2752,8 +2752,11 @@ false`) stays in its vdom (`needsVdomUpdate`) until the field renders again; the
 combo's ▾). Show or hide a trigger that must follow the focus by a class on the field (sf/aiassistant
 `aia-mic-active`) until that is fixed.
 Core: `src/form/textTriggers.mjs` (loaded by `apps/go/app.mjs`) replaces neo 14.1 `Text.afterSetTriggers()`, which
-put a `<textarea>` into its own `cn` (a cyclic vdom, "Maximum call stack size exceeded") and dropped a type-ahead
-combo's hint wrapper on a later change. Test `tests/textTriggers.test.mjs`. First user:
+put a `<textarea>` into its own `cn` (a cyclic vdom, "Maximum call stack size exceeded"), dropped a type-ahead
+combo's hint wrapper on a later change and ran `updateTriggerVnodes()`, which hands each trigger the field's
+`{componentId}` reference vnode ("createDeltas() must be called for the same node" on the trigger's next update; the
+render gives the triggers their vnodes through `syncVnodeTree()`). Tests `tests/textTriggers.test.mjs`,
+`e2e/textTriggers.spec.mjs` (a test module's mic on the contact dialog's Notes and combo, admin and user). First user:
 sf/aiassistant field dictation (`Index.mjs` `addTrigger()`, `fieldRules.mjs` text areas, `form/MicTrigger.mjs`).
 
 ### GO.grid.GridPanel `hideHeaders`

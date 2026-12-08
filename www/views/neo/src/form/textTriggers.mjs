@@ -11,6 +11,11 @@ import VDomUtil from '../../node_modules/neo.mjs/src/util/VDom.mjs';
  * the node that holds the input (the input, the textarea, the type-ahead hint or the chip flow around the input);
  * what a subclass adds beside it (Country's flag) it adds again after the call, as in neo.
  *
+ * Its `updateTriggerVnodes()` then handed each trigger the field's vnode of it, which since neo 14 is a reference
+ * (`{componentId}`): after a triggers change on a rendered field (or one made in `onTextField`, before the render)
+ * every update of a trigger failed with "createDeltas() must be called for the same node". The triggers are child
+ * components and get their own vnodes from the field's render (`syncVnodeTree()`), so it is left out.
+ *
  *     field.triggers = [...field.triggers || [], MicTrigger]
  */
 Text.prototype.afterSetTriggers = function(value, oldValue) {
@@ -44,7 +49,5 @@ Text.prototype.afterSetTriggers = function(value, oldValue) {
         !me.getTrigger(item.type) && item.destroy()
     });
 
-    me.promiseUpdate().then(() => {
-        me.updateTriggerVnodes()
-    })
+    me.update()
 };
