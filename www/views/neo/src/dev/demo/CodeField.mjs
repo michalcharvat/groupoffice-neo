@@ -6,7 +6,8 @@ import {escapeHtml} from '../../Format.mjs';
 
 /**
  * @summary Dev tab: GO.form.CodeField (CodeMirror 5, a textarea when it does not load):
- * value, dirty state, JSON validation, read only, mode.
+ * value, dirty state, JSON validation, read only, mode; a prose editor (no line numbers, wrapping, the UI font,
+ * insertText()).
  * @class GO.dev.demo.CodeField
  * @extends Neo.container.Base
  */
@@ -42,6 +43,26 @@ class CodeFieldDemo extends Container {
                 {module: Button, text: 'Validate',  handler: () => me.onValidate()},
                 {module: Button, text: 'Read only', handler: () => me.onReadOnly()},
                 {module: Button, text: 'Mode',      handler: () => me.onMode()}
+            ]
+        }, {
+            module           : CodeField,
+            reference        : 'prose',
+            name             : 'instructions',
+            labelText        : 'Prose (md)',
+            mode             : 'md',
+            editorHeight     : 120,
+            flex             : 'none',
+            lineNumbers      : false,
+            lineWrapping     : true,
+            autoCloseBrackets: false,
+            font             : {family: 'inherit', size: '1.4rem'},
+            value            : 'A long line of prose that wraps instead of scrolling sideways, in the font of the page rather than monospace.'
+        }, {
+            module: Toolbar,
+            flex  : 'none',
+            items : [
+                {module: Button, text: 'Insert #reference', handler: () => me.getReference('prose').insertText('#Note/1 ')},
+                {module: Button, text: 'Line numbers',      handler: () => me.getReference('prose').lineNumbers = !me.getReference('prose').lineNumbers}
             ]
         }, {
             ntype    : 'component',

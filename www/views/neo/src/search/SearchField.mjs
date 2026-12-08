@@ -8,6 +8,7 @@ import {openEntity} from '../links/links.mjs';
 import {escapeHtml, smartDateTime} from '../Format.mjs';
 import {t} from '../Translate.mjs';
 import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 
 /**
  * @summary Header search over the core Search entity
@@ -18,6 +19,9 @@ import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
  * GO's header search (go.search.SearchField in the ExtJS shell): a field over the whole
  * top bar, results of the core "Search" entity in a panel below it. It searches while typing
  * from 3 characters, and on Enter for any text (an empty field lists the latest changes).
+ *
+ * Rows of entities whose module the user cannot access are left out (classic go.Entities, here
+ * ModuleRegistry.isEntityAvailable()): the server checks the rows' ACL only.
  *
  * A result opens through `resolveRoute(entity, entityId)` (set by the shell): a hash
  * for entities that have a neo module, null for the rest (shown, not clickable).
@@ -168,11 +172,12 @@ class SearchField extends Container {
             const [{list}, own] = await Promise.all([client.queryGet('Search', {
                 filter    : {...text ? {text} : {}, ...entities.length ? {entities} : {}},
                 sort      : [{property: 'modifiedAt', isAscending: false}],
-                limit     : 20,
+                // more than shown: rows of modules without access are left out below
+                limit     : 50,
                 properties: ['id', 'name', 'description', 'entity', 'entityId', 'modifiedAt']
             }), extra]);
 
-            generation === me.searchGeneration && !me.isDestroyed && me.showResults([...own || [], ...list])
+            generation === me.searchGeneration && !me.isDestroyed && me.showResults([...own || [], ...list.filter(r => ModuleRegistry.isEntityAvailable(r.entity)).slice(0, 20)])
         } catch (e) {
             generation === me.searchGeneration && !me.isDestroyed && me.showResults(null, e.message)
         }

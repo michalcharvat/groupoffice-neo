@@ -48,6 +48,9 @@ class CodeMirror extends Base {
                 'createInstance',
                 'destroyInstance',
                 'getValue',
+                'insertText',
+                'refresh',
+                'setOption',
                 'setReadOnly',
                 'setValue'
             ]
@@ -81,13 +84,12 @@ class CodeMirror extends Base {
         let me = this;
 
         me.loading ??= (async () => {
-            STYLES.forEach(file => {
-                const link = document.createElement('link');
+            // in neo's lowest layer: unlayered, the library's `.CodeMirror {font-family}` would beat every GO and
+            // module rule (those are in neo.rules)
+            const style = document.createElement('style');
 
-                link.rel  = 'stylesheet';
-                link.href = baseUrl + file;
-                document.head.appendChild(link)
-            });
+            style.textContent = STYLES.map(file => `@import url(${JSON.stringify(new URL(baseUrl + file, location.href).href)}) layer(neo.vendor);`).join('\n');
+            document.head.appendChild(style);
 
             for (const file of SCRIPTS) {
                 await new Promise((resolve, reject) => {
@@ -141,9 +143,12 @@ class CodeMirror extends Base {
      * @param {String} [data.mode='json']
      * @param {Boolean} [data.readOnly=false]
      * @param {Number|null} [data.token] the field's mount: destroyInstance() of an older mount leaves this one
+     * @param {Boolean} [data.lineNumbers=true]
+     * @param {Boolean} [data.lineWrapping=false]
+     * @param {Boolean} [data.autoCloseBrackets=true]
      * @returns {Promise<Object|false>} {baseline}: the editor's text of the value, false when the field's DOM is missing
      */
-    async createInstance({id, baseUrl, value = '', mode = 'json', readOnly = false, token = null}) {
+    async createInstance({id, baseUrl, value = '', mode = 'json', readOnly = false, token = null, lineNumbers = true, lineWrapping = false, autoCloseBrackets = true}) {
         let me = this;
 
         await me.loadLibrary(baseUrl);
@@ -158,9 +163,10 @@ class CodeMirror extends Base {
 
         const editor = globalThis.CodeMirror(holder, {
                   value            : value ?? '',
-                  lineNumbers      : true,
+                  lineNumbers      : !!lineNumbers,
+                  lineWrapping     : !!lineWrapping,
                   matchBrackets    : true,
-                  autoCloseBrackets: true,
+                  autoCloseBrackets: !!autoCloseBrackets,
                   readOnly         : !!readOnly,
                   theme            : me.theme
               }),
@@ -270,6 +276,45 @@ class CodeMirror extends Base {
         item.timer = null;
 
         return item.editor.getValue()
+    }
+
+    /**
+     * @summary Sets an editor option of GO.form.CodeField's configs.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} data.name 'lineNumbers', 'lineWrapping' or 'autoCloseBrackets'
+     * @param {Boolean} data.value
+     */
+    setOption({id, name, value}) {
+        ['lineNumbers', 'lineWrapping', 'autoCloseBrackets'].includes(name) && this.map[id]?.editor.setOption(name, !!value)
+    }
+
+    /**
+     * @summary Measures again (a new font).
+     * @param {Object} data
+     * @param {String} data.id
+     */
+    refresh({id}) {
+        this.map[id]?.editor.refresh()
+    }
+
+    /**
+     * @summary Types a text at the cursor, replacing the selection, and focuses the editor.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} data.text
+     * @returns {Boolean} false without an editor or when read-only
+     */
+    insertText({id, text}) {
+        const editor = this.map[id]?.editor;
+
+        if (!editor || editor.getOption('readOnly')) {
+            return false
+        }
+
+        editor.replaceSelection(String(text ?? ''));
+        editor.focus();
+        return true
     }
 
     /**

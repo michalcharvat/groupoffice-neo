@@ -50,6 +50,9 @@ import client from './jmap/Client.mjs';
  *     // linkable entities (src/links/linkTypes.mjs, ExtJS Module.js `links`); "Entity,filter" for a
  *     // Search filter of it. They are offered in the "Has links to..." filter and the link type checks.
  *     linkTypes: {Note: {title: 'Note', icon: 'sticky_note_2'}},
+ *     // optional: more entities of the module than the keys of its routes, detailViews and linkTypes
+ *     // (entityModules(), classic go.Entities): a search row of them is shown only with access to the module
+ *     entities: ['NoteBook'],
  *     // optional: changes the notification of the module's core alerts (src/alerts/Alerts.mjs)
  *     alerts: async ({alert, entity, message}) => message,  // false: not shown
  *     // optional: start page portlets (modules/summary/views/neo), id as in the ExtJS GO.summary.portlets
@@ -236,6 +239,53 @@ class ModuleRegistry {
         const {list} = await client.queryGet('Module', {filter: {package: pkg === 'legacy' ? null : pkg, name}, properties: ['id', 'package', 'name', 'settings']});
 
         return list[0]?.settings || {}
+    }
+
+    /**
+     * @summary The entities a registered module owns (classic Module.js `entities`): its `entities` and the entity keys
+     * of its `routes`, `detailViews` and `linkTypes`; not a link type with a filter ("Contact,isOrganization") nor badge
+     * entities, which may name another module's entity
+     * @param {Object} module a registered module
+     * @returns {String[]}
+     */
+    entitiesOf(module) {
+        return [...new Set([
+            ...module.entities || [],
+            ...Object.keys({...module.routes, ...module.detailViews}),
+            ...Object.keys(module.linkTypes || {}).filter(key => !key.includes(','))
+        ])]
+    }
+
+    /**
+     * @summary The registered modules that declare an entity (classic go.Entities.get(entity).module); the name is
+     * compared case-insensitively, as classic
+     * @param {String} entity e.g. 'Note'
+     * @returns {Object[]}
+     */
+    entityModules(entity) {
+        const lower = String(entity || '').toLowerCase();
+
+        return [...this.#modules.values()].filter(m => this.entitiesOf(m).some(e => e.toLowerCase() === lower))
+    }
+
+    /**
+     * @summary Whether the user may see rows of an entity (classic go.Entities.get() of a search row): false when
+     * only modules the user has no access to declare it.
+     * @param {String} entity
+     * @returns {Boolean} true also when no registered module declares it (core entities, modules without neo views)
+     */
+    isEntityAvailable(entity) {
+        const modules = this.entityModules(entity);
+
+        // shortcut: an entity of a module without neo views is kept (the server's ACL alone decides), as long as such
+        // modules exist; give them a neo Index.mjs with `entities` to filter them as well
+        if (!modules.length) {
+            return true
+        }
+
+        const accessible = this.#accessible();
+
+        return modules.some(m => accessible.includes(m))
     }
 
     unregister(name) {

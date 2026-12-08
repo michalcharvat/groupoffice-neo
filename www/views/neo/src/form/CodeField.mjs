@@ -16,6 +16,11 @@ const ADDON = 'WS/CodeMirror';
  *
  *     {module: CodeField, name: 'configuration', labelText: t('Configuration'), mode: 'json', editorHeight: 300}
  *
+ * Classic `codeMirrorConfig` options: `lineNumbers` (default on), `lineWrapping` (off), `autoCloseBrackets` (on);
+ * `font` {family, size} sets the editor's font (prose instead of monospace). insertText(text) types a text at the
+ * cursor (a picked reference). A module sheet can also restyle the editor: the core font rule has no weight
+ * (`.my-editor .go-codefield-editor {font-family: inherit}` wins).
+ *
  * `fit: true` makes the field fill its parent's height (classic layout 'fit', e.g. an editor tab or
  * GO.TextWindow); the parent must give it one (a flex column, or a fixed height).
  *
@@ -46,6 +51,30 @@ class CodeField extends Field {
          * @reactive
          */
         fit_: false,
+        /**
+         * Line numbers in the gutter
+         * @member {Boolean} lineNumbers_=true
+         * @reactive
+         */
+        lineNumbers_: true,
+        /**
+         * Long lines wrap instead of scrolling sideways
+         * @member {Boolean} lineWrapping_=false
+         * @reactive
+         */
+        lineWrapping_: false,
+        /**
+         * Typing a bracket or quote adds its closing one
+         * @member {Boolean} autoCloseBrackets_=true
+         * @reactive
+         */
+        autoCloseBrackets_: true,
+        /**
+         * Font of the editor {family, size} (size: px or a CSS length); null: the theme's monospace
+         * @member {Object|null} font_=null
+         * @reactive
+         */
+        font_: null,
         /**
          * The text
          * @member {String|null} value=null
@@ -130,7 +159,8 @@ class CodeField extends Field {
      */
     createControl() {
         let me     = this,
-            height = me.fit ? '100%' : typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight;
+            height = me.fit ? '100%' : typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight,
+            style  = {height, ...me.fontStyle()};
 
         if (me.fallback) {
             return [{
@@ -138,13 +168,113 @@ class CodeField extends Field {
                 id        : me.id + '__input',
                 cls       : ['go-field-input', 'go-codefield-textarea'],
                 spellcheck: 'false',
-                style     : {height},
+                style,
                 value     : me.value ?? '',
                 ...me.inputFlags()
             }]
         }
 
-        return [{id: me.id + '__editor', cls: ['go-codefield-editor'], style: {height}}]
+        return [{id: me.id + '__editor', cls: ['go-codefield-editor'], style}]
+    }
+
+    /**
+     * @summary The inline style of the `font` config.
+     * @returns {Object}
+     */
+    fontStyle() {
+        const {family, size} = this.font || {};
+
+        return {
+            ...family ? {fontFamily: family} : {},
+            ...size ? {fontSize: typeof size === 'number' ? size + 'px' : size} : {}
+        }
+    }
+
+    /**
+     * @summary The editor options of the configs.
+     * @returns {Object}
+     */
+    editorOptions() {
+        const me = this;
+
+        return {lineNumbers: !!me.lineNumbers, lineWrapping: !!me.lineWrapping, autoCloseBrackets: !!me.autoCloseBrackets}
+    }
+
+    /**
+     * @summary Sends an editor option to the current editor.
+     * @param {String} name
+     * @param {*} value
+     */
+    setEditorOption(name, value) {
+        let windowId = this.#editorWindowId;
+
+        windowId && this.addon.setOption({id: this.id, name, value, windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary Line numbers on or off.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetLineNumbers(value, oldValue) {
+        this.setEditorOption('lineNumbers', !!value)
+    }
+
+    /**
+     * @summary Line wrapping on or off.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetLineWrapping(value, oldValue) {
+        this.setEditorOption('lineWrapping', !!value)
+    }
+
+    /**
+     * @summary Closing brackets on or off.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetAutoCloseBrackets(value, oldValue) {
+        this.setEditorOption('autoCloseBrackets', !!value)
+    }
+
+    /**
+     * @summary A new font: the holder's style, then the editor measures its characters again.
+     * @param {Object|null} value
+     * @param {Object|null} oldValue
+     */
+    afterSetFont(value, oldValue) {
+        let me = this;
+
+        if (oldValue !== undefined) {
+            me.renderControl();
+            me.#editorWindowId && me.promiseUpdate()
+                .then(() => me.#editorWindowId && me.addon.refresh({id: me.id, windowId: me.#editorWindowId}))
+                .catch(() => {})
+        }
+    }
+
+    /**
+     * @summary Types a text at the cursor, replacing the selection, and focuses the editor (classic
+     * insertAtCursor()). The fallback textarea gets it at the end.
+     * @param {String} text
+     * @returns {Promise<Boolean>} false when read-only or without an editor
+     */
+    async insertText(text) {
+        let me       = this,
+            windowId = me.#editorWindowId;
+
+        if (me.readOnly || me.disabled) {
+            return false
+        }
+
+        if (me.fallback) {
+            // shortcut: the textarea's cursor is on the main thread, so the text goes at the end
+            me.userChange((me.value ?? '') + String(text ?? ''));
+            return true
+        }
+
+        return windowId ? !!await me.addon.insertText({id: me.id, text: String(text ?? ''), windowId}).catch(() => false) : false
     }
 
     /**
@@ -305,6 +435,8 @@ class CodeField extends Field {
 
             const sent         = me.value,
                   sentReadOnly = me.readOnly,
+                  sentOptions  = me.editorOptions(),
+                  sentFont     = me.font,
                   created      = await me.addon.createInstance({
                       id      : me.id,
                       baseUrl : client.baseUrl + 'views/neo/node_modules/codemirror/',
@@ -312,6 +444,7 @@ class CodeField extends Field {
                       mode    : me.mode,
                       readOnly: !!sentReadOnly,
                       token   : generation,
+                      ...sentOptions,
                       windowId
                   });
 
@@ -320,6 +453,9 @@ class CodeField extends Field {
                 me.#editorToken    = generation;
                 // set while the editor was being created
                 me.readOnly !== sentReadOnly && me.addon.setReadOnly({id: me.id, readOnly: !!me.readOnly, windowId}).catch(() => {});
+                // options set while it was being created
+                Object.entries(me.editorOptions()).forEach(([name, value]) => sentOptions[name] !== value && me.setEditorOption(name, value));
+                me.font !== sentFont && me.promiseUpdate().then(() => me.#editorWindowId === windowId && me.addon.refresh({id: me.id, windowId})).catch(() => {});
                 me.value !== sent ? me.showValue(me.value, windowId) : me.setBaseline(created.baseline, sent)
             } else {
                 me.addon.destroyInstance({id: me.id, token: generation, windowId}).catch(() => {})
