@@ -109,6 +109,14 @@ refused without `serverclient_token`). Test data, module installs and config wer
   checkout's `../../node_modules/.bin/mocha tests/`). A count of a module without a tab shows as a dot on
   the main menu button and on its launcher tile (`updateMainMenuDot()`). Neo renders a hidden component not
   at all: a Playwright check finds only the shown tabs' `data-ref`.
+  More tabs than fit (owner 2026-12-08, classic `MainLayout.js` `enableTabScroll`): the tabs sit in their own
+  strip (reference `topbar`, class `go-module-tabs`) between the logo and the tools, which stay in place; the
+  tabs keep their width and the strip scrolls sideways, without a scrollbar. Main-thread addon
+  `GO.main.addon.TabScroll` (`WS/TabScroll`, registered by `MainView.initTabScroll()`) sets `go-tabs-overflow` /
+  `go-tabs-at-start` / `go-tabs-at-end` on the bar (the arrows ‹ › at both ends show and dim by them), scrolls a
+  tab that gets pressed into view with its close button (also workspace tabs: it watches the class), and turns a
+  vertical wheel into a sideways scroll; touch scrolls natively, keyboard focus is the browser's. A phone
+  (≤ 576 px) keeps one tab and no arrows. Tests: `tests/tabScroll.test.mjs`, `e2e/moduleTabsScroll.spec.mjs`.
   Codex review fixes (2026-11-25): a tab closed while the restore read storage stays closed
   (`tabsClosedEarly`); a hash that comes meanwhile wins over the window's first hash also without
   extensions (`hashSeen`); a window stores tabs only for the user it was built for (`tabsUserId`, account
@@ -293,8 +301,10 @@ count, so the main menu button needs no dot for it). An owner of a claimed modul
 
 API of the main view for extensions:
 
-- `insertTopbarItems(items, {start})`: adds items to the top bar; `start: true` right after the main
-  menu button, otherwise before the spacer that precedes the notifications.
+- `insertTopbarItems(items, {start})`: adds items to the top bar; `start: true` before the module tabs, in the
+  strip that scrolls with them (reference `topbar`), otherwise among the tools on the right, before the
+  notification button (they stay in place). The bar itself is reference `header` (class `go-topbar`); an
+  extension that inserts into `topbar` directly (sf/workspaces' tabs) scrolls with the module tabs.
 - `addCard(config)`, `showCard(card)`, `removeCard(card)`: cards of the main card layout. `showCard()`
   unpresses the module tabs; `activeCard` is the shown card, `activeModule` is null meanwhile.
 - `claimModuleView(name, owner, key)`: a view of the module for the owner's place `key` (sf/workspaces:
