@@ -29,6 +29,7 @@ class Client {
     user = null
 
     #csrfToken = null
+    #securityToken = null
     #queue = []
     #flushScheduled = false
     #callId = 0
@@ -182,6 +183,7 @@ class Client {
         this.session    = null;
         this.user       = null;
         this.#csrfToken = null;
+        this.#securityToken = null;
         this.fire('logout')
     }
 
@@ -387,13 +389,13 @@ class Client {
     }
 
     /**
-     * The legacy security token of the newest GO window: a shared worker outlives the
-     * page that started it, a later login gets a new PHP session and token
+     * The legacy security token (GO.securityToken) of the current session, from the JMAP
+     * session response: a login gives the PHP session a new one, so a token rendered with
+     * the page is stale after a login in place
      * @returns {String}
      */
     static securityToken() {
-        const tokens = Object.values(Neo.windowConfigs || {}).map(c => c?.goSecurityToken).filter(Boolean);
-        return tokens.pop() || Neo.config.goSecurityToken || ''
+        return client.#securityToken || ''
     }
 
     /**
@@ -691,8 +693,10 @@ class Client {
     async #setSession(session) {
         const previousUserId = this.session?.userId;
 
-        this.#csrfToken = session.CSRFToken;
+        this.#csrfToken     = session.CSRFToken;
+        this.#securityToken = session.securityToken;
         delete session.CSRFToken;
+        delete session.securityToken;
         // the same user again (another tab): keep the old copy until the new one is read
         if (previousUserId === session.userId) {
             session.neoState         = this.session.neoState;
@@ -799,4 +803,6 @@ class Client {
     }
 }
 
-export default new Client();
+const client = new Client();
+
+export default client;
