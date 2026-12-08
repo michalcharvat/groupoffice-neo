@@ -68,6 +68,8 @@ class ConfirmDialog extends Window {
             cls   : ['go-dialog-buttons'],
             items : ['->', ...me.getButtons().map(({id, ...button}) => ({
                 module : Button,
+                // the primary button is the default one: focused on open, pressed by Enter (classic Ext.Msg: OK / Yes)
+                ...button.ui === 'primary' ? {reference: 'default-button'} : {},
                 ...button,
                 handler: () => {
                     me.answer = id;
@@ -75,6 +77,34 @@ class ConfirmDialog extends Window {
                 }
             }))]
         }]
+    }
+
+    /**
+     * @returns {GO.button.Button|null} the primary button, null when no button is primary
+     */
+    getDefaultButton() {
+        return this.down({reference: 'default-button'})
+    }
+
+    /**
+     * Focuses the default button, as classic Ext.Msg focused OK / Yes: Enter presses it.
+     * Without one the close tool takes the focus (GO.Window).
+     */
+    focusOnArrival() {
+        const button = this.getDefaultButton();
+
+        button ? button.focus() : super.focusOnArrival()
+    }
+
+    /**
+     * Enter after a click on the message (focus on body) presses the default button
+     * @param {Object} data keydown data
+     */
+    onBodyKeyDown(data) {
+        const button = data.key === 'Enter' && this.getDefaultButton();
+
+        // a disabled button cannot be clicked either
+        button && !button.disabled && button.handler.call(button)
     }
 
     /**

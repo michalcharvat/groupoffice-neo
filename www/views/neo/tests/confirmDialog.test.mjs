@@ -75,6 +75,45 @@ describe('ConfirmDialog', () => {
             assert.equal(await p, undefined)
         });
 
+        // classic Ext.Msg focused OK / Yes, so Enter pressed it; Enter on body reaches onBodyKeyDown() (GO.Window)
+        it('Enter presses the primary button: OK of alert(), Yes of ask(), the primary choice', async () => {
+            let p = ConfirmDialog.alert({appName: 'test', message: 'x'});
+            assert.equal(dialogs.at(-1).getDefaultButton().text, 'Ok');
+            dialogs.at(-1).onBodyKeyDown({key: 'Enter'});
+            assert.equal(await p, undefined);
+
+            p = ConfirmDialog.ask({appName: 'test'});
+            dialogs.at(-1).onBodyKeyDown({key: 'a'});
+            assert.equal(dialogs.at(-1).answer, null);
+            dialogs.at(-1).onBodyKeyDown({key: 'Enter'});
+            assert.equal(await p, true);
+
+            p = ConfirmDialog.choose({appName: 'test', buttons: [{id: 'one', text: 'One'}, {id: 'all', text: 'All', ui: 'primary'}]});
+            dialogs.at(-1).onBodyKeyDown({key: 'Enter'});
+            assert.equal(await p, 'all')
+        });
+
+        it('choose() without a primary button has no default: Enter answers nothing', () => {
+            ConfirmDialog.choose({appName: 'test', buttons: choices});
+            assert.equal(dialogs.at(-1).getDefaultButton(), null);
+            const dialog = dialogs.at(-1);
+            let closed = false;
+            dialog.on('close', () => closed = true);
+            dialog.onBodyKeyDown({key: 'Enter'});
+            assert.equal(closed, false, 'still open');
+            dialog.close()
+        });
+
+        it('Enter does not press a disabled primary button', () => {
+            ConfirmDialog.choose({appName: 'test', buttons: [{id: 'all', text: 'All', ui: 'primary', disabled: true}, {id: null, text: 'Cancel'}]});
+            const dialog = dialogs.at(-1);
+            let closed = false;
+            dialog.on('close', () => closed = true);
+            dialog.onBodyKeyDown({key: 'Enter'});
+            assert.equal(closed, false, 'still open');
+            dialog.close()
+        });
+
         it('shows messageHtml as HTML, message as text', () => {
             ConfirmDialog.alert({appName: 'test', messageHtml: '<b>x</b>'});
             assert.ok(dialogs.at(-1).down({ntype: 'component', html: '<b>x</b>'}));
