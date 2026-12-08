@@ -36,6 +36,11 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   # clear the GO cache of card container $C (name from neo-card-container.sh)
   docker exec -u www-data $C sh -c 'cd /var/www/html && T=$(php -r "require \"GO.php\"; echo go\\core\\util\\Crypt::createInternalToken(\"clearcache\");") && curl -s -H "X-GO-Cache-Token: $T" http://localhost/install/clearcache.php'
   ```
+- The card container runs with `$config['debug'] = true`, and then legacy controllers (`index.php?r=…`) skip their
+  `security_token` check (`AbstractController::checkSecurityToken()`). A spec of legacy calls proves nothing there
+  (`e2e/legacySecurityToken.spec.mjs`): run it on a container with a copy of `rendered/config.go26neo.php` that sets
+  `debug` false, mounted over `/var/www/html/config.php` (change that `-v` line in a copy of `neo-card-container.sh`;
+  never edit the shared rendered config).
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 
 # PHPUnit in neo card containers
