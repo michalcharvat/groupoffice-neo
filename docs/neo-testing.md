@@ -27,6 +27,15 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   new page with a new worker (`apps/go/app.mjs`) and `worker.evaluate()` hangs. Set the browser `locale` to the
   user's language (`test.use({locale: 'en-GB'})` for neotest, `en_gb`; neoadmin is `en`), as
   `e2e/moduleReplacesBadgeColor.spec.mjs` does.
+- A card container has its own cache: a custom field another card's spec creates meanwhile in the shared DB
+  (sf/smartemailing's `e2e se …` contact field) is unknown to it, and a save fails with "Property '…' doesn't exist"
+  (addressbook: "ContactDialog to close after save"). It is not a regression: clear the container's cache through its
+  own web server, which needs a signed token, and run again:
+
+  ```sh
+  # clear the GO cache of card container $C (name from neo-card-container.sh)
+  docker exec -u www-data $C sh -c 'cd /var/www/html && T=$(php -r "require \"GO.php\"; echo go\\core\\util\\Crypt::createInternalToken(\"clearcache\");") && curl -s -H "X-GO-Cache-Token: $T" http://localhost/install/clearcache.php'
+  ```
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 
 # PHPUnit in neo card containers
