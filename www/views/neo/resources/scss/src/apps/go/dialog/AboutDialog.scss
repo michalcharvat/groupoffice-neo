@@ -2,9 +2,23 @@
 
 // GO.dialog.AboutDialog: logo, version and copyright, the disk usage for administrators
 .neo-theme-go .go-about-dialog {
+    // classic autoScroll: the usage fields scroll on a low screen
     .go-about-body {
-        gap    : .8rem;
-        padding: 1.6rem;
+        min-height: 0;
+        overflow-y: auto;
+        padding   : 1.6rem 1.6rem 0;
+    }
+
+    // classic: the version text in a read-only field box (PlainField without label)
+    .go-about-text {
+        border       : 1px solid var(--fg-line);
+        border-radius: go.dp(8);
+        padding      : go.dp(8) go.dp(16);
+
+        // core/about failed: no empty frame
+        &:empty {
+            display: none;
+        }
     }
 
     // classic .go-about-logo: logo-blue.svg, dp(240) x dp(40)
@@ -13,11 +27,6 @@
         height    : go.dp(40);
         max-width : 100%;
         width     : go.dp(240);
-    }
-
-    .go-about-usage h3 {
-        font-size: 1em;
-        margin   : 0 0 .4rem;
     }
 }
 
