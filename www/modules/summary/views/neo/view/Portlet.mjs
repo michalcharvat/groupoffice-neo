@@ -7,7 +7,7 @@ import {t} from '../../../../../views/neo/src/Translate.mjs';
 /**
  * @summary One portlet on the start page (GO.summary.Portlet): header, menu and the view of its registry entry.
  *
- * A header with the portlet's icon and title, refresh / settings buttons and a menu to move or
+ * A header with the portlet's title (no icon, as the classic portlet; the icon is for the add menu), refresh / settings buttons and a menu to move or
  * remove it. The body is the view of the registry entry:
  * {id, title, icon, view: () => import(...), available?, multiple?, settings?, editSettings?, instanceTitle?}
  * - multiple: the type can be on the page several times, each instance with its own id and settings
@@ -153,7 +153,7 @@ class Portlet extends Container {
             return
         }
 
-        me.getReference('title').html = `<i class="go-icon">${escapeHtml(portlet.icon || 'widgets')}</i><span>${escapeHtml(title)}</span>`
+        me.getReference('title').html = `<span>${escapeHtml(title)}</span>`
     }
 
     /**

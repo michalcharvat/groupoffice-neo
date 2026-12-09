@@ -1,7 +1,7 @@
 /* Start page (legacy summary module), neo.mjs UI (www/modules/summary/views/neo). 1dp = .1rem (GOUI density).
    The .go-portlet-* list classes are shared by the portlets of other modules (tasks, address book). */
 .go-start-page {
-    background-color: var(--bg-mid);
+    background-color: var(--bg-low);
     /* one column follows the page's own width (a narrow workspace panel too), see below */
     container-type  : inline-size;
 }
@@ -46,30 +46,28 @@
     min-width : 0;
 }
 
-.go-portlet {
-    background-color: var(--bg-lowest);
-    border          : 1px solid var(--fg-line);
-    border-radius   : .8rem;
+/* .go-start-page: above neo's .neo-container background, which loads later */
+.go-start-page .go-portlet {
+    /* classic x-portlet: a grey card with the z1 shadow, the header on the card's grey, the body white */
+    background-color: var(--bg-mid);
+    border-radius   : 1.2rem;
+    box-shadow      : 0 .2rem .1rem -.1rem rgba(0, 0, 0, .2), 0 .1rem .1rem 0 rgba(0, 0, 0, .14), 0 .1rem .3rem 0 rgba(0, 0, 0, .12); /* dark-ok: shadow */
     overflow        : hidden;
 }
 
 .go-portlet .go-portlet-header {
-    border-bottom: 1px solid var(--fg-line);
-    gap          : .4rem;
-    padding      : .4rem .4rem .4rem 1.6rem;
+    gap    : .4rem;
+    padding: .4rem .4rem .4rem 1.4rem;
 }
 
+/* classic x-panel-header-text: subheading, regular */
 .go-portlet .go-portlet-title {
     align-items: center;
     color      : var(--fg-text);
     display    : flex;
-    font-weight: bold;
-    gap        : .8rem;
+    font-size  : 1.8rem;
+    font-weight: normal;
     min-width  : 0;
-}
-
-.go-portlet .go-portlet-title .go-icon {
-    color: var(--c-primary);
 }
 
 .go-portlet .go-portlet-title span {
@@ -79,6 +77,7 @@
 }
 
 .go-portlet .go-portlet-body {
+    background-color: var(--bg-lowest);
     max-height: 60rem;
     overflow-y: auto;
 }

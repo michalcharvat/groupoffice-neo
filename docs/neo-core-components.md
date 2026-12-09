@@ -2770,3 +2770,32 @@ module collapsed the columns. `heightForRows()` / `autoHeight` leave the 30 px h
 `GridPanel.HEADER_HEIGHT`); switching it later fits a `fitToRows()` / `autoHeight` grid again. No sorting or column menu without the header. Demo `#dev/table/Table` "No headers", tests
 `tests/gridHideHeaders.test.mjs` and `e2e/gridHideHeaders.spec.mjs`. First user: sf/aiassistant conversation list
 (`ConversationGrid`, the "Title" header).
+
+## Classic look, remaining differences (2026-12-10)
+
+Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 1440x900.
+
+- **Field step in a fieldset**: neo's own `.neo-textfield {margin: 5px}` added to the `.go-fieldset` gap (1.6rem), so
+  read-only fields in the About dialog stood 66px apart (classic 50px). `.go-fieldset > .neo-textfield` has no
+  block margin now, neither has one in a row container of the fieldset: 56px. A `.go-field-hint` right after
+  such a field moves up .6rem instead of 1.2rem. Outside a fieldset (My account's user fields) the 5px margins are the spacing: 52px.
+  The rest is the field itself (neo 42px, classic 38px), left as it is.
+- **Toolbar headings**: an ExtJS `tbtitle` (Tasks "Assigned", "Lists", "Categories", Address book "Address books",
+  every "Filters") is `.go-toolbar-title` (18sp, regular, text colour). `.go-toolbar-heading` (16sp, secondary)
+  is only for GOUI's toolbar `h4` (Notes "Notebooks"). Check which one the 26 screen is before picking.
+- **GO.NavMenu**: classic `go-nav` rows are square and full width, the icon 12dp before the text, the selected
+  row's text in `--fg-main`; neo had a rounded pill with a right margin.
+- **`.go-group`** (`go/shared/_common.scss`): GOUI `.group`, buttons joined into one strip with the outline border,
+  rounded at the ends, the pressed one in `--bg-focus`. The Calendar view buttons (a CardMenu) and previous /
+  today / next use it. `.go-segments` stays the pill of the ExtJS buttongroups (Modules, ACL overview).
+- **Calendar**: the sidebar picker is GOUI's datepicker with `showWeekNbs: false`: no week column, 34dp round days,
+  today outlined, the selected range filled in `--fg-main`, rounded at its ends (`head` / `tail` cells). The add
+  button is a plain icon button and the period title 20sp, as in GOUI. Left as is: the picker header (classic has
+  month and year dropdowns, neo previous / title / next) and the year in the period title in the secondary colour.
+- **Start page portlets** (`modules/summary/views/neo/style.css`): classic `x-portlet` is a `--bg-mid` card with the
+  z1 shadow and a 1.2rem radius on a `--bg-low` page, the title 18sp regular without an icon, no divider, the body
+  white. `.go-portlet` needs `.go-start-page` in front: neo's `.neo-container` background loads later and has
+  the same specificity (the card background never showed). Left as is: the header tools (classic: collapse,
+  settings, close; neo: settings, refresh and a menu to move or close, as neo has no drag and drop of portlets).
+- Not changed, seen on the way: checkbox labels are `--fg-secondary-text` in neo (`--neo-checkboxfield-color`),
+  `--fg-text` in classic ExtJS; History's "Actions" / "Types" are GOUI `h3` (20sp) in classic, `.go-toolbar-heading` in neo.
