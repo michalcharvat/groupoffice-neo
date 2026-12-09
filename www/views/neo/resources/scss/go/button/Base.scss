@@ -123,3 +123,12 @@
         --neo-button-secondary-background-color-hover: var(--bg-hover);
     }
 }
+
+// neo.mjs 14 disables a ghost button with the generic --neo-button-*-disabled values (a grey
+// background): GO's flat toolbar buttons only fade when disabled, as in the classic toolbar
+.neo-theme-go .neo-button.neo-button-ghost {
+    --neo-button-background-color-disabled: var(--neo-button-ghost-background-color-disabled);
+    --neo-button-border-disabled          : var(--neo-button-ghost-border-disabled);
+    --neo-button-color-disabled           : var(--neo-button-ghost-color-disabled);
+    --neo-button-glyph-color-disabled     : var(--neo-button-ghost-glyph-color-disabled);
+}

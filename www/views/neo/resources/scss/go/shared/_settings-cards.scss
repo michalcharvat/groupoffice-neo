@@ -2,8 +2,9 @@
 // and tabBarPosition 'left' (My account, System settings). Shared: neo loads a class's
 // SCSS only with that class, and both dialogs use it.
 .neo-theme-go {
+    // on the window surface, like the classic dialog's card menu
     .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar {
-        background-color: var(--bg-low);
+        background-color: transparent;
         border-right    : 1px solid var(--fg-outline);
         align-items     : stretch;
         min-width       : 22rem;
