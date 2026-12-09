@@ -39,7 +39,7 @@
 
     // neo 14 recolours a pressed button from --button-*-pressed; up to 13.4 only its border
     // changed. Keep the rest colours: GO styles a pressed state where it wants one
-    // (e.g. CalendarMain .go-cal-view-buttons)
+    // (e.g. .go-group, the CalendarMain view buttons)
     --neo-button-background-color-pressed : var(--c-primary);
     --neo-button-border-pressed           : none; // as neo-light 13.4
     --neo-button-color-pressed       : white;

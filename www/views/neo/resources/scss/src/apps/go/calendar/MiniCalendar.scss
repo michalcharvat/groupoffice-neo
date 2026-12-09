@@ -1,12 +1,13 @@
 @use "../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.MiniCalendar: GOUI datepicker in the sidebar
+// GO.calendar.MiniCalendar: GOUI datepicker in the sidebar (goui _datepicker.scss: dp(34) round day
+// buttons with a dp(2) margin, today outlined, the selected range filled in the main colour)
 .neo-theme-go .go-cal-mini {
     margin    : 0 auto;
     padding   : 0 go.dp(8) go.dp(8);
     user-select: none;
-    width     : go.dp(258);
+    width     : go.dp(274);
 
     .go-cal-mini-header {
         align-items: center;
@@ -31,50 +32,58 @@
     .go-cal-mini-title {
         flex       : 1;
         font-family: inherit;
-        font-size  : go.sp(14);
+        font-size  : go.sp(16);
         font-weight: 600;
         text-transform: capitalize;
     }
 
     table {
-        border-collapse: collapse;
+        border-collapse: separate;
+        border-spacing : 0 go.dp(4);
         width          : 100%;
     }
 
     th {
-        color      : $colorTextSecondary;
-        font-size  : go.sp(11);
-        font-weight: 600;
-        height     : go.dp(24);
+        color         : $colorTextSecondary;
+        font-size     : .8em;
+        font-weight   : normal;
+        height        : go.dp(34);
+        text-transform: uppercase;
     }
 
     td {
-        cursor     : pointer;
-        font-size  : go.sp(12);
-        height     : go.dp(30);
-        text-align : center;
-
-        &.go-cal-mini-week {
-            color    : $colorTextSecondary;
-            cursor   : default;
-            font-size: go.sp(10);
-        }
+        border       : 1px solid transparent;
+        border-radius: 50%;
+        cursor       : pointer;
+        height       : go.dp(34);
+        text-align   : center;
 
         &.other {
-            color: $colorTextSecondary;
-        }
-
-        &.selected {
-            background-color: var(--bg-selected);
+            opacity: .4;
         }
 
         &.today {
-            color      : $colorPrimary;
-            font-weight: 700;
+            border-color: var(--fg-main);
         }
 
-        &.go-cal-mini-day:hover {
+        &.go-cal-mini-day:not(.selected):hover {
             background-color: var(--bg-hover);
+        }
+
+        &.selected {
+            background-color: var(--fg-main);
+            border-radius   : 0;
+            color           : #fff; // dark-ok: on the main colour in both schemes
+
+            &.head {
+                border-bottom-left-radius: 50%;
+                border-top-left-radius   : 50%;
+            }
+
+            &.tail {
+                border-bottom-right-radius: 50%;
+                border-top-right-radius   : 50%;
+            }
         }
     }
 }

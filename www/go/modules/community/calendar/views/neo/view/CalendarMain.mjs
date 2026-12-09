@@ -257,7 +257,6 @@ class CalendarMain extends ModulePanel {
                 items : [me.showWestButton(), {
                     module : Button,
                     icon   : 'add',
-                    ui     : 'primary',
                     cls    : ['go-cal-not-phone'],
                     tooltip: t('New event'),
                     handler: () => me.onNew()
@@ -279,7 +278,7 @@ class CalendarMain extends ModulePanel {
                 }, {
                     module   : CardMenu,
                     reference: 'viewButtons',
-                    cls      : ['go-cal-view-buttons', 'go-cal-not-phone'],
+                    cls      : ['go-group', 'go-cal-not-phone'],
                     flex     : 'none',
                     cards    : 'cards',
                     // the 5-day week and the split view are buttons of their span
@@ -297,20 +296,26 @@ class CalendarMain extends ModulePanel {
                     cls    : ['go-cal-for-phone'],
                     menu   : VIEW_BUTTONS().map(([icon, text, route]) => ({text, icon, handler: () => me.routeTo(route, me.date)}))
                 }, '->', {
-                    module : Button,
-                    icon   : 'keyboard_arrow_left',
-                    tooltip: t('Previous'),
-                    handler: () => me.forward(-1)
-                }, {
-                    module : Button,
-                    icon   : 'today',
-                    tooltip: t('Today'),
-                    handler: () => me.routeTo(me.currentRouteSpan(), userNow())
-                }, {
-                    module : Button,
-                    icon   : 'keyboard_arrow_right',
-                    tooltip: t('Next'),
-                    handler: () => me.forward(1)
+                    ntype : 'container',
+                    cls   : ['go-group'],
+                    flex  : 'none',
+                    layout: {ntype: 'hbox'},
+                    items : [{
+                        module : Button,
+                        icon   : 'keyboard_arrow_left',
+                        tooltip: t('Previous'),
+                        handler: () => me.forward(-1)
+                    }, {
+                        module : Button,
+                        icon   : 'today',
+                        tooltip: t('Today'),
+                        handler: () => me.routeTo(me.currentRouteSpan(), userNow())
+                    }, {
+                        module : Button,
+                        icon   : 'keyboard_arrow_right',
+                        tooltip: t('Next'),
+                        handler: () => me.forward(1)
+                    }]
                 }, {
                     module   : Button,
                     icon     : 'more_vert',

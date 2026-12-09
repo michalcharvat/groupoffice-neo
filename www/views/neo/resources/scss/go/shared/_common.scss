@@ -128,6 +128,18 @@
     .go-fieldset {
         gap    : 1.6rem;
         padding: 0 0 2.4rem;
+
+        // the gap spaces the fields: neo's 5px field margin on top of it made the classic 50px field step 66px;
+        // also in a row of fields, or the row stands 10px taller than a single field
+        > .neo-textfield,
+        > .neo-container > .neo-textfield {
+            margin-block: 0;
+        }
+
+        // .go-field-hint's -1.2rem counts on the field's 5px bottom margin
+        > .neo-textfield + .go-field-hint {
+            margin-top: -.6rem;
+        }
     }
 
     // classic legend (Paper %font-subheading): regular weight, like a panel header
@@ -144,6 +156,40 @@
         color    : var(--fg-secondary-text);
         font-size: 1.2rem;
         margin-top: -1.2rem;
+    }
+}
+
+// GOUI .group (goui _button.scss): buttons joined into one strip, each with the outline border,
+// rounded only at the ends; the pressed one (CardMenu) in the focus tint. Calendar view buttons and
+// previous / today / next.
+.neo-theme-go .go-group {
+    display: flex;
+
+    > .neo-button {
+        border       : 1px solid var(--fg-outline);
+        border-radius: 1.2rem;
+        margin       : 0;
+
+        &.pressed {
+            background-color: var(--bg-focus);
+            color           : var(--fg-text);
+        }
+
+        // neo's ghost :active sets the (transparent) border with !important
+        &:active {
+            border-color: var(--fg-outline) !important;
+        }
+    }
+
+    > :not(:first-child) {
+        border-bottom-left-radius: 0;
+        border-top-left-radius   : 0;
+    }
+
+    > :not(:last-child) {
+        border-bottom-right-radius: 0;
+        border-right              : 0 !important; // also against the :active border
+        border-top-right-radius   : 0;
     }
 }
 
