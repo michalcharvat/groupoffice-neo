@@ -1,3 +1,6 @@
+@use "../../../../../go/go";
+
+
 // message view (ExtJS GO.email.MessagePanel): header with sender, recipients, labels,
 // warnings, attachments, plugin parts and the sanitised body
 .neo-theme-go .go-email-message-panel {
@@ -26,9 +29,10 @@
     a.go-email-unblock,
     a.go-email-filterxss,
     a.go-email-fullbody,
+    a.go-email-spam,
     a.go-email-notspam,
     a.go-email-msglink {
-        color : var(--c-primary);
+        color : var(--fg-main);
         cursor: pointer;
 
         &:hover {
@@ -36,86 +40,96 @@
         }
     }
 
-    .go-email-message-header {
-        border-bottom: 1px solid var(--fg-line);
-        padding      : 1.6rem 1.6rem 1.2rem;
+    // classic .normal-link: the anchor colour, underlined
+    a.go-email-mailto,
+    a.go-email-unblock,
+    a.go-email-filterxss,
+    a.go-email-fullbody,
+    a.go-email-spam,
+    a.go-email-notspam {
+        text-decoration: underline;
     }
 
-    .go-email-message-sender {
-        align-items: center;
-        display    : flex;
-        gap        : 1.2rem;
+    // classic .message-header: caption/value table, 64dp avatar top right, links in the text colour
+    .go-email-message-header {
+        border-bottom: 1px solid var(--fg-line);
+        line-height  : 1.5;
+        padding      : .8rem 1.6rem;
+        position     : relative;
+
+        a.go-email-address {
+            color: inherit;
+        }
+    }
+
+    .go-email-message-header-table {
+        border-spacing: 2px; // the browser default of the classic table
+        margin-bottom : .8rem;
+        // room for the avatar
+        margin-right  : 8rem;
+
+        th,
+        td {
+            padding       : 0;
+            text-align    : left;
+            vertical-align: top;
+            word-break    : break-word;
+        }
+
+        // classic <b> with %font-caption
+        th {
+            color      : var(--fg-secondary-text);
+            font-size  : go.sp(15);
+            font-weight: normal;
+            white-space: nowrap;
+            width      : 70px; // classic style="width:70px"
+        }
     }
 
     .go-email-avatar {
-        cursor     : pointer;
-        flex       : none;
-        height     : 4rem;
-        width      : 4rem;
+        cursor  : pointer;
+        position: absolute;
+        right   : 1.6rem;
+        top     : 1.6rem;
 
         img,
         .go-avatar {
             border-radius: 50%;
-            height       : 4rem;
-            line-height  : 4rem;
+            display      : block;
+            font-size    : 2.4rem;
+            height       : 6.4rem;
+            line-height  : 6.4rem;
             object-fit   : cover;
-            width        : 4rem;
+            width        : 6.4rem;
         }
 
         > .go-icon {
+            align-items     : center;
             background-color: var(--bg-mid);
             border-radius   : 50%;
             color           : var(--fg-secondary-text);
             display         : flex;
-            align-items     : center;
+            height          : 6.4rem;
             justify-content : center;
-            height          : 4rem;
-            width           : 4rem;
+            width           : 6.4rem;
+        }
+
+        // classic default-avatar.svg (a copy in resources/images)
+        .go-email-avatar-unknown {
+            background: var(--bg-high) url('../../../../../../../../resources/images/default-avatar.svg') no-repeat center / cover;
         }
     }
 
-    .go-email-message-sender-text {
-        flex     : 1;
-        min-width: 0;
-    }
-
-    .go-email-message-from {
-        font-weight  : 600;
-        overflow     : hidden;
-        text-overflow: ellipsis;
-        white-space  : nowrap;
-    }
-
-    .go-email-address-mail,
-    .go-email-message-date,
-    .go-email-message-recipients-label {
-        color      : var(--fg-secondary-text);
-        font-weight: normal;
-    }
-
-    .go-email-message-date {
-        font-size: 1.2rem;
-    }
-
     .go-email-priority-high {
-        color: var(--hue-red);
+        color         : var(--hue-red);
+        font-size     : 1.8rem;
+        vertical-align: middle;
     }
 
     .go-email-priority-low {
-        color: var(--fg-secondary-text);
-    }
-
-    .go-email-message-subject {
-        font-size  : 1.8rem;
-        font-weight: 500;
-        margin     : 1.2rem 0 .8rem;
-        word-break : break-word;
-    }
-
-    .go-email-message-recipients {
-        font-size : 1.3rem;
-        margin    : .2rem 0;
-        word-break: break-word;
+        color         : var(--fg-secondary-text);
+        font-size     : 1.8rem;
+        vertical-align: middle;
     }
 
     .go-email-message-labels,
@@ -146,8 +160,7 @@
         cursor: default;
     }
 
-    .go-email-warning,
-    .go-email-spambar {
+    .go-email-warning {
         align-items     : center;
         background-color: var(--bg-low);
         border-bottom   : 1px solid var(--fg-line);
@@ -160,25 +173,35 @@
         }
     }
 
-    .go-email-xss > .go-icon,
-    .go-email-spambar > .go-icon {
+    .go-email-xss > .go-icon {
         color: var(--fg-error);
     }
 
+    // classic .message-move
+    .go-email-spambar {
+        color      : var(--fg-secondary-text);
+        line-height: 2rem;
+        padding    : .8rem;
+        text-align : right;
+    }
+
+    // classic: an "Attachments" heading with a line under it, then the files as links
     .go-email-attachments {
-        border-bottom: 1px solid var(--fg-line);
-        padding      : .8rem 1.6rem 1.2rem;
+        clear: both;
     }
 
     .go-email-attachments-header {
-        align-items: center;
-        color      : var(--fg-secondary-text);
-        display    : flex;
-        gap        : .8rem;
-        margin-bottom: .6rem;
+        align-items  : center;
+        border-bottom: 1px solid var(--fg-line);
+        display      : flex;
+        gap          : .8rem;
+        padding      : .8rem 0;
 
-        span {
-            flex: 1;
+        h3 {
+            flex       : 1;
+            font-size  : go.sp(18);
+            font-weight: normal;
+            margin     : 0;
         }
     }
 
@@ -187,7 +210,6 @@
         border-radius: 50%;
         color        : var(--fg-secondary-text);
         cursor       : pointer;
-        padding      : .2rem;
 
         &:hover {
             background-color: var(--bg-hover);
@@ -197,37 +219,28 @@
     .go-email-attachment-list {
         display  : flex;
         flex-wrap: wrap;
-        gap      : .6rem;
+        gap      : 0 .8rem;
+        padding  : .4rem 0 0;
     }
 
     .go-email-attachment {
         align-items  : center;
-        border       : 1px solid var(--fg-line);
-        border-radius: .6rem;
+        border-radius: .3rem;
         cursor       : pointer;
         display      : flex;
-        gap          : .6rem;
+        gap          : .8rem;
         max-width    : 100%;
-        padding      : .4rem .4rem .4rem .8rem;
+        padding      : .4rem 0;
 
-        &:hover {
-            background-color: var(--bg-hover);
+        &:hover .go-email-attachment-name {
+            text-decoration: underline;
         }
-    }
-
-    .go-email-attachment-icon {
-        color: var(--c-primary);
     }
 
     .go-email-attachment-name {
         overflow     : hidden;
         text-overflow: ellipsis;
         white-space  : nowrap;
-    }
-
-    .go-email-attachment-size {
-        color      : var(--fg-secondary-text);
-        white-space: nowrap;
     }
 
     .go-email-message-parts > * {
@@ -238,7 +251,8 @@
         padding: 1.6rem;
     }
 
-    // e-mail HTML loses its own styles in sanitizeHtml(): keep it readable
+    // e-mail HTML loses its own styles and attributes in sanitizeHtml(); core go-html-formatted
+    // gives it the classic look, tables get cell padding instead of their border attribute
     .go-email-message-content {
         overflow-wrap: anywhere;
 
@@ -255,21 +269,6 @@
         td, th {
             padding       : .2rem .4rem;
             vertical-align: top;
-        }
-
-        blockquote {
-            border-left : 2px solid var(--fg-line);
-            color       : var(--fg-secondary-text);
-            margin      : .8rem 0;
-            padding-left: 1rem;
-        }
-
-        pre {
-            white-space: pre-wrap;
-        }
-
-        a {
-            color: var(--c-primary);
         }
     }
 

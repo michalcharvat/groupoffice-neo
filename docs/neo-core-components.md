@@ -400,6 +400,14 @@ passes as `text` / title is escaped, `{html}` and `avatar` / `aside` markup are 
   for an organization) or the initials, on `color` (hex, with or without `#`; anything else is ignored) or
   `avatarColor(name)`. The name is the tooltip. Don't build `thumb.php` URLs or `<img class="go-avatar">` yourself;
   principals use `principalAvatarHtml()`, contacts `contactAvatarHtml()` (addressbook `util.mjs`), both on top of it.
+- **Rendered HTML** (e-mail bodies; any HTML written by people): `cls: ['go-html-formatted']` on the wrapper
+  (`go/shared/_content.scss`), classic Paper `.go-html-formatted`: h1-h6 sizes and margins, `p` .8rem margins,
+  lists with 2em indent, `blockquote` 1em 40px, underlined links in `--fg-main`, line height 1.5. Markdown keeps
+  `go-markdown`.
+- **File type icon** (e-mail attachments; classic `.filetype-<ext>`): `<span class="go-filetype
+  go-filetype-${ext}"></span>` (`go/shared/_components.scss`), the coloured Papirus images of
+  `resources/images/filetype`, 2.4rem; an unknown extension shows `unknown.svg`. Pass the extension lower case
+  with only `[a-z0-9]`.
 - **Notice** (dms form update bar, pms batch note / carry-out block, invoices pay headline):
   `{module: Notice, type: 'warning', text: t('…')}` (`import Notice from '…/views/neo/src/component/Notice.mjs'`);
   types info, success, warning, danger; `icon` overrides. `.go-systemsettings-info` stays for the settings panels.

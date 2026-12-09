@@ -11,5 +11,6 @@ section 8). Source: `www/views/Extjs3/themes/Paper/`, commit
 | `logo-blue.svg` | `img/logo-blue.svg`, the three figures replaced by the neo.mjs "N" (`neo_logo_primary.svg`) | About dialog (`src/dialog/AboutDialog.mjs`) |
 | `default-app-icon.svg` | `img/default-app-icon.svg` | `App::downloadModuleIcon()` for modules without an icon |
 | `reminder.png` | `img/notify/reminder.png` | desktop notifications (`src/alerts/NotificationCenter.mjs`) |
-| `filetype/*.svg` | `img/filetype/` | file icons of `index.php?r=core/thumb` (`CoreController::actionThumb()`) |
+| `filetype/*.svg` | `img/filetype/` | file icons of `index.php?r=core/thumb` (`CoreController::actionThumb()`); core `.go-filetype-<ext>` (`go/shared/_components.scss`) |
+| `default-avatar.svg` | `img/default-avatar.svg` | e-mail message header, sender without a contact (`MessagePanel.scss`) |
 | `../sounds/*.mp3` | `sounds/*.mp3` | notification sounds (`NotificationCenter.mjs`) |
