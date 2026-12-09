@@ -125,11 +125,23 @@ class TasksMain extends ModulePanel {
                     reference : 'showCompleted',
                     valueLabel: t('Show completed'),
                     listeners : {change: () => this.onShowCompletedChange()}
-                }, {
+                }]
+            }, {
+                // ExtJS MainPanel: "Assigned" is a tbtitle like "Lists" and "Filters"
+                module: Toolbar,
+                flex  : 'none',
+                items : [{
                     ntype: 'component',
                     tag  : 'h3',
+                    cls  : ['go-toolbar-title'],
                     text : t('Assigned')
-                }, {
+                }]
+            }, {
+                ntype : 'container',
+                cls   : ['go-tasks-assigned'],
+                flex  : 'none',
+                layout: {ntype: 'vbox', align: 'stretch'},
+                items : [{
                     module    : BoolCheckBox,
                     reference : 'assignedToMe',
                     valueLabel: t('Mine'),
@@ -151,8 +163,8 @@ class TasksMain extends ModulePanel {
                     listeners: {change: ({checked}) => this.onSelectAllLists(checked)}
                 }, {
                     ntype: 'component',
-                    tag  : 'h4',
-                    cls  : ['go-toolbar-heading'],
+                    tag  : 'h3',
+                    cls  : ['go-toolbar-title'],
                     text : t('Lists')
                 }, '->', {
                     module   : SearchButton,
@@ -190,8 +202,8 @@ class TasksMain extends ModulePanel {
                 flex  : 'none',
                 items : [{
                     ntype: 'component',
-                    tag  : 'h4',
-                    cls  : ['go-toolbar-heading'],
+                    tag  : 'h3',
+                    cls  : ['go-toolbar-title'],
                     text : t('Categories')
                 }, '->', {
                     module : Button,

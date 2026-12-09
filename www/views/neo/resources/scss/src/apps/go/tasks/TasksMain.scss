@@ -6,14 +6,6 @@
     .go-tasks-assigned {
         gap    : go.dp(4);
         padding: go.dp(8) go.dp(16) go.dp(16);
-
-        h3 {
-            color      : var(--fg-secondary-text);
-            font-size  : 1.2rem;
-            font-weight: 600;
-            margin     : go.dp(12) 0 go.dp(4);
-            text-transform: uppercase;
-        }
     }
 
     // GOUI ExtJS Paper .status: uppercase chip on a hue (tasks style.scss)
