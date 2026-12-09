@@ -60,7 +60,7 @@ class MonthView extends CalendarView {
 
         me.viewModel = [];
         me.render();
-        me.adapter.goto(me.day, addDays(me.day, me.days))
+        me.adapter.goto(me.day, addDays(me.day, me.days), {decorate: true})
     }
 
     async onResize() {

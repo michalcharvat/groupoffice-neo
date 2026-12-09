@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: client}          = await import('../src/jmap/Client.mjs');
+const {default: ModuleRegistry}  = await import('../src/ModuleRegistry.mjs');
 const {default: CalendarAdapter} = await import('../../../go/modules/community/calendar/views/neo/CalendarAdapter.mjs');
 
 const module = {package: 'sf', name: 'openweather'},
@@ -21,7 +22,7 @@ function adapter(decorators) {
     const a = new CalendarAdapter();
 
     a.providers  = {};
-    a.decorators = decorators.map(d => ({module, ...d}));
+    a.decorators = decorators.map(d => ({module, entities: [], ...d}));
     a.renders    = 0;
     a.onLoad     = () => a.renders++;
 
@@ -37,7 +38,7 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         const ranges = [];
 
         a = adapter([{id: 'w', load: async range => (ranges.push(range), await tick(), {'2026-12-09': {icon: 'cloud', text: '3°', tooltip: 'Clouds'}})}]);
-        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
         await tick();
 
         assert.deepEqual(ranges.map(r => [r.start.getDate(), r.end.getDate()]), [[7, 14]]);
@@ -50,8 +51,8 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         const first = later();
 
         a = adapter([{id: 'w', load: ({start}) => start.getDate() === 1 ? first.promise : {'2026-12-09': {text: 'new'}}}]);
-        a.goto(new Date(2026, 11, 1), new Date(2026, 11, 8));
-        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+        a.goto(new Date(2026, 11, 1), new Date(2026, 11, 8), {decorate: true});
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
         await tick();
         first.resolve({'2026-12-09': {text: 'old'}});
         await tick();
@@ -65,7 +66,7 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         a = adapter([{id: 'w', load: async () => ({'2026-12-09': {text: 'x'}})}]);
         a.providers = {slow: {enabled: true, list: [], load: () => items.promise, *items() {}}};
 
-        const goto = a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+        const goto = a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
         await tick();
         assert.equal(a.renders, 0, 'no redraw with the previous period\'s items');
 
@@ -86,7 +87,7 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
                 {id: 'junk', load: async () => 'not a map'},
                 {id: 'ok',   load: async () => ({'2026-12-09': {text: 'ok'}})}
             ]);
-            await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+            await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
             await tick();
 
             assert.deepEqual(a.decorations('2026-12-09').map(d => d.id), ['ok']);
@@ -100,7 +101,7 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         let loads = 0;
 
         a = adapter([{id: 'w', entities: ['SfOpenWeatherForecast'], load: async () => (loads++, {})}]);
-        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
         await tick();
 
         client.fire('stateChange', {changed: ['Note']});
@@ -112,11 +113,61 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         assert.equal(loads, 2);
     });
 
+    it('shows no answer of the previous period while the new one is on the way', async () => {
+        const second = later();
+
+        a = adapter([{id: 'w', load: ({start}) => start.getDate() === 7 ? {'2026-12-09': {text: 'week'}} : second.promise}]);
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
+        await tick();
+        assert.equal(a.decorations('2026-12-09')[0]?.text, 'week');
+
+        await a.goto(new Date(2026, 10, 30), new Date(2027, 0, 4), {decorate: true});
+        assert.deepEqual(a.decorations('2026-12-09'), [], 'the week\'s answer in the month');
+
+        second.resolve({'2026-12-09': {text: 'month'}});
+        await tick();
+        assert.equal(a.decorations('2026-12-09')[0]?.text, 'month');
+    });
+
+    it('loads nothing for a view without decorations (year, list, split)', async () => {
+        let loads = 0;
+
+        a = adapter([{id: 'w', entities: ['SfOpenWeatherForecast'], load: async () => (loads++, {'2026-12-09': {text: 'x'}})}]);
+        await a.goto(new Date(2026, 0, 1), new Date(2027, 0, 1));
+        client.fire('stateChange', {changed: ['SfOpenWeatherForecast']});
+        await tick();
+
+        assert.equal(loads, 0);
+        assert.deepEqual(a.decorations('2026-12-09'), []);
+    });
+
+    it('leaves out malformed registrations; push reloads keep working', async () => {
+        ModuleRegistry.register({package: 'sf', name: 'e2ebad1', calendarDayDecorators: {id: 'no array'}});
+        ModuleRegistry.register({package: 'sf', name: 'e2ebad2', calendarDayDecorators: [null, {id: 'noload'}, {id: 'ok', entities: 'Forecast', load: async () => ({})}]});
+
+        try {
+            a = new CalendarAdapter();
+            const mine = a.decorators.filter(d => d.module.name.startsWith('e2ebad'));
+
+            assert.deepEqual(mine.map(d => [d.id, d.entities]), [['ok', []]]);
+
+            let reloaded = 0;
+            a.providers = {event: {enabled: true, watch: 'CalendarEvent', list: [], load: async () => (reloaded++, []), *items() {}}};
+            await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
+            client.fire('stateChange', {changed: ['CalendarEvent', 'Forecast']});
+            await tick();
+            assert.equal(reloaded, 2)
+        } finally {
+            ModuleRegistry.unregister('e2ebad1');
+            ModuleRegistry.unregister('e2ebad2')
+        }
+    });
+
     it('drops an answer that arrives after destroy', async () => {
         const answer = later();
 
         a = adapter([{id: 'w', load: () => answer.promise}]);
-        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14));
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
         const renders = a.renders;
 
         a.destroy();

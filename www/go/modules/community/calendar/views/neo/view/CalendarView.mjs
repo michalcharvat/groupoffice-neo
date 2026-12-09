@@ -143,7 +143,9 @@ class CalendarView extends Component {
     }
 
     /**
-     * The modules' decorations of a day (adapter.decorations(), ModuleRegistry `calendarDayDecorators`): small icon
+     * @summary The modules' decorations of a day
+     *
+     * From adapter.decorations() (ModuleRegistry `calendarDayDecorators`): small icon
      * or picture and short text, the tooltip as title
      * @param {Date} day
      * @returns {Object[]} vdom

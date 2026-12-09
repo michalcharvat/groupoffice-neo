@@ -51,8 +51,11 @@ user: OTP enable (wrong / right code), login with the OTP step (wrong / right co
   the week / day view head (`WeekView`, the `li[data-date]` of the first `ul`) and the month view day cell
   (`MonthView`, `ol > li[data-date]`, left of the day number; not in SplitView, which has no day numbers). Shape in
   the `ModuleRegistry.mjs` header. `CalendarAdapter` collects them with `getModules('calendarDayDecorators')` and
-  calls `load({start, end})` in `goto()` (every navigation; wall-time Dates of the user's zone, end exclusive) and
-  when one of the decorator's `entities` changes (they are added to `client.watch()`). Per decorator a generation
+  calls `load({start, end})` in `goto()` (every navigation of WeekView and MonthView, which pass `{decorate: true}`;
+  the year, list and split views load none; wall-time Dates of the user's zone, end exclusive) and when one of the
+  decorator's `entities` changes (they are added to `client.watch()`). Only an answer for the shown range is drawn:
+  after a navigation the previous answer is gone until the new one arrives. A registration that is no array, a
+  decorator without a `load` function and entity names that are no strings are left out. Per decorator a generation
   number drops an older answer (navigation, a reload, destroy); an answer redraws only after the period's providers
   loaded (else the previous period's items would show). A rejected or throwing `load()`, or an answer that is no
   object, is logged (`console.warn`) and shows nothing. `text` and `tooltip` are strings (vdom text and `title`,

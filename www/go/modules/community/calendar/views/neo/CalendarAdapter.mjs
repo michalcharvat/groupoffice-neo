@@ -45,8 +45,10 @@ export default class CalendarAdapter {
 
     start = null
     end   = null
+    /** @member {Boolean} the shown view draws day decorations (WeekView, MonthView): only then they load */
+    decorate = false
     #generation = 0
-    /** @member {Map} decorator → its answer for the shown period {'YYYY-MM-DD': decoration} */
+    /** @member {Map} decorator → its last answer {start, end, days: {'YYYY-MM-DD': decoration}} */
     #decorations = new Map()
     /** @member {Map} decorator → number of its latest load: an older answer is dropped */
     #decoratorGenerations = new Map()
@@ -58,7 +60,17 @@ export default class CalendarAdapter {
         let me = this;
 
         me.registerProviders();
-        me.decorators = ModuleRegistry.getModules('calendarDayDecorators').flatMap(module => module.calendarDayDecorators.map(d => ({...d, module})));
+        // a malformed registration is left out: it must not stop the calendar or its push reloads
+        me.decorators = ModuleRegistry.getModules('calendarDayDecorators').flatMap(module => {
+            const list = Array.isArray(module.calendarDayDecorators) ? module.calendarDayDecorators : [];
+
+            return list.filter(d => typeof d?.load === 'function').map(d => ({
+                id      : String(d.id ?? module.name),
+                load    : range => d.load(range),
+                entities: Array.isArray(d.entities) ? d.entities.filter(e => typeof e === 'string') : [],
+                module
+            }))
+        });
 
         // events changed elsewhere (or by us): reload the period
         client.watch(['CalendarEvent', ...me.decorators.flatMap(d => d.entities || [])]);
@@ -68,7 +80,7 @@ export default class CalendarAdapter {
             }
 
             const types = Object.entries(me.providers).filter(([, p]) => p.enabled && p.watch && changed.includes(p.watch)).map(([type]) => type),
-                  decorators = me.decorators.filter(d => d.entities?.some(e => changed.includes(e)));
+                  decorators = me.decorate ? me.decorators.filter(d => d.entities.some(e => changed.includes(e))) : [];
 
             types.length && me.reload(types);
             decorators.length && me.loadDecorators(decorators)
@@ -92,16 +104,19 @@ export default class CalendarAdapter {
      * Loads all enabled providers for the period, then onLoad()
      * @param {Date} start
      * @param {Date} end exclusive
+     * @param {Object} [options]
+     * @param {Boolean} [options.decorate=false] the view draws day decorations: load them too
      */
-    async goto(start, end) {
+    async goto(start, end, {decorate = false} = {}) {
         let me         = this,
             generation = ++me.#generation;
 
-        me.start   = start;
-        me.end     = end;
-        me.#loaded = false;
+        me.start    = start;
+        me.end      = end;
+        me.decorate = decorate;
+        me.#loaded  = false;
 
-        me.loadDecorators(me.decorators);
+        decorate && me.loadDecorators(me.decorators);
         await me.loadProviders(Object.values(me.providers).filter(p => p.enabled), start, end, generation)
     }
 
@@ -150,7 +165,9 @@ export default class CalendarAdapter {
     }
 
     /**
-     * Loads the decorations of the shown period. A decorator's answer is taken only when no later load of it started
+     * @summary Loads the day decorations of the shown period
+     *
+     * A decorator's answer is taken only when no later load of it started
      * (navigation, a change of its entities, destroy); it redraws only once the providers loaded the period (else
      * the previous period's items would show). A failing decorator is logged and shows nothing.
      * @param {Object[]} decorators
@@ -160,13 +177,14 @@ export default class CalendarAdapter {
         let me = this;
 
         return Promise.all(decorators.map(async d => {
-            const generation = (me.#decoratorGenerations.get(d) || 0) + 1;
+            const generation = (me.#decoratorGenerations.get(d) || 0) + 1,
+                  {start, end} = me;
             let days = null;
 
             me.#decoratorGenerations.set(d, generation);
 
             try {
-                days = await d.load({start: new Date(me.start), end: new Date(me.end)})
+                days = await d.load({start: new Date(start), end: new Date(end)})
             } catch (e) {
                 console.warn(`calendarDayDecorators ${d.id} of ${d.module?.name}`, e)
             }
@@ -175,7 +193,7 @@ export default class CalendarAdapter {
                 return
             }
 
-            me.#decorations.set(d, days && typeof days === 'object' ? days : {});
+            me.#decorations.set(d, {start, end, days: days && typeof days === 'object' ? days : {}});
 
             if (me.#loaded) {
                 try {
@@ -188,16 +206,25 @@ export default class CalendarAdapter {
     }
 
     /**
-     * Decorations of a day, in decorator order: text and tooltip as strings, iconUrl only when it is a file in the
+     * @summary Decorations of a day in the shown period
+     *
+     * In decorator order, only answers for the shown range (not the previous period's while its new answer is on the
+     * way): text and tooltip as strings, iconUrl only when it is a file in the
      * views of the decorator's own module (resolved), else dropped
      * @param {String} date 'YYYY-MM-DD'
      * @returns {Object[]} [{id, icon, iconUrl, text, tooltip}]
      */
     decorations(date) {
-        const result = [];
+        const me     = this,
+              result = [];
 
-        for (const d of this.decorators) {
-            const o = this.#decorations.get(d)?.[date];
+        if (!me.decorate) {
+            return result
+        }
+
+        for (const d of me.decorators) {
+            const answer = me.#decorations.get(d),
+                  o      = answer && +answer.start === +me.start && +answer.end === +me.end ? answer.days[date] : null;
 
             if (!o || typeof o !== 'object') {
                 continue
@@ -208,14 +235,16 @@ export default class CalendarAdapter {
                   iconUrl = CalendarAdapter.moduleFileUrl(d.module, o.iconUrl),
                   icon    = !iconUrl && typeof o.icon === 'string' ? o.icon : null;
 
-            (text || icon || iconUrl) && result.push({id: String(d.id), icon, iconUrl, text, tooltip})
+            (text || icon || iconUrl) && result.push({id: d.id, icon, iconUrl, text, tooltip})
         }
 
         return result
     }
 
     /**
-     * An URL resolved against the GO root when it points into the module's views folder, else null
+     * @summary A file URL of a module, when it is one
+     *
+     * The URL resolved against the GO root when it points into the module's views folder, else null
      * @param {Object} module registered module (package, name, module)
      * @param {String} url e.g. 'go/modules/sf/openweather/views/extjs3/themes/default/icons/01d@2x.png'
      * @param {String} [base] the GO root, absolute

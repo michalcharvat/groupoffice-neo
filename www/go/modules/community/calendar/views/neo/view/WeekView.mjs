@@ -51,7 +51,7 @@ class WeekView extends CalendarView {
         me.viewModel = [];
         me.dayItems  = [];
         me.render();
-        me.adapter.goto(me.day, addDays(me.day, me.days));
+        me.adapter.goto(me.day, addDays(me.day, me.days), {decorate: true});
 
         // GOUI: 6 hours down (a quarter of the day), once
         if (!me.scrolled) {
