@@ -18,6 +18,36 @@
         display: inline-block;
     }
 
+    // a module's decoration of a day (CalendarAdapter `calendarDayDecorators`): WeekView head, MonthView day cell
+    .go-cal-day-deco {
+        align-items   : center;
+        color         : $colorTextSecondary;
+        display       : inline-flex;
+        font-size     : .85em;
+        font-weight   : 400;
+        gap           : go.dp(2);
+        margin-right  : go.dp(4);
+        vertical-align: middle;
+        white-space   : nowrap;
+
+        > img {
+            height: go.dp(24);
+            width : go.dp(24);
+        }
+
+        > i.go-icon {
+            font-size: go.dp(18);
+        }
+    }
+
+    &.month ol > li[data-date] > .go-cal-day-deco { // floats next to the day number
+        float     : right;
+        height    : go.dp(30);
+        margin-top: go.dp(2);
+        position  : relative;
+        z-index   : 1;
+    }
+
     ul > li, &.month li {
         &.today em {
             background-color: $colorPrimary !important;

@@ -7,7 +7,7 @@
  *     for (const item of adapter.items) { … }
  */
 import client         from '../../../../../../views/neo/src/jmap/Client.mjs';
-import ModuleRegistry from '../../../../../../views/neo/src/ModuleRegistry.mjs';
+import ModuleRegistry, {folderOf} from '../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {translator}   from '../../../../../../views/neo/src/Translate.mjs';
 import CalendarItem   from './CalendarItem.mjs';
 import calendarData   from './data.mjs';
@@ -37,27 +37,46 @@ export default class CalendarAdapter {
     /** @member {String|null} windowId for routes to other modules */
     windowId = null
 
+    /**
+     * Day decorators of the modules (ModuleRegistry `calendarDayDecorators`), each with its `module`
+     * @member {Object[]} decorators
+     */
+    decorators = []
+
     start = null
     end   = null
     #generation = 0
+    /** @member {Map} decorator → its answer for the shown period {'YYYY-MM-DD': decoration} */
+    #decorations = new Map()
+    /** @member {Map} decorator → number of its latest load: an older answer is dropped */
+    #decoratorGenerations = new Map()
+    /** @member {Boolean} the providers loaded the shown period: a decorator answer may redraw it */
+    #loaded = false
+    #destroyed = false
 
     constructor() {
-        this.registerProviders();
+        let me = this;
+
+        me.registerProviders();
+        me.decorators = ModuleRegistry.getModules('calendarDayDecorators').flatMap(module => module.calendarDayDecorators.map(d => ({...d, module})));
 
         // events changed elsewhere (or by us): reload the period
-        client.watch(['CalendarEvent']);
-        this.removeStateListener = client.on('stateChange', ({changed}) => {
-            if (!this.start) {
+        client.watch(['CalendarEvent', ...me.decorators.flatMap(d => d.entities || [])]);
+        me.removeStateListener = client.on('stateChange', ({changed}) => {
+            if (!me.start) {
                 return
             }
 
-            const types = Object.entries(this.providers).filter(([, p]) => p.enabled && p.watch && changed.includes(p.watch)).map(([type]) => type);
+            const types = Object.entries(me.providers).filter(([, p]) => p.enabled && p.watch && changed.includes(p.watch)).map(([type]) => type),
+                  decorators = me.decorators.filter(d => d.entities?.some(e => changed.includes(e)));
 
-            types.length && this.reload(types)
+            types.length && me.reload(types);
+            decorators.length && me.loadDecorators(decorators)
         })
     }
 
     destroy() {
+        this.#destroyed = true;
         this.removeStateListener?.()
     }
 
@@ -78,9 +97,11 @@ export default class CalendarAdapter {
         let me         = this,
             generation = ++me.#generation;
 
-        me.start = start;
-        me.end   = end;
+        me.start   = start;
+        me.end     = end;
+        me.#loaded = false;
 
+        me.loadDecorators(me.decorators);
         await me.loadProviders(Object.values(me.providers).filter(p => p.enabled), start, end, generation)
     }
 
@@ -102,7 +123,8 @@ export default class CalendarAdapter {
                 return
             }
 
-            providers.forEach((p, i) => p.list = lists[i] || [])
+            providers.forEach((p, i) => p.list = lists[i] || []);
+            me.#loaded = true
         } catch (e) {
             generation === me.#generation && me.onError(e);
             return
@@ -125,6 +147,99 @@ export default class CalendarAdapter {
         const providers = Object.entries(me.providers).filter(([type, p]) => p.enabled && (!types || types.includes(type))).map(([, p]) => p);
 
         await me.loadProviders(providers, me.start, me.end, ++me.#generation)
+    }
+
+    /**
+     * Loads the decorations of the shown period. A decorator's answer is taken only when no later load of it started
+     * (navigation, a change of its entities, destroy); it redraws only once the providers loaded the period (else
+     * the previous period's items would show). A failing decorator is logged and shows nothing.
+     * @param {Object[]} decorators
+     * @returns {Promise<void>}
+     */
+    loadDecorators(decorators) {
+        let me = this;
+
+        return Promise.all(decorators.map(async d => {
+            const generation = (me.#decoratorGenerations.get(d) || 0) + 1;
+            let days = null;
+
+            me.#decoratorGenerations.set(d, generation);
+
+            try {
+                days = await d.load({start: new Date(me.start), end: new Date(me.end)})
+            } catch (e) {
+                console.warn(`calendarDayDecorators ${d.id} of ${d.module?.name}`, e)
+            }
+
+            if (me.#destroyed || generation !== me.#decoratorGenerations.get(d)) {
+                return
+            }
+
+            me.#decorations.set(d, days && typeof days === 'object' ? days : {});
+
+            if (me.#loaded) {
+                try {
+                    me.onLoad()
+                } catch (e) {
+                    me.onError(e)
+                }
+            }
+        }))
+    }
+
+    /**
+     * Decorations of a day, in decorator order: text and tooltip as strings, iconUrl only when it is a file in the
+     * views of the decorator's own module (resolved), else dropped
+     * @param {String} date 'YYYY-MM-DD'
+     * @returns {Object[]} [{id, icon, iconUrl, text, tooltip}]
+     */
+    decorations(date) {
+        const result = [];
+
+        for (const d of this.decorators) {
+            const o = this.#decorations.get(d)?.[date];
+
+            if (!o || typeof o !== 'object') {
+                continue
+            }
+
+            const text    = o.text    == null ? '' : String(o.text),
+                  tooltip = o.tooltip == null ? '' : String(o.tooltip),
+                  iconUrl = CalendarAdapter.moduleFileUrl(d.module, o.iconUrl),
+                  icon    = !iconUrl && typeof o.icon === 'string' ? o.icon : null;
+
+            (text || icon || iconUrl) && result.push({id: String(d.id), icon, iconUrl, text, tooltip})
+        }
+
+        return result
+    }
+
+    /**
+     * An URL resolved against the GO root when it points into the module's views folder, else null
+     * @param {Object} module registered module (package, name, module)
+     * @param {String} url e.g. 'go/modules/sf/openweather/views/extjs3/themes/default/icons/01d@2x.png'
+     * @param {String} [base] the GO root, absolute
+     * @returns {String|null}
+     */
+    static moduleFileUrl(module, url, base) {
+        if (!module || typeof url !== 'string' || !url) {
+            return null
+        }
+
+        let resolved;
+
+        try {
+            base ??= new URL(client.baseUrl, globalThis.location.href).href;
+            resolved = new URL(url, base)
+        } catch {
+            return null
+        }
+
+        // the URL parser removed dot segments (also %2e): the path must still be below the module's views, without
+        // an encoded slash a server could decode later
+        const root = new URL(`go/modules/${module.package}/${folderOf(module)}/views/`, base);
+
+        return resolved.origin === root.origin && resolved.pathname.startsWith(root.pathname) && !/%2f|%5c/i.test(resolved.pathname) ? resolved.href : null
     }
 
     /**

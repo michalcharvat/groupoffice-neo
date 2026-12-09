@@ -80,3 +80,8 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 - **The sidebar lists stay in CalendarMain.** GOUI's `CalendarList`, `CategoryList` and `ProviderList` are used
   once, by `Main.ts`; their state (visible calendars, the view mode, saving visibility, the calendar menus) lives in
   CalendarMain, which renders them through the shared `CheckRows`. No other page shows them.
+- **Other modules decorate the days through a registry key, not by patching the views.** Classic sf/openweather
+  put its forecast icons into the month grid after `renderMonthView` (ExtJS override); the neo views render their
+  own vdom and have no such hook. `calendarDayDecorators` (`CalendarAdapter`, `docs/neo-small-modules.md`) lets any
+  module add an icon, text and tooltip per day to the week / day view head and the month view day cell. 26 GOUI has
+  no counterpart.

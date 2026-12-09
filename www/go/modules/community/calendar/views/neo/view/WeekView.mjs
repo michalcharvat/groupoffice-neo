@@ -160,7 +160,7 @@ class WeekView extends CalendarView {
                 cls        : [dn < today ? 'past' : null, dn === today ? 'today' : null].filter(Boolean),
                 'data-date': ymd(day),
                 'data-action': 'dayClick',
-                cn         : [{vtype: 'text', text: format(day, 'D')}, {tag: 'em', text: String(day.getDate())}]
+                cn         : [...me.dayDecorations(day), {vtype: 'text', text: format(day, 'D')}, {tag: 'em', text: String(day.getDate())}]
             });
 
             fullDays.push({tag: 'li', cls: weekend ? ['weekend'] : [], 'data-date': ymd(day)});
