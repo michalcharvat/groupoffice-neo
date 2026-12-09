@@ -191,7 +191,7 @@ custom editor) and lowered for code that becomes a shared component.
 | n8n | ExtJS | 4 · 262 | 1 grid, 1 dlg, 1 settings |  |  | 2 / 0 / 0 | S | webhooks in System settings |
 | ntfy | ExtJS | 8 · 867 | 1 grid, 3 dlg, 2 settings |  |  | 2 / 0 / 0 | S | topics, users, send dialog, user settings |
 | openvpn | ExtJS | 6 · 959 | main, 1 grid, 2 dlg, 1 settings | CodeMirror |  | 2 / 0 / 0 | M | certificates with CodeMirror config view |
-| openweather | ExtJS | 3 · 209 | 1 grid, 1 settings |  | GO.grid.MonthGrid | 1 / 0 / 1 | S | weather in the calendar month view (overrides `GO.grid.MonthGrid`): needs a neo calendar hook |
+| openweather | ExtJS | 3 · 209 | 1 grid, 1 settings |  | GO.grid.MonthGrid | 1 / 0 / 1 | S | weather in the calendar month view (overrides `GO.grid.MonthGrid`): neo calendar hook `calendarDayDecorators` (2026-12-09, `docs/neo-small-modules.md`) |
 | pohoda | ExtJS | 7 · 1,700 | main, 1 grid, 1 dlg, 1 detail, 1 settings |  |  | 2 / 0 / 1 | M | accounting documents, time navigation, OCR (tesseract) |
 | poi | ExtJS | 9 · 851 | main, 1 grid, 2 dlg, 1 detail, 1 settings |  |  | 2 / 0 / 0 | M | points of interest on **Google Maps** (map, markers, polylines, geocoder) with a vendored MarkerClusterer (left out of the LOC); moving to the Leaflet addon needs a geocoding decision |
 | presenter | ExtJS | 18 · 2,123 | main, 3 grid, 3 dlg | CanvasJS, CodeMirror |  | 2 / 0 / 0 | L | dashboard / presentation builder: block editor (chart, KPI, table, calendar, agenda), AI prompt, CodeMirror |

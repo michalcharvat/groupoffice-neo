@@ -88,6 +88,12 @@ import client from './jmap/Client.mjs';
  *     // of calling it. number has everything but digits and "+" stripped; owner is the component of the
  *     // click (notify(owner, ...) toasts in its window).
  *     phoneActions: [{text: 'Send to my phone', icon: 'notifications', handler: ({entity, id, number, name}, owner) => {}}],
+ *     // optional: decorations of the calendar's days (community/calendar views/neo CalendarAdapter, e.g. sf/openweather):
+ *     // load() gets the shown range (wall-time Dates of the user's zone, end exclusive) on every navigation and when
+ *     // one of `entities` changes, resolves to 'YYYY-MM-DD' → {icon (Material) or iconUrl (a file in this module's
+ *     // views/), text, tooltip}; shown in the week / day view head and the month view day cell. A failing load shows
+ *     // nothing; an older answer is dropped. docs/neo-small-modules.md "Calendar day decorators"
+ *     calendarDayDecorators: [{id: 'weather', entities: ['Forecast'], load: async ({start, end}) => ({'2026-12-09': {icon: 'cloud', text: '3°', tooltip: 'Clouds'}})}],
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)

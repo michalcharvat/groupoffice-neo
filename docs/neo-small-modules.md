@@ -46,6 +46,23 @@ user: OTP enable (wrong / right code), login with the OTP step (wrong / right co
   at once. Override `prepareRecords()` (names of ids) and `onAction()` for extra actions.
 - A getter in a registration (`get userSettings() {...}`) is read when the cards load, after
   login: davclient shows its card only with the calendar capability.
+- **Calendar day decorators** (`calendarDayDecorators`, 2026-12-09, for sf/openweather's forecast): a module adds a
+  small icon (Material `icon` or `iconUrl` picture) and short text with a tooltip to the days of the neo calendar:
+  the week / day view head (`WeekView`, the `li[data-date]` of the first `ul`) and the month view day cell
+  (`MonthView`, `ol > li[data-date]`, left of the day number; not in SplitView, which has no day numbers). Shape in
+  the `ModuleRegistry.mjs` header. `CalendarAdapter` collects them with `getModules('calendarDayDecorators')` and
+  calls `load({start, end})` in `goto()` (every navigation of WeekView and MonthView, which pass `{decorate: true}`;
+  the year, list and split views load none; wall-time Dates of the user's zone, end exclusive) and when one of the
+  decorator's `entities` changes (they are added to `client.watch()`). Only an answer for the shown range is drawn:
+  after a navigation the previous answer is gone until the new one arrives. A registration that is no array, a
+  decorator without a `load` function and entity names that are no strings are left out. Per decorator a generation
+  number drops an older answer (navigation, a reload, destroy); an answer redraws only after the period's providers
+  loaded (else the previous period's items would show). A rejected or throwing `load()`, or an answer that is no
+  object, is logged (`console.warn`) and shows nothing. `text` and `tooltip` are strings (vdom text and `title`,
+  not HTML); `iconUrl` must resolve below `go/modules/<package>/<folder>/views/` of the decorator's own module on
+  the GO origin (`CalendarAdapter.moduleFileUrl()`), else the decoration falls back to `icon`. Styles: core
+  `.go-cal-day-deco` (theme-go `calendar/CalendarView.scss`), no module CSS. Tests:
+  `tests/calendarDayDecorators.test.mjs`, `www/views/neo/e2e/calendarDayDecorators.spec.mjs`.
 
 ## Remaining ExtJS-only screens (card "neo-ui: small ExtJS-only modules", 2026-11-19)
 

@@ -36,6 +36,10 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 - **Push**: `CalendarEvent` changes reload the period (adapter). Per-user calendar
   properties (colour, visibility) don't always arrive as a push: dialogs reload
   `calendarData` after saving.
+- **Day decorators of other modules** (ModuleRegistry `calendarDayDecorators`, e.g. sf/openweather's forecast):
+  `CalendarAdapter.loadDecorators()` / `decorations(date)`, drawn by `CalendarView.dayDecorations()` in the
+  WeekView head and the MonthView day cell (`.go-cal-day-deco`). Contract and rules: `docs/neo-small-modules.md`,
+  "Calendar day decorators".
 - **Not ported**: e-mail iTIP buttons and `go.openIcs` (ExtJS e-mail module), alert
   panel buttons.
 - **Swipe**: neo sends touch coordinates only with `touchmove` (`deltaX`/`deltaY` since the

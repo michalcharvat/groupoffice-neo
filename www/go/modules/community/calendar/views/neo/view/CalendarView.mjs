@@ -143,6 +143,27 @@ class CalendarView extends Component {
     }
 
     /**
+     * @summary The modules' decorations of a day
+     *
+     * From adapter.decorations() (ModuleRegistry `calendarDayDecorators`): small icon
+     * or picture and short text, the tooltip as title
+     * @param {Date} day
+     * @returns {Object[]} vdom
+     */
+    dayDecorations(day) {
+        return this.adapter.decorations(ymd(day)).map(d => ({
+            tag              : 'span',
+            cls              : ['go-cal-day-deco'],
+            'data-decorator' : d.id,
+            title            : d.tooltip || null,
+            cn               : [
+                d.iconUrl ? {tag: 'img', src: d.iconUrl, alt: ''} : d.icon ? {tag: 'i', cls: ['go-icon'], text: d.icon} : null,
+                d.text ? {vtype: 'text', text: d.text} : null
+            ].filter(Boolean)
+        }))
+    }
+
+    /**
      * @param {CalendarItem} item
      */
     registerItem(item) {

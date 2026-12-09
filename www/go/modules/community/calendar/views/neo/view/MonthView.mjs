@@ -60,7 +60,7 @@ class MonthView extends CalendarView {
 
         me.viewModel = [];
         me.render();
-        me.adapter.goto(me.day, addDays(me.day, me.days))
+        me.adapter.goto(me.day, addDays(me.day, me.days), {decorate: true})
     }
 
     async onResize() {
@@ -173,6 +173,8 @@ class MonthView extends CalendarView {
                 cn: [
                     i === 0 && showWeekNumbers ? {tag: 'sub', cls: ['weeknb'], 'data-action': 'weekClick', text: t('W') + ' ' + weekOfYear(day)} : null,
                     !me.dayNumbers ? null : {tag: 'span', 'data-action': 'dayClick', cn: [{tag: 'em', text: String(day.getDate())}, {vtype: 'text', text: day.getDate() === 1 ? ' ' + format(day, 'M') : ''}]},
+                    // floated right after the day number: shown left of it; not in SplitView (no day numbers)
+                    ...(me.dayNumbers ? me.dayDecorations(day) : []),
                     {tag: 'div', cls: ['more'], 'data-action': 'dayClick', style: {height: me.rowHeight + 'rem'}, text: t('+ {n} more').replace('{n}', more)}
                 ].filter(Boolean)
             })
