@@ -1,7 +1,9 @@
 // message view (ExtJS GO.email.MessagePanel): header with sender, recipients, labels,
 // warnings, attachments, plugin parts and the sanitised body
 .neo-theme-go .go-email-message-panel {
-    container-type: inline-size;
+    // classic message panel: white body below the grey toolbar (go-bg-mid), also when empty
+    background-color: var(--bg-lowest);
+    container-type  : inline-size;
 
     // a narrow panel shows the toolbar's icons only
     @container (max-width: 520px) {
