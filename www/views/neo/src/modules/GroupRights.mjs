@@ -43,10 +43,10 @@ class GroupRights extends Window {
     }
 
     /**
-     * The loaded Module
-     * @member {Object|null} module=null
+     * The loaded Module (not `module`: that is a config of every neo class)
+     * @member {Object|null} moduleEntity=null
      */
-    module = null
+    moduleEntity = null
 
     construct(config) {
         super.construct(config);
@@ -61,7 +61,7 @@ class GroupRights extends Window {
                 module         : GroupCombo,
                 reference      : 'addGroup',
                 name           : null,
-                labelText      : null,
+                hideLabel      : true,
                 placeholderText: t('Add group'),
                 flex           : 1,
                 listeners      : {change: ({value}) => value && me.addGroup(value)}
@@ -70,6 +70,7 @@ class GroupRights extends Window {
             ntype : 'container',
             cls   : ['go-modulerights-list'],
             flex  : 1,
+            layout: 'base', // block: a vbox stretched the table, its rows spread over the height
             items : [{
                 module   : ActionTable,
                 reference: 'table',
@@ -120,7 +121,7 @@ class GroupRights extends Window {
                 return
             }
 
-            me.module = module;
+            me.moduleEntity = module;
             me.title  = t('Permissions') + ' ' + module.name;
 
             const pkg = module.package || 'legacy';
@@ -203,7 +204,7 @@ class GroupRights extends Window {
         let me     = this,
             button = me.getReference('saveButton');
 
-        if (!me.module || button.disabled) {
+        if (!me.moduleEntity || button.disabled) {
             return
         }
 
@@ -215,11 +216,11 @@ class GroupRights extends Window {
         button.disabled = true;
 
         try {
-            await client.set('Module', {update: {[me.module.id]: {permissions}}});
+            await client.set('Module', {update: {[me.moduleEntity.id]: {permissions}}});
             me.fire('save', {permissions});
             me.close()
         } catch (e) {
-            notifyError(me, new Error(fmt(t('Permissions') + ' {name}: ', {name: me.module.name}) + e.message))
+            notifyError(me, new Error(fmt(t('Permissions') + ' {name}: ', {name: me.moduleEntity.name}) + e.message))
         } finally {
             me.isDestroyed || (button.disabled = false)
         }

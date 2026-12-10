@@ -1,0 +1,64 @@
+import {component, credentials, expect, jmap, login, openSystemSettings, test, until} from './neuralLink.mjs';
+
+// System settings → Modules → Permissions of a module (GO.modules.GroupRights): neo.mjs 14.1 refused to create the
+// dialog (a `module` class field shadowed the `module` config). Opens it from the notes tile like a user, flips one
+// right of the first group, saves and checks the server; the module's permissions are put back afterwards.
+// NEO_SCREENSHOTS=<folder> saves the dialog in the light and the dark theme.
+const KEY = 'community/notes';
+
+/**
+ * The notes module as the server has it
+ * @param {Object} page
+ * @returns {Promise<Object>} id, permissions
+ */
+async function notesModule(page) {
+	const [[, {ids}]] = await jmap(page, [['Module/query', {filter: {name: 'notes', package: 'community'}}, 'q']]),
+		  [[, {list}]] = await jmap(page, [['Module/get', {ids, properties: ['id', 'permissions']}, 'g']]);
+
+	return list[0]
+}
+
+test('module permissions dialog opens, changes a right and saves', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const original = await notesModule(page),
+		  app      = await neuralLink.connectToApp('go');
+
+	expect(Object.keys(original.permissions).length, 'notes has groups to change').toBeGreaterThan(0);
+
+	try {
+		await openSystemSettings(app, 'modules');
+		await page.locator(`button[data-key="${KEY}"][data-action="rights"]`).click();
+
+		const dialogId = await component(app, {className: 'GO.modules.GroupRights'}),
+			  tableId  = await component(app, {reference: 'table'}, {rootId: dialogId}),
+			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the groups loaded');
+
+		const records = (await app.getComponent(tableId, ['records'])).records;
+		expect(records.length).toBe(Object.keys(original.permissions).length);
+
+		// not Admins (group 1): it has every right anyway
+		const box     = page.locator(`#${dialogId} input.go-actiontable-check:not([data-key="1"])`).first(),
+			  groupId = await box.getAttribute('data-key'),
+			  right   = await box.getAttribute('data-field'),
+			  before  = !!original.permissions[groupId]?.rights?.[right];
+
+		if (process.env.NEO_SCREENSHOTS) {
+			await page.locator('#' + dialogId).screenshot({path: `${process.env.NEO_SCREENSHOTS}/module-rights-light.png`});
+			await page.evaluate(() => document.body.classList.add('dark'));
+			await page.locator('#' + dialogId).screenshot({path: `${process.env.NEO_SCREENSHOTS}/module-rights-dark.png`});
+			await page.evaluate(() => document.body.classList.remove('dark'))
+		}
+
+		await box.click();
+		await page.locator(`#${dialogId} button`).getByText('Save', {exact: true}).click();
+
+		await until(async () => !!(await notesModule(page)).permissions[groupId]?.rights?.[right] !== before,
+			`${right} of group ${groupId} saved`);
+	} finally {
+		const [[, result]] = await jmap(page, [['Module/set', {update: {[original.id]: {permissions: original.permissions}}}, 's']]);
+		expect(result.notUpdated, 'the permissions of notes put back').toBeFalsy()
+	}
+});

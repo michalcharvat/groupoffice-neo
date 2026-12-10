@@ -43,6 +43,11 @@ label_: '',
 - `{Type} name=default`, with the trailing `_` for reactive configs, plus `@reactive`.
   A config declared as a descriptor (`[isDescriptor]: true`) leaves out `=default`.
 - `@protected` for configs that are internal to the class (`className`, `ntype`, references set in the constructor).
+- A class field never takes the name of a config of the class or its parents (`module`, `labelText`, `title`, ...):
+  since neo.mjs 14.1 `Neo.create()` throws "Invalid class field ... it shadows the config" (2026-12-10, the module
+  Permissions dialog had a `module` field). `tests/classFieldsShadowNoConfig.test.mjs` checks every class.
+- No `labelText: null` on a field built on neo's `form/field/Text` (text, number and Text-based combo fields): 14.1 throws in
+  `beforeSetLabelText()`. Use `hideLabel: true`. `GO.form.Field` subclasses (Chips, SelectField, some combos) accept null.
 
 ## Methods
 
