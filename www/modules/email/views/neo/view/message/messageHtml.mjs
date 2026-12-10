@@ -1,8 +1,7 @@
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../../../../../../views/neo/src/Format.mjs';
+import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {linkType, resolveRoute} from '../../../../../../views/neo/src/links/linkTypes.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
-import {fileIcon}     from '../../../../../files/views/neo/util.mjs';
 import {unescapeHtml, t} from '../../util.mjs';
 
 /**
@@ -30,24 +29,32 @@ export function headerHtml(data, addresses, {actions=true, prefix='go-email'}={}
     const subject = unescapeHtml(data.subject) || t('No subject'),
           date    = data.udate ? data.udate * 1000 : null;
 
+    // classic layout: caption/value rows, the avatar top right, attachments inside the header
     return `<div class="go-email-message-header">
-        <div class="go-email-message-sender">
-            ${avatar(data, addresses, prefix)}
-            <div class="go-email-message-sender-text">
-                <div class="go-email-message-from">${address({email: data.sender, personal: data.from}, addresses, prefix, true)}</div>
-                ${date ? `<div class="go-email-message-date" title="${escapeHtml(formatUserDateTime(date))}">${escapeHtml(smartDateTime(date))}</div>` : ''}
-            </div>
-            ${priority(data.priority)}
-        </div>
-        <h2 class="go-email-message-subject">${escapeHtml(subject)}</h2>
-        ${recipients(t('To'), data.to, addresses, prefix)}
-        ${recipients(t('CC'), data.cc, addresses, prefix)}
-        ${recipients(t('BCC'), data.bcc, addresses, prefix)}
+        <table class="go-email-message-header-table">
+            ${row(t('From'), address({email: data.sender, personal: data.from}, addresses, prefix) + priority(data.priority))}
+            ${row(t('Subject'), escapeHtml(subject))}
+            ${date ? row(coreT('Date'), escapeHtml(formatUserDateTime(date))) : ''}
+            ${recipients(t('To'), data.to, addresses, prefix)}
+            ${recipients(t('CC'), data.cc, addresses, prefix)}
+            ${recipients(t('BCC'), data.bcc, addresses, prefix)}
+        </table>
+        ${avatar(data, addresses, prefix)}
+        ${attachmentsHtml(data.attachments, prefix)}
         ${labels(data.labels)}
         ${links(data.links)}
     </div>
-    ${warnings(data, actions)}
-    ${attachmentsHtml(data.attachments, prefix)}`
+    ${warnings(data, actions)}`
+}
+
+/**
+ * A caption/value row of the header table
+ * @param {String} label
+ * @param {String} html the value, escaped
+ * @returns {String}
+ */
+function row(label, html) {
+    return `<tr><th>${escapeHtml(label)}</th><td>: ${html}</td></tr>`
 }
 
 /**
@@ -71,19 +78,19 @@ export function bodyHtml(data, prefix='go-email') {
         // web root; the neo page's base is views/neo/apps/go/
         .replace(/<img src="index\.php\?/g, `<img src="${client.baseUrl}index.php?`);
 
-    return `<div class="go-email-message-content go-image-zoom">${body}</div>
+    return `<div class="go-email-message-content go-html-formatted go-image-zoom">${body}</div>
         ${data.body_truncated ? `<p class="go-email-message-truncated"><a class="go-email-fullbody" tabindex="0">${escapeHtml(t('The actual message is larger than can be shown here. Click here to see the entire message.'))}</a></p>` : ''}`
 }
 
 /**
- * Text and address of an `email/message/view` recipient
+ * Name and address of an `email/message/view` recipient: `Name <address>`, the address opens
+ * the address menu (ExtJS)
  * @param {Object} recipient {email, personal}
  * @param {Object[]} addresses
  * @param {String} prefix
- * @param {Boolean} [full] name and address
  * @returns {String}
  */
-function address({email, personal}, addresses, prefix, full=false) {
+function address({email, personal}, addresses, prefix) {
     const name = unescapeHtml(personal || ''),
           mail = String(email || '');
 
@@ -91,14 +98,14 @@ function address({email, personal}, addresses, prefix, full=false) {
         return name ? `<span class="go-email-noaddress">${escapeHtml(name)}</span>` : ''
     }
 
-    const index = addresses.push({email: mail, name}) - 1,
-          text  = name || mail;
+    const index = addresses.push({email: mail, name}) - 1;
 
-    return `<a class="go-email-address" id="${prefix}-address-${index}" data-address="${index}" tabindex="0" title="${escapeHtml(name ? `${name} <${mail}>` : mail)}">${escapeHtml(text)}</a>`
-        + (full && name ? ` <span class="go-email-address-mail">&lt;${escapeHtml(mail)}&gt;</span>` : '')
+    return (name ? escapeHtml(name) + ' ' : '')
+        + `&lt;<a class="go-email-address" id="${prefix}-address-${index}" data-address="${index}" tabindex="0">${escapeHtml(mail)}</a>&gt;`
 }
 
 /**
+ * A header row with the recipients, each followed by `;` (ExtJS)
  * @param {String} label
  * @param {Object[]} list
  * @param {Object[]} addresses
@@ -112,13 +119,11 @@ function recipients(label, list, addresses, prefix) {
 
     const items = list.map(r => address(r, addresses, prefix)).filter(Boolean);
 
-    return items.length
-        ? `<div class="go-email-message-recipients"><span class="go-email-message-recipients-label">${escapeHtml(label)}:</span> ${items.join(', ')}</div>`
-        : ''
+    return items.length ? row(label, items.map(item => item + ';').join(' ')) : ''
 }
 
 /**
- * Photo of the matched contact (a link to it), else initials of the sender (the address menu)
+ * Photo of the matched contact (a link to it), else the default avatar (the sender's address menu)
  * @param {Object} data
  * @param {Object[]} addresses
  * @param {String} prefix
@@ -142,7 +147,8 @@ function avatar(data, addresses, prefix) {
 
     const index = addresses.push({email: String(data.sender), name}) - 1;
 
-    return `<a class="go-email-avatar go-email-address" id="${prefix}-address-${index}" data-address="${index}" tabindex="0">${avatarHtml(name || data.sender)}</a>`
+    // an unknown sender gets the classic default avatar
+    return `<a class="go-email-avatar go-email-address" id="${prefix}-address-${index}" data-address="${index}" tabindex="0" title="${escapeHtml(name || data.sender)}"><span class="go-avatar go-email-avatar-unknown"></span></a>`
 }
 
 /**
@@ -213,10 +219,11 @@ function warnings(data, actions) {
             + `<a class="go-email-filterxss" tabindex="0">${escapeHtml(t('This message may contain malicious content. Click here to view the filtered message anyway.'))}</a></span></div>`
     }
 
+    // classic grey line under the header: "Click here if you think this message is (NOT) spam."
     if (actions && data.account_id && data.mailbox) {
         html += data.isInSpamFolder
-            ? `<div class="go-email-spambar"><i class="go-icon">report</i><span>${escapeHtml(t('This message has been identified as spam.'))} <a class="go-email-notspam" tabindex="0">${escapeHtml(t('Not spam'))}</a></span></div>`
-            : ''
+            ? `<div class="go-email-spambar">${escapeHtml(t('This message has been identified as spam. Click'))} <a class="go-email-notspam" tabindex="0">${escapeHtml(t('here'))}</a> ${escapeHtml(t('if you think this message is NOT spam.'))}</div>`
+            : `<div class="go-email-spambar">${escapeHtml(t('Click'))} <a class="go-email-spam" tabindex="0">${escapeHtml(t('here'))}</a> ${escapeHtml(t('if you think this message is spam.'))}</div>`
     }
 
     return html
@@ -235,15 +242,13 @@ export function attachmentsHtml(list, prefix='go-email') {
 
     return `<div class="go-email-attachments">
         <div class="go-email-attachments-header">
-            <i class="go-icon">attach_file</i>
-            <span>${escapeHtml(t('Attachments'))} (${list.length})</span>
+            <h3>${escapeHtml(coreT('Attachments'))}</h3>
             <a class="go-icon go-email-attachments-more" id="${prefix}-allmore" tabindex="0" title="${escapeHtml(coreT('More options'))}">more_horiz</a>
         </div>
         <div class="go-email-attachment-list">${list.map((a, index) => `
             <div class="go-email-attachment" id="${prefix}-attachment-${index}" data-attachment="${index}" tabindex="0" title="${escapeHtml(a.name)}">
-                <i class="go-icon go-email-attachment-icon">${fileIcon({extension: a.extension})}</i>
-                <span class="go-email-attachment-name">${escapeHtml(a.name)}</span>
-                <small class="go-email-attachment-size">${escapeHtml(a.human_size || '')}</small>
+                <span class="go-filetype go-filetype-${String(a.extension || '').toLowerCase().replace(/[^a-z0-9]/g, '')}"></span>
+                <span class="go-email-attachment-name">${escapeHtml(a.name)}${a.human_size ? ` (${escapeHtml(a.human_size)})` : ''}</span>
                 <a class="go-icon go-email-attachment-more" id="${prefix}-more-${index}" tabindex="0" title="${escapeHtml(coreT('More options'))}">more_vert</a>
             </div>`).join('')}
         </div>

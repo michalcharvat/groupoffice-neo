@@ -286,6 +286,21 @@ Left (board backlog cards, parent 20261119-011401-neo-ui-email-module):
 - `LegacyFormWindow` is a copy of the files module's version: a candidate for `www/views/neo/src`. `saveAcl` /
   `loadAcl` of `view/account/accountApi.mjs` re-export core `src/permissions/legacyAcl.mjs` (2026-12-07).
 
+Message view compared with classic GO 26 side by side (2026-12-10, same GreenMail messages, 1440x900): the
+header is the classic caption/value table (From, Subject, Date, To, CC, BCC; `Name <address>;`, the address opens
+the address menu), the 64dp avatar top right (classic `default-avatar.svg` for a sender without a contact), the
+attachments inside the header under an "Attachments" heading with the classic file type icons, the grey "Click here
+if you think this message is (NOT) spam." line, the body in core `go-html-formatted`. Deliberate differences:
+
+- tables in the body have no borders: `sanitizeHtml()` drops all attributes, also `border`;
+- body text is the theme's text colour on the panel colour, classic forces black on white also in dark mode;
+- a high or low priority shows an icon after the sender (classic shows nothing);
+- labels are chips without their colour (no inline styles), warnings (blocked images, XSS) are bars under the header;
+- the toolbar has delete and "more" on the right (classic: the AI menu of a module that is not in neo).
+
+Test data: send messages with an SMTP client from a container on `groupoffice26_go26` to `greenmail-neo:3025`; for
+the classic client add an account through `email/account/submit` (host `greenmail-neo`, port 3143, any password).
+
 Pre-existing backend issues found by the cards (not changed, see the board notes): sieve
 `accountAliases` has no permission check and `isSupported` returns the exception text; emailfavorites
 `Favoritefolder/query` applies no user filter; smime `checkPassword` throws instead of answering

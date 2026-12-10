@@ -9,7 +9,7 @@
     --neo-button-padding           : 0 #{go.dp(18)};
     --neo-button-min-width         : 0;
     --neo-button-text-font-family  : var(--font-family);
-    --neo-button-text-font-size    : #{go.sp(16)};
+    --neo-button-text-font-size    : #{go.sp(15)}; // classic .x-btn: 15sp
     --neo-button-text-font-weight  : 700;
     --neo-button-text-line-height  : #{go.dp(24)};
     --neo-button-border-radius     : #{go.dp(12)};

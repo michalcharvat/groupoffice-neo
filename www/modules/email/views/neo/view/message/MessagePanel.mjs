@@ -623,6 +623,8 @@ class MessagePanel extends Container {
             me.reload({no_max_body_size: true})
         } else if (has('go-email-notspam')) {
             me.moveToInbox()
+        } else if (has('go-email-spam')) {
+            me.moveToSpam()
         }
     }
 
