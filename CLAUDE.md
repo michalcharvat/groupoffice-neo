@@ -12,6 +12,7 @@ Write the product name as "GroupOffice" in new text (changelog, messages, commen
 | neo web client | `docs/neo-*.md` |
 | Writing neo classes (JSDoc, comments) | `docs/neo-code-style.md` |
 | Merging GroupOffice master into neo (regular upstream sync) | `docs/neo-upstream-sync.md` |
+| Building the go-neo release package (tgz/deb) | `docs/neo-release.md` |
 | Code outside a business module that touches its classes, `defineListeners()` | `docs/encoded-business-modules.md` |
 
 ## Reuse existing code
