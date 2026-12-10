@@ -13,7 +13,7 @@ setup({appConfig: {name: 'test'}});
 
 const root = dirname(dirname(fileURLToPath(import.meta.url))),
       www  = join(root, '..', '..'),
-      // main: main thread addons, not created by Neo.create in the App worker
+      // main: main thread code; importing it here breaks other tests of this process (PdfViewer, submitOnEnter)
       skip = new Set(['node_modules', 'dist', 'resources', 'e2e', 'tests', 'test', 'main', 'addon']);
 
 /** every .mjs below dir that registers a class */
@@ -51,7 +51,9 @@ describe('class fields', () => {
 
         for (const file of files) {
             // a singleton is created on import: a shadowing field of one throws here
-            await import(pathToFileURL(file).href).catch(e => unloadable.push(`${file}: ${e.message.split('\n')[0]}`))
+            // a file another test imported already is cached: setupClass does not run again, take its exports
+            const exports = await import(pathToFileURL(file).href).catch(e => (unloadable.push(`${file}: ${e.message.split('\n')[0]}`), {}));
+            Object.values(exports).forEach(cls => typeof cls === 'function' && !classes.includes(cls) && classes.push(cls))
         }
 
         const own = classes.filter(cls => cls.config && !String(cls.config.className).startsWith('Neo.'));
