@@ -149,7 +149,7 @@ class AddressBookMain extends ModulePanel {
                 items : [{
                     ntype: 'component',
                     tag  : 'h4',
-                    cls  : ['go-toolbar-heading'],
+                    cls  : ['go-toolbar-title'],
                     text : t('Address books')
                 }, '->', {
                     module   : SearchButton,

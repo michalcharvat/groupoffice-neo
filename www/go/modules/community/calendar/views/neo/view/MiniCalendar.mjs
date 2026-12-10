@@ -1,6 +1,6 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import {t}          from '../../../../../../../views/neo/src/Translate.mjs';
-import {addDays, addMonths, dayNames, dayNumber, monthName, parseDate, startOfDay, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {addDays, addMonths, dayNames, dayNumber, monthName, parseDate, startOfDay, weekStart, ymd} from '../util/date.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
 /**
@@ -133,7 +133,8 @@ class MiniCalendar extends Component {
             rows  = [];
 
         for (let week = 0; week < 6; week++) {
-            const cells = [{tag: 'td', cls: ['go-cal-mini-week'], text: String(weekOfYear(day))}];
+            // GOUI Main.ts: the sidebar picker has showWeekNbs: false
+            const cells = [];
 
             for (let i = 0; i < 7; i++) {
                 const dn = dayNumber(day);
@@ -144,7 +145,10 @@ class MiniCalendar extends Component {
                     cls        : ['go-cal-mini-day',
                         day.getMonth() !== month ? 'other' : null,
                         dn === today ? 'today' : null,
-                        from && dn >= dayNumber(from) && dn <= dayNumber(to) ? 'selected' : null
+                        from && dn >= dayNumber(from) && dn <= dayNumber(to) ? 'selected' : null,
+                        // GOUI datepicker: the selected range is rounded at its ends
+                        from && dn === dayNumber(from) ? 'head' : null,
+                        from && dn === dayNumber(to) ? 'tail' : null
                     ].filter(Boolean),
                     text: String(day.getDate())
                 });
@@ -164,7 +168,7 @@ class MiniCalendar extends Component {
             ]
         }, {
             tag: 'table',
-            cn : [{tag: 'tr', cn: [{tag: 'th'}, ...dayNames(true).map(name => ({tag: 'th', text: name.substring(0, 2)}))]}, ...rows]
+            cn : [{tag: 'tr', cn: [...dayNames(true).map(name => ({tag: 'th', text: name.substring(0, 2)}))]}, ...rows]
         }];
 
         me.update()
