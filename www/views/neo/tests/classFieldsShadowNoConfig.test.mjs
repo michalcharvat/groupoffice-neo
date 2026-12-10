@@ -56,6 +56,14 @@ describe('class fields', () => {
             Object.values(exports).forEach(cls => typeof cls === 'function' && !classes.includes(cls) && classes.push(cls))
         }
 
+        // and every class registered under GO.* (Neo.setupClass puts it there), also one of a cached file it does not export
+        (function walk(ns, seen = new Set()) {
+            if (!ns || typeof ns !== 'object' && typeof ns !== 'function' || seen.has(ns)) return;
+            seen.add(ns);
+            typeof ns === 'function' && ns.config && !classes.includes(ns) && classes.push(ns);
+            Object.keys(ns).forEach(key => /^[A-Za-z]/.test(key) && walk(ns[key], seen))
+        })(Neo.ns('GO'));
+
         const own = classes.filter(cls => cls.config && !String(cls.config.className).startsWith('Neo.'));
         own.forEach(cls => {
             try {
