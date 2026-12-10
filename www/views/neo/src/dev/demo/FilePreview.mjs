@@ -34,7 +34,7 @@ class FilePreviewDemo extends Page {
      */
     pageItems() {
         return [
-            p('GO.preview.FilePreview picks the preview by extension (or the name\'s, or the MIME type): PDF and image in GO.pdf.PdfViewer, text, Markdown, audio, video, sheets (xls, xlsx: the first 1,000 rows of the first sheet; upload one) and docx, kinds added with registerPreview(), otherwise a Download button.'),
+            p('GO.preview.FilePreview picks the preview by extension (or the name\'s, or the MIME type): PDF and image in GO.pdf.PdfViewer, text, Markdown, audio, video, sheets (xls, xlsx: the first 1,000 rows of the first sheet; an xlsx up to 5 MB with its formatting and a tab per sheet when the sf/exceljs module is available; upload one) and docx, kinds added with registerPreview(), otherwise a Download button.'),
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},

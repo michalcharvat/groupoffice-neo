@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
-import {extensionOf, previewKindOf, registerPreview} from '../src/preview/previewKinds.mjs';
+import {extensionOf, previewKindOf, registeredPreview, registerPreview} from '../src/preview/previewKinds.mjs';
 import {sanitizeHtml} from '../src/Format.mjs';
 
 setup({appConfig: {name: 'test'}});
@@ -12,7 +12,8 @@ setup({appConfig: {name: 'test'}});
 globalThis.location ??= {href: 'http://localhost/views/neo/'};
 
 const {default: FilePreview} = await import('../src/preview/FilePreview.mjs');
-const {docxToHtml, sheetRowsToHtml} = await import('../src/preview/officePreviews.mjs');
+const {docxToHtml, sheetRowsToHtml, sheetToHtml} = await import('../src/preview/officePreviews.mjs');
+const {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -203,6 +204,50 @@ describe('sheet and docx previews (officePreviews.mjs)', () => {
         } finally {
             Neo.Main.importAddon = importAddon;
             delete GO.main.addon.Mammoth
+        }
+    });
+
+    it('sheetToHtml: an xlsx through ExcelJs when sf/exceljs is available, its fallback rows as a table; xls through SheetJs', async () => {
+        const calls       = [],
+              importAddon = Neo.Main.importAddon,
+              isAvailable = ModuleRegistry.isAvailable,
+              addons      = Neo.ns('GO.main.addon', true);
+        let available = true, answer = {html: '<div class="go-xl">formatted</div>'};
+
+        Neo.Main.importAddon     = async args => calls.push(['import', args.name]);
+        ModuleRegistry.isAvailable = (pkg, name) => available && pkg === 'sf' && name === 'exceljs';
+        addons.ExcelJs = {readWorkbook: async args => (calls.push(['excel', args]), answer)};
+        addons.SheetJs = {readFirstSheet: async () => (calls.push(['sheet']), {rows: [['plain']]})};
+
+        try {
+            assert.equal(await sheetToHtml('a.xlsx', 'w1', null, true), '<div class="go-xl">formatted</div>');
+            assert.deepEqual(calls[0], ['import', 'WS/ExcelJs']);
+            assert.equal(calls[1][1].maxBytes, 5 * 1024 * 1024);
+            assert.match(calls[1][1].scriptUrl, /go\/modules\/sf\/exceljs\/views\/lib\/dx-exceljs-fork\.min\.js/);
+            assert.equal(calls[1][1].texts.rows, 'Only the first {count} rows are shown.');
+
+            answer = {sheet: {rows: [['<b>']]}};
+            assert.match(await sheetToHtml('a.xlsx', 'w1', null, true), /go-filepreview-sheet.*&lt;b&gt;/);
+
+            // the registered kind: the extension decides, the MIME type (any case, with parameters) only without one
+            const render = registeredPreview('sheet').render,
+                  xlsxMime = 'Application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; charset=binary';
+
+            answer = {html: 'formatted'};
+            assert.equal(await render({src: 'a', name: 'attachment', type: xlsxMime, windowId: 'w1'}), 'formatted');
+            assert.equal(await render({src: 'a', extension: '.XLSX', windowId: 'w1'}), 'formatted');
+            assert.match(await render({src: 'a', extension: 'xls', type: xlsxMime, windowId: 'w1'}), /plain/);
+
+            calls.length = 0;
+            assert.match(await sheetToHtml('a.xls', 'w1'), /plain/);
+            available = false;
+            assert.match(await sheetToHtml('a.xlsx', 'w1', null, true), /plain/);
+            assert.deepEqual(calls.map(([kind, arg]) => kind === 'import' ? arg : kind), ['WS/SheetJs', 'sheet', 'WS/SheetJs', 'sheet']);
+        } finally {
+            Neo.Main.importAddon     = importAddon;
+            ModuleRegistry.isAvailable = isAvailable;
+            delete addons.ExcelJs;
+            delete addons.SheetJs
         }
     });
 
