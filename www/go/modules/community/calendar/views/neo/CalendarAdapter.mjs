@@ -189,7 +189,8 @@ export default class CalendarAdapter {
                 console.warn(`calendarDayDecorators ${d.id} of ${d.module?.name}`, e)
             }
 
-            if (me.#destroyed || generation !== me.#decoratorGenerations.get(d)) {
+            // also when the view moved on to a period or view that started no load of it (year, list, split)
+            if (me.#destroyed || generation !== me.#decoratorGenerations.get(d) || !me.decorate || +start !== +me.start || +end !== +me.end) {
                 return
             }
 
@@ -246,7 +247,8 @@ export default class CalendarAdapter {
      *
      * The URL resolved against the GO root when it points into the module's views folder, else null
      * @param {Object} module registered module (package, name, module)
-     * @param {String} url e.g. 'go/modules/sf/openweather/views/extjs3/themes/default/icons/01d@2x.png'
+     * @param {String} url e.g. 'go/modules/sf/openweather/views/extjs3/themes/default/icons/01d@2x.png',
+     * 'modules/email/views/…' for a module without a package
      * @param {String} [base] the GO root, absolute
      * @returns {String|null}
      */
@@ -266,7 +268,9 @@ export default class CalendarAdapter {
 
         // the URL parser removed dot segments (also %2e): the path must still be below the module's views, without
         // an encoded slash a server could decode later
-        const root = new URL(`go/modules/${module.package}/${folderOf(module)}/views/`, base);
+        // modules without a package live in modules/<folder>, not in go/modules
+        const dir  = !module.package || module.package === 'legacy' ? `modules/${folderOf(module)}` : `go/modules/${module.package}/${folderOf(module)}`,
+              root = new URL(`${dir}/views/`, base);
 
         return resolved.origin === root.origin && resolved.pathname.startsWith(root.pathname) && !/%2f|%5c/i.test(resolved.pathname) ? resolved.href : null
     }
