@@ -1,23 +1,29 @@
 import {escapeHtml, sanitizeHtml} from '../Format.mjs';
 import {goUrl}                    from '../pdf/PdfViewer.mjs';
+import ModuleRegistry             from '../ModuleRegistry.mjs';
 import {fmt, t}                   from '../Translate.mjs';
-import {registerPreview}          from './previewKinds.mjs';
+import {extensionOf, registerPreview} from './previewKinds.mjs';
 
 /**
  * Sheet and docx previews of GO.preview.FilePreview, registered when this module loads (FilePreview imports it).
- * The libraries run on the main thread (src/main/addon/SheetJs.mjs, Mammoth.mjs) and load on first use from
- * views/neo/lib; the HTML is built or sanitised here.
+ * The libraries run on the main thread (src/main/addon/SheetJs.mjs, ExcelJs.mjs, Mammoth.mjs) and load on first
+ * use from views/neo/lib (ExcelJS from the sf/exceljs module); the HTML is built or sanitised here, the formatted
+ * xlsx preview on the main thread from escaped parts (src/main/excelJsSheet.mjs).
  *
  *     const html = await docxToHtml(downloadUrl, windowId);   // sanitised HTML of a docx, e.g. for an import
  */
 
 /** At most this many rows and columns of a sheet are shown */
 export const SHEET_ROW_LIMIT    = 1000,
-             SHEET_COLUMN_LIMIT = 100;
+             SHEET_COLUMN_LIMIT = 100,
+             // bigger xlsx files get the plain table: ExcelJS reads every sheet into objects (11 MB: ~800 MB heap)
+             FORMATTED_SHEET_MAX_BYTES = 5 * 1024 * 1024;
 
 // vendored copies (views/neo/lib/*/); the version only busts the browser cache
 const XLSX_SCRIPT    = 'views/neo/lib/xlsx/xlsx.full.min.js?v=0.20.3',
-      MAMMOTH_SCRIPT = 'views/neo/lib/mammoth/mammoth.browser.min.js?v=1.13.0';
+      MAMMOTH_SCRIPT = 'views/neo/lib/mammoth/mammoth.browser.min.js?v=1.13.0',
+      // the sf/exceljs module's patched build; its version as in that module's views/extjs3/Module.js
+      EXCELJS_SCRIPT = 'go/modules/sf/exceljs/views/lib/dx-exceljs-fork.min.js?v=6.0.0-sf.1';
 
 /**
  * @summary Loads a main thread addon in the window and returns it.
@@ -62,20 +68,39 @@ export function sheetRowsToHtml({rows, header = false, truncated = false, column
 }
 
 /**
- * @summary The first sheet of an xls / xlsx file as an escaped table, at most SHEET_ROW_LIMIT rows and
- * SHEET_COLUMN_LIMIT columns.
+ * @summary An xls / xlsx file as HTML: an xlsx with its formatting and a tab per visible sheet when the sf/exceljs
+ * module is available to the user and the file is at most FORMATTED_SHEET_MAX_BYTES, otherwise the first sheet as
+ * an escaped table; both at most SHEET_ROW_LIMIT rows and SHEET_COLUMN_LIMIT columns.
  * @param {String} url same-origin URL (relative to GO's root or absolute)
  * @param {String} windowId window whose main thread reads the file
  * @param {AbortSignal} [signal]
+ * @param {Boolean} [xlsx=false] the file is an xlsx (ExcelJS reads no xls)
  * @returns {Promise<String>} HTML
  */
-export async function sheetToHtml(url, windowId, signal) {
+export async function sheetToHtml(url, windowId, signal, xlsx = false) {
+    const limits = {maxRows: SHEET_ROW_LIMIT, maxColumns: SHEET_COLUMN_LIMIT, windowId};
+
+    if (xlsx && ModuleRegistry.isAvailable('sf', 'exceljs')) {
+        const result = await (await addon('ExcelJs', windowId, signal)).readWorkbook({
+            ...limits,
+            url          : goUrl(url),
+            scriptUrl    : goUrl(EXCELJS_SCRIPT),
+            xlsxScriptUrl: goUrl(XLSX_SCRIPT),
+            maxBytes     : FORMATTED_SHEET_MAX_BYTES,
+            texts        : {
+                rows   : t('Only the first {count} rows are shown.'),
+                columns: t('Only the first {count} columns are shown.'),
+                empty  : t('This sheet is empty.')
+            }
+        });
+
+        return result.html ?? sheetRowsToHtml(result.sheet)
+    }
+
     return sheetRowsToHtml(await (await addon('SheetJs', windowId, signal)).readFirstSheet({
-        url       : goUrl(url),
-        scriptUrl : goUrl(XLSX_SCRIPT),
-        maxRows   : SHEET_ROW_LIMIT,
-        maxColumns: SHEET_COLUMN_LIMIT,
-        windowId
+        ...limits,
+        url      : goUrl(url),
+        scriptUrl: goUrl(XLSX_SCRIPT)
     }))
 }
 
@@ -99,7 +124,13 @@ export async function docxToHtml(url, windowId, signal) {
 registerPreview('sheet', {
     extensions: ['xls', 'xlsx'],
     types     : ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-    render    : ({src, windowId, signal}) => sheetToHtml(src, windowId, signal)
+    render    : ({src, name, extension, type, windowId, signal}) => {
+        // as previewKindOf(): the extension decides, the MIME type only without one
+        const ext = extension ? extensionOf('.' + extension) : extensionOf(name);
+
+        return sheetToHtml(src, windowId, signal, ext ? ext === 'xlsx' :
+            String(type || '').toLowerCase().split(';')[0].trim() === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    }
 });
 
 registerPreview('docx', {

@@ -71,6 +71,82 @@
     }
 }
 
+// xlsx with its formatting (src/main/excelJsSheet.mjs): the sheet's colours come from the file, so it is drawn on
+// white paper in the dark theme too
+.go-xl-tabs {
+    display      : flex;
+    flex-wrap    : wrap;
+    gap          : 2px;
+    margin-bottom: .8rem;
+    border-bottom: 1px solid var(--fg-border);
+}
+
+.go-xl-tab {
+    padding      : .4rem 1.2rem;
+    border       : 0;
+    border-bottom: 2px solid transparent;
+    background   : none;
+    color        : var(--fg-secondary-text);
+    font         : inherit;
+    cursor       : pointer;
+
+    &:hover {
+        background: var(--bg-hover);
+    }
+
+    &[aria-selected="true"] {
+        color              : var(--c-primary);
+        border-bottom-color: var(--c-primary);
+    }
+}
+
+.go-xl-note {
+    margin: 0 0 .8rem;
+    color : var(--fg-secondary-text);
+}
+
+.go-xl-paper {
+    display     : inline-block;
+    background  : #fff;
+    color-scheme: light;
+}
+
+.go-xl-sheet {
+    table-layout   : fixed;
+    border-collapse: collapse;
+    color          : #000;
+    font-family    : Calibri, Arial, sans-serif;
+    font-size      : 11pt;
+
+    td {
+        padding       : 0 2px;
+        vertical-align: bottom;
+        white-space   : pre;
+        overflow      : hidden;
+        line-height   : 1.2;
+    }
+
+    .go-xl-run {
+        overflow   : hidden;
+        white-space: pre;
+    }
+
+    &.go-xl-grid td {
+        border: 1px solid #e1e1e1;
+    }
+
+    th {
+        background : var(--bg-layer);
+        color      : var(--fg-secondary-text);
+        border     : 1px solid var(--fg-border);
+        font-weight: normal;
+        font-size  : 9pt;
+        text-align : center;
+        padding    : 0 2px;
+        overflow   : hidden;
+    }
+}
+
 // docx converted by mammoth
 .go-filepreview-docx {
     max-width: 80rem;
