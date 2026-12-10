@@ -242,7 +242,7 @@ export function attachmentsHtml(list, prefix='go-email') {
 
     return `<div class="go-email-attachments">
         <div class="go-email-attachments-header">
-            <h3>${escapeHtml(coreT('Attachments'))}</h3>
+            <h3>${escapeHtml(t('Attachments'))}</h3>
             <a class="go-icon go-email-attachments-more" id="${prefix}-allmore" tabindex="0" title="${escapeHtml(coreT('More options'))}">more_horiz</a>
         </div>
         <div class="go-email-attachment-list">${list.map((a, index) => `

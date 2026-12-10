@@ -163,6 +163,21 @@ describe('calendarDayDecorators: CalendarAdapter', () => {
         }
     });
 
+    it('drops an answer that arrives after a switch to a view without decorations', async () => {
+        const answer = later();
+
+        a = adapter([{id: 'w', load: () => answer.promise}]);
+        await a.goto(new Date(2026, 11, 7), new Date(2026, 11, 14), {decorate: true});
+        await a.goto(new Date(2026, 0, 1), new Date(2027, 0, 1));
+        const renders = a.renders;
+
+        answer.resolve({'2026-12-09': {text: 'late'}});
+        await tick();
+
+        assert.equal(a.renders, renders, 'the year view is not drawn again');
+        assert.deepEqual(a.decorations('2026-12-09'), []);
+    });
+
     it('drops an answer that arrives after destroy', async () => {
         const answer = later();
 
@@ -203,6 +218,16 @@ describe('calendarDayDecorators: CalendarAdapter.moduleFileUrl', () => {
             42
         ]) {
             assert.equal(url(u), null, String(u))
+        }
+    });
+
+    it('takes a file of a module without a package from modules/<folder>/views', () => {
+        for (const pkg of ['legacy', null]) {
+            const legacy = u => CalendarAdapter.moduleFileUrl({package: pkg, name: 'email'}, u, BASE);
+
+            assert.equal(legacy('modules/email/views/extjs3/a.png'), 'https://go.example/modules/email/views/extjs3/a.png');
+            assert.equal(legacy('go/modules/legacy/email/views/a.png'), null);
+            assert.equal(legacy('modules/other/views/a.png'), null);
         }
     });
 });

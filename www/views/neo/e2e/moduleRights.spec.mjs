@@ -57,6 +57,13 @@ test('module permissions dialog opens, changes a right and saves', async ({neura
 
 		await until(async () => !!(await notesModule(page)).permissions[groupId]?.rights?.[right] !== before,
 			`${right} of group ${groupId} saved`);
+
+		// unchecking a right must not drop the group (its read access) or touch the other groups
+		const saved = (await notesModule(page)).permissions;
+		expect(Object.keys(saved).sort(), 'every group kept').toEqual(Object.keys(original.permissions).sort());
+		for (const [id, p] of Object.entries(original.permissions)) {
+			id !== groupId && expect(saved[id], `group ${id} untouched`).toEqual(p)
+		}
 	} finally {
 		const [[, result]] = await jmap(page, [['Module/set', {update: {[original.id]: {permissions: original.permissions}}}, 's']]);
 		expect(result.notUpdated, 'the permissions of notes put back').toBeFalsy()
