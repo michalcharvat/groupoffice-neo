@@ -4,6 +4,7 @@ import NeoTip    from '../../../node_modules/neo.mjs/src/tooltip/Base.mjs';
 import {escapeHtml} from '../../Format.mjs';
 import Page, {code, p} from './Page.mjs';
 import {t}       from '../../Translate.mjs';
+import {htmlTooltips} from '../../tooltip.mjs';
 
 const LOREM = '<h3 style="margin:0">Lorem Ipsum Dolor Sit Amet</h3>' +
     '<p><strong>Lorem ipsum</strong> dolor sit amet, <em>consectetur</em> adipiscing elit. Nullam eget sapien nec urna facilisis dictum.</p>' +
@@ -21,6 +22,10 @@ class Tooltip extends Page {
         heading  : t('Tooltip')
     }
 
+    /**
+     * @summary The tooltip examples: component tooltips, a delegated one over vdom nodes, html tooltips.
+     * @returns {Object[]}
+     */
     pageItems() {
         return [
             p(t('Any component takes a tooltip config: a text, or an object with the html of a larger tooltip:')),
@@ -57,6 +62,17 @@ class Tooltip extends Page {
                     style: {marginRight: '16px', textDecoration: 'underline dotted'}
                 }))}
             },
+            p(t('Markup inside a component\'s html (a renderer string, a detail table) is no vdom: htmlTooltips(component) shows data-tooltip as text and data-tooltip-html as HTML. Hover the cells:')),
+            {
+                module   : Component,
+                reference: 'htmlTips',
+                html     : '<table><tr>' +
+                    `<td data-tooltip="${escapeHtml('Plain text, <b>not bold</b>')}">data-tooltip</td>` +
+                    `<td data-tooltip-html="${escapeHtml('<b>Supplier A</b><br>3 offers, 2 open')}">data-tooltip-html</td>` +
+                    '</tr></table>'
+            },
+            code(`onConstructed() {super.onConstructed(); htmlTooltips(this)}
+html: \`<td data-tooltip="\${escapeHtml(note)}">\${escapeHtml(name)}</td>\``),
             code(`me.hoverTip = Neo.create({
     module     : Tooltip,          // Neo.tooltip.Base
     appName    : me.appName,
@@ -76,6 +92,14 @@ class Tooltip extends Page {
     afterSetMounted(value, oldValue) {
         super.afterSetMounted(value, oldValue);
         value && !this.hoverTip && this.createHoverTip()
+    }
+
+    /**
+     * @summary Lets the cells of the html example show their tooltips.
+     */
+    onConstructed() {
+        super.onConstructed();
+        htmlTooltips(this.getReference('htmlTips'))
     }
 
     createHoverTip() {

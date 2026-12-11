@@ -329,3 +329,19 @@ $go-filetypes: (
         }
     }
 }
+
+// Tooltip of an element inside a component's html (src/tooltip.mjs htmlTooltips(), main thread addon
+// WS/HtmlTooltip): neo's tooltip bubble, but as tall as its text. The element carries the theme class itself.
+.go-html-tooltip {
+    background-color: var(--neo-color-background-accent);
+    border-radius   : var(--neo-radius-small);
+    color           : var(--neo-color-text-on-accent);
+    font-size       : var(--neo-control-font-size-medium);
+    line-height     : 1.4;
+    max-width       : min(40rem, calc(100vw - 16px));
+    overflow-wrap   : break-word;
+    padding         : var(--neo-space-1) var(--neo-space-2);
+    pointer-events  : none;
+    position        : fixed;
+    z-index         : 20000;
+}
