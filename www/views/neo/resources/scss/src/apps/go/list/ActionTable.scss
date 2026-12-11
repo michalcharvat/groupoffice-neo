@@ -60,6 +60,11 @@
         text-align: center;
     }
 
+    // after checkcell: an explicit align wins
+    .go-actiontable-end {
+        text-align: end;
+    }
+
     .go-actiontable-actions {
         padding   : 0 go.dp(8);
         text-align: end;

@@ -274,7 +274,9 @@
         }
 
         &.r, &.right {
-            text-align: right;
+            // a number breaks at its spaces at most, never between digits
+            overflow-wrap: normal;
+            text-align   : right;
         }
     }
 
@@ -291,6 +293,12 @@
     tr.line > :is(td, th) {
         border-bottom: 1px solid var(--fg-divider);
     }
+
+    // row tints, as GridPanel rowCls (classic row colours): tableHtml() rows {cells, cls: 'go-row-warning'}
+    tr.go-row-success > td { background-color: color-mix(in srgb, var(--c-success) 14%, var(--bg-lowest)); }
+    tr.go-row-warning > td { background-color: color-mix(in srgb, var(--c-warning) 14%, var(--bg-lowest)); }
+    tr.go-row-danger  > td { background-color: color-mix(in srgb, var(--c-danger) 14%, var(--bg-lowest)); }
+    tr.go-row-info    > td { background-color: color-mix(in srgb, var(--c-primary) 10%, var(--bg-lowest)); }
 
     tr.go-totals > td {
         border-top : 1px solid var(--fg-outline);

@@ -175,7 +175,9 @@ export function cellsHtml(cells) {
  *     card.setHtml(tableHtml([t('Date'), {text: t('Amount'), cls: 'r'}],
  *         lines.map(l => [l.date, {text: l.amount, cls: 'r'}]), {cls: 'labels'}))
  *
- * A head or cell is text (escaped), {html} (trusted) or {text|html, cls} (`r` right aligns). Options:
+ * A head or cell is text (escaped), {html} (trusted) or {text|html, cls, colspan} (`r` right aligns). A row is an
+ * array of cells or `{cells, cls}` (row classes; `go-row-success|warning|danger|info` tint the row as GridPanel rowCls does:
+ * a discrepancy row). A note row is one cell with `colspan`. Options:
  * `cls` on the table (`labels`: a dp(200) first column for label/value rows), `lines: false` leaves
  * out the row dividers (the head keeps its own, classic data head), `totals` a last row in bold below a stronger line (classic bold-line),
  * `scroll: true` keeps the columns as wide as their content and scrolls the table sideways when it is wider
@@ -185,19 +187,25 @@ export function cellsHtml(cells) {
  * across the days (classic CSS subgrid); a lesson is `{html: cellHtml('pad', null, subject, {id: lesson.id})}`,
  * opened by mouse and keyboard through clickableCellListeners().
  * @param {Array|null} heads column heads; null or [] for none
- * @param {Array[]} rows cells per row
+ * @param {Array<Array|Object>} rows cells per row, or {cells, cls}
  * @param {Object} [options] {cls, lines = true, totals, scroll = false}
  * @returns {String} HTML
  */
 export function tableHtml(heads, rows, {cls = '', lines = true, totals = null, scroll = false} = {}) {
     const cell = (tag, value) => {
-        const {cls: own = ''} = value && typeof value === 'object' ? value : {},
+        const {cls: own = '', colspan = null} = value && typeof value === 'object' ? value : {},
               // {text} is always escaped, even an object; only {html} is trusted markup
               content         = value && typeof value === 'object' && 'text' in value ? escapeHtml(value.text) : toHtml(value);
 
-        return `<${tag}${own ? ` class="${escapeHtml(own)}"` : ''}>${content}</${tag}>`
+        return `<${tag}${own ? ` class="${escapeHtml(own)}"` : ''}${colspan > 1 ? ` colspan="${parseInt(colspan, 10)}"` : ''}>${content}</${tag}>`
     };
-    const row = (cells, tag, rowCls) => `<tr${rowCls ? ` class="${rowCls}"` : ''}>${(cells || []).map(c => cell(tag, c)).join('')}</tr>`;
+    const row = (cells, tag, rowCls) => {
+        // a row is [cells] or {cells, cls}
+        const {cells: own = cells, cls: extra = ''} = Array.isArray(cells) ? {} : cells || {},
+              classes = [rowCls, extra].filter(Boolean).join(' ');
+
+        return `<tr${classes ? ` class="${escapeHtml(classes)}"` : ''}>${(own || []).map(c => cell(tag, c)).join('')}</tr>`
+    };
 
     const table = `<table class="${escapeHtml(['go-detail-table', cls].filter(Boolean).join(' '))}">`
         + (heads?.length ? `<thead>${row(heads, 'th', 'line')}</thead>` : '')
