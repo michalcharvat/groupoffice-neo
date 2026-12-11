@@ -7,6 +7,7 @@ import {escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
 import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
 import FilesPanel    from '../../../../../../../views/neo/src/detail/FilesPanel.mjs';
+import ModuleCards   from '../../../../../../../views/neo/src/detail/ModuleCards.mjs';
 import DetailPanel   from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import DateField     from '../../../../../../../views/neo/src/form/DateField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -118,6 +119,12 @@ class ContactDetail extends Container {
                 module   : DetailFieldsets,
                 reference: 'customFields',
                 flex     : 'none'
+            }, {
+                // other modules' cards (ModuleRegistry `detailCards`, e.g. sf/ares)
+                module    : ModuleCards,
+                entityName: 'Contact',
+                reference : 'moduleCards',
+                flex      : 'none'
             }, {
                 module   : CommentsPanel,
                 reference: 'comments',
@@ -238,6 +245,7 @@ class ContactDetail extends Container {
 
         me.getReference('customFields').editable = level >= LEVEL_WRITE;
         me.getReference('customFields').setEntity(contact ? 'Contact' : null, id);
+        me.getReference('moduleCards').setEntity(contact ? 'Contact' : null, id, contact);
 
         ['comments', 'files', 'history'].forEach(ref => {
             const card = me.getReference(ref);

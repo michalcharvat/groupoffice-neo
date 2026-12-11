@@ -72,6 +72,11 @@ import client from './jmap/Client.mjs';
  *     // optional: the detail view (a GO.detail.Panel subclass, default export) per entity, shown outside the
  *     // module by GO.links.LinkDetailWindow (src/links/LinkDetailWindow.mjs, ExtJS links[].linkDetail)
  *     detailViews: {Note: () => import('./view/NoteDetail.mjs')},
+ *     // optional: cards the module adds to other modules' details per entity, below the custom fields
+ *     // (src/detail/ModuleCards.mjs in GO.detail.Panel and the contact detail; classic Ext.override of a detail's
+ *     // addCustomFields()). The default export is the card class: setEntity(entity, entityId, record), and it hides
+ *     // itself when it has nothing to show.
+ *     detailCards: {Contact: () => import('./view/ContactCard.mjs')},
  *     // optional: extends every window's main view (apps/go/view/MainView.mjs): extra cards in its
  *     // main card layout, items in its top bar, routes, module views it takes over from their
  *     // standalone tab (claimModuleView()). Resolves to a class, created as new Extension({mainView})

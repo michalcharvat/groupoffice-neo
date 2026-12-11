@@ -2812,3 +2812,14 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
   settings, close; neo: settings, refresh and a menu to move or close, as neo has no drag and drop of portlets).
 - Not changed, seen on the way: checkbox labels are `--fg-secondary-text` in neo (`--neo-checkboxfield-color`),
   `--fg-text` in classic ExtJS; History's "Actions" / "Types" are GOUI `h3` (20sp) in classic, `.go-toolbar-heading` in neo.
+
+## Module cards in other modules' details: detailCards (2026-12-11)
+
+`src/detail/ModuleCards.mjs` (`GO.detail.ModuleCards`) replaces the classic `Ext.override` of a detail's
+`addCustomFields()` (sf/ares added its ARES card to the contact detail that way). A module registers a card class per
+entity: `detailCards: {Contact: () => import('./view/ContactCard.mjs')}` (default export). `GO.detail.Panel` puts a
+`moduleCards` container below its `customFields` card (without one, below the body) for its `entityName`, and the
+address book's `ContactDetail` below its custom fields; both call `setEntity(entity, id, record)` on every shown
+record, also a reload of the same one, and `(null, null, null)` when none. The card hides itself when it has nothing
+to show. Only modules the user has access to add cards; a card whose code fails to load is left out, one whose
+setEntity() throws or rejects is hidden (both logged), and neither stops the other cards or the host.
