@@ -1985,6 +1985,7 @@ Demo `#dev/core/Chart`.
 
 chart.chartData = series;                // draws again; a new chartConfig creates the chart again
 chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
+chart.exportChart({format: 'jpg', fileName: 'Temperature'});  // downloads the drawn chart (png, 'Chart' by default); false until drawn
 chart.updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null});  // data + options, one redraw
 ```
 
