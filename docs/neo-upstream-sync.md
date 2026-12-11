@@ -81,10 +81,9 @@ originals, copy it again the same way. Don't point neo, `go\core\webclient\Page`
 
 ## Conflict hot spots
 
-- `CHANGELOG.md`: always conflicts. Keep neo's unreleased lines at the top, then upstream's unreleased lines, then
-  upstream's version sections unchanged. Check that everything from upstream's top line down is identical:
-  `diff <(git show origin/master:CHANGELOG.md) <(tail -n +<first upstream line> CHANGELOG.md)`. Commit only this
-  resolution; new changelog lines are never committed (see CLAUDE.md).
+- `CHANGELOG.md` stays identical to upstream's; neo-ui's own lines are in `CHANGELOG-neo.md` (split 2026-12-11, so
+  the changelog no longer conflicts). A conflict there means a neo line went into `CHANGELOG.md`: take upstream's
+  file and move that line to `CHANGELOG-neo.md`. Check: `git diff origin/master -- CHANGELOG.md` is empty.
 - `CLAUDE.md`: neo moved sections verbatim to `docs/translations.md`, `docs/writing-tests.md`,
   `docs/goui-frontend.md` and `docs/encoded-business-modules.md`. Upstream changes in a moved section go to the
   matching docs file; changes in a section that is still in CLAUDE.md stay there. Verify that nothing of either
