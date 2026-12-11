@@ -11,7 +11,27 @@
         align-items    : center;
         color          : var(--fg-secondary-text);
         display        : flex;
+        gap            : 12px;
         height         : 100%;
         justify-content: center;
+
+        // the same spinner as the page before neo started (Neo.php .go-boot)
+        &::before {
+            animation       : go-loading-spin .8s linear infinite;
+            border          : 3px solid var(--fg-line);
+            border-radius   : 50%;
+            border-top-color: var(--fg-secondary-text);
+            content         : '';
+            height          : 22px;
+            width           : 22px;
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
+        }
     }
+}
+
+@keyframes go-loading-spin {
+    to { transform: rotate(360deg); }
 }

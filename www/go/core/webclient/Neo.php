@@ -466,8 +466,18 @@ class Neo {
 <?php endforeach; ?>
 	</style>
 	<style><?= $this->brandingCss($root) ?></style>
+	<style>
+		/* shown until neo renders its viewport, which has the same spinner (Viewport.scss .go-loading) */
+		.go-boot { align-items: center; color: #707070; display: flex; font: 14px system-ui, sans-serif; gap: 12px; inset: 0; justify-content: center; position: fixed; }
+		.go-boot::before { animation: go-boot-spin .8s linear infinite; border: 3px solid #8a8a8a55; border-radius: 50%; border-top-color: #8a8a8a; content: ''; height: 22px; width: 22px; }
+		/* the main Viewport and PopupView (popup windows) are both neo viewports */
+		body:has(> .neo-viewport) > .go-boot { display: none; }
+		@keyframes go-boot-spin { to { transform: rotate(360deg); } }
+		@media (prefers-reduced-motion: reduce) { .go-boot::before { animation: none; } }
+	</style>
 </head>
 <body class="<?= $theme['scheme'] ?>">
+<div class="go-boot" role="status"><?= htmlspecialchars(go()->t("Loading...")) ?></div>
 <script>
 	// GO colour scheme "system" follows the OS (go/core/views/extjs3/User.js), src/main/addon/Preferences.mjs
 	(() => {
