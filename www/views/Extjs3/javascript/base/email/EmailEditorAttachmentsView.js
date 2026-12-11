@@ -23,7 +23,7 @@ GO.base.email.EmailEditorAttachmentsView = function(config){
 			tpl: new Ext.XTemplate(
 				'<div style="overflow-x:hidden" id="'+this.attachmentsId+'" tabindex="0" class="em-attachments-container" >'+
 				'<tpl for=".">',				
-				'<span class="filetype-link filetype-{extension:htmlEncode} attachment-wrap x-unselectable" unselectable="on" style="float:left" id="'+'{tmp_name}'+'">{name:htmlEncode} ({human_size})</span>'+
+				'<span class="filetype-link filetype-{extension} attachment-wrap x-unselectable" unselectable="on" style="float:left" id="'+'{tmp_name}'+'">{name} ({human_size})</span>'+
 				'</tpl>'+
 				'</div>',
 				'<div class="x-clear"></div>'
