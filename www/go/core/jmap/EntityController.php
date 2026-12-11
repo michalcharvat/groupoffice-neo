@@ -4,8 +4,9 @@ namespace go\core\jmap;
 
 use Exception;
 use go\core\db\DbException;
-use go\core\ErrorHandler;
 use go\core\event\EventEmitterTrait;
+use go\core\ErrorHandler;
+use go\core\exception\InvalidPropertyValue;
 use go\core\exception\NotFound;
 use go\core\acl\model\AclOwnerEntity;
 use go\core\fs\File;
@@ -414,13 +415,39 @@ abstract class EntityController extends Controller {
 		return $entity;
 	}
 
-	
+	/**
+	 * Check that all properties asked for in a "get" call exist and are readable
+	 *
+	 * The JMAP spec requires an "invalidArguments" error for a property that doesn't exist. Otherwise the entities fail
+	 * to convert to JSON later on.
+	 *
+	 * @link https://jmap.io/spec-core.html#get
+	 * @param mixed $properties The "properties" argument of the call
+	 * @throws InvalidArguments
+	 */
+	protected function validateGetProperties(mixed $properties): void
+	{
+		if(!is_array($properties)) {
+			throw new InvalidArguments("Parameter 'properties' must be an array");
+		}
+
+		$cls = $this->entityClass();
+		$readable = $cls::getReadableProperties();
+		$invalid = array_filter($properties, function($property) use ($readable) {
+			return !is_string($property) || ($property !== 'id' && !in_array($property, $readable, true));
+		});
+
+		if(!empty($invalid)) {
+			throw new InvalidArguments("Unknown properties for " . $cls::getClientName() . ": " . implode(", ", array_map(fn($p) => is_string($p) ? $p : gettype($p), $invalid)));
+		}
+	}
+
 	/**
 	 * Takes the request arguments, validates them and fills it with defaults.
 	 * 
 	 * @param array $params
 	 * @return ArrayObject
-	 * @throws InvalidArgumentException
+	 * @throws InvalidArgumentException|InvalidArguments
 	 */
 	protected function paramsGet(array $params): ArrayObject
 	{
@@ -440,7 +467,9 @@ abstract class EntityController extends Controller {
 		if(!isset($params['properties'])) {
 			$params['properties'] = [];
 		}
-		
+
+		$this->validateGetProperties($params['properties']);
+
 		if(!isset($params['accountId'])) {
 			$params['accountId'] = [];
 		}
@@ -510,15 +539,13 @@ abstract class EntityController extends Controller {
 
 		foreach($query as $e) {
 			if($this->canRead($e)) {
-				try {
-					$arr = $e->toArray();
-					// make sure the entity result has an ID property. Otherwise it's difficult to identify objects in the "list" array.
-					$arr['id'] = $e->id();
-					$unsorted[$arr['id']] = $arr;
-					$foundIds[] = $arr['id'];
-				} catch(\Throwable $ex) {
-					ErrorHandler::logException($ex);
-				}
+				// An error here fails the whole call with "serverFail". It must not be returned as "notFound", because the
+				// entity exists and the client would take it as deleted or not readable.
+				$arr = $e->toArray();
+				// make sure the entity result has an ID property. Otherwise it's difficult to identify objects in the "list" array.
+				$arr['id'] = $e->id();
+				$unsorted[$arr['id']] = $arr;
+				$foundIds[] = $arr['id'];
 			} else {
 				go()->debug("not found: ");
 				go()->debug($e);
@@ -720,7 +747,12 @@ abstract class EntityController extends Controller {
 	private function createEntitites(array $create, ArrayObject $result) {
 		foreach ($create as $clientId => $properties) {
 
-			$entity = $this->create($properties);
+			try {
+				$entity = $this->create($properties);
+			} catch(InvalidPropertyValue $e) {
+				$result['notCreated'][$clientId] = $this->invalidValueError($e);
+				continue;
+			}
 			
 			if(!$this->canCreate($entity)) {
 				$result['notCreated'][$clientId] = new SetError("forbidden", go()->t("Permission denied"));
@@ -731,10 +763,18 @@ abstract class EntityController extends Controller {
 
 				//refetch from server when mapping has a query object.
 				if($entity::getMapping()->getQuery() != null) {
-					$entity = $this->getEntity($entity->id());
+					$cls = $this->entityClass();
+					$entity = $cls::findById($entity->id());
 					if(!$entity) {
 						throw new NotFound("Item was created but not found?");
 					}
+				}
+
+				// A user may be allowed to create an item that they can't read. It's created, so it's reported as such, but
+				// only with its ID. Throwing here would make the client think it failed and create it again.
+				if(!$this->canRead($entity)) {
+					$result['created'][$clientId] = ['id' => $entity->id()];
+					continue;
 				}
 
 				$entityProps = new ArrayObject($entity->toArray());
@@ -748,6 +788,19 @@ abstract class EntityController extends Controller {
 				$result['notCreated'][$clientId]->validationErrors = $entity->getValidationErrors();
 			}
 		}
+	}
+
+	/**
+	 * The error of an entity with a property value of the wrong type
+	 *
+	 * The message of the type error has server paths, so it's only logged.
+	 */
+	private function invalidValueError(InvalidPropertyValue $e): SetError
+	{
+		ErrorHandler::logException($e);
+		$error = new SetError("invalidProperties", go()->t("Invalid value"), [$e->property]);
+		$error->validationErrors = [$e->property => ['description' => go()->t("Invalid value")]];
+		return $error;
 	}
 
 	/**
@@ -886,7 +939,12 @@ abstract class EntityController extends Controller {
 			$clientProps = JSON::patch($entity->toArray(), $properties);
 			
 			//apply new values before canUpdate so this function can check for modified properties too.
-			$entity = JSON::patch($entity, $properties);
+			try {
+				$entity = JSON::patch($entity, $properties);
+			} catch(InvalidPropertyValue $e) {
+				$result['notUpdated'][$id] = $this->invalidValueError($e);
+				continue;
+			}
 //			$entity->setValues($properties);
 			
 			
@@ -1040,6 +1098,10 @@ abstract class EntityController extends Controller {
 		// We can only get "changes" and not "updated" and "created".
 		if(isset($result['changed'])) {
 			$result['updated'] = $result['changed'];
+		}
+		// The GOUI data sources only read "destroyed". "removed" stays for older clients.
+		if(isset($result['removed'])) {
+			$result['destroyed'] = $result['removed'];
 		}
 
 		return new ArrayObject($result);

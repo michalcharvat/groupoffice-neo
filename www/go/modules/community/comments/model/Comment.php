@@ -40,7 +40,6 @@ class Comment extends AclItemEntity {
 	public ?string $createdBy = null;
 	public ?string $modifiedBy = null;
 	public ?\DateTimeInterface $date;
-	public bool $validateXSS = true;
 
 	/**
 	 * Label ID's
@@ -169,13 +168,18 @@ class Comment extends AclItemEntity {
 	/**
 	 * Find the entity this comment belongs to.
 	 *
-	 * @return Entity|ActiveRecord
+	 * @return Entity|ActiveRecord|null Null when the item or its module is not available
 	 * @noinspection PhpDocMissingThrowsInspection
 	 */
 	public function findEntity() {
 
 		if(!isset($this->relatedEntity)) {
-			$e = EntityType::findById($this->entityTypeId);
+			try {
+				$e = EntityType::findById($this->entityTypeId);
+			} catch (Exception) {
+				// The module of the item is not available, for example a module that was removed after an upgrade
+				return null;
+			}
 			$cls = $e->getClassName();
 			if (is_a($cls, ActiveRecord::class, true)) {
 				$this->relatedEntity = $cls::model()->findByPk($this->entityId, false, true);
@@ -222,6 +226,9 @@ class Comment extends AclItemEntity {
 	 * change the entity. Users who may only read it, like the customer of a ticket, only see the comments without a
 	 * section.
 	 *
+	 * A draft belongs to everyone who may change the entity: they may edit, delete and send it, not only the user who
+	 * wrote it.
+	 *
 	 * @return int
 	 */
 	protected function internalGetPermissionLevel(): int
@@ -229,6 +236,11 @@ class Comment extends AclItemEntity {
 
 		if(go()->getAuthState()->isAdmin()) {
 			return Acl::LEVEL_MANAGE;
+		}
+
+		// Without the item there is nothing to check the permission on
+		if(!$this->findEntity()) {
+			return 0;
 		}
 
 		$requiredLevel = isset($this->section) ? Acl::LEVEL_WRITE : Acl::LEVEL_READ;
@@ -242,6 +254,12 @@ class Comment extends AclItemEntity {
 
 		if($this->createdBy == go()->getAuthState()->getUserId()) {
 			return Acl::LEVEL_MANAGE;
+		}
+
+		// The stored section, because sending a draft changes it before the permission is checked
+		$section = array_key_exists('section', $this->getOldValues()) ? $this->getOldValue('section') : ($this->section ?? null);
+		if($section === self::SECTION_DRAFT) {
+			return $this->findEntity()->hasPermissionLevel(Acl::LEVEL_WRITE) ? Acl::LEVEL_DELETE : 0;
 		}
 
 		return $this->findEntity()->hasPermissionLevel($requiredLevel) ? Acl::LEVEL_CREATE : false;
@@ -266,11 +284,9 @@ class Comment extends AclItemEntity {
 	protected function internalValidate()
 	{
 		if($this->isModified(['text']) && !empty($this->text)) {
+			// sanitizeHtml() removes scripts and event handlers. detectXSS() isn't used after it, because it refuses text
+			// that only mentions a script, like "&lt;script&gt;" in pasted code.
 			$this->text = StringUtil::sanitizeHtml($this->text, false);
-
-			if ($this->validateXSS && StringUtil::detectXSS($this->text, false)) {
-				$this->setValidationError('text', ErrorCode::INVALID_INPUT, "You're not allowed to use scripts in the content");
-			}
 		}
 
 		if(!isset($this->date)) {
@@ -298,6 +314,12 @@ class Comment extends AclItemEntity {
 		if($this->isPosted()) {
 			// A draft gets the date it was posted, so it's in the right place in the thread
 			$this->date = new DateTime();
+
+			// and is posted on behalf of the user who sends it, who may not be the one who wrote it
+			$userId = go()->getAuthState()?->getUserId();
+			if($userId) {
+				$this->createdBy = $userId;
+			}
 		}
 		$added = $this->isNew() ? $this->section !== self::SECTION_DRAFT : $this->isPosted();
 
@@ -305,16 +327,19 @@ class Comment extends AclItemEntity {
 			return false;
 		}
 
+		$entity = $this->findEntity();
+		if(!$entity) {
+			// Only an admin can get here, because the permission level is 0 without the item
+			return true;
+		}
+
 		if($added) {
-			$entity = $this->findEntity();
 			if(method_exists($entity, 'onCommentAdded')) {
 				$entity->onCommentAdded($this);
 			}elseif(property_exists($entity, 'lastContactAt')) {
 				$entity->lastContactAt = new DateTime();
 				$entity->save();
 			}
-		} else {
-			$entity = $this->findEntity();
 		}
 
 		if(property_exists($entity, 'modifiedAt')) {
@@ -436,6 +461,9 @@ class Comment extends AclItemEntity {
 		}
 
 		$entity = $this->findEntity();
+		if(!$entity) {
+			return;
+		}
 
 		foreach(array_unique($new) as $username) {
 			$userId = User::find(['id'])->selectSingleValue('id')

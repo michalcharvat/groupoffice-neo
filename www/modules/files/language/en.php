@@ -20,4 +20,5 @@ return array (
 	'Double click a version to download it' => 'Double click a version to download it',
 	'Upload folder' => 'Upload folder',
 	'Select file' => 'Select file',
+	'All files' => "All files"
 );

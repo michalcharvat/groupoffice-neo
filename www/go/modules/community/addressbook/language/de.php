@@ -170,4 +170,6 @@ return array (
   'Please select a company' => 'Bitte wählen Sie eine Firma',
   'vCard importer' => 'vCard-Import',
   'Send e-mail' => 'E-Mail senden',
+  'Buyer reference' => 'Käuferreferenz',
+  'The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority' => 'Die Referenz, die der Kunde auf seinen Rechnungen wünscht, wie die Leitweg-ID einer deutschen Behörde',
 );

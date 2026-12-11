@@ -60,7 +60,7 @@ ENCODER=(/usr/local/share/sourceguardian/bin/sourceguardian --phpversion 8.2+)
 NOTIFY_EMAIL="info@intermesh.nl"
 # Modules that --webclient=neo lets through without a neo UI (docs/neo-switch.md section 1).
 NEO_ALLOW_WITHOUT_NEO=()
-PRO_MODULES=(gota documenttemplates savemailas professional tickets scanbox leavedays projects2 timeregistration2 hoursapproval2 pr2analyzer workflow filesearch assistant billing)
+PRO_MODULES=(documenttemplates savemailas professional tickets scanbox leavedays projects2 timeregistration2 hoursapproval2 pr2analyzer workflow filesearch assistant billing)
 
 if [[ -f "$BUILD_ROOT/config.sh" ]]; then
 	# shellcheck source=/dev/null
@@ -122,6 +122,8 @@ notify() {
 	subject="GroupOffice ${VERSION:+$VERSION }$DISTRO build"
 	if [[ $status -eq 0 ]]; then
 		subject="$subject succeeded"
+	elif [[ $status -eq 130 || $status -eq 143 ]]; then
+		subject="$subject interrupted"
 	else
 		subject="$subject FAILED"
 	fi
@@ -155,9 +157,13 @@ on_exit() {
 LOG_FILE="$BUILD_ROOT/deploy/build.log"
 mkdir -p "$BUILD_ROOT/deploy"
 exec 3>&1 4>&2
-exec > >(tee "$LOG_FILE") 2>&1
+# tee ignores Ctrl+C, so the log keeps the output up to the interrupt
+exec > >(trap '' INT; tee "$LOG_FILE") 2>&1
 TEE_PID=$!
 trap on_exit EXIT
+# Without these, $? in the EXIT trap is the status of the last command after Ctrl+C or kill, which may be 0
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Run git with GIT_SSH_KEY, so it doesn't depend on a forwarded SSH agent, which is gone when running in
 # a detached screen
@@ -384,15 +390,46 @@ build_package() {
 	[[ -z "$leftover" ]] || die "Test code in the package: $leftover"
 }
 
+# Removes files the web server would otherwise serve without login but GroupOffice doesn't need: tests,
+# examples and docs of libraries, version control data and backup files (OWASP WSTG-CONF-04 and
+# WSTG-INFO-05). Runs after the unit tests, as those use the dev packages.
+remove_unsafe_files() {
+	log "Removing tests, examples and other unneeded files"
+
+	# Composer files reveal the exact library versions
+	find "$PACKAGE_DIR" -type f \( -name composer.json -o -name composer.lock \) \
+		-not -path '*/vendor/*' -not -path '*/node_modules/*' -print -delete
+	find "$PACKAGE_DIR" -type f -path '*/vendor/composer/installed.json' -print -delete
+
+	# Only the top level directories of a package (vendor/<vendor>/<package>/tests). Deeper directories
+	# can be namespaces with runtime code, like symfony's "Test" folders.
+	local vendor_dir
+	while IFS= read -r -d '' vendor_dir; do
+		find "$vendor_dir" -mindepth 3 -maxdepth 3 -type d \( \
+			-name tests -o -name Tests -o -name test -o -name testing \
+			-o -name examples -o -name example -o -name demo -o -name demos -o -name samples \
+			-o -name docs -o -name doc -o -name benchmarks -o -name .github -o -name .gitlab \
+			\) -print -exec rm -rf {} +
+
+		find "$vendor_dir" -mindepth 3 -maxdepth 3 -type f \( \
+			-name 'phpunit.xml*' -o -name 'phpcs.xml*' -o -name 'phpstan.neon*' -o -name 'psalm.xml*' \
+			-o -name '.travis.yml' -o -name '.gitlab-ci.yml' -o -name '.php-cs-fixer*' -o -name '.php_cs*' \
+			-o -name 'Makefile' -o -name '*.sh' -o -name '*.sql' \
+			\) -print -delete
+	done < <(find "$PACKAGE_DIR" -type d -name vendor -not -path '*/vendor/*/*' -not -path '*/node_modules/*' -print0)
+
+	# Version control data and backup files anywhere in the package
+	find "$PACKAGE_DIR" \( -name .git -o -name .svn -o -name .hg \) -prune -print -exec rm -rf {} +
+	find "$PACKAGE_DIR" -type f \( -name '*.bak' -o -name '*.orig' -o -name '*.old' -o -name '*.swp' \
+		-o -name '*~' -o -name '.DS_Store' \) -print -delete
+}
+
 build_tar() {
 	log "Creating $PACKAGE_NAME.tar.gz"
 
 	"$REPO_DIR/scripts/install-composer.sh" --no-dev "$PACKAGE_DIR"
 
-	cd "$PACKAGE_DIR"
-
-	# remove sensitive files OWASP WSTG - WSTG-INFO-05
-	rm composer.json composer.lock vendor/composer/installed.json
+	remove_unsafe_files
 
 	cd "$BUILD_DIR"
 	tar czf "$PACKAGE_NAME.tar.gz" "$PACKAGE_NAME"

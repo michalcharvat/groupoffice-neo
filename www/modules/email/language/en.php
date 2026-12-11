@@ -29,4 +29,5 @@ return array (
   'Don\'t show this window next time' => 'Don\'t show this window next time',
   'Add to existing contact' => 'Add to existing contact',
   'E-mail accounts' => 'E-mail accounts',
+  'Linked when the message is sent' => 'Linked when the message is sent',
 );

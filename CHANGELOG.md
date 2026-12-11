@@ -1,161 +1,133 @@
-- Core: in the new web client the installation's product name ($config['product_name']) replaces GroupOffice in the About menu and dialog and other untranslated texts, like the classic client
-- Core: in the new web client workspace tabs stay in place before the module tabs while those scroll
-- Core: in the new web client the start screen shows a loading spinner, also before the client has started
-- Core: in the new web client, an .xlsx preview (DMS documents and other file previews) shows the sheet with its formatting (column widths, merged cells, fonts, colours, borders, number and date formats, links) and a tab per visible sheet when there are several, when the ExcelJS module (sf/exceljs) is installed and available to the user; .xls files, .xlsx files over 5 MB and files ExcelJS cannot read keep the plain table of the first sheet.
-- Core: in the new web client the Permissions button of a module in System settings → Modules opens its dialog again (it failed with an error since the neo.mjs 14.1 update)
-- Calendar: in the new web client, other modules can show a small icon and text per day in the week and day view header and in the month view day cells (used by the weather forecast).
-- Calendar: in the new web client, resource calendars can be published as an ICS file, as in the GOUI client
-- Core: neo web client follows $config['debug'] like the classic client: with debug off (the default) it loads a minified copy of its code, built by the installation in the data folder (rebuild with cli.php core/Neo/build); with debug on it loads the sources for troubleshooting
-- Core: neo web client: summary, email, reminders and file downloads failed with "Security token mismatch" after logging in when debug mode is off
-- Files: in the new web client "Open with" shows each application's own icon, as in the classic client
-- Core: in the new web client message boxes answer Enter with their default button (OK / Yes), as in the classic client
-- Core: in the new web client text areas can carry field buttons (triggers) like text fields
-- Core: in the new web client grids can hide their header row, and modules can extend every text field
-- Core: in the new web client the code editor offers line numbers, line wrapping, bracket closing and a font setting, and the global search leaves out items of modules the user cannot open
-- Core: in the new web client a module that replaces another (amd/tasks) hides only its tab and menu entries; its links, routes and start page portlet keep working
-- Core: in the new web client grid column headers line up with the cell text, also in compact density
-- Core: in the new web client the select-all check box in a grid header is no longer clipped in a narrow check column
-- Core: in the new web client, module tabs that do not fit in the top bar scroll with arrows at both ends and the mouse wheel; the logo and the tools on the right stay in place
-- Core: in the new web client a tab bar with more tabs than fit scrolls in every dialog and panel, not only in form dialogs
-- Core: neo modules can replace another module (one Tasks entry instead of two) and colour their unread badge
-- Core: neo charts format their axis labels, mix bars with a line and hatch a series; menu items can colour their icon
-- Core: neo lookup settings dialogs show the record name in the title when editing, as in the classic client
-- Core: neo menus opened with the mouse no longer show their first item selected, like classic menus.
-- Address book: groups can be searched by name
-- Custom CSS: in the new web client, the Select file button inserts a file URL into the CSS
-- Jitsi meet: adding a meeting to an event with an empty description no longer adds blank lines
-- Z-Push admin: in the new web client, the device detail can be printed again
-- Core: in the new web client, a language field keeps a stored language that is not in its list
-- Core: in the new web client, custom fields of type Contact use the standard contact picker, and a chips list no longer jumps to the top of the screen
-- Comments: in the new web client, you can edit and delete your own comments, add a comment when creating a task, and open a comment from links and search
-- Core: neo web client: BasicChart charts get a chart title, axis titles, the legend below the chart and padding like the classic charts; the tool tip no longer lists a series hidden in the legend, and a hovered column no longer stays highlighted over the legend
-- Email: in the new web client, the message list shows its two-line rows again
-- Core: in the new web client, simple bar, stacked bar, line and pie charts work without the CanvasJS module (on the Chart.js library core already ships)
-- Core: in the new web client, a dragged column order survives column changes, the phone back button returns to the list, and the files card reloads after a change
-- Core: in the new web client, read-only Permissions tabs show the levels as text, and entity dialogs make them read-only without manage permission, as in the classic client
-- Core: in the new web client, picking an item of a menu or select field inside a dialog sometimes closed the menu without choosing the item
-- Core: in the new web client, photo, icon and initials avatars look the same everywhere
-- Core: in the new web client, the notes and mail domains details keep their own look again
-- Core: in the new web client, the header shows only the logo icon; a click on it shows the whole "GroupOffice Neo" logo, and the choice is kept per user
-- Core: in the new web client, select fields can create options with a + button, autocomplete fields support keyboard picking and a maximum length, lists can reload when the browser window regains focus, and a malformed server answer no longer leaves requests hanging
-- Core: in the new web client, dialogs open centred and inside the page, also on narrow screens
-- Core: in the new web client, combo boxes keep their plain-text drop-down when a screen adds list options, so option names with < or > are not rendered as HTML
-- Core: neo grids release the data stores they create when closed, bulk deletes in Notes, Tasks, Address book and Mail domains update the list when some items cannot be deleted, and lists keep the server sort order
-- Reminders: the new web client has the reminders module: create, edit and delete popup reminders for users and groups.
-- Core: in the new web client, charts follow dark mode.
-- Core: in the new web client, printing a list prints all its loaded rows, not only the rows on screen.
-- Core: in the new web client, pressing Enter in the chat composer while an @mention is still being looked up no longer sends the message without the mention.
-- Core: in the new web client, rows selected with Ctrl-click while a delete is running stay selected, and the detail of a deleted item closes.
-- Core: in the new web client, scrolling a list after a failed re-sort or filter no longer skips rows.
-- Core: maps in the new web client can show weather overlays that a module provides (e.g. rain radar with time playback, precipitation, wind and wave forecasts) and export a drawn area as a PNG image.
-- Address book: in the new web client, a right click on an address book or group opens its menu, like the ⋮ button.
-- Core: in the new web client, settings lists can offer a search box and sort by a column when its header is clicked.
-- Core: in the new web client, names and other texts that contain angle brackets are shown in full ("R&D <Test>" no longer shows as "R&D").
-- Core: in the new web client, a date and time shown or edited in another time zone (e.g. a vessel's) no longer moves an hour when it falls in the hour the browser's own zone skips on the night summer time starts; before, saving such a value moved it an hour later.
-- Core: in the new web client, text typed in a chips field (tags, links, recipients) but not yet confirmed with Enter is saved with the dialog instead of being lost, and a chip still being looked up is waited for.
-- Core: in the new web client, lists that load page by page no longer show a row twice or skip one when several rows have the same value in the sorted column.
-- Core: the new web client has a map component (Leaflet, with marker clusters, coordinates under the mouse and distance and area measuring) for modules that show places; it loads map tiles only from the sources a module configures.
-- Core: the new web client receives sf/rtm real-time messages like the classic client, so modules can react to them (for example a finished rescan in the DMS).
-- Core: in the new web client, the search of module lookup lists (statuses, types, categories in module settings) understands "name: value" like other searches, and modules can show their settings lists in System settings without their own panel.
-- Files: in the new web client, a whole folder can be uploaded with the "Upload folder" button or by dropping it from the desktop onto the file list or the folder tree; its subfolders are created as in the classic client.
-- Files: in a folder upload, the files below a subfolder named "0" are no longer stored in the folder above it.
-- Core: the new web client stores grid columns, panel sizes and other view settings on the server like the classic client, so they follow the user to any browser; "Reset windows and grids" resets them everywhere.
-- Core, Email, Address book: in the new web client, System settings has the "Search" page to choose what the search at the top finds, the e-mail composer has an emoji button, Ctrl/Cmd+P prints the item shown in the active module, the e-mail message window remembers its size, and phone numbers and addresses of contacts open the phone or map app without disconnecting the page.
-- Core: the rich text editor of the new web client can insert and edit tables, resize images and tables with a handle, and make text bigger or smaller, like the editor of the classic client.
-- Core: in the new web client, links get a description when they are added and it can be edited in the link browser; the link browser, the "Add link" dialog and the header search filter by item type, the "Add link" results sort by name, ID or modification date, and the people picker shows avatars, usernames and the number of results.
-- Core: in the new web client, lists and grids can show the total number of items and a "Show more..." button, select the next item after a delete, follow the arrow keys to the item's detail, group by a column from the header menu and offer a "Select all" box; grids remember their sort, column order and grouping, and color rows by a custom field option set to render as a row, like the classic client.
-- Core: in the new web client, a user whose administrator requires a password change can choose a new password while logging in (before, the login stopped with "not supported"), the login message set in System settings shows on the login screen, and the default domain in System settings follows changes to the IMAP and LDAP authenticator servers.
-- Syncfusion: in the new web client, the document editor follows the dark mode when its library comes from the Syncfusion CDN.
-- Core: in the new web client, dark mode now also covers toasts, menus, form fields, switches, sliders, tabs, secondary buttons, the code editor and the warning, error and success colours, which stayed light or showed dark text on a dark background.
-- Core: the new web client ships Font Awesome Free 7.3.1 itself (views/neo/resources/fontawesome) instead of loading it from node_modules; a module can replace it with its own Font Awesome stylesheet (views/neo/fontawesome.css), so Font Awesome Pro from a licensed module is not loaded next to the Free one.
-- Core: in the new web client, a dialog that refuses to save says why ("You have errors in your form") and moves to the first invalid field.
-- Core: in the new web client, the scheduler (e.g. Crew Planning) follows the dark mode instead of showing a white timeline.
-- Tasks: in the new web client, the tasks board follows the dark mode instead of showing white columns and cards.
-- Core: in the new web client, long lists (notes, history, files, e-mail and others) no longer jump back to the top when the next page loads while scrolling.
-- Core: in the new web client, trees can remember their expanded and selected nodes across reloads, and lists can refuse to load without a required filter (used by the maintenance module next).
-- Core: in the new web client, users who manage a module with system settings (without being administrators) see System settings in the user menu, with only the cards of the modules they manage, like in the classic client.
-- Core: the new web client previews xls and xlsx files (the first 1,000 rows of the first sheet) and docx documents.
-- Core: in the new web client, a module with a sidebar, list and detail can hide its empty detail panel until an item opens, so the list or planning board gets the full width.
-- Core: in the new web client, rich text (Editor.js) fields show their content as read-only text when the Editor.js module is not installed or its editor does not load, instead of a "not available" note.
-- Core: the new web client has a file preview component for PDF, images, text, Markdown, audio and video, with a Download button for other files.
-- Core: in the new web client, list fields can let users reorder their rows by dragging a handle (also lists inside a row of another list), and entity chips can open their item on a click while the × still removes the chip.
-- Core: the new web client has a PDF viewer for modules (preview of the first pages or a page list, zoom, image preview); pdf.js now comes with the new web client itself.
-- Core, Bookmarks, Email: in the new web client, list columns show their values as text; security: a value containing HTML (for example a name typed by another user) was rendered as markup in columns without their own formatting and could run script; it no longer can. Names with "&" (such as "R&D") no longer show as "R&amp;D" in bookmarks, select fields and menus. No configuration change is needed.
-- Core: security: in the new web client, names in the tree column of the resource scheduler and of lists are shown as text; HTML in a name (for example a crew planning resource) is no longer run in the browser.
-- Core: in the new web client, an open menu closes on a click anywhere outside it, also on an empty part of a dialog such as the area below the System settings navigation.
-- Core: in the new web client, lists keep the row ⋮ in view, rows fill the list's width, and the column menu closes on a second click, Escape or a click outside.
-- Core: in the new web client, an item dialog with a list of rows (e.g. addresses) that was not changed closes without asking to discard changes.
-- Core: in the new web client, chip fields that pick items (categories, link targets, custom field options and others) open their list of items again.
-- Core: in the new web client, the header search, the search of lists and the link search search while typing only from 3 characters, and Enter searches right away for any text, like the classic client; one or two characters no longer send the most expensive search.
-- Core: in the new web client, hovering a list cell or column header whose text is cut off shows the full text, and calendar check boxes in a light colour get a dark tick so it stays visible.
-- Calendar: in the new web client, the invitations list shows the date in your date format with the end time and the recurrence, overlapping short events in the day and week view are placed next to each other, and a new event selects the calendar's default reminder #38045
-- Address book: in the new web client, the organizations list of the contact dialog and of the My account profile shows the address book of each organization, so organizations with the same name can be told apart.
-- Calendar: in the new web client, the contact and user lists of the Newsletters module can be added as participants and recipients from the "Select people" dialog #38301
-- Core: in the new web client, clicking a tab of an item dialog no longer triggers browser form validation (an "invalid form control" error for required fields on another tab), and Enter in a field no longer jumps to the first tab.
-- Core: in the new web client a file or image that fails to upload marks its field with the error and Save waits for running uploads and refuses until the file is uploaded again or removed, instead of saving the previous file.
-- Tasks: in the new web client, tasks can be shown as a board with columns by status, list columns, list, assignee, priority, category or due date; dragging a card to another column changes the task, and the view and grouping are remembered per user.
-- Core: in the new web client, a module view can be claimed per instance, so extensions such as workspaces can show a module more than once; calendar, e-mail and the start page stay one per window.
-- Workspaces: in the new web client, a module can be dragged from the apps menu onto a workspace in the menu's top row; resting on the workspace shows it and the drag goes on to the exact place in it.
-- Core: in the new web client with workspaces, the main area shows "Loading..." while the workspaces load after login or a page reload, instead of an empty area.
-- Core: in the new web client, a dialog moved into its own browser window returns into the page with the "Return to page" button in that window, or when it is dragged back over the page before the mouse button is released.
-- Core: in the new web client, a dialog that can open in a new window (contacts and other items) moves into its own browser window when dragged past the edge of the page, at the place where it left it.
-- Core: the new web client's files of every module are revalidated by one rule in www/.htaccess, so a browser no longer runs an old module script from its cache after an update when a module lacks its own rule (installations that use .htaccess; the Debian package already had a central rule).
-- Core: in the new web client, a module can tell whether a window it opened with openWindow() was closed or reloaded.
-- Summary: in the new web client, start page portlets no longer overlap on phones and narrow screens; the page switches to one column by its own width, also in a workspace panel.
-- Core: in the new web client, modules with a sidebar, list and detail (address book, notes, tasks and others) show the list and the detail side by side on tablets and in smaller windows, and these modules and the calendar open the sidebar as a drawer, like the classic client, instead of switching to the phone layout.
-- Core, Email: in the new web client, Enter submits the login screen (logs in, and also sends the forgotten password request, saves the new password and confirms the two-factor code) and saves item dialogs like in the classic client; Enter also runs the e-mail search and confirms e-mail prompts.
-- Core: the new web client stores the last open module tabs on the server like the classic client, so they follow the user to any browser and are shared between the classic and the new client.
-- Core: in the new web client, the top bar shows only the modules opened in the window and keeps them after a reload.
-- Core: in the new web client, module tabs keep GroupOffice's module order after a reload instead of the order in which the modules finished loading.
-- Core: in the new web client, modules can add items to the apps menu, results to the header search, window-wide shortcuts and "Move to window" for module tabs, and open a module beside another (Shift+click in the apps menu).
-- Core: in the new web client, modules can extend the main view with their own tabs, top-bar items and routes, and take over module views; this replaces the mainArea hook. With sf/workspaces installed, workspaces are tabs next to the module tabs.
-- Core: the Debian package enables the Apache headers module, so browsers check the new web client's files for changes after an update.
-- Core: OAuth authorization and consent and mailto: links continue in the new web client; security: a crafted mailto: link could change the content and the options of the classic composer when a user opened it; it no longer can. No configuration change is needed.
-- Build: the release package contains a minified build of the new web client (scripts of the client and its modules, theme CSS) with only the runtime packages, which makes it much smaller (views/neo from 142 MB to 11 MB).
-- Core: links to items that are missing from the search index no longer disappear: administrators see them in the links panel, and deleting such a link reaches other devices. A link no longer gives more access than the linked item: a permission below read (for example free/busy) gives no access to the link.
-- Core: Module/get with only some properties returned no settings and denied access to the module for the rest of the request.
-- Core: in the new web client, header module tabs shorten their labels instead of overlapping on narrow screens, header buttons are pill-shaped, the main menu button shows no focus ring after a mouse click, and the tab menu and the "open in a separate window" placeholder are translated.
-- Core: in the new web client, module pages follow the width of their panel instead of the window.
-- Core: in the new web client, the permissions of an item show its existing user shares when opened, and the All / Users / Groups filter works everywhere, also in the Website Manager.
-- Site: in the new web client, users without write access see the content editor read-only, and a new first content item is shown in the tree.
-- Core: in the new web client, links in rendered content are readable in dark mode, avatar initials ignore brackets and other characters that are not letters or digits, the Dev module is for administrators only, and no tooltip stays on a button after a dialog or the app launcher closes.
-- Core: in the new web client, the "Main menu" choice in My account applies when saved, not when the dialog is cancelled.
-- Build: build.sh --webclient=neo builds a package without the classic client (ExtJS, GOUI); for now only together with --test; it fails when a module has a classic UI but no neo UI, unless allowed with --allow-without-neo.
-- Core: the installer, upgrade, maintenance, licence, security warning, error and calendar invitation pages have the look of the new web client, light and dark. A build without the classic web client (views/Extjs3, views/goui) now installs and runs the new web client.
-- Core: in the new web client, the main menu opens a full-screen app launcher like in GroupOffice 6.8 (search, module tiles with counts, keyboard navigation). My account → Look & feel can switch back to the list.
-- Site: the Website Manager is available in the new web client.
-- Site: security: content, menus and menu items now check the permissions of their website. Users who could only read a website, or had no access to it, could change and delete its content and menus, and on a public website whose theme shows search results, a visitor could delete its pages through the search. No configuration change is needed.
-- Core: the new web client styles each part of the screen the same way wherever it appears: dialogs have padding, checkboxes look like in the rest of GroupOffice, and the History filters, user column and row height are fixed.
-- Core: the new web client runs on neo.mjs 14. Pressing Escape while moving a dialog now only cancels the move, and a toggle button shows its state to screen readers.
-- Core: in the new web client, a person field with an avatar (for example the attendees in the event dialog) no longer shows a stray dropdown arrow.
-- Files, Email: in the new web client, an empty folder, search or trash shows a text ("Drop files here", "No items found", "No items to display") instead of nothing.
-- Core: in the new web client, grids and lists show "No items found" (or the text of the classic client) when they have no items.
-- Core: in the new web client, module pages no longer run outdated cached code after an update, and the History page and the history in item details show their entries again.
-- Calendar: "Create personal calendar" failed with an error for users without a calendar. In the new web client, a new event opens the event dialog, or offers to create a calendar when the user has no calendar to write in.
-- Files: the detail of a file or folder in the new web client shows custom fields, comments, links and history, and a folder icon for folders.
-- Syncfusion: new module to edit Word documents and spreadsheets in the browser, in the new and the classic web client. Saving creates a new version of the file. Saving a .doc, .dotx or .rtf file as .docx now needs read access to the file and the file must not be locked.
-- Core: security fix. A password recovery link could redirect to another website after the new password was set. It now redirects only to pages of this GroupOffice.
-- Core: the neo webclient is now the default. The classic client stays available: users switch in the user menu (remembered per browser), ?webclient=classic opens one page in it, and $config["webclient"] = "classic" keeps it as the default of an installation; $config["webclientSwitch"] = false hides the switch. Modules without a neo UI open in the classic client from the apps menu.
-- Tasks: a request to the tasks API without being logged in or without access to the module got a server error instead of "Unauthorized" or "Forbidden".
-- Core: a filter that combines the link or text filter with OR or NOT no longer drops items that have no such link or no search cache entry.
-- Core: in the new web client, the Delete key and a row menu work in the files trash, the password prompt shows "Required" only after OK, the task dialog shows the colour as a palette menu, and opening an e-mail account again shows folders created elsewhere.
-- Sieve: security fix. When the mail server of an account doesn't support filters, the error sent to the browser contained the full stack trace of the server, with file paths and possibly call arguments. It now shows only the message. Listing the alias addresses of an account for the out of office reply now needs manage permission on the account, like the filters themselves; before, users who could only use a shared account could list them too.
-- Email favorites: security fix. The favorite folder list returned the ids of other users' favorites. It now returns only your own. The same applies to the list of changed favorites that clients use to stay up to date.
-- Email: the "move all" and "delete all" confirmations in the message list can now be translated.
-- Core: synchronizing many changes at once (JMAP changes with more changes than fit in one response) failed with "cannotCalculateChanges" and forced the client to reload everything, or returned the same page again for items with permissions.
-- Core: a search that combined two text filters (for example a saved filter with a search query and the search field) found nothing. Now items must match both.
-- Core: the global search and the link search could show an item several times, with a too high total, when a text filter was combined with OR or NOT.
-- Core: search filters with OR or NOT gave wrong results: NOT on a search word didn't exclude items with other words, and OR left out items that another condition matched. The link search total could be too high.
-- Address book: requesting contacts through the API with a limited list of properties without "addressBookId" failed with an error.
-- Core: Japanese translations with broken keys work again, and "Refresh token" in the e-mail account dialog is translated.
-- Core: the permissions overview (System settings → Users) showed the name of another item when items of different types had the same ID.
-- Email: the new web client (neo) has an e-mail client: accounts and folders, reading, writing with templates, signatures and drafts, account settings with aliases, filters, labels and folder permissions, the e-mail settings and templates, and an e-mail portlet on the start page.
-- Email: opening a message from the Sent items (or another folder than Drafts) and sending it could delete an unrelated draft with the same number in the Drafts folder.
-- Email: when the IMAP password of an account is wrong, the account tree asks for the password again instead of showing a general error.
-- Sieve: the server side filters and the out of office message are available in the account dialog of the new web client.
-- S/MIME: signing, encrypting, decrypting and verifying messages and managing certificates work in the new web client.
-- Email favorites: favorite folders show at the top of the folder tree in the new web client.
-- Comments: mentioning "@username" in a comment no longer alerts a user who can't read the commented item. Before, that user got an alert with an excerpt of the comment. "@" followed by a word that isn't a username no longer alerts the author, and usernames with a dot ("@john.doe") can be mentioned.
+- Start page: The welcome message links to the getting started guide at www.group-office.com/docs/latest instead of readthedocs.io, and says GroupOffice instead of Group-Office. The upgrade also fixes the welcome message that existing installations stored when they were installed, unless it was changed
+- Finance: "Company no.:" wrapped to two lines in the company details of the default PDF templates. The label column is wider in the templates of new books
+- MCP: The module is installed by default on new installations with a GroupOffice Pro license, and every user may connect an AI assistant. The assistant only reaches what the user can see and the entities picked for its key
+- Core: The demo data tells one story: a fictional web agency, "Lakeside Digital", with its team, customers, projects, meetings, tasks, booked hours, invoices, a support contract and support tickets that belong together. All dates are relative to the moment the demo is generated, and the team gets access to the business modules it uses. Generate it with `cli.php core/System/demo`
+- Contracts: The contract book that is created on install made its invoices in the quotes book instead of the sales invoices book
+- MCP: AI assistants that can run commands, like Codex and Claude Code, can save the original file of an e-mail attachment or other file with the new create_download_url tool. It gives a curl command and the SHA-256 checksum to check the download against. The URL works once, for 5 minutes, at most 50 MB, and read access to the item is enough. email_attachment returns the SHA-256 checksum too
+- LDAP Authenticator: The "birthday" key of the ldapMapping config sets the birthday of the user's contact, for example `'birthday' => 'extensionAttribute1'`. It accepts a date like "1980-01-31", an LDAP GeneralizedTime like "19800131000000Z", or a function that returns a DateTime #1650
+- LDAP Authenticator: The "addressType" key of the ldapMapping config was ignored, so addresses from LDAP got no type
+- Calendar: A resource that was added to an existing event wasn't accepted automatically when its resource group has "Auto-accept available resources" on. This only worked when the event was new or its time changed #1646
+- Calendar: When invitations were sent, the e-mail about an automatically accepted resource booking looked like a request that still had to be answered: a new booking had "(updated)" in the subject, and the e-mail didn't show that it was accepted. Accept is marked now, like on the invitation page #1646
+- E-mail: A mail server that took longer than 10 seconds to answer the login, like Dovecot setting up a new mailbox at its first login, gave the error "Authentication failed" while the password was right. This happened when creating a user with a mailbox (Server client module): the mailbox was created, but its e-mail account wasn't. GroupOffice now waits up to 60 seconds for the reply to the login, and reports a server that doesn't answer or closes the connection as such instead of as a wrong password
+- Projects: An invoice made from a project keeps the buyer reference of the customer as reference, like the Leitweg-ID. Customers without buyer reference still get the project number and name
+- Finance: Converting a quote, or invoicing a percentage of it, keeps the reference instead of replacing it with the quote or order number. The reference is the buyer reference of e-invoices, like the Leitweg-ID. The new document is still linked to the quote
+- Finance: ZUGFeRD e-invoices with reverse charge VAT had the VAT rates of the lines while the total had no VAT, so the VAT breakdown didn't add up. They have VAT category "reverse charge" (AE) with 0% now, like UBL e-invoices
+- Finance: A ZUGFeRD credit note refers to the invoice it was made from, like the UBL credit note
+- Finance: ZUGFeRD e-invoices were always in euro. They have the currency of the book now
+- Finance: ZUGFeRD credit notes had type code 84, which XRechnung doesn't accept. They're credit notes (381) with positive amounts now. A discount line has a negative quantity instead of a negative price
+- Finance: New field "Purchase order number" on documents. ZUGFeRD and UBL e-invoices include it as order reference, so the customer can match the invoice with its order
+- Finance: ZUGFeRD and UBL e-invoices include the greeting of the document as note
+- Address book: New field "Buyer reference" on contacts, for the reference the customer wants on its invoices, like the Leitweg-ID of German public authorities. Finance fills it in as reference of a new document, and ZUGFeRD and UBL e-invoices use it as buyer reference when the document has no reference
+- Finance: ZUGFeRD e-invoices: the seller address was "-- missing --" when the contact of the business had an empty address before the real one. The first filled-in address is used now, and the e-invoice asks for an address of the contact of the business when it has none
+- Finance: Payment means "Not specified" gave the invalid code 0 in ZUGFeRD and UBL e-invoices. It's SEPA credit transfer (58) now
+- Finance: ZUGFeRD e-invoices include the reference of the document as buyer reference (BT-10), like UBL e-invoices, the name, phone and e-mail of the seller, the e-mail addresses of seller and customer, the contact person of the customer, the payment reference and the delivery date (the invoice date when no delivery date is set)
+- Calendar: New system setting "Enable birthday calendar" (on by default). When it is off, the birthday calendar is no longer shown in the calendar
+- Reminders: Security: A user with access to the Reminders module could still delete or change the reminders of events and tasks of other users, and then read them, through the grid delete and the save of several reminders at once. Only reminders made in the Reminders module can be deleted there now, and saving several at once was removed because it was not used
+- Core: users without access to the E-mail or Files module no longer fill the error log with denied core/multiRequest entries #38459
+- Finance: UBL e-invoices follow Peppol BIS Billing 3.0, so they can be sent through a Peppol access point like eConnect. The seller and customer are identified by their Chamber of Commerce (KvK) number, or else their VAT number, so fill these in on the contact of the business and of the customers. The debtor number of the customer is included as its identification. A credit note refers to the invoice it was made from. Credit notes, reverse charge VAT and 0% VAT now give a valid file, and the totals add up
+- Finance: Download a sales invoice or credit note as UBL e-invoice from the menu of the document
+- Finance: Invoice lines with a VAT rate but without a selected VAT rate, like lines created through the API, were all added to one VAT total on the PDF, with the amount of the first rate. Each rate now gets its own VAT total
+- Finance: With "Attach UBL" on a book, the UBL e-invoice is only attached to the e-mail of B2B documents, not of consumers. When it can't be made, for example because the customer has no Chamber of Commerce number, VAT number or e-mail address, the e-mail is created without it and a warning says why
+- Finance: Security: A user who may change payments in one business could link a payment to an invoice of another business and so mark it as paid. The invoice of a payment must now belong to the business of the payment. A payment also takes its business and customer from its invoice when they aren't given
+- Finance: Requesting only the total, status or address of documents through the API, like an AI assistant does, returned a total of 0 and the status "draft". They are now calculated correctly
+- Finance: A purchase invoice got the due date of the payment term in the debtor profile, also when a due date was given, like through the API. The given due date is now kept. Without one, and when only the date of the invoice is changed, the payment term is still used
+- MCP: Security: AI assistants with write access can upload a local file, like a PDF, through a new upload URL (/api/page.php/business/mcp/upload/...) instead of sending it through the model. The create_upload_url tool makes the URL; it works once, for 5 minutes, only for MCP keys that may change something, and checks the key and its user again when the file is sent. At most 5 MB
+- Core: An API request can refer to an item created by an earlier call in the same request with "#<client ID>", like creating a supplier and an invoice for it at once (JMAP creation ID references)
+- Core: Saving an item through the API with a value of the wrong type, like a text for an ID, failed the whole call with a server error. Only that item now fails with an "Invalid value" error for that property, and the other items of the call are saved
+- MCP: AI assistants use fewer tokens: describe_entity returns about half as much, changes only return the new IDs and the values that the server saved differently, and a change can be read back in the same call
+- MCP: AI assistants have instructions for booking a purchase invoice and registering its payment
+- Finance: The migration from the billing module also migrates the PDF templates of each book, with their logo, stationery paper, address columns, item columns, closing text and payment conditions. For each language, the template that was used for the most orders becomes the default of the finance book. The others can be chosen when creating a PDF. A default template that was already changed in the finance module is kept, unless you run the migration with --replaceDefault=1. An alert lists what couldn't be converted, like the "Extra" address field, so check the migrated templates in the preview. For a book that was migrated before, migrate its templates with: php cli.php business/finance/Migrate/templates --sourceBookId=<billing book ID> --financeBookId=<finance book ID>
+
+07-12-2026: 26.0.67
+- Calendar: Invitations with several events, like the reminders of Zoom Events with an event per conference day, added another copy to the calendar each time the e-mail was opened, and only the last day was added. Each day is now added once as its own event. Existing copies are not removed #38417
+- Calendar: The "Scan e-mail for invites" task could process unread invitation mails again, because a user without new mail got the position of the previous user in the run. Updates and cancellations could then be applied again
+- Core: Items deleted in another browser, on another device or by a background job stayed visible in open views until the page was reloaded. They now disappear right away
+- Calendar: Invitations from outside GroupOffice were saved again as a copy each time the invitation e-mail was processed or the organizer sent an update, and cancellations were ignored. This happened when the "Personal calendar" in the calendar settings is a calendar owned by someone else, like a shared or team calendar. Existing copies are not removed #38417
+- Calendar: Adding an invitation from an e-mail to the calendar failed with "This event already exists" when the event was in a calendar of a colleague that is shared with you, but not in a calendar you own. The window now opens the event in that calendar, so you can respond to it there #38431
+- Calendar: A recurring event could be missing in CalDAV apps when the calendar also had a copy of one of its occurrences with the same ID, made by an older version. The app got the copy instead of the series #38417
+- Comments, Notes, Reminders: Text that only mentions a script, like pasted code with "<script>" or the words "javascript:", was refused with "You're not allowed to use scripts". It is now saved. Scripts and event handlers in the HTML are still removed/resu
+- Support: An API user that creates a ticket for a customer, like a support form on a website, can add the customer's message as the first comment with mailStatus "received". The customer is then the author and the message isn't mailed to them, like a ticket that was sent by e-mail #38425
+- Core: Creating an item through the API that you may create but not read gave the error "Item was created but not found?", although it was saved. Clients then created it again. The API now returns only its ID
+- Calendar: The window with the exceptions of a recurring event didn't scroll, so only the first exceptions could be seen. "Excluded" and "Override" in that list are now translated #38417
+- Tasks: A user without access to the tasks module got a server error instead of the message that they don't have access to the module
+- Support: Security: a customer could create a ticket in the name of another customer or contact through the API, so the replies of the agents were mailed to that person. Customers can now only submit tickets for themselves; agents and users with create permission on the support list can still create tickets for others #38425
+- Finance: added an optional Payment means column to the document grid #36553
+- Calendar: fix 'access denied' error in case a user does not have access to the comments module
+- Calendar: CalDAV apps showed only one of the occurrences of a series that you were invited to without the series, for example when an organizer in Outlook moved occurrences one by one. All of them are now sent to the app together. DAVx5 on Android may still show only one of them #38417
+- Tasks, Support: The "Assign me" button also shows when someone else is responsible, as "Take over", so you can take over a task or ticket
+- Files: A file opened in Office through WebDAV, WOPI or OnlyOffice still showed as locked after its lock had expired, for example when Office didn't unlock the file when it was closed #38430
+- Files: AI assistants can get the folder of a project of the projects module (projects2) and of items of other older modules with the MCP tool files_entity_folder. It only accepted items of newer modules, like Project3 and Contact #38420
+- Files: New MCP tool files_search: AI assistants can find folders and files by words in their name or path, like the name of a project, instead of only by folder ID. Matches in the name come first #38420
+- Supportclient: 'Show completed' filter will filter out canceled and failed tickets as well.
+- Projects2: Replace GOFS with extensions via a module
+- E-mail: sending with a read notification failed with "Invalid header name or value" when the sender had a long name with non-ASCII characters, like Cyrillic #38444 
+- Core: sorting the links of an item on "Name" failed with "Unknown column 'to'" #38444
+- Core: Sending with an SMTP login to a server that doesn't offer authentication gave "Could not authenticate". The error now says to turn off authentication, or to set the encryption to TLS when the server only offers authentication on an encrypted connection. GroupOffice 6.1 skipped the login in this case: after upgrading, turn off authentication for accounts that send through a relay that accepts mail without a login #38444
+- Tasks: Deleting a task list left the search results, links and files of its tasks behind. Deleted tasks could still be found and selected as a link target until the nightly cleanup, and their files were never removed. This also applies to support lists #38444
+- Business: Deleting a contract book, project book or form book left the search results, links and files of its contracts, projects or forms behind. Address lists and boards now also remove their newsletters and cards in a way that synchronizing clients notice #38444
+- Calendar: Deleting a calendar left the search results and links of its events until the nightly cleanup #38444
+- Finance: Deleting a book left the search results, links and files of its documents behind #38444
+- Finance: Debtor profiles and their actions stayed behind when their business was deleted. The upgrade removes those that are left #38444
+- Business: Deleting a business with payments that don't belong to one of its documents gave a database error. It's now refused with a message to delete those payments first #38444
+- Business: Deleting a business failed when the finance module wasn't installed. Its catalog articles are now deleted completely, with their search results, links and files #38444
+- Kanban: Deleting a task list with several tasks only removed the card of the first task from boards #38444
+- Files: Office files with macros, like .xlsm, .docm and .pptm, were downloaded with the content type of the same format without macros #38444
+- E-mail: Rebuilding the search cache gave an error for every saved e-mail whose linked item had been deleted. These are now skipped. Run "Check database" to give saved e-mails that are still linked to other items the permissions of one of them, so they can be found again #38444
+- Core: Rebuilding the search cache stopped with "Entity type with id ... not found" when there were comments on items of a module that no longer exists, for example after an upgrade from 6.x #38444
+- Core: Deleting items with files is faster, because their folders are removed after the response #38444
+- Core: Scheduled jobs of a disabled module no longer run, like the DNS check of the mail domains module. They run again when the module is enabled #38444
+- Maildomains: Upgrading from 6.x no longer enables the mail domains module when the old postfixadmin module was disabled #38444
+- Files: GOTA (edit files locally with Java Web Start) has been removed. It stopped working in 26.0 because of a security fix that binds the session to the access token of its user. Use the assistant to edit files locally #38444
+- Core: Use configured PDF font in header and footer too
+- Core: The uptime check api/up.php now checks that the data folder can be written to. It wrote to the temporary folder twice. A failure to read the free disk space is logged as such, and the log says which folder is full
+- Core: Radio buttons shown as a row of buttons, like Busy/Free in the calendar event dialog, didn't fill their field and had a thicker border on iPhone
+- Core: Date fields were taller than the other fields on iPhone
+
+03-12-2026: 26.0.66
+- Core: The PDF font can be picked in System settings > General, below the language. "Automatic" uses a font for the system language #38438
+- Files: The path above the file list showed HTML entities, like "users/admin/bitte l&ouml;schen". Attaching files to an e-mail and compressing, extracting or pasting files in folders with characters like "&" or "ö" works again. Paths are now encoded where they're shown, also in the recent files list
+- Core: The language code of Simplified Chinese is now "zh_cn" instead of "cn", the code of the country China. The upgrade changes users, the system language, contacts and templates. The old code still works, also in a cookie or as $config['core']['language'] in config.php, and modules that still have a cn.php language file keep working. Browsers that send zh-CN or zh now get Chinese
+- Core: A new installation takes the system language from the browser again. It always became English
+- Core: PDF files (calendar prints, reports) use a font with Chinese, Japanese or Korean characters when that is the system language. These characters showed as "???". Another font can be set with the new core setting "pdfFont", for example $config['core']['pdfFont'] = 'kozgopromedium'; in config.php #38438
+- E-mail: AI assistants can write e-mail drafts in HTML, from any alias of the account. The default e-mail template of the account or another template, and the signature of the alias are added, like in the composer
+- E-mail: AI assistants can flag, label and move messages in e-mail accounts that they may change, and search for flagged and labelled messages
+- Files: AI assistants can use files when "All files" is picked for their MCP key: list folders, get the folder of an item like a project or contact, and download files. With write access they can also create folders, upload files and move files and folders, but not delete. The permissions of the folders apply
+- Core: AI assistants can find out which item the user has open in the web client, like an e-mail, contact or note, when the user says "this e-mail". The new MCP tool get_active_item only returns items of entities picked for the MCP key that the user may read. Installations with more than one web server need a shared cache like Redis or Memcached for this
+- E-mail: AI assistants can link e-mail messages to an item, like a contact or project, when "Link" is picked for their MCP key with write access and the savemailas module is available. The item must be of an entity picked for the key and readable by the user
+- Calendar: an attendee in an invitation or CalDAV event with an address other than "mailto:" and an EMAIL parameter, like some CalDAV servers send, wasn't recognised as a GroupOffice user
+- E-mail: links of a message are kept when it is saved as a draft and opened again, and removing a link before sending no longer links the sent message to it. A draft shows these links when you view it, as "Linked when the message is sent"
+- E-mail: AI assistants can give the items to link a draft to, like a contact or project. The user sees the links in the composer and the message is linked when it is sent. This needs "Link" with write access for the MCP key and the savemailas module, and only items of entities picked for the key that the user may read can be linked
+
+01-12-2026: 26.0.65
+- Core: since 26.0.64, every open browser of a user with access to many calendars or address books caused a heavy database query after each change, which could overload the database on systems with many users online. The sync state of a user is now calculated from the changed items only and shared between the user's browser tabs
+- Core: since 26.0.64, the browser emptied and reloaded its data of a module, like notes or address books, when the user hadn't seen a change in it for longer than changes are kept (30 days by default) and something else changed, like a permission
+- Security: since 26.0.58, an HTML e-mail with a textarea or title element could run a script in the session of the person who previewed the message, which an attacker could use to read their mail or, with an administrator, to create an administrator account. This also applied to other HTML that is cleaned, like HTML custom fields. Reported by Ozgun Kultekin (wakefield.co)
+- Calendar: calendars that you may only see the free/busy information of didn't update when an event in them changed
+- Calendar: links in the description of a calendar can be clicked in the tooltip of the calendar list
+
+30-11-2026: 26.0.64
+- Core: a change to an item, like a calendar event, made every open browser fetch changes, also of users who couldn't see the item. On systems with many users online this overloaded the database. Now only users who can see the change get it, so the sync state of a user only changes when something changed for that user
+- Core: browsers that get a change no longer all fetch it in the same second, but spread over 5 seconds. Raise $config['ssePushSpread'] when many users are online
+- Support: everyone with write access to a ticket may edit, delete and send its drafts, not only the user who wrote it. A sent draft is posted and e-mailed on behalf of the user who sends it
+- Support: a private note on a ticket no longer sets it to "In progress". Only a reply that is sent to the customer does, so also not a draft until it is sent
+- Calendar: events can be filtered on their description and location. They only match events of which you may see the details, so not the private events of others
+- Core: System settings > System tasks showed the next run, last run and completed times of most tasks too early by the time zone offset, for example an hour in Central Europe, since 26.0.62 #38392
+- Core: a system task scheduled on the hour ran a minute late, for example at 04:01 instead of 04:00 #38392
+- Files: the file system sync stopped a folder with "Incorrect integer value: '' for column fs_files.size" when a file was removed or couldn't be read during the sync, like a temporary file #38368
+- Email: downloading a winmail.dat attachment failed because the zip file with its contents wasn't created
+- Security: a plain-text e-mail could contain text that turned into active HTML when the message was shown, so a script could run in the session of the person reading it. This also applied to other plain text shown as HTML. Reported by Dickson Wu (SEAL & CertiK) #38406
+- Core: Updated Japanese holiday data. 
+- Core: fix rendering of custom select field with a background color
+- Email: the more menu of the message list shows the labels of the account under "Show flagged", so you can quickly show only the messages with a label
+- Core: WAV files and some other file types got a wrong content type, so WAV e-mail attachments didn't play in the browser
+- Core: an SVG logo didn't show in the preview of System settings > Appearance. SVG images are now shown when they are loaded as an image, also elsewhere, while opening an SVG, HTML or XML file still downloads it as text so scripts in it can't run. On a server without HTTPS the preview still doesn't show SVG, because browsers only tell the server how a file is loaded over HTTPS. The logo itself shows on every server.
+- Core: the Reset button of the light logo in System settings > Appearance cleared the dark logo instead
+- Core: audio and video from Files, e-mail attachments, comments and attachment fields play in a window of GroupOffice instead of a new tab. Safari didn't play them in a new tab, because its media player doesn't send the login.
+
+26-11-2026: 26.0.63
+- Files: show visual hint in file browser and thumbnails grid when a file is locked
+- Assistant: saving a file with the GroupOffice Assistant locked it again for 30 minutes, also after the Assistant had unlocked it. Saving now only renews a lock that you already hold, and a lock that you set yourself with "Lock" in the menu keeps no expiry time.
+- Core: Security: the packages no longer contain the tests, examples and docs of the bundled libraries, such as vendor/sabre/http/tests or the factur-x test page with PDF upload. The web server served these files without login. Some examples could be called without login, for example one that let anyone make the server send many requests to itself. Composer files, version control folders and backup files (.bak, .orig, ~) are also left out. The Debian package and the Docker image remove them on upgrade. When you upgrade with the tar.gz, unpack it into an empty folder instead of over the old version, or the old files stay.
 - Core: Security: HTML custom fields could store a script that ran in the browser of everyone who opened the item, for example an administrator who opened a contact in a shared address book. A ">" in a quoted attribute value hid the script from the check. Scripts are now removed when an HTML custom field is saved, instead of refusing values that look like a script, and the detail view removes them from values that were stored before. The same check also protects notes and comments.
 - Core: Security: lists that show an HTML custom field as a column could run a script stored in that field, also from values stored before this update.
 

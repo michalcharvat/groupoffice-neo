@@ -28,6 +28,7 @@ use GO\Email\Model\Alias;
 use GO\Email\Model\Account;
 use GO\Email\Model\ImapMessage;
 use GO\Email\Model\Label;
+use GO\Email\Util\AutoLinkTags;
 use go\modules\community\addressbook\model\Contact;
 use go\modules\community\calendar\model\Scheduler;
 
@@ -143,7 +144,10 @@ class MessageController extends \GO\Base\Controller\AbstractController
 						if ($filter->mark_as_read) {
 							$imap->set_message_flag($matches, "\Seen");
 						}
-						$imap->move($matches, $filter->folder);
+						// A filter without a folder only marks the mail as read. Old filters can have an empty folder.
+						if (trim((string) $filter->folder) !== '') {
+							$imap->move($matches, $filter->folder);
+						}
 					}
 				}
 			}
@@ -233,6 +237,15 @@ class MessageController extends \GO\Base\Controller\AbstractController
 		$account = Account::model()->findByPk($params['account_id']);
 		if(!$account) {
 			throw new NotFound();
+		}
+
+		//passed when only messages with this label should be shown. Only labels of the account are accepted so the
+		//client can't put anything else in the IMAP search.
+		if(!empty($params['label'])) {
+			$labels = Label::model()->getAccountLabels($account->id);
+			if(isset($labels[$params['label']])) {
+				$query = trim($query . ' KEYWORD ' . $labels[$params['label']]->flag);
+			}
 		}
 
 		// Filters move mail and expunge removes deleted mail, so they need "Use account". Users who may only read the
@@ -483,6 +496,9 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 		}
 		$message = new \GO\Base\Mail\Message();
 
+		// add tags in new mail for linking later
+		$this->_createAutoLinkTagFromParams($params, $account);
+
 		$message->handleEmailFormInput($params);
 
 		$message->setFrom($alias->email, $alias->name);
@@ -518,23 +534,71 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 	}
 
 
-	private function _createAutoLinkTagFromParams(array $params, $account)
+	/**
+	 * Make the autolink tags in the body match the links of the composer: add missing tags and remove those of links that
+	 * were removed. Tags in quoted text stay.
+	 */
+	private function _createAutoLinkTagFromParams(array &$params, Account $account): void
 	{
-		$tag = '';
-		if (!empty($params['links'])) {
-			$links = json_decode($params['links'], true);
-			
-			foreach($links as $link) {			
-				$tag .= $this->_createAutoLinkTag($account,$link['toEntity'],$link['toId']);
-			}
+		if (!isset($params['links'])) {
+			return;
 		}
-		return $tag;
+		$links = json_decode($params['links'], true);
+		if (!is_array($links)) {
+			$links = [];
+		}
+
+		$field = ($params['content_type'] ?? '') == 'html' ? 'htmlbody' : 'plainbody';
+		$params[$field] = AutoLinkTags::apply($params[$field] ?? '', $field == 'htmlbody', $account->id, $links);
 	}
 
 
+	/**
+	 * The links of the autolink tags of a draft, which are made when it's sent. Only items the user may read.
+	 *
+	 * @param array $existing Links of the message, which aren't repeated
+	 * @return array Like the links of actionView(), with "pending" true and no "link_id"
+	 */
+	private function draftLinks(string $html, Account $account, array $existing): array
+	{
+		$links = [];
+		foreach (AutoLinkTags::find($html, true, $account->id) as $tag) {
+			// A tag can name an entity of a module that was removed
+			try {
+				$entityType = \go\core\orm\EntityType::findByName($tag['entity']);
+			} catch (\Exception $e) {
+				$entityType = null;
+			}
+			if (!$entityType) {
+				continue;
+			}
+			foreach ($existing as $link) {
+				if ($link['entity'] === $entityType->getName() && (string) $link['model_id'] === (string) $tag['entityId']) {
+					continue 2;
+				}
+			}
+			$search = \go\core\model\Search::find(['id', 'entityId', 'entityTypeId', 'name', 'description', 'filter'])
+				->where(['entityTypeId' => $entityType->getId(), 'entityId' => $tag['entityId']])
+				->filter(['permissionLevel' => \go\core\model\Acl::LEVEL_READ])
+				->single();
+			if (!$search) {
+				continue;
+			}
+			$links[] = [
+				'entity' => $entityType->getName(),
+				'model_id' => $search->entityId,
+				'name' => $search->name,
+				'description' => $search->description,
+				'filter' => $search->filter,
+				'pending' => true
+			];
+		}
+		return $links;
+	}
+
 	private function _createAutoLinkTag($account, $model_name, $model_id)
 	{
-		return "[link:".base64_encode($_SERVER['SERVER_NAME'].','.$account->id.','.$model_name.','.$model_id)."]";
+		return AutoLinkTags::create($account->id, $model_name, $model_id);
 	}
 
 	private function _findUnknownRecipients(array $params)
@@ -596,15 +660,7 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 		$message = new SmimeMessage();
 
 		// add tags in new mail for linking later
-		$tag = $this->_createAutoLinkTagFromParams($params, $account);
-
-		if(!empty($tag)){
-			if($params['content_type']=='html') {
-				$params['htmlbody'] .= '<div style="width:1px;height:1px;padding-left:1px;overflow:hidden">' . $tag . '</div>';
-			} else {
-				$params['plainbody'] .= "\n\n" . $tag . "\n\n";
-			}
-		}
+		$this->_createAutoLinkTagFromParams($params, $account);
 
 		// insert params into new SmimeMessage
 		$message->handleEmailFormInput($params);
@@ -957,6 +1013,7 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 
 	protected function actionOpenDraft(array $params)
 	{
+		$account = null;
 		if (!empty($params['uid'])) {
 			$account = Account::model()->findByPk($params['account_id']);
 			$message = ImapMessage::model()->findByUid($account, $params['mailbox'], $params['uid']);
@@ -970,7 +1027,13 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 		}
 		$response['data'] = $message->toOutputArray($params['content_type'] == 'html', true,false,false);
 
-		if (!empty($params['uid'])) {
+		// The composer adds the links of the autolink tags, so a removed link removes its tag when the draft is saved
+		if ($account) {
+			$html = $params['content_type'] == 'html';
+			$response['data']['autoLinks'] = AutoLinkTags::find($response['data'][$html ? 'htmlbody' : 'plainbody'] ?? '', $html, $account->id);
+		}
+
+		if ($account) {
 			$alias = $this->_findAliasFromRecipients($account, $message->from,0,true);	
 			
 			if($alias) {
@@ -982,7 +1045,7 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 			// A reply that was saved as a draft, by the composer or an AI assistant. Keep the thread and mark the message
 			// it replies to as answered when it's sent, like a reply that is sent right away.
 			$response['sendParams']['in_reply_to'] = $message->in_reply_to;
-			if (!empty($params['uid'])) {
+			if ($account) {
 				$replyUid = $this->findUidByMessageId($account, 'INBOX', $message->in_reply_to);
 				if ($replyUid) {
 					$response['sendParams']['reply_uid'] = $replyUid;
@@ -1446,9 +1509,13 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 				$entityType = \go\core\orm\EntityType::findById($linkedModel->entityTypeId);
 				if($entityType) {
 					$link['entity'] = $entityType->getName();
-					$response['links'][] = $link;				
+					$response['links'][] = $link;
 				}
-			}			
+			}
+
+			if ($response['isDraft']) {
+				$response['links'] = array_merge($response['links'], $this->draftLinks($response['htmlbody'] ?? '', $account, $response['links']));
+			}
 		}
 		// END OF Handle the links div in the email display panel
 		
@@ -1655,6 +1722,7 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 		}
 
 		$zipFile = $tmpFolder->createChild('winmail.zip');
+		\GO\Base\Fs\Zip::create($zipFile, $tmpFolder, $items);
 		\GO\Base\Util\Http::outputDownloadHeaders($zipFile,false,true);
 		$zipFile->output();
 
@@ -1682,11 +1750,48 @@ Settings -> Accounts -> Double click account -> Folders.", "email");
 
 		// HTML, SVG and XML are downloaded even when $inline is true. See Response::isSafeInlineContentType().
 		$imap = $account->openImapConnection($params['mailbox']);
-		
+
+		$mimeType = $file->mimeType();
+		if (str_starts_with($mimeType, 'audio/') || str_starts_with($mimeType, 'video/')) {
+			// Media players request byte ranges and Safari doesn't play media without them. Save the part so
+			// go\core\fs\File::output() can serve the ranges.
+			$this->outputMediaAttachment($imap, $params, $file->name(), $mimeType, $inline);
+			return;
+		}
+
 		\GO\Base\Util\Http::outputDownloadHeaders($file,$inline,true);
 		$fp =fopen("php://output",'w');
 		$imap->get_message_part_decoded($params['uid'], $params['number'], $params['encoding'], false, true, false, $fp);
 		fclose($fp);
+	}
+
+	/**
+	 * Output an audio or video attachment with support for HTTP range requests.
+	 *
+	 * @param \GO\Base\Mail\Imap $imap Connection with the mailbox of the message selected
+	 * @param array $params Request parameters of actionAttachment()
+	 * @param string $name File name for the Content-Disposition header
+	 * @param string $mimeType Content type of the attachment
+	 * @param bool $inline Show the attachment inside the browser
+	 * @throws \Exception
+	 */
+	private function outputMediaAttachment(\GO\Base\Mail\Imap $imap, array $params, string $name, string $mimeType, bool $inline): void
+	{
+		$tmpFile = go()->getTmpFolder()->getFile(uniqid('attachment_', true));
+		try {
+			if (!$imap->save_to_file($params['uid'], $tmpFile->getPath(), $params['number'], $params['encoding'])) {
+				throw new \Exception("Could not save attachment");
+			}
+
+			$tmpFile->output(true, false, [
+				'Content-Type' => $mimeType,
+				'Content-Disposition' => \go\core\http\Response::contentDisposition($inline ? 'inline' : 'attachment', $name)
+			], $inline);
+		} finally {
+			if ($tmpFile->exists()) {
+				$tmpFile->delete();
+			}
+		}
 	}
 
 	protected function actionTnefAttachmentFromTempFile(array $params)

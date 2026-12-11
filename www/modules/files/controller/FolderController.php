@@ -882,8 +882,9 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 			}
 		}
 
-		if (!isset($folder)) {
-			throw new \Exception('No Folder found with id ' . $params['folder_id']);
+		// findByPk() returns false when the folder doesn't exist
+		if (empty($folder)) {
+			throw new \GO\Base\Exception\NotFound('No Folder found with id ' . (int) $params['folder_id']);
 		}
 
 
@@ -903,7 +904,7 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 			$folder->checkFsSync();
 
 		//useful information for the view.
-		$response['path'] = htmlentities($folder->path);
+		$response['path'] = $folder->path;
 
 		//Show this page in thumbnails or list
 		$folderPreference = \GO\Files\Model\FolderPreference::model()->findByPk(array('user_id'=>\GO::user()->id,'folder_id'=>$folder->id));
@@ -987,7 +988,8 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 			$store->getColumnModel()->formatColumn('size', '"-"',array(),'size');
 			$store->getColumnModel()->formatColumn('type', '',array(),'extension');
 			$store->getColumnModel()->formatColumn('locked', '$model->isLocked()');
-			$store->getColumnModel()->formatColumn('locked_user_id', '$model->locked_user_id');
+			// An expired lock of WOPI, DAV or OnlyOffice, like when Office didn't unlock the file, must not show as locked
+			$store->getColumnModel()->formatColumn('locked_user_id', '$model->isLocked(true) ? $model->locked_user_id : 0');
 			$store->getColumnModel()->formatColumn('folder_id', '$model->folder_id');
 			$store->getColumnModel()->formatColumn('username', '$model->user->displayName');
 			$store->getColumnModel()->formatColumn('musername', '$model->mUser->displayName');
@@ -1216,7 +1218,7 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
         
 	public function formatListRecord($record, $model) {
 
-		$record['path'] = htmlspecialchars($model->path);
+		$record['path'] = $model->path;
 
 		if ($model instanceof Folder) {
 			$record['type_id'] = 'd:' . $model->id;
@@ -1411,12 +1413,7 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 		}
 
 		// Creating the folder saves the entity, so it requires write permission like for legacy models
-		$folderExists = !empty($entity->filesFolderId) && Folder::model()->findByPk($entity->filesFolderId, false, true);
-		if(!$folderExists && !$entity->hasPermissionLevel(Acl::LEVEL_WRITE)) {
-			throw new Forbidden();
-		}
-
-		$folder = Folder::model()->findForEntity($entity);
+		$folder = Folder::model()->findForEntityWithPermission($entity);
 		return [
 			"success" => true,
 			"files_folder_id" => $folder->id,

@@ -402,4 +402,5 @@ Instellingen -> Accounts -> Dubbelklik account -> Mappen.',
   'This message has been identified as spam.' => 'Dit bericht is als spam herkend.',
   'Unchanged' => 'Ongewijzigd',
   '{count} messages' => '{count} berichten',
+  'Linked when the message is sent' => 'Wordt gekoppeld als het bericht wordt verzonden',
 );

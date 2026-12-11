@@ -1903,3 +1903,32 @@ $updates['202611131400'][] = "ALTER TABLE core_oauth_client ADD registration VAR
 
 // A client ID metadata document is fetched again a day after it was saved
 $updates['202611131500'][] = "ALTER TABLE core_oauth_client ADD modifiedAt DATETIME NULL DEFAULT NULL";
+
+// The highest modSeq per entity type and ACL. It makes the JMAP state per user, so a client only sees a new state when
+// something changed that the user can see. It starts empty: the upgrade ends with rebuildCache(), which resets all sync
+// state and empties core_change anyway.
+$updates['202611301500'][] = "CREATE TABLE IF NOT EXISTS `core_acl_modseq` (
+  `entityTypeId` INT(11) NOT NULL,
+  `aclId` INT(11) NOT NULL,
+  `modSeq` INT(11) NOT NULL,
+  PRIMARY KEY (`entityTypeId`, `aclId`),
+  KEY `aclId` (`aclId`),
+  CONSTRAINT `core_acl_modseq_core_entity` FOREIGN KEY (`entityTypeId`) REFERENCES `core_entity` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `core_acl_modseq_core_acl` FOREIGN KEY (`aclId`) REFERENCES `core_acl` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;";
+
+// The highest modSeq per entity type that the garbage collector removed from core_change. A client state below it can't
+// be synced with changes anymore.
+$updates['202611301600'][] = "ALTER TABLE `core_entity` ADD COLUMN `changesGcModSeq` INT(11) NOT NULL DEFAULT 0 AFTER `highestModSeq`";
+
+// For the incremental per user JMAP state: SSE connections only read the ACLs that changed since their previous check
+$updates['202612011200'][] = "ALTER TABLE `core_acl_modseq` ADD INDEX `entityTypeId_modSeq` (`entityTypeId`, `modSeq`)";
+
+// The ACL part of the per user JMAP state reads the highest modSeq of each group of the user
+$updates['202612011500'][] = "ALTER TABLE `core_acl_group_changes` ADD INDEX `groupId_modSeq` (`groupId`, `modSeq`)";
+
+// Simplified Chinese was renamed from "cn" to "zh_cn"
+$updates['202612031200'][] = "update core_user set language = 'zh_cn' where language = 'cn'";
+$updates['202612031200'][] = "update core_setting set value = 'zh_cn' where name = 'language' and value = 'cn' and moduleId = (select id from core_module where name = 'core' and package = 'core')";
+$updates['202612031200'][] = "update core_email_template set language = 'zh_cn' where language = 'cn'";
+$updates['202612031200'][] = "update core_pdf_template set language = 'zh_cn' where language = 'cn'";

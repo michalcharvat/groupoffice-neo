@@ -56,6 +56,35 @@ class ReminderController extends \GO\Base\Controller\AbstractModelController{
 		return parent::beforeDisplay($response, $model, $params);
 	}
 
+	/**
+	 * The grid deletes with delete_keys in the store request. That doesn't call beforeDelete(), so check them here.
+	 *
+	 * @throws \GO\Base\Exception\AccessDenied
+	 */
+	protected function processStoreDelete($store, &$params) {
+		if(isset($params['delete_keys'])) {
+			$deleteIds = json_decode($params['delete_keys']);
+			if(!empty($deleteIds)) {
+				foreach((array) $deleteIds as $id) {
+					$model = \GO\Base\Model\Reminder::model()->findByPk($id);
+					if($model) {
+						$this->checkManual($model);
+					}
+				}
+			}
+		}
+		parent::processStoreDelete($store, $params);
+	}
+
+	/**
+	 * Not used by this module. It saves without beforeSubmit(), so it would skip the checks there.
+	 *
+	 * @throws \GO\Base\Exception\AccessDenied
+	 */
+	protected function actionSubmitMultiple($params) {
+		throw new \GO\Base\Exception\AccessDenied();
+	}
+
 	protected function beforeDelete(&$response, &$model, &$params) {
 		$this->checkManual($model);
 		return parent::beforeDelete($response, $model, $params);
@@ -75,11 +104,8 @@ class ReminderController extends \GO\Base\Controller\AbstractModelController{
 			$params['model_type_id']=0;
 		}
 
+		// Removes scripts and event handlers. Text that only mentions a script, like "&lt;script&gt;", is allowed.
 		$params['text'] =  StringUtil::sanitizeHtml($params['text'], false);
-
-		if (StringUtil::detectXSS($params['text'], false)) {
-			throw new \Exception("Scripts are not allowed in the reminder text.");
-		}
 		
 		$params['manual'] = 1;
 		$params['vtime']=$params['time']=$params['date'].' '.$params['time'];

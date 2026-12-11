@@ -564,32 +564,50 @@ END;
   /**
    * Convert plain text to HTML
    *
+   * All text is escaped. URLs and e-mail addresses become links when $convertLinks is true.
+   *
    * @param string $text Plain text string
    * @param bool $convertLinks Whether to convert URLs to links
+   * @param string|null $linkClass CSS class for the links
    * @return string
    */
-	public static function textToHtml(string $text, $convertLinks = true): string
+	public static function textToHtml(string $text, $convertLinks = true, ?string $linkClass = null): string
 	{
+		// Links are matched in the raw text, because escaping first breaks addresses like <mschering@intermesh.nl>.
+		// The text around them and the links themselves are escaped separately, so no part of the text can become markup.
+		$html = '';
+		$pos = 0;
 
-		if ($convertLinks) {
-			$text = preg_replace("/\b(https?:\/\/[\pL0-9.&\-\/@#;`~=%?:_+,)(]+)\b/ui", '{lt}a href={quot}$1{quot} target={quot}_blank{quot}{gt}$1{lt}/a{gt}', $text . "\n");
-			$text = preg_replace("/\b([\pL0-9._\-]+@[\pL0-9.\-_]+\.[a-z]{2,4})(\s)/ui", "{lt}a href={quot}mailto:$1{quot}{gt}$1{lt}/a{gt}$2", $text);
+		if ($convertLinks && preg_match_all(
+				"/\b(https?:\/\/[\pL0-9.&\-\/@#;`~=%?:_+,)(]+)\b|\b([\pL0-9._\-]+@[\pL0-9.\-_]+\.[a-z]{2,4})(?=\s|$)/ui",
+				$text,
+				$matches,
+				PREG_SET_ORDER | PREG_OFFSET_CAPTURE
+			)) {
+			$classAttr = isset($linkClass) ? ' class="' . self::escapeHtml($linkClass) . '"' : '';
+			foreach ($matches as $match) {
+				[$link, $offset] = $match[0];
+				$html .= self::escapeHtml(substr($text, $pos, $offset - $pos));
+				$escapedLink = self::escapeHtml($link);
+				if (isset($match[2]) && $match[2][1] > -1) {
+					$html .= '<a href="mailto:' . $escapedLink . '"' . $classAttr . '>' . $escapedLink . '</a>';
+				} else {
+					$html .= '<a href="' . $escapedLink . '" target="_blank"' . $classAttr . '>' . $escapedLink . '</a>';
+				}
+				$pos = $offset + strlen($link);
+			}
 		}
+		$html .= self::escapeHtml(substr($text, $pos));
 
-		//replace repeating spaces with &nbsp;		
-		$text = htmlspecialchars($text);
-		$text = str_replace('  ', '&nbsp;&nbsp;', $text);
+		//replace repeating spaces with &nbsp;. Links don't contain spaces.
+		$html = str_replace('  ', '&nbsp;&nbsp;', $html);
 
+		return nl2br(trim($html));
+	}
 
-		$text = nl2br(trim($text));
-		//$text = str_replace("\r", "", $text);
-		//$text = str_replace("\n", "", $text);
-		//we dont use < and > directly with the preg functions because htmlspecialchars will screw it up. We don't want to use
-		//htmlspecialchars before the pcre functions because email address like <mschering@intermesh.nl> will fail.
-
-		$text = str_replace("{quot}", '"', $text);
-		$text = str_replace("{lt}", "<", $text);
-		return str_replace("{gt}", ">", $text);
+	private static function escapeHtml(string $text): string
+	{
+		return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
 	}
 	
 	/**
@@ -654,7 +672,7 @@ END;
 // Set the patterns we'll test against
 		$patterns = array(
 // Match any attribute starting with "on" or xmlns
-			'#(<[^>]+[\x00-\x20\"\'\/])(on|xmlns)[a-z]+\s?=[^>]*>?#iUu',
+			'#(<[^>]+[\x00-\x20\"\'\/])(on|xmlns)[a-z]+\s*=[^>]*>?#iUu',
 //			'#(<[^>]+[\s])(on|xmlns)[^>]*>?#iUu',
 // Match javascript:, livescript:, vbscript: and mocha: protocols
 			'!((java|live|vb)script|mocha):(\w)*!iUu',
@@ -883,9 +901,10 @@ END;
 						$split = mb_split('[_\-\\\\\/.]', $emailPart);
 						$secondPassKeywords = array_merge($secondPassKeywords, $split);
 					}
-				} elseif (strpos($keyword, '-') > 0) {
-					// Split strings with a dash anyway, e.g. as in double surnames
-					$split = mb_split('[\-]', $keyword);
+				} elseif (strpos($keyword, '-') > 0 || strpos($keyword, '_') > 0) {
+					// Split strings with a dash or underscore anyway, e.g. as in double surnames or
+					// file names like CV_John_Smith.pdf
+					$split = mb_split('[\-_]', $keyword);
 					$secondPassKeywords = array_merge($secondPassKeywords, $split);
 				}
 			}
@@ -1102,6 +1121,11 @@ END;
 		'math', 'noscript', 'noembed', 'noframes', 'xmp', 'plaintext', 'template', 'meta', 'link'];
 
 	/**
+	 * Elements whose content browsers read as text, while libxml parses elements in it
+	 */
+	const RCDATA_ELEMENTS = ['textarea', 'title'];
+
+	/**
 	 * Attributes that may contain a URL
 	 */
 	const URL_ATTRIBUTES = ['href', 'src', 'action', 'formaction', 'background', 'lowsrc', 'dynsrc', 'data', 'poster',
@@ -1220,6 +1244,17 @@ END;
 				$element->textContent = self::escapeStyleContent($element->textContent);
 			}
 
+			// Browsers read the content of these elements as text, but libxml parses the elements in it. When that is
+			// written back, an attribute value can end the element in the browser and the rest becomes HTML, eg.
+			// <textarea><p title="&{</textarea><img onerror=...>}">. Keep only the text, like the browser shows it.
+			if (in_array($elementName, self::RCDATA_ELEMENTS) && $xpath->query('*', $element)->length > 0) {
+				if (!$remove) {
+					return true;
+				}
+				$found = true;
+				$element->textContent = $element->textContent;
+			}
+
 			foreach (iterator_to_array($element->attributes) as $attribute) {
 				/** @var \DOMAttr $attribute */
 				$name = strtolower($attribute->nodeName);
@@ -1255,6 +1290,11 @@ END;
 	{
 		// Event handlers and namespaces
 		if (str_starts_with($name, 'on') || str_starts_with($name, 'xmlns') || $name === 'formaction') {
+			return true;
+		}
+
+		// libxml writes the HTML 4 script macro "&{...}" in an attribute value without escaping "<" and ">"
+		if (str_contains($value, '&{') && preg_match('/[<>]/', $value)) {
 			return true;
 		}
 

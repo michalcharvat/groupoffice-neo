@@ -176,4 +176,6 @@ return array (
   'Please select at least two items to merge.' => 'Selecteer ten minste twee items om samen te voegen.',
   'vCard importer' => 'vCard-importeerder',
   'Send e-mail' => 'E-mail versturen',
+  'Buyer reference' => 'Referentie klant',
+  'The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority' => 'De referentie die de klant op zijn facturen wil, zoals de Leitweg-ID van een Duitse overheidsinstantie',
 );

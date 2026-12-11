@@ -198,12 +198,12 @@ class FileController extends \GO\Base\Controller\AbstractModelController {
 	
 	protected function afterDisplay(&$response, &$model, &$params) {
 
-		$response['data']['path'] = htmlspecialchars($model->path);
+		$response['data']['path'] = $model->path;
 		$response['data']['size'] = $model->fsFile->size();
 		$response['data']['extension'] = htmlspecialchars(strtolower($model->fsFile->extension()));
 		$response['data']['type'] = \GO::t($response['data']['extension'], 'base', 'filetypes');
 
-		$response['data']['locked']=$model->isLocked();
+		$response['data']['locked']=$model->isLocked(true);
 		$response['data']['locked_user_name'] = $response['data']['locked'] && $model->lockedByUser ? $model->lockedByUser->name : '';
 
 		$response['data']['unlock_allowed']=$model->unlockAllowed();
@@ -266,7 +266,7 @@ class FileController extends \GO\Base\Controller\AbstractModelController {
 
 	protected function afterLoad(&$response, &$model, &$params) {
 
-		$response['data']['path'] = htmlspecialchars($model->path);
+		$response['data']['path'] = $model->path;
 		$response['data']['size'] = \GO\Base\Util\Number::formatSize($model->fsFile->size());
 		$response['data']['extension'] = htmlspecialchars(strtolower($model->fsFile->extension()));
 		$response['data']['type'] = \GO::t($response['data']['extension'], 'base', 'filetypes');
@@ -310,16 +310,11 @@ class FileController extends \GO\Base\Controller\AbstractModelController {
 			}
 		}
 		
-		if(isset($params['lock'])){
-			//GOTA sends lock parameter It does not know the user ID.
-			$params['locked_user_id'] = $params['lock'];
-		}
-
 		// The expiry of a lock is set by the server only
 		unset($params['lock_expires_at'], $params['lock_id']);
 
 		if(isset($params['locked_user_id'])) {
-			// A lock that the user sets with "Lock" in the menu or GOTA doesn't expire, unlike the locks of WOPI, DAV and
+			// A lock that the user sets with "Lock" in the menu doesn't expire, unlike the locks of WOPI, DAV and
 			// OnlyOffice. A user can only lock a file in their own name.
 			if(empty($params['locked_user_id'])) {
 				$model->locked_user_id = 0;

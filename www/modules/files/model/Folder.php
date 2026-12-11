@@ -108,7 +108,8 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 		}
 
 		// Don't search these folders because it may show too much
-		if ($this->parent_id == 0 || $this->visible = 0) {
+		// Not $this->visible: it is 0 for most folders, only shared folders are visible.
+		if ($this->parent_id == 0) {
 			return false;
 		}
 
@@ -1573,6 +1574,36 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 		$folder->readonly = 1; //makes sure acl is not deleted
 		$folder->delete(true);
 		return $newFolder;
+	}
+
+	/**
+	 * The files folder of an entity, for a user who may read the entity
+	 *
+	 * Creating a missing folder saves the entity, so that needs write permission on the entity.
+	 *
+	 * @param \go\core\orm\Entity $entity
+	 * @param bool $mayCreate False to return null instead of creating a missing folder, like for a client that may only
+	 *   read
+	 * @return Folder|null Null when the folder doesn't exist and $mayCreate is false
+	 * @throws \go\core\exception\Forbidden When the user may not read the entity, or may not create its folder
+	 */
+	public function findForEntityWithPermission(\go\core\orm\Entity $entity, bool $mayCreate = true): ?Folder
+	{
+		if(!$entity->hasPermissionLevel(\go\core\model\Acl::LEVEL_READ)) {
+			throw new \go\core\exception\Forbidden();
+		}
+
+		$folderExists = !empty($entity->filesFolderId) && $this->findByPk($entity->filesFolderId, false, true);
+		if(!$folderExists) {
+			if(!$mayCreate) {
+				return null;
+			}
+			if(!$entity->hasPermissionLevel(\go\core\model\Acl::LEVEL_WRITE)) {
+				throw new \go\core\exception\Forbidden();
+			}
+		}
+
+		return $this->findForEntity($entity);
 	}
 
 	/**

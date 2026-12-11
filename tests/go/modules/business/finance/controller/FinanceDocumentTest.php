@@ -238,7 +238,7 @@ class FinanceDocumentTest extends TestCase
 
 	public static function documentMethods(): array
 	{
-		return [['pdf'], ['email'], ['savePdf'], ['createPurchaseOrders']];
+		return [['pdf'], ['ubl'], ['email'], ['savePdf'], ['createPurchaseOrders']];
 	}
 
 	#[DataProvider('documentMethods')]
@@ -256,5 +256,31 @@ class FinanceDocumentTest extends TestCase
 		self::actAs(self::$user->id);
 		$this->expectException(Forbidden::class);
 		$this->controller()->savePdf(['id' => $this->document->id]);
+	}
+
+	public function testUblNeedsReadPermission(): void
+	{
+		$this->createDocument();
+		$this->grant($this->orderBook, 0);
+
+		self::actAs(self::$user->id);
+		$this->expectException(\go\core\exception\NotFound::class);
+		$this->controller()->ubl(['id' => $this->document->id]);
+	}
+
+	/**
+	 * Deleting a book deletes its documents through the ORM, so their search records don't stay behind #38444
+	 */
+	public function testDeleteBookDeletesSearchOfDocuments(): void
+	{
+		$this->createDocument();
+		$search = ['entityTypeId' => FinanceDocumentModel::entityType()->getId(), 'entityId' => $this->document->id];
+		$searchCount = fn() => (int) go()->getDbConnection()->selectSingleValue('count(*)')->from('core_search')->where($search)->single();
+		$this->assertSame(1, $searchCount());
+
+		$this->assertTrue(FinanceBook::delete(['id' => $this->orderBook->id]));
+
+		$this->assertNull(FinanceDocumentModel::findById($this->document->id));
+		$this->assertSame(0, $searchCount(), 'The search record of the document is deleted with the book');
 	}
 }

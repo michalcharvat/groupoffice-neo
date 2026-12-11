@@ -228,9 +228,12 @@ class CalendarEvent extends AclItemEntity {
 	public ?string $uid = null;
 
 	/**
-	 * This is only set when somebody is invited to a single occurrence of a series.
+	 * This is only set when somebody is invited to a single occurrence of a series, without the series.
 	 *
-	 * Als een participant is uitgenodigd dan wordt er een aparte event met UID . ‘_’. RECURRENCE-ID gemaakt.
+	 * Each occurrence is saved as its own event with the same UID, this recurrence ID and no recurrence rule, like a
+	 * JSCalendar object with "recurrenceId" (RFC 8984 4.3.1). So there can be more events with the same UID in one
+	 * calendar. CalDAV requires all components with the same UID in one resource (RFC 4791 4.1), so
+	 * CalDAVBackend::groupByUri() serves them together.
 	 *
 	 * @var string|null
 	 */
@@ -469,6 +472,18 @@ class CalendarEvent extends AclItemEntity {
 			},[])
 			->add('calendarid', function(Criteria $criteria, $value) {
 				$criteria->andWhere('cce.calendarId', '=', $value);
+			})
+			->addText('title', function(Criteria $criteria, $comparator, $value) {
+				$criteria->where('eventdata.title', $comparator, $value)
+					->andWhere(self::detailsVisibleCriteria());
+			})
+			->addText('description', function(Criteria $criteria, $comparator, $value) {
+				$criteria->where('eventdata.description', $comparator, $value)
+					->andWhere(self::detailsVisibleCriteria());
+			})
+			->addText('location', function(Criteria $criteria, $comparator, $value) {
+				$criteria->where('eventdata.location', $comparator, $value)
+					->andWhere(self::detailsVisibleCriteria());
 			})
 			->addDate('after', function(Criteria $crit, $comparator, $value) {
 				$crit->where((new Criteria())->where('lastOccurrence', '>', $value)->orWhere('lastOccurrence', 'IS', null));
@@ -953,21 +968,14 @@ class CalendarEvent extends AclItemEntity {
 
 		if(!empty($this->participants)) {
 			// reset participation status if event changes "materially"
-			if($this->isModified(['start', 'duration', 'recurrenceRule', 'location'])) {
-				foreach ($this->participants as $participant) {
-					if (!$participant->isNew() && !$participant->isOwner())
-						$participant->participationStatus = Participant::NeedsAction;
+			$materialChange = $this->isModified(['start', 'duration', 'recurrenceRule', 'location']);
+			foreach ($this->participants as $participant) {
+				if ($materialChange && !$participant->isNew() && !$participant->isOwner())
+					$participant->participationStatus = Participant::NeedsAction;
 
-					// AUTO-ACCEPT resources if checkbox is on
-					if($participant->kind === 'resource') {
-						$resource = Calendar::findById(str_replace('Calendar:', '', $participant->pid()));
-						if($resource && !empty($resource->groupId)) {
-							$rgroup = ResourceGroup::findById($resource->groupId);
-							if ($rgroup && $rgroup->autoAccept && $participant->isFree($this->start(), $this->end())) {
-								$participant->participationStatus = Participant::Accepted;
-							}
-						}
-					}
+				// A resource that is added to an existing event is auto-accepted too, not only when the time changes
+				if ($participant->kind === 'resource' && ($materialChange || $participant->isNew())) {
+					$this->autoAcceptResource($participant);
 				}
 			}
 			if (empty($this->replyTo)) {
@@ -1178,6 +1186,17 @@ class CalendarEvent extends AclItemEntity {
 	}
 
 	/**
+	 * Users with free / busy permission see the busy events of a calendar in /query and /get, so they need the changes
+	 * too. Without them their JMAP state and SSE don't change when an event in such a calendar changes.
+	 *
+	 * @return int
+	 */
+	public static function getChangesAclLevel(): int
+	{
+		return Calendar::LEVEL_FREEBUSY;
+	}
+
+	/**
 	 * Limit a query of {@see find()} to the events the current user may see: all events in calendars with read
 	 * permission and, with $withBusyOnly, the busy events in calendars with only free / busy permission
 	 * ({@see busyCriteria()}).
@@ -1200,6 +1219,30 @@ class CalendarEvent extends AclItemEntity {
 				->andWhere(self::busyCriteria()));
 		}
 		$query->andWhere($visible);
+	}
+
+	/**
+	 * The events of which the current user may see the details ({@see PrivateDetails}), like the title, description
+	 * and location, the same as {@see showAsPrivate()}: the user owns the calendar, or the event is public and the user
+	 * may read the calendar. Use it in filters on these details, so they can't be used to guess the hidden text.
+	 *
+	 * For a query of {@see find()}.
+	 *
+	 * @return Criteria
+	 * @throws Exception
+	 */
+	private static function detailsVisibleCriteria(): Criteria
+	{
+		$userId = go()->getUserId();
+		$public = (new Criteria())->where('eventdata.privacy', '=', self::Public);
+		if(!User::isAdminById($userId)) {
+			$public->andWhere('cce.calendarId', 'IN', self::calendarIdsWithLevel(Acl::LEVEL_READ));
+		}
+
+		return (new Criteria())
+			->where('cal.ownerId', '=', $userId)
+			->orWhere((new Criteria())->where('cal.ownerId', 'IS', null)->andWhere('eventdata.createdBy', '=', $userId))
+			->orWhere($public);
 	}
 
 	/**
@@ -1622,6 +1665,25 @@ class CalendarEvent extends AclItemEntity {
 		]);
 		$this->participants[$principal->id] = $p;
 		return $p;
+	}
+
+	/**
+	 * Accepts the booking of a resource that has not answered yet when its resource group accepts available resources
+	 * automatically and the resource is free at the time of this event.
+	 */
+	private function autoAcceptResource(Participant $participant): void
+	{
+		if ($participant->participationStatus !== Participant::NeedsAction) {
+			return;
+		}
+		$resource = Calendar::findById(str_replace('Calendar:', '', $participant->pid()), ['groupId']);
+		if (!$resource || empty($resource->groupId)) {
+			return;
+		}
+		$rgroup = ResourceGroup::findById($resource->groupId, ['autoAccept']);
+		if ($rgroup && $rgroup->autoAccept && $participant->isFree($this->start(), $this->end())) {
+			$participant->participationStatus = Participant::Accepted;
+		}
 	}
 
 	/**

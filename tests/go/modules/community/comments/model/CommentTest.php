@@ -232,4 +232,170 @@ class CommentTest extends TestCase
 			go()->setAuthState($authState);
 		}
 	}
+
+	private function createDraft(string $text): Comment
+	{
+		$authState = go()->getAuthState();
+		go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+		try {
+			return self::createComment(Comment::SECTION_DRAFT, $text);
+		} finally {
+			go()->setAuthState($authState);
+		}
+	}
+
+	private function set(int $userId, array $params): \ArrayObject
+	{
+		go()->setAuthState(new TemporaryState($userId));
+		return (new CommentController())->set($params);
+	}
+
+	/**
+	 * Everyone with write access to the entity may edit and send a draft of someone else. It's then posted on behalf
+	 * of the user who sends it.
+	 */
+	public function testWriterMayEditAndSendDraftOfOthers(): void
+	{
+		$draft = $this->createDraft('Draft of the admin');
+		try {
+			$result = $this->set(self::$writer->id, ['update' => [$draft->id => ['text' => 'Edited draft']]]);
+			$this->assertArrayHasKey($draft->id, $result['updated'], 'The writer may edit the draft');
+
+			$result = $this->set(self::$writer->id, ['update' => [$draft->id => ['section' => null]]]);
+			$this->assertArrayHasKey($draft->id, $result['updated'], 'The writer may send the draft');
+
+			$posted = Comment::findById($draft->id);
+			$this->assertNull($posted->section);
+			$this->assertEquals('Edited draft', $posted->text);
+			$this->assertEquals(self::$writer->id, $posted->createdBy, 'The draft is sent on behalf of the sender');
+
+			$result = $this->set(self::$writer->id, ['update' => [$draft->id => ['text' => 'Changed after sending']]]);
+			$this->assertArrayHasKey($draft->id, $result['updated'], 'The sender owns the comment now');
+		} finally {
+			go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+			Comment::delete(['id' => $draft->id]);
+		}
+	}
+
+	public function testWriterMayDeleteDraftOfOthers(): void
+	{
+		$draft = $this->createDraft('Draft to delete');
+		try {
+			$result = $this->set(self::$writer->id, ['destroy' => [$draft->id]]);
+			$this->assertEquals([$draft->id], $result['destroyed']);
+		} finally {
+			go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+			Comment::delete(['id' => $draft->id]);
+		}
+	}
+
+	/**
+	 * The guard: a user who may only read the entity can't change, send or delete a draft, and a writer still can't
+	 * change other comments of others
+	 */
+	public function testReaderMayNotChangeDraftAndWriterNotOtherComments(): void
+	{
+		$draft = $this->createDraft('Draft the reader may not send');
+		try {
+			$result = $this->set(self::$reader->id, [
+				'update' => [$draft->id => ['section' => null]],
+				'destroy' => [$draft->id]
+			]);
+			$this->assertArrayHasKey($draft->id, $result['notUpdated']);
+			$this->assertArrayHasKey($draft->id, $result['notDestroyed']);
+
+			$result = $this->set(self::$writer->id, [
+				'update' => [
+					self::$public->id => ['text' => 'Changed by the writer'],
+					self::$private->id => ['section' => Comment::SECTION_DRAFT]
+				],
+				'destroy' => [self::$public->id]
+			]);
+			$this->assertArrayHasKey(self::$public->id, $result['notUpdated']);
+			$this->assertArrayHasKey(self::$private->id, $result['notUpdated'], 'Making a comment a draft gives no access');
+			$this->assertArrayHasKey(self::$public->id, $result['notDestroyed']);
+
+			go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+			$this->assertEquals(Comment::SECTION_DRAFT, Comment::findById($draft->id)->section);
+		} finally {
+			go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+			Comment::delete(['id' => $draft->id]);
+		}
+	}
+
+	/**
+	 * A comment on an item of a module that is gone, like a module of an older version, must not stop rebuilding the
+	 * search cache #38444
+	 */
+	public function testRebuildSearchWithCommentOfUnavailableEntityType(): void
+	{
+		$db = go()->getDbConnection();
+		$this->assertTrue($db->insert('core_entity', [
+			'name' => uniqid('GoneEntity'),
+			'moduleId' => Comment::entityType()->getModuleId()
+		])->execute());
+		$entityTypeId = (int) $db->getPDO()->lastInsertId();
+		try {
+			$this->assertTrue($db->insert('comments_comment', [
+				'createdAt' => new \DateTime(),
+				'date' => new \DateTime(),
+				'entityId' => 1,
+				'entityTypeId' => $entityTypeId,
+				'text' => 'Comment of a gone module'
+			])->execute());
+			$commentId = (int) $db->getPDO()->lastInsertId();
+
+			// Two buffers, because the rebuild flushes one
+			ob_start();
+			ob_start();
+			try {
+				Comment::rebuildSearchForEntity();
+			} finally {
+				ob_end_clean();
+				ob_end_clean();
+			}
+
+			$comment = Comment::findById($commentId);
+			$this->assertNull($comment->findEntity());
+			$this->assertSame((string) $commentId, $comment->title());
+
+			go()->setAuthState(new TemporaryState(self::$writer->id));
+			$this->assertSame(0, $comment->getPermissionLevel(), "Without the item a user has no permission on the comment");
+		} finally {
+			// Deletes the comment too
+			$db->delete('core_entity', ['id' => $entityTypeId])->execute();
+		}
+	}
+
+	/**
+	 * sanitizeHtml() removes scripts and event handlers. Text that only mentions a script, like pasted code, is saved.
+	 */
+	public function testTextIsSanitizedAndTextAboutScriptsIsAllowed(): void
+	{
+		$result = $this->set(self::$writer->id, ['create' => [
+			'code' => ['entity' => 'Task', 'entityId' => self::$task->id,
+				'text' => 'Use &lt;script&gt; in the head. Set javascript: false'],
+			'xss' => ['entity' => 'Task', 'entityId' => self::$task->id,
+				'text' => '<p>Hi</p><img src=x onerror=alert(1)><script>alert(2)</script><a href="javascript:alert(3)">x</a>']
+		]]);
+
+		go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+		try {
+			$this->assertArrayHasKey('code', $result['created'], json_encode($result['notCreated'] ?? null));
+			$this->assertEquals('Use &lt;script&gt; in the head. Set javascript: false',
+				Comment::findById($result['created']['code']['id'])->text);
+
+			$this->assertArrayHasKey('xss', $result['created'], json_encode($result['notCreated'] ?? null));
+			$text = Comment::findById($result['created']['xss']['id'])->text;
+			$this->assertStringContainsString('<p>Hi</p>', $text);
+			$this->assertStringNotContainsStringIgnoringCase('onerror', $text);
+			$this->assertStringNotContainsStringIgnoringCase('<script', $text);
+			$this->assertStringNotContainsStringIgnoringCase('javascript:', $text);
+
+			// The validateXSS property that switched a check off is gone, so a client can't set it
+			$this->assertArrayNotHasKey('validateXSS', Comment::getApiProperties());
+		} finally {
+			Comment::delete(['id' => array_column($result['created'] ?? [], 'id')]);
+		}
+	}
 }

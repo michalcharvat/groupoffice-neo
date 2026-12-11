@@ -4,6 +4,7 @@ import {BaseEntity, datasourcestore, DateTime, E, Format, t as coreT, translate,
 import {CalendarEvent, CalendarItem} from "./CalendarItem.js";
 import {EventDetail, EventDetailWindow} from "./EventDetail.js";
 import {PreferencesPanel} from "./PreferencesPanel";
+import {SystemSettings} from "./SystemSettings.js";
 import {EventWindow} from "./EventWindow";
 import {CalendarAdapter} from "./CalendarAdapter";
 
@@ -306,6 +307,9 @@ modules.register(  {
 			name:"CalendarEvent",
 			filters: [
 				{name: 'text', type: "string", multiple: false, title: t("Query")},
+				{name: 'title', type: "string", multiple: true, title: t("Title")},
+				{name: 'description', type: "string", multiple: true, title: t("Description")},
+				{name: 'location', type: "string", multiple: true, title: t("Location")},
 				{name: 'calendarId', type: 'go.form.ComboBox', typeConfig: {
 						fieldLabel: t("Calendar"),
 						hiddenName: 'calendarId',
@@ -491,6 +495,13 @@ modules.register(  {
 			modules.addAccountSettingsPanel("community", "calendar", "calendar", t("Calendar"), "today", () => {
 				return new PreferencesPanel();
 			});
+
+			// The calendar module has no "mayManage" right, so only admins may change its settings, like Module/set checks
+			if(session.capabilities["go:community:calendar"].mayManage ?? client.user.isAdmin) {
+				modules.addSystemSettingsPanel("community", "calendar", "calendar", t("Calendar"), "today", () => {
+					return new SystemSettings();
+				});
+			}
 		});
 
 

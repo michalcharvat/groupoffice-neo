@@ -638,6 +638,8 @@ GO.email.EmailClient = Ext.extend(Ext.Panel, {
 			{
 				this.messagePanel.loadMessage(r.data.uid, r.data['mailbox'], this.account_id);
 				this.messagePanel.show();
+				// For AI assistants that need to know which message "this e-mail" is
+				window.groupofficeCore?.activeItem?.set("Email", {accountId: String(this.account_id), mailbox: r.data['mailbox'], uid: parseInt(r.data.uid)}, r.data.subject || "");
 				if(!r.data.seen && this.messagesGrid.store.reader.jsonData.permission_level > GO.permissionLevels.read){
 					//set read with 2 sec delay.
 					this.markAsRead.defer(2000, this, [r.data.uid, r.data['mailbox'], this.account_id]);
@@ -695,6 +697,9 @@ GO.email.EmailClient = Ext.extend(Ext.Panel, {
 	setAccount : function(account_id,mailbox, usage)
 	{
 		const reload = account_id==this.account_id && this.mailbox==mailbox;
+		if(account_id != this.account_id) {
+			this.messagesGrid.resetLabelFilter();
+		}
 		if(!reload)
 		{
 			this.messagePanel.reset();
@@ -1043,6 +1048,11 @@ GO.mainLayout.onReady(function(){
 	//contextmenu when an e-mail address is clicked
 	GO.email.addressContextMenu=new GO.email.AddressContextMenu();
 	GO.email.search_type_default = localStorage && localStorage.email_search_type  ? localStorage.email_search_type : 'any';
+
+	// Without access to the module the request is denied and logged on every check
+	if(!go.Modules.isAvailable("legacy", "email")) {
+		return;
+	}
 
 	//register a new request to the checker. It will poll unseen tickets every two minutes
 	go.Notifier.addStatusIcon('email', 'ic-email');
