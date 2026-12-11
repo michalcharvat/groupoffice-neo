@@ -51,6 +51,17 @@ describe('core components from the module style audits', () => {
         assert.equal(tableHtml(null, [[{text: {html: '<img>'}}]]).includes('<img>'), false)
     });
 
+    it('tableHtml: {cells, cls} rows and colspan cells', () => {
+        assert.equal(tableHtml(['A', 'B'], [{cells: [{text: 'Note', colspan: 2}], cls: 'note" x'}, ['1', {text: '2', colspan: 1}]]),
+            '<table class="go-detail-table"><thead><tr class="line"><th>A</th><th>B</th></tr></thead>'
+            + '<tbody><tr class="line note&quot; x"><td colspan="2">Note</td></tr>'
+            + '<tr class="line"><td>1</td><td>2</td></tr></tbody></table>');
+        assert.equal(tableHtml(null, [{cells: ['a'], cls: 'b'}], {lines: false}),
+            '<table class="go-detail-table"><tbody><tr class="b"><td>a</td></tr></tbody></table>');
+        // a colspan that is no number renders none
+        assert.equal(tableHtml(null, [[{text: 'a', colspan: '2" onclick="x'}]]).includes('onclick'), false)
+    });
+
     it('statusHtml: tone class, chip, escaped text; unknown tones are neutral', () => {
         assert.equal(statusHtml('Expired', 'danger'), '<span class="go-danger">Expired</span>');
         assert.equal(statusHtml('<ok>', 'success', {chip: true}), '<span class="go-status go-success">&lt;ok&gt;</span>');

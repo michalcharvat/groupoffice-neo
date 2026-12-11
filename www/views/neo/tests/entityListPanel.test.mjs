@@ -141,4 +141,25 @@ describe('GO.list.ActionTable header sorting', () => {
 
         table.destroy();
     });
+
+    it('leaves hidden columns out and right aligns align: end on th and td', () => {
+        const table = Neo.create(ActionTable, {
+                  columns: [{text: 'ID', field: 'id', hidden: true}, {text: 'Name', field: 'name'}, {text: 'Rate', field: 'rate', align: 'end'}],
+                  actions: [{action: 'delete', icon: 'delete'}],
+                  records: [{id: 7, name: 'A', rate: 21}]
+              }),
+              [thead, tbody] = table.vdom.cn;
+
+        assert.deepEqual(thead.cn[0].cn.map(th => th.text), ['Name', 'Rate', undefined]);
+        assert.deepEqual(tbody.cn[0].cn.slice(0, 2).map(td => td.text), ['A', '21']);
+        assert.ok(thead.cn[0].cn[1].cls.includes('go-actiontable-end'));
+        assert.ok(tbody.cn[0].cn[1].cls.includes('go-actiontable-end'));
+        // the hidden field stays in the record: the row key, getRecord()
+        assert.equal(table.getRecord(7).id, 7);
+
+        table.records = [];
+        assert.equal(table.vdom.cn[1].cn[0].cn[0].colspan, 3);
+
+        table.destroy();
+    });
 });

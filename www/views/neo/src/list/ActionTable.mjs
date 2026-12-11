@@ -19,6 +19,9 @@ import {t}       from '../Translate.mjs';
  *         records: [{id: 1, name: 'Admins', mayRead: true}]
  *     }
  *
+ * A column with `align: 'end'` is right aligned (numbers), head and cells; `hidden: true` leaves it out of the
+ * table (classic's hidden column), its field stays in the records.
+ *
  * An action may have `disabled(record)` and `hidden(record)`; `rowCls(record)` adds row classes
  * (e.g. group header rows). A column with `sortable: true` (sorts by its `field`) or `sortable: 'property'`
  * gets a header button: a click sets `sort` ([{property, isAscending}], the same column again reverses it)
@@ -156,9 +159,10 @@ class ActionTable extends Component {
      * @protected
      */
     render_() {
-        let me                         = this,
-            {actions, columns, records} = me,
-            [thead, tbody]             = me.vdom.cn;
+        let me             = this,
+            {actions, records} = me,
+            columns        = me.visibleColumns(),
+            [thead, tbody] = me.vdom.cn;
 
         if (!thead) {
             return
@@ -176,6 +180,14 @@ class ActionTable extends Component {
         }];
 
         me.update()
+    }
+
+    /**
+     * @summary The columns in the table: all but the `hidden` ones.
+     * @returns {Object[]}
+     */
+    visibleColumns() {
+        return this.columns.filter(column => !column.hidden)
     }
 
     /**
@@ -218,6 +230,7 @@ class ActionTable extends Component {
         return [
             ...column.type === 'check' ? ['go-actiontable-checkcell'] : [],
             ...column.flex ? ['go-actiontable-flex'] : [],
+            ...column.align === 'end' ? ['go-actiontable-end'] : [],
             ...column.cls || []
         ]
     }
@@ -238,7 +251,7 @@ class ActionTable extends Component {
             // enableDragDrop() hands the dragged row and the drop target over by data-record-id
             'data-record-id': key,
             cn      : [
-                ...me.columns.map(column => {
+                ...me.visibleColumns().map(column => {
                     if (column.type === 'check') {
                         return {tag: 'td', cls: ActionTable.cellCls(column), cn: [{
                             tag         : 'input',

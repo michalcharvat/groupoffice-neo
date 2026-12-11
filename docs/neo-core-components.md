@@ -336,6 +336,7 @@ Theme: `go/shared/_text.scss` (text, status, swatch, `.go-pre`, `.go-table`), `g
           rows.map(r => [r.name, {text: r.days, cls: 'r'}]), {totals: [t('Total'), {text: sum, cls: 'r'}]}));
       card.setHtml(tableHtml(null, [[t('Port'), port.name]], {cls: 'labels'}));   // label/value rows, dp(200) labels
       ['s12 pad', t('Signers'), {html: tableHtml(heads, rows), block: true}]      // inside cellsHtml()
+      tableHtml(heads, [{cells: [{text: note, colspan: heads.length}]}, {cells, cls: 'go-row-warning'}])  // colspan, row tint
 
 - **Row start, block, stack** (formbuilder `.go-fb-row-start`): `['s6 pad go-row-start', label, value]`;
   `{html, block: true}` for a list or table value; `'s4 pad go-stack'` goes full width in a card under 480px.
@@ -1798,6 +1799,9 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   `sort {sort}`; the panel makes it `jmapSort` and queries again. ActionTable never reorders rows itself,
   so a sortable column on a table without such an owner does nothing. The entity must support that sort
   property. Tests `tests/entityListPanel.test.mjs`, demo Dev → Lookup settings (Name headers).
+- `GO.list.ActionTable` column `align: 'end'` right aligns head and cells (numbers: rate %, display order);
+  `hidden: true` leaves a column out of the table, its field stays in the records (classic's hidden ID column,
+  not revealable). Tests `tests/entityListPanel.test.mjs`.
 - `EntityListPanel` takes a `jmapFilter` for its query (davclient: own accounts only),
   `mayEdit(record)` / `mayDelete(record)` to hide a row's buttons, `createToolbarItems()` and `createHeaderItems()` for
   items in and above its toolbar; a subclass may override `load()` / `edit()` / `remove()` for a legacy
