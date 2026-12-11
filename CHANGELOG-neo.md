@@ -2,6 +2,7 @@
 
 Changes of the neo-ui branch (new web client and the core work it needs). Changes that come from GroupOffice master are in CHANGELOG.md.
 
+- OTP: in the new web client the enforced two-factor setup no longer fails at login (an error in the browser console on every login)
 - Core: in the new web client the installation's product name ($config['product_name']) replaces GroupOffice in the About menu and dialog and other untranslated texts, like the classic client
 - Core: in the new web client workspace tabs stay in place before the module tabs while those scroll
 - Core: in the new web client the start screen shows a loading spinner, also before the client has started
