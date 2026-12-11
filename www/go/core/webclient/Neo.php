@@ -411,6 +411,9 @@ class Neo {
 			'goBaseUrl' => $root,
 			'goModules' => array_map(fn($s) => $code . ($tree === null ? $s : strtok($s, '?')), $this->moduleFiles('Index.mjs')),
 			'goTitle' => GO::config()->title,
+			// replaces "GroupOffice", "Group-Office" and {product_name} in texts (src/Translate.mjs t()), like the classic t();
+			// not a default (GO\Base\Config, App.php): the texts already say GroupOffice
+			'goProductName' => in_array(GO::config()->product_name, ['GroupOffice', 'Group-Office'], true) ? null : GO::config()->product_name,
 			'goVersion' => go()->getVersion(),
 			// the App worker loads the translations before any view, see src/Translate.mjs
 			'goLanguage' => $iso,

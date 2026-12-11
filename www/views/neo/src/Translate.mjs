@@ -52,6 +52,7 @@ export async function load(url = Neo.config.goLanguageUrl) {
 export function t(key, pkg = 'core', module = 'core') {
     const text = lang[pkg]?.[module]?.[key];
 
+    // the server already branded the translations (go\core\Language::replaceBrand())
     if (typeof text === 'string' && text !== '') {
         return text
     }
@@ -62,7 +63,20 @@ export function t(key, pkg = 'core', module = 'core') {
 
     missing[key] = key;
 
-    return key
+    // an untranslated key, like the classic t()
+    return productName(key)
+}
+
+/**
+ * The installation's product name ($config['product_name']) in place of "GroupOffice", "Group-Office" and
+ * "{product_name}", like the classic t() (views/Extjs3/javascript/common.js)
+ * @param {String} text
+ * @returns {String}
+ */
+export function productName(text) {
+    const name = Neo.config.goProductName;
+
+    return name ? text.replace(/GroupOffice|Group-Office|\{product_name\}/g, () => name) : text
 }
 
 /**

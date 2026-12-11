@@ -56,7 +56,7 @@ async function open(owner, url, windowName = '_blank') {
     const opened = !!await Neo.Main.windowOpen({url, windowId: owner.windowId, windowName});
 
     opened || notifyError(owner, new Error(fmt(t('Your browser is blocking a popup from {product_name}. Please disable the popup blocker for this site'),
-        {product_name: Neo.config.goTitle || 'GroupOffice'})));
+        {product_name: Neo.config.goProductName || 'GroupOffice'})));
 
     return opened
 }

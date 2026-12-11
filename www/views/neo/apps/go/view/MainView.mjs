@@ -390,7 +390,7 @@ class MainView extends Container {
             reference: 'brand',
             ariaLabel: t('Full logo'),
             pressed  : false, // aria-pressed: whether the whole logo shows
-            tooltip  : Neo.config.goTitle || 'GroupOffice',
+            tooltip  : Neo.config.goProductName || 'GroupOffice', // classic MainLayout.js: the logo's title
             handler  : () => {
                 me.brandTouched = true; // a stored state read later must not undo this click
                 me.setBrandExpanded(!me.getReference('brand').pressed)
