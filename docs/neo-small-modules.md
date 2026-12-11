@@ -318,10 +318,10 @@ count, so the main menu button needs no dot for it). An owner of a claimed modul
 
 API of the main view for extensions:
 
-- `insertTopbarItems(items, {start})`: adds items to the top bar; `start: true` before the module tabs, in the
-  strip that scrolls with them (reference `topbar`), otherwise among the tools on the right, before the
-  notification button (they stay in place). The bar itself is reference `header` (class `go-topbar`); an
-  extension that inserts into `topbar` directly (sf/workspaces' tabs) scrolls with the module tabs.
+- `insertTopbarItems(items, {start})`: adds items to the top bar; `start: true` before the module tabs and their
+  left scroll arrow, otherwise among the tools on the right, before the notification button. Both stay in place
+  while the module tabs scroll (reference `topbar`). The bar itself is reference `header` (class `go-topbar`);
+  sf/workspaces inserts its tabs beside its "+" button there, so they don't scroll away (2026-12-11).
 - `addCard(config)`, `showCard(card)`, `removeCard(card)`: cards of the main card layout. `showCard()`
   unpresses the module tabs; `activeCard` is the shown card, `activeModule` is null meanwhile.
 - `claimModuleView(name, owner, key)`: a view of the module for the owner's place `key` (sf/workspaces:

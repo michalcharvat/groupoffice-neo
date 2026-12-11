@@ -884,6 +884,7 @@ class MainView extends Container {
             icon,
             cls    : ['go-header-button', 'go-tabs-scroll', direction < 0 ? 'go-tabs-scroll-start' : 'go-tabs-scroll-end'],
             flex   : 'none',
+            reference: direction < 0 ? 'tabScrollStart' : 'tabScrollEnd',
             tooltip,
             handler: () => this.tabScrollReady && Neo.ns('GO.main.addon.TabScroll').scroll({
                 id: this.getReference('topbar').id, direction, windowId: this.windowId
@@ -2069,17 +2070,18 @@ class MainView extends Container {
     // ------------------------------------------------------------ extension API (docs/neo-small-modules.md)
 
     /**
-     * Inserts items into the top bar: before the module tabs, scrolling with them (the 'topbar' reference holds
-     * the tabs), or among the tools on the right, which stay in place
+     * Inserts items into the top bar ('header'), where they stay in place while the module tabs scroll (the
+     * 'topbar' reference holds the tabs): before the module tabs and their scroll arrow, or among the tools on
+     * the right
      * @param {Object[]} items configs
      * @param {Object} [options]
      * @param {Boolean} [options.start=false] before the module tabs, else before the notification button
      * @returns {Neo.component.Base[]}
      */
     insertTopbarItems(items, {start = false} = {}) {
-        const bar = this.getReference(start ? 'topbar' : 'header');
+        const bar = this.getReference('header');
 
-        return [].concat(bar.insert(start ? 0 : bar.indexOf(this.getReference('notificationButton')), items))
+        return [].concat(bar.insert(bar.indexOf(this.getReference(start ? 'tabScrollStart' : 'notificationButton')), items))
     }
 
     /**
