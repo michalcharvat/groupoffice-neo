@@ -21,7 +21,8 @@ async function enforceSetup(mainView) {
     try {
         const [settings, [user]] = await Promise.all([
             loadSettings(),
-            client.get('User', [client.user.id], ['id', 'groups', 'otp', 'authenticators'])
+            // the server builds `authenticators` from the username: without it User/get fails
+            client.get('User', [client.user.id], ['id', 'username', 'groups', 'otp', 'authenticators'])
         ]);
 
         // LDAP enforces OTP on the LDAP server (checked by its authenticator)
