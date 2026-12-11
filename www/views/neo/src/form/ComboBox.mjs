@@ -6,6 +6,7 @@ import JsonStore from '../data/JsonStore.mjs';
 import TextList, {comboListConfig} from '../list/TextList.mjs';
 import client    from '../jmap/Client.mjs';
 import clearCombo from './clearCombo.mjs';
+import {notifyError} from '../Notify.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
@@ -83,6 +84,17 @@ Neo.setupClass(CreateTrigger);
  * - `createDialog` adds a "+" trigger that opens that Dialog for a new entity
  *   (with `createValues`) and selects it once saved; closing it unsaved keeps the
  *   value. `mayCreate = false` hides the "+" (the module knows the create permission).
+ *
+ * - `allowNew` (classic go.form.ComboBox allowNew; entity combos only): typed text that is no entry's text puts
+ *   "Create new: <text>" above the list; a click on it, or Enter when nothing matches, creates the entity with the
+ *   text in displayField (plus the values of an `allowNew` object) and selects it. With a `createDialog` that
+ *   dialog opens with those values instead. `mayCreate = false` offers nothing.
+ *
+ *     {module: ComboBox, name: 'pierId', entity: 'AmdEsbJobsPier', allowNew: {companyId: 5}}
+ *
+ * - `minChars` (classic minChars): typed text shorter than that does not query; the trigger still lists all.
+ *
+ * - `selectOnFocus` (every text field, form/textSelectOnFocus.mjs): entering the field selects its text.
  */
 class JmapComboBox extends ComboBox {
     static config = {
@@ -188,6 +200,16 @@ class JmapComboBox extends ComboBox {
          * @member {Object} listConfig={module: TextList}
          */
         listConfig: {module: TextList},
+        /**
+         * true or the extra values of the new entity: typed text can create one (see the class docs)
+         * @member {Boolean|Object|null} allowNew=null
+         */
+        allowNew: null,
+        /**
+         * Typed characters before a query (classic minChars), 0: from the first
+         * @member {Number} minChars=0
+         */
+        minChars: 0,
         errorTextNoMatch: data => t('No match') + ': ' + data.input,
         width: null
     }
@@ -253,6 +275,9 @@ class JmapComboBox extends ComboBox {
         // created here: destroyed here
         me.ownJmapStore = me.store;
 
+        // allowNew: Enter on "Create new" only (a keys binding would keep every combo from submitting its dialog)
+        me.addDomListeners({keydown: me.onCreateKeyDown, scope: me});
+
         me.displayRenderer && (me.listConfig = {...me.listConfig, displayRenderer: me.displayRenderer});
 
         if (me.createDialog) {
@@ -268,14 +293,28 @@ class JmapComboBox extends ComboBox {
      */
     afterSetMayCreate(value, oldValue) {
         const trigger = this.getTrigger('create');
-        trigger && (trigger.hidden = this.readOnly || trigger.getHiddenState())
+        trigger && (trigger.hidden = this.readOnly || trigger.getHiddenState());
+        // an open "Create new" goes with the permission
+        !value && this.list && (this.list.createText = null)
+    }
+
+    /**
+     * @summary A read-only field offers no "Create new" (allowNew)
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetReadOnly(value, oldValue) {
+        super.afterSetReadOnly(value, oldValue);
+        value && this.list && (this.list.createText = null)
     }
 
     /**
      * Opens createDialog for a new entity and selects it once saved
+     * @param {Object} [extraValues] values on top of createValues (allowNew: the typed text)
      * @returns {Promise<Object|null>} the window, null without createDialog
      */
-    async openCreateDialog() {
+    async openCreateDialog(extraValues) {
         let me     = this,
             dialog = me.createDialog,
             values = me.createValues;
@@ -297,7 +336,7 @@ class JmapComboBox extends ComboBox {
         const win = Neo.create(dialog, {
             appName : me.appName,
             windowId: me.windowId,
-            values  : {...(typeof values === 'function' ? values(me) : values)}
+            values  : {...(typeof values === 'function' ? values(me) : values), ...extraValues}
         });
 
         win.on('save', () => {
@@ -311,6 +350,166 @@ class JmapComboBox extends ComboBox {
         });
 
         return win
+    }
+
+    /**
+     * @summary Creates the entity of the typed text (allowNew) and selects it; with createDialog that dialog opens
+     * with the text instead. A failure is notified and changes nothing.
+     * @param {String} text
+     * @returns {Promise<void>}
+     */
+    async createFromText(text) {
+        let me       = this,
+            values   = {...Neo.typeOf(me.allowNew) === 'Object' ? me.allowNew : {}, [me.displayField]: text},
+            input    = me.lastManualInput,
+            picked   = false,
+            onSelect = () => { picked = true },
+            created;
+
+        // one at a time: a double click or Enter must not create twice
+        if (me.creating || !me.mayAllowNew() || !text) {
+            return
+        }
+
+        me.creating = true;
+        me.list && (me.list.createText = null);
+        me.pickerIsMounted && me.hidePicker();
+
+        try {
+            if (me.createDialog) {
+                await me.openCreateDialog(values);
+                return
+            }
+
+            me.on('select', onSelect);
+
+            try {
+                created = (await client.set(me.entity, {create: {new: values}})).created.new
+            } catch (e) {
+                me.isDestroyed || notifyError(me, e);
+                return
+            }
+
+            if (!me.isDestroyed) {
+                // the loaded pages miss the new entity: query again on the next open
+                me.lastQuery = null;
+                // a record picked or text typed meanwhile stays; leaving the field (forceSelection) does not count
+                !picked && me.lastManualInput === input && (me.value = created.id)
+            }
+        } finally {
+            me.creating = false;
+            me.isDestroyed || me.un('select', onSelect)
+        }
+    }
+
+    /**
+     * @summary allowNew is on and the user may create: an entity combo, mayCreate, not read-only
+     * @returns {Boolean}
+     * @protected
+     */
+    mayAllowNew() {
+        const me = this;
+
+        return !!me.allowNew && !me.url && me.mayCreate && !me.readOnly
+    }
+
+    /**
+     * @summary The text of a list record as the list shows it (displayRenderer or displayField)
+     * @param {Object} record
+     * @returns {String}
+     * @protected
+     */
+    recordText(record) {
+        const me = this;
+
+        return String((me.displayRenderer ? me.displayRenderer(record) : record[me.displayField]) ?? '')
+    }
+
+    /**
+     * @summary The text the list offers to create (allowNew): typed text that is no record's text, else null.
+     * shortcut: only the loaded page is compared, an exact name beyond it is offered again (the server creates a
+     * duplicate); ask the server for an exact match when that bites.
+     * @param {String|undefined} query
+     * @returns {String|null}
+     * @protected
+     */
+    newText(query) {
+        const me   = this,
+              text = query?.trim();
+
+        if (!text || !me.mayAllowNew()) {
+            return null
+        }
+
+        const lower = text.toLocaleLowerCase();
+
+        return me.listStore.items.some(record => me.recordText(record).trim().toLocaleLowerCase() === lower) ? null : text
+    }
+
+    /**
+     * @summary The drop-down, listening to its "Create new: …" item (allowNew)
+     * @returns {Neo.list.Base}
+     * @protected
+     */
+    createPickerComponent() {
+        const me   = this,
+              list = super.createPickerComponent();
+
+        list.on('createClick', ({text}) => me.createFromText(text));
+
+        return list
+    }
+
+    /**
+     * @summary The text Enter creates: the open list offers only "Create new: …" (allowNew), else null
+     * @returns {String|null}
+     * @protected
+     */
+    enterCreateText() {
+        const me = this;
+
+        return me.pickerIsMounted && !me.listStore.getCount() && me.list?.createText || null
+    }
+
+    /**
+     * @summary Enter creates the offered entry when the list has nothing else (allowNew)
+     * @param {Object} data neo keydown event
+     * @protected
+     */
+    onCreateKeyDown({altKey, ctrlKey, key, keyCode, metaKey, shiftKey}) {
+        // not a modified Enter, nor the one confirming an IME composition (keyCode 229), as submitOnEnter
+        const text = key === 'Enter' && keyCode !== 229 && !(altKey || ctrlKey || metaKey || shiftKey) && this.enterCreateText();
+
+        text && this.createFromText(text)
+    }
+
+    /**
+     * @summary The dialog does not submit on the Enter that creates (form/submitOnEnter.mjs)
+     * @returns {Boolean}
+     */
+    ownsEnterKey() {
+        return !!(this.creating || this.enterCreateText())
+    }
+
+    /**
+     * @summary Typed text below minChars (or cleared) drops a query still running for longer text at once, before
+     * the buffered filter runs: its result must not open the list. With allowNew any typing drops it and the
+     * "Create new" of the old text: a late answer must not offer to create text that is gone.
+     * @param {String} inputValue
+     * @protected
+     */
+    updateValueFromInputValue(inputValue) {
+        const me    = this,
+              typed = !me.programmaticValueChange,
+              short = typed && me.minChars > 0 && String(inputValue ?? '').trim().length < me.minChars;
+
+        super.updateValueFromInputValue(inputValue);
+
+        if (short || (typed && me.allowNew)) {
+            ++me.filterGeneration;
+            me.list && (me.list.createText = null);
+            short && me.picker?.hide()
+        }
     }
 
     destroy(...args) {
@@ -549,10 +748,17 @@ class JmapComboBox extends ComboBox {
      * @protected
      */
     async doFilter(value) {
+        // classic minChars: typing already dropped the queries of longer text (updateValueFromInputValue()); this
+        // late buffered call leaves a trigger's list alone
+        if (value && String(value).trim().length < this.minChars) {
+            return
+        }
+
         let me         = this,
             {store}    = me,
             generation = ++me.filterGeneration,
-            query      = value || undefined;
+            query      = value || undefined,
+            createText;
 
         // loading: the rows are not those of lastQuery yet
         if (!store.isLoaded || store.isLoading || query !== me.lastQuery) {
@@ -576,9 +782,12 @@ class JmapComboBox extends ComboBox {
             return
         }
 
-        if (me.listStore.getCount()) {
+        createText = me.newText(query);
+
+        if (me.listStore.getCount() || createText) {
             me.showPicker();
             me.addScrollListener();
+            me.list.createText = createText;
 
             let {list}           = me,
                 {selectionModel} = list,
@@ -592,7 +801,8 @@ class JmapComboBox extends ComboBox {
             selectionModel.suspendEvents = false;
 
             list._focusIndex = -1; // silent update to ensure afterSetFocusIndex() always gets called
-            list.focusIndex  = index > -1 ? index : 0
+            // only "Create new: …" (allowNew): no item to focus
+            me.listStore.getCount() && (list.focusIndex = index > -1 ? index : 0)
         } else {
             me.picker?.hide()
         }
@@ -676,7 +886,9 @@ class JmapComboBox extends ComboBox {
         const {clientHeight, scrollHeight} = await Neo.main.DomAccess.getScrollingDimensions({id, windowId: me.windowId});
 
         if (data.scrollTop + clientHeight >= scrollHeight - 40) {
-            store.loadMore().catch(() => {})
+            await store.loadMore().catch(() => {});
+            // an exact name on the new page needs no "Create new"
+            !me.isDestroyed && me.list?.createText && (me.list.createText = me.newText(me.list.createText))
         }
     }
 }
