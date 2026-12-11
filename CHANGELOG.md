@@ -1,3 +1,6 @@
+- Core: in the new web client the installation's product name ($config['product_name']) replaces GroupOffice in the About menu and dialog and other untranslated texts, like the classic client
+- Core: in the new web client workspace tabs stay in place before the module tabs while those scroll
+- Core: in the new web client the start screen shows a loading spinner, also before the client has started
 - Core: in the new web client, an .xlsx preview (DMS documents and other file previews) shows the sheet with its formatting (column widths, merged cells, fonts, colours, borders, number and date formats, links) and a tab per visible sheet when there are several, when the ExcelJS module (sf/exceljs) is installed and available to the user; .xls files, .xlsx files over 5 MB and files ExcelJS cannot read keep the plain table of the first sheet.
 - Core: in the new web client the Permissions button of a module in System settings → Modules opens its dialog again (it failed with an error since the neo.mjs 14.1 update)
 - Calendar: in the new web client, other modules can show a small icon and text per day in the week and day view header and in the month view day cells (used by the weather forecast).
