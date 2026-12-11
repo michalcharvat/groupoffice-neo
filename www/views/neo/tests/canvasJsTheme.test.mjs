@@ -176,3 +176,25 @@ describe('CanvasJS theme (Neo.component.wrapper.CanvasJS, main/addon/CanvasJS)',
         }
     })
 });
+
+describe('CanvasJS export (exportChart)', () => {
+    it('downloads the drawn chart with png / Chart by default, answers false without a drawn chart', async () => {
+        const calls = [],
+              chart = {exportChart: options => calls.push(options)},
+              addon = {charts: {c1: {chart, drawn: true}, c2: {chart}}};
+
+        assert.equal(Addon.prototype.exportChart.call(addon, {id: 'c1'}), true);
+        assert.equal(Addon.prototype.exportChart.call(addon, {id: 'c1', format: 'jpg', fileName: 'Wind'}), true);
+        assert.equal(Addon.prototype.exportChart.call(addon, {id: 'gone'}), false);
+        assert.equal(Addon.prototype.exportChart.call(addon, {id: 'c2'}), false); // created, not drawn yet
+        assert.deepEqual(calls, [{format: 'png', fileName: 'Chart'}, {format: 'jpg', fileName: 'Wind'}]);
+
+        const wrapper = Neo.create(Wrapper, {appName: 'test'});
+
+        try {
+            assert.equal(await wrapper.exportChart(), false) // not created yet
+        } finally {
+            wrapper.destroy()
+        }
+    })
+});

@@ -354,6 +354,18 @@ class CanvasJS extends Component {
     }
 
     /**
+     * @summary Downloads the created chart as an image, e.g. exportChart({format: 'jpg', fileName: 'Wind speed'}).
+     * @param {Object} [options]
+     * @param {String} [options.format='png'] png, jpg or jpeg
+     * @param {String} [options.fileName='Chart'] without extension
+     * @returns {Promise<Boolean>} false without a drawn chart (not yet drawn, e.g. while its host has no size)
+     */
+    async exportChart({format, fileName} = {}) {
+        let me = this;
+        return me.#chartWindowId ? me.addon.exportChart({id: me.chartId, format, fileName, windowId: me.#chartWindowId}) : false
+    }
+
+    /**
      * @summary Sets an option of the created chart and draws it again, e.g. setProperty('axisY.maximum', 100).
      * Not kept in chartConfig: a new chartConfig starts over from it.
      * @param {String} path dot path below the options

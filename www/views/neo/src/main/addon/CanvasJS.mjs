@@ -39,6 +39,7 @@ class CanvasJS extends Base {
             app: [
                 'create',
                 'destroy',
+                'exportChart',
                 'setProperty',
                 'updateData'
             ]
@@ -177,13 +178,33 @@ class CanvasJS extends Base {
         // the first callback also draws the chart, once the host has a size
         entry.observer = new ResizeObserver(() => {
             cancelAnimationFrame(entry.frame);
-            entry.frame = requestAnimationFrame(() => host.clientWidth && host.clientHeight && chart.render())
+            entry.frame = requestAnimationFrame(() => {
+                if (host.clientWidth && host.clientHeight) {
+                    chart.render();
+                    entry.drawn = true
+                }
+            })
         });
         entry.observer.observe(host);
 
         follow && me.watchTheme();
 
         return true
+    }
+
+    /**
+     * @summary Downloads the drawn chart as an image (CanvasJS exportChart).
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} [data.format='png'] png, jpg or jpeg
+     * @param {String} [data.fileName='Chart'] without extension
+     * @returns {Boolean} false without a drawn chart (create() answers before the first draw, which waits for a size)
+     */
+    exportChart({id, format = 'png', fileName = 'Chart'}) {
+        const entry = this.charts[id];
+
+        entry?.drawn && entry.chart.exportChart({format, fileName});
+        return !!entry?.drawn
     }
 
     /**

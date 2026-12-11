@@ -58,3 +58,32 @@ function isWithin(targetId, id) {
 
     return false
 }
+
+/**
+ * @summary Tooltips for markup inside a component's `html` (a renderer string, a detail table), which neo's own
+ * `tooltip` config and `data-neo-tooltip` don't reach: an element with `data-tooltip="text"` shows that text, one
+ * with `data-tooltip-html="<b>HTML</b>"` that HTML (main thread addon WS/HtmlTooltip).
+ * @description Only the component's own descendants show them: `data-tooltip-html` becomes innerHTML, so escape
+ * what goes into it (`escapeHtml(escapeHtml(name))`: the attribute decodes once) and never register a component
+ * that shows HTML a user wrote. The addon keeps the component's element, not its id, so a removed element lets go
+ * and a copy of the id gives nothing; it registers again at every mount, which also follows a dialog popped out to
+ * another browser window (a remount may bring a new element).
+ *
+ *     onConstructed() {super.onConstructed(); htmlTooltips(this)}
+ *     html: `<span data-tooltip="${escapeHtml(note)}">${escapeHtml(name)}</span>`
+ * @param {Neo.component.Base} component
+ */
+export function htmlTooltips(component) {
+    const register = () => {
+        const {id, windowId} = component;
+
+        // the component may have left or moved to another window while the addon loaded
+        windowId && !component.isDestroyed && Neo.Main.importAddon({name: 'WS/HtmlTooltip', windowId})
+            .then(() => component.mounted && component.windowId === windowId &&
+                Neo.ns('GO.main.addon.HtmlTooltip').register({id, windowId}))
+            .catch(e => console.error('HTML tooltips', e))
+    };
+
+    component.on('mounted', register);
+    component.mounted && register()
+}

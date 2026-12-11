@@ -96,7 +96,13 @@ class TextList extends List {
          * Field of a count shown as a badge at the right of the row when above 0, null for none
          * @member {String|null} badgeField=null
          */
-        badgeField: null
+        badgeField: null,
+        /**
+         * Text the list offers to create, as a "Create new: …" button above the rows (GO.form.ComboBox allowNew);
+         * a click fires `createClick`. null for none
+         * @member {String|null} createText_=null
+         */
+        createText_: null
     }
 
     /**
@@ -211,6 +217,7 @@ class TextList extends List {
         me.groupField ? me.createGroupedItems() : super.createItems(true);
         me.addEmptyItem();
         me.addShowMoreItem();
+        me.addCreateItem();
 
         !silent && me.promiseUpdate().then(() => {
             me.fire('createItems')
@@ -287,6 +294,36 @@ class TextList extends List {
     }
 
     /**
+     * Triggered after the createText config got changed
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     * @protected
+     */
+    afterSetCreateText(value, oldValue) {
+        oldValue !== undefined && this.store && this.createItems()
+    }
+
+    /**
+     * @summary The "Create new: …" item (createText) above the rows: a button like "Show more...", not a list item,
+     * so selection and arrow keys skip it.
+     * @protected
+     */
+    addCreateItem() {
+        const {createText} = this;
+
+        createText && this.getVdomRoot().cn.unshift({
+            tag : 'li',
+            id  : `${this.id}__create`,
+            cls : ['go-list-more', 'go-list-create'],
+            role: 'presentation',
+            cn  : [{tag: 'button', type: 'button', cls: ['go-list-more-button'], cn: [
+                {tag: 'b', text: t('Create new') + ':'},
+                {tag: 'span', text: ' ' + createText}
+            ]}]
+        })
+    }
+
+    /**
      * Appends the empty state item to the vdom when the loaded store has no records
      * @protected
      */
@@ -346,10 +383,15 @@ class TextList extends List {
     }
 
     /**
-     * @summary A click on "Show more..." loads the next page.
+     * @summary A click on "Show more..." loads the next page, one on "Create new: …" fires createClick.
      * @param {Object} data
      */
     onClick(data) {
+        if (data.path.some(node => node.cls?.includes('go-list-create'))) {
+            this.fire('createClick', {text: this.createText});
+            return
+        }
+
         if (data.path.some(node => node.cls?.includes('go-list-more'))) {
             this.showMoreRecords();
             return
@@ -449,7 +491,8 @@ class TextList extends List {
     onStoreRecordChange(data) {
         let me = this;
 
-        if (!me.groupField) {
+        // neo replaces item n of the vdom: the "Create new" item above the rows shifts them, render all
+        if (!me.groupField && !me.createText) {
             return super.onStoreRecordChange(data)
         }
 

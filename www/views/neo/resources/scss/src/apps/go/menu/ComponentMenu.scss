@@ -1,0 +1,19 @@
+@use "../../../../go/go";
+
+// The panel of GO.menu.List, holding components: above dialogs (1000) like the floating menus
+.go-component-menu {
+    background-color: var(--bg-low);
+    border          : 1px solid var(--fg-line);
+    border-radius   : go.dp(8);
+    box-shadow      : 0 4px 12px rgba(0, 0, 0, .16);
+    display         : flex;
+    flex-direction  : column;
+    max-height      : calc(100vh - #{go.dp(16)});
+    max-width       : calc(100vw - #{go.dp(16)});
+    overflow        : hidden;
+    z-index         : 1100;
+
+    &:focus {
+        outline: none;
+    }
+}

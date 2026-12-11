@@ -108,6 +108,7 @@ across core, amd and sf (the import paths already switched).
 |---|---|---|
 | Button, SearchButton | button/Base, Split, Menu | GO.neo (`GO.button.Button`, `SearchButton`) |
 | Menu, AbstractMenu | menu/List, button menu | GO.neo (`GO.menu.List`; a floating root closes on a mousedown outside it anywhere in the window: neo listens on `app.mainView` only, which dialogs lie outside, so GO adds a `vnodeId: 'document.body'` listener; without it a click that moves no focus left the menu open; upload items (classic `go.util.openFileDialog` from a menu, e.g. New → Upload files): `{text, icon, upload: {accept, multiple, directory, autoUpload}, handler}`, the handler gets `{files}` or with `autoUpload` `{blobs}` once chosen / uploaded, never the record on the click; the item is a `<label for>` of a hidden `UploadButton` the menu mounts in the body (`.go-menu-upload`, destroyed with the menu or its items with `destroy(true)`, which takes a body-mounted root out of the DOM; one whose chooser is open stays until its `change` or `cancel`, since a `showAt()` menu is destroyed right after the click): an input inside the menu would be removed when the menu closes and its `change` lost; the menu itself uploads (`Uploader.uploadMany()`) for `autoUpload`; Enter reaches `onItemClick()` as a Navigator click on the `<li>`, which opens the input through the main-thread addon `WS/FileChooser` (`src/main/addon/FileChooser.mjs`); the hidden `UploadButton` empties its input after each choice, so the same file can be chosen again; demo `#dev/core/Upload`, tests `tests/menuList.test.mjs`); focus on open as classic: opened with the mouse the menu root (`tabIndex: -1`) takes the focus and no item is active, ArrowDown activates the first; opened with the keyboard the first item does (`focusOnArrival()` asks neo's main-thread addon `InputModality`, loaded through `mainThreadAddons` in `Neo.php`; without it neo's default, the first item), e2e `e2e/menuFocusOnOpen.spec.mjs`); item `iconColor` (classic `iconCls: 'ic-picture-as-pdf red'`): one of the classic hues blue, red, pink, purple, cyan, green, orange, brown, yellow, bluegrey colours the icon with its `--hue-*` token (class `go-hue-<name>`, tests `tests/menuList.test.mjs`) |
+| Menu with components (ExtJS menu with a grid or form as item) | – | GO.neo (`GO.menu.ComponentMenu`: a floating container, as a button's `menu: {module: ComponentMenu, items: [grid]}` (the button toggles it) or `ComponentMenu.showAt({appName, windowId, target, items})` (destroyed once closed; a click on its target closes it and the handler opens a new one); closes like GO.menu.List on focus leaving it (to its button only while the pointer is down on it; the click then toggles), a late paired focusout between its own fields excepted, a mousedown outside it (listener at the body) and Escape (its root has tabIndex -1, so content without a focusable node gets it too); a field's picker inside counts as inside (parent chain); give the content a size; tests `tests/htmlTooltipComponentMenu.test.mjs`) |
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
 | Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y; opens centred and inside the page (GOUI), so subclasses set only the size in `wrapperStyle`; `keys` merge by key; `ownerComponent` closes the dialog with its owner; see "GO.Window base" below) |
@@ -125,7 +126,8 @@ across core, amd and sf (the import paths already switched).
 | DescriptionList | – | GO.neo (`GO.component.DescriptionList`) |
 | Empty state ("select an item") | – | GO.neo (`GO.component.EmptyState`: icon + text, icon from `moduleName` in ModuleRegistry; GO.detail.Panel shows it with nothing selected (`emptyIcon`, `emptyText`); other detail panes give it `cls: go-selection-empty` and toggle `go-has-selection`) |
 | Avatar | – | GO.neo (`Format.mjs`: `avatarVdom()` for VDOM, `avatarHtml()` for HTML: photo `blobId` (thumbnail `size`), else `icon` or initials, on `color` or the name colour; see Avatars below) |
-| ToolTip | tooltip/Base | neo |
+| ToolTip | tooltip/Base | neo; markup inside a component's `html` (a renderer string, a detail table): GO.neo `htmlTooltips(component)` (`src/tooltip.mjs`, main thread addon `WS/HtmlTooltip`): an element with `data-tooltip` shows that text, `data-tooltip-html` that HTML (innerHTML: escape what goes in, the attribute decodes once). neo's `data-neo-tooltip` reaches only vdom nodes: its delegated mouseenter (`Neo.manager.DomEvent.verifyMouseEnterLeave()`) looks the target up in the component's vdom, and a node of an html string has no id, so the addon follows `mouseover` on the main thread instead. Only descendants of a registered component show one: HTML a user wrote (a mail) may carry the attributes; the addon keeps the element, not its id, and refuses an id two elements carry, so copied ids give nothing. Its bubble (`.go-html-tooltip`, `go/shared/_components.scss`) takes neo's tooltip colours and grows with its text; it shows after 200 ms (at once within 300 ms of the last one), below the element or above it without room, and hides on leaving, a mousedown, Escape and a scroll of a container of the element (not any scroll: an overflowing toolbar scrolls on its own); tests `tests/htmlTooltipComponentMenu.test.mjs` |
+| Device checks (ExtJS `GO.util.isMobileOrTablet()`, `isMobileScreenSize()`) | – | GO.neo (`src/util/device.mjs`: `isMobile()` = `Neo.config.hasTouchEvents`, `await isPhone(windowId)` = window at most `PHONE_WIDTH` (576 px, ModulePanel's one-panel breakpoint) wide; for behaviour only, a layout change is a container query) |
 | Sortable, DraggableComponent | draggable/DragZone, DropZone | GO.neo (`enableDragDrop()` with `position: 'between'` (or `'both'`), `horizontal`, `dropIndex()`; `accept: {dragSelector: dropSelector}` for rows of different kinds and `dropInGroups()` for grouped lists (custom field sets and their fields); module sorting, custom fields admin, notes onto note books, Dev demo DragAndDrop. neo's `draggable/*/SortZone` (list, tree, container) is pointer based and sorts one component's own items, so it doesn't fit tables with kinds of rows) |
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
 | CollapseButton | – | GO.neo (`GO.detail.Card`) |
@@ -163,7 +165,7 @@ still inside the field: the first Tab lands there).
 |---|---|---|
 | Text, Textarea, Number, Password, Hidden, Display | form/field/* | neo |
 | Checkbox, Radio, Color, Range, Time, Date | form/field/* | neo (`GO.component.CheckBox`) |
-| ComboBox, Select | form/field/ComboBox | GO.neo (`ComboBox` remote, `LocalCombo`, `SelectField`) |
+| ComboBox, Select | form/field/ComboBox | GO.neo (`ComboBox` remote, `LocalCombo`, `SelectField`); `ComboBox` `allowNew` (classic, entity combos): typed text that is no entry's text (case-insensitive) offers "Create new: …" above the list (`TextList` `createText`, event `createClick`), a click or Enter when nothing matches creates the entity (`displayField` = text, plus the values of an `allowNew` object) and selects it, with a `createDialog` that dialog opens with those values; `mayCreate: false` / read-only offer nothing; `minChars` (classic): shorter typed text does not query and drops a running query, the trigger lists all; `selectOnFocus` on every text field (`form/textSelectOnFocus.mjs`, classic TextField): entering an editable field selects its text; tests `tests/jmapComboAllowNew.test.mjs` |
 | Fieldset, Form | form/Fieldset, form/Container | GO.neo `GO.form.Fieldset` via `fieldset(legend, items, {collapsible, collapsed})` (`src/form/fieldset.mjs`; neo's Neo.form.Fieldset disables folded fields, ours keeps them): settable `title`, legend is a button when collapsible, `Fieldset.toggleAll(container)` = ExtJS form builder Collapse all; demo `#dev/form/Fieldset`, tests `tests/fieldset.test.mjs` |
 | DataSourceForm (load/save an entity) | – | GO.neo (`GO.form.EntityPanel`); `save` event `{data, isNew, created}`, `created` = what Foo/set returned for a new entity (API key token) |
 | DateField, DateTimeField, DateRangeField, DurationField | form/field/Date (native input + picker) | GO.neo (`GO.form.*`; DateRangeField: custom range/from/until in a dialog instead of picker submenus) |
@@ -336,6 +338,7 @@ Theme: `go/shared/_text.scss` (text, status, swatch, `.go-pre`, `.go-table`), `g
           rows.map(r => [r.name, {text: r.days, cls: 'r'}]), {totals: [t('Total'), {text: sum, cls: 'r'}]}));
       card.setHtml(tableHtml(null, [[t('Port'), port.name]], {cls: 'labels'}));   // label/value rows, dp(200) labels
       ['s12 pad', t('Signers'), {html: tableHtml(heads, rows), block: true}]      // inside cellsHtml()
+      tableHtml(heads, [{cells: [{text: note, colspan: heads.length}]}, {cells, cls: 'go-row-warning'}])  // colspan, row tint
 
 - **Row start, block, stack** (formbuilder `.go-fb-row-start`): `['s6 pad go-row-start', label, value]`;
   `{html, block: true}` for a list or table value; `'s4 pad go-stack'` goes full width in a card under 480px.
@@ -1798,6 +1801,9 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   `sort {sort}`; the panel makes it `jmapSort` and queries again. ActionTable never reorders rows itself,
   so a sortable column on a table without such an owner does nothing. The entity must support that sort
   property. Tests `tests/entityListPanel.test.mjs`, demo Dev → Lookup settings (Name headers).
+- `GO.list.ActionTable` column `align: 'end'` right aligns head and cells (numbers: rate %, display order);
+  `hidden: true` leaves a column out of the table, its field stays in the records (classic's hidden ID column,
+  not revealable). Tests `tests/entityListPanel.test.mjs`.
 - `EntityListPanel` takes a `jmapFilter` for its query (davclient: own accounts only),
   `mayEdit(record)` / `mayDelete(record)` to hide a row's buttons, `createToolbarItems()` and `createHeaderItems()` for
   items in and above its toolbar; a subclass may override `load()` / `edit()` / `remove()` for a legacy
@@ -1985,6 +1991,7 @@ Demo `#dev/core/Chart`.
 
 chart.chartData = series;                // draws again; a new chartConfig creates the chart again
 chart.setProperty('axisY.maximum', 20);  // one option of the drawn chart
+chart.exportChart({format: 'jpg', fileName: 'Temperature'});  // downloads the drawn chart (png, 'Chart' by default); false until drawn
 chart.updateChart(series, {'axisX.stripLines': lines, axisY: axes, axisY2: null});  // data + options, one redraw
 ```
 
@@ -2807,3 +2814,14 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
   settings, close; neo: settings, refresh and a menu to move or close, as neo has no drag and drop of portlets).
 - Not changed, seen on the way: checkbox labels are `--fg-secondary-text` in neo (`--neo-checkboxfield-color`),
   `--fg-text` in classic ExtJS; History's "Actions" / "Types" are GOUI `h3` (20sp) in classic, `.go-toolbar-heading` in neo.
+
+## Module cards in other modules' details: detailCards (2026-12-11)
+
+`src/detail/ModuleCards.mjs` (`GO.detail.ModuleCards`) replaces the classic `Ext.override` of a detail's
+`addCustomFields()` (sf/ares added its ARES card to the contact detail that way). A module registers a card class per
+entity: `detailCards: {Contact: () => import('./view/ContactCard.mjs')}` (default export). `GO.detail.Panel` puts a
+`moduleCards` container below its `customFields` card (without one, below the body) for its `entityName`, and the
+address book's `ContactDetail` below its custom fields; both call `setEntity(entity, id, record)` on every shown
+record, also a reload of the same one, and `(null, null, null)` when none. The card hides itself when it has nothing
+to show. Only modules the user has access to add cards; a card whose code fails to load is left out, one whose
+setEntity() throws or rejects is hidden (both logged), and neither stops the other cards or the host.

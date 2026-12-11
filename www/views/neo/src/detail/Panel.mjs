@@ -21,6 +21,7 @@ import CommentsPanel from './CommentsPanel.mjs';
 import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
 import HistoryPanel  from './HistoryPanel.mjs';
+import ModuleCards   from './ModuleCards.mjs';
 import ScrollToTopButton from './ScrollToTopButton.mjs';
 
 /**
@@ -61,8 +62,10 @@ const CARDS = {
  * Events: edit {record}, delete {record} (the host confirms and deletes; a detail without a host
  * calls deleteRecord() in onDelete()), deleted {record}.
  * With nothing selected it shows a GO.component.EmptyState of `emptyIcon` and `emptyText`.
+ * Below the custom fields card (else below the body) come the cards other modules register for entityName
+ * (ModuleRegistry `detailCards`, GO.detail.ModuleCards).
  * References: toolbar, editButton, addLinkButton, linkBrowseButton, moreButton, empty, scroller, notFound,
- * and customFields, comments, files, links, history for the cards in `cards`.
+ * moduleCards, and customFields, comments, files, links, history for the cards in `cards`.
  * @class GO.detail.Panel
  * @extends Neo.container.Base
  */
@@ -162,7 +165,12 @@ class Panel extends Container {
     construct(config) {
         super.construct(config);
 
-        let me = this;
+        let me    = this,
+            cards = me.cards.map(name => ({...me.getCard(name), reference: name, flex: 'none'}));
+
+        // other modules' cards (ModuleRegistry `detailCards`) below the custom fields, else below the body
+        me.entityName && cards.splice(me.cards.indexOf('customFields') + 1, 0,
+            {module: ModuleCards, entityName: me.entityName, reference: 'moduleCards', flex: 'none'});
 
         me.addCls(['go-detail-no-record', 'go-detail-nothing-selected']);
 
@@ -214,7 +222,7 @@ class Panel extends Container {
             reference: 'scroller',
             items    : [
                 ...me.createBody().map(item => ({flex: 'none', ...item})),
-                ...me.cards.map(name => ({...me.getCard(name), reference: name, flex: 'none'}))
+                ...cards
             ]
         }, ...me.createBottomItems()];
 
@@ -526,6 +534,8 @@ class Panel extends Container {
                 card.folderChanged?.(record) && card.reload()
             }
         });
+
+        me.getReference('moduleCards')?.setEntity(entity, id, record);
 
         me.renderRecord(record)
     }
