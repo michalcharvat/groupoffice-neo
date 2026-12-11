@@ -63,6 +63,7 @@ class ChartDemo extends Page {
                 items : [
                     {module: Button, ui: 'secondary', text: 'New data',          handler: 'up.onNewData'},
                     {module: Button, ui: 'secondary', text: 'Y axis 0 – 20',     handler: 'up.onAxis'},
+                    {module: Button, ui: 'secondary', text: 'Export PNG',        handler: 'up.onExport'},
                     {module: Button, ui: 'secondary', text: 'Column chart type', handler: 'up.onColumns'}
                 ]
             },
@@ -192,6 +193,7 @@ basicChart.type = 'line';`),
 
 chart.chartData = series;                    // draws again
 chart.setProperty('axisY.maximum', 20);       // one option of the drawn chart
+chart.exportChart({format: 'jpg', fileName: 'Temperature'});  // downloads the drawn chart (png by default)
 chart.chartConfig = {...};                    // creates the chart again
 chart.updateChart(series, {'axisX.stripLines': lines, axisY2: null});  // data and options, one redraw
 {module: Chart, crosshairGroup: 'iot', …}     // hover syncs the crosshair of the group`)
@@ -247,6 +249,13 @@ chart.updateChart(series, {'axisX.stripLines': lines, axisY2: null});  // data a
 
         await chart.setProperty('axisY.minimum', 0);
         this.log('setProperty: ' + await chart.setProperty('axisY.maximum', 20))
+    }
+
+    /**
+     * @summary Downloads the drawn line chart as a PNG.
+     */
+    async onExport() {
+        this.log('exportChart: ' + await this.getReference('lineChart').exportChart({fileName: 'Temperature'}))
     }
 
     /**
