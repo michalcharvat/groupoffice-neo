@@ -41,7 +41,7 @@ class BirthdaysPortlet extends Component {
         try {
             const [user] = await client.get('User', [client.user.id], ['id', 'birthdayPortletAddressBooks']),
                   books  = user?.birthdayPortletAddressBooks || [],
-                  filter = {birthday: 'now..30 days', ...books.length ? {addressBookId: books} : {}};
+                  filter = {isOrganization: false, birthday: 'now..30 days', ...books.length ? {addressBookId: books} : {}};
 
             const {list} = await client.queryGet('Contact', {
                 filter,
