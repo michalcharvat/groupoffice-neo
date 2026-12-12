@@ -467,13 +467,20 @@ class EmailMain extends ModulePanel {
 
         accountId = Number(accountId);
 
-        const changed = accountId !== me.accountId || mailbox !== me.mailbox;
+        const otherAccount = accountId !== me.accountId,
+              changed      = otherAccount || mailbox !== me.mailbox;
 
         me.accountId  = accountId;
         me.mailbox    = mailbox;
         me.pendingUid = uid;
 
         if (changed) {
+            // labels belong to an account (ExtJS resetLabelFilter())
+            if (otherAccount) {
+                me.labelFilter = null;
+                delete store.baseParams.label
+            }
+
             me.labels = null;
             grid.view.selectionModel.clear?.();
             me.getReference('messagePanel').reset();
@@ -541,9 +548,16 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * ExtJS search type menu: field, current / all folders, advanced
+     * @summary ExtJS search type menu: field, current / all folders, advanced; then the account's labels
+     * as a filter (ExtJS MessagesGrid settingsMenu loadLabelFilters())
      */
-    showSearchMenu() {
+    async showSearchMenu() {
+        const labels = await this.loadLabels().catch(() => []);
+
+        if (this.isDestroyed) {
+            return
+        }
+
         let me    = this,
             check = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
             pick  = (key, value) => {
@@ -568,9 +582,26 @@ class EmailMain extends ModulePanel {
                 {text: t('All folders'),    icon: check(me.searchIn === 'all'),     handler: () => pick('searchIn', 'all')},
                 {separator: true},
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
-                ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : [])
+                ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),
+                ...(labels.length ? [{separator: true}] : []),
+                ...labels.map(label => ({text: label.name, checked: me.labelFilter === label.flag, handler: () => me.setLabelFilter(label.flag)}))
             ]
         })
+    }
+
+    /**
+     * @summary Shows only the messages with this label, or all again when it is the current one
+     * (ExtJS MessagesGrid toggleLabel(): one label at a time)
+     * @param {String|null} flag
+     */
+    setLabelFilter(flag) {
+        let me    = this,
+            store = me.getReference('grid').store;
+
+        me.labelFilter   = me.labelFilter === flag ? null : flag;
+        store.baseParams = {...store.baseParams, label: me.labelFilter || undefined};
+        me.labelFilter || delete store.baseParams.label;
+        me.reload()
     }
 
     async openAdvancedSearch() {
