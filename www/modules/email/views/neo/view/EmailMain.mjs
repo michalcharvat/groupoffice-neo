@@ -558,8 +558,9 @@ class EmailMain extends ModulePanel {
             return
         }
 
-        let me    = this,
-            check = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
+        let me      = this,
+            allUids = me.getReference('grid').store.meta?.allUids || [],
+            check   = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
             pick  = (key, value) => {
                 me[key] = value;
                 key === 'searchType' && setState('email-search', {searchType: value}, me.windowId).catch(() => {});
@@ -583,10 +584,63 @@ class EmailMain extends ModulePanel {
                 {separator: true},
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
                 ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),
+                // ExtJS MessagesGrid search tools "Move all", "Delete all": every message the search found
+                ...(allUids.length ? [{separator: true},
+                    {text: t('Move all'), icon: 'drive_file_move', disabled: !me.mayChange(), handler: () => me.onAllResults('move')},
+                    {text: t('Delete all'), icon: 'delete_sweep', disabled: !me.mayChange(), handler: () => me.onAllResults('delete')}] : []),
                 ...(labels.length ? [{separator: true}] : []),
                 ...labels.map(label => ({text: label.name, checked: me.labelFilter === label.flag, handler: () => me.setLabelFilter(label.flag)}))
             ]
         })
+    }
+
+    /**
+     * @summary Moves or deletes every message of the search result after asking, then shows the folder
+     * without the search (ExtJS MessagesGrid moveAllButton, deleteAllButton)
+     * @param {'move'|'delete'} action
+     */
+    async onAllResults(action) {
+        let me   = this,
+            uids = me.getReference('grid').store.meta?.allUids || [];
+
+        if (!uids.length || !me.mayChange()) {
+            return
+        }
+
+        const remove    = action === 'delete',
+              confirmed = await ConfirmDialog.ask({
+                  appName : me.appName,
+                  windowId: me.windowId,
+                  title   : remove ? coreT('Confirm delete') : t('Confirm move'),
+                  message : fmt(remove
+                      ? t('Are you sure you want to delete all the emails from the search result? ({count} emails)')
+                      : t('Are you sure you want to move all the emails from the search result? ({count} emails)'), {count: uids.length})
+              });
+
+        if (!confirmed || me.isDestroyed) {
+            return
+        }
+
+        if (!remove && !await accountActions.openCopyMailToDialog(me,
+            uids.map(uid => ({accountId: me.accountId, mailbox: me.mailbox, uid, seen: null})), {move: true})) {
+            return
+        }
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        const search = me.getReference('searchButton');
+
+        me.searchText     = '';
+        me.advancedSearch = null;
+        me.applySearchParams();
+        search.showSearch('');
+        search.close();
+        me.getReference('grid').view.selectionModel.clear?.();
+        await me.reload(remove ? {delete_keys: JSON.stringify(uids)} : null);
+        me.afterMessagesGone();
+        me.checkUnseen()
     }
 
     /**
