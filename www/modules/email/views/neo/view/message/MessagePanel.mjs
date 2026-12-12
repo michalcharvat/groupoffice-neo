@@ -14,6 +14,7 @@ import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mj
 import {enableImageZoom} from '../../../../../../views/neo/src/view/ImageWindow.mjs';
 import * as api      from '../../api.mjs';
 import {LEVEL_DELEGATED, t, unescapeHtml} from '../../util.mjs';
+import {openCopyMailToDialog} from '../account/accountActions.mjs';
 import {compose}     from '../composer/compose.mjs';
 import FolderPickerDialog from '../FolderPickerDialog.mjs';
 import {showAddressMenu} from './addressMenu.mjs';
@@ -876,6 +877,23 @@ class MessagePanel extends Container {
         }
     }
 
+    /**
+     * @summary "Copy email to..." (ExtJS MessageContextMenu): the folder view copies and reloads, a window copies alone
+     */
+    async copyMessage() {
+        const me   = this,
+              host = me.getFolderHost();
+
+        if (host) {
+            await host.copyMessages([me.getRecord(host)]);
+            return
+        }
+
+        const {accountId, mailbox, uid} = me.message;
+
+        await openCopyMailToDialog(me, [{accountId, mailbox, uid}])
+    }
+
     async moveMessage() {
         const me   = this,
               host = me.getFolderHost();
@@ -1173,6 +1191,7 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
                 {text: t('View source'), icon: 'code', handler: () => me.viewSource()},
                 {text: t('Download as file'), icon: 'download', handler: () => me.downloadSource()},
                 {separator: true},
+                {text: t('Copy email to...'), icon: 'content_copy', handler: () => me.copyMessage()},
                 {text: t('Move email to...'), icon: 'drive_file_move', disabled: !change, handler: () => me.moveMessage()},
                 data.isInSpamFolder
                     ? {text: t('Not spam'), icon: 'move_to_inbox', disabled: !change, handler: () => me.moveToInbox()}

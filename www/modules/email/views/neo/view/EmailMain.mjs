@@ -984,6 +984,22 @@ class EmailMain extends ModulePanel {
     }
 
     /**
+     * @summary Copies messages to a folder picked in a dialog (ExtJS "Copy email to...", showCopyMailToDialog())
+     * @param {Object[]} records
+     */
+    async copyMessages(records) {
+        let me = this;
+
+        const copied = await accountActions.openCopyMailToDialog(me, records.map(r =>
+            ({accountId: r.account_id, mailbox: r.mailbox, uid: r.uid, seen: r.seen})));
+
+        if (copied && !me.isDestroyed) {
+            await me.reload();
+            me.checkUnseen()
+        }
+    }
+
+    /**
      * @param {Object[]} records messages of the open folder
      * @param {Number} accountId
      * @param {String} mailbox
@@ -1344,6 +1360,8 @@ class EmailMain extends ModulePanel {
         }
 
         items.push({separator: true},
+            // also in read-only folders (ExtJS gridReadOnlyContextMenu)
+            {text: t('Copy email to...'), icon: 'content_copy', handler: () => me.copyMessages(records)},
             {text: t('Move email to...'), icon: 'drive_file_move', disabled: !change, handler: () => me.moveMessages(records)},
             inSpam
                 ? {text: t('Not spam'), icon: 'move_to_inbox', disabled: !change, handler: () => me.moveToInbox(records)}
