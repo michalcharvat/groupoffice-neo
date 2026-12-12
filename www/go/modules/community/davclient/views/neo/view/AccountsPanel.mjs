@@ -19,6 +19,8 @@ class AccountsPanel extends EntityListPanel {
         entity    : 'DavAccount',
         properties: ['id', 'name', 'active', 'lastSync', 'lastError', 'collections'],
         dialog    : () => import('./AccountDialog.mjs'),
+        // GOUI table "delete" listener
+        deleteKey : true,
         columns   : [
             // GOUI: the warning shows the error as tooltip
             {text: '', vdom: record => [{tag: 'span', title: record.lastError || null, text: record.lastError ? '⚠' : (record.active ? '✓' : '✕')}]},
@@ -51,6 +53,13 @@ class AccountsPanel extends EntityListPanel {
             return super.onAction(action, record)
         }
 
+        // GOUI masks the panel while a sync runs: no second sync meanwhile
+        if (me.isLoading) {
+            return
+        }
+
+        me.isLoading = true;
+
         try {
             const response = await client.call('DavAccount/sync', {accountId: record.id});
 
@@ -62,6 +71,8 @@ class AccountsPanel extends EntityListPanel {
             me.load()
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 
