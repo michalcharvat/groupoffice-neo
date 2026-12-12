@@ -70,6 +70,14 @@ class EventDetail extends Container {
                 {module: Button, reference: 'declined', text: t('Decline'), handler: 'up.onDecline'}
             ]
         }, {
+            // an event that is in no calendar yet, e.g. from an .ics attachment
+            module   : Toolbar,
+            cls      : ['go-cal-status-bar', 'go-border-bottom'],
+            flex     : 'none',
+            reference: 'addBar',
+            hidden   : true,
+            items    : [{module: Button, text: t('Add'), handler: 'up.onAdd'}]
+        }, {
             module    : EmptyState,
             cls       : ['go-selection-empty'],
             flex      : 1,
@@ -165,6 +173,7 @@ class EventDetail extends Container {
         me.toggleCls('go-has-selection', !!item);
 
         me.getReference('toolbar').hidden = !real;
+        me.getReference('addBar').hidden  = !item || !!item.key;
         me.getReference('editButton').hidden = !real || !item.mayChange;
 
         me.getReference('addLinkButton').setEntity(real ? 'CalendarEvent' : null, real ? id : null, real ? item.data : null);
@@ -486,6 +495,13 @@ class EventDetail extends Container {
      */
     onPrint() {
         this.item && print(this.getReference('scroller'), {title: this.item.title || t('Event')})
+    }
+
+    /**
+     * @summary Opens the editor to add the event to a calendar (GOUI EventDetail "Add"), through the 'edit' listeners.
+     */
+    onAdd() {
+        this.item && this.fire('edit', {item: this.item})
     }
 
     onAccept()  {this.updateStatus('accepted')}
