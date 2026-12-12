@@ -4,7 +4,7 @@ import {parseAddress} from '../Mail.mjs';
 import {t}        from '../Translate.mjs';
 
 /** "user@example.com" */
-const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
+export const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
 /** ms after the last key before suggestions are looked up */
 const SUGGEST_DELAY = 250;

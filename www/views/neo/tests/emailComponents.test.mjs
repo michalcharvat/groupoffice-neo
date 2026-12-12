@@ -9,7 +9,8 @@ setup({appConfig: {name: 'test'}});
 const base = '../../../modules/email/views/neo/',
       {default: SelectAccount} = await import(base + 'form/SelectAccount.mjs'),
       {default: FolderCombo}   = await import(base + 'form/FolderCombo.mjs'),
-      {iconRenderer, messageRenderer} = await import(base + 'view/MessagesGrid.mjs');
+      {iconRenderer, messageRenderer} = await import(base + 'view/MessagesGrid.mjs'),
+      {default: MessageStore}  = await import(base + 'data/MessageStore.mjs');
 
 describe('email module components', () => {
     it('SelectAccount: account_id over email/account/store by user name, filters as baseParams', () => {
@@ -81,6 +82,19 @@ describe('email module components', () => {
         assert.equal(iconRenderer({record: {seen: true}}), '');
         assert.equal(messageRenderer({record: {from: '<a>', subject: 'S&P', sender: 'a@b'}}),
             '<div class="go-email-row-from" title="a@b">&lt;a&gt;</div><div class="go-email-row-subject">S&amp;P</div>')
+    });
+
+    it('MessageStore: a display name that is another e-mail address than the sender is spoofed, not in Sent/Drafts', () => {
+        const store   = Neo.create(MessageStore, {}),
+              spoofed = (from, sender, response = {}) => store.toRecord({uid: 1, from, sender}, response).spoofed;
+
+        assert.equal(spoofed('ceo@bank.com', 'evil@x.org'), true);
+        assert.equal(spoofed('CEO@Bank.com', 'ceo@bank.com'), false);
+        assert.equal(spoofed('Bank CEO', 'evil@x.org'), false);
+        assert.equal(spoofed('ceo@bank.com', 'evil@x.org', {sent: true}), false);
+        assert.equal(spoofed('ceo@bank.com', 'evil@x.org', {drafts: true}), false);
+        assert.match(messageRenderer({record: {from: 'ceo@bank.com', sender: 'evil@x.org', spoofed: true, subject: ''}}),
+            /ceo@bank\.com &lt;evil@x\.org&gt;/)
     });
 });
 
