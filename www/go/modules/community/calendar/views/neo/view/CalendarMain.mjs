@@ -770,7 +770,7 @@ class CalendarMain extends ModulePanel {
                 {text: t('Current view'), icon: 'print', handler: () => me.openPdf(me.timeSpan)},
                 {text: t('List'), icon: 'view_list', handler: () => me.openPdf('list')},
                 {text: t('Day'), icon: 'view_day', handler: () => me.openPdf('day')},
-                {text: t('Workweek'), icon: 'view_week', handler: () => me.openPdf('days')},
+                {text: t('Workweek'), icon: 'view_week', handler: () => me.openPdf('days', 5)},
                 {text: t('Week'), icon: 'view_week', handler: () => me.openPdf('week')},
                 {text: t('Month'), icon: 'view_module', handler: () => me.openPdf('month')}
             ]
@@ -795,13 +795,16 @@ class CalendarMain extends ModulePanel {
     }
 
     /**
-     * Print pages of the calendar module (Module.php pagePrint, pagePrintRange, pagePrintList)
+     * @summary Opens a print page of the calendar module (Module.php pagePrint, pagePrintRange, pagePrintList).
      * @param {String} type
+     * @param {Number} [amount] days of a 'days' print, default the view's span (GOUI openPDF())
      */
-    openPdf(type) {
+    openPdf(type, amount) {
         let me    = this,
             start = new Date(me.viewStart || me.date),
             path;
+
+        amount = amount ?? me.spanAmount ?? 7;
 
         if (type === 'list') {
             let end = new Date(start);
@@ -829,7 +832,9 @@ class CalendarMain extends ModulePanel {
         } else if (type === 'week') {
             path = `community/calendar/printRange/week/7/${ymd(weekStart(start))}`
         } else {
-            path = `community/calendar/printRange/${type}/${me.spanAmount || 5}/${ymd(start)}`
+            // the workweek starts on the first day of the week
+            type === 'days' && amount === 5 && (start = weekStart(start));
+            path = `community/calendar/printRange/${type}/${amount}/${ymd(start)}`
         }
 
         me.openUrl((client.session?.pageUrl || client.baseUrl + 'api/page.php') + '/' + path)
