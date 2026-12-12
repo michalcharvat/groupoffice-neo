@@ -569,7 +569,7 @@ class CalendarMain extends ModulePanel {
             text   : c.name,
             color  : c.color,
             checked: !!me.categoryFilter[c.id],
-            menu   : mayChange || c.ownerId == client.user.id
+            menu   : mayChange
         }))
     }
 
@@ -742,10 +742,15 @@ class CalendarMain extends ModulePanel {
         me.showMenu(items, me.getReference('calendarMenuButton').id)
     }
 
+    /**
+     * @summary Edit / Delete of a category, enabled with the category's own admin right (GOUI CategoryList).
+     * @param {String} id
+     * @param {String} target
+     */
     showCategoryMenu(id, target) {
         let me  = this,
             cat = calendarData.getCategory(id),
-            may = !!cat && (cat.ownerId == client.user.id || calendarData.rights.mayChangeCategories);
+            may = !!cat?.myRights?.mayAdmin;
 
         me.showMenu([
             {text: t('Edit'), icon: 'edit', disabled: !may, handler: () => me.openCategoryDialog(cat)},
