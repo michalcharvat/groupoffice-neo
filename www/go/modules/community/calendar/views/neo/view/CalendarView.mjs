@@ -103,7 +103,7 @@ class CalendarView extends Component {
                           item = node && me.itemsByUid.get(node.data?.uid);
 
                     // like GOUI detailsHidden: the server left out the details of a private event of someone else
-                    me.hoverTip.html = item && !me.drag && !item.showsAsPrivate ? item.quickText : ''
+                    me.hoverTip.html = item && !me.drag && !item.detailsHidden ? item.quickText : ''
                 }
             }
         })
@@ -221,7 +221,7 @@ class CalendarView extends Component {
 
             const location = item.patched.location ? ' @ ' + (/^https?:\/\//.test(item.patched.location) ? 'Web' : item.patched.location) : '';
 
-            cn = [{tag: 'em', text: (item.title || `(${t(e.privacy && e.privacy !== 'public' ? 'Private' : 'Nameless')})`) + location}];
+            cn = [{tag: 'em', text: (item.title || `(${t(item.isBusyOnly ? 'Busy' : e.privacy && e.privacy !== 'public' ? 'Private' : 'Nameless')})`) + location}];
 
             (!allDay || meta.length) && cn.unshift({tag: 'span', cn: meta})
         }
@@ -346,7 +346,8 @@ class CalendarView extends Component {
         // the dialog covers the event: no mouseout would hide a tip that is shown or pending
         this.hoverTip?.hide();
 
-        if (item && item.key && !item.isNew()) {
+        // a busy only event has nothing to show but the time
+        if (item && item.key && !item.isNew() && !item.isBusyOnly) {
             item.open()
         }
     }
@@ -354,7 +355,7 @@ class CalendarView extends Component {
     onViewKeyDown(data) {
         if (data.key === 'Delete') {
             const item = this.selectedUid && this.itemsByUid.get(this.selectedUid);
-            item?.key && !item.readOnly && item.remove()
+            item?.key && !item.readOnly && !item.isBusyOnly && item.remove()
         }
     }
 
@@ -368,7 +369,7 @@ class CalendarView extends Component {
         if (item) {
             me.selectItem(item);
 
-            if (!item.key || item.readOnly || item.isNew()) {
+            if (!item.key || item.readOnly || item.isBusyOnly || item.isNew()) {
                 return
             }
 

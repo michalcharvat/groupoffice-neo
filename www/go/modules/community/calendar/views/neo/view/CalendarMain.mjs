@@ -1221,8 +1221,12 @@ class CalendarMain extends ModulePanel {
         this.updateView()
     }
 
+    /**
+     * @summary Shows the clicked event of the list view in its detail, except a busy only one (nothing but the time).
+     * @param {Object} item
+     */
     onListSelect(item) {
-        this.getReference('listDetail').setItem(item)
+        item?.isBusyOnly || this.getReference('listDetail').setItem(item)
     }
 
     /**

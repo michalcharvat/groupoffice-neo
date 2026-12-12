@@ -354,6 +354,22 @@ export default class CalendarItem {
     }
 
     /**
+     * @summary The user may only read the free / busy information of the calendar: the server sends the time only.
+     * @returns {Boolean}
+     */
+    get isBusyOnly() {
+        return this.cal?.myRights?.mayReadItems === false
+    }
+
+    /**
+     * @summary The server left out the details: a busy only event, or a private event of someone else.
+     * @returns {Boolean}
+     */
+    get detailsHidden() {
+        return this.isBusyOnly || this.showsAsPrivate
+    }
+
+    /**
      * A private event of someone else: the server leaves out its details. Like CalendarEvent::showAsPrivate() on the
      * server: the owner of the calendar and the creator of the event see everything.
      * @returns {Boolean}

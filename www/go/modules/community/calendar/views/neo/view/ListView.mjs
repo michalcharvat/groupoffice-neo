@@ -56,7 +56,7 @@ class ListView extends CalendarView {
             cn   : [
                 {tag: 'i', cls: ['go-icon'], text: 'fiber_manual_record'},
                 {tag: 'span', text: e.data.showWithoutTime ? t('Full day') : formatTime(e.start) + ' - ' + formatTime(e.end)},
-                {tag: 'span', text: e.title}
+                {tag: 'span', text: e.title || (e.isBusyOnly ? '(' + t('Busy') + ')' : '')}
             ]
         })
     }
