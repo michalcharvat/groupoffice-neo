@@ -1299,7 +1299,8 @@ class EmailMain extends ModulePanel {
             generation = me.menuGeneration = (me.menuGeneration || 0) + 1,
             delegated  = me.permissionLevel >= LEVEL_DELEGATED,
             change     = me.mayChange(),
-            inSpam     = me.getReference('tree').getFolderNode(me.accountId, me.mailbox)?.special === 'spam',
+            folder     = me.getReference('tree').getFolderNode(me.accountId, me.mailbox),
+            inSpam     = folder?.special === 'spam',
             labels     = [];
 
         if (!records.length) {
@@ -1311,7 +1312,8 @@ class EmailMain extends ModulePanel {
             return
         }
 
-        if (delegated) {
+        // labels are IMAP keywords: only where the folder permits own flags (ExtJS EmailClient permittedFlags)
+        if (delegated && folder?.data?.permittedFlags) {
             labels = await me.loadLabels().catch(() => []);
 
             // a newer menu, or the view is gone
