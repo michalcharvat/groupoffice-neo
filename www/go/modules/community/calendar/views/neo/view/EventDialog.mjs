@@ -435,6 +435,26 @@ class EventDialog extends Dialog {
         if ((!me.item.key || me.item.isNew()) && Object.keys(me.getReference('participantField').participants).length) {
             await me.addOrganiser()
         }
+
+        // a new event in a resource calendar books the resource directly
+        if ((!me.item.key || me.item.isNew()) && cal.groupId != null) {
+            await me.addResource(cal)
+        }
+    }
+
+    /**
+     * @summary Adds the resource calendar's principal as participant (GOUI direct resource booking).
+     * @param {Object} cal
+     */
+    async addResource(cal) {
+        let me = this;
+
+        try {
+            const [p] = await client.get('Principal', ['Calendar:' + cal.id], ['id', 'name', 'email', 'type']);
+            p && !me.isDestroyed && me.getReference('participantField').addParticipant(p)
+        } catch (e) {
+            me.item.ui.error(t('Could not add organizer because the calendar principal could not be read from the server. Do you have permissions?'))
+        }
     }
 
     async addOrganiser() {
