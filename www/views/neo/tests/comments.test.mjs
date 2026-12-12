@@ -88,6 +88,48 @@ describe('GO.detail.CommentsPanel edit and delete', () => {
     });
 });
 
+describe('GO.detail.CommentsPanel display (GOUI CommentList)', () => {
+    const userBefore = client.user;
+
+    afterEach(() => client.user = userBefore);
+
+    it('the tooltip names the author, the editor when edited, and a changed date', () => {
+        const at = '2026-12-07T10:00:00Z',
+              title = CommentsPanel.commentTitle({createdAt: at, modifiedAt: at, date: at, creator: {name: 'Ann'}});
+
+        assert.equal(title.split('\n').length, 1);
+        assert.ok(title.includes('Ann'));
+
+        const edited = CommentsPanel.commentTitle({createdAt: at, modifiedAt: '2026-12-08T10:00:00Z', date: '2026-12-01T10:00:00Z',
+            creator: null, modifier: {name: 'Bob'}}).split('\n');
+
+        assert.equal(edited.length, 3);
+        assert.ok(edited[0].includes('Unknown user'));
+        assert.ok(edited[1].includes('Bob'));
+        // edited without a known editor: no edit line
+        assert.equal(CommentsPanel.commentTitle({createdAt: at, modifiedAt: '2026-12-08T10:00:00Z', date: at, creator: {name: 'Ann'}}).split('\n').length, 1);
+    });
+
+    it('a header per day, own comments apart, the photo opens the author, the mail status icon', () => {
+        const list  = {html: '', setLabelsShown() {}},
+              panel = {id: 'p1', labels: {}, comments: {}, getReference: () => list};
+
+        client.user = {id: 2};
+        CommentsPanel.prototype.showData.call(panel, {labels: [], list: [
+            {id: 1, text: 'a', date: '2026-12-06T10:00:00Z', createdBy: 2, creator: {name: 'Me', avatarId: 'blob1'}},
+            {id: 2, text: 'b', date: '2026-12-06T11:00:00Z', createdBy: 'Contact:9', creator: {name: 'Customer'}, mailStatus: 'received'},
+            {id: 3, text: 'c', date: '2026-12-08T10:00:00Z', createdBy: 3, creator: {name: 'Other'}, mailStatus: 'bogus'}
+        ]});
+
+        assert.equal((list.html.match(/go-comment-day/g) || []).length, 2);
+        assert.equal((list.html.match(/go-comment go-comment-own/g) || []).length, 1);
+        assert.ok(list.html.includes('data-principal-id="Contact:9"'));
+        assert.ok(/<img [^>]*blob=blob1/.test(list.html));
+        assert.equal((list.html.match(/go-comment-mail-status/g) || []).length, 1);
+        assert.ok(list.html.includes('go-comment-mail-status go-info'));
+    });
+});
+
 describe('tasks TaskDialog comment of a new task', () => {
     let set;
 

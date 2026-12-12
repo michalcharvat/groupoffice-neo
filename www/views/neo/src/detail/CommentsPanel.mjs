@@ -5,14 +5,26 @@ import {destroyEntities} from '../data/destroyEntities.mjs';
 import {LEVEL_DELETE} from '../Acl.mjs';
 import relations  from '../Relations.mjs';
 import client     from '../jmap/Client.mjs';
+import {lookupPrincipal} from '../links/links.mjs';
 import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
 import Card       from './Card.mjs';
 import {enableImageZoom} from '../view/ImageWindow.mjs';
 import {blobImages} from '../Markdown.mjs';
-import {t} from '../Translate.mjs';
+import {fmt, t} from '../Translate.mjs';
 
 /** CommentLabel colour: hex without "#" (GOUI colorfield) */
 const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
+
+/** Comment.mailStatus → icon and tone class (GOUI comments style.scss comment-mail-status) */
+const MAIL_STATUS = {
+    received : {icon: 'email',         cls: 'go-info'},
+    pending  : {icon: 'hourglass',     cls: 'go-warning'},
+    sent     : {icon: 'outgoing_mail', cls: 'go-success'},
+    senderror: {icon: 'error',         cls: 'go-danger'}
+};
+
+/** Strings of the comments module */
+const tc = text => t(text, 'community', 'comments');
 
 /**
  * @summary "Comments" of an entity (community/comments, GO.comments.CommentsPanel): the comments
@@ -29,6 +41,10 @@ const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
  *
  * A comment the user may change (their own, or any for administrators: the server's permissionLevel) has a ⋮ with
  * Edit (GO.comments.CommentDialog) and Delete (GOUI CommentList menu).
+ *
+ * As GOUI CommentList: a date header per day, the author's photo (a click opens their contact, lookupPrincipal()),
+ * the user's own comments on the right in the main colour, a tooltip with author, editor and changed date
+ * (commentTitle()) and the e-mail status icon of a comment sent or received by mail (support tickets).
  */
 class CommentsPanel extends Card {
     static config = {
@@ -83,7 +99,9 @@ class CommentsPanel extends Card {
             cls      : ['go-comments', 'go-image-zoom'],
             html     : '',
             domListeners: [{click: data => this.onListClick(data), delegate: '.go-comment-more'},
-                {keydown: data => ['Enter', ' '].includes(data.key) && this.onListClick(data), delegate: '.go-comment-more'}]
+                {keydown: data => ['Enter', ' '].includes(data.key) && this.onListClick(data), delegate: '.go-comment-more'},
+                {click: data => this.onAvatarClick(data), delegate: '.go-comment-avatar'},
+                {keydown: data => ['Enter', ' '].includes(data.key) && this.onAvatarClick(data), delegate: '.go-comment-avatar'}]
         }, {
             module     : CommentEditor,
             reference  : 'input',
@@ -137,11 +155,11 @@ class CommentsPanel extends Card {
         const {list} = await client.queryGet('Comment', {
             filter    : {entity, entityId},
             sort      : [{property: 'date', isAscending: true}],
-            properties: ['id', 'text', 'date', 'createdBy', 'labels', 'permissionLevel']
+            properties: ['id', 'text', 'date', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy', 'labels', 'permissionLevel', 'mailStatus']
         });
 
         const [, labels] = await Promise.all([
-            relations.get('Comment', list, ['creator']),
+            relations.get('Comment', list, ['creator', 'modifier']),
             client.queryGet('CommentLabel', {sort: [{property: 'name', isAscending: true}], properties: ['id', 'name', 'color']})
                 .then(r => r.list)
                 .catch(() => [])
@@ -161,15 +179,25 @@ class CommentsPanel extends Card {
         me.getReference('input').setLabelsShown(labels.length > 0);
         me.comments  = Object.fromEntries(list.map(c => [String(c.id), c]));
 
-        me.getReference('list').html = list.map(c => {
-            const name = c.creator?.name || t('Unknown'),
-                  tags = (c.labels || []).map(id => me.labels[String(id)]).filter(Boolean).map(CommentsPanel.labelIconHtml).join('');
+        let lastDay = null;
 
-            return `<div class="go-comment">
-                ${avatarHtml(name)}
-                <div class="go-comment-body">
-                    <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span title="${formatUserDateTime(c.date)}">${smartDateTime(c.date)}</span>${tags}${CommentsPanel.mayChange(c)
-                        ? `<span class="go-icon go-comment-more go-print-hide" id="${me.id}__more-${escapeHtml(String(c.id))}" data-comment-id="${escapeHtml(String(c.id))}" role="button" tabindex="0" title="${escapeHtml(t('More options'))}">more_vert</span>` : ''}</div>
+        me.getReference('list').html = list.map(c => {
+            const name   = c.creator?.name || t('Unknown'),
+                  own    = !!c.createdBy && String(c.createdBy) === String(client.user?.id),
+                  day    = formatUserDateTime(c.date, null, 'date'),
+                  status = MAIL_STATUS[c.mailStatus],
+                  tags   = (c.labels || []).map(id => me.labels[String(id)]).filter(Boolean).map(CommentsPanel.labelIconHtml).join(''),
+                  // GOUI CommentList: a header when the day changes
+                  header = day !== lastDay ? `<h5 class="go-comment-day">${escapeHtml(day)}</h5>` : '';
+
+            lastDay = day;
+
+            return `${header}<div class="go-comment${own ? ' go-comment-own' : ''}">
+                ${c.createdBy ? `<span class="go-comment-avatar" role="button" tabindex="0" data-principal-id="${escapeHtml(String(c.createdBy))}">${avatarHtml(name, [], {blobId: c.creator?.avatarId})}</span>` : avatarHtml(name)}
+                <div class="go-comment-body" title="${escapeHtml(CommentsPanel.commentTitle(c))}">
+                    <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span>${escapeHtml(smartDateTime(c.date))}</span>${tags}${CommentsPanel.mayChange(c)
+                        ? `<span class="go-icon go-comment-more go-print-hide" id="${me.id}__more-${escapeHtml(String(c.id))}" data-comment-id="${escapeHtml(String(c.id))}" role="button" tabindex="0" title="${escapeHtml(t('More options'))}">more_vert</span>` : ''}${status
+                        ? `<span class="go-icon go-comment-mail-status ${status.cls}" title="${escapeHtml(c.mailStatus)}">${status.icon}</span>` : ''}</div>
                     <div class="go-comment-text">${sanitizeHtml(blobImages(c.text))}</div>
                 </div>
             </div>`
@@ -177,6 +205,37 @@ class CommentsPanel extends Card {
 
         // also after a popout: the addon is loaded per window
         enableImageZoom(me.getReference('list'))
+    }
+
+    /**
+     * @summary The tooltip of a comment (GOUI CommentList): who wrote it when, who edited it when, and the changed date.
+     * @param {Object} comment with its creator and modifier (GO.Relations)
+     * @returns {String}
+     */
+    static commentTitle(comment) {
+        const unknown = tc('Unknown user');
+        let title = fmt(tc('{author} wrote at {date}'), {author: comment.creator?.name || unknown, date: formatUserDateTime(comment.createdAt)});
+
+        if (comment.createdAt !== comment.modifiedAt && comment.modifier) {
+            title += '\n' + fmt(tc('Edited by {author} at {date}'), {author: comment.modifier.name || unknown, date: formatUserDateTime(comment.modifiedAt)})
+        }
+
+        if (comment.createdAt !== comment.date) {
+            title += '\n' + fmt(tc('The date was changed to {date}'), {date: formatUserDateTime(comment.date)})
+        }
+
+        return title
+    }
+
+    /**
+     * @summary A click on an author's photo opens their contact (GOUI CommentList, addressbook lookUpUserContact()).
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onAvatarClick(data) {
+        const id = data.path?.find(node => node.data?.principalId !== undefined)?.data.principalId;
+
+        id && lookupPrincipal(this, id).catch(e => console.error('lookupPrincipal', e))
     }
 
     /**

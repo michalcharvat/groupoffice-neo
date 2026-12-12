@@ -28,6 +28,11 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference).
 - **A comment has no module tab**: links and search results open entities without a route in a
   `GO.links.LinkDetailWindow` when a module registers a detail view (classic `links[].linkDetail`); the window's
   "Open" button is hidden then. Comment is offered as a search type again (`linkTypeOptions()`).
+- **List display as GOUI CommentList**: a date header per day, the author's photo (a click opens their contact, core
+  `lookupPrincipal()`), the user's own comments on the right in the main colour, a tooltip with author, editor and
+  changed date, and the e-mail status icon (`mailStatus`, support tickets) in core tone colours. The name and date stay
+  above the text (GOUI shows them only in the tooltip). No count badge: GOUI CommentsPanel creates one `hidden` and
+  never shows it.
 - Not ported: attachments of a comment (GOUI CommentEditor attach button, CommentList files) and drafts
   (`section: 'draft'`, GOUI Send); the neo list did not show them before either.
 - e2e: `views/neo/e2e/comments.spec.mjs` (add / edit / delete as user and administrator, link detail, task comment).
