@@ -103,7 +103,8 @@ def check(name, rel, verbose, everywhere):
     absent, elsewhere = neo_paths(rel, porting, everywhere)
 
     print(f'{name:18} 6.8:{len(f68):3}  26:{len(f26):3}  unmapped 26:{len(missing26):3}  unmapped 6.8-only:{len(missing68):3}'
-          f'  neo absent:{len(absent):3}' + ('' if porting else '  NO PORTING.md'))
+          f'  neo absent:{len(absent):3}' + (f'  elsewhere:{len(elsewhere)}' if elsewhere else '')
+          + ('' if porting else '  NO PORTING.md'))
     if verbose:
         for f in missing26:
             print(f'    26  {f}')
