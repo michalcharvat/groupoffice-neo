@@ -353,8 +353,25 @@ export default class CalendarItem {
         return !hasOwner || !!this.calendarPrincipal?.roles?.owner
     }
 
+    /**
+     * A private event of someone else: the server leaves out its details. Like CalendarEvent::showAsPrivate() on the
+     * server: the owner of the calendar and the creator of the event see everything.
+     * @returns {Boolean}
+     */
+    get showsAsPrivate() {
+        const e = this.data;
+
+        if (!e.id || !e.privacy || e.privacy === 'public' || e.createdBy == client.user.id) {
+            return false
+        }
+
+        const ownerId = this.cal?.ownerId;
+        return ownerId ? ownerId != client.user.id : e.createdBy != client.user.id
+    }
+
     get mayChange() {
-        return (this.isNew() || (!!this.cal.myRights?.mayWriteOwn && this.isOwner)) && !this.readOnly
+        // a private event of someone else is read only, as its details aren't shown
+        return (this.isNew() || (!!this.cal.myRights?.mayWriteOwn && this.isOwner && !this.showsAsPrivate)) && !this.readOnly
     }
 
     /**
@@ -362,7 +379,7 @@ export default class CalendarItem {
      * @returns {Boolean}
      */
     get mayMove() {
-        return !!this.cal.myRights?.mayWriteAll && !this.readOnly
+        return !!this.cal.myRights?.mayWriteAll && !this.readOnly && !this.showsAsPrivate
     }
 
     /**

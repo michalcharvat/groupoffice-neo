@@ -102,7 +102,8 @@ class CalendarView extends Component {
                     const node = data.path.find(n => n.id === data.currentTarget),
                           item = node && me.itemsByUid.get(node.data?.uid);
 
-                    me.hoverTip.html = item && !me.drag ? item.quickText : ''
+                    // like GOUI detailsHidden: the server left out the details of a private event of someone else
+                    me.hoverTip.html = item && !me.drag && !item.showsAsPrivate ? item.quickText : ''
                 }
             }
         })
@@ -601,7 +602,7 @@ class CalendarView extends Component {
 
         items.push(
             {text: t('Delete'), icon: 'delete', disabled: !item.mayMove, handler: () => item.remove()},
-            {text: t('Cut'), icon: 'content_cut', handler: () => item.cut()},
+            {text: t('Cut'), icon: 'content_cut', disabled: !item.mayMove, handler: () => item.cut()},
             {text: t('Copy'), icon: 'content_copy', handler: () => item.copy()},
             {separator: true},
             {text: t('E-mail participants'), icon: 'email', disabled: !item.data.participants, handler: () => {
