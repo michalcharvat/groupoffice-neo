@@ -895,7 +895,12 @@ class ComposerWindow extends Window {
             try {
                 response = await client.legacy(draft ? 'email/message/save' : 'email/message/send', params)
             } catch (e) {
-                if (!me.isDestroyed) {
+                // a plugin that handled the error returns false (ExtJS 'sendfailure' event)
+                const handled = !me.isDestroyed && me.composerPlugins
+                    .map(plugin => me.callPlugin(plugin, 'sendFailure', me, {error: e, draft, autoSave}))
+                    .includes(false);
+
+                if (!me.isDestroyed && !handled) {
                     autoSave ? console.warn('Composer auto save failed', e) : me.showError(e.message || String(e))
                 }
 

@@ -2,6 +2,9 @@ import * as api       from '../api.mjs';
 import {t}            from '../api.mjs';
 import askPassword    from './askPassword.mjs';
 
+/** smime EventHandlers::PASSWORD_REQUIRED */
+const PASSWORD_REQUIRED = 4011;
+
 const check = on => on ? 'check_box' : 'check_box_outline_blank';
 
 /**
@@ -105,6 +108,22 @@ export default {
         }
 
         return unlockCertificate(composer, composer.accountId)
+    },
+
+    /**
+     * The server lost the password, e.g. after the PHP session was cleaned up (smime
+     * EventHandlers::PASSWORD_REQUIRED): forget it and, for a Send, ask it again and send.
+     */
+    sendFailure(composer, {error, draft, autoSave}) {
+        if (error?.response?.exceptionCode !== PASSWORD_REQUIRED) {
+            return true
+        }
+
+        api.clearPassword(composer.accountId);
+        // beforeSend asks the password; the failed submit has to end first
+        draft || autoSave || composer.submitPromise.then(() => composer.isDestroyed || composer.submit({draft: false}));
+
+        return false
     },
 
     submitParams(composer, params, {draft}) {

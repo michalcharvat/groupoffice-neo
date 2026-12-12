@@ -11,7 +11,9 @@ const modules = '../../../modules/',
       {default: FilterDialog}   = await import(modules + 'email/views/neo/view/account/FilterDialog.mjs'),
       {default: ActionDialog}   = await import(modules + 'sieve/views/neo/view/ActionDialog.mjs'),
       {default: PasswordPrompt} = await import('../src/PasswordPrompt.mjs'),
-      {default: askPassword}    = await import(modules + 'smime/views/neo/view/askPassword.mjs');
+      {default: askPassword}    = await import(modules + 'smime/views/neo/view/askPassword.mjs'),
+      {default: composerPlugin} = await import(modules + 'smime/views/neo/view/composerPlugin.mjs'),
+      smimeApi                  = await import(modules + 'smime/views/neo/api.mjs');
 
 const folderField = items => items.find(item => item.module === FolderCombo);
 
@@ -52,5 +54,26 @@ describe('sieve and smime components', () => {
         assert.match(calls[0].title, /^SMIME /);
         assert.ok(calls[1].message.endsWith(calls[0].message));
         assert.ok(calls[1].message.length > calls[0].message.length)
+    });
+
+    it('smime composerPlugin.sendFailure(): a lost password (4011) is forgotten and Send is tried again', async () => {
+        const submits  = [],
+              composer = {accountId: 7, submitPromise: Promise.resolve(false), submit: o => submits.push(o)},
+              lost     = Object.assign(new Error('lost'), {response: {exceptionCode: 4011}});
+
+        assert.equal(composerPlugin.sendFailure(composer, {error: new Error('other'), draft: false}), true);
+
+        smimeApi.setPassword(7);
+        assert.equal(composerPlugin.sendFailure(composer, {error: lost, draft: false, autoSave: false}), false);
+        assert.equal(smimeApi.hasPassword(7), false);
+        await composer.submitPromise;
+        await null;
+        assert.deepEqual(submits, [{draft: false}]);
+
+        // a draft save or auto save only forgets it
+        assert.equal(composerPlugin.sendFailure(composer, {error: lost, draft: true, autoSave: false}), false);
+        assert.equal(composerPlugin.sendFailure(composer, {error: lost, draft: true, autoSave: true}), false);
+        await null;
+        assert.equal(submits.length, 1)
     });
 });
