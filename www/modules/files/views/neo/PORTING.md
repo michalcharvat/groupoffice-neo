@@ -16,7 +16,7 @@ Feature parity: `docs/neo-files-module.md`.
 | `FilePanel.js`, `FolderPanel.js` (`GO.DisplayPanel`) | `view/FileDetail.mjs` `GO.files.view.FileDetail` (one detail for both) | FilesMain east |
 | `FilePropertiesDialog.js` | `view/FilePropertiesDialog.mjs` | FilesMain (also for the action of FileDetail) |
 | `VersionsGrid.js` (`GO.files.VersionsGrid`) | `view/VersionsGrid.mjs` `GO.files.view.VersionsGrid` | FilePropertiesDialog "Older versions" |
-| `FolderPropertiesDialog.js` | `view/FolderPropertiesDialog.mjs`, `view/acl.mjs` (`saveAcl()`, ExtJS `GO.grid.PermissionsPanel`) | FilesMain |
+| `FolderPropertiesDialog.js` | `view/FolderPropertiesDialog.mjs`, core `permissions/legacyAcl.mjs` (`saveAcl()`, ExtJS `GO.grid.PermissionsPanel`) | FilesMain |
 | `ExpireDateDialog.js` (download link with expiry) | `view/DownloadLinkDialog.mjs` | FilesMain "Email download link" |
 | `SelectFolderDialog.js`, `SaveAsDialog.js` | `view/SelectFolderDialog.mjs` (`fileName` = save as) | ModuleRegistry `selectFolder` (e-mail "Save to personal folder") |
 | e-mail `GO.email.openFolderTree` over `TreeFilePanel` | `view/SelectFilesDialog.mjs` (`single`: one file) | FilesMain "Email files" of a folder, ModuleRegistry `selectFile` |

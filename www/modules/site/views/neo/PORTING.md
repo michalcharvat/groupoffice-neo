@@ -32,5 +32,5 @@ module is a legacy module (`GO\Base`, controllers under `site/*`): its classic c
   the server's error. Unchanged by this port.
 - **Site permissions.** The site's ACL loads and saves through core `permissions/legacyAcl.mjs` (`loadAcl()`,
   `saveAcl()`), which the files and e-mail modules use as well. Before 2026-12-07 SiteDialog read the ACL inline and
-  imported `saveAcl()` from the files module's `view/acl.mjs` (a module importing another module's code); that file
+  imported `saveAcl()` from a view file of the files module (a module importing another module's code); that file
   moved to core.
