@@ -347,7 +347,11 @@ class ComposerWindow extends Window {
 
         me.isDraft = /\/openDraft$/i.test(url) || task === 'opendraft';
 
-        await me.loadMessage(url, params, {addSignature: !me.isDraft});
+        const response = await me.loadMessage(url, params, {addSignature: !me.isDraft});
+
+        // links of the autolink tags in a draft: removing such a link also removes its tag on save
+        me.isDestroyed || (response?.data?.autoLinks || []).forEach(link =>
+            me.getReference('createLinkButton').addLink(link.entity, link.entityId));
 
         // attachments from other modules (ExtJS config.blobs)
         const blobs = (cfg.blobs || []).filter(b => b?.blobId || b?.id);
