@@ -60,7 +60,10 @@ class ContactDialog extends Dialog {
                     // ExtJS ICDCombo: the schemes of the first address's country
                     select('icd', t('ICD'), [], {reference: 'icdField', editable: true}),
                     text('registrationNumber', t('Registration number')),
-                    text('debtorNumber', t('Customer number'))
+                    text('debtorNumber', t('Customer number')),
+                    text('buyerReference', t('Buyer reference'), {maxLength: 100}),
+                    {ntype: 'component', cls: ['go-field-hint'], flex: 'none',
+                        text: t('The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority')}
                 ]),
                 fieldset(t('Bank details'), [
                     text('nameBank', t('Name bank')),

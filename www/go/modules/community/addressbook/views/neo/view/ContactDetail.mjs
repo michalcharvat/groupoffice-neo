@@ -342,9 +342,10 @@ class ContactDetail extends Container {
             c.IBAN && ['IBAN', c.IBAN],
             c.BIC && ['BIC', c.BIC],
             c.vatNo && [t('VAT number'), c.vatNo],
-            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.vatReverseCharge) && [t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No')],
+            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.buyerReference || c.vatReverseCharge) && [t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No')],
             c.registrationNumber && [t('Registration number'), c.registrationNumber],
-            c.debtorNumber && [t('Customer number'), c.debtorNumber]
+            c.debtorNumber && [t('Customer number'), c.debtorNumber],
+            c.buyerReference && [t('Buyer reference'), c.buyerReference]
         ].filter(Boolean);
 
         return `

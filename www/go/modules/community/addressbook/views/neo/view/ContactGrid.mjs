@@ -15,7 +15,7 @@ const GENDERS = {M: 'Male', F: 'Female', N: 'Non-binary', P: "Won't say"};
 export const CONTACT_PROPERTIES = ['id', 'name', 'firstName', 'middleName', 'lastName', 'prefixes', 'suffixes', 'isOrganization',
     'addressBookId', 'jobTitle', 'department', 'gender', 'color', 'photoBlobId', 'starred', 'groups', 'organizationIds',
     'emailAddresses', 'phoneNumbers', 'addresses', 'dates', 'urls', 'notes', 'IBAN', 'BIC', 'nameBank', 'vatNo',
-    'vatReverseCharge', 'registrationNumber', 'debtorNumber', 'age', 'birthday', 'actionAt', 'lastContactAt',
+    'vatReverseCharge', 'registrationNumber', 'debtorNumber', 'buyerReference', 'age', 'birthday', 'actionAt', 'lastContactAt',
     'createdAt', 'modifiedAt', 'createdBy', 'modifiedBy', 'permissionLevel', 'filesFolderId', 'goUserId'];
 
 /** Names of principals (created/modified by), organizations and address books by id */
