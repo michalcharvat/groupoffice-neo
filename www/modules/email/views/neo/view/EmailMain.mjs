@@ -291,6 +291,8 @@ class EmailMain extends ModulePanel {
         tree.on('loadError', ({error}) => me.showError(error));
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
+        // Delete, ctrl+Backspace (ExtJS GridTrait onDeleteKey → deleteSelected())
+        grid.on('deleteKey', ({records}) => me.deleteMessages(records));
         grid.on('rowClick', event => {
             const sm     = grid.view.selectionModel,
                   data   = event.data || {},
