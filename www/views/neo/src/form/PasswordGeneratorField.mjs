@@ -3,7 +3,7 @@ import Trigger       from '../../node_modules/neo.mjs/src/form/field/trigger/Bas
 import {writeText}   from '../clipboard.mjs';
 import {notify}      from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
-import {generatePassword} from '../users/password.mjs';
+import {generatePassword, loadCoreSettings} from '../users/password.mjs';
 
 /**
  * @summary The generate trigger of GO.form.PasswordGeneratorField.
@@ -60,7 +60,8 @@ class PasswordGeneratorField extends PasswordField {
         ntype       : 'go-passwordgeneratorfield',
         autoComplete: 'new-password',
         /**
-         * Length of a generated password
+         * Length of a generated password; longer when the field's minLength or the "Minimum password length"
+         * system setting requires it
          * @member {Number} length=12
          */
         length      : 12,
@@ -69,13 +70,40 @@ class PasswordGeneratorField extends PasswordField {
     }
 
     /**
+     * passwordMinLength of the core settings, loaded on construction (0 until then)
+     * @member {Number} settingsMinLength=0
+     */
+    settingsMinLength = 0
+    /**
+     * Resolves when settingsMinLength is known (or could not be loaded)
+     * @member {Promise<void>|null} settingsPromise=null
+     */
+    settingsPromise = null
+
+    onConstructed() {
+        super.onConstructed();
+
+        // the server checks the length on save as well
+        this.settingsPromise = loadCoreSettings().then(settings => {
+            !this.isDestroyed && (this.settingsMinLength = parseInt(settings.passwordMinLength) || 0)
+        }).catch(e => console.warn('PasswordGeneratorField: no core settings', e))
+    }
+
+    /**
      * @summary Fills in a new password as the user's value, copies it and fires `generated` {component, password}.
      * @returns {Promise<String>} the password
      */
     async generate() {
-        let me       = this,
-            password = generatePassword(me.length),
-            oldValue = me.value;
+        let me = this;
+
+        await me.settingsPromise;
+
+        if (me.isDestroyed) {
+            return ''
+        }
+
+        const password = generatePassword(Math.max(me.length, me.minLength || 0, me.settingsMinLength)),
+              oldValue = me.value;
 
         me.clean = false;
         me.value = password;
