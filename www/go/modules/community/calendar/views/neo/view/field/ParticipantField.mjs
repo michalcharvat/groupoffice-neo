@@ -267,6 +267,24 @@ class ParticipantField extends SuggestField {
     }
 
     /**
+     * @summary Leaving the field adds a typed e-mail address and clears the input, so Save does not drop it
+     * (GOUI ParticipantField blur).
+     * @param {Object} data
+     */
+    onFocusOut(data) {
+        let me   = this,
+            text = me.inputText.trim();
+
+        super.onFocusOut(data);
+
+        if (text) {
+            me.onFreeText(text);
+            me.inputText = '';
+            me.renderControl()
+        }
+    }
+
+    /**
      * Marks participants that are busy in the period
      * @param {Object} busy id → true
      */
