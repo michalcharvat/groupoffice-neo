@@ -1293,14 +1293,43 @@ class AddressBookMain extends ModulePanel {
 
     /**
      * @summary Deletes the contacts the user may delete; also when the server refuses some (destroyEntities()
-     * lists them) the deleted ones leave the selection, the detail and the grid.
+     * lists them) the deleted ones leave the selection, the detail and the grid. With a group selected it asks
+     * "Remove from group" or "Delete" first (ExtJS ContactGrid deleteSelected()).
      * @param {Object[]} records
      */
     async deleteContacts(records) {
         let me        = this,
+            group     = me.groupFilter,
             deletable = records.filter(r => r.permissionLevel >= LEVEL_DELETE);
 
-        if (!await destroyEntities(me, 'Contact', deletable) || me.isDestroyed) {
+        if (group && records.length) {
+            const answer = await ConfirmDialog.choose({
+                appName : me.appName,
+                windowId: me.windowId,
+                title   : t('Confirm delete'),
+                message : records.length > 1
+                    ? fmt(t('Are you sure you want to delete the {count} items?'), {count: records.length})
+                    : t('Are you sure you want to delete the selected item?'),
+                buttons : [
+                    {id: null, text: t('Cancel')},
+                    {id: 'remove', text: t('Remove from group')},
+                    {id: 'delete', text: t('Delete'), ui: 'primary'}
+                ]
+            });
+
+            if (me.isDestroyed || !answer) {
+                return
+            }
+
+            if (answer === 'remove') {
+                await me.removeFromGroup(records, group.id);
+                me.isDestroyed || me.getReference('grid').view.selectionModel.clear();
+                me.isDestroyed || me.showInDetail(null);
+                return
+            }
+        }
+
+        if (!await destroyEntities(me, 'Contact', deletable, {confirm: !group}) || me.isDestroyed) {
             return
         }
 
