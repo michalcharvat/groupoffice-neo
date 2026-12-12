@@ -623,6 +623,18 @@ class ComposerWindow extends Window {
     }
 
     /**
+     * @summary Adds recipients after the ones in To, CC or BCC and shows that field (ExtJS EmailClient addSendersTo())
+     * @param {'to'|'cc'|'bcc'} name
+     * @param {Object[]|String} value see toRecipients()
+     */
+    addRecipients(name, value) {
+        const field = this.getReference(name + 'Field');
+
+        field.value  = [...field.value || [], ...toRecipients(value)];
+        field.hidden = false
+    }
+
+    /**
      * Shows CC / BCC when they have recipients (ExtJS afterShowAndLoad)
      */
     updateFieldVisibility() {

@@ -1069,6 +1069,42 @@ class EmailMain extends ModulePanel {
     }
 
     /**
+     * @summary A new message with the messages as attachments (ExtJS MessageContextMenu "Forward as attachment")
+     * @param {Object[]} records
+     */
+    forwardAsAttachment(records) {
+        let me = this;
+
+        compose({
+            appName : me.appName,
+            windowId: me.windowId,
+            accountId: me.accountId,
+            values  : records.length === 1 ? {subject: 'Fwd: ' + records[0].subject} : {},
+            addEmailAsAttachmentList: records.map(r => ({uid: r.uid, mailbox: r.mailbox}))
+        })
+    }
+
+    /**
+     * @summary The senders of the messages into To, CC or BCC of the open composer, or of a new one
+     * (ExtJS EmailClient addSendersTo())
+     * @param {Object[]} records
+     * @param {'to'|'cc'|'bcc'} field
+     */
+    addSendersTo(records, field) {
+        let me         = this,
+            recipients = records.filter(r => r.sender).map(r => ({name: r.from, email: r.sender})),
+            composer   = Neo.manager.Component.find('className', 'GO.email.composer.ComposerWindow')
+                .filter(c => !c.isDestroyed && !c.sent).pop();
+
+        if (composer) {
+            composer.addRecipients(field, recipients);
+            composer.focusFirst()
+        } else {
+            compose({appName: me.appName, windowId: me.windowId, accountId: me.accountId, values: {[field]: recipients}})
+        }
+    }
+
+    /**
      * @summary Copies messages to a folder picked in a dialog (ExtJS "Copy email to...", showCopyMailToDialog())
      * @param {Object[]} records
      */
@@ -1448,11 +1484,18 @@ class EmailMain extends ModulePanel {
             // also in read-only folders (ExtJS gridReadOnlyContextMenu)
             {text: t('Copy email to...'), icon: 'content_copy', handler: () => me.copyMessages(records)},
             {text: t('Move email to...'), icon: 'drive_file_move', disabled: !change, handler: () => me.moveMessages(records)},
+            {text: t('Forward as attachment'), icon: 'forward_to_inbox', handler: () => me.forwardAsAttachment(records)},
             inSpam
                 ? {text: t('Not spam'), icon: 'move_to_inbox', disabled: !change, handler: () => me.moveToInbox(records)}
                 : {text: t('Move to spam folder'), icon: 'report', disabled: !change, handler: () => me.moveToSpam(records)},
             {separator: true},
-            {text: coreT('Delete'), icon: 'delete', disabled: !change, handler: () => me.deleteMessages(records)});
+            {text: coreT('Delete'), icon: 'delete', disabled: !change, handler: () => me.deleteMessages(records)},
+            {separator: true},
+            {text: t('Add senders to...'), icon: 'person_add', items: [
+                {text: t('To'), handler: () => me.addSendersTo(records, 'to')},
+                {text: 'CC',    handler: () => me.addSendersTo(records, 'cc')},
+                {text: 'BCC',   handler: () => me.addSendersTo(records, 'bcc')}
+            ]});
 
         MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
     }
