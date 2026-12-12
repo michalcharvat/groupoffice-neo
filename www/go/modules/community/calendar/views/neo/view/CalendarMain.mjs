@@ -15,7 +15,7 @@ import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
-import calendarData, {categoryInSidebar} from '../data.mjs';
+import calendarData, {categoryInSidebar, selectedCalendarId} from '../data.mjs';
 import {addDays, addMonths, diffDays, format, parseDate, startOfDay, weekStart, ymd, ymdhis} from '../util/date.mjs';
 import CalendarView  from './CalendarView.mjs';
 import AvailabilityDialog from './AvailabilityDialog.mjs';
@@ -503,10 +503,7 @@ class CalendarMain extends ModulePanel {
         const before = me.visibleIds().join(',');
         me.visible = visible;
 
-        if (!CalendarView.selectedCalendarId || !calendarData.getCalendar(CalendarView.selectedCalendarId)) {
-            CalendarView.selectedCalendarId = calendarData.writableCalendars[0]?.id || null
-        }
-
+        me.updateSelectedCalendarId();
         me.renderCalendars();
 
         // a selected view filters by its own calendars
@@ -517,6 +514,14 @@ class CalendarMain extends ModulePanel {
             // names and colours
             me.view?.refresh()
         }
+    }
+
+    /**
+     * @summary Keeps the target of new events, paste and drag-create among the visible calendars.
+     */
+    updateSelectedCalendarId() {
+        CalendarView.selectedCalendarId = selectedCalendarId(CalendarView.selectedCalendarId,
+            calendarData.calendars.filter(c => this.visible[c.id]), calendarData.prefs.defaultCalendarId)
     }
 
     visibleIds() {
@@ -587,6 +592,7 @@ class CalendarMain extends ModulePanel {
         me.visibleChanges[id] = visible;
         me.closeViewMode();
 
+        me.updateSelectedCalendarId();
         me.renderCalendars();
         me.renderViews();
         me.applyCalendarFilter(me.visibleIds());
@@ -607,6 +613,7 @@ class CalendarMain extends ModulePanel {
         });
 
         me.closeViewMode();
+        me.updateSelectedCalendarId();
         me.renderCalendars();
         me.renderViews();
         me.applyCalendarFilter(me.visibleIds());

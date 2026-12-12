@@ -41,6 +41,24 @@ export function categoryInSidebar(category, visibleIds) {
     return !category.calendarId || visibleIds.includes(String(category.calendarId))
 }
 
+/**
+ * @summary The calendar new events go into: the current one while it is visible and the user may write all its
+ * events, else the first such visible calendar, else the default calendar (GOUI CalendarList.updateSelectedCalendarId).
+ * @param {String|null} currentId
+ * @param {Object[]} visibleCalendars
+ * @param {String|Number|null} defaultId User.calendarPreferences.defaultCalendarId
+ * @returns {String|null}
+ */
+export function selectedCalendarId(currentId, visibleCalendars, defaultId) {
+    const writable = visibleCalendars.filter(c => c.myRights?.mayWriteAll);
+
+    if (writable.some(c => String(c.id) === String(currentId))) {
+        return String(currentId)
+    }
+
+    return writable[0] ? String(writable[0].id) : (defaultId ? String(defaultId) : null)
+}
+
 class CalendarData {
     /** @member {Object[]} calendars subscribed calendars (not of DAV accounts), sorted like GOUI */
     calendars = []
