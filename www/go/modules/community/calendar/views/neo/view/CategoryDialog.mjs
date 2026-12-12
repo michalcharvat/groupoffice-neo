@@ -42,6 +42,7 @@ class CategoryDialog extends Dialog {
             flex     : 'none'
         }, {
             module     : CalendarCombo,
+            reference  : 'calendarField',
             placeholder: t('All'),
             flex       : 'none',
             // categories of a calendar: the subscribed calendars the user manages
@@ -51,6 +52,7 @@ class CategoryDialog extends Dialog {
         }, {
             module    : BoolCheckBox,
             name      : 'isGlobal',
+            reference : 'globalField',
             valueLabel: t('Global category'),
             hidden    : !calendarData.user.isAdmin,
             flex      : 'none'
@@ -58,7 +60,8 @@ class CategoryDialog extends Dialog {
     }
 
     /**
-     * @summary Maps the owner to "global" on load and back on save; an empty calendar saves null.
+     * @summary Maps the owner to "global" on load and back on save; a global category or an empty calendar saves
+     * calendarId null. The calendar is disabled while "Global category" is checked.
      */
     async onConstructed() {
         await super.onConstructed();
@@ -68,11 +71,14 @@ class CategoryDialog extends Dialog {
         me.form.on('beforeload', ({data}) => {
             data.isGlobal = 'ownerId' in data ? data.ownerId === null : false
         });
+        me.getReference('globalField').on('change', () => me.getReference('calendarField').disabled = !!me.getReference('globalField').checked);
         me.form.on('load', ({data}) => me.title = t(data.id ? 'Edit category' : 'Create category'));
         me.form.on('beforesave', ({data, isNew}) => {
             if ('isGlobal' in data || isNew) {
                 data.ownerId = data.isGlobal ? null : client.user.id
             }
+            // a global category belongs to no calendar
+            me.getReference('globalField').checked && (data.calendarId = null);
             delete data.isGlobal;
             // an empty combo gives '': the server would look for that calendar
             'calendarId' in data && !data.calendarId && (data.calendarId = null)
