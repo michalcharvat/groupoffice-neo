@@ -178,4 +178,5 @@ return array (
   'Send e-mail' => 'E-mail versturen',
   'Buyer reference' => 'Referentie klant',
   'The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority' => 'De referentie die de klant op zijn facturen wil, zoals de Leitweg-ID van een Duitse overheidsinstantie',
+  'You do not have create permissions for this address book' => 'U hebt geen rechten om items aan te maken in dit adresboek',
 );
