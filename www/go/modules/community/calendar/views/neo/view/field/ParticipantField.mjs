@@ -238,7 +238,8 @@ class ParticipantField extends SuggestField {
 
     async suggest(text) {
         const {list} = await client.queryGet('Principal', {
-            filter    : {text, preferUser: true},
+            // permissionLevel 5: also resources of which the user may only see the free / busy information, to book them
+            filter    : {text, preferUser: true, permissionLevel: 5},
             sort      : [{property: 'name'}],
             limit     : 20,
             properties: ['id', 'name', 'email', 'type', 'description']

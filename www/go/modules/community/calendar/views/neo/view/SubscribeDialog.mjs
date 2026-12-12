@@ -66,7 +66,8 @@ class SubscribeDialog extends Window {
 
         try {
             const {list} = await client.queryGet('Calendar', {
-                filter    : {isSubscribed: false, ...(me.search ? {text: me.search} : {})},
+                // permissionLevel 5: also calendars of which the user may only see the free / busy information
+                filter    : {isSubscribed: false, permissionLevel: 5, ...(me.search ? {text: me.search} : {})},
                 sort      : [{property: 'name', isAscending: true}],
                 limit     : 200,
                 properties: ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights']
