@@ -18,6 +18,29 @@ const CALENDAR_PROPERTIES = ['id', 'name', 'description', 'color', 'sortOrder', 
 export const USER_CALENDAR_PROPERTIES = ['id', 'calendarPreferences', 'timezone', 'firstWeekday', 'holidayset', 'email',
     'emailAliases', 'language', 'isAdmin', 'timeFormat', 'dateFormat'];
 
+/**
+ * @summary JMAP filter for the categories of the given calendars plus the global and the user's own ones.
+ * An empty `inCalendars` would apply no condition at all, so without calendars only `mine` is sent.
+ * @param {String[]} calendarIds
+ * @returns {Object}
+ */
+export function categoryFilter(calendarIds) {
+    return calendarIds.length
+        ? {operator: 'OR', conditions: [{inCalendars: calendarIds}, {mine: true}]}
+        : {mine: true}
+}
+
+/**
+ * @summary Whether a category belongs in the sidebar: global and personal ones always, a calendar's one while that
+ * calendar is visible (GOUI Main.ts applyCalendars).
+ * @param {Object} category
+ * @param {String[]} visibleIds
+ * @returns {Boolean}
+ */
+export function categoryInSidebar(category, visibleIds) {
+    return !category.calendarId || visibleIds.includes(String(category.calendarId))
+}
+
 class CalendarData {
     /** @member {Object[]} calendars subscribed calendars (not of DAV accounts), sorted like GOUI */
     calendars = []
@@ -82,7 +105,8 @@ class CalendarData {
             client.on('logout', () => me.#initPromise = null)
         }
 
-        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars(), me.loadCategories(), me.loadViews(), me.loadSettings()])
+        // categories are filtered by the subscribed calendars
+        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars().then(() => me.loadCategories()), me.loadViews(), me.loadSettings()])
             .catch(e => {
                 me.#initPromise = null;
                 throw e
@@ -159,8 +183,15 @@ class CalendarData {
         me.fire('change', {type: 'calendars'})
     }
 
+    /**
+     * @summary Loads the global and personal categories plus those of the subscribed calendars (GOUI Main.ts, EventWindow.ts).
+     * Without a filter the server applies `inCalendars: 'visibleOnly'`, which drops every category without a calendar.
+     */
     async loadCategories() {
-        const {list} = await client.queryGet('CalendarCategory', {sort: [{property: 'name'}]});
+        const {list} = await client.queryGet('CalendarCategory', {
+            filter: categoryFilter(this.calendars.map(c => c.id)),
+            sort  : [{property: 'name'}]
+        });
 
         this.categories = list.map(c => ({...c, id: String(c.id)}));
         this.fire('change', {type: 'categories'})

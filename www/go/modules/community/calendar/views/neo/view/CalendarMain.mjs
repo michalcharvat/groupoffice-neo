@@ -15,7 +15,7 @@ import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
-import calendarData  from '../data.mjs';
+import calendarData, {categoryInSidebar} from '../data.mjs';
 import {addDays, addMonths, diffDays, format, parseDate, startOfDay, weekStart, ymd, ymdhis} from '../util/date.mjs';
 import CalendarView  from './CalendarView.mjs';
 import AvailabilityDialog from './AvailabilityDialog.mjs';
@@ -551,11 +551,15 @@ class CalendarMain extends ModulePanel {
             .map(([type, p]) => ({id: type, text: p.checkbox.label, color: p.checkbox.color, checked: !!p.enabled}))
     }
 
+    /**
+     * @summary Lists the global and personal categories and those of the shown calendars.
+     */
     renderCategories() {
-        let me    = this,
-            mayChange = !!calendarData.rights.mayChangeCategories;
+        let me        = this,
+            mayChange = !!calendarData.rights.mayChangeCategories,
+            shownIds  = me.shownCalendarIds || me.visibleIds();
 
-        me.getReference('categoryList').rows = calendarData.categories.map(c => ({
+        me.getReference('categoryList').rows = calendarData.categories.filter(c => categoryInSidebar(c, shownIds)).map(c => ({
             id     : c.id,
             text   : c.name,
             color  : c.color,
@@ -564,10 +568,16 @@ class CalendarMain extends ModulePanel {
         }))
     }
 
+    /**
+     * @summary Shows the events and the categories of these calendars.
+     * @param {String[]} ids
+     */
     applyCalendarFilter(ids) {
         // GOUI: "show event in category color" only with one calendar
         CalendarItem.visibleCalendarCount = ids.length;
-        this.adapter.byType('event').filter.inCalendars = ids
+        this.adapter.byType('event').filter.inCalendars = ids;
+        this.shownCalendarIds = ids;
+        this.renderCategories()
     }
 
     setCalendarVisible(id, visible) {
