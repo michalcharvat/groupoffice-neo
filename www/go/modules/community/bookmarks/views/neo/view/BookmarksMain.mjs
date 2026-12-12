@@ -1,6 +1,6 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import {LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_DELETE, LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
@@ -178,7 +178,7 @@ class BookmarksMain extends Container {
             categories = [...me.categoryStore.items];
 
         me.getReference('addButton').disabled = !categories.some(c => c.permissionLevel >= LEVEL_WRITE);
-        me.getReference('categoriesButton').hidden = !moduleRights().mayManage && !categories.some(c => c.permissionLevel >= LEVEL_MANAGE);
+        me.getReference('categoriesButton').hidden = !moduleRights().mayManage && !categories.some(c => c.permissionLevel > LEVEL_WRITE);
 
         me.refreshView()
     }
