@@ -240,7 +240,8 @@ class EventDialog extends Dialog {
         me.getReference('allDayField').on('change', () => me.onAllDayChange());
         me.getReference('startField').on('userChange', ({value, oldValue}) => me.onStartChange(value, oldValue));
         me.getReference('endField').on('userChange', ({value, oldValue}) => me.onEndChange(value, oldValue));
-        me.getReference('calendarField').on('change', ({value}) => me.onCalendarChange(value));
+        // the combo's value is the option record
+        me.getReference('calendarField').on('change', ({value}) => me.onCalendarChange(value?.id ?? value));
         me.getReference('alertField').on('userChange', () => me.alertChosen = true);
 
         const participants = me.getReference('participantField');
