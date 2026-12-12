@@ -1,6 +1,6 @@
 import OrganizationChips from '../form/OrganizationChips.mjs';
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
@@ -214,7 +214,7 @@ class ContactDialog extends Dialog {
         }
 
         const {list} = await client.queryGet('Contact', {
-            filter    : {isOrganization: true, name, permissionLevel: LEVEL_WRITE},
+            filter    : {isOrganization: true, name, permissionLevel: LEVEL_READ},
             sort      : [{property: 'name', isAscending: true}],
             limit     : 10,
             properties: ['id', 'name', 'addressBookId']
