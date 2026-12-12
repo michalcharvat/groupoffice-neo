@@ -1,4 +1,4 @@
-import {component, credentials, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
+import {component, credentials, expect, jmap, login, openModule, openSystemSettings, test, until} from 'go-neo-e2e';
 
 const title = `e2e event ${Date.now()}`;
 
@@ -201,5 +201,42 @@ test('calendar: an administrator sees the publish switch of a resource', async (
 		await app.callMethod(dialogId, 'close')
 	} finally {
 		await destroy(page, {Calendar: resourceId ? [resourceId] : [], ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI SystemSettings.ts / Main.ts: the "Enable birthday calendar" system setting removes the Birthdays calendar
+test('calendar: the birthday calendar system setting hides the Birthdays calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [, [, {list: [mod]}]] = await jmap(page, [
+			  ['Module/query', {filter: {package: 'community', name: 'calendar'}}, 'q'],
+			  ['Module/get', {'#ids': {resultOf: 'q', name: 'Module/query', path: '/ids'}, properties: ['id', 'settings']}, 'g']
+		  ]),
+		  setBirthdays = async on => {
+			  const [[, {updated}]] = await jmap(page, [['Module/set', {update: {[mod.id]: {settings: {enableBirthdayCalendar: on}}}}, 's']]);
+			  expect(Object.keys(updated || {})).toContain(String(mod.id))
+		  };
+
+	try {
+		await setBirthdays(false);
+
+		// the module settings load with the calendar data, once per login: a new page
+		await page.reload();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'providerList'}, {rootId: viewId});
+
+		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.length > 0, 'the provider rows');
+		expect((await app.getComponent(listId, ['rows'])).rows.map(r => r.id)).not.toContain('birthday');
+
+		const settingsId = await openSystemSettings(app, 'community-calendar');
+
+		await component(app, {className: 'GO.calendar.view.SystemSettingsPanel'}, {rootId: settingsId});
+	} finally {
+		await setBirthdays(mod.settings?.enableBirthdayCalendar ?? true)
 	}
 });

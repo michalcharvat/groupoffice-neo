@@ -440,6 +440,9 @@ class CalendarMain extends ModulePanel {
         // GOUI: only with the module right (the server refuses categories otherwise)
         me.getReference('addCategoryButton').hidden = !calendarData.rights.mayChangeCategories;
 
+        // GOUI Main.ts: no birthday calendar when the system setting turns it off
+        calendarData.settings?.enableBirthdayCalendar === false && delete me.adapter.providers.birthday;
+
         Object.entries(me.adapter.providers).forEach(([type, p]) => {
             p.checkbox && (p.enabled = !!prefs[type + 'sAreVisible'])
         });

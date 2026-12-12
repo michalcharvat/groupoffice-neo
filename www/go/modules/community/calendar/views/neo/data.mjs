@@ -8,6 +8,7 @@
  *     const off = calendarData.on('change', ({type}) => …); // 'calendars' | 'categories' | 'views' | 'user'
  */
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
+import ModuleRegistry from '../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {dateSettings} from './util/date.mjs';
 
 const CALENDAR_PROPERTIES = ['id', 'name', 'description', 'color', 'sortOrder', 'isSubscribed', 'isVisible', 'includeInAvailability',
@@ -81,7 +82,7 @@ class CalendarData {
             client.on('logout', () => me.#initPromise = null)
         }
 
-        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars(), me.loadCategories(), me.loadViews()])
+        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars(), me.loadCategories(), me.loadViews(), me.loadSettings()])
             .catch(e => {
                 me.#initPromise = null;
                 throw e
@@ -102,6 +103,17 @@ class CalendarData {
         changed.includes('CalendarView')     && me.loadViews().catch(e => console.error(e));
         changed.includes('ResourceGroup')    && me.resourceGroups.length && me.loadResourceGroups().catch(e => console.error(e));
         changed.includes('User')             && me.loadUser().catch(e => console.error(e))
+    }
+
+    /**
+     * The module's system settings (go.Modules.get('community', 'calendar').settings), e.g. enableBirthdayCalendar
+     */
+    async loadSettings() {
+        // without them the calendar works as before: the birthday calendar stays on
+        this.settings = await ModuleRegistry.getSettings('community', 'calendar').catch(e => {
+            console.warn('calendar: no module settings', e);
+            return {}
+        })
     }
 
     async loadUser() {

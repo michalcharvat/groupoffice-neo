@@ -40,5 +40,11 @@ ModuleRegistry.register({
         title  : t('Calendar'),
         iconCls: 'fa fa-calendar',
         panel  : () => import('./view/PreferencesPanel.mjs')
+    },
+    // card in System settings (GOUI SystemSettings.ts), shown to users who may manage the module
+    systemSettings: {
+        title  : t('Calendar'),
+        iconCls: 'fa fa-calendar',
+        panel  : () => import('./view/SystemSettingsPanel.mjs')
     }
 });

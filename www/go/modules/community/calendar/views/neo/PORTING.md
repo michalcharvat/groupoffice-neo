@@ -56,7 +56,9 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `SelectDateDialog.js` (copy an event to a date) | — | not needed: copy / paste in the views (`CalendarItem.mjs`, GOUI) replaced it | |
 | `SelectCalendarDialog.js`, `SelectCalendarWindow.js` | — | not needed: nothing opens them in 6.8 any more | |
 | `CustomFieldSetDialog.js` | — | not needed: custom field sets are core (System settings → Custom fields) | |
-| `Portlet.js`, `PortletSettings.js` (start page) | — | gap: 26 has no calendar portlet; neo would need one like `tasks/view/TasksPortlet.mjs` | |
+| `views/Extjs3/EventTpl.js` (`GO.calendar.EventTpl`) | — | not needed: listed in `scripts.txt` only, nothing in 6.8 uses it | |
+| — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; CalendarMain drops the birthday provider |
+| `Portlet.js`, `PortletSettings.js` (start page) | — | gap: 26 has no calendar portlet; neo would need one like `tasks/views/neo/view/TasksPortlet.mjs` | |
 | `views/Extjs3/PrintCategoryCountDialog.js` | — | gap: 26 has no category count report | |
 
 ## Decisions
