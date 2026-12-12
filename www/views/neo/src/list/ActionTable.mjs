@@ -28,8 +28,11 @@ import {t}       from '../Translate.mjs';
  * and fires `sort`. The table does not reorder the rows itself: the owner queries them again
  * (EntityListPanel: JMAP sort).
  *
+ * With `deleteKey: true` the rows can be focused (click or Tab) and Delete or ctrl/⌘+Backspace on a focused row
+ * fires `deleteKey` (GOUI Table "delete").
+ *
  * Events: action {action, record, target (DOM id of the button, for menus)}, check {record, field, checked},
- * rowDoubleClick {record}, sort {sort}
+ * rowDoubleClick {record}, sort {sort}, deleteKey {record}
  */
 class ActionTable extends Component {
     static config = {
@@ -73,6 +76,11 @@ class ActionTable extends Component {
          * @member {Object[]} sort_=[]
          */
         sort_: [],
+        /**
+         * Rows are focusable and fire `deleteKey` on Delete or ctrl/⌘+Backspace
+         * @member {Boolean} deleteKey=false
+         */
+        deleteKey: false,
         _vdom:
         {tag: 'table', cn: [
             {tag: 'thead', cn: [{tag: 'tr', cn: []}]},
@@ -93,7 +101,8 @@ class ActionTable extends Component {
             {click   : me.onActionClick, delegate: '.go-actiontable-action', scope: me},
             {change  : me.onCheckChange, delegate: '.go-actiontable-check',  scope: me},
             {dblclick: me.onRowDblClick, delegate: '.go-actiontable-row',    scope: me},
-            {click   : me.onSortClick,   delegate: '.go-actiontable-sort',   scope: me}
+            {click   : me.onSortClick,   delegate: '.go-actiontable-sort',   scope: me},
+            {keydown : me.onRowKeyDown,  delegate: '.go-actiontable-row',    scope: me}
         ])
     }
 
@@ -250,6 +259,7 @@ class ActionTable extends Component {
             'data-key': key,
             // enableDragDrop() hands the dragged row and the drop target over by data-record-id
             'data-record-id': key,
+            tabIndex: me.deleteKey ? 0 : null,
             cn      : [
                 ...me.visibleColumns().map(column => {
                     if (column.type === 'check') {
@@ -330,6 +340,19 @@ class ActionTable extends Component {
             this.sort = ActionTable.nextSort(this.sort, dataset.sort);
             this.fire('sort', {sort: this.sort})
         }
+    }
+
+    /**
+     * @summary Delete / ctrl+Backspace on a focused row (`deleteKey`) fires `deleteKey`; not on a button or
+     * checkbox inside it.
+     * @param {Object} data neo DOM event
+     */
+    onRowKeyDown(data) {
+        const isDelete = data.key === 'Delete' || (data.key === 'Backspace' && (data.ctrlKey || data.metaKey)),
+              row      = data.path?.[0],
+              record   = this.deleteKey && isDelete && row?.tagName === 'tr' && this.getRecord(row.data?.key);
+
+        record && this.fire('deleteKey', {record})
     }
 
     onRowDblClick(data) {
