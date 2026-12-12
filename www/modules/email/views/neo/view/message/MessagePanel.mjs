@@ -646,7 +646,7 @@ class MessagePanel extends Container {
         const me         = this,
               attachment = me.messageData?.attachments?.[Number(index)];
 
-        attachment && MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: attachmentMenuItems(me, attachment)})
+        attachment && MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: attachmentMenuItems(me, attachment, target)})
     }
 
     /**

@@ -123,13 +123,29 @@ async function importVCard(panel, attachment) {
  * `emailMessagePanelPlugins` (attachmentMenuItems, e.g. smime "import certificate")
  * @param {GO.email.message.MessagePanel} panel
  * @param {Object} attachment
+ * @param {String} target DOM id the menu opened at ("Open with" shows its handlers there)
  * @returns {Object[]} GO.menu.List items
  */
-export function attachmentMenuItems(panel, attachment) {
-    const items = [
-        {text: coreT('Open'), icon: 'open_in_new', handler: () => openAttachment(panel, attachment)},
-        {text: coreT('Download'), icon: 'download', handler: () => downloadAttachment(panel, attachment)}
-    ];
+export function attachmentMenuItems(panel, attachment, target) {
+    const openWith = ModuleRegistry.getConfigs('openFileWith')[0],
+          items    = [
+              {text: coreT('Open'), icon: 'open_in_new', handler: () => openAttachment(panel, attachment)},
+              {text: coreT('Download'), icon: 'download', handler: () => downloadAttachment(panel, attachment)}
+          ];
+
+    // ExtJS "Open with" (files module): the attachment as a temporary file, then all its handlers
+    openWith && panel.message?.uid && !panel.message.attachment && items.push({
+        text   : t('Open with'),
+        icon   : 'apps',
+        handler: async () => {
+            try {
+                const file = await messageApi.saveAttachmentToTmp(messageOf(panel), attachment);
+                panel.isDestroyed || await openWith(file, panel, target)
+            } catch (e) {
+                panel.isDestroyed || notifyError(panel, e)
+            }
+        }
+    });
 
     if (hasModule('files') && panel.message?.uid && !panel.message.attachment) {
         items.push({text: t('Save to personal folder'), icon: 'save', handler: () => saveToFolder(panel, attachment)},

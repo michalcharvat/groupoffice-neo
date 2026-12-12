@@ -17,7 +17,7 @@ import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities, isFolder, isValidName, splitFileName} from '../util.mjs';
 import FileDetail   from './FileDetail.mjs';
 import OverwriteDialog from '../../../../../views/neo/src/view/OverwriteDialog.mjs';
-import {downloadUrl, getHandlers, handlerIcon, openFile, openUrl, runHandler, submitFile} from '../fileHandlers.mjs';
+import {downloadUrl, openFile, openUrl, openWith, submitFile} from '../fileHandlers.mjs';
 import FilePropertiesDialog   from './FilePropertiesDialog.mjs';
 import FolderPropertiesDialog from './FolderPropertiesDialog.mjs';
 import {showComposer} from '../../../../../views/neo/src/Mail.mjs';
@@ -515,19 +515,7 @@ class FilesMain extends ModulePanel {
         let me = this;
 
         try {
-            const handlers = await getHandlers(record, true),
-                  file     = {id: record.id, name: decodeEntities(record.name)};
-
-            me.isDestroyed || MenuList.showAt({
-                appName : me.appName,
-                windowId: me.windowId,
-                target,
-                items   : handlers.map(handler => ({
-                    text   : handler.name,
-                    icon   : handlerIcon(handler),
-                    handler: () => runHandler(handler, file, me)
-                }))
-            })
+            await openWith({id: record.id, name: decodeEntities(record.name)}, me, target)
         } catch (e) {
             me.showError(e)
         }
