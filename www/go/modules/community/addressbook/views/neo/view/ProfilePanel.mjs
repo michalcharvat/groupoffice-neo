@@ -1,12 +1,16 @@
 import OrganizationChips from '../form/OrganizationChips.mjs';
 import Container  from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import {fieldset} from '../../../../../../../views/neo/src/form/fieldset.mjs';
+import FormFieldSet from '../../../../../../../views/neo/src/customfields/FormFieldSet.mjs';
+import customFields from '../../../../../../../views/neo/src/customfields/customFields.mjs';
+import {topLevelFieldSets} from '../../../../../../../views/neo/src/customfields/form.mjs';
 import {t}        from '../util.mjs';
-import {addressList, dateList, phoneList, select, text, urlList} from './fields.mjs';
+import {NAME_PARTS, addressList, dateList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
- * "Profile" card of My account (ExtJS SettingsProfilePanel): the user's own contact,
- * User.profile, saved with the User. The name follows the account's display name.
+ * @summary "Profile" card of My account (ExtJS SettingsProfilePanel): the user's own contact,
+ * User.profile, saved with the User. The server copies a changed name to the account's display name
+ * and back. Index.mjs loads the custom fields before the class, so the Contact field sets are built with it.
  */
 class ProfilePanel extends Container {
     static config = {
@@ -20,6 +24,9 @@ class ProfilePanel extends Container {
         style    : {overflowY: 'auto'},
         items    : [
             fieldset('', [
+                text('profile.name', t('Name'), {reference: 'nameField'}),
+                // NameField's menu in ExtJS: the parts give the name
+                nameParts('profile.', {reference: 'nameParts'}),
                 text('profile.jobTitle', t('Job title')),
                 text('profile.department', t('Department')),
                 select('profile.gender', t('Gender'), [[null, t('Unknown')], ['M', t('Male')], ['F', t('Female')],
@@ -32,6 +39,39 @@ class ProfilePanel extends Container {
             fieldset(t('Communication'), [...phoneList('profile.'), ...addressList('profile.')]),
             fieldset(t('Other'), [...dateList('profile.'), ...urlList('profile.')])
         ].map(item => ({flex: 'none', ...item}))
+    }
+
+    /**
+     * @summary Adds the Contact custom field sets (ExtJS addCustomFields of ContactDialog).
+     * shortcut: field set filters and field conditions are not applied;
+     * apply them when a profile needs them.
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        let me = this;
+
+        me.items = [...me.items, ...topLevelFieldSets(customFields.getFieldSets('Contact')).map(fieldSet => ({
+            module    : FormFieldSet,
+            fieldSet,
+            namePrefix: 'profile.',
+            flex      : 'none'
+        }))]
+    }
+
+    /**
+     * @summary The name parts give the name, like in the contact dialog.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        let me = this;
+
+        NAME_PARTS.forEach(name => me.down({name: 'profile.' + name})?.on('userChange', () => {
+            const full = fullName(me.getReference('nameParts'), 'profile.');
+            full && (me.getReference('nameField').value = full)
+        }))
     }
 }
 

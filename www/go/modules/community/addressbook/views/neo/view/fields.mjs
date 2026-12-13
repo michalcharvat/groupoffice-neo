@@ -47,6 +47,48 @@ export function select(name, labelText, options, config = {}) {
  */
 export const text = (name, labelText, config = {}) => ({module: TextField, name, labelText, labelPosition: 'inline', ...config});
 
+/** Name parts that make the full name, in order */
+export const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
+
+/**
+ * @summary The name parts of ExtJS NameField's menu (first, middle, last, initials; prefix, suffix, salutation)
+ * as two rows; the caller joins NAME_PARTS into the name (fullName()).
+ * @param {String} [prefix=''] e.g. 'profile.'
+ * @param {Object} [config] e.g. {reference: 'nameParts'}
+ * @returns {Object} container config
+ */
+export function nameParts(prefix = '', config = {}) {
+    const row = items => ({ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, style: {gap: '8px'}, items});
+
+    return {
+        ntype : 'container',
+        flex  : 'none',
+        layout: {ntype: 'vbox', align: 'stretch'},
+        style : {gap: '8px'},
+        items : [row([
+            text(prefix + 'firstName', t('First'), {flex: 1}),
+            text(prefix + 'middleName', t('Middle'), {width: 120, flex: 'none'}),
+            text(prefix + 'lastName', t('Last'), {flex: 1}),
+            text(prefix + 'initials', t('Initials'), {width: 90, flex: 'none'})
+        ]), row([
+            text(prefix + 'prefixes', t('Prefix'), {flex: 1}),
+            text(prefix + 'suffixes', t('Suffix'), {flex: 1}),
+            text(prefix + 'salutation', t('Salutation'), {flex: 2})
+        ])],
+        ...config
+    }
+}
+
+/**
+ * @summary "First Middle Last" from the fields of nameParts()
+ * @param {Neo.container.Base} container the nameParts() container
+ * @param {String} [prefix='']
+ * @returns {String}
+ */
+export function fullName(container, prefix = '') {
+    return NAME_PARTS.map(name => container.down({name: prefix + name})?.value).filter(Boolean).join(' ')
+}
+
 /**
  * FormGroup of typed values (FormGroup in ExtJS): type combo, the value field(s), remove
  * button; an "add" button below

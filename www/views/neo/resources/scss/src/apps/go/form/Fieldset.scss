@@ -40,6 +40,11 @@
         display: none;
     }
 
+    // without a legend the first field's label (in the top border) needs the room the legend gave
+    &:has(> .go-fieldset-legend-empty) {
+        padding-top: .8rem;
+    }
+
     // folded: only the legend stays; the fields keep their values
     &.go-collapsed {
         padding-bottom: 1.6rem;

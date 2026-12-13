@@ -12,9 +12,7 @@ import {t}            from '../util.mjs';
 import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
-import {addressList, dateList, emailList, phoneList, select, text, urlList} from './fields.mjs';
-
-const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
+import {NAME_PARTS, addressList, dateList, emailList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
  * @summary Create or edit a contact or organization (ExtJS ContactDialog): name (with its parts
@@ -134,34 +132,9 @@ class ContactDialog extends Dialog {
                             text('name', t('Name'), {reference: 'nameField', required: true, flex: 1}),
                             {module: ColorField, name: 'color', labelText: t('Color'), width: 120, flex: 'none'}
                         ]
-                    }, {
-                        // NameField's menu in ExtJS: the parts give the name
-                        ntype    : 'container',
-                        reference: 'nameParts',
-                        flex     : 'none',
-                        layout   : {ntype: 'vbox', align: 'stretch'},
-                        style    : {gap: '8px'},
-                        items    : [{
-                            ntype : 'container',
-                            layout: {ntype: 'hbox', align: 'start'},
-                            style : {gap: '8px'},
-                            items : [
-                                text('firstName', t('First'), {flex: 1}),
-                                text('middleName', t('Middle'), {width: 120, flex: 'none'}),
-                                text('lastName', t('Last'), {flex: 1}),
-                                text('initials', t('Initials'), {width: 90, flex: 'none'})
-                            ]
-                        }, {
-                            ntype : 'container',
-                            layout: {ntype: 'hbox', align: 'start'},
-                            style : {gap: '8px'},
-                            items : [
-                                text('prefixes', t('Prefix'), {flex: 1}),
-                                text('suffixes', t('Suffix'), {flex: 1}),
-                                text('salutation', t('Salutation'), {flex: 2})
-                            ]
-                        }]
-                    }, {
+                    },
+                    // NameField's menu in ExtJS: the parts give the name
+                    nameParts('', {reference: 'nameParts'}), {
                         ntype : 'container',
                         flex  : 'none',
                         layout: {ntype: 'hbox', align: 'start'},
@@ -204,8 +177,8 @@ class ContactDialog extends Dialog {
     }
 
     /**
-     * Organizations chips: the typed name is an existing organization or becomes a new
-     * one in the contact's address book (ExtJS Chips allowNew)
+     * @summary Organizations chips: the typed name is an existing organization of a readable address book or becomes
+     * a new one in the contact's address book (ExtJS Chips allowNew)
      * @param {String} name
      * @returns {Promise<String|null>} organization id
      */
@@ -286,12 +259,11 @@ class ContactDialog extends Dialog {
     }
 
     /**
+     * @summary The name the parts give.
      * @returns {String} "First Middle Last"
      */
     buildFullName() {
-        const fields = this.getReference('nameParts');
-
-        return NAME_PARTS.map(name => fields.down({name})?.value).filter(Boolean).join(' ')
+        return fullName(this.getReference('nameParts'))
     }
 
     updateTitle() {
