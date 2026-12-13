@@ -3,10 +3,11 @@ import Toolbar   from '../../../../../../../views/neo/node_modules/neo.mjs/src/t
 import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
-import {escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, formatDate, textToHtml, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
 import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
 import FilesPanel    from '../../../../../../../views/neo/src/detail/FilesPanel.mjs';
+import ReadMore      from '../../../../../../../views/neo/src/detail/ReadMore.mjs';
 import ModuleCards   from '../../../../../../../views/neo/src/detail/ModuleCards.mjs';
 import DetailPanel   from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import DateField     from '../../../../../../../views/neo/src/form/DateField.mjs';
@@ -94,6 +95,15 @@ class ContactDetail extends Container {
                 reference: 'body',
                 flex     : 'none',
                 html     : ''
+            }, {
+                // ExtJS Notes panel: links clickable, long text cut off with "More"
+                ntype    : 'container',
+                reference: 'notesCard',
+                cls      : ['go-card', 'go-pad', 'go-addressbook-notes'],
+                flex     : 'none',
+                hidden   : true,
+                layout   : null,
+                items    : [{ntype: 'component', tag: 'h3', text: t('Notes')}, {module: ReadMore, reference: 'notes'}]
             }, {
                 // ExtJS addActionDate(): saved right away
                 ntype    : 'container',
@@ -272,6 +282,9 @@ class ContactDetail extends Container {
         // a later setContact() wins over this one's address book lookup
         const generation = me.renderGeneration = (me.renderGeneration || 0) + 1;
 
+        me.getReference('notesCard').hidden = !contact?.notes;
+        me.getReference('notes').setHtml(textToHtml(contact?.notes));
+
         if (!contact) {
             me.getReference('body').html = '';
             return
@@ -368,11 +381,6 @@ class ContactDetail extends Container {
             <div class="go-card go-pad go-addressbook-company">
                 <h3>${e(t('Company'))}</h3>
                 <dl class="go-dl">${company.map(([term, value]) => `<dt>${e(term)}</dt><dd>${e(value)}</dd>`).join('')}</dl>
-            </div>` : ''}
-            ${c.notes ? `
-            <div class="go-card go-pad go-addressbook-notes">
-                <h3>${e(t('Notes'))}</h3>
-                <div class="go-addressbook-notes-text">${e(c.notes)}</div>
             </div>` : ''}`
     }
 
