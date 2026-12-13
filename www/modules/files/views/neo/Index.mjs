@@ -31,6 +31,11 @@ ModuleRegistry.register({
      * ModuleRegistry.getConfigs('selectFile')[0]({appName, windowId, folderId?, title?})
      * resolves to {id, name, path, size, extension} or null when cancelled
      */
+    /**
+     * Several files: ModuleRegistry.getConfigs('selectFiles')[0]({appName, windowId, folderId?, title?})
+     * resolves to [{id, name, path, size, extension}] or null when cancelled (e-mail "Add from personal folder")
+     */
+    selectFiles: config => import('./view/SelectFilesDialog.mjs').then(m => m.default.ask(config)),
     selectFile: config => import('./view/SelectFilesDialog.mjs')
         .then(m => m.default.ask({title: t('Select file'), ...config, single: true}))
         .then(files => files?.[0] ?? null)

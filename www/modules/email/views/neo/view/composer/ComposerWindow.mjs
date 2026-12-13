@@ -231,7 +231,13 @@ class ComposerWindow extends Window {
                 module   : ComposerAttachmentsField,
                 name     : 'attachments',
                 reference: 'attachmentsField',
-                flex     : 'none'
+                flex     : 'none',
+                // ExtJS EmailEditorPanel attach menu: files of the files module
+                addButtons: ModuleRegistry.getConfigs('selectFiles')[0] ? [
+                    {action: 'folder', text: t('Add from personal folder'), icon: 'folder'},
+                    {action: 'item',   text: t('Add from item'),            icon: 'link'}
+                ] : [],
+                listeners: {addButtonClick: ({action}) => me.onAttachFrom(action)}
             }]
         }, {
             ntype    : 'component',
@@ -620,6 +626,65 @@ class ComposerWindow extends Window {
      */
     setRecipients(name, value) {
         this.getReference(name + 'Field').value = toRecipients(value)
+    }
+
+    /**
+     * @summary "Add from personal folder" / "Add from item" (ExtJS EmailEditorPanel fileBrowserHandle,
+     * LinkAttachmentDialog): files of the files module as attachments, read by email/message/send
+     * from the file storage
+     * @param {'folder'|'item'} action
+     */
+    async onAttachFrom(action) {
+        let me      = this,
+            owner   = {appName: me.appName, windowId: me.windowId},
+            pick    = ModuleRegistry.getConfigs('selectFiles')[0],
+            files   = null;
+
+        try {
+            if (action === 'folder') {
+                files = await pick({...owner, title: t('Add from personal folder')})
+            } else {
+                const item = await me.pickItem();
+
+                if (item?.entity === 'File') {
+                    const {data} = await client.legacy('files/file/display', {id: item.entityId});
+                    files = [{name: data.name, path: data.path}]
+                } else if (item) {
+                    const {itemFolderId} = await import('../message/messageApi.mjs');
+                    files = await pick({...owner, title: t('Add from item'), folderId: await itemFolderId(item.entity, item.entityId)})
+                }
+            }
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e);
+            return
+        }
+
+        if (!files?.length || me.isDestroyed) {
+            return
+        }
+
+        const field   = me.getReference('attachmentsField'),
+              current = field.value || [];
+
+        field.value = [...current, ...files
+            .filter(f => !current.some(a => a.from_file_storage && a.tmp_file === f.path))
+            .map(f => ({name: f.name, fileName: f.name, tmp_file: f.path, from_file_storage: true, attachment: true}))]
+    }
+
+    /**
+     * @summary One item of the global search (ExtJS LinkAttachmentDialog)
+     * @returns {Promise<Object|null>} {entity, entityId}
+     * @protected
+     */
+    async pickItem() {
+        const {default: SelectSearchDialog} = await import('../../../../../../views/neo/src/links/CreateLinkWindow.mjs');
+
+        return new Promise(resolve => {
+            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item')});
+
+            dialog.on('select', ({records}) => resolve(records?.[0] || null));
+            dialog.on('close', () => resolve(null))
+        })
     }
 
     /**

@@ -48,6 +48,12 @@ class AttachmentsField extends Field {
          */
         labelText: null,
         /**
+         * More ways to add files after "Attach files" (ExtJS EmailEditorPanel attach menu): [{action, text, icon}],
+         * each a button that fires `addButtonClick` {action}; the owner adds the files
+         * @member {Object[]} addButtons=[]
+         */
+        addButtons: [],
+        /**
          * True makes an empty list invalid
          * @member {Boolean} required=false
          */
@@ -90,7 +96,13 @@ class AttachmentsField extends Field {
         label.cn[0].multiple = me.multiple;
         me.multiple || (label.cn[2].text = t('Attach file'));
 
+        me.addButtons.length && me.vdom.cn.splice(3, 0, ...me.addButtons.map(({action, text, icon}) => ({
+            tag: 'button', type: 'button', cls: ['go-attachmentsfield-add', 'go-attachmentsfield-extra'], 'data-action': action,
+            cn : [{tag: 'span', cls: ['go-icon'], text: icon || 'add'}, {tag: 'span', cls: ['go-attachmentsfield-add-text'], text}]
+        })));
+
         me.addDomListeners([
+            {click : me.onAddButtonClick, delegate: '.go-attachmentsfield-extra', scope: me},
             {change: me.onInputChange, delegate: '.go-attachmentsfield-input',  scope: me},
             {click : me.onRemoveClick, delegate: '.go-attachmentsfield-remove', scope: me},
             {click : me.onEditClick,   delegate: '.go-attachmentsfield-edit',   scope: me}
@@ -132,7 +144,7 @@ class AttachmentsField extends Field {
     validate(silent = true) {
         let me    = this,
             error = me.required && !me.value?.length ? t('Required field') : null,
-            node  = me.vdom.cn[3];
+            node  = me.vdom.cn.at(-1);
 
         if ((!silent || !error) && node.text !== (error || '')) {
             node.text      = error || '';
@@ -169,6 +181,17 @@ class AttachmentsField extends Field {
 
         me.validate(true);
         me.update()
+    }
+
+    /**
+     * @summary One of the `addButtons`: fires `addButtonClick` {action}
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onAddButtonClick(data) {
+        const action = data.path?.find(n => n.data?.action)?.data.action;
+
+        action && !this.disabled && this.fire('addButtonClick', {action})
     }
 
     async onInputChange({files}) {
