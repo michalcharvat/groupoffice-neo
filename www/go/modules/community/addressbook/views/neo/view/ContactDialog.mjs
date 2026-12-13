@@ -8,7 +8,9 @@ import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
-import {t}            from '../util.mjs';
+import {settings, t}  from '../util.mjs';
+import ConfirmDialog  from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
@@ -160,7 +162,8 @@ class ContactDialog extends Dialog {
                 module   : AddressBookCombo,
                 reference: 'addressBookField',
                 required : true,
-                flex     : 'none'
+                flex     : 'none',
+                listeners: {valueNotFound: ({component, value}) => this.onAddressBookNotFound(component, value)}
             },
             fieldset(t('Communication'), [
                 ...emailList(),
@@ -174,6 +177,42 @@ class ContactDialog extends Dialog {
                 ...urlList()
             ])]
         }]
+    }
+
+    /**
+     * @summary The default address book was deleted or is no longer readable (ExtJS valuenotfound): says so, clears the
+     * field and makes the next picked book the default.
+     * @param {GO.addressbook.form.AddressBookCombo} combo
+     * @param {String|Number} id
+     */
+    async onAddressBookNotFound(combo, id) {
+        const abSettings = await settings.load().catch(() => ({}));
+
+        if (this.isDestroyed || String(id) !== String(abSettings.defaultAddressBookId)) {
+            return
+        }
+
+        combo.value = null;
+        ConfirmDialog.alert({appName: this.appName, windowId: this.windowId, title: t('Error'),
+            message: t("Your default address book wasn't found. Please select an address book and it will be set as default.")});
+
+        // typing fires userChange too: wait for a picked book
+        const listenerId = combo.on('userChange', async ({value}) => {
+            const defaultAddressBookId = value?.id;
+
+            if (!defaultAddressBookId) {
+                return
+            }
+
+            combo.un('userChange', listenerId);
+
+            try {
+                await client.set('User', {update: {[client.user.id]: {addressBookSettings: {defaultAddressBookId}}}});
+                settings.value && (settings.value.defaultAddressBookId = defaultAddressBookId)
+            } catch (e) {
+                this.isDestroyed || notifyError(this, e)
+            }
+        })
     }
 
     /**
