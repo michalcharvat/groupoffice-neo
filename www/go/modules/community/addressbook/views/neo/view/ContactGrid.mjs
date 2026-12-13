@@ -38,7 +38,7 @@ const ymdRenderer = ({value}) => {
 const addressPart = part => ({record}) => esc([...new Set((record.addresses || []).map(a => a[part]).filter(Boolean))].join(', '));
 
 /**
- * @summary ExtJS ContactGrid columns. Visible: the index letter, the avatar and `enabledColumns` (keys as ExtJS:
+ * @summary ExtJS ContactGrid columns. Visible: the index letter, the avatar (when `name` is enabled) and `enabledColumns` (keys as ExtJS:
  * name, organizations, addressbook, lastContactAt, emailAddresses …); the others are in the column menu.
  * @param {String[]} enabledColumns
  * @returns {Object[]}
@@ -53,9 +53,10 @@ function createColumns(enabledColumns) {
         // letter of the alphabet when it changes (ExtJS index column)
         dataField: 'indexChar',
         text     : '',
+        menuText : t('Index character'),
+        hidden   : false,
         width    : 48,
         sortable : false,
-        hideable : false,
         renderer : ({record, rowIndex, store}) => {
             if (!sortedByName(store)) {
                 return ''
@@ -70,9 +71,11 @@ function createColumns(enabledColumns) {
     }, {
         dataField: 'photoBlobId',
         text     : '',
+        menuText : t('Icon'),
+        // ExtJS: shown with the name
+        hidden   : !enabledColumns.includes('name'),
         width    : 56,
         sortable : false,
-        hideable : false,
         renderer : ({record}) => contactAvatarHtml(record, ['go-avatar-small'])
     }, {
         dataField: 'id',
@@ -193,7 +196,7 @@ function createColumns(enabledColumns) {
         renderer : ymdRenderer
     }];
 
-    return columns.map(column => column.hideable === false ? column
+    return columns.map(column => column.hideable === false || 'hidden' in column ? column
         : {...column, hidden: !enabledColumns.includes(column.stateKey || column.dataField)})
 }
 
