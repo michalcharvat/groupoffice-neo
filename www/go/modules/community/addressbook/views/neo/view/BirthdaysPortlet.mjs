@@ -35,6 +35,9 @@ class BirthdaysPortlet extends Component {
         me.refresh()
     }
 
+    /**
+     * @summary Lists the persons (no organizations) of the chosen address books with a birthday in the next 30 days.
+     */
     async refresh() {
         let me = this;
 
@@ -74,7 +77,7 @@ class BirthdaysPortlet extends Component {
             }).filter(Boolean).sort((a, b) => a.next - b.next);
 
             me.html = me.records.length ? me.records.map((c, i) => `<div class="go-portlet-row" data-index="${i}">
-                    ${avatarHtml(c.name)}
+                    ${avatarHtml(c.name, [], {blobId: c.photoBlobId})}
                     <span class="go-portlet-text"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.book)}</small></span>
                     <span class="go-portlet-meta">${escapeHtml(formatDate(c.birthday, userFormat.dateFormat))}<br>${escapeHtml(coreT('Age') + ': ' + c.age)}</span>
                 </div>`).join('')
