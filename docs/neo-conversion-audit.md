@@ -30,7 +30,7 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 
 | Module | Content check | Findings |
 |---|---|---|
-| addressbook | done 2026-12-12 | 1 bug, 8 missing, README stale |
+| addressbook | done 2026-12-12, fixed 2026-12-13 | 1 bug, 8 missing, README stale; open: tree paging (question), select people narrowing (gap) |
 | apikeys | done 2026-12-12 | 1 cosmetic |
 | bookmarks | done 2026-12-12 | 1 differs, 1 map-wrong |
 | calendar | done 2026-12-12 | 10+ bugs, 11 undocumented 6.8 drops |
@@ -62,6 +62,36 @@ moved to core `permissions/legacyAcl.mjs`.
 | 9 | neo-differs | Import and Export disabled below create permission on the fallback book when no book is selected (26 does the same for a selected book only) | E MainPanel.js:714; N view/AddressBookMain.mjs:972-986 | verify |
 | 10 | neo-differs | Merge with fewer than 2 selected does nothing (26 alerts); portlet avatar initials only; tree without paging; index/avatar columns not hideable; auto-link address books without a pick list | see the module | cosmetic |
 | 11 | map-wrong | `N/README.md` is stale in five places: drag and drop, import CSV/XLSX, export columns, organization list, "not ported" list (all exist now) | N README.md:22-41 | doc |
+
+Fixes (2026-12-13), checked in the browser as admin and neotest, light and dark:
+
+1. Fixed: the Enter lookup searches organizations at read level, as the ExtJS OrganizationCombo.
+2. Fixed: buyer reference (with the ExtJS hint, max 100) in the Business tab, the detail Company card and the
+   contact properties. 26 has no grid column for it, so neither has neo.
+3. Fixed: with a group selected Delete asks "Remove from group" / "Delete" / "Cancel"; Delete destroys without a
+   second question (`destroyEntities()` option `confirm: false`).
+4. Fixed: the profile card has the name with its parts (`fields.mjs` `nameParts()`, shared with ContactDialog) and the
+   Contact custom field sets (`FormFieldSet` `namePrefix: 'profile.'`); field set filters and conditions are not applied.
+   A fieldset without legend now leaves room for its first field's label (core `Fieldset.scss`).
+5. Fixed: the portlet filters `isOrganization: false`.
+6. Map fixed: `PORTING.md` records the RecipientPicker gap (no narrowing by address book, group or saved filter);
+   the gap itself is not ported.
+7. Fixed: core `GO.form.ComboBox` fires `valueNotFound` (ExtJS `valuenotfound`); ContactDialog says the default
+   address book wasn't found, clears the field and saves the next picked book as default. A deleted book cannot
+   occur (the foreign key sets the setting to null); an unreadable one can.
+8. Notes fixed: links clickable (`textToHtml()`) and cut off with "More" (`GO.detail.ReadMore`). Rejected: "dates
+   open the calendar". 26 `ContactDetail.js` calls `go.util.showDate()`, which only logs "No date handler"
+   (`go/core/views/extjs3/util.js`), and no 26 module overrides it: a click on a date does nothing in 26 either.
+9. Verified and fixed: with no address book selected neo disabled Import and Export when the default book was
+   read-only (neotest, default "Users"); 26 MainPanel only checks a selected book. Now the same.
+10. Portlet avatar shows the photo; the index and avatar columns are hideable ("Index character", "Icon", core
+    GridPanel column `menuText` as ExtJS `orgHeader`); auto-link address books get a pick list
+    (`form/AddressBookChips.mjs`). Rejected: "merge with fewer than 2 selected does nothing": the multi-select
+    toolbar with Merge shows only from 2 selected rows, in 26 (`GridTrait.js` `selections.length > 1`) and in neo
+    (`MultiSelectToolbar` `minSelected: 2`), so the alert can't be reached in either. Open, a question for the owner:
+    tree paging (26 loads 20 books per page with "more", neo all at once; paging would also make checked books on
+    later pages drop out on a reload).
+11. Fixed: README "Differences to ExtJS" rewritten to match the code.
 
 ## apikeys
 
