@@ -964,14 +964,14 @@ class AddressBookMain extends ModulePanel {
     }
 
     /**
-     * Import, export, labels and duplicates (ExtJS MainPanel "more" menu). Import and
-     * export need create permission on the address book new contacts go to; export
-     * also the module right mayExportContacts.
+     * @summary Import, export, labels and duplicates (ExtJS MainPanel "more" menu). With an address book selected,
+     * import and export need create permission on it (the first selected); without a selection they stay enabled,
+     * whatever the default book allows. Export also needs the module right mayExportContacts.
      * @returns {Object[]}
      */
     getMoreMenuItems() {
         let me     = this,
-            node   = me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(me.addAddressBookId)),
+            node   = me.addressBookIds?.length && me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(me.addAddressBookId)),
             locked = node ? node.data.permissionLevel < LEVEL_CREATE : false,
             mayExport = !!userRights().mayExportContacts && !locked;
 
