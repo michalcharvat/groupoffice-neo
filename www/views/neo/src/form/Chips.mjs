@@ -14,6 +14,11 @@ import {notifyError} from '../Notify.mjs';
  *
  *     {module: Chips, name: 'categories', entity: 'TaskCategory', labelText: t('Categories')}
  *
+ * options lists local records instead of an entity (ExtJS comboStore), e.g. the options of a
+ * Multi select custom field; one with `enabled: false` keeps its chip but is not offered:
+ *
+ *     {module: Chips, name: 'colors', displayField: 'text', options: [{id: 1, text: 'Red'}]}
+ *
  * setJmapFilter() changes the offered entities (e.g. the categories of the chosen list).
  *
  * queryArgs adds Entity/query arguments (e.g. {viewType: 'combo'}); displayRenderer(entity)
@@ -41,6 +46,11 @@ class Chips extends ChipsField {
          * @member {String|null} entity=null
          */
         entity: null,
+        /**
+         * Local records [{id, <displayField>, enabled}] instead of the entity, null: query the entity
+         * @member {Object[]|null} options=null
+         */
+        options: null,
         /**
          * Property with the chip text
          * @member {String} displayField='name'
@@ -114,10 +124,12 @@ class Chips extends ChipsField {
         let me = this;
 
         // clickable: a chip opens its entity (a picked value other than the id brings its own)
-        me.chipEntity ??= id => id !== null && typeof id !== 'object' ? {entity: me.entity, id} : null;
+        me.chipEntity ??= id => me.entity && id !== null && typeof id !== 'object' ? {entity: me.entity, id} : null;
 
         me.chipRenderer ??= async id => {
-            const [record] = await client.get(me.entity, [String(id)], me.getProperties());
+            const record = me.options
+                ? me.options.find(o => String(o.id) === String(id))
+                : (await client.get(me.entity, [String(id)], me.getProperties()))[0];
             // the id stays in the value, so a save keeps it
             return {text: record ? me.recordText(record) ?? '#' + id : t('Not found or no access!'), color: me.colorField ? record?.[me.colorField] : null}
         };
@@ -129,15 +141,16 @@ class Chips extends ChipsField {
             me.resolveTexts()
         }
 
-        // Enter / "," : the first entity matching the text; with createNew one of exactly that
-        // name, else a new one
+        // Enter / "," : the first entity matching the text that is not chosen yet (as the menu);
+        // with createNew one of exactly that name, else a new one
         me.textInputToValue ??= async text => {
             const generation = me.valueGeneration,
-                  records    = await me.query(text, me.createNew ? me.limit : 1),
+                  chosen     = new Set((me.value || []).map(v => me.valueKey(v))),
+                  records    = await me.query(text, me.createNew ? me.limit : 1 + chosen.size),
                   lower      = text.toLowerCase(),
                   record  = me.createNew
                       ? records.find(r => String(r[me.displayField] ?? '').toLowerCase() === lower)
-                      : records[0];
+                      : records.find(r => !chosen.has(me.valueKey(me.recordToValue(r))));
 
             if (!record) {
                 // shortcut: an exact match beyond the first `limit` hits is not seen and gets created again
@@ -273,6 +286,14 @@ class Chips extends ChipsField {
     async query(text, limit) {
         let me     = this,
             filter = {...me.jmapFilter};
+
+        if (me.options) {
+            const lower = (text || '').toLowerCase();
+
+            return me.options
+                .filter(o => o.enabled !== false && String(me.recordText(o) ?? '').toLowerCase().includes(lower))
+                .slice(0, limit)
+        }
 
         text && (filter = {operator: 'AND', conditions: [filter, {text}]});
 
