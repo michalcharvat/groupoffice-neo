@@ -80,8 +80,7 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 			if (!hadNews && portletId) {
 				// the added News first reaches the server, so its removal is the last save there
 				await until(savedNews, 'the layout with News saved');
-				await page.locator(`#${portletId} .go-portlet-header button`).last().click();
-				await page.locator('.neo-menu-list:visible').getByText('Remove', {exact: true}).click();
+				await page.locator(`#${portletId} .go-portlet-header button`).last().click(); // ×
 				await until(async () => !(await app.queryComponent({id: portletId}, ['id'])).length, 'the News portlet removed');
 				// or the closing context can leave News in the user's saved layout
 				await until(async () => !await savedNews(), 'the layout without News saved')
