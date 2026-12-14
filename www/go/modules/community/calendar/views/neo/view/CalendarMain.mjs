@@ -705,7 +705,8 @@ class CalendarMain extends ModulePanel {
         c.davaccountId && items.push({text: t('Synchronize'), icon: 'sync', handler: () => me.syncCalendar(c)});
         c.webcalUri && items.push({text: t('Reload'), icon: 'sync', handler: () => me.reloadWebcal(c)});
 
-        if (!c.davaccountId && !(c.groupId && !rights.mayChangeResources)) {
+        // GOUI CalendarList: also DAV calendars; a resource for those who manage resources or administer it
+        if (!(c.groupId && !rights.mayChangeResources && !c.myRights?.mayAdmin)) {
             items.push({text: t('Edit') + '…', icon: 'edit', disabled: !c.myRights?.mayReadItems, handler: () => me.openCalendarDialog(c)})
         }
 
