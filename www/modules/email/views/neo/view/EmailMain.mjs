@@ -204,28 +204,33 @@ class EmailMain extends ModulePanel {
                     reference: 'multiSelectToolbar',
                     gridRef  : 'grid',
                     items    : [{
-                        module : Button,
-                        icon   : 'mark_email_read',
-                        tooltip: t('Mark as read'),
+                        module   : Button,
+                        icon     : 'mark_email_read',
+                        reference: 'mstbReadButton',
+                        tooltip  : t('Mark as read'),
                         handler: () => this.setSeen(this.getSelected(), true)
                     }, {
-                        module : Button,
-                        icon   : 'mark_email_unread',
-                        tooltip: t('Mark as unread'),
+                        module   : Button,
+                        icon     : 'mark_email_unread',
+                        reference: 'mstbUnreadButton',
+                        tooltip  : t('Mark as unread'),
                         handler: () => this.setSeen(this.getSelected(), false)
                     }, {
-                        module : Button,
-                        icon   : 'flag',
-                        tooltip: t('Add flag'),
+                        module   : Button,
+                        icon     : 'flag',
+                        reference: 'mstbFlagButton',
+                        tooltip  : t('Add flag'),
                         handler: () => this.setFlagged(this.getSelected(), true)
                     }, {
                         module   : Button,
                         icon     : 'drive_file_move',
+                        reference: 'mstbMoveButton',
                         tooltip  : t('Move email to...'),
                         handler  : () => this.moveMessages(this.getSelected())
                     }, {
                         module   : Button,
                         icon     : 'delete',
+                        reference: 'mstbDeleteButton',
                         tooltip  : coreT('Delete'),
                         handler  : () => this.deleteMessages(this.getSelected())
                     }, {
@@ -291,6 +296,8 @@ class EmailMain extends ModulePanel {
         tree.on('loadError', ({error}) => me.showError(error));
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
+        // Delete, ctrl+Backspace (ExtJS GridTrait onDeleteKey → deleteSelected())
+        grid.on('deleteKey', ({records}) => me.deleteMessages(records));
         grid.on('rowClick', event => {
             const sm     = grid.view.selectionModel,
                   data   = event.data || {},
@@ -465,13 +472,20 @@ class EmailMain extends ModulePanel {
 
         accountId = Number(accountId);
 
-        const changed = accountId !== me.accountId || mailbox !== me.mailbox;
+        const otherAccount = accountId !== me.accountId,
+              changed      = otherAccount || mailbox !== me.mailbox;
 
         me.accountId  = accountId;
         me.mailbox    = mailbox;
         me.pendingUid = uid;
 
         if (changed) {
+            // labels belong to an account (ExtJS resetLabelFilter())
+            if (otherAccount) {
+                me.labelFilter = null;
+                delete store.baseParams.label
+            }
+
             me.labels = null;
             grid.view.selectionModel.clear?.();
             me.getReference('messagePanel').reset();
@@ -539,11 +553,19 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * ExtJS search type menu: field, current / all folders, advanced
+     * @summary ExtJS search type menu: field, current / all folders, advanced; then the account's labels
+     * as a filter (ExtJS MessagesGrid settingsMenu loadLabelFilters())
      */
-    showSearchMenu() {
-        let me    = this,
-            check = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
+    async showSearchMenu() {
+        const labels = await this.loadLabels().catch(() => []);
+
+        if (this.isDestroyed) {
+            return
+        }
+
+        let me      = this,
+            allUids = me.getReference('grid').store.meta?.allUids || [],
+            check   = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
             pick  = (key, value) => {
                 me[key] = value;
                 key === 'searchType' && setState('email-search', {searchType: value}, me.windowId).catch(() => {});
@@ -566,9 +588,85 @@ class EmailMain extends ModulePanel {
                 {text: t('All folders'),    icon: check(me.searchIn === 'all'),     handler: () => pick('searchIn', 'all')},
                 {separator: true},
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
-                ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : [])
+                ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),
+                // ExtJS MessagesGrid search tools "Move all", "Delete all": every message the search found
+                // like 26: only after a search, not for the unread / flagged / label filters alone
+                ...(allUids.length && (me.searchText || me.advancedSearch) ? [{separator: true},
+                    {text: t('Move all'), icon: 'drive_file_move', disabled: !me.mayChange(), handler: () => me.onAllResults('move')},
+                    {text: t('Delete all'), icon: 'delete_sweep', disabled: !me.mayChange(), handler: () => me.onAllResults('delete')}] : []),
+                ...(labels.length ? [{separator: true}] : []),
+                ...labels.map(label => ({text: label.name, checked: me.labelFilter === label.flag, handler: () => me.setLabelFilter(label.flag)}))
             ]
         })
+    }
+
+    /**
+     * @summary Moves or deletes every message of the search result after asking, then shows the folder
+     * without the search (ExtJS MessagesGrid moveAllButton, deleteAllButton)
+     * @param {'move'|'delete'} action
+     */
+    async onAllResults(action) {
+        let me   = this,
+            uids = me.getReference('grid').store.meta?.allUids || [],
+            {accountId, mailbox} = me;
+
+        if (!uids.length || !me.mayChange()) {
+            return
+        }
+
+        const remove    = action === 'delete',
+              confirmed = await ConfirmDialog.ask({
+                  appName : me.appName,
+                  windowId: me.windowId,
+                  title   : remove ? coreT('Confirm delete') : t('Confirm move'),
+                  message : fmt(remove
+                      ? t('Are you sure you want to delete all the emails from the search result? ({count} emails)')
+                      : t('Are you sure you want to move all the emails from the search result? ({count} emails)'), {count: uids.length})
+              });
+
+        // UIDs belong to one mailbox: another folder opened meanwhile must not get them
+        if (!confirmed || me.isDestroyed || me.accountId !== accountId || me.mailbox !== mailbox) {
+            return
+        }
+
+        if (!remove && !await accountActions.openCopyMailToDialog(me,
+            uids.map(uid => ({accountId, mailbox, uid, seen: null})), {move: true})) {
+            return
+        }
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        const search = me.getReference('searchButton');
+
+        me.searchText     = '';
+        me.advancedSearch = null;
+        me.applySearchParams();
+        search.showSearch('');
+        search.close();
+        me.getReference('grid').view.selectionModel.clear?.();
+        await me.reload(remove ? {delete_keys: JSON.stringify(uids)} : null);
+        if (me.isDestroyed) {
+            return
+        }
+        me.afterMessagesGone();
+        me.checkUnseen()
+    }
+
+    /**
+     * @summary Shows only the messages with this label, or all again when it is the current one
+     * (ExtJS MessagesGrid toggleLabel(): one label at a time)
+     * @param {String|null} flag
+     */
+    setLabelFilter(flag) {
+        let me    = this,
+            store = me.getReference('grid').store;
+
+        me.labelFilter   = me.labelFilter === flag ? null : flag;
+        store.baseParams = {...store.baseParams, label: me.labelFilter || undefined};
+        me.labelFilter || delete store.baseParams.label;
+        me.reload()
     }
 
     async openAdvancedSearch() {
@@ -730,13 +828,22 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Enables the toolbar actions for the selection and permission
+     * @summary The toolbar buttons follow the selection and the permission on the account, like the message menu
+     * (ExtJS readOnly / _permissionDelegated)
      */
     updateButtons() {
-        let me       = this,
-            selected = me.getSelected();
+        let me        = this,
+            none      = !me.getSelected().length,
+            change    = me.mayChange(),
+            delegated = me.permissionLevel >= LEVEL_DELEGATED,
+            ref       = name => me.getReference(name);
 
-        me.getReference('deleteButton').disabled = !selected.length || !me.mayChange()
+        ref('deleteButton').disabled     = none || !change;
+        ref('mstbDeleteButton').disabled = !change;
+        ref('mstbMoveButton').disabled   = !change;
+        ref('mstbReadButton').disabled   = !delegated;
+        ref('mstbFlagButton').disabled   = !delegated;
+        ref('mstbUnreadButton').disabled = me.permissionLevel < LEVEL_CREATE
     }
 
     /**
@@ -979,6 +1086,59 @@ class EmailMain extends ModulePanel {
         }
 
         await me.moveTo(records, target.accountId, target.mailbox)
+    }
+
+    /**
+     * @summary A new message with the messages as attachments (ExtJS MessageContextMenu "Forward as attachment")
+     * @param {Object[]} records
+     */
+    forwardAsAttachment(records) {
+        let me = this;
+
+        compose({
+            appName : me.appName,
+            windowId: me.windowId,
+            accountId: me.accountId,
+            values  : records.length === 1 ? {subject: 'Fwd: ' + records[0].subject} : {},
+            addEmailAsAttachmentList: records.map(r => ({uid: r.uid, mailbox: r.mailbox}))
+        })
+    }
+
+    /**
+     * @summary The senders of the messages into To, CC or BCC of the open composer, or of a new one
+     * (ExtJS EmailClient addSendersTo())
+     * @param {Object[]} records
+     * @param {'to'|'cc'|'bcc'} field
+     */
+    addSendersTo(records, field) {
+        let me         = this,
+            recipients = records.filter(r => r.sender).map(r => ({name: r.from, email: r.sender})),
+            composer   = Neo.manager.Component.find('className', 'GO.email.composer.ComposerWindow')
+                // the last visible one, like 26
+                .filter(c => !c.isDestroyed && !c.sent && !c.hidden).pop();
+
+        if (composer) {
+            composer.addRecipients(field, recipients);
+            composer.focusFirst()
+        } else {
+            compose({appName: me.appName, windowId: me.windowId, accountId: me.accountId, values: {[field]: recipients}})
+        }
+    }
+
+    /**
+     * @summary Copies messages to a folder picked in a dialog (ExtJS "Copy email to...", showCopyMailToDialog())
+     * @param {Object[]} records
+     */
+    async copyMessages(records) {
+        let me = this;
+
+        const copied = await accountActions.openCopyMailToDialog(me, records.map(r =>
+            ({accountId: r.account_id, mailbox: r.mailbox, uid: r.uid, seen: r.seen})));
+
+        if (copied && !me.isDestroyed) {
+            await me.reload();
+            me.checkUnseen()
+        }
     }
 
     /**
@@ -1232,6 +1392,17 @@ class EmailMain extends ModulePanel {
     }
 
     /**
+     * @summary Labels are IMAP keywords: only in a folder that permits own flags, not in a result of several
+     * folders (ExtJS EmailClient permittedFlags, gridReadOnlyContextMenu)
+     * @returns {Boolean}
+     */
+    permitsLabels() {
+        const me = this;
+
+        return !me.multipleFolders && !!me.getReference('tree').getFolderNode(me.accountId, me.mailbox)?.data?.permittedFlags
+    }
+
+    /**
      * Labels of the open account (email/label/store), cached per folder
      * @returns {Promise<Object[]>}
      */
@@ -1297,7 +1468,8 @@ class EmailMain extends ModulePanel {
             generation = me.menuGeneration = (me.menuGeneration || 0) + 1,
             delegated  = me.permissionLevel >= LEVEL_DELEGATED,
             change     = me.mayChange(),
-            inSpam     = me.getReference('tree').getFolderNode(me.accountId, me.mailbox)?.special === 'spam',
+            folder     = me.getReference('tree').getFolderNode(me.accountId, me.mailbox),
+            inSpam     = folder?.special === 'spam',
             labels     = [];
 
         if (!records.length) {
@@ -1309,7 +1481,7 @@ class EmailMain extends ModulePanel {
             return
         }
 
-        if (delegated) {
+        if (delegated && me.permitsLabels()) {
             labels = await me.loadLabels().catch(() => []);
 
             // a newer menu, or the view is gone
@@ -1340,12 +1512,21 @@ class EmailMain extends ModulePanel {
         }
 
         items.push({separator: true},
+            // also in read-only folders (ExtJS gridReadOnlyContextMenu)
+            {text: t('Copy email to...'), icon: 'content_copy', handler: () => me.copyMessages(records)},
             {text: t('Move email to...'), icon: 'drive_file_move', disabled: !change, handler: () => me.moveMessages(records)},
+            {text: t('Forward as attachment'), icon: 'forward_to_inbox', handler: () => me.forwardAsAttachment(records)},
             inSpam
                 ? {text: t('Not spam'), icon: 'move_to_inbox', disabled: !change, handler: () => me.moveToInbox(records)}
                 : {text: t('Move to spam folder'), icon: 'report', disabled: !change, handler: () => me.moveToSpam(records)},
             {separator: true},
-            {text: coreT('Delete'), icon: 'delete', disabled: !change, handler: () => me.deleteMessages(records)});
+            {text: coreT('Delete'), icon: 'delete', disabled: !change, handler: () => me.deleteMessages(records)},
+            {separator: true},
+            {text: t('Add senders to...'), icon: 'person_add', items: [
+                {text: t('To'), handler: () => me.addSendersTo(records, 'to')},
+                {text: 'CC',    handler: () => me.addSendersTo(records, 'cc')},
+                {text: 'BCC',   handler: () => me.addSendersTo(records, 'bcc')}
+            ]});
 
         MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
     }

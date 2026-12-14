@@ -226,6 +226,9 @@ emailComposerPlugins: {
                                                        // into composer.sendParams already
     beforeSend   : (composer, {draft}) => {},          // false | Promise<false> cancels Send / manual Save
                                                        // (not the auto save), after the recipient checks
+    sendFailure  : (composer, {error, draft, autoSave}) => {}, // email/message/send|save failed; false =
+                                                       // handled, the composer shows no error (error.response:
+                                                       // the legacy answer, e.g. exceptionCode)
     submitParams : (composer, params, {draft, autoSave}) => {} // mutate the POST params of
                                                        // email/message/send|save (booleans become 1/0)
 }

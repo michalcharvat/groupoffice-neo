@@ -27,12 +27,14 @@ export function iconRenderer({record}) {
 
 /**
  * Sender over subject (ExtJS MessagesGrid.renderMessage()); a sender address that differs
- * from the shown name is in the title
+ * from the shown name is in the title. A spoofed sender (the name is another e-mail address)
+ * gets the real address appended; the cell is red through its cellCls.
  */
 export function messageRenderer({record}) {
-    const title = record.sender ? ` title="${escapeHtml(record.sender)}"` : '';
+    const title = record.sender ? ` title="${escapeHtml(record.sender)}"` : '',
+          from  = record.spoofed ? `${record.from} <${record.sender}>` : record.from;
 
-    return `<div class="go-email-row-from"${title}>${escapeHtml(record.from)}</div>`
+    return `<div class="go-email-row-from"${title}>${escapeHtml(from)}</div>`
         + `<div class="go-email-row-subject">${escapeHtml(record.subject)}</div>`
 }
 
@@ -80,7 +82,7 @@ class MessagesGrid extends GridPanel {
             text     : t('Message'),
             flex     : 1,
             hideable : false,
-            cellCls  : ({record}) => ['go-email-message-cell', ...(record?.seen ? [] : ['go-email-unseen'])],
+            cellCls  : ({record}) => ['go-email-message-cell', ...(record?.seen ? [] : ['go-email-unseen']), ...(record?.spoofed ? ['go-danger'] : []), ...(record?.deleted ? ['go-email-deleted'] : [])],
             renderer : messageRenderer
         }, {
             dataField: 'subject',

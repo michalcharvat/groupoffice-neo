@@ -7,7 +7,8 @@ and 26; it has no GOUI client. All of it lives in the e-mail account dialog (`em
 
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
-| `Overrides.js` (`GO.email.AccountDialog` override: Filters and Out of office tabs) | `Index.mjs` (`ModuleRegistry.register`, two `emailAccountDialogCards`) | e-mail AccountDialog |
+| `Overrides.js` (`GO.email.AccountDialog` override: Filters and Out of office tabs) | `Index.mjs` (`ModuleRegistry.register`, `emailAccountDialogCards` for the two tabs) | e-mail AccountDialog |
+| e-mail `AccountDialog.js` `advancedItems` (`sieve_port`, `sieve_usetls`, when sieve is available; defaults `GO.sieve.sievePort` / `sieveTls`, `scripts.inc.php`) | `Index.mjs` `emailAccountDialogCards` `sieveServer` (`target: 'server'`: the two fields in the Server card's Advanced part; a new account gets the config defaults from the e-mail Account default attributes) | e-mail AccountDialog |
 | `Stores.js` | `sieveApi.mjs` (sieve/sieve/* routes), `util.mjs` (field, operator and action option lists, rule texts) | every view |
 | `SieveGrid.js` | `view/SieveRulesPanel.mjs` `GO.sieve.SieveRulesPanel` | card "Filters" |
 | `SieveDialog.js` | `view/RuleDialog.mjs` `GO.sieve.RuleDialog` | SieveRulesPanel |
