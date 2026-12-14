@@ -283,6 +283,9 @@ class EntityListPanel extends Container {
                 relations : me.relations,
                 jmapFilter: storeFilter(me.jmapFilter),
                 jmapSort  : me.jmapSort,
+                // GO 26 go.panels.ScrollLoader: pages of 40, the table loads the next one after each (ActionTable)
+                scrollLoad: true,
+                pageSize  : 40,
                 prepare   : list => me.prepareRecords(list)
             } : null,
             actions  : [
@@ -367,10 +370,11 @@ class EntityListPanel extends Container {
     /**
      * @summary Queries the rows matching jmapFilter and the search in jmapSort; the System settings dialog calls it
      * when it opens, the panel after each change. Server pushes reload them too; an older answer arriving late is
-     * dropped (JmapStore), an error is shown (loadError).
+     * dropped (JmapStore), an error is shown (loadError). Pages of 40 follow each other (ActionTable).
+     * @param {Object} [opts] store.load() options: {keepCount: true} reloads as many rows as are loaded (after a change)
      * @returns {Promise<void>}
      */
-    async load() {
+    async load(opts) {
         const me    = this,
               store = me.listStore;
 
@@ -386,7 +390,7 @@ class EntityListPanel extends Container {
         store.jmapFilter = storeFilter(me.jmapFilter, me.searchable ? me.searchFilter : null);
         store.jmapSort   = me.jmapSort;
 
-        await store.load().catch(() => {})
+        await store.load(opts).catch(() => {})
     }
 
     /**
@@ -403,8 +407,18 @@ class EntityListPanel extends Container {
      * @summary The rows were loaded (also a push reload): authentication domains are read again (`authDomains`).
      */
     onRowsLoaded() {
+        const me    = this,
+              store = me.listStore,
+              done  = store && `${store.loadGeneration}:${store.count}`;
+
+        // once a load has all its pages (its last page fires the store's load and loadMore); rows of a subclass's own query: each time
+        if (!me.authDomains || store && (store.hasMore() || done === me.domainsAt)) {
+            return
+        }
+
+        me.domainsAt = done;
         // the list is shown already: a failed refresh only leaves the old domains
-        this.authDomains && client.reloadAuthDomains().catch(e => console.error('auth domains', e))
+        client.reloadAuthDomains().catch(e => console.error('auth domains', e))
     }
 
     /**
@@ -491,7 +505,7 @@ class EntityListPanel extends Container {
         const {default: Dialog} = await me.dialog(),
               dialog            = Neo.create(Dialog, {appName: me.appName, windowId: me.windowId, entityId: id, ...values ? {values} : {}});
 
-        dialog.on('save', () => me.load());
+        dialog.on('save', () => me.load({keepCount: true}));
 
         return dialog
     }
@@ -501,7 +515,7 @@ class EntityListPanel extends Container {
      * @param {Object} record
      */
     async remove(record) {
-        await destroyEntities(this, this.entity, [record], {displayField: this.displayField}) && this.load()
+        await destroyEntities(this, this.entity, [record], {displayField: this.displayField}) && this.load({keepCount: true})
     }
 
     /**

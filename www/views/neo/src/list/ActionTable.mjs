@@ -226,7 +226,25 @@ class ActionTable extends Container {
         // the grid's load resets the headers' sort state: the next header click must start from the shown arrow
         me.showSort();
         // a query's rows, not those loadRows() puts in
-        me.settingRows || me.fire('load', {records})
+        me.settingRows || me.fire('load', {records});
+        me.settingRows || me.loadNextPage()
+    }
+
+    /**
+     * @summary jmapStore: the next page right away while the store has more, as the grid sized to its rows never
+     * scrolls to its end (GO 26 ScrollLoader on an autoHeight grid). Once per position of a load: a page that brought
+     * nothing (the query and its total disagree) ends the chain.
+     * @protected
+     */
+    loadNextPage() {
+        const me    = this,
+              store = me.grid.store,
+              at    = me.jmapStore && store.hasMore() && !store.isLoading && `${store.loadGeneration}:${store.loadedCount()}`;
+
+        if (at && at !== me.pagedAt) {
+            me.pagedAt = at;
+            store.loadMore().catch(() => {})
+        }
     }
 
     /**
@@ -439,10 +457,11 @@ class ActionTable extends Container {
         }
 
         // new grid records: rows equal to the last data would keep the old ones, with check boxes toggled since
-        grid.store.clear();
+        // from clear() on: the load events of rows set by hand ask for no page (onStoreLoad())
         me.settingRows = true;
 
         try {
+            grid.store.clear();
             setDataAndFireLoad(grid.store, rows)
         } finally {
             me.settingRows = false

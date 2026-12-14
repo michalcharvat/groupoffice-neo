@@ -101,7 +101,7 @@ class AppPasswordsPanel extends EntityListPanel {
 
         try {
             await client.set(me.entity, {destroy: [record.id]});
-            me.load()
+            me.load({keepCount: true})
         } catch (e) {
             notifyError(me, e)
         }

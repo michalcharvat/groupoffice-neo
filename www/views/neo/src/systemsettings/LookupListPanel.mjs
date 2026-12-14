@@ -147,7 +147,7 @@ class LookupListPanel extends EntityListPanel {
      * @summary A record was saved: reload, and tell the other lists (their names may come from it).
      */
     onChanged() {
-        this.load();
+        this.load({keepCount: true});
         this.fire('change', {entity: this.entity})
     }
 }

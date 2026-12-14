@@ -1842,11 +1842,20 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   (`storeFilter(jmapFilter, search)`: `goSearch`, a fixed filter that is an operator group becomes `goFilter`), so
   neither replaces a key of the other. `load()` copies `jmapFilter` / `jmapSort` into the store (a subclass may change
   them first, davclient: the owner) and loads it; a load error is notified (`loadError`), `authDomains` reloads the
-  domains on every store load (also a push). Related names come from `relations` (apikeys: `Key.user`, oauth2client:
+  domains once each store load has all its pages (also a push). Related names come from `relations` (apikeys: `Key.user`, oauth2client:
   `Oauth2Client.defaultClient`, registered in the panel file); `prepareRecords(list)` still runs (async, after the
   relations, in place of the list, on load and loadMore) for the subclasses that look names up themselves (amd
-  lookup `prepare`). No paging: the table is fitted to its rows inside the card, so the whole list is one query as
-  before (`pageSize` 0). Without `entity` there is no store. The System settings dialog calls `load()` right after it
+  lookup `prepare`; it must keep one row per entity, as the next page starts at the loaded count). Paging as GO 26
+  (verified on :8026 2026-12-14: an autoHeight settings grid, scrollLoader on, no showMoreLoader, no maxHeight, limit
+  40; with limit 2 on a 5-row grid it queried positions 0, 2, 4): the store has `scrollLoad` and `pageSize` 40, and
+  ActionTable `onStoreLoad()` calls `loadMore()` after every load and loadMore while `hasMore()` (a grid fitted to its
+  rows never reaches a scroll edge, as ScrollLoader's pixelsLeft is always 0 there), so the pages follow each other
+  until the list is complete (`loadNextPage()`: once per load generation and position, so a page that brings nothing
+  ends the chain; never for rows set by hand, `settingRows` covers loadRows() from its clear() on). Header sort and search reload from position 0 on the server and page on; saves and
+  deletes reload with `load({keepCount: true})` (as many rows as are loaded, in one query), pushes too
+  (`pushReload()`); a row a push moves out comes with the next page. The table is not capped by neo's
+  `.neo-grid-container {max-height: 100vh}` (`_settings-panel.scss`): it grows with its rows and the card scrolls,
+  as in GO 26. No total is shown (GO 26 settings grids have no `totalDisplay`). Without `entity` there is no store. The System settings dialog calls `load()` right after it
   made the card, before the ActionTable has its grid: `load()` then sets `loadPending` and `onGridChange()` (the
   table's `gridChange`) runs it; that first `load()` resolves before the rows are there.
 - Compatibility for subclasses with a query of their own (`load()` overridden, `table.records =` set: cron's legacy

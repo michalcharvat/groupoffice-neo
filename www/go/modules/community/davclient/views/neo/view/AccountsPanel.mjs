@@ -33,10 +33,11 @@ class AccountsPanel extends EntityListPanel {
 
     /**
      * Only the user's own accounts: an administrator can read everyone's (GOUI owner filter)
+     * @param {Object} [opts] store.load() options (keepCount)
      */
-    async load() {
+    async load(opts) {
         this.jmapFilter = {ownerId: client.user.id};
-        return super.load()
+        return super.load(opts)
     }
 
     /**
@@ -68,7 +69,7 @@ class AccountsPanel extends EntityListPanel {
             }
 
             response.success || notifyError(me, new Error(response.error || coreT('Error')));
-            me.load()
+            me.load({keepCount: true})
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         } finally {
@@ -96,7 +97,7 @@ class AccountsPanel extends EntityListPanel {
                 throw new Error(client.constructor.describeSetError(error))
             }
 
-            me.load()
+            me.load({keepCount: true})
         } catch (e) {
             notifyError(me, e)
         }
