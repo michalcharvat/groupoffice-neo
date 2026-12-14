@@ -150,6 +150,10 @@ test('calendar: the publish switch of a calendar publishes it and shows the URL'
 			return !hidden && text.endsWith('/community/calendar/ics/' + key) && (await app.getComponent(switchId, ['checked'])).checked
 		}, 'the public URL after publishing');
 
+		const copyId = await component(app, {reference: 'publishCopy'}, {rootId: fieldId});
+
+		expect((await app.getComponent(copyId, ['hidden'])).hidden).toBe(false);
+
 		if (process.env.NEO_SCREENSHOTS) {
 			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/calendar-publish-light.png`});
 			await page.evaluate(() => document.body.classList.add('dark'));
