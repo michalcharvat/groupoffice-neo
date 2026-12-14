@@ -53,7 +53,9 @@ class Badges {
         me.#off.push(
             client.on('stateChange', ({changed = []}) => modules.forEach(m =>
                 m.badge.entities?.some(entity => changed.includes(entity)) && me.refresh(m.name))),
-            client.on('logout', () => me.stop())
+            client.on('logout', () => me.stop()),
+            // the session expired: the login screen shows, a new login starts again
+            client.on('unauthorized', () => me.stop())
         );
 
         if (!entities.length) {

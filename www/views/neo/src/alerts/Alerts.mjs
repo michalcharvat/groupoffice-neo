@@ -54,7 +54,9 @@ class Alerts {
 
         me.#listeners.push(
             client.on('stateChange', ({changed}) => changed?.includes('Alert') && me.reload()),
-            client.on('logout', () => me.stop())
+            client.on('logout', () => me.stop()),
+            // the session expired: the login screen shows, a new login starts again
+            client.on('unauthorized', () => me.stop())
         );
 
         client.watch(['Alert']);

@@ -27,7 +27,8 @@ class Reminders {
 
         me.stop();
         me.#userId = client.user.id;
-        me.#listeners.push(client.on('logout', () => me.stop()));
+        // unauthorized: the session expired, the login screen shows and a new login starts again
+        me.#listeners.push(client.on('logout', () => me.stop()), client.on('unauthorized', () => me.stop()));
 
         const seconds = Number(Neo.config.goCheckerInterval) || 120;
 

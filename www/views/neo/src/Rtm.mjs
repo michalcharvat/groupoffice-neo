@@ -62,6 +62,8 @@ class Rtm {
      */
     constructor() {
         client.on('logout', () => this.stop());
+        // the session expired: the login screen shows, MainView starts it again after the login
+        client.on('unauthorized', () => this.stop());
         client.on('userChanged', () => {
             this.stop();
             this.start()

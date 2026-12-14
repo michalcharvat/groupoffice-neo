@@ -69,6 +69,8 @@ class MailChecker {
         me.#timer = setInterval(() => badges.refresh('email'), me.#interval);
         me.#off.push(
             client.on('logout', () => me.stop()),
+            // the session expired: the login screen shows, a new login starts again
+            client.on('unauthorized', () => me.stop()),
             // after the computer slept; the push connection also reconnects regularly, then
             // the timer is soon enough
             client.on('stateChange', ({reconnect}) => reconnect && Date.now() - me.#lastCheck >= me.#interval && badges.refresh('email'))
@@ -143,8 +145,9 @@ class MailChecker {
                       await me.#notify(status, generation);
                       return status
                   } catch (e) {
-                      // checked again next time (GO.Checker ignores failures too)
-                      console.warn('email/account/checkUnseen', e);
+                      // checked again next time (GO.Checker ignores failures too); stopped meanwhile
+                      // (an expired session): nothing to report
+                      me.#generation === generation && console.warn('email/account/checkUnseen', e);
                       return null
                   } finally {
                       me.#checking === checking && (me.#checking = null)

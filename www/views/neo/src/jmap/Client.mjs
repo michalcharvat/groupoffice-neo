@@ -35,6 +35,8 @@ class Client {
     #callId = 0
     #listeners = {}
     #sseAbort = null
+    /** 'unauthorized' fired for this session: further expired answers do not reset the login screen again */
+    #expiredFired = false
     #sseTypes = new Set()
     #states = {}
 
@@ -419,6 +421,11 @@ class Client {
             throw new Error(`${route} failed: ${response.status} ${response.statusText}`)
         }
 
+        // legacy controllers answer a session without user with 200 + redirectToLogin, not 401
+        if (data.success === false && data.redirectToLogin) {
+            throw this.#expired()
+        }
+
         if (!response.ok || data.success === false) {
             // the response goes along, e.g. for its validationErrors
             throw Object.assign(new Error(data.feedback || data.message || `${route} failed`), {response: data})
@@ -438,6 +445,21 @@ class Client {
         const response = await this.#legacyFetch(route, params),
               text     = await response.text();
 
+        // a session without user answers 200 with JSON (see legacy())
+        if (response.ok && text.trimStart().startsWith('{')) {
+            let data = null;
+
+            try {
+                data = Client.parseLegacyJson(text)
+            } catch (e) {
+                // text that only starts like JSON
+            }
+
+            if (data?.success === false && data.redirectToLogin) {
+                throw this.#expired()
+            }
+        }
+
         if (!response.ok) {
             let message = `${route} failed: ${response.status} ${response.statusText}`;
 
@@ -454,6 +476,23 @@ class Client {
         return text
     }
 
+    /**
+     * The session expired (401, or a legacy redirectToLogin): stops the push, which #setSession() starts
+     * again after the next login, and fires 'unauthorized' once per session
+     * shortcut: an expired answer to a request of the previous session that arrives after the next login fires again;
+     * a per-request session generation if that shows up
+     * @returns {Error} to throw
+     */
+    #expired() {
+        if (!this.#expiredFired) {
+            this.#expiredFired = true;
+            this.stopPush();
+            this.fire('unauthorized')
+        }
+
+        return new Error('Not authenticated')
+    }
+
     async #legacyFetch(route, params, method='POST') {
         const get      = method === 'GET',
               response = await fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
@@ -466,8 +505,7 @@ class Client {
         });
 
         if (response.status === 401) {
-            this.fire('unauthorized');
-            throw new Error('Not authenticated')
+            throw this.#expired()
         }
 
         return response
@@ -581,7 +619,7 @@ class Client {
                 });
 
                 if (response.status === 401) {
-                    this.fire('unauthorized');
+                    this.#expired();
                     return
                 }
 
@@ -693,6 +731,8 @@ class Client {
     async #setSession(session) {
         const previousUserId = this.session?.userId;
 
+        this.#expiredFired = false;
+
         this.#csrfToken     = session.CSRFToken;
         this.#securityToken = session.securityToken;
         delete session.CSRFToken;
@@ -762,8 +802,7 @@ class Client {
             });
 
             if (response.status === 401) {
-                this.fire('unauthorized');
-                throw new Error('Not authenticated')
+                throw this.#expired()
             }
 
             if (!response.ok) {
