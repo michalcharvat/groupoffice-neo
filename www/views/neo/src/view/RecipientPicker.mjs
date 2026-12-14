@@ -4,6 +4,7 @@ import TabContainer    from '../../node_modules/neo.mjs/src/tab/Container.mjs';
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
 import SearchButton    from '../toolbar/SearchButton.mjs';
+import TableTitle      from '../component/TableTitle.mjs';
 import JmapStore       from '../data/JmapStore.mjs';
 import EntityCheckList from '../form/multiselect/Field.mjs';
 import GridPanel            from '../grid/GridPanel.mjs';
@@ -263,6 +264,8 @@ class RecipientPicker extends Window {
                     ...source.emailColumn
                 }]
             },
+            // the grid's totalDisplay count goes in it
+            title  = {module: TableTitle, flex: 'none', title: source.title()},
             search = {
                 module   : SearchButton,
                 reference: 'search-' + key,
@@ -285,12 +288,12 @@ class RecipientPicker extends Window {
                 ntype : 'container',
                 flex  : 1,
                 layout: {ntype: 'vbox', align: 'stretch'},
-                items : [{module: Toolbar, flex: 'none', items: ['->', search]}, grid]
+                items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
             }]
         } : {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{module: Toolbar, flex: 'none', items: ['->', search]}, grid]
+            items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
         };
 
         return {

@@ -351,55 +351,13 @@
     }
 }
 
-// totalDisplay / showMore: the bar below the rows (neo's grid footerToolbar), "Show more..." left,
-// "N items" right (ExtJS go-grid-total, showMoreLoader)
+// showMore: the bar below the rows (neo's grid footerToolbar) with "Show more..." (ExtJS showMoreLoader)
 .go-grid .go-grid-footer {
     align-items     : center;
     background-color: transparent; // neo's footer toolbar is filled
     border-top      : 1px solid var(--fg-line);
     box-sizing      : border-box;
     padding         : 0 go.dp(8);
-
-    .go-grid-total {
-        color      : var(--fg-secondary-text);
-        font-size  : go.sp(13);
-        padding    : 0 go.dp(8);
-        white-space: nowrap;
-    }
-}
-
-// totalDisplay without showMore: only the "N items" tab over the bottom right corner of the rows
-// (classic ExtJS go-grid-total). Classic sets right to the browser's scrollbar width, 0 with overlay
-// scrollbars; neo's vertical scrollbar is an overlay too, so the tab sits in the corner. It hides
-// under the pointer so it never covers a row for good
-.go-grid {
-    > .go-grid-footer.go-grid-total-tab {
-        background-color       : var(--bg-mid);
-        border                 : 1px solid var(--fg-line);
-        border-bottom          : 0;
-        border-right           : 0;
-        border-top-left-radius : go.dp(8);
-        bottom                 : 0;
-        left                   : auto; // neo's footer toolbar spans the grid
-        padding                : go.dp(4) go.dp(8);
-        position               : absolute;
-        right                  : 0;
-        width                  : auto;
-        z-index                : 2;
-
-        &:hover {
-            opacity: 0;
-        }
-
-        &:not(:has(.go-grid-total:not(:empty))) {
-            display: none;
-        }
-    }
-}
-
-// touch: neo's vertical scrollbar is wider and always shown
-body.neo-has-touch .go-grid > .go-grid-footer.go-grid-total-tab {
-    right: var(--neo-grid-scrollbar-touch-width, 40px);
 }
 
 // a custom field select option with render mode "row" colors the row (inline style on the row):
