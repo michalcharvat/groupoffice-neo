@@ -360,9 +360,10 @@
     }
 }
 
-// totalDisplay without showMore: only the "N items" tab over the bottom right corner of the rows,
-// left of the vertical scrollbar (classic ExtJS go-grid-total, GridView setRight(scrollOffset));
-// it hides under the pointer so it never covers a row for good
+// totalDisplay without showMore: only the "N items" tab over the bottom right corner of the rows
+// (classic ExtJS go-grid-total). Classic sets right to the browser's scrollbar width, 0 with overlay
+// scrollbars; neo's vertical scrollbar is an overlay too, so the tab sits in the corner. It hides
+// under the pointer so it never covers a row for good
 .go-grid {
     > .go-grid-footer.go-grid-total-tab {
         background-color       : var(--bg-mid);
@@ -374,7 +375,7 @@
         left                   : auto; // neo's footer toolbar spans the grid
         padding                : go.dp(4) go.dp(8);
         position               : absolute;
-        right                  : var(--neo-grid-scrollbar-width, 16px);
+        right                  : 0;
         width                  : auto;
         z-index                : 2;
 

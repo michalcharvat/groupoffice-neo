@@ -92,13 +92,15 @@ class GridTrait extends Base {
     }
 
     /**
-     * @summary "N items" while totalDisplay is on and the store has loaded, else ''.
+     * @summary "N items" while totalDisplay is on and the store has loaded records, else '' (classic
+     * GridView.setTotalCount() hides the tab at 0).
      * @returns {String}
      */
     getTotalText() {
-        const me = this;
+        const me    = this,
+              count = me.totalDisplay && me.store?.isLoaded ? me.getTotalCount() : 0;
 
-        return me.totalDisplay && me.store?.isLoaded ? t('{count} items').replace('{count}', me.getTotalCount()) : ''
+        return count ? t('{count} items').replace('{count}', count) : ''
     }
 
     /**

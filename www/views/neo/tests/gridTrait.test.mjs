@@ -50,7 +50,9 @@ describe('GO.grid.GridTrait', () => {
         assert.equal(GridTrait.prototype.hasMoreRecords.call(host), true);
         assert.equal(GridTrait.prototype.hasMoreRecords.call({...host, showMore: false}), false);
         assert.equal(GridTrait.prototype.getTotalText.call({...host, totalDisplay: false}), '');
-        assert.equal(GridTrait.prototype.getTotalText.call({...host, store: {...host.store, isLoaded: false}, getTotalCount: () => 0}), '')
+        assert.equal(GridTrait.prototype.getTotalText.call({...host, store: {...host.store, isLoaded: false}, getTotalCount: () => 0}), '');
+        // classic hides the tab without records
+        assert.equal(GridTrait.prototype.getTotalText.call({...host, getTotalCount: () => 0}), '')
     });
 
     it('fires navigate once the arrow keys rest on one row, not with shift or other keys', async () => {
