@@ -8,7 +8,7 @@ Write the product name as "GroupOffice" in new text (changelog, messages, commen
 |---|---|
 | Translations, language files | `docs/translations.md` |
 | Writing PHPUnit tests | `docs/writing-tests.md` |
-| Converting ExtJS to GOUI, building and styling GOUI | `docs/goui-frontend.md` |
+| Converting ExtJS to GOUI, building and styling GOUI | `docs/goui-frontend.md`, `goui-frontend` skill |
 | neo web client | `docs/neo-*.md` |
 | Writing neo classes (JSDoc, comments) | `docs/neo-code-style.md` |
 | Merging GroupOffice master into neo (regular upstream sync) | `docs/neo-upstream-sync.md` |
@@ -44,7 +44,7 @@ Run phpunit as `www-data`, never as root. Use `tools/phpunit <path>` from the do
 
 #### Typescript (GOUI)
 
-Run mocha on the host from `www/views/goui/goui` with `npm test`, or `../../../node_modules/.bin/mocha` (mocha, tsx, chai and jsdom are installed in `www/node_modules`). `.mocharc.json` there sets up jsdom and always loads every file in `tests/`, so a path argument doesn't limit the run. Pick tests with `--grep <describe or it text>`. Running one file first fails with `Collection is not a constructor` because of the import order, also for existing tests.
+See `www/views/goui/CLAUDE.md` for running and writing mocha tests.
 
 ## Environment
 
@@ -66,7 +66,9 @@ Schema changes go in the module's `install/updates.php` as a new entry keyed by 
 
 Never hardcode UI text. Use `go()->t("Text")` in PHP. Strings live in the module's `language/<lang>.php` (English is the source, `en.php`). Add new strings to `en.php`. Core translations are in `www/go/core/language/`.
 
-The rules for language files, argument order and adding translations are in `docs/translations.md`.
+- The English text is the key, so it must be correct English: no typos, no Dutch or German. Fixing a key means changing the source and every language file; if the corrected text already exists (often in core), remove the old entries instead of renaming them.
+
+The rules for language files, argument order and adding translations are in `docs/translations.md` and the `translations` skill. Argument order differs per stack, and swapped arguments silently fall back to core.
 
 ## Permissions and security
 
@@ -87,8 +89,8 @@ Why, and the check for `defineListeners()`: `docs/encoded-business-modules.md`.
 
 ## Static analysis
 
-- PHPStan (level 3, config `tests/phpstan.neon`, covers `www/api` and `www/go`): from `www/` run `composer go:analyse` (inside the container). New code should not add errors. It runs in GitHub Actions (`.github/workflows/phpstan.yml`); existing errors are in `tests/phpstan-baseline.neon`, so only new errors fail. Fix an error instead of adding it to the baseline. After fixing an old error, lower its count or remove its entry in the baseline by hand. Regenerate the baseline only with `scripts/phpstan-baseline.sh` (on the host), which analyses a copy without the modules of other repositories, like CI does; locally the business and customer modules add their own errors (see `tests/phpstan-baselines.php`). A module folder in its own repository has its own `phpstan-baseline.neon`; regenerate it in the container from `www/` with `php ../scripts/phpstan-module-baseline.php business`.
-- Semgrep (`scripts/semgrep.sh`, security rule sets for PHP, JS/TS and secrets) and Qodana (`qodana.yaml`) run on the codebase as well. Don't introduce findings such as SQL built from user input, and don't commit secrets.
+- PHPStan (level 3) runs in CI against a baseline: new code should not add errors. Fix an error instead of adding it to the baseline, and never regenerate the baseline with plain `phpstan` locally. Use the `static-analysis` skill for running it and updating the baseline.
+- Semgrep and Qodana run on the codebase as well. Don't introduce findings such as SQL built from user input, and don't commit secrets.
 - Don't analyse or edit vendored code, `activesync` or Z-Push (excluded in the configs).
 
 ## PHP style

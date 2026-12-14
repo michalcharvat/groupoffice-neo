@@ -943,6 +943,12 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 
 		$store->getColumnModel()->setFormatRecordFunction(array($this, 'formatListRecord'));
 
+		// The grid saves its sort per user. Columns like path, username and musername have no database column and
+		// would break the query, so fall back to sorting on name.
+		if(isset($params['sort']) && !in_array($params['sort'], ['name', 'type', 'size', 'mtime', 'ctime', 'id']) && substr($params['sort'],0,13) != 'customFields.') {
+			unset($params['sort']);
+		}
+
 		$findParams = $store->getDefaultParams($params);
 
 		//sorting on custom fields doesn't work for folders
@@ -1432,9 +1438,10 @@ class FolderController extends \GO\Base\Controller\AbstractModelController {
 	{
 
 		$cls = $params['model'];
-		$entityType = \go\core\orm\EntityType::findByName($params['model']);
-		if(!empty($entityType)) {
-			$cls = $entityType->getClassName();
+		try {
+			$cls = EntityType::findByName($params['model'])->getClassName();
+		} catch(Exception $e) {
+			// Notihing to see here. Probably a legagy model. Move along.
 		}
 
 		if(strpos($params['model'], '\\') === false && is_a($cls, '\\go\\core\\orm\\Entity', true)) {

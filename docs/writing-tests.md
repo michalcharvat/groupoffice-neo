@@ -21,10 +21,7 @@
 - `tests/bootstrap.php` refuses a `db_name` that doesn't start with `groupoffice_phpunit`, so tests never run against an instance's database. neo card containers: `docs/neo-testing.md`.
 
 ### Typescript (GOUI)
-- Tests are mocha with chai's `expect`, in `www/views/goui/goui/tests/lib/`, mirroring `script/`: `script/util/Format.ts` is tested in `tests/lib/util/Format.ts`. Group tests with `describe()` per class and method and write `it()` texts as behaviour ("Decodes entities").
-- Import the source with a `.js` extension (`../../../script/util/Format.js`), like the existing tests.
-- Tests run in jsdom, not a browser. jsdom-global doesn't expose every browser global (`DOMParser` is missing), and jsdom doesn't load images or run `onerror`, so a test can't prove that an XSS payload doesn't run. Check that in a real browser, e.g. headless Chrome with `--dump-dom`, and test the output (text, elements, attributes) in mocha.
-- Run `npx tsc --noEmit` in the `goui` folder as well; mocha (through tsx) doesn't check types.
+- Running and writing mocha tests: `www/views/goui/CLAUDE.md`.
 - `goui` and `groupoffice-core` are git submodules: commit the change and its test in the submodule, then the submodule pointer in this repository.
 
 > "Running tests" = the section of that name in CLAUDE.md.
