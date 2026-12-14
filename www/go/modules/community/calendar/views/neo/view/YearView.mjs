@@ -93,7 +93,7 @@ class YearView extends CalendarView {
     }
 
     /**
-     * Items on a day (max 5 dots)
+     * Items on a day, a dot each (GOUI drawDot(): all of them, the cell clips what does not fit)
      * @param {Date} day
      * @returns {CalendarItem[]}
      */
@@ -101,7 +101,7 @@ class YearView extends CalendarView {
         const start = day,
               end   = addDays(day, 1);
 
-        return this.viewModel.filter(item => item.start < end && item.end > start).slice(0, 5)
+        return this.viewModel.filter(item => item.start < end && item.end > start)
     }
 }
 
