@@ -190,6 +190,11 @@ class AccountsDialog extends Window {
     async deleteAccount(record) {
         let me = this;
 
+        // needs module write too (ExtJS AccountsGrid), also before clientSettings answered
+        if (!me.settings?.module_write) {
+            return
+        }
+
         const ok = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
