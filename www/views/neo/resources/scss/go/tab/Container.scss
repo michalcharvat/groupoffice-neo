@@ -1,6 +1,6 @@
-// neo's light-only literal: GO token (body.dark)
+// GOUI and ExtJS tab panels draw no border around the tab body (neo: 1px)
 :where(.neo-theme-go) {
-    --neo-tab-container-content-border: 1px solid var(--fg-line);
+    --neo-tab-container-content-border: none;
 }
 
 /* more tabs than fit: the top tab bar scrolls on its own, else the browser scrolls the whole tab container (or the

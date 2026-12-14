@@ -265,7 +265,7 @@ class RecipientPicker extends Window {
                 }]
             },
             // the grid's totalDisplay count goes in it
-            title  = {module: TableTitle, flex: 'none', title: source.title()},
+            title  = {module: TableTitle, title: source.title()},
             search = {
                 module   : SearchButton,
                 reference: 'search-' + key,

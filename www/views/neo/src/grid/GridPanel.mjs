@@ -806,7 +806,7 @@ class GridPanel extends GridContainer {
                 title = titles.find(item => !item.store);
 
                 if (!titles.length) {
-                    title = toolbar.insert(toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0, {module: TableTitle, flex: 'none'})
+                    title = toolbar.insert(toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0, {module: TableTitle})
                 }
 
                 break

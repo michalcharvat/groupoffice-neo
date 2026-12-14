@@ -80,6 +80,11 @@ $native-format-input: '.neo-textfield-input:is([type=date], [type=datetime-local
     transform     : translateY(calc(-50% - 0.5 * var(--neo-textfield-border-width)));
 }
 
+// neo opens the outline behind the floated label only on focus or content
+:root body .neo-textfield.label-inline:has(#{$native-format-input}) .neo-center-border {
+    border-top-color: transparent !important; // as neo's own .neo-has-content rule
+}
+
 // 14.1 stretches the outline of an inline-label field that its container makes taller (flex: 1 in a
 // column) to the field's height; 14.0 kept it at the input's height
 :root body .neo-textfield.label-inline:not(.neo-textarea) > :is(.neo-input-wrapper, .neo-label-wrapper) {

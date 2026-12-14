@@ -150,7 +150,7 @@ class EntityList extends Container {
 
         const index = items[0]?.cls?.includes?.('go-show-west') ? 1 : 0;
 
-        return [...items.slice(0, index), {module: TableTitle, flex: 'none'}, ...items.slice(index)]
+        return [...items.slice(0, index), {module: TableTitle}, ...items.slice(index)]
     }
 
     /**
