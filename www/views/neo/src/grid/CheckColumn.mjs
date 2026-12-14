@@ -16,6 +16,9 @@ import {t}    from '../Translate.mjs';
  * replaces the header text (a CSV export of the grid reads no heading there) and follows the grid's first store and
  * all loaded rows (not a store set later, not collapsed groups); upgrade when a grid needs one of those.
  *
+ * The box is a button: Tab focuses it, Space (or Enter) toggles it with the same click. A box that cannot be toggled
+ * is aria-disabled and out of the Tab order; a click on it still selects its row.
+ *
  * `selection: true` shows the row's selection instead of a field (classic Ext.grid.CheckboxSelectionModel), with
  * GO.grid.CheckboxSelectionModel, which toggles a row on a click; its header box selects every row or none:
  *
@@ -189,33 +192,58 @@ class CheckColumn extends Column {
     }
 
     /**
-     * @summary A check box: material icon check_box or check_box_outline_blank.
+     * @summary A check box: material icon check_box or check_box_outline_blank, in a button that Tab reaches and Space
+     * clicks (the old ActionTable's native check boxes). VDOM with the row's cell id: a toggle repaints the same
+     * button, which keeps the focus.
      * @param {Object} data
      * @param {GO.grid.CheckColumn} data.column
      * @param {Object} data.record
+     * @param {Object} [data.row] the grid row
      * @param {*} data.value
-     * @returns {String}
+     * @returns {Object[]|String}
      */
-    cellRenderer({column, record, value}) {
+    cellRenderer({column, record, row, value}) {
         // the row's neo-selected class draws the box (CheckColumn.scss): cells are not drawn again on a selection
         if (column.selection) {
             return '<i class="go-icon go-check-column go-check-selection" role="presentation"></i>'
         }
 
-        const cls = ['go-icon', 'go-check-column', column.canToggle(record) ? '' : 'go-disabled'].filter(Boolean).join(' ');
+        const enabled = column.canToggle(record);
 
-        return `<i class="${cls}" role="checkbox" aria-checked="${!!value}">${value ? 'check_box' : 'check_box_outline_blank'}</i>`
+        return [{
+            tag : 'button', type: 'button', id: row ? row.getCellId(column.dataField) + '__box' : undefined,
+            // go-print-show: a print leaves buttons out (GO.main.addon.Print), not the value
+            cls : ['go-icon', 'go-check-column', 'go-print-show', ...enabled ? [] : ['go-disabled']],
+            role: 'checkbox', 'aria-checked': String(!!value), 'aria-label': column.text || t('Select'),
+            // not `disabled`: a click on it would not reach the row (selection)
+            ...enabled ? null : {'aria-disabled': 'true', tabIndex: -1},
+            text: value ? 'check_box' : 'check_box_outline_blank'
+        }]
     }
 
     /**
-     * @summary Toggles the record of a click in the column's cell.
+     * @summary Toggles the record of a click in the column's cell. Space or Enter on the box clicks it (detail 0): the
+     * row click then focuses the grid view (neo's Body.onRowClick()), so the box takes the focus back, and Space toggles
+     * it again.
      * @param {Object} event
+     * @param {Object} [event.body] the grid body of the cell
+     * @param {Object} [event.data] neo DOM event
      * @param {String} event.dataField
      * @param {Object} event.record
      * @protected
      */
-    onCellClick({dataField, record}) {
-        dataField === this.dataField && record && this.toggle(record)
+    onCellClick({body, data, dataField, record}) {
+        const me = this;
+
+        if (dataField !== me.dataField || !record || !me.toggle(record) || data?.detail !== 0) {
+            return
+        }
+
+        const row = body?.items?.find(item => item.record === record);
+
+        // after the row click of the same event; the repaint keeps the button (cellRenderer())
+        row && me.timeout(0).then(() => me.isDestroyed || me.parent?.isDestroyed || row.record !== record ||
+            Neo.main.DomAccess.focus({id: row.getCellId(me.dataField) + '__box', windowId: me.parent.windowId}).catch(() => {}))
     }
 
     /**

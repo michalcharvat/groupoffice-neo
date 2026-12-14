@@ -2103,7 +2103,8 @@ class GridPanel extends GridContainer {
         const editable = (data.path || [data.target]).some(node =>
             ['input', 'textarea', 'select'].includes(node?.tagName) || node?.isContentEditable ||
             node?.cls?.includes('go-grid-group-collapsible') ||   // the key toggles the group (onGroupHeaderEvent())
-            node?.cls?.includes('go-row-action'));                 // the key clicks the action button of its own row
+            node?.cls?.includes('go-row-action') ||                // the key clicks the action button of its own row
+            node?.cls?.includes('go-check-column'));               // the key clicks (toggles) the check box (GO.grid.CheckColumn)
 
         // Enter edits the selected cell (GO.grid.CellEditing)
         if (editable || (data.key === 'Enter' && this.cellEditing)) {

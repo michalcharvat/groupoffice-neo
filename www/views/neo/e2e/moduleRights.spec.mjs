@@ -53,6 +53,18 @@ test('module permissions dialog opens, changes a right and saves', async ({neura
 			await page.evaluate(() => document.body.classList.remove('dark'))
 		}
 
+		// keyboard: the box is a focusable button, Space toggles it and again back (the old native check boxes)
+		const button = box.locator('button.go-check-column'),
+			  state  = () => button.getAttribute('aria-checked');
+
+		await expect(button).not.toHaveAttribute('tabindex', '-1');
+		await button.focus();
+		const initial = await state();
+		await page.keyboard.press('Space');
+		await until(async () => await state() !== initial, 'Space toggled the box');
+		await page.keyboard.press('Space');
+		await until(async () => await state() === initial, 'Space toggled the box back');
+
 		await box.click();
 		await page.locator(`#${dialogId} button`).getByText('Save', {exact: true}).click();
 
