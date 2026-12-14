@@ -12,6 +12,13 @@ and checks that each row of a module's `views/neo/PORTING.md` actually holds.
    at the 6.8 checkout (default `~/Projects/groupoffice68`). The summary line also counts "elsewhere": neo files named
    without a path that only another module or core folder has. They do not fail the check (prose often names
    another module's file), but a missing file of the module itself looks the same: list them with the module name.
+   Since 2026-12-14 the check goes below the file: it lists the classes a file defines besides its own
+   (`Ext.extend`, `Ext.define`, `class`) that `PORTING.md` does not name, and the map rows whose neo cell says neither
+   what replaced the component nor why there is none (a `.mjs` file, a class or file in backticks, or not needed /
+   not ported / none / gap / core / replaced; the reason may stand in a later column). Bundled libraries (a folder
+   with a `LICENSE`, `*.umd.js`, `*.min.js`) are skipped; a map row naming a folder in a classic column
+   (`lib/leaflet/`) maps every file below it. `--pkg sf` / `--pkg amd` checks the neo branch checkouts of sf and amd (env `NEO_SF`,
+   `NEO_AMD`, default `~/Projects/groupoffice26-neo-sf`, `-amd`) against `$GO68/www/go/modules/<pkg>`.
 2. **Content (read both sides).** Per `PORTING.md` row, compare the source and the neo component. Look at menu items,
    toolbar buttons, columns, dialog fields, context menus, keys, permission checks and disabled states, and
    validation. Also list what 6.8 had and 26 dropped: neo follows 26 unless `PORTING.md` decides otherwise, but every
@@ -27,6 +34,9 @@ module's README does not match the code). Refs: `G` = `views/goui/script/`, `E` 
 ## Status
 
 The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is for the content check (step 2).
+The class and row checks (2026-12-14) found 7 unnamed classes in addressbook, calendar, files and tasks (mapped the same day;
+files `FileContextMenu` is a gap); sf has
+findings in 13 of 62 modules, amd in 15 of 40 (board cards "neo: PORTING.md class/row check" per repository).
 
 | Module | Content check | Findings |
 |---|---|---|

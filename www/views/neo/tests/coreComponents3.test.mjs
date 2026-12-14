@@ -98,7 +98,8 @@ describe('core components from the module style audits, batch 3', () => {
         assert.match(html, /data-file-id="1" data-folder="false"/);
 
         p.onFileActionClick({path: [{cls: ['go-file-action'], data: {action: 'preview', fileId: '1', folder: 'false'}}]});
-        assert.deepEqual(fired, [['fileAction', {action: 'preview', file: p.files[0]}]]);
+        // showData also fires accessChange (detail toolbar Files button); only the file action matters here
+        assert.deepEqual(fired.filter(([name]) => name === 'fileAction'), [['fileAction', {action: 'preview', file: p.files[0]}]]);
 
         // without fileActions the rows are plain links
         p.fileActions = null;

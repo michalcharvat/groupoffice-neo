@@ -15,7 +15,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/CalendarMain.mjs` west (`CheckRows`), providers in `CalendarAdapter.mjs` | CalendarMain |
 | `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/CalendarMain.mjs` west (`CheckRows`) | CalendarMain |
 | `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | CalendarMain west |
-| `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts`, `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | CalendarMain center |
+| `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts` (with `CalendarDayItem`: a `CalendarItem` with lane fields; neo sets them on `CalendarItem.mjs` in `WeekView` calculateOverlap()), `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | CalendarMain center |
 | `ContextMenu.js`, `TaskContextMenu.js` | `CalendarView.ts` menus | `view/CalendarView.mjs` context menus | the views |
 | `EventTemplate.js`, `Calendar.js` `formatQtip()` | `CalendarView.ts` tooltip | `view/CalendarView.mjs` tooltip, `CalendarItem.mjs` | the views |
 | `Calendar.js` stores, event records | `CalendarItem.ts` | `CalendarItem.mjs` (view model: recurrences, permissions, save, RSVP, cut / copy / paste) | views, dialogs, detail |
@@ -29,7 +29,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
 | — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` | CalendarMain |
 | `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` | EventDialog |
-| `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` | `view/field/LocationField.mjs` (`SuggestField`) | EventDialog |
+| `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` (`OnlineMeetingServices` registry, `OnlineMeetingButton`) | `view/field/LocationField.mjs` (`SuggestField`); online meeting: `view/EventDialog.mjs` button with a module's ModuleRegistry `onlineMeeting` config (replaces the registry) and addOnlineMeeting() | EventDialog |
 | `EventDialog.js` (reminder) | `AlertField.ts` | `view/field/AlertField.mjs`, `alerts.mjs` (notification area) | EventDialog, EventDetail, CalendarDialog |
 | `EventDialog.js` (category) | `EventWindow.ts` `autocompletechips` | `view/field/CategoryField.mjs` (`SuggestField`) | EventDialog |
 | — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` | EventDialog |
@@ -47,7 +47,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | CalendarMain west |
 | — | `CalendarSubscribe.ts` | not needed: nothing imports it in 26 (subscribing goes through `SubscribeWindow.ts`, neo `view/SubscribeDialog.mjs`) | |
 | `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | CalendarMain calendar menu |
-| `Settings.js` | `PreferencesPanel.ts` | `view/PreferencesPanel.mjs` | My account → Calendar |
+| `Settings.js` (`GO.calendar.SettingsPanel`) | `PreferencesPanel.ts` | `view/PreferencesPanel.mjs` | My account → Calendar |
 | `ColorPickerDialog.js` | core `colorfield` | core `GO.form.ColorField` | CalendarDialog, CategoryDialog, ResourceDialog, WebcalDialog |
 | — | `Index.ts` `linkDetailCards`, `linkWindow` | `linkDetailCards.mjs`, `linkWindow.mjs` | detail of every linked entity, "Add link" → Event |
 | — | `Index.ts` entity permissions | `view/shareCard.mjs` (`CALENDAR_LEVELS`) | CalendarDialog, ResourceDialog |
