@@ -142,6 +142,29 @@ describe('folder upload', () => {
         plain.destroy()
     });
 
+    it('UploadButton takes the look of its ui as GO.button.Button: outlined by default, flat and square in a toolbar', () => {
+        const plain = Neo.create(UploadButton, {}),
+              tool  = Neo.create(UploadButton, {ui: 'ghost', buttonText: '', icon: 'upload_file'});
+
+        assert.ok(plain.cls.includes('neo-button-secondary'));
+        assert.ok(!plain.cls.includes('no-text'));
+        assert.ok(tool.cls.includes('neo-button-ghost') && !tool.cls.includes('neo-button-secondary'));
+        assert.ok(tool.cls.includes('no-text'), 'icon only');
+        assert.ok(!tool.cls.some(c => c.startsWith('neo-component-')), 'not neo Component\'s ui class');
+
+        const named = Neo.create(UploadButton, {buttonText: '', tooltip: 'Choose files'});
+        named.buttonText = 'Import';
+        assert.ok(!named.vdom['aria-label'], 'with text: named by its text');
+        named.buttonText = '';
+        assert.equal(named.vdom['aria-label'], 'Choose files', 'icon only again: named by its tooltip');
+        named.destroy();
+
+        tool.ui = 'primary';
+        assert.ok(tool.cls.includes('neo-button-primary') && !tool.cls.includes('neo-button-ghost'));
+        plain.destroy();
+        tool.destroy()
+    });
+
     it('UploadButton is a keyboard button and empties its input after each choice', async () => {
         const main  = Neo.Main,
               calls = [],

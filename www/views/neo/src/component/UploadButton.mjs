@@ -12,6 +12,7 @@ import {t} from '../Translate.mjs';
  *
  *     {module: UploadButton, buttonText: 'Upload', accept: '.json', listeners: {files: ({files}) => ...}}
  *     {module: UploadButton, autoUpload: true, listeners: {upload: ({blobs}) => ...}}
+ *     {module: UploadButton, ui: 'ghost', icon: 'upload_file', buttonText: '', tooltip: 'Upload'} // a toolbar button
  *     {module: UploadButton, icon: 'upload'} // the glyph of the classic button, none by default (classic core is text only)
  *     {module: UploadButton, directory: true, buttonText: 'Upload folder'} // a folder with all its files
  *
@@ -25,7 +26,13 @@ import {t} from '../Translate.mjs';
 class UploadButton extends Component {
     static config = {
         className: 'GO.component.UploadButton',
-        baseCls  : ['go-upload-button', 'neo-button', 'neo-button-secondary'],
+        baseCls  : ['go-upload-button', 'neo-button'],
+        /**
+         * The look, as GO.button.Button's ui: 'secondary' = outlined (forms, dialogs, cards),
+         * 'ghost' = flat (a toolbar: icon only, named by its tooltip), 'primary' = filled
+         * @member {String} ui='secondary'
+         */
+        ui: 'secondary',
         /**
          * @member {Boolean} multiple=true
          */
@@ -68,6 +75,12 @@ class UploadButton extends Component {
     }
 
     /**
+     * The tooltip text, the accessible name while the button has no text
+     * @member {String|null} label=null
+     */
+    label = null
+
+    /**
      * @summary Sets the input's multiple, accept and webkitdirectory attributes, listens to its change.
      * @param {Object} config
      */
@@ -81,8 +94,8 @@ class UploadButton extends Component {
         me.vdom.cn[0].multiple = me.multiple || null;
         me.accept && (me.vdom.cn[0].accept = me.accept);
         me.directory && (me.vdom.cn[0].webkitdirectory = true);
-        // an icon-only button is named by its tooltip
-        !me.buttonText && typeof config.tooltip === 'string' && (me.vdom['aria-label'] = config.tooltip);
+        typeof config.tooltip === 'string' && (me.label = config.tooltip);
+        me.afterSetButtonText(me.buttonText);
 
         me.addDomListeners([{
             change : me.onInputChange,
@@ -168,11 +181,25 @@ class UploadButton extends Component {
     }
 
     /**
-     * @summary Shows the label text.
+     * @summary Swaps the neo-button-<ui> class (neo's Component would set neo-component-<ui>).
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetUi(value, oldValue) {
+        oldValue && this.removeCls('neo-button-' + oldValue);
+        value && this.addCls('neo-button-' + value)
+    }
+
+    /**
+     * @summary Shows the label text; without one the button is icon only.
      * @param {String} value
      */
     afterSetButtonText(value) {
-        this.vdom.cn[2].text = value;
+        // icon only: the square padding of an icon-only GO.button.Button
+        Object.assign(this.vdom.cn[2], {text: value, removeDom: !value});
+        // an icon-only button is named by its tooltip
+        this.vdom['aria-label'] = (!value && this.label) || null;
+        this.toggleCls('no-text', !value);
         this.update()
     }
 
