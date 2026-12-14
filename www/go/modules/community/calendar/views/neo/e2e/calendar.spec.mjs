@@ -631,3 +631,28 @@ test('calendar: the subscribe dialog loads the next page as its list scrolls to 
 		await destroy(page, {Calendar: ids})
 	}
 });
+
+// GOUI CalendarList.importIcs(): the calendar to import into is a choice, the one of the menu first
+test('calendar: the import dialog lets the user pick the calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const calendar = (await calendars(page)).find(c => !c.groupId);
+
+	test.skip(!calendar, 'the test user needs a calendar');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'importIcs', [{id: String(calendar.id), name: calendar.name}]);
+
+	const dialogId = await component(app, {className: 'GO.calendar.ImportDialog'}),
+		  comboId  = await component(app, {reference: 'calendarField'}, {rootId: dialogId});
+
+	await until(async () => {
+		const {value, 'store.count': count} = await app.getComponent(comboId, ['value', 'store.count']);
+		return value?.id === String(calendar.id) && count >= 1
+	}, 'the menu\'s calendar, chosen from the list');
+
+	await app.callMethod(dialogId, 'close')
+});
