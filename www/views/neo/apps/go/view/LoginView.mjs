@@ -273,6 +273,7 @@ class LoginView extends Container {
         const {username, password, rememberLogin} = await form.getValues();
 
         button.disabled = true;
+        form.isLoading  = true;
         me.showError(null);
 
         me.rememberLogin = !!rememberLogin;
@@ -292,7 +293,8 @@ class LoginView extends Container {
             me.password = null;
             me.showError(e.message)
         } finally {
-            button.disabled = false
+            button.disabled = false;
+            form.isLoading  = false
         }
     }
 
@@ -376,6 +378,7 @@ class LoginView extends Container {
         panel.authenticatorId === 'forcepasswordchange' && (data.currentPassword = me.password);
 
         panel.setBusy(true);
+        panel.isLoading = true;
         panel.showError(null);
 
         try {
@@ -395,7 +398,10 @@ class LoginView extends Container {
         } catch (e) {
             panel.showError(e.message)
         } finally {
-            panel.isDestroyed || panel.setBusy(false)
+            if (!panel.isDestroyed) {
+                panel.setBusy(false);
+                panel.isLoading = false
+            }
         }
     }
 
@@ -458,6 +464,7 @@ class LoginView extends Container {
         const {email} = await form.getValues();
 
         button.disabled = true;
+        form.isLoading  = true;
 
         try {
             const response = await fetch(client.apiUrl + 'auth.php', {
@@ -475,7 +482,8 @@ class LoginView extends Container {
         } catch (e) {
             me.showForgotMessage(t('Sorry, an error occurred') + ': ' + e.message, true)
         } finally {
-            button.disabled = false
+            button.disabled = false;
+            form.isLoading  = false
         }
     }
 
@@ -517,10 +525,15 @@ class LoginView extends Container {
 
         let result = {};
 
+        // no submit before the link is checked
+        me.getReference('recoverForm').isLoading = true;
+
         try {
             result = await me.postAuth({action: 'recover', hash})
         } catch (e) {
             console.error(e)
+        } finally {
+            me.getReference('recoverForm').isLoading = false
         }
 
         if (result.username) {
@@ -554,6 +567,7 @@ class LoginView extends Container {
         }
 
         button.disabled = true;
+        form.isLoading  = true;
 
         try {
             const result = await me.postAuth({action: 'recover', hash: me.recoverHash, newPassword});
@@ -575,7 +589,8 @@ class LoginView extends Container {
         } catch (e) {
             me.showRecoverMessage(t('Sorry, an error occurred') + ': ' + e.message, true)
         } finally {
-            button.disabled = false
+            button.disabled = false;
+            form.isLoading  = false
         }
     }
 

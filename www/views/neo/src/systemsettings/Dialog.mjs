@@ -121,6 +121,8 @@ class Dialog extends Window {
 
         let me = this;
 
+        me.isLoading = t('Loading...');
+
         try {
             await me.addCards()
         } catch (e) {
@@ -131,17 +133,25 @@ class Dialog extends Window {
             return
         }
 
-        const index = me.cards.activeIndex;
+        try {
+            const index = me.cards.activeIndex;
 
-        me.cardsShown = true;
-        me.activeItem && me.showCard(me.activeItem);
-        // another card: its activeIndexChange reports it
-        me.cards.activeIndex === index && me.fireCardChange();
+            me.cardsShown = true;
+            me.activeItem && me.showCard(me.activeItem);
+            // another card: its activeIndexChange reports it
+            me.cards.activeIndex === index && me.fireCardChange();
 
-        await Promise.all(me.panels.map(panel => panel.load?.()));
+            // settled and async: a card whose load fails (even synchronously) must not stop the others or keep the mask up
+            const results = await Promise.allSettled(me.panels.map(async panel => panel.load?.()));
 
-        // a card that did not load can't be saved (SettingsPanel.save() refuses it)
-        me.isDestroyed || (me.getReference('saveButton').disabled = false)
+            results.forEach(({status, reason}) => status === 'rejected' && console.error(reason))
+        } finally {
+            if (!me.isDestroyed) {
+                me.isLoading = false;
+                // a card that did not load can't be saved (SettingsPanel.save() refuses it)
+                me.getReference('saveButton').disabled = false
+            }
+        }
     }
 
     /**
