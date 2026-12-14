@@ -61,7 +61,7 @@ class HistoryMain extends ModulePanel {
                 labelText      : coreT('Users'),
                 labelPosition  : 'inline',
                 placeholderText: t('All users'),
-                listeners      : {change: ({value}) => me.setFilter({createdBy: value || undefined})}
+                listeners      : {change: ({component}) => me.setFilter({createdBy: component.getSubmitValue() ?? undefined})}
             }]), {
                 module: Toolbar,
                 flex  : 'none',
