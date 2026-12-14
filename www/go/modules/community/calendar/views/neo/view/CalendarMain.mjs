@@ -562,9 +562,14 @@ class CalendarMain extends ModulePanel {
     renderCategories() {
         let me        = this,
             mayChange = !!calendarData.rights.mayChangeCategories,
-            shownIds  = me.shownCalendarIds || me.visibleIds();
+            shownIds  = me.shownCalendarIds || me.visibleIds(),
+            shown     = calendarData.categories.filter(c => categoryInSidebar(c, shownIds));
 
-        me.getReference('categoryList').rows = calendarData.categories.filter(c => categoryInSidebar(c, shownIds)).map(c => ({
+        // GOUI CategoryList: a selected category that is no longer listed (its calendar hidden) stops filtering
+        Object.keys(me.categoryFilter).forEach(id => shown.some(c => String(c.id) === id) || delete me.categoryFilter[id]);
+        me.applyCategoryFilter();
+
+        me.getReference('categoryList').rows = shown.map(c => ({
             id     : c.id,
             text   : c.name,
             color  : c.color,
@@ -670,10 +675,13 @@ class CalendarMain extends ModulePanel {
         let me = this;
 
         checked ? (me.categoryFilter[id] = true) : delete me.categoryFilter[id];
-
-        const ids = Object.keys(me.categoryFilter);
-        me.adapter.byType('event').filter.inCategories = ids.length ? ids : undefined;
+        me.applyCategoryFilter();
         me.updateView()
+    }
+
+    applyCategoryFilter() {
+        const ids = Object.keys(this.categoryFilter);
+        this.adapter.byType('event').filter.inCategories = ids.length ? ids : undefined
     }
 
     showMenu(items, target, align) {

@@ -692,3 +692,38 @@ test('calendar: picking a suggested participant after typing the whole e-mail ke
 
 	await app.callMethod(dialogId, 'close')
 });
+
+// GOUI CategoryList: hiding a calendar drops the selection of its categories, nothing keeps filtering unseen
+test('calendar: hiding a calendar stops the filter on its selected category', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' catcal', color: '2E7D32', isSubscribed: true, isVisible: true}}}, 'c']]),
+		  calendarId = String(created?.c?.id || '');
+
+	expect(calendarId).toBeTruthy();
+
+	const [[, {created: cats}]] = await jmap(page, [['CalendarCategory/set', {create: {c: {name: title + ' calcat', color: '356772', calendarId}}}, 'c']]),
+		  categoryId = String(cats?.c?.id || '');
+
+	try {
+		expect(categoryId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+
+		await until(listed, 'the calendar\'s category in the sidebar');
+		await app.callMethod(viewId, 'setCategoryFilter', [categoryId, true]);
+		expect((await app.getComponent(viewId, ['categoryFilter'])).categoryFilter).toHaveProperty(categoryId);
+
+		await app.callMethod(viewId, 'setCalendarVisible', [calendarId, false]);
+		await until(async () => !(await listed()), 'the category gone with its calendar');
+		expect((await app.getComponent(viewId, ['categoryFilter'])).categoryFilter).not.toHaveProperty(categoryId);
+	} finally {
+		await destroy(page, {CalendarCategory: categoryId ? [categoryId] : [], Calendar: [calendarId]})
+	}
+});
