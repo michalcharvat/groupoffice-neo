@@ -527,7 +527,9 @@ class AddressBookMain extends ModulePanel {
         me.addressBookIds = ids;
 
         if (ids.length) {
-            me.addAddressBookId = ids[0];
+            me.addAddressBookId    = ids[0];
+            // the tree can be searched later, the selected book then is no node of it
+            me.addAddressBookLevel = me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(ids[0]))?.data.permissionLevel ?? null;
             me.rememberLastAddressBook(ids[0])
         } else {
             me.addAddressBookId = settings.value?.defaultAddressBookId ? String(settings.value.defaultAddressBookId) : null
@@ -971,8 +973,8 @@ class AddressBookMain extends ModulePanel {
      */
     getMoreMenuItems() {
         let me     = this,
-            node   = me.addressBookIds?.length && me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(me.addAddressBookId)),
-            locked = node ? node.data.permissionLevel < LEVEL_CREATE : false,
+            level  = me.addressBookIds?.length ? me.addAddressBookLevel : null,
+            locked = level != null && level < LEVEL_CREATE,
             mayExport = !!userRights().mayExportContacts && !locked;
 
         return [{
