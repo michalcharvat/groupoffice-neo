@@ -1,9 +1,8 @@
-// GO.sync.view.SyncBooksField: the default star before the checkbox of a checked book
+// GO.sync.view.SyncBooksField: the "Default" star column, a star on checked books (ExtJS RadioColumn)
 .neo-theme-go .go-sync-books {
     .go-sync-default {
         color      : var(--fg-secondary-text);
         cursor     : pointer;
-        margin-right: 8px;
     }
 
     .go-sync-default-on {

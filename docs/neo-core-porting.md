@@ -34,10 +34,10 @@ is the component view: which neo component a page uses for each reusable piece.
 |---|---|---|---|
 | `SystemSettingsGroupGrid.js` | — | `groups/SystemSettingsGroupGrid.mjs` `GO.groups.SystemSettingsGroupGrid` | System settings → Groups |
 | `GroupDialog.js` | — | `groups/GroupDialog.mjs` `GO.groups.GroupDialog` | SystemSettingsGroupGrid |
-| `GroupUserGrid.js` | — | `groups/GroupUserGrid.mjs` `GO.groups.GroupUserGrid` (check list of Principals: avatar, name, description) | GroupDialog (members, `name: 'users'`), GroupMemberWindow (`checkable: false`) |
+| `GroupUserGrid.js` | — | `groups/GroupUserGrid.mjs` `GO.groups.GroupUserGrid` (a `GO.form.multiselect.Field` of Principals: avatar, name, description) | GroupDialog (members, `name: 'users'`), GroupMemberWindow (`checkable: false`) |
 | `GroupMemberWindow.js` | — | `groups/GroupMemberWindow.mjs` `GO.groups.GroupMemberWindow` | SharePanel "View members" |
-| `GroupModuleGrid.js` | — | `groups/GroupModuleGrid.mjs` `GO.groups.GroupModuleGrid` | GroupDialog → Modules |
-| `ModulePermissionCombo.js` | — | not needed: the rights are checkboxes in GroupModuleGrid, no other user | |
+| `GroupModuleGrid.js` | — | `groups/GroupModuleGrid.mjs` `GO.groups.GroupModuleGrid` (ListToolbar + GridPanel on a Module JmapStore: a check per module; once checked, its rights in the Permissions column, a drop-down of checks like GO 26 ModulePermissionCombo) | GroupDialog → Modules |
+| `ModulePermissionCombo.js` | — | not needed: GroupModuleGrid's Permissions cell opens the rights as a menu of checks, no other user | |
 | `GroupCombo.js` (`…Reset`) | `components/GroupCombo.ts` | `groups/GroupCombo.mjs` `GO.groups.GroupCombo` (Reset = the combo's clear trigger) | AuthAllowGroupDialog, AclOverviewDialog, GroupRights, custom field type Group, filter type `group` (single) |
 | group chips (`go.form.Chips` / `go.form.multiselect.Field` over the Group store, configured per screen) | — | `groups/GroupChips.mjs` `GO.groups.GroupChips` | UserDefaultsWindow (default groups), filter type `group` (variables) |
 
