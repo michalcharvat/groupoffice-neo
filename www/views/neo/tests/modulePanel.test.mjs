@@ -7,6 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {default: ModulePanel} = await import('../src/modules/ModulePanel.mjs');
+const {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
 
 /**
  * A stand-in for a module panel whose east panel holds a detail showing `shown`
@@ -273,5 +274,24 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
 
         assert.deepEqual(detail.loads, []);
         assert.deepEqual(replaced, []);
+    });
+});
+
+describe('GO.modules.ModulePanel withModuleTitle()', () => {
+    const withTitle = config => ModulePanel.prototype.withModuleTitle.call({moduleName: 'testtitle'}, config);
+
+    before(() => ModuleRegistry.register({name: 'testtitle', title: 'Test module'}));
+    after(() => ModuleRegistry.unregister('testtitle'));
+
+    it('gives a center list (tbarStart) the module title, a module may set its own moduleTitle', () => {
+        assert.deepEqual(withTitle({tbarStart: []}), {moduleTitle: 'Test module', tbarStart: []});
+        assert.deepEqual(withTitle({tbarStart: [], moduleTitle: null}), {moduleTitle: null, tbarStart: []});
+    });
+
+    it('leaves a center that is no list or a panel without a registered module as it is', () => {
+        const noList = {ntype: 'container'};
+
+        assert.equal(withTitle(noList), noList);
+        assert.deepEqual(ModulePanel.prototype.withModuleTitle.call({}, {tbarStart: []}), {tbarStart: []});
     });
 });

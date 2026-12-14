@@ -16,7 +16,6 @@ import {t}           from '../Translate.mjs';
 import BoolCheckBox     from '../form/BoolCheckBox.mjs';
 import DateTimeField    from './fields/DateTimeField.mjs';
 import LocalCombo       from '../form/LocalCombo.mjs';
-import MultiSelectField from './fields/MultiSelectField.mjs';
 
 /**
  * GO custom field types (GOUI customfields/Types.ts) for neo:
@@ -36,16 +35,22 @@ import MultiSelectField from './fields/MultiSelectField.mjs';
  * Select options flattened with their path ("Green > Light green")
  * @param {Object[]} options GO select options (tree: id, text, children)
  * @param {String} [prefix]
+ * @param {Boolean} [withDisabled=false] also the disabled options, with `enabled: false`
  * @returns {Object[]} [{id, text}]
  */
-export function flattenOptions(options = [], prefix = '') {
+export function flattenOptions(options = [], prefix = '', withDisabled = false) {
     const result = [];
 
     options.forEach(o => {
         const text = prefix ? prefix + ' > ' + o.text : o.text;
 
-        o.enabled !== false && result.push({id: Number(o.id), text});
-        o.children?.length && result.push(...flattenOptions(o.children, text))
+        if (o.enabled !== false) {
+            result.push({id: Number(o.id), text})
+        } else if (withDisabled) {
+            result.push({id: Number(o.id), text, enabled: false})
+        }
+
+        o.children?.length && result.push(...flattenOptions(o.children, text, withDisabled))
     });
 
     return result
@@ -313,7 +318,8 @@ const TYPES = {
         detailHtml: (f, v) => text(optionText(f, v))
     },
     MultiSelect: {
-        formField : f => ({...baseConfig(f), module: MultiSelectField, options: flattenOptions(f.dataType?.options)}),
+        // ExtJS MultiSelect.createFormFieldConfig(): chips of the options; a disabled one keeps its chip
+        formField : f => ({...baseConfig(f), module: Chips, displayField: 'text', options: flattenOptions(f.dataType?.options, '', true)}),
         detailHtml: (f, v) => Array.isArray(v) && v.length ? escapeHtml(v.map(id => optionText(f, id) ?? id).join(', ')) : null,
         // ExtJS MultiSelect.getColumn(): a list of ids, the server cannot sort it
         column    : {sortable: false}
