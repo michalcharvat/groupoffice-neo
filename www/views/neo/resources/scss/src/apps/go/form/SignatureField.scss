@@ -1,26 +1,42 @@
-// GO.form.SignatureField: the signature_pad canvas (GO.main.addon.SignaturePad) in a bordered box, 350 px wide at
-// most as the classic formbuilder field; a "Tap to sign" mask until tapped, Mask / Clear below
+@use "../../../../go/go";
+// GO.form.SignatureField: the signature_pad canvas (GO.main.addon.SignaturePad) in a bordered box with the label in
+// its outline, 350 px wide at most as the classic formbuilder field; a "Tap to sign" mask until tapped, Mask / Clear
+// below as classic toolbar buttons
 .neo-theme-go .go-signaturefield {
     display       : flex;
     flex-direction: column;
     gap           : .4rem;
     max-width     : 350px;
 
+    // the legend sits in the outline like a floated field label (Text.scss)
     .go-signaturefield-label {
-        color: var(--fg-secondary-text);
+        color      : var(--fg-secondary-text);
+        font-size  : #{go.sp(13)};
+        margin-left: .8rem;
+        padding    : 0 .4rem;
     }
 
+    // a <fieldset>: the browser cuts the outline behind the legend on any background
     .go-signaturefield-pad {
-        background-color: var(--bg-input, transparent);
-        border          : 1px solid var(--fg-line, rgba(128, 128, 128, .4));
-        border-radius   : 8.7px;
-        height          : 150px;
-        position        : relative;
+        border       : 1px solid var(--fg-outline);
+        border-radius: 8.7px;
+        margin       : 0;
+        min-width    : 0;
+        padding      : 0;
+    }
+
+    // the drawing area below the legend, canvas and mask fill it; its own height, as a fieldset's content box
+    // does not stretch to the fieldset's
+    .go-signaturefield-area {
+        height  : 150px;
+        position: relative;
     }
 
     .go-signaturefield-canvas {
         display     : block;
         height      : 100%;
+        inset       : 0;
+        position    : absolute;
         touch-action: none;
         width       : 100%;
     }
@@ -47,17 +63,21 @@
         justify-content: flex-end;
     }
 
+    // classic toolbar x-btn: outlined, bold (the core button tokens, ui 'secondary')
     .go-signaturefield-btn {
-        background   : none;
-        border       : 0 none;
-        border-radius: 4px;
-        color        : var(--c-primary);
-        cursor       : pointer;
-        font         : inherit;
-        padding      : .4rem .8rem;
+        background    : var(--neo-button-secondary-background-color);
+        border        : var(--neo-button-secondary-border);
+        border-radius : var(--neo-button-border-radius);
+        color         : var(--fg-text);
+        cursor        : pointer;
+        font-family   : var(--neo-button-text-font-family);
+        font-size     : var(--neo-button-text-font-size);
+        font-weight   : var(--neo-button-text-font-weight);
+        line-height   : var(--neo-button-text-line-height);
+        padding       : .5rem 1.2rem;
 
         &:hover {
-            background-color: var(--bg-hover);
+            background-color: var(--neo-button-secondary-background-color-hover);
         }
     }
 

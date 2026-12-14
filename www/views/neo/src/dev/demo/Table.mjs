@@ -50,7 +50,7 @@ class Table extends Page {
               card = {cls: ['go-card'], style: {margin: 0}};
 
         return [
-            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort, group by the column (enableGrouping) or to show / hide columns, or use ⋮ in the last header. Drag a header to move the column. Hidden columns, widths, order, sort and grouping are remembered (stateId). The bar below shows the total (totalDisplay); the box selects all rows (GO.grid.SelectAllCheckbox), the arrow keys fire navigate.')),
+            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort, group by the column (enableGrouping) or to show / hide columns, or use ⋮ in the last header. Drag a header to move the column. Hidden columns, widths, order, sort and grouping are remembered (stateId). The title shows the total (totalDisplay); the box selects all rows (GO.grid.SelectAllCheckbox), the arrow keys fire navigate.')),
             {module: SelectAllCheckbox, grid: 'playground', flex: 'none'},
             {
                 module     : GridPanel,

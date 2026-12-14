@@ -253,7 +253,7 @@ class AddressBookMain extends ModulePanel {
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
                 navigateOnRowClick: true,
-                // the "N items" tab over the rows (classic ContactGrid totalDisplay)
+                // "N items" under the toolbar title (classic ContactGrid totalDisplay)
                 totalDisplay      : true
             }]
         }
