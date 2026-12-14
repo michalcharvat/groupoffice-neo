@@ -479,8 +479,8 @@ class CalendarMain extends ModulePanel {
                 me.renderViews();
                 break;
             case 'categories':
-                me.renderCategories();
-                me.view?.refresh();
+                // a selected category deleted elsewhere: the events were loaded with it as filter
+                me.renderCategories() ? me.updateView() : me.view?.refresh();
                 break;
             case 'user':
                 me.getReference('cards').toggleCls('multiline', !!calendarData.prefs.multiLine);
@@ -558,6 +558,7 @@ class CalendarMain extends ModulePanel {
 
     /**
      * @summary Lists the global and personal categories and those of the shown calendars.
+     * @returns {Boolean} a selected category was dropped, the events need loading again
      */
     renderCategories() {
         let me        = this,
@@ -566,7 +567,9 @@ class CalendarMain extends ModulePanel {
             shown     = calendarData.categories.filter(c => categoryInSidebar(c, shownIds));
 
         // GOUI CategoryList: a selected category that is no longer listed (its calendar hidden) stops filtering
-        Object.keys(me.categoryFilter).forEach(id => shown.some(c => String(c.id) === id) || delete me.categoryFilter[id]);
+        const dropped = Object.keys(me.categoryFilter).filter(id => !shown.some(c => String(c.id) === id));
+
+        dropped.forEach(id => delete me.categoryFilter[id]);
         me.applyCategoryFilter();
 
         me.getReference('categoryList').rows = shown.map(c => ({
@@ -575,7 +578,9 @@ class CalendarMain extends ModulePanel {
             color  : c.color,
             checked: !!me.categoryFilter[c.id],
             menu   : mayChange
-        }))
+        }));
+
+        return dropped.length > 0
     }
 
     /**

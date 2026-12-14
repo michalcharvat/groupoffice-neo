@@ -217,17 +217,29 @@ class CalendarData {
     showCalendars(shownIds) {
         const extra = shownIds.map(String).filter(id => !this.getCalendar(id));
 
-        if (extra.some(id => !this.extraCategoryCalendarIds.includes(id))) {
-            this.extraCategoryCalendarIds = [...new Set([...this.extraCategoryCalendarIds, ...extra])];
-            this.loadCategories().catch(e => console.error(e))
+        const added = extra.filter(id => !this.extraCategoryCalendarIds.includes(id));
+
+        if (added.length) {
+            this.extraCategoryCalendarIds = [...this.extraCategoryCalendarIds, ...added];
+            this.loadCategories().catch(e => {
+                // opening the view again retries
+                this.extraCategoryCalendarIds = this.extraCategoryCalendarIds.filter(id => !added.includes(id));
+                console.error(e)
+            })
         }
     }
 
     async loadCategories() {
-        const {list} = await client.queryGet('CalendarCategory', {
-            filter: categoryFilter([...this.calendars.map(c => String(c.id)), ...this.extraCategoryCalendarIds]),
-            sort  : [{property: 'name'}]
-        });
+        const generation = this.categoryGeneration = (this.categoryGeneration || 0) + 1,
+              {list}     = await client.queryGet('CalendarCategory', {
+                  filter: categoryFilter([...this.calendars.map(c => String(c.id)), ...this.extraCategoryCalendarIds]),
+                  sort  : [{property: 'name'}]
+              });
+
+        // a later load (more calendars) answered first
+        if (generation !== this.categoryGeneration) {
+            return
+        }
 
         this.categories = list.map(c => ({...c, id: String(c.id)}));
         this.fire('change', {type: 'categories'})
