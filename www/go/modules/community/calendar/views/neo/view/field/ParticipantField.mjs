@@ -277,7 +277,8 @@ class ParticipantField extends SuggestField {
 
         super.onFocusOut(data);
 
-        if (text) {
+        // a click on a suggestion picks that principal, its e-mail typed in full is no free text
+        if (text && !me.isSuggestionFocus(data)) {
             me.onFreeText(text);
             me.inputText = '';
             me.renderControl()

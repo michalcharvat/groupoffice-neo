@@ -656,3 +656,39 @@ test('calendar: the import dialog lets the user pick the calendar', async ({neur
 
 	await app.callMethod(dialogId, 'close')
 });
+
+// a click on a suggestion after typing the user's whole e-mail adds that user, not the e-mail as free text
+test('calendar: picking a suggested participant after typing the whole e-mail keeps the user', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [, [, {list}]] = await jmap(page, [['Principal/query', {filter: {text: credentials().username, entity: 'User'}, limit: 5}, 'q'],
+			  ['Principal/get', {'#ids': {resultOf: 'q', name: 'Principal/query', path: '/ids'}, properties: ['id', 'email']}, 'g']]),
+		  user = list.find(p => p.email);
+
+	test.skip(!user, 'the test user needs an e-mail address');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'onNew');
+
+	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId}),
+		  input    = page.locator(`#${fieldId} .go-cal-suggest-input`);
+
+	await input.click();
+	await input.pressSequentially(user.email, {delay: 20});
+
+	const suggestion = page.locator(`#${fieldId} .go-cal-suggestions li`).first();
+
+	await suggestion.waitFor();
+	await suggestion.click();
+
+	await until(async () => {
+		const {participants} = await app.getComponent(fieldId, ['participants']);
+		return participants && Object.keys(participants).includes(String(user.id)) && !Object.keys(participants).includes(user.email)
+	}, 'the user by id, not the e-mail');
+
+	await app.callMethod(dialogId, 'close')
+});
