@@ -899,7 +899,7 @@ class MessagePanel extends Container {
 
         const {accountId, mailbox, uid} = me.message;
 
-        await openCopyMailToDialog(me, [{accountId, mailbox, uid}])
+        await openCopyMailToDialog(me, [{accountId, mailbox, uid, seen: me.getRecord().seen}])
     }
 
     async moveMessage() {
@@ -1158,7 +1158,8 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
 
         let labels = [];
 
-        if (!attached && delegated) {
+        // in the folder view only where the folder permits labels, like its message menu
+        if (!attached && delegated && (me.getFolderHost()?.permitsLabels() ?? true)) {
             labels = await me.loadLabels().catch(() => []);
 
             if (me.isDestroyed || generation !== me.menuGeneration || me.messageData !== data) {

@@ -590,7 +590,8 @@ class EmailMain extends ModulePanel {
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
                 ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),
                 // ExtJS MessagesGrid search tools "Move all", "Delete all": every message the search found
-                ...(allUids.length ? [{separator: true},
+                // like 26: only after a search, not for the unread / flagged / label filters alone
+                ...(allUids.length && (me.searchText || me.advancedSearch) ? [{separator: true},
                     {text: t('Move all'), icon: 'drive_file_move', disabled: !me.mayChange(), handler: () => me.onAllResults('move')},
                     {text: t('Delete all'), icon: 'delete_sweep', disabled: !me.mayChange(), handler: () => me.onAllResults('delete')}] : []),
                 ...(labels.length ? [{separator: true}] : []),
@@ -606,7 +607,8 @@ class EmailMain extends ModulePanel {
      */
     async onAllResults(action) {
         let me   = this,
-            uids = me.getReference('grid').store.meta?.allUids || [];
+            uids = me.getReference('grid').store.meta?.allUids || [],
+            {accountId, mailbox} = me;
 
         if (!uids.length || !me.mayChange()) {
             return
@@ -622,12 +624,13 @@ class EmailMain extends ModulePanel {
                       : t('Are you sure you want to move all the emails from the search result? ({count} emails)'), {count: uids.length})
               });
 
-        if (!confirmed || me.isDestroyed) {
+        // UIDs belong to one mailbox: another folder opened meanwhile must not get them
+        if (!confirmed || me.isDestroyed || me.accountId !== accountId || me.mailbox !== mailbox) {
             return
         }
 
         if (!remove && !await accountActions.openCopyMailToDialog(me,
-            uids.map(uid => ({accountId: me.accountId, mailbox: me.mailbox, uid, seen: null})), {move: true})) {
+            uids.map(uid => ({accountId, mailbox, uid, seen: null})), {move: true})) {
             return
         }
 
@@ -644,6 +647,9 @@ class EmailMain extends ModulePanel {
         search.close();
         me.getReference('grid').view.selectionModel.clear?.();
         await me.reload(remove ? {delete_keys: JSON.stringify(uids)} : null);
+        if (me.isDestroyed) {
+            return
+        }
         me.afterMessagesGone();
         me.checkUnseen()
     }
@@ -1108,7 +1114,8 @@ class EmailMain extends ModulePanel {
         let me         = this,
             recipients = records.filter(r => r.sender).map(r => ({name: r.from, email: r.sender})),
             composer   = Neo.manager.Component.find('className', 'GO.email.composer.ComposerWindow')
-                .filter(c => !c.isDestroyed && !c.sent).pop();
+                // the last visible one, like 26
+                .filter(c => !c.isDestroyed && !c.sent && !c.hidden).pop();
 
         if (composer) {
             composer.addRecipients(field, recipients);
@@ -1385,6 +1392,17 @@ class EmailMain extends ModulePanel {
     }
 
     /**
+     * @summary Labels are IMAP keywords: only in a folder that permits own flags, not in a result of several
+     * folders (ExtJS EmailClient permittedFlags, gridReadOnlyContextMenu)
+     * @returns {Boolean}
+     */
+    permitsLabels() {
+        const me = this;
+
+        return !me.multipleFolders && !!me.getReference('tree').getFolderNode(me.accountId, me.mailbox)?.data?.permittedFlags
+    }
+
+    /**
      * Labels of the open account (email/label/store), cached per folder
      * @returns {Promise<Object[]>}
      */
@@ -1463,8 +1481,7 @@ class EmailMain extends ModulePanel {
             return
         }
 
-        // labels are IMAP keywords: only where the folder permits own flags (ExtJS EmailClient permittedFlags)
-        if (delegated && folder?.data?.permittedFlags) {
+        if (delegated && me.permitsLabels()) {
             labels = await me.loadLabels().catch(() => []);
 
             // a newer menu, or the view is gone
