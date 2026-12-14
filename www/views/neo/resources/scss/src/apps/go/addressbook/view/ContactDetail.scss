@@ -108,12 +108,3 @@
         margin: 0 0 .8rem;
     }
 }
-
-// a starred contact: the filled star in orange (ExtJS ic-star)
-.neo-theme-go .go-addressbook-detail .go-starred {
-    color: var(--hue-orange);
-
-    .neo-button-glyph, .go-icon {
-        font-variation-settings: 'FILL' 1;
-    }
-}

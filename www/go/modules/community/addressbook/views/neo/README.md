@@ -11,7 +11,7 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 | `view/ContactGrid.mjs` | `ContactGrid.js` | contacts grid (index letter, avatar, all ExtJS columns, `enabledColumns`) |
 | `form/ContactCombo.mjs`, `AddressBookCombo.mjs`, `OrganizationChips.mjs` | `ContactCombo.js`, `AddressBookCombo.js` | pickers for this and other modules; component map: `PORTING.md` |
 | `view/AddressBookTree.mjs`, core `GO.NavMenu` | `AddressBookTree.js`, `TreeLoader.js`, `go.NavMenu` | `GO.tree.TreePanel` with a row menu; address books checkable, groups below |
-| `view/ContactDetail.mjs` | `ContactDetail.js` | name, e-mail, phone, addresses, dates, company, notes, action date (saved at once), custom fields, comments, files, links, history |
+| `view/ContactDetail.mjs` | `ContactDetail.js` | name, e-mail, phone, addresses, dates, company, notes, then as classic custom fields, module cards, links, comments, action date (saved at once), files, history; toolbar edit / add link / links / files / ⋮ |
 | `view/ContactDialog.mjs`, `fields.mjs` | `ContactDialog.js`, `NameField.js`, `*Field.js` | contact / organization form (core `ColorField`, `ImageField`); typed lists shared with the profile card |
 | `view/AddressBookDialog.mjs`, `GroupDialog.mjs` | same | name, permissions, salutation template / group name |
 | `view/ImportDialog.mjs`, `LabelsDialog.mjs`, `DuplicateDialog.mjs` | `go.util.importFile`, same | vCard/JSON import, PDF labels, duplicates + merge |
@@ -49,9 +49,8 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
   as links between the contacts.
 - **Contact/merge** is not pushed to other stores (ExtJS calls `getUpdates()`): reload the
   grids yourself (`DuplicateDialog` fires `merged`).
-- **A neo record is not a plain object**: `{...record}` loses its fields; the detail's star
-  button keeps its own state until the push reload brings the new record.
-- **Material Symbols** draw `star` outlined as well; a starred contact's button is orange.
+- **A neo record is not a plain object**: `{...record}` loses its fields.
+- **Star / Unstar** in the detail is only in its ⋮ menu, as classic (the grid keeps its context menu and multi-select Star).
 - **Array of My account cards** (`userSettings: [...]`) needs `ModuleRegistry.loadSettingsPanels()`;
   `Index.mjs` registers only the first card while it is missing.
 - **Downloads** go through `download()` (`views/neo/src/download.mjs`, a clicked `<a download>`):

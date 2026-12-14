@@ -1542,7 +1542,7 @@ class NoteDetail extends Panel {
   classic (rows of mixed heights line up the same); narrow screens keep the % widths, as classic
   does. Dev demo `#dev/detailgrid` (`src/dev/demo/DetailGrid.mjs`).
 - On it: community notes `NoteDetail` (NotesMain deep links use `load(id)`), tasks `TaskDetail`.
-  Not yet, each a follow-up: addressbook `ContactDetail` (star and own ⋮, address book name
+  Not yet, each a follow-up: addressbook `ContactDetail` (own ⋮ with Star, files toolbar button via `FilesPanel.openFolder()`, address book name
   loaded before rendering, action date field), calendar `EventDetail` (an event occurrence, not a
   record by id: RSVP toolbar, organizer/calendar/alert fields in the toolbar, no ⋮ Delete),
   maildomains `DomainDetail` (own load with principal names, DNS and mailbox / alias grid cards,

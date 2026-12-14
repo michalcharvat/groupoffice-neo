@@ -327,7 +327,6 @@ class AddressBookMain extends ModulePanel {
 
         detail.on({
             edit: ({contact}) => me.openDialog(contact),
-            star: ({contact, starred}) => me.setStarred([contact], starred),
             more: ({contact, target}) => me.showContactMenu([contact], target)
         });
 
@@ -1049,11 +1048,6 @@ class AddressBookMain extends ModulePanel {
 
         try {
             await client.set('Contact', {update: Object.fromEntries(records.map(r => [r.id, {starred}]))});
-
-            // the detail shows the star of its contact (the push reload brings the record)
-            const detail = this.getReference('detail');
-
-            detail.contact && records.some(r => r.id === detail.contact.id) && detail.showStarred(starred)
         } catch (e) {
             this.showError(e)
         }

@@ -36,9 +36,10 @@ const formatYmd = ymd => {
 /**
  * Right pane: the selected contact (ExtJS ContactDetail): name with avatar, e-mail
  * addresses, phone numbers, addresses, dates, address book, company details, notes,
- * then the action date, custom fields, comments, files, links and history.
+ * then as classic the custom fields, other modules' cards, links, comments, action date, files
+ * and history. Toolbar as classic: edit, add link, links, files, more (Star is in the more menu).
  *
- * Events: edit {contact}, more {contact, target} (the more button), star {contact}
+ * Events: edit {contact}, more {contact, target} (the more button)
  */
 class ContactDetail extends Container {
     static config = {
@@ -50,14 +51,8 @@ class ContactDetail extends Container {
             cls      : ['go-border-bottom'],
             flex     : 'none',
             reference: 'toolbar',
+            // classic ContactDetail tbar: edit, add, links, files, more (Star is in the more menu)
             items    : ['->', {
-                module   : Button,
-                icon     : 'star_border',
-                reference: 'starButton',
-                tooltip  : t('Star'),
-                disabled : true,
-                handler  : 'up.onStar'
-            }, {
                 module   : Button,
                 icon     : 'edit',
                 reference: 'editButton',
@@ -70,6 +65,14 @@ class ContactDetail extends Container {
             }, {
                 module   : LinkBrowseButton,
                 reference: 'linkBrowseButton'
+            }, {
+                // GO.files.DetailFileBrowserButton
+                module   : Button,
+                icon     : 'folder',
+                reference: 'filesButton',
+                tooltip  : t('Files'),
+                disabled : true,
+                handler  : 'up.onFiles'
             }, {
                 module   : Button,
                 icon     : 'more_vert',
@@ -95,7 +98,27 @@ class ContactDetail extends Container {
                 flex     : 'none',
                 html     : ''
             }, {
-                // ExtJS addActionDate(): saved right away
+                module   : DetailFieldsets,
+                reference: 'customFields',
+                flex     : 'none'
+            }, {
+                // other modules' cards (ModuleRegistry `detailCards`, e.g. sf/ares)
+                module    : ModuleCards,
+                entityName: 'Contact',
+                reference : 'moduleCards',
+                flex      : 'none'
+            }, {
+                module   : LinkCards,
+                reference: 'links',
+                flex     : 'none'
+            }, {
+                module   : CommentsPanel,
+                reference: 'comments',
+                flex     : 'none',
+                hidden   : true
+            }, {
+                // ExtJS addActionDate(): saved right away. Order as classic: custom fields, links, comments,
+                // action date, files, history
                 ntype    : 'container',
                 reference: 'actionDateCard',
                 // an input, left out of print
@@ -116,29 +139,10 @@ class ContactDetail extends Container {
                     width        : 200
                 }]
             }, {
-                module   : DetailFieldsets,
-                reference: 'customFields',
-                flex     : 'none'
-            }, {
-                // other modules' cards (ModuleRegistry `detailCards`, e.g. sf/ares)
-                module    : ModuleCards,
-                entityName: 'Contact',
-                reference : 'moduleCards',
-                flex      : 'none'
-            }, {
-                module   : CommentsPanel,
-                reference: 'comments',
-                flex     : 'none',
-                hidden   : true
-            }, {
                 module   : FilesPanel,
                 reference: 'files',
                 flex     : 'none',
                 hidden   : true
-            }, {
-                module   : LinkCards,
-                reference: 'links',
-                flex     : 'none'
             }, {
                 // history, or created / modified without the history module (ExtJS addHistory());
                 // read on import, which happens after login
@@ -166,6 +170,8 @@ class ContactDetail extends Container {
 
         let me = this;
 
+        // as classic: only with the files module
+        me.getReference('filesButton').hidden = !me.getReference('files').filesModule;
         me.getReference('actionDate').on('change', ({value}) => me.onActionDateChange(value));
         me.getReference('body').addDomListeners({click: me.onBodyClick, keydown: me.onBodyKeyDown, scope: me})
     }
@@ -230,8 +236,7 @@ class ContactDetail extends Container {
 
         me.getReference('editButton').disabled = !contact || level < LEVEL_WRITE;
         me.getReference('moreButton').disabled = !contact;
-        me.getReference('starButton').disabled = !contact;
-        me.showStarred(!!contact?.starred);
+        me.getReference('filesButton').disabled = !contact;
 
         me.getReference('addLinkButton').setEntity(contact ? 'Contact' : null, id, contact);
 
@@ -391,27 +396,12 @@ class ContactDetail extends Container {
         }
     }
 
-    /**
-     * @param {Boolean} starred
-     */
-    showStarred(starred) {
-        const button = this.getReference('starButton');
-
-        button.set({
-            icon   : starred ? 'star' : 'star_border',
-            tooltip: starred ? t('Unstar') : t('Star')
-        });
-        // Material Symbols draw "star" outlined too: go-starred fills it
-        starred ? button.addCls('go-starred') : button.removeCls('go-starred')
-    }
-
     onEdit() {
         this.contact && this.fire('edit', {contact: this.contact})
     }
 
-    onStar() {
-        // the record's starred lags behind until the push reload: the button knows
-        this.contact && this.fire('star', {contact: this.contact, starred: this.getReference('starButton').icon !== 'star'})
+    onFiles() {
+        this.contact && this.getReference('files').openFolder()
     }
 
     /**

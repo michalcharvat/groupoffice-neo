@@ -3,6 +3,7 @@ import UploadButton from '../component/UploadButton.mjs';
 import {enableDragDrop} from '../component/dragDrop.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import client       from '../jmap/Client.mjs';
+import {notifyError} from '../Notify.mjs';
 import uploader     from '../jmap/Uploader.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import OverwriteDialog from '../view/OverwriteDialog.mjs';
@@ -200,6 +201,40 @@ class FilesPanel extends Card {
      */
     browse(folderId=this.folderId) {
         folderId && this.mayBrowse() && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: this.windowId})
+    }
+
+    /**
+     * @summary Opens the entity's folder in Files like the classic GO.files.DetailFileBrowserButton: asks
+     * files/folder/checkModelFolder every time (it creates a missing folder and repairs a moved one) and
+     * browses the folder it returns; for a toolbar "Files" button.
+     * @returns {Promise<void>}
+     */
+    async openFolder() {
+        let me        = this,
+            {current} = me;
+
+        if (!current || !me.filesModule || (me.canBrowse && !me.canBrowse(current.record))) {
+            return
+        }
+
+        try {
+            const {files_folder_id} = await client.legacy('files/folder/checkModelFolder', {
+                mustExist: 1,
+                model    : current.entity,
+                id       : current.entityId
+            });
+
+            current.record && (current.record.filesFolderId = files_folder_id);
+
+            if (me.current === current) {
+                me.folderId = files_folder_id;
+                me.updateAccess();
+                me.browse()
+            }
+        } catch (e) {
+            // the card may be collapsed or show another entity by now: a notification, for this entity only
+            me.isDestroyed || me.current !== current || notifyError(me, e)
+        }
     }
 
     onListClick(data) {
