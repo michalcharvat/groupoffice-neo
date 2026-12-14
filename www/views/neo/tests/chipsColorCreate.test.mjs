@@ -30,7 +30,7 @@ describe('ChipsField coloured chips', () => {
         assert.equal(field.chipTexts.get('1'), 'T1');
         assert.deepEqual(field.chipStyle(1), {backgroundColor: '#000080', color: '#fff'});
         assert.deepEqual(field.chipStyle(2), {backgroundColor: '#ffff00', color: '#000'});
-        assert.ok(field.createControl()[0].cls.includes('go-chip-colored'));
+        assert.ok(field.createChips()[0].cls.includes('go-chip-colored'));
     });
 
     it('keeps a plain string renderer uncoloured', async () => {
@@ -40,7 +40,33 @@ describe('ChipsField coloured chips', () => {
         await field.resolveTexts();
 
         assert.equal(field.chipStyle(1), null);
-        assert.ok(!field.createControl()[0].cls.includes('go-chip-colored'));
+        assert.ok(!field.createChips()[0].cls.includes('go-chip-colored'));
+    });
+});
+
+describe('ChipsField chipsBelow', () => {
+    const chipsIn = nodes => (nodes || []).filter(n => n.cls?.includes('go-chip'));
+
+    it('lists the chips below the box with a delete button by default (GO 26)', () => {
+        const field = Neo.create(ChipsField, {appName: 'test', value: ['a', 'b']});
+
+        assert.equal(chipsIn(field.boxNode.cn).length, 0);
+        assert.equal(chipsIn(field.chipsNode.cn).length, 2);
+        assert.equal(field.chipsNode.removeDom, false);
+        assert.equal(field.chipsNode.cn[0].cn[1].cn[0].text, 'delete');
+        // right below the box, above the hint
+        assert.equal(field.vdom.cn.indexOf(field.chipsNode), 2);
+        assert.ok(field.hintNode.cls.includes('go-field-hint'));
+
+        field.reset([]);
+        assert.equal(field.chipsNode.removeDom, true);
+    });
+
+    it('keeps the chips inside the box with chipsBelow: false', () => {
+        const field = Neo.create(ChipsField, {appName: 'test', chipsBelow: false, value: ['a']});
+
+        assert.equal(chipsIn(field.boxNode.cn).length, 1);
+        assert.ok(!field.vdom.cn.some(node => node.cls?.includes('go-chips-list')));
     });
 });
 

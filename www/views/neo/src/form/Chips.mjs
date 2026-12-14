@@ -362,8 +362,8 @@ class Chips extends ChipsField {
         }
 
         // measured once the rows are there (the page may have scrolled meanwhile): the menu must not leave the field
-        // (MenuList.dropDownMaxHeight())
-        const [fieldRect, viewRect] = await me.getDomRect([me.id, 'document.body']).catch(() => null) || [];
+        // (MenuList.dropDownMaxHeight()); under the box, over the chips below it (GO 26 combo)
+        const [fieldRect, viewRect] = await me.getDomRect([me.boxId, 'document.body']).catch(() => null) || [];
 
         if (me.isDestroyed || generation !== me.queryGeneration) {
             return
@@ -387,7 +387,7 @@ class Chips extends ChipsField {
         me.menu = MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
-            target  : me.id,
+            target  : me.boxId,
             align   : {edgeAlign: 't0-b0', axisLock: true},
             ...fieldRect && viewRect ? {maxHeight: MenuList.dropDownMaxHeight(fieldRect, viewRect)} : {},
             items   : [

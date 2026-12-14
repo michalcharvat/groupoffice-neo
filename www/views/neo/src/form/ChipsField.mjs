@@ -20,6 +20,9 @@ import {t}            from '../Translate.mjs';
  * clickable: true opens the entity of a chip (chipEntity(value) → {entity, id}) in the module
  * that shows it (ModuleRegistry `routes`, as link chips); the remove button still removes.
  * Chips gives chipEntity from its `entity`.
+ *
+ * chipsBelow (default, GO 26 go.form.Chips): the chips are listed below the box, each with a
+ * delete button big enough to tap; false keeps them inside the box (GOUI, e.g. RecipientCombo).
  */
 class ChipsField extends Field {
     static config = {
@@ -36,6 +39,11 @@ class ChipsField extends Field {
          * @member {Function|null} chipEntity=null
          */
         chipEntity: null,
+        /**
+         * Chips below the box (GO 26 classic) instead of inside it (GOUI)
+         * @member {Boolean} chipsBelow=true
+         */
+        chipsBelow: true,
         /**
          * A click on a chip with an entity opens it
          * @member {Boolean} clickable=false
@@ -74,6 +82,28 @@ class ChipsField extends Field {
     get inputNode() {
         // by id: subclasses add buttons after the input (Chips, CreateLinkField)
         return this.boxNode.cn.find(node => node.id === this.id + '__input')
+    }
+
+    /**
+     * @summary The list of chips right below the box, above the hint (chipsBelow), added on
+     * first use.
+     */
+    get chipsNode() {
+        const cn = this.vdom.cn;
+
+        cn[2]?.cls?.includes('go-chips-list') || cn.splice(2, 0, {cls: ['go-chips-list'], removeDom: true, cn: []});
+        return cn[2]
+    }
+
+    /**
+     * @summary Id of the box (input and buttons), e.g. to open a menu under it.
+     */
+    get boxId() {
+        return this.id + '__box'
+    }
+
+    get hintNode() {
+        return this.vdom.cn.find(node => node.cls?.includes('go-field-hint'))
     }
 
     construct(config) {
@@ -182,37 +212,67 @@ class ChipsField extends Field {
     }
 
     /**
-     * @summary The chips (clickable ones marked go-chip-link) and the input.
+     * @summary The chips (clickable ones marked go-chip-link).
      * @returns {Object[]} vdom
      */
-    createControl() {
+    createChips() {
         let me       = this,
             editable = !me.readOnly && !me.disabled;
 
+        return (me.value || []).map((v, index) => ({
+            cls : ['go-chip', me.chipRoute(v) && 'go-chip-link', me.chipColors.has(ChipsField.key(v)) && 'go-chip-colored'].filter(Boolean),
+            data: {index: String(index)},
+            style: me.chipStyle(v),
+            cn  : [
+                // a button opens a clickable chip from the keyboard too
+                me.chipRoute(v)
+                    ? {tag: 'button', type: 'button', cls: ['go-chip-text'], text: me.chipTexts.get(ChipsField.key(v)) ?? '…'}
+                    : {tag: 'span', cls: ['go-chip-text'], text: me.chipTexts.get(ChipsField.key(v)) ?? '…'},
+                editable && {tag: 'button', type: 'button', cls: ['go-chip-remove'], title: t('Remove'),
+                    cn: [{tag: 'i', cls: ['go-icon'], text: me.chipsBelow ? 'delete' : 'cancel'}]}
+            ].filter(Boolean)
+        }))
+    }
+
+    /**
+     * @summary The input, after the chips unless they are below the box (chipsBelow).
+     * @returns {Object[]} vdom
+     */
+    createControl() {
+        let me = this;
+
         return [
-            ...(me.value || []).map((v, index) => ({
-                cls : ['go-chip', me.chipRoute(v) && 'go-chip-link', me.chipColors.has(ChipsField.key(v)) && 'go-chip-colored'].filter(Boolean),
-                data: {index: String(index)},
-                style: me.chipStyle(v),
-                cn  : [
-                    // a button opens a clickable chip from the keyboard too
-                    me.chipRoute(v)
-                        ? {tag: 'button', type: 'button', cls: ['go-chip-text'], text: me.chipTexts.get(ChipsField.key(v)) ?? '…'}
-                        : {tag: 'span', cls: ['go-chip-text'], text: me.chipTexts.get(ChipsField.key(v)) ?? '…'},
-                    editable && {tag: 'button', type: 'button', cls: ['go-chip-remove'], title: t('Remove'), cn: [{tag: 'i', cls: ['go-icon'], text: 'cancel'}]}
-                ].filter(Boolean)
-            })),
+            ...(me.chipsBelow ? [] : me.createChips()),
             {
                 tag         : 'input',
                 id          : me.id + '__input',
                 type        : 'text',
                 cls         : ['go-field-input', 'go-chips-input'],
                 autocomplete: 'off',
-                placeholder : me.value?.length ? '' : me.placeholder,
+                // below the box the chips leave the input empty: the placeholder stays (GO 26)
+                placeholder : me.value?.length && !me.chipsBelow ? '' : me.placeholder,
                 value       : me.inputText,
                 ...me.inputFlags()
             }
         ]
+    }
+
+    /**
+     * @summary Rebuilds the box and, with chipsBelow, the chip list below it.
+     */
+    renderControl() {
+        let me = this;
+
+        me.boxNode.id = me.boxId;
+
+        if (me.chipsBelow) {
+            const node = me.chipsNode;
+
+            node.cn        = me.createChips();
+            node.removeDom = !node.cn.length
+        }
+
+        super.renderControl()
     }
 
     /**
