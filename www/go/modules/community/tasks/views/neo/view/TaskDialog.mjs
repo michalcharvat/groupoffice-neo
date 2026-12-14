@@ -315,14 +315,14 @@ class TaskDialog extends Dialog {
             editor = me.getReference('comment'),
             owner  = {appName: me.appName, windowId: me.windowId},
             // submit() flushed the editor; the dialog may close right after this event
-            {text, labels} = editor.currentValues();
+            {text, attachments, labels} = editor.currentValues();
 
         if (!text) {
             return
         }
 
         try {
-            await client.set('Comment', {create: {c: {entity: 'Task', entityId: taskId, text, labels}}})
+            await client.set('Comment', {create: {c: {entity: 'Task', entityId: taskId, text, attachments, labels}}})
         } catch (e) {
             // the dialog may be closed: the toast goes to its window
             notifyError(owner, e);

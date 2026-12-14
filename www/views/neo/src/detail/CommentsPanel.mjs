@@ -1,5 +1,6 @@
 import Button     from '../button/Button.mjs';
 import CommentEditor from '../comments/CommentEditor.mjs';
+import UploadButton from '../component/UploadButton.mjs';
 import MenuList   from '../menu/List.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {LEVEL_DELETE} from '../Acl.mjs';
@@ -16,7 +17,8 @@ const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
 
 /**
  * @summary "Comments" of an entity (community/comments, GO.comments.CommentsPanel): the comments
- * oldest first, each with the author's avatar, name and date, and a field to add one.
+ * oldest first, each with the author's avatar, name, date and attached files, and a field to add one
+ * ("Attach file" bottom left, "Add comment" bottom right, as GOUI CommentsPanel).
  *
  * Comment text is HTML from other users: the server's XSS check (Comment::$validateXSS,
  * a heuristic that can be switched off) is not trusted, the text goes through
@@ -96,6 +98,15 @@ class CommentsPanel extends Card {
             cls   : ['go-detail-card-buttons', 'go-print-hide'],
             layout: {ntype: 'hbox', align: 'center'},
             items : [{
+                // GOUI CommentsPanel "Attach file": uploaded into the editor's attachments
+                module    : UploadButton,
+                reference : 'attachButton',
+                // flat, as classic
+                baseCls   : ['go-upload-button', 'neo-button', 'neo-button-ghost'],
+                icon      : 'attach_file',
+                buttonText: t('Attach file'),
+                listeners : {files: ({files}) => this.getReference('input').addFiles(files)}
+            }, {
                 ntype    : 'component',
                 reference: 'error',
                 cls      : ['go-form-error'],
@@ -137,7 +148,7 @@ class CommentsPanel extends Card {
         const {list} = await client.queryGet('Comment', {
             filter    : {entity, entityId},
             sort      : [{property: 'date', isAscending: true}],
-            properties: ['id', 'text', 'date', 'createdBy', 'labels', 'permissionLevel']
+            properties: ['id', 'text', 'date', 'createdBy', 'labels', 'attachments', 'permissionLevel']
         });
 
         const [, labels] = await Promise.all([
@@ -170,7 +181,7 @@ class CommentsPanel extends Card {
                 <div class="go-comment-body">
                     <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span title="${formatUserDateTime(c.date)}">${smartDateTime(c.date)}</span>${tags}${CommentsPanel.mayChange(c)
                         ? `<span class="go-icon go-comment-more go-print-hide" id="${me.id}__more-${escapeHtml(String(c.id))}" data-comment-id="${escapeHtml(String(c.id))}" role="button" tabindex="0" title="${escapeHtml(t('More options'))}">more_vert</span>` : ''}</div>
-                    <div class="go-comment-text">${sanitizeHtml(blobImages(c.text))}</div>
+                    <div class="go-comment-text">${sanitizeHtml(blobImages(c.text))}</div>${CommentsPanel.attachmentsHtml(c.attachments)}
                 </div>
             </div>`
         }).join('');
@@ -187,6 +198,22 @@ class CommentsPanel extends Card {
         const color = HEX.test(label?.color || '') ? ` style="color: #${label.color}"` : '';
 
         return `<span class="go-icon go-comment-label"${color} title="${escapeHtml(label?.name || '')}">label</span>`
+    }
+
+    /**
+     * @summary The files of a comment (GOUI CommentList): the name opens the file, the icon after it downloads it.
+     * @param {Object[]} [attachments] {blobId, name}
+     * @returns {String} HTML, '' without files
+     */
+    static attachmentsHtml(attachments) {
+        return attachments?.length ? `<div class="go-comment-attachments">${attachments.map(a => {
+            const url  = client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId),
+                  name = escapeHtml(a.name || a.blobId);
+
+            return `<div class="go-comment-attachment"><span class="go-icon">description</span>`
+                + `<a href="${escapeHtml(url)}&amp;inline=1" target="_blank" rel="noopener">${name}</a>`
+                + `<a class="go-icon go-print-hide" href="${escapeHtml(url)}" download="${name}" title="${escapeHtml(t('Download'))}">download</a></div>`
+        }).join('')}</div>` : ''
     }
 
     /**
@@ -284,7 +311,7 @@ class CommentsPanel extends Card {
         me.getReference('error').text = '';
 
         try {
-            const {text, labels} = await input.getValues();
+            const {text, attachments, labels} = await input.getValues();
 
             if (!text || me.current !== current) {
                 return
@@ -293,13 +320,14 @@ class CommentsPanel extends Card {
             await client.set('Comment', {create: {new: {
                 entity  : current.entity,
                 entityId: current.entityId,
+                attachments,
                 labels,
                 text
             }}});
 
             // the user may have moved on to another note meanwhile
             if (me.current === current) {
-                input.clear();
+                input.clearSent(attachments);
                 me.reload()
             }
         } catch (e) {

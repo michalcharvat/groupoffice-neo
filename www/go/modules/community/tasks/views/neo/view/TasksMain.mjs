@@ -1,6 +1,7 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
+import SplitButton from '../../../../../../../views/neo/src/button/SplitButton.mjs';
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
@@ -260,9 +261,8 @@ class TasksMain extends ModulePanel {
                         module   : SearchButton,
                         listeners: {search: ({text}) => this.onSearch(text)}
                     }, {
-                        module   : Button,
+                        module   : SplitButton,
                         icon     : 'add',
-                        ui       : 'primary',
                         reference: 'newButton',
                         tooltip  : t('Add'),
                         handler  : 'up.onNew'

@@ -1,12 +1,14 @@
 import relations from '../Relations.mjs';
-import {escapeHtml, formatUserDateTime} from '../Format.mjs';
+import {avatarHtml, formatUserDateTime} from '../Format.mjs';
 import {t} from '../Translate.mjs';
-import {cellsHtml} from './cells.mjs';
-import {creatorHtml} from './historyCells.mjs';
+import {cellsHtml, iconListHtml} from './cells.mjs';
 import PropertyList from './PropertyList.mjs';
 
 /**
  * @summary "Info" card of a detail: who created and who last modified the record, and when.
+ *
+ * Laid out as classic 26: two cells, each the user's avatar (the name as its tooltip), the date and
+ * "Created" / "Modified" under it.
  *
  * Reads `createdBy` / `modifiedBy` (also `ownedBy`, legacy `user_id` / `muser_id`) and `createdAt` /
  * `modifiedAt` (legacy formatted `ctime` / `mtime`) of the record; the users' names and avatars
@@ -61,13 +63,14 @@ class CreateModifyPanel extends PropertyList {
         // the default creator / modifier relations (Principal), as HistoryPanel and CommentsPanel
         const users  = {createdBy, modifiedBy},
               render = () => me.setHtml(cellsHtml([
-                  cell(t('Created'), createdBy, users.creator, createdAt),
-                  cell(t('Modified'), modifiedBy, users.modifier, modifiedAt)
+                  cell(t('Created'), users.creator, createdAt),
+                  cell(t('Modified'), users.modifier, modifiedAt)
               ])),
-              cell   = (label, userId, user, date) => ['s6 pad', label, {
-                  html: (userId ? creatorHtml({creator: user, createdBy: userId}) : '')
-                      + `<span class="go-create-modify-date">${escapeHtml(date)}</span>`
-              }];
+              cell   = (label, user, date) => ['s6 pad', null, {block: true, html: iconListHtml([{
+                  avatar: avatarHtml(user?.name || '', [], {blobId: user?.avatarId}),
+                  value : String(date), // text: iconListHtml() takes an {html} object as markup
+                  label
+              }])}];
 
         // this record's dates at once, so the users of the previous record never show with it
         render();
