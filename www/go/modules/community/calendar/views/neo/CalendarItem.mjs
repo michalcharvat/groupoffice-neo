@@ -335,6 +335,7 @@ export default class CalendarItem {
         const e     = this.data,
               icons = [...this.extraIcons];
 
+        e.recurrenceRule && icons.push('refresh');
         e.links && Object.keys(e.links).length && icons.push('attachment');
         e.alerts && Object.keys(e.alerts).length && icons.push('notifications');
         this.isTentative && icons.push('question_mark');
