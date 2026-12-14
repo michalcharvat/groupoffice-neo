@@ -66,9 +66,45 @@
         max-width: 100%;
     }
 
-    // the comment text: smaller than a form's HtmlField
+    // the comment text: smaller than a form's HtmlField; classic GOUI CommentEditor: 122px with the toolbar
     .go-comment-editor .go-htmleditor {
-        min-height: 12rem;
+        min-height: 14rem;
+    }
+
+    // classic GOUI htmlfield: dp(11) dp(16) around the text
+    .go-comment-editor .go-htmleditor-editor {
+        padding: 1.1rem 1.6rem;
+    }
+
+    // classic GOUI CommentsPanel tbar: more room above, buttons with GOUI's dp(18) padding (Files keeps the x-btn dp(12))
+    .go-comments-panel .go-detail-card-buttons {
+        margin-top: .8rem;
+
+        .neo-button {
+            --neo-button-padding: 0 1.8rem;
+        }
+    }
+
+    // the toolbar's attach button and the card's "Attach file" open its chooser (GOUI CommentEditor)
+    .go-comment-editor .go-attachmentsfield .go-attachmentsfield-add {
+        display: none;
+    }
+
+    // files of a comment (GOUI CommentList): name opens, icon downloads
+    .go-comment-attachment {
+        align-items: center;
+        display    : flex;
+        gap        : .4rem;
+        margin-top : .4rem;
+
+        a {
+            color          : var(--fg-text);
+            text-decoration: none;
+        }
+
+        a.go-icon {
+            color: var(--fg-secondary-text);
+        }
     }
 
     // CommentLabel icons after the date, coloured by the label (style attribute)

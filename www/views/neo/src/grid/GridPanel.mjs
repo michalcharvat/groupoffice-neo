@@ -324,7 +324,8 @@ class GridPanel extends GridContainer {
          */
         maxAutoHeight: null,
         /**
-         * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a bar below the rows
+         * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a tab over the bottom right
+         * corner of the rows (classic go-grid-total), in the bar below the rows with showMore
          * @member {Boolean} totalDisplay=false
          */
         totalDisplay: false,
@@ -759,14 +760,17 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Bar below the rows for totalDisplay and showMore: "Show more..." left, "N items" right.
+     * Without showMore the bar is only the "N items" tab over the rows (classic go-grid-total), out
+     * of the layout, so it takes no height (footerHeight 0).
      * @param {Number} dp px of dp(1)
+     * @param {Boolean} tab totalDisplay without showMore
      * @returns {Object} neo grid footerToolbar config
      */
-    static footerConfig(dp) {
+    static footerConfig(dp, tab) {
         return {
-            cls  : ['go-grid-footer'],
+            cls  : tab ? ['go-grid-footer', 'go-grid-total-tab'] : ['go-grid-footer'],
             // a fixed height: fitToRows() counts it
-            style: {height: GridPanel.rowHeightFor(1, dp) + 'px'},
+            style: tab ? {} : {height: GridPanel.rowHeightFor(1, dp) + 'px'},
             items: [{
                 module : Button,
                 cls    : ['go-grid-more'],
@@ -844,7 +848,9 @@ class GridPanel extends GridContainer {
     construct(config) {
         // a subclass's static columns, when the instance config has none
         const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...(column.selection ? CheckColumn.selectionDefaults : null), ...column})),
-              dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper;
+              dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper,
+              // a subclass's static totalDisplay / showMore, when the instance config has none
+              {totalDisplay, showMore} = {...this.constructor.config, ...config};
 
         // custom field values come with the entity's `customFields` property
         const properties = config.store?.properties;
@@ -868,7 +874,7 @@ class GridPanel extends GridContainer {
             ...(config.multiSelect ? {view: {...GridPanel.toViewConfig(config.view), selectionModel: {module: RowSelectionModel}}} : {}),
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
-            ...(config.totalDisplay || config.showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
+            ...(totalDisplay || showMore ? {footerToolbar: GridPanel.footerConfig(dp, !showMore)} : {}),
             // a subclass's static autoExpandColumn / forceFit, when the instance config has none
             columns      : GridPanel.visibleColumns(all, {
                 autoExpandColumn: 'autoExpandColumn' in config ? config.autoExpandColumn : this.constructor.config.autoExpandColumn,
@@ -877,7 +883,7 @@ class GridPanel extends GridContainer {
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
         });
 
-        this.footerHeight = GridPanel.rowHeightFor(1, dp);
+        this.footerHeight = showMore ? GridPanel.rowHeightFor(1, dp) : 0;
 
         this.allColumns     = all;
         // the configured columns, for switchState()
@@ -995,7 +1001,7 @@ class GridPanel extends GridContainer {
 
         me.rowHeight = height;
 
-        if (me.footerToolbar) {
+        if (me.footerToolbar && me.showMore) {
             me.footerHeight        = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
             me.footerToolbar.style = {...me.footerToolbar.style, height: me.footerHeight + 'px'}
         }

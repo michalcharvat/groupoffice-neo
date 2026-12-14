@@ -2,15 +2,17 @@ import Container  from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import HtmlEditor from '../form/HtmlEditor.mjs';
 import HtmlFieldMentionPlugin from '../form/HtmlEditorMentionPlugin.mjs';
 import Chips      from '../form/Chips.mjs';
+import AttachmentsField from '../form/AttachmentsField.mjs';
 import client     from '../jmap/Client.mjs';
 import {t}        from '../Translate.mjs';
 
 /**
  * @summary The comment editor (community/comments, GOUI CommentEditor, classic ComposerFieldset): the comment text in a
- * GO.form.HtmlEditor where "@name" mentions a user (HtmlEditorMentionPlugin), and the comment's labels (CommentLabel)
+ * GO.form.HtmlEditor with the GOUI toolbar where "@name" mentions a user (HtmlEditorMentionPlugin), its file attachments
+ * (core AttachmentsField, the toolbar's attach button opens its chooser) and the comment's labels (CommentLabel)
  * as coloured chips, shown only when labels exist.
  *
- * Its fields are form fields named `text` and `labels`, so a form over the Comment entity loads and saves them
+ * Its fields are form fields named `text`, `attachments` and `labels`, so a form over the Comment entity loads and saves them
  * (GO.comments.CommentDialog). A form over another entity sets `fieldNames: false` and reads the comment with
  * its values (the comment field of a new task, tasks TaskDialog: currentValues() in its `save`); so does the comments card
  * (GO.detail.CommentsPanel: getValues()).
@@ -32,7 +34,6 @@ class CommentEditor extends Container {
          * @protected
          */
         ntype : 'go-comment-editor',
-        cls   : ['go-comment-editor'],
         layout: {ntype: 'vbox', align: 'stretch'},
         /**
          * The fields are named `text` and `labels` (a form over Comment); false leaves them unnamed, so a form over
@@ -61,6 +62,12 @@ class CommentEditor extends Container {
 
         let me = this;
 
+        // also when a user's cls replaces the default (the comments card: go-print-hide)
+        me.addCls('go-comment-editor');
+
+        // its file input is opened by the toolbar's attach button (AttachmentsField#getInputId())
+        const attachmentsId = me.id + '__attachments';
+
         me.items = [{
             module     : HtmlEditor,
             reference  : 'text',
@@ -68,8 +75,20 @@ class CommentEditor extends Container {
             flex       : 1,
             required   : me.required,
             placeholder: me.placeholder,
-            toolbar    : ['bold', 'italic', 'underline', '-', 'insertOrderedList', 'insertUnorderedList', '-', 'createLink'],
-            plugins    : [{module: HtmlFieldMentionPlugin}]
+            // GOUI CommentEditor: attach, the GOUI HtmlField toolbar, mention after bold
+            toolbar    : ['attach', '-', 'style', '-', 'bold', 'italic', 'underline', 'strikeThrough', 'code', '-',
+                'foreColor', 'backColor', 'removeFormat', '-', 'justifyLeft', 'justifyCenter', 'justifyRight', '-',
+                'insertOrderedList', 'insertUnorderedList', '-', 'indent', 'outdent', '-', 'createLink'],
+            attachInputId: attachmentsId + '__input',
+            plugins    : [{module: HtmlFieldMentionPlugin, btnIndex: 5}]
+        }, {
+            module        : AttachmentsField,
+            id            : attachmentsId,
+            reference     : 'attachments',
+            name          : me.fieldNames ? 'attachments' : null,
+            flex          : 'none',
+            // CommentAttachment: {blobId, name}
+            hasDisposition: false
         }, {
             module       : Chips,
             reference    : 'labels',
@@ -115,33 +134,62 @@ class CommentEditor extends Container {
 
     /**
      * @summary The comment as typed, also typing the editor's debounced sync has not sent yet.
-     * @returns {Promise<Object>} {text (trimmed HTML, '' when empty), labels (ids)}
+     * @returns {Promise<Object>} {text (trimmed HTML, '' when empty), attachments ({blobId, name}), labels (ids)}
      */
     async getValues() {
-        await this.getReference('text').flush();
+        await Promise.all([this.getReference('text').flush(), this.getReference('attachments').flush()]);
 
-        return this.isDestroyed ? {text: '', labels: []} : this.currentValues()
+        return this.isDestroyed ? {text: '', attachments: [], labels: []} : this.currentValues()
     }
 
     /**
      * @summary The comment as the editor synced it last: right after GO.form.Dialog#submit() flushed its fields
      * (a dialog's `save` listener, before the dialog closes).
-     * @returns {Object} {text (trimmed HTML, '' when empty), labels (ids)}
+     * @returns {Object} {text (trimmed HTML, '' when empty), attachments ({blobId, name}), labels (ids)}
      */
     currentValues() {
         let me = this;
 
-        return {text: (me.getReference('text').value || '').trim(), labels: [...me.getReference('labels').value || []]}
+        return {
+            text       : (me.getReference('text').value || '').trim(),
+            attachments: [...me.getReference('attachments').getSubmitValue()],
+            labels     : [...me.getReference('labels').value || []]
+        }
     }
 
     /**
-     * @summary Empties the text and the labels (after the comment was added).
+     * @summary Uploads files chosen outside the editor (GO.detail.CommentsPanel's "Attach file") as attachments.
+     * @param {File[]} files
+     * @returns {Promise<void>}
+     */
+    addFiles(files) {
+        return this.getReference('attachments').addFiles(files)
+    }
+
+    /**
+     * @summary Empties the text, the attachments and the labels; uploads still running are dropped (another entity).
      */
     clear() {
         let me = this;
 
+        me.getReference('attachments').discardUploads();
+        me.getReference('text').value        = '';
+        me.getReference('attachments').value = [];
+        me.getReference('labels').value      = []
+    }
+
+    /**
+     * @summary Empties the editor after its comment was added: files attached meanwhile stay, as do running uploads.
+     * @param {Object[]} sent the attachments of the added comment
+     */
+    clearSent(sent) {
+        let me          = this,
+            attachments = me.getReference('attachments'),
+            blobIds     = new Set(sent.map(a => a.blobId));
+
         me.getReference('text').value   = '';
-        me.getReference('labels').value = []
+        me.getReference('labels').value = [];
+        attachments.value = (attachments.value || []).filter(a => !blobIds.has(a.blobId))
     }
 }
 

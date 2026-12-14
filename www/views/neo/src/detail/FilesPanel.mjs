@@ -3,6 +3,8 @@ import UploadButton from '../component/UploadButton.mjs';
 import {enableDragDrop} from '../component/dragDrop.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import client       from '../jmap/Client.mjs';
+import {notifyError} from '../Notify.mjs';
+import {LEVEL_WRITE} from '../Acl.mjs';
 import uploader     from '../jmap/Uploader.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import OverwriteDialog from '../view/OverwriteDialog.mjs';
@@ -98,17 +100,17 @@ class FilesPanel extends Card {
             cls   : ['go-detail-card-buttons', 'go-print-hide'],
             layout: {ntype: 'hbox', align: 'center'},
             items : [{
-                module   : UploadButton,
-                reference: 'uploadButton',
-                listeners: {files: ({files}) => this.upload(files)}
-            }, {
-                // ExtJS DetailFileBrowserButton
+                // ExtJS DetailFileBrowserButton (iconCls ""), before Upload as classic
                 module   : Button,
-                icon     : 'folder_open',
+                ui       : 'secondary',
                 reference: 'browseButton',
                 text     : t('Browse files'),
                 hidden   : true,
-                handler  : () => this.browse()
+                handler  : () => this.openFolder()
+            }, {
+                module   : UploadButton,
+                reference: 'uploadButton',
+                listeners: {files: ({files}) => this.upload(files)}
             }, {
                 ntype    : 'component',
                 reference: 'error',
@@ -157,12 +159,16 @@ class FilesPanel extends Card {
     }
 
     /**
-     * @summary The host's canBrowse for the shown entity: false without a folder or the files module.
+     * @summary The host's canBrowse for the shown entity: false without the files module, and without a
+     * folder unless the user may write and upload (openFolder() creates one; classic disabled browsing then).
      * @returns {Boolean}
      */
     mayBrowse() {
-        const {current} = this;
-        return !!current && !!this.folderId && !!this.filesModule && (!this.canBrowse || !!this.canBrowse(current.record))
+        const {current} = this,
+              record    = current?.record;
+
+        return !!current && !!this.filesModule && (!this.canBrowse || !!this.canBrowse(record))
+            && (!!this.folderId || ((record?.permissionLevel ?? LEVEL_WRITE) >= LEVEL_WRITE && this.mayUpload()))
     }
 
     /**
@@ -178,6 +184,8 @@ class FilesPanel extends Card {
         button.hidden   = !!me.current && !upload;
         button.disabled = !upload || me.uploads > 0;
         me.getReference('browseButton').hidden = !me.mayBrowse();
+        // the detail's toolbar Files button follows (GO.detail.Panel)
+        me.fire('accessChange', {mayBrowse: me.mayBrowse()});
 
         me.empty && me.renderEmpty()
     }
@@ -200,6 +208,40 @@ class FilesPanel extends Card {
      */
     browse(folderId=this.folderId) {
         folderId && this.mayBrowse() && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: this.windowId})
+    }
+
+    /**
+     * @summary Opens the entity's folder in Files like the classic GO.files.DetailFileBrowserButton: asks
+     * files/folder/checkModelFolder every time (it creates a missing folder and repairs a moved one) and
+     * browses the folder it returns; for a toolbar "Files" button.
+     * @returns {Promise<void>}
+     */
+    async openFolder() {
+        let me        = this,
+            {current} = me;
+
+        if (!me.mayBrowse()) {
+            return
+        }
+
+        try {
+            const {files_folder_id} = await client.legacy('files/folder/checkModelFolder', {
+                mustExist: 1,
+                model    : current.entity,
+                id       : current.entityId
+            });
+
+            current.record && (current.record.filesFolderId = files_folder_id);
+
+            if (me.current === current) {
+                me.folderId = files_folder_id;
+                me.updateAccess();
+                me.browse()
+            }
+        } catch (e) {
+            // the card may be collapsed or show another entity by now: a notification, for this entity only
+            me.isDestroyed || me.current !== current || notifyError(me, e)
+        }
     }
 
     onListClick(data) {

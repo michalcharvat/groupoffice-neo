@@ -111,19 +111,20 @@ export function headingHtml(text) {
  *
  *     iconListHtml(payments.map(p => ({icon: 'payment', value: money(p.amount), label: p.method,
  *         title: p.note, data: {allocationId: p.allocationId}})))
- * @param {Object[]} rows {icon, value, label, title, cls, data}: value and label are text (escaped) or {html}
- *     (trusted markup, e.g. a route link); data `{name: value}` become data-name attributes (a click handler's
+ * @param {Object[]} rows {icon, avatar, value, label, title, cls, data}: value and label are text (escaped) or {html}
+ *     (trusted markup, e.g. a route link); avatar is trusted markup (avatarHtml()) in place of the icon, at the
+ *     classic avatar size (the Info card); data `{name: value}` become data-name attributes (a click handler's
  *     target), a null value none
  * @returns {String} HTML, '' without rows
  */
 export function iconListHtml(rows) {
     const attr  = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()).replace(/[^a-z0-9-]/g, ''),
-          items = (rows || []).filter(Boolean).map(({icon = '', value = '', label = '', title = '', cls = '', data = {}}) => {
+          items = (rows || []).filter(Boolean).map(({icon = '', avatar = '', value = '', label = '', title = '', cls = '', data = {}}) => {
               const extra = Object.entries(data || {}).filter(([, v]) => v != null)
                   .map(([name, v]) => ` data-${attr(name)}="${escapeHtml(v)}"`).join('');
 
-              return `<div class="go-detail-icon-row${cls ? ' ' + escapeHtml(cls) : ''}"${title ? ` title="${escapeHtml(title)}"` : ''}${extra}>`
-                  + `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>`
+              return `<div class="go-detail-icon-row${avatar ? ' go-detail-avatar-row' : ''}${cls ? ' ' + escapeHtml(cls) : ''}"${title ? ` title="${escapeHtml(title)}"` : ''}${extra}>`
+                  + (avatar || `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>`)
                   + `<span>${toHtml(value)}</span>`
                   + (label ? `<label>${toHtml(label)}</label>` : '')
                   + '</div>'

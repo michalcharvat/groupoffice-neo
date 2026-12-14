@@ -59,7 +59,7 @@ class SharePanel extends Field {
             {cls: ['go-sharepanel-tbar'], cn: [
                 {cls: ['go-sharepanel-segments'], role: 'group', cn: []},
                 {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-sharepanel-search'], autocomplete: 'off'}
+                {tag: 'input', type: 'search', cls: ['go-search-input', 'go-sharepanel-search'], autocomplete: 'off'}
             ]},
             {cls: ['go-sharepanel-list'], role: 'list', cn: []}
         ]}

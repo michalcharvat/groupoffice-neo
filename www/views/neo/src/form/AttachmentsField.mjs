@@ -72,6 +72,9 @@ class AttachmentsField extends Field {
     /** uploads running (flush() waits for them) */
     uploads = new Set()
 
+    /** raised by discardUploads(): uploads started before it are not added */
+    #epoch = 0
+
     get listNode() {return this.vdom.cn[1]}
 
     construct(config) {
@@ -85,6 +88,7 @@ class AttachmentsField extends Field {
             me.vdom.cn[0].removeDom = false
         }
 
+        label.cn[0].id   = me.getInputId();
         label.cn[2].text = t('Attach files');
         me.accept && (label.cn[0].accept = me.accept);
         label.cn[0].multiple = me.multiple;
@@ -97,6 +101,23 @@ class AttachmentsField extends Field {
         ]);
 
         me.renderList()
+    }
+
+    /**
+     * @summary The id of the file input, for a `<label for>` elsewhere (GO.form.HtmlEditor `attachInputId`).
+     * @returns {String}
+     */
+    getInputId() {
+        return this.id + '__input'
+    }
+
+    /**
+     * @summary Uploads files chosen elsewhere (GO.detail.CommentsPanel's "Attach file") and adds them.
+     * @param {File[]} files
+     * @returns {Promise<void>}
+     */
+    addFiles(files) {
+        return this.onInputChange({files})
     }
 
     /**
@@ -172,7 +193,8 @@ class AttachmentsField extends Field {
     }
 
     async onInputChange({files}) {
-        let me = this;
+        let me    = this,
+            epoch = me.#epoch;
 
         if (!files?.length || me.disabled) {
             return
@@ -186,7 +208,7 @@ class AttachmentsField extends Field {
         try {
             const blobs = await upload;
 
-            if (me.isDestroyed || !blobs.length) {
+            if (me.isDestroyed || !blobs.length || epoch !== me.#epoch) {
                 return
             }
 
@@ -221,6 +243,13 @@ class AttachmentsField extends Field {
         } finally {
             me.uploads.delete(upload)
         }
+    }
+
+    /**
+     * @summary Running uploads are not added when they finish: their draft is gone (another entity, a cleared comment).
+     */
+    discardUploads() {
+        this.#epoch++
     }
 
     /**

@@ -11,8 +11,9 @@
         color                  : #fff;
         inset                  : 0;
         position               : fixed;
-        // above the header search and notifications, below dialogs (1000)
-        z-index                : 900;
+        // covers everything like the 6.8 start menu: dialogs (1000), their menus (1100) and
+        // the HtmlEditor popups (1200); below uploads (9000) and tooltips
+        z-index                : 1300;
     }
 
     &.dark .go-app-launcher {

@@ -1,3 +1,5 @@
+@use "../../../../go/go";
+
 // GO.detail.Card: go.detail.Panel's cards below an entity (comments, files, history)
 .neo-theme-go {
     .go-detail-card {
@@ -23,5 +25,11 @@
 
     .go-detail-card-buttons {
         gap: .8rem;
+
+        // classic .x-btn in a card's bbar: dp(36) high, dp(12) padding (Files: Browse files / Upload)
+        .neo-button {
+            --neo-button-height : #{go.dp(36)};
+            --neo-button-padding: 0 #{go.dp(12)};
+        }
     }
 }
