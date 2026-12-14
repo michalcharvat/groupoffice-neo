@@ -77,7 +77,7 @@ is the component view: which neo component a page uses for each reusable piece.
 | `FormFieldSet.js` | `customfields/FormFieldset.ts` | `customfields/FormFieldSet.mjs` `GO.customfields.FormFieldSet` | GO.form.Dialog |
 | `DetailPanel.js` | `customfields/DetailFieldset.ts` | `customfields/DetailFieldsets.mjs` `GO.customfields.DetailPanel` | GO.detail.Panel |
 | `type/TreeSelectField.js` | `customfields/TreeSelectField.ts` | `TYPES.Select` (partial: a flat select, `docs/neo-core-map.md`) | |
-| `type/DateTime.js`, `type/MultiSelect.js` | — | `fields/DateTimeField.mjs`, `fields/MultiSelectField.mjs` | TYPES |
+| `type/DateTime.js`, `type/MultiSelect.js` | — | `fields/DateTimeField.mjs`, `form/Chips.mjs` (local `options`) | TYPES |
 | `CustomFieldRelationGrid.js` | — | `customfields/CustomFieldRelationGrid.mjs` | GO.detail.Panel |
 
 ## Default permissions (`defaultpermissions/`)
