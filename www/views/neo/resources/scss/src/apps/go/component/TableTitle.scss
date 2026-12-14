@@ -4,6 +4,9 @@
     display       : flex;
     flex-direction: column;
     min-width     : 0;
+    // GOUI .table-title: a full toolbar shrinks the title, never its buttons; !important beats a
+    // module's flex: 'none' (neo sets flex inline)
+    flex-shrink   : 1 !important;
 
     h4 {
         color      : var(--fg-secondary-text); // GO h4
