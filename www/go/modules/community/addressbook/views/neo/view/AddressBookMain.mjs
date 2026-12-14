@@ -1205,23 +1205,33 @@ class AddressBookMain extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Takes the contacts out of the group. Reads their groups from the server first (ExtJS too), so a
+     * group added meanwhile by someone else stays.
+     * @param {Object[]} records
+     * @param {String|Number} groupId
+     * @returns {Promise<Boolean>} false when it failed (the error is shown)
+     */
     async removeFromGroup(records, groupId) {
         const update = {};
 
-        records.forEach(r => {
-            const groups = (r.groups || []).map(String);
-
-            groups.includes(groupId) && (update[r.id] = {groups: groups.filter(id => id !== groupId)})
-        });
-
-        if (!Object.keys(update).length) {
-            return
-        }
+        groupId = String(groupId);
 
         try {
-            await client.set('Contact', {update})
+            // Contact/get with properties needs addressBookId (README, Gotchas)
+            const contacts = await client.get('Contact', records.map(r => r.id), ['id', 'addressBookId', 'groups']);
+
+            contacts.forEach(c => {
+                const groups = (c.groups || []).map(String);
+
+                groups.includes(groupId) && (update[c.id] = {groups: groups.filter(id => id !== groupId)})
+            });
+
+            Object.keys(update).length && await client.set('Contact', {update});
+            return true
         } catch (e) {
-            this.showError(e)
+            this.isDestroyed || this.showError(e);
+            return false
         }
     }
 
@@ -1335,9 +1345,10 @@ class AddressBookMain extends ModulePanel {
             }
 
             if (answer === 'remove') {
-                await me.removeFromGroup(records, group.id);
-                me.isDestroyed || me.getReference('grid').view.selectionModel.clear();
-                me.isDestroyed || me.showInDetail(null);
+                if (await me.removeFromGroup(records, group.id) && !me.isDestroyed) {
+                    me.getReference('grid').view.selectionModel.clear();
+                    me.showInDetail(null)
+                }
                 return
             }
         }
