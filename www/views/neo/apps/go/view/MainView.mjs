@@ -265,6 +265,11 @@ class MainView extends Container {
      * @member {String|null} hashSeen=null
      */
     hashSeen = null
+    /**
+     * "systemsettings/<card>" hashes the System settings dialog set, not yet come back to routeHash()
+     * @member {String[]} ownSettingsHashes=[]
+     */
+    ownSettingsHashes = []
 
     /**
      * The boot's "Loading..." card (showLoadingCard()), until the first route has shown
@@ -823,11 +828,29 @@ class MainView extends Container {
                 return
             }
 
+            // the address to go back to on close: the one before, the module when opened by the address
+            // (a settings hash still on its way after a quick reopen: the module)
+            const seen     = me.hashSeen || '',
+                  backHash = fromRoute || seen.startsWith('systemsettings') ? me.routeModule || '' : seen;
+
             me.systemSettings = Neo.create(SystemSettingsDialog, {appName: me.appName, windowId: me.windowId, activeItem});
-            me.systemSettings.on('close', () => {
-                me.systemSettings = null;
-                // "#systemsettings" would stay in the address bar: back to the module, so it can open again
-                fromRoute && !me.isDestroyed && Neo.Main.setRoute({value: me.routeModule || '', windowId: me.windowId})
+            me.systemSettings.on({
+                // the shown card in the address, so it can be linked
+                cardChange: ({itemId}) => {
+                    const value = 'systemsettings/' + itemId;
+
+                    fromRoute = true;
+                    // routeHash() skips its own hashes when they come back (an equal one fires no hashchange)
+                    value !== me.hashSeen && me.ownSettingsHashes.push(value);
+                    me.isDestroyed || Neo.Main.setRoute({value, windowId: me.windowId})
+                },
+                close: () => {
+                    me.systemSettings = null;
+                    // "#systemsettings" would stay in the address bar: back to where it was, so it can open again;
+                    // not when the address left it meanwhile (browser Back)
+                    fromRoute && !me.isDestroyed && (me.hashSeen || '').startsWith('systemsettings')
+                        && Neo.Main.setRoute({value: backHash, windowId: me.windowId})
+                }
             })
         } catch (e) {
             notifyError(me, e)
@@ -1301,9 +1324,19 @@ class MainView extends Container {
         }
 
         if (name === 'systemsettings') {
+            const own = me.ownSettingsHashes.indexOf(hashString);
+
+            // a card switch of the dialog coming back late: it would switch back or reopen a closed dialog
+            if (own > -1) {
+                me.ownSettingsHashes.splice(0, own + 1);
+                return
+            }
+
             me.openSystemSettings(rest[0] || null, true);
             return
         }
+
+        me.ownSettingsHashes.length = 0;
 
         if (!module && me.extensions.length) {
             const previousHash = me.activeHash;

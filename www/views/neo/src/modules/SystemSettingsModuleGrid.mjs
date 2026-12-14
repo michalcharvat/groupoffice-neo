@@ -1,11 +1,11 @@
 import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
 import client        from '../jmap/Client.mjs';
 import {notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
+import SearchButton  from '../toolbar/SearchButton.mjs';
 import ModuleRightsDialog from './GroupRights.mjs';
 import ModuleSortDialog   from './ModuleSortWindow.mjs';
 import ModuleTiles   from '../systemsettings/ModuleTiles.mjs';
@@ -43,6 +43,12 @@ class SystemSettingsModuleGrid extends Container {
     installedFilter = null
 
     /**
+     * Search text
+     * @member {String} query=''
+     */
+    query = ''
+
+    /**
      * @member {Number} loadCounter=0
      */
     loadCounter = 0
@@ -54,7 +60,7 @@ class SystemSettingsModuleGrid extends Container {
 
         me.items = [{
             module: Toolbar,
-            cls   : ['go-systemsettings-modules-tbar'],
+            cls   : ['go-bg-mid', 'go-border-bottom'], // the header of a list (GO.grid.ListToolbar)
             flex  : 'none',
             items : [{
                 module : Button,
@@ -88,13 +94,8 @@ class SystemSettingsModuleGrid extends Container {
                     handler  : () => me.setInstalledFilter(value)
                 }))
             }, '->', {
-                module         : TextField,
-                reference      : 'search',
-                cls            : ['go-systemsettings-modules-search'],
-                hideLabel      : true,
-                placeholderText: t('Search'),
-                width          : 240,
-                listeners      : {change: () => me.onSearchChange()}
+                module   : SearchButton,
+                listeners: {search: ({text}) => me.setQuery(text)}
             }, {
                 module : Button,
                 icon   : 'sort',
@@ -119,8 +120,7 @@ class SystemSettingsModuleGrid extends Container {
 
         me.installedFilter !== null && (params.isInstalled = me.installedFilter);
 
-        const query = me.getReference('search')?.value;
-        query && (params.query = query);
+        me.query && (params.query = me.query);
 
         me.isLoading = t('Loading...');
 
@@ -156,15 +156,12 @@ class SystemSettingsModuleGrid extends Container {
     }
 
     /**
+     * @param {String} text
      * @protected
      */
-    async onSearchChange() {
-        let me      = this,
-            counter = ++me.loadCounter;
-
-        await me.timeout(300);
-        // typing on: the newer change loads
-        me.isDestroyed || counter !== me.loadCounter || me.load()
+    setQuery(text) {
+        this.query = text;
+        this.load()
     }
 
     /**
