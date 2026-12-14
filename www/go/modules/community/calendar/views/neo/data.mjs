@@ -65,6 +65,8 @@ class CalendarData {
     calendars = []
     /** @member {Object[]} categories */
     categories = []
+    /** @member {String[]} extraCategoryCalendarIds shown calendars that are not subscribed (a saved view), for their categories */
+    extraCategoryCalendarIds = []
     /** @member {Object[]} views CalendarView entities */
     views = []
     /** @member {Object[]} resourceGroups */
@@ -207,9 +209,23 @@ class CalendarData {
      * @summary Loads the global and personal categories plus those of the subscribed calendars (GOUI Main.ts, EventWindow.ts).
      * Without a filter the server applies `inCalendars: 'visibleOnly'`, which drops every category without a calendar.
      */
+    /**
+     * @summary Loads the categories again when shown calendars (a saved view) include ones that are not subscribed,
+     * like GOUI, which loads them for the shown calendars.
+     * @param {String[]} shownIds
+     */
+    showCalendars(shownIds) {
+        const extra = shownIds.map(String).filter(id => !this.getCalendar(id));
+
+        if (extra.some(id => !this.extraCategoryCalendarIds.includes(id))) {
+            this.extraCategoryCalendarIds = [...new Set([...this.extraCategoryCalendarIds, ...extra])];
+            this.loadCategories().catch(e => console.error(e))
+        }
+    }
+
     async loadCategories() {
         const {list} = await client.queryGet('CalendarCategory', {
-            filter: categoryFilter(this.calendars.map(c => c.id)),
+            filter: categoryFilter([...this.calendars.map(c => String(c.id)), ...this.extraCategoryCalendarIds]),
             sort  : [{property: 'name'}]
         });
 

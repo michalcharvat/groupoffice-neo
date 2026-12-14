@@ -727,3 +727,43 @@ test('calendar: hiding a calendar stops the filter on its selected category', as
 		await destroy(page, {CalendarCategory: categoryId ? [categoryId] : [], Calendar: [calendarId]})
 	}
 });
+
+// GOUI Main.applyCalendars(): categories are loaded for the shown calendars, also those of a view that are not subscribed
+test('calendar: a saved view shows the categories of its unsubscribed calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' viewcal', color: '2E7D32'}}}, 'c']]),
+		  calendarId = String(created?.c?.id || '');
+
+	expect(calendarId).toBeTruthy();
+	// the creator is subscribed on create
+	await jmap(page, [['Calendar/set', {update: {[calendarId]: {isSubscribed: false}}}, 'u']]);
+
+	const [[, {created: made}], [, {created: views}]] = await jmap(page, [
+			  ['CalendarCategory/set', {create: {c: {name: title + ' viewcat', color: '356772', calendarId}}}, 'c'],
+			  ['CalendarView/set', {create: {v: {name: title + ' view', calendarIds: [calendarId]}}}, 'v']
+		  ]),
+		  categoryId = String(made?.c?.id || ''),
+		  viewEntityId = String(views?.v?.id || '');
+
+	try {
+		expect(categoryId && viewEntityId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+
+		expect(await listed()).toBe(false);
+		await until(async () => {
+			await app.callMethod(viewId, 'selectView', [viewEntityId]);
+			return listed()
+		}, 'the unsubscribed calendar\'s category in the view');
+		await app.callMethod(viewId, 'closeViewMode')
+	} finally {
+		await destroy(page, {CalendarView: viewEntityId ? [viewEntityId] : [], CalendarCategory: categoryId ? [categoryId] : [], Calendar: [calendarId]})
+	}
+});

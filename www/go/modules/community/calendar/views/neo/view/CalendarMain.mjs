@@ -587,6 +587,7 @@ class CalendarMain extends ModulePanel {
         CalendarItem.visibleCalendarCount = ids.length;
         this.adapter.byType('event').filter.inCalendars = ids;
         this.shownCalendarIds = ids;
+        calendarData.showCalendars(ids);
         this.renderCategories()
     }
 
