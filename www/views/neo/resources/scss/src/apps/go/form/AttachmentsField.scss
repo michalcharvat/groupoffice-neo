@@ -44,6 +44,13 @@
         }
     }
 
+    // addButtons: a button that looks like the "Attach files" label
+    button.go-attachmentsfield-add {
+        background: none;
+        border    : 0;
+        font      : inherit;
+    }
+
     .go-attachmentsfield-add {
         align-items  : center;
         border-radius: 1.6rem;

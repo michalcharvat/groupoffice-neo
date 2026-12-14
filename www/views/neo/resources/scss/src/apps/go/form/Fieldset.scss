@@ -9,14 +9,16 @@
         border-radius: .4rem;
         color        : inherit;
         cursor       : pointer;
-        display      : inline-flex;
+        display      : flex;
         font         : inherit;
         gap          : .4rem;
-        margin       : 0 0 0 -.4rem;
+        margin       : 0 -.4rem;
+        width        : calc(100% + .8rem);
         padding      : .2rem .4rem;
         text-align   : start;
 
-        &:hover {
+        // hover marks only the chevron, as the ExtJS x-tool, not the whole legend
+        .go-icon:hover {
             background: var(--bg-hover);
         }
 
@@ -25,8 +27,17 @@
             outline-offset: 1px;
         }
 
+        // the title fills the legend, the chevron sits at its right end (ExtJS x-tool in the legend)
+        > span {
+            flex: 1 1 auto;
+        }
+
         .go-icon {
             color      : var(--fg-secondary-text);
+            order      : 1;
+            border-radius: 50%;
+            margin       : -.2rem; // the hover circle around the chevron, the legend height unchanged
+            padding      : .2rem;
             font-family: 'Material Symbols Rounded';
             font-feature-settings: 'liga';
             font-size  : 2rem;
@@ -38,6 +49,11 @@
 
     .go-fieldset-legend-empty {
         display: none;
+    }
+
+    // without a legend the first field's label (in the top border) needs the room the legend gave
+    &:has(> .go-fieldset-legend-empty) {
+        padding-top: .8rem;
     }
 
     // folded: only the legend stays; the fields keep their values
@@ -52,6 +68,12 @@
 
 // framed: true (classic ExtJS x-fieldset): a bordered block, e.g. one per repeated row of fields
 .neo-theme-go .go-fieldset.go-fieldset-framed {
+    // the legend as an ExtJS fieldset legend (%font-subheading, sp(16))
+    > .go-fieldset-legend {
+        font-size  : #{go.sp(16)};
+        line-height: #{go.dp(24)};
+    }
+
     border       : 1px solid var(--fg-line);
     border-radius: go.dp(8);
     padding      : go.dp(16);

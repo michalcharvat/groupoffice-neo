@@ -7,6 +7,7 @@ import GridPanel  from '../grid/GridPanel.mjs';
 import ListToolbar from '../grid/ListToolbar.mjs';
 import client     from '../jmap/Client.mjs';
 import {avatarHtml, escapeHtml} from '../Format.mjs';
+import {avatarCell} from '../form/multiselect/Field.mjs';
 import {fmt, t}   from '../Translate.mjs';
 import GroupMemberDialog from '../groups/GroupMemberWindow.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../Acl.mjs';
@@ -532,20 +533,20 @@ class SharePanel extends Container {
 /**
  * Name cell: avatar (the user's for a personal group, a group icon otherwise), name and the first members
  * @param {Object} record
+ * @param {Number} [limit=MEMBERS] members the record's users relation holds
  * @returns {String} HTML
  */
-export function groupCell(record) {
+export function groupCell(record, limit = MEMBERS) {
     const users   = record.users || [],
           name    = String(record.name ?? ''),
-          more    = (record._meta?.users?.total ?? users.length) - MEMBERS,
+          more    = (record._meta?.users?.total ?? users.length) - limit,
           avatar  = avatarHtml(name, ['go-avatar-small'], record.user ? {blobId: record.user.avatarId} : {icon: 'group', color: '9e9e9e'});
 
     let members = users.map(user => user?.name).filter(Boolean).join(', ');
 
     more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
 
-    return `<div class="go-sharepanel-cell">${avatar}<div class="go-sharepanel-text"><div>${escapeHtml(name)}</div>` +
-        `<small>${escapeHtml(members)}</small></div></div>`
+    return avatarCell(avatar, name, members)
 }
 
 /**

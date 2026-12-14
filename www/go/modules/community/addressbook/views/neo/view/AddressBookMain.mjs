@@ -523,7 +523,9 @@ class AddressBookMain extends ModulePanel {
         me.addressBookIds = ids;
 
         if (ids.length) {
-            me.addAddressBookId = ids[0];
+            me.addAddressBookId    = ids[0];
+            // the tree can be searched later, the selected book then is no node of it
+            me.addAddressBookLevel = me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(ids[0]))?.data.permissionLevel ?? null;
             me.rememberLastAddressBook(ids[0])
         } else {
             me.addAddressBookId = settings.value?.defaultAddressBookId ? String(settings.value.defaultAddressBookId) : null
@@ -532,6 +534,17 @@ class AddressBookMain extends ModulePanel {
         me.updateNewButton();
         me.updateTitle();
         me.reloadGrid()
+    }
+
+    /**
+     * @summary Where a new or imported contact goes: the selected book, else the user's default, read now because
+     * ContactDialog changes it when the old default can't be read, else the writable book updateNewButton() chose.
+     * @returns {String|null}
+     */
+    targetAddressBookId() {
+        const id = !this.addressBookIds?.length && settings.value?.defaultAddressBookId;
+
+        return id ? String(id) : this.addAddressBookId
     }
 
     /**
@@ -560,6 +573,9 @@ class AddressBookMain extends ModulePanel {
             const writable = nodes.find(n => n.data.permissionLevel >= LEVEL_CREATE);
             me.addAddressBookId = writable ? String(writable.data.id) : null
         }
+
+        // a book restored before the tree loaded, or its permission changed: the tree has its level now
+        me.addressBookIds?.length && node && (me.addAddressBookLevel = node.data.permissionLevel);
 
         me.getReference('newButton').disabled = !me.addAddressBookId || (node ? node.data.permissionLevel < LEVEL_CREATE : false)
     }
@@ -771,7 +787,7 @@ class AddressBookMain extends ModulePanel {
                 appName : me.appName,
                 windowId: me.windowId,
                 entityId: contact?.id || null,
-                values  : contact ? {} : {addressBookId: me.addAddressBookId, ...values}
+                values  : contact ? {} : {addressBookId: me.targetAddressBookId(), ...values}
             })
         } catch (e) {
             me.showError(e);
@@ -954,15 +970,15 @@ class AddressBookMain extends ModulePanel {
     }
 
     /**
-     * Import, export, labels and duplicates (ExtJS MainPanel "more" menu). Import and
-     * export need create permission on the address book new contacts go to; export
-     * also the module right mayExportContacts.
+     * @summary Import, export, labels and duplicates (ExtJS MainPanel "more" menu). With an address book selected,
+     * import and export need create permission on it (the first selected); without a selection they stay enabled,
+     * whatever the default book allows. Export also needs the module right mayExportContacts.
      * @returns {Object[]}
      */
     getMoreMenuItems() {
         let me     = this,
-            node   = me.getReference('tree').getAddressBookNodes().find(n => String(n.data.id) === String(me.addAddressBookId)),
-            locked = node ? node.data.permissionLevel < LEVEL_CREATE : false,
+            level  = me.addressBookIds?.length ? me.addAddressBookLevel : null,
+            locked = level != null && level < LEVEL_CREATE,
             mayExport = !!userRights().mayExportContacts && !locked;
 
         return [{
@@ -1008,7 +1024,7 @@ class AddressBookMain extends ModulePanel {
         this.isDestroyed || this.trackDialog(Neo.create(ImportDialog, {
             appName      : this.appName,
             windowId     : this.windowId,
-            addressBookId: this.addAddressBookId
+            addressBookId: this.targetAddressBookId()
         }))
     }
 
@@ -1177,23 +1193,33 @@ class AddressBookMain extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Takes the contacts out of the group. Reads their groups from the server first (ExtJS too), so a
+     * group added meanwhile by someone else stays.
+     * @param {Object[]} records
+     * @param {String|Number} groupId
+     * @returns {Promise<Boolean>} false when it failed (the error is shown)
+     */
     async removeFromGroup(records, groupId) {
         const update = {};
 
-        records.forEach(r => {
-            const groups = (r.groups || []).map(String);
-
-            groups.includes(groupId) && (update[r.id] = {groups: groups.filter(id => id !== groupId)})
-        });
-
-        if (!Object.keys(update).length) {
-            return
-        }
+        groupId = String(groupId);
 
         try {
-            await client.set('Contact', {update})
+            // Contact/get with properties needs addressBookId (README, Gotchas)
+            const contacts = await client.get('Contact', records.map(r => r.id), ['id', 'addressBookId', 'groups']);
+
+            contacts.forEach(c => {
+                const groups = (c.groups || []).map(String);
+
+                groups.includes(groupId) && (update[c.id] = {groups: groups.filter(id => id !== groupId)})
+            });
+
+            Object.keys(update).length && await client.set('Contact', {update});
+            return true
         } catch (e) {
-            this.showError(e)
+            this.isDestroyed || this.showError(e);
+            return false
         }
     }
 
@@ -1278,14 +1304,45 @@ class AddressBookMain extends ModulePanel {
 
     /**
      * @summary Deletes the contacts the user may delete; also when the server refuses some (destroyEntities()
-     * lists them) the deleted ones leave the selection, the detail and the grid.
+     * lists them) the deleted ones leave the selection, the detail and the grid. With a group selected it asks
+     * "Remove from group" or "Delete" first (ExtJS ContactGrid deleteSelected()).
      * @param {Object[]} records
      */
     async deleteContacts(records) {
         let me        = this,
+            group     = me.groupFilter,
             deletable = records.filter(r => r.permissionLevel >= LEVEL_DELETE);
 
-        if (!await destroyEntities(me, 'Contact', deletable) || me.isDestroyed) {
+        if (group && records.length) {
+            const answer = await ConfirmDialog.choose({
+                appName : me.appName,
+                windowId: me.windowId,
+                title   : t('Confirm delete'),
+                message : records.length > 1
+                    ? fmt(t('Are you sure you want to delete the {count} items?'), {count: records.length})
+                    : t('Are you sure you want to delete the selected item?'),
+                buttons : [
+                    {id: null, text: t('Cancel')},
+                    {id: 'delete', text: t('Delete')},
+                    // ExtJS "ok": Enter removes from the group, it never deletes
+                    {id: 'remove', text: t('Remove from group'), ui: 'primary'}
+                ]
+            });
+
+            if (me.isDestroyed || !answer) {
+                return
+            }
+
+            if (answer === 'remove') {
+                if (await me.removeFromGroup(records, group.id) && !me.isDestroyed) {
+                    me.getReference('grid').view.selectionModel.clear();
+                    me.showInDetail(null)
+                }
+                return
+            }
+        }
+
+        if (!await destroyEntities(me, 'Contact', deletable, {confirm: !group}) || me.isDestroyed) {
             return
         }
 

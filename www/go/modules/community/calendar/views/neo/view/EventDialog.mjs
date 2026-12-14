@@ -240,7 +240,8 @@ class EventDialog extends Dialog {
         me.getReference('allDayField').on('change', () => me.onAllDayChange());
         me.getReference('startField').on('userChange', ({value, oldValue}) => me.onStartChange(value, oldValue));
         me.getReference('endField').on('userChange', ({value, oldValue}) => me.onEndChange(value, oldValue));
-        me.getReference('calendarField').on('change', ({value}) => me.onCalendarChange(value));
+        // the combo's value is the option record
+        me.getReference('calendarField').on('change', ({value}) => me.onCalendarChange(value?.id ?? value));
         me.getReference('alertField').on('userChange', () => me.alertChosen = true);
 
         const participants = me.getReference('participantField');
@@ -282,9 +283,12 @@ class EventDialog extends Dialog {
         }
 
         if (item.override) {
-            ['title', 'location', 'description', 'freeBusyStatus', 'status', 'participants'].forEach(key => {
+            // GOUI EventWindow: every form field shows the occurrence's value
+            ['title', 'location', 'description', 'freeBusyStatus', 'status', 'participants', 'alerts', 'categoryIds'].forEach(key => {
                 key in item.patched && (values[key] = item.patched[key])
-            })
+            });
+
+            item.patched.useDefaultAlerts && (values.alerts = {})
         }
 
         // pasted (copy / cut): a change, not loaded values
@@ -434,6 +438,26 @@ class EventDialog extends Dialog {
         // a new event with participants: the organizer follows the calendar's owner
         if ((!me.item.key || me.item.isNew()) && Object.keys(me.getReference('participantField').participants).length) {
             await me.addOrganiser()
+        }
+
+        // a new event in a resource calendar books the resource directly
+        if ((!me.item.key || me.item.isNew()) && cal.groupId != null) {
+            await me.addResource(cal)
+        }
+    }
+
+    /**
+     * @summary Adds the resource calendar's principal as participant (GOUI direct resource booking).
+     * @param {Object} cal
+     */
+    async addResource(cal) {
+        let me = this;
+
+        try {
+            const [p] = await client.get('Principal', ['Calendar:' + cal.id], ['id', 'name', 'email', 'type']);
+            p && !me.isDestroyed && me.getReference('participantField').addParticipant(p)
+        } catch (e) {
+            me.item.ui.error(t('Could not add organizer because the calendar principal could not be read from the server. Do you have permissions?'))
         }
     }
 

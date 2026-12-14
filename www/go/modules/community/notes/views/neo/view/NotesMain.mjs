@@ -143,6 +143,8 @@ class NotesMain extends ModulePanel {
                     items : [this.showWestButton(), {
                         module   : TableTitle,
                         reference: 'tableTitle',
+                        // a key per form: languages like Czech need another word order than "<count> notes"
+                        countEntityText: count => count === 1 ? t('1 note') : fmt(t('{count} notes'), {count}),
                         title    : t('All notes')
                     }, '->', {
                         module   : SearchButton,
@@ -240,7 +242,7 @@ class NotesMain extends ModulePanel {
             }
         });
         noteStore.on('load', me.onNotesLoad, me);
-        noteStore.on('loadMore', me.updateNoteCount, me);
+        me.getReference('tableTitle').store = noteStore;
 
         // GOUI createEast(): back to the grid on a phone
         detail.getReference('toolbar').insert(0, me.showCenterButton());
@@ -521,8 +523,6 @@ class NotesMain extends ModulePanel {
             detail = me.getReference('detail'),
             id     = me.pendingNoteId || detail.record?.id;
 
-        me.updateNoteCount();
-
         me.pendingNoteId = null;
 
         if (!id) {
@@ -538,12 +538,6 @@ class NotesMain extends ModulePanel {
             // the note is gone (deleted elsewhere) or filtered out
             me.fetchIntoDetail(id)
         }
-    }
-
-    updateNoteCount() {
-        const total = this.getReference('grid').store.totalCount || 0;
-        // a key per form: languages like Czech need another word order than "<count> notes"
-        this.getReference('tableTitle').subtitle = total === 1 ? t('1 note') : fmt(t('{count} notes'), {count: total})
     }
 
     async onNew() {

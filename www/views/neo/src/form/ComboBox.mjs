@@ -95,6 +95,9 @@ Neo.setupClass(CreateTrigger);
  * - `minChars` (classic minChars): typed text shorter than that does not query; the trigger still lists all.
  *
  * - `selectOnFocus` (every text field, form/textSelectOnFocus.mjs): entering the field selects its text.
+ *
+ * - Event `valueNotFound` {component, value} (classic `valuenotfound`): a preset id of an entity combo that Entity/get
+ *   does not return (deleted, no access). The field shows "Not found or no access!" first; a listener may clear it.
  */
 class JmapComboBox extends ComboBox {
     static config = {
@@ -650,7 +653,9 @@ class JmapComboBox extends ComboBox {
         }
 
         // the value stays, so a save keeps it; a legacy url row may only be off the first page: its id
-        me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: me.url ? String(id) : t('Not found or no access!')}))
+        me.showResolvedValue(entity || me.textValue({[me.valueField]: id, [me.displayField]: me.url ? String(id) : t('Not found or no access!')}));
+
+        entity || me.url || me.fire('valueNotFound', {component: me, value: id})
     }
 
     /**

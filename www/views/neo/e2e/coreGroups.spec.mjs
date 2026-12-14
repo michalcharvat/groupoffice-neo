@@ -1,4 +1,4 @@
-import {component, credentials, expect, jmap, login, openModule, openSystemSettings, test, until} from './neuralLink.mjs';
+import {component, credentials, expect, jmap, login, openModule, openSystemSettings, records, test, until} from './neuralLink.mjs';
 
 // The group components of the core screens (docs/neo-core-porting.md, Groups): GroupDialog and GroupMemberWindow
 // list users through GO.groups.GroupUserGrid, User defaults picks groups with GO.groups.GroupChips and the address
@@ -7,13 +7,13 @@ import {component, credentials, expect, jmap, login, openModule, openSystemSetti
 const ADMINS = '1', ADMIN_USER = '1';
 
 /**
- * The loaded rows of a GO.form.multiselect.Field (its `records`, no store)
+ * The loaded rows of a GO.form.multiselect.Field: the records of its grid
  * @param {Object} app
  * @param {String} id
  * @returns {Promise<Object[]>}
  */
 async function rows(app, id) {
-	return (await app.getComponent(id, ['records'])).records || []
+	return records(app, await component(app, {reference: 'grid'}, {rootId: id}))
 }
 
 /**
@@ -141,11 +141,14 @@ test('a user without admin rights sees the members of a group through a note boo
 	// the list asks Principal/query {groupId}: it shows as many members as the server finds (an empty group: none)
 	const [[, {ids}]] = await jmap(page, [['Principal/query', {filter: {groupId}}, 'm']]);
 
-	await until(async () => {
-		const p = await app.getComponent(memberList, ['loading', 'records', 'jmapFilter']);
+	const memberGrid = await component(app, {reference: 'grid'}, {rootId: memberList});
 
-		return !p.loading && String(p.jmapFilter.groupId) === groupId
-			&& ids.slice(0, 20).every(id => (p.records || []).some(r => String(r.id) === String(id)))
+	await until(async () => {
+		const p = await app.getComponent(memberGrid, ['store.isLoading', 'store.jmapFilter']),
+			  loaded = await records(app, memberGrid);
+
+		return !p['store.isLoading'] && String(p['store.jmapFilter']?.groupId) === groupId
+			&& ids.slice(0, 20).every(id => loaded.some(r => String(r.id) === String(id)))
 	}, 'the members of group ' + groupId);
 	expect((await app.getComponent(memberList, ['checkable'])).checkable).toBe(false);
 	await screenshots(page, memberWin, 'group-members-neotest');

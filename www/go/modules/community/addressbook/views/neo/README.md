@@ -9,7 +9,7 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 | `Index.mjs` | `Module.js` | registry: main view, routes `#addressbook/contact/<id>`, quick add, My account and System settings cards |
 | `view/AddressBookMain.mjs` | `MainPanel.js`, `ContactContextMenu.js` | views (all / starred / organizations / contacts), address books with groups, saved filters, contacts grid, detail; right click / more button menus; import, export, labels, duplicates |
 | `view/ContactGrid.mjs` | `ContactGrid.js` | contacts grid (index letter, avatar, all ExtJS columns, `enabledColumns`) |
-| `form/ContactCombo.mjs`, `AddressBookCombo.mjs`, `OrganizationChips.mjs` | `ContactCombo.js`, `AddressBookCombo.js` | pickers for this and other modules; component map: `PORTING.md` |
+| `form/ContactCombo.mjs`, `AddressBookCombo.mjs`, `AddressBookChips.mjs`, `OrganizationChips.mjs` | `ContactCombo.js`, `AddressBookCombo.js` | pickers for this and other modules; component map: `PORTING.md` |
 | `view/AddressBookTree.mjs`, core `GO.NavMenu` | `AddressBookTree.js`, `TreeLoader.js`, `go.NavMenu` | `GO.tree.TreePanel` with a row menu; address books checkable, groups below |
 | `view/ContactDetail.mjs` | `ContactDetail.js` | name, e-mail, phone, addresses, dates, company, notes, then as classic custom fields, module cards, links, comments, action date (saved at once), files, history; toolbar edit / add link / links / files / ⋮ |
 | `view/ContactDialog.mjs`, `fields.mjs` | `ContactDialog.js`, `NameField.js`, `*Field.js` | contact / organization form (core `ColorField`, `ImageField`); typed lists shared with the profile card |
@@ -19,26 +19,28 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
 
 ## Differences to ExtJS
 
-- **Drag and drop** of contacts onto address books/groups: `GO.tree.TreePanel` has none; the
-  contact menu has "Move to" (address book), "Add to group" and "Remove from group" instead.
+- **Drag and drop** of contacts onto an address book (move) or a group (add), as ExtJS; the contact menu also
+  has "Move to", "Add to group" and "Remove from group".
 - **Name field**: the name parts (first, middle, last, initials, prefix, suffix,
-  salutation) are always visible for persons instead of the popup menu; they build the name.
-- **Organizations** (chips): an exact name picks the organization, any other text creates
-  one in the contact's address book (no autocomplete list yet). The profile card only picks.
-- **Import**: vCard and JSON. CSV/Excel need `go.import.CsvMappingDialog` (not in neo yet).
-- **Export**: no column chooser for CSV/Excel/HTML (all columns). Exports run in the
+  salutation) are always visible for persons instead of the popup menu; they build the name
+  (`fields.mjs` `nameParts()`, also on the profile card).
+- **Organizations** (chips, `form/OrganizationChips.mjs`): ▾ lists the organizations of every readable address
+  book with their address book; Enter picks an organization with exactly that name (also in a read-only book) or
+  creates one in the contact's address book. The profile card only picks.
+- **Import**: vCard, JSON, CSV and Excel (column mapping in core `GO.import.CsvMappingDialog`).
+- **Export**: CSV, Excel and HTML ask for the columns first (core `ColumnSelectDialog`). Exports run in the
   background; `src/data/backgroundJob.mjs` runs them one after the other per worker,
   waits for the job's alert ("Export finished" / "Export error"), downloads the blob or shows
   the error, and removes the alert.
 - **ICD** (Business tab, `view/icd.mjs`): the Peppol schemes of the first address's country
   and the international ones, updated when an address or its country changes (ExtJS loaded
   them on focus and listed only the country's, removed schemes included).
+- **Address book tree**: loads every readable address book at once; ExtJS paged them by 20 with "more".
+- **Profile card**: the Contact custom field sets follow their filters, but not their field conditions.
 - Custom field types Contact / MultiContact are in core `src/customfields/types.mjs`
   (MultiContact: AutocompleteChips, detail links, grid names).
-- Not ported: language combo, birthday portlet, select dialog
-  panel (`SelectDialogPanel.js`), custom field
-  set dialog override, batch edit, e-mail composer / callto (plain `mailto:` / `tel:` links),
-  print.
+- **Select people** (core `src/view/RecipientPicker.mjs`, ExtJS `SelectDialogPanel.js`): lists contacts with an
+  e-mail address, but cannot narrow them by address book, group or saved filter yet (gap).
 
 ## Gotchas
 

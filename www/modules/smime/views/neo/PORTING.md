@@ -8,7 +8,7 @@ GOUI client. It extends the e-mail client through its extension points (`docs/ne
 |---|---|---|
 | `PluginAccountDialog.js` (`GO.email.AccountDialog` override: SMIME tab) | `Index.mjs` `emailAccountDialogCards` ("Always sign messages"), `view/CertificatesPanel.mjs` `GO.smime.CertificatesPanel` | e-mail AccountDialog |
 | `PluginAccountDialog.js` upload window | `view/UploadDialog.mjs` `GO.smime.UploadDialog` | CertificatesPanel |
-| `PluginEmailComposer.js` | `view/composerPlugin.mjs` (`emailComposerPlugins`) | e-mail ComposerWindow |
+| `PluginEmailComposer.js` (incl. `sendfailure`: password lost from the session, 4011) | `view/composerPlugin.mjs` (`emailComposerPlugins`, `sendFailure` asks again and sends) | e-mail ComposerWindow |
 | `PluginMessagePanel.js` | `view/messagePlugin.mjs` (`emailMessagePanelPlugins`), `view/SmimeBar.mjs` `GO.smime.SmimeBar` | e-mail MessagePanel |
 | `AttachmentContextMenuOverride.js` | `view/messagePlugin.mjs` `attachmentMenuItems` | e-mail MessagePanel attachments |
 | `GO.dialog.PasswordDialog` (core, in PluginEmailComposer and `GO.email.MessagePanel`) | `view/askPassword.mjs` (core `PasswordPrompt`) | composerPlugin, messagePlugin |

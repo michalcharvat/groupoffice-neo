@@ -18,6 +18,29 @@
         display: inline-block;
     }
 
+    // one stripe per calendar of an event in more calendars (GOUI .cal .stripes)
+    .stripes {
+        align-self   : center;
+        border-radius: 999px;
+        display      : inline-flex;
+        flex         : none;
+        height       : go.dp(16);
+        margin       : go.dp(5);
+        overflow     : hidden;
+
+        // as GOUI: wins over the icon sizes of the event rows (_cal.scss)
+        > i {
+            background-color: currentColor;
+            display         : block;
+            flex            : none;
+            height          : 100% !important;
+            margin          : 0 !important;
+            min-height      : 0 !important;
+            min-width       : go.dp(4) !important;
+            width           : go.dp(4) !important;
+        }
+    }
+
     // a module's decoration of a day (CalendarAdapter `calendarDayDecorators`): WeekView head, MonthView day cell
     .go-cal-day-deco {
         align-items   : center;
@@ -129,4 +152,18 @@
     padding         : .8rem 1.2rem;
     word-break      : break-word;
     z-index         : 10000;
+
+    // the event's categories (GOUI .categories)
+    .categories > span:not(:last-child)::after {
+        content: ', ';
+    }
+
+    i.cat {
+        background-color: currentColor;
+        border-radius   : go.dp(3);
+        display         : inline-block;
+        height          : go.dp(12);
+        vertical-align  : middle;
+        width           : go.dp(12);
+    }
 }

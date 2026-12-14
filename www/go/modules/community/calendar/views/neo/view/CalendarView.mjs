@@ -103,7 +103,7 @@ class CalendarView extends Component {
                           item = node && me.itemsByUid.get(node.data?.uid);
 
                     // like GOUI detailsHidden: the server left out the details of a private event of someone else
-                    me.hoverTip.html = item && !me.drag && !item.showsAsPrivate ? item.quickText : ''
+                    me.hoverTip.html = item && !me.drag && !item.detailsHidden ? item.quickText : ''
                 }
             }
         })
@@ -135,7 +135,7 @@ class CalendarView extends Component {
 
     populate() {
         this.itemsByUid.clear();
-        this.viewModel = [...this.adapter.items];
+        this.viewModel = CalendarView.mergeDuplicates(this.adapter.items, this.mergesDuplicates);
         this.currentCreation && this.viewModel.unshift(this.currentCreation);
         this.render()
     }
@@ -221,7 +221,7 @@ class CalendarView extends Component {
 
             const location = item.patched.location ? ' @ ' + (/^https?:\/\//.test(item.patched.location) ? 'Web' : item.patched.location) : '';
 
-            cn = [{tag: 'em', text: (item.title || `(${t(e.privacy && e.privacy !== 'public' ? 'Private' : 'Nameless')})`) + location}];
+            cn = [{tag: 'em', text: (item.title || `(${t(item.isBusyOnly ? 'Busy' : e.privacy && e.privacy !== 'public' ? 'Private' : 'Nameless')})`) + location}];
 
             (!allDay || meta.length) && cn.unshift({tag: 'span', cn: meta})
         }
@@ -277,6 +277,101 @@ class CalendarView extends Component {
     }
 
     /**
+     * Whether populate() merges the copies of an event in more calendars; the split view shows each in its row
+     * @returns {Boolean}
+     */
+    get mergesDuplicates() {
+        return true
+    }
+
+    /**
+     * @summary One item for an event that is in more shown calendars (same uid, start and end), its calendars
+     * in item.calendarIds (GOUI mergeDuplicates()).
+     * @param {Iterable<CalendarItem>} allItems
+     * @param {Boolean} [merge=true] false: every item stays, in its own calendar only
+     * @returns {CalendarItem[]}
+     */
+    static mergeDuplicates(allItems, merge = true) {
+        const items  = [...allItems],
+              seen   = {},
+              result = [];
+
+        items.forEach(item => item.calendarIds = item.patched?.calendarId ? {[item.patched.calendarId]: true} : {});
+
+        if (!merge) {
+            return items
+        }
+
+        for (const item of items) {
+            const uid = item.data?.uid;
+
+            if (!uid) {
+                result.push(item);
+                continue
+            }
+
+            const key   = uid + '|' + item.start.getTime() + '|' + item.end.getTime(),
+                  first = seen[key];
+
+            if (first) {
+                Object.assign(first.calendarIds, item.calendarIds)
+            } else {
+                seen[key] = item;
+                result.push(item)
+            }
+        }
+
+        return result
+    }
+
+    /**
+     * @summary Coloured stripes joined as one pill, one per calendar of a (merged) item (GOUI calendarStripes()).
+     * @param {CalendarItem} item
+     * @param {Boolean} includeOwn also when the item is in one calendar only
+     * @returns {Object|null} vdom
+     */
+    static calendarStripes(item, includeOwn) {
+        const stripes = [];
+
+        for (const key in item.calendarIds) {
+            const own   = String(key) === String(item.data.calendarId),
+                  color = own ? item.cal?.color || item.defaultColor || '356772' : calendarData.getCalendar(key)?.color;
+
+            if (color) {
+                const stripe = {tag: 'i', style: {color: '#' + color}};
+                own ? stripes.unshift(stripe) : stripes.push(stripe)
+            }
+        }
+
+        return includeOwn || stripes.length > 1 ? {tag: 'div', cls: ['stripes'], cn: stripes} : null
+    }
+
+    /**
+     * @summary Coloured stripes on the left of an event in more calendars, as a background (GOUI stackedCalendars()).
+     * @param {CalendarItem} e
+     * @returns {String[]} [backgroundImage, paddingLeft]
+     */
+    static stackedCalendars(e) {
+        let backgroundImage = 'linear-gradient(to right, ',
+            padding         = 0;
+
+        for (const key in e.calendarIds) {
+            if (key != e.data.calendarId) {
+                const cal = calendarData.getCalendar(key);
+
+                if (cal) {
+                    backgroundImage += `#${cal.color} ${padding / 10}rem ${(padding += 6) / 10}rem, `
+                }
+            }
+        }
+
+        padding += 6;
+        backgroundImage += `currentColor ${(padding - 6) / 10}rem ${padding / 10}rem, transparent ${padding / 10}rem 100%)`;
+
+        return [backgroundImage, ((padding + 6) / 10) + 'rem']
+    }
+
+    /**
      * Style of a line in a week row (GOUI makestyle())
      * @param {CalendarItem} item
      * @param {Date} weekStart
@@ -289,11 +384,17 @@ class CalendarView extends Component {
               slots = this.slots.length,
               row   = this.calcRow(pos, width);
 
-        return {
+        const style = {
             width: (Math.min(slots - pos, width) * (100 / slots) - .2).toFixed(2) + '%',
             left : (pos * (100 / slots)).toFixed(2) + '%',
             top  : (row * this.rowHeight).toFixed(2) + 'rem'
+        };
+
+        if (item.data.showWithoutTime && Object.keys(item.calendarIds || {}).length > 1) {
+            [style.backgroundImage, style.paddingLeft] = CalendarView.stackedCalendars(item)
         }
+
+        return style
     }
 
     /**
@@ -307,6 +408,14 @@ class CalendarView extends Component {
         const node = this.eventNode(item, {style: this.lineStyle(item, weekStart), part: ymd(weekStart), withIcons});
 
         diffDays(weekStart, item.start) < 0 && node.cls.push('continues');
+
+        // a timed event in more calendars: its stripes replace the ::before stripe
+        const stripes = !item.data.showWithoutTime && CalendarView.calendarStripes(item, false);
+
+        if (stripes) {
+            node.cls.push('merged');
+            node.cn.unshift(stripes)
+        }
 
         return node
     }
@@ -346,7 +455,8 @@ class CalendarView extends Component {
         // the dialog covers the event: no mouseout would hide a tip that is shown or pending
         this.hoverTip?.hide();
 
-        if (item && item.key && !item.isNew()) {
+        // a busy only event has nothing to show but the time
+        if (item && item.key && !item.isNew() && !item.isBusyOnly) {
             item.open()
         }
     }
@@ -354,7 +464,7 @@ class CalendarView extends Component {
     onViewKeyDown(data) {
         if (data.key === 'Delete') {
             const item = this.selectedUid && this.itemsByUid.get(this.selectedUid);
-            item?.key && !item.readOnly && item.remove()
+            item?.key && !item.readOnly && !item.isBusyOnly && item.remove()
         }
     }
 
@@ -368,7 +478,7 @@ class CalendarView extends Component {
         if (item) {
             me.selectItem(item);
 
-            if (!item.key || item.readOnly || item.isNew()) {
+            if (!item.key || item.readOnly || item.isBusyOnly || item.isNew()) {
                 return
             }
 

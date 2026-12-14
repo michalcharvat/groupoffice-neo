@@ -30,16 +30,16 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 
 | Module | Content check | Findings |
 |---|---|---|
-| addressbook | done 2026-12-12 | 1 bug, 8 missing, README stale |
+| addressbook | done 2026-12-12, fixed 2026-12-13 | 1 bug, 8 missing, README stale; open: tree paging (question), select people narrowing (gap) |
 | apikeys | done 2026-12-12 | 1 cosmetic; fixed 2026-12-13 |
 | bookmarks | done 2026-12-12 | 1 differs, 1 map-wrong; fixed 2026-12-13 |
-| calendar | done 2026-12-12 | 10+ bugs, 11 undocumented 6.8 drops |
+| calendar | done 2026-12-12 | 10+ bugs, 11 undocumented 6.8 drops; fixed 2026-12-14 except #15 and #17 (decide) |
 | comments | done 2026-12-12 | 3 undocumented 6.8 drops (decide), 6 cosmetic; row 2 fixed 2026-12-13 (count badge rejected) |
 | customcss | done 2026-12-12 | OK |
 | davclient | done 2026-12-12 | 3 cosmetic; fixed 2026-12-13 |
 | dev | done 2026-12-12 | OK |
 | dokuwiki | done 2026-12-12 | OK (title on first load verified 2026-12-13) |
-| email | done 2026-12-12 | 6 bugs (one security relevant), 8 missing, 2 map-wrong |
+| email | done 2026-12-12, fixed 2026-12-14 | 6 bugs (one security relevant), 8 missing, 2 map-wrong: all fixed |
 | emailfavorites | next | |
 | files, history, imapauthenticator, jitsimeet, ldapauthenticator, maildomains, multi_instance, notes, oauth2client, oidc, otp, pdfeditor, pwned, reminders, serverclient, sieve, site, smime, summary, sync, syncfusion, tasks, wopi, zpushadmin | open | |
 
@@ -62,6 +62,37 @@ moved to core `permissions/legacyAcl.mjs`.
 | 9 | neo-differs | Import and Export disabled below create permission on the fallback book when no book is selected (26 does the same for a selected book only) | E MainPanel.js:714; N view/AddressBookMain.mjs:972-986 | verify |
 | 10 | neo-differs | Merge with fewer than 2 selected does nothing (26 alerts); portlet avatar initials only; tree without paging; index/avatar columns not hideable; auto-link address books without a pick list | see the module | cosmetic |
 | 11 | map-wrong | `N/README.md` is stale in five places: drag and drop, import CSV/XLSX, export columns, organization list, "not ported" list (all exist now) | N README.md:22-41 | doc |
+
+Fixes (2026-12-13), checked in the browser as admin and neotest, light and dark:
+
+1. Fixed: the Enter lookup searches organizations at read level, as the ExtJS OrganizationCombo.
+2. Fixed: buyer reference (with the ExtJS hint, max 100) in the Business tab, the detail Company card and the
+   contact properties. 26 has no grid column for it, so neither has neo.
+3. Fixed: with a group selected Delete asks "Remove from group" / "Delete" / "Cancel"; Delete destroys without a
+   second question (`destroyEntities()` option `confirm: false`); Enter removes from the group (ExtJS `ok`).
+4. Fixed: the profile card has the name with its parts (`fields.mjs` `nameParts()`, shared with ContactDialog) and the
+   Contact custom field sets (`FormFieldSet` `namePrefix: 'profile.'`): read-only sets are skipped, as ExtJS
+   `getCustomFieldSets()`, and the set filters follow the profile contact; field conditions are not applied.
+   A fieldset without legend now leaves room for its first field's label (core `Fieldset.scss`).
+5. Fixed: the portlet filters `isOrganization: false`.
+6. Map fixed: `PORTING.md` records the RecipientPicker gap (no narrowing by address book, group or saved filter);
+   the gap itself is not ported.
+7. Fixed: core `GO.form.ComboBox` fires `valueNotFound` (ExtJS `valuenotfound`); ContactDialog says the default
+   address book wasn't found, clears the field and saves the next picked book as default. A deleted book cannot
+   occur (the foreign key sets the setting to null); an unreadable one can.
+8. Notes fixed: links clickable (`textToHtml()`) and cut off with "More" (`GO.detail.ReadMore`). Rejected: "dates
+   open the calendar". 26 `ContactDetail.js` calls `go.util.showDate()`, which only logs "No date handler"
+   (`go/core/views/extjs3/util.js`), and no 26 module overrides it: a click on a date does nothing in 26 either.
+9. Verified and fixed: with no address book selected neo disabled Import and Export when the default book was
+   read-only (neotest, default "Users"); 26 MainPanel only checks a selected book. Now the same.
+10. Portlet avatar shows the photo; the index and avatar columns are hideable ("Index character", "Icon", core
+    GridPanel column `menuText` as ExtJS `orgHeader`); auto-link address books get a pick list
+    (`form/AddressBookChips.mjs`). Rejected: "merge with fewer than 2 selected does nothing": the multi-select
+    toolbar with Merge shows only from 2 selected rows, in 26 (`GridTrait.js` `selections.length > 1`) and in neo
+    (`MultiSelectToolbar` `minSelected: 2`), so the alert can't be reached in either. Open, a question for the owner:
+    tree paging (26 loads 20 books per page with "more", neo all at once; paging would also make checked books on
+    later pages drop out on a reload).
+11. Fixed: README "Differences to ExtJS" rewritten to match the code.
 
 ## apikeys
 
@@ -87,22 +118,22 @@ LEFT JOINs `calendar_calendar_user` and requires `isVisible`, so categories with
 
 | # | Kind | What | Refs | Severity |
 |---|---|---|---|---|
-| 1 | neo-differs | Categories are queried without a filter: global and personal categories are missing from the sidebar and the event dialog | G Main.ts:404, EventWindow.ts:224-230; N data.mjs:163 | bug |
-| 2 | neo-missing | A new event in a resource calendar does not book the resource (`Calendar:<id>` participant) | G EventWindow.ts:246-256; N view/EventDialog.mjs:422-438 | bug |
-| 3 | neo-differs | Hiding the selected calendar keeps it as target for new events, paste, drag-create | G CalendarList.ts:213, 224-230; N view/CalendarMain.mjs:505-507, 572-601 | bug |
-| 4 | neo-missing | Subscribe dialog and participant search miss free/busy-only calendars and resources (`permissionLevel: 5`) | G SubscribeWindow.ts:33-37, ParticipantField.ts:153-158; N view/SubscribeDialog.mjs:68-73, view/field/ParticipantField.mjs:239-245 | bug |
-| 5 | neo-differs | "Global category" keeps its calendarId | G CategoryWindow.ts:19-22, 62-63; N view/CategoryDialog.mjs:44-56, 72-78 | bug |
-| 6 | neo-differs | Category Edit/Delete ignore the category's `myRights.mayAdmin` | G CategoryList.ts:60-67; N view/CalendarMain.mjs:563, 729-735 | bug |
-| 7 | neo-differs | Print "Workweek" without the `printWeekInGrid` preference, from a days-N / split-N view, prints N days from the view start | G Main.ts:302, 516-518; N view/CalendarMain.mjs:751, 809 | bug |
-| 8 | neo-missing | Participant typed without Enter is dropped on Save | G ParticipantField.ts:133-140; N view/field/SuggestField.mjs:195-198 | bug |
-| 9 | neo-missing | No `isBusyOnly`: a free/busy-only event opens its detail on double-click and gets an empty tooltip, title "(Nameless)" instead of "(Busy)". Menu and reminder are guarded by `readOnly`; such calendars only reach the views once #4 loads them | G CalendarItem.ts:543-552, CalendarView.ts:304, 319, 341, 347; N view/CalendarView.mjs:105, 224, 343-352, CalendarItem.mjs:162 | bug |
-| 10 | neo-missing | Event from an .ics attachment cannot be added to a calendar | G EventDetail.ts:337-354; N itip.mjs:54, view/EventDetail.mjs:162-168, 235 | missing |
-| 11 | neo-differs | Likely, not run: resource group combo empty for an unsubscribed resource; first drag in a split-view row uses the previous calendar; a changed occurrence shows series privacy/alerts/categories | G ResourceWindow.ts:19-26, SplitView.ts:20-28, EventWindow.ts:497-505; N view/ResourceDialog.mjs:43, view/SplitView.mjs:34-39, view/EventDialog.mjs:284-288 | bug (verify) |
-| 12 | neo-missing | Duplicate events over several calendars not merged with stripes in month/year/list/all-day row | G CalendarView.ts:356-381, 417-449; N view/CalendarView.mjs:138, view/WeekView.mjs:129 | missing |
-| 13 | neo-differs | Resources menu only with `mayChangeResources`; resources dialog without MANAGE filter, search, Delete key, per-item rights | G Main.ts:308-313, ResourcesWindow.ts:46-231; N view/CalendarMain.mjs:757, view/ResourcesDialog.mjs:63-142 | missing |
-| 14 | neo-missing | CalendarDialog: no `useCreatorAlerts`; Edit hidden for DAV calendars and administered resources; unsubscribed calendar's general tab editable | G CalendarWindow.ts:32-33, 71, 94-103, CalendarList.ts:242-244; N view/CalendarDialog.mjs:34-139, view/CalendarMain.mjs:691-693 | missing |
+| 1 | neo-differs | Categories are queried without a filter: global and personal categories are missing from the sidebar and the event dialog | G Main.ts:404, EventWindow.ts:224-230; N data.mjs:163 | bug — fixed: 021cfc6978 |
+| 2 | neo-missing | A new event in a resource calendar does not book the resource (`Calendar:<id>` participant) | G EventWindow.ts:246-256; N view/EventDialog.mjs:422-438 | bug — fixed: 2c6f425adc |
+| 3 | neo-differs | Hiding the selected calendar keeps it as target for new events, paste, drag-create | G CalendarList.ts:213, 224-230; N view/CalendarMain.mjs:505-507, 572-601 | bug — fixed: 177c887cdd |
+| 4 | neo-missing | Subscribe dialog and participant search miss free/busy-only calendars and resources (`permissionLevel: 5`) | G SubscribeWindow.ts:33-37, ParticipantField.ts:153-158; N view/SubscribeDialog.mjs:68-73, view/field/ParticipantField.mjs:239-245 | bug — fixed: 870a1ef733 |
+| 5 | neo-differs | "Global category" keeps its calendarId | G CategoryWindow.ts:19-22, 62-63; N view/CategoryDialog.mjs:44-56, 72-78 | bug — fixed: f702fc9a37 |
+| 6 | neo-differs | Category Edit/Delete ignore the category's `myRights.mayAdmin` | G CategoryList.ts:60-67; N view/CalendarMain.mjs:563, 729-735 | bug — fixed: 7241205797 |
+| 7 | neo-differs | Print "Workweek" without the `printWeekInGrid` preference, from a days-N / split-N view, prints N days from the view start | G Main.ts:302, 516-518; N view/CalendarMain.mjs:751, 809 | bug — fixed: e449fbb7fa |
+| 8 | neo-missing | Participant typed without Enter is dropped on Save | G ParticipantField.ts:133-140; N view/field/SuggestField.mjs:195-198 | bug — fixed: e3642956e9 |
+| 9 | neo-missing | No `isBusyOnly`: a free/busy-only event opens its detail on double-click and gets an empty tooltip, title "(Nameless)" instead of "(Busy)". Menu and reminder are guarded by `readOnly`; such calendars only reach the views once #4 loads them | G CalendarItem.ts:543-552, CalendarView.ts:304, 319, 341, 347; N view/CalendarView.mjs:105, 224, 343-352, CalendarItem.mjs:162 | bug — fixed: 18b1ae16c1 |
+| 10 | neo-missing | Event from an .ics attachment cannot be added to a calendar | G EventDetail.ts:337-354; N itip.mjs:54, view/EventDetail.mjs:162-168, 235 | missing — fixed: 548a4d9c3f |
+| 11 | neo-differs | Likely, not run: resource group combo empty for an unsubscribed resource; first drag in a split-view row uses the previous calendar; a changed occurrence shows series privacy/alerts/categories | G ResourceWindow.ts:19-26, SplitView.ts:20-28, EventWindow.ts:497-505; N view/ResourceDialog.mjs:43, view/SplitView.mjs:34-39, view/EventDialog.mjs:284-288 | bug (verify) — fixed: e36f7d37d5, 3c5d39cc61, b310eba9fe (all three reproduced; privacy is no override property, see PORTING.md) |
+| 12 | neo-missing | Duplicate events over several calendars not merged with stripes in month/year/list/all-day row | G CalendarView.ts:356-381, 417-449; N view/CalendarView.mjs:138, view/WeekView.mjs:129 | missing — fixed: a11521ab53 |
+| 13 | neo-differs | Resources menu only with `mayChangeResources`; resources dialog without MANAGE filter, search, Delete key, per-item rights | G Main.ts:308-313, ResourcesWindow.ts:46-231; N view/CalendarMain.mjs:757, view/ResourcesDialog.mjs:63-142 | missing — fixed: c5ea7a713a (the group filter has no effect on the server, see PORTING.md) |
+| 14 | neo-missing | CalendarDialog: no `useCreatorAlerts`; Edit hidden for DAV calendars and administered resources; unsubscribed calendar's general tab editable | G CalendarWindow.ts:32-33, 71, 94-103, CalendarList.ts:242-244; N view/CalendarDialog.mjs:34-139, view/CalendarMain.mjs:691-693 | missing — fixed: b11291aa15, bc5af8d57e |
 | 15 | neo-differs | ViewDialog "Display as" saves `weeks-14`/`weeks-21`, GOUI `weeks-2`/`weeks-3`: the other client's editor shows an empty select, and neo renders GOUI's values as one week. Not in Decisions | G ViewWindow.ts:59-60; N view/ViewDialog.mjs:41-42 | decide |
-| 16 | neo-differs | Cosmetic: "in the past" warning uses the saved end; bulk select in CalendarIdsField; PublishField copy button; Subscribe list cut at 200; preferences offer unsubscribed own calendars; import target fixed; RSVP bar hidden for the organizer; no repeat icon; tooltip without categories/creator, plain-text locations; availability dialog; participant list stops at 20; year view 5 dots | see the module | cosmetic |
+| 16 | neo-differs | Cosmetic: "in the past" warning uses the saved end; bulk select in CalendarIdsField; PublishField copy button; Subscribe list cut at 200; preferences offer unsubscribed own calendars; import target fixed; RSVP bar hidden for the organizer; no repeat icon; tooltip without categories/creator, plain-text locations; availability dialog; participant list stops at 20; year view 5 dots | see the module | cosmetic — fixed: de11d79319, 16f0dcb0cb, 9188f7ad7c, 6f891dd850, fcd42abbe5, 723bfb3437, 4d77cc65d7, de7f2be43c, 0baa374063, 5f4403b39c, 6f29156711; creator in the tooltip and 20 participants are GOUI too (PORTING.md) |
 | 17 | 6.8-dropped | Not in `PORTING.md`: conflict check, event files folder (26: attachments), time registration import, "Delete all items" / "Remove duplicates", tasklists per calendar (26: one global provider), view merge / groups / URL, resource group admins, default event colour, participant "Create permission", calendar list search | L EventDialog.js:125-133, 548-549, ContextMenu.js:76-84, CalendarDialog.js:72-195, ViewDialog.js:75-112, GroupDialog.js:163-171, Settings.js:119-140, ParticipantsPanel.js:172, Calendar.js:251 | decide |
 
 ## comments
@@ -134,22 +165,22 @@ neotest): dokuwiki itself is not installed in `groupoffice_neo`. No change.
 
 ## email
 
-| # | Kind | What | Refs | Severity |
-|---|---|---|---|---|
-| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) |
-| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug |
-| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing |
-| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug |
-| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug |
-| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) |
-| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing |
-| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing |
-| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing |
-| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing |
-| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing |
-| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing |
-| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic |
-| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc |
+| # | Kind | What | Refs | Severity | Status |
+|---|---|---|---|---|---|
+| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) | fixed 2026-12-14 |
+| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug | fixed 2026-12-14 |
+| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing | fixed 2026-12-14 |
+| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug | fixed 2026-12-14 |
+| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug | fixed 2026-12-14 |
+| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) | fixed 2026-12-14 |
+| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing | fixed 2026-12-14 |
+| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing | fixed 2026-12-14 |
+| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing | fixed 2026-12-14 |
+| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing | fixed 2026-12-14 |
+| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing | fixed 2026-12-14 |
+| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing | fixed 2026-12-14 |
+| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic | fixed 2026-12-14 |
+| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc | fixed 2026-12-14 |
 
 Not compared field by field: portlet, template dialogs, folder dialogs, IMAP ACL dialogs, MoveOldMailDialog,
 alias/filter/label dialogs, system settings.

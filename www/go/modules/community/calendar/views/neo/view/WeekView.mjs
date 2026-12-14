@@ -126,7 +126,7 @@ class WeekView extends CalendarView {
         me.currentCreation && !me.currentCreation.data.showWithoutTime && timed.unshift(me.currentCreation);
         me.currentCreation && me.currentCreation.data.showWithoutTime && allDay.unshift(me.currentCreation);
 
-        me.viewModel = allDay.sort((a, b) => a.start - b.start);
+        me.viewModel = CalendarView.mergeDuplicates(allDay).sort((a, b) => a.start - b.start);
         me.dayItems  = timed;
         me.render()
     }
@@ -472,7 +472,7 @@ class WeekView extends CalendarView {
     }
 
     dayEventNode(e, dayStart) {
-        const [backgroundImage, paddingLeft] = this.stackedCalendars(e);
+        const [backgroundImage, paddingLeft] = CalendarView.stackedCalendars(e);
 
         return this.eventNode(e, {
             part : ymd(dayStart),
@@ -486,31 +486,6 @@ class WeekView extends CalendarView {
                 borderLeft: '0'
             }
         })
-    }
-
-    /**
-     * Coloured stripes on the left: one per calendar the event is in
-     * @param {CalendarItem} e
-     * @returns {String[]} [backgroundImage, paddingLeft]
-     */
-    stackedCalendars(e) {
-        let backgroundImage = 'linear-gradient(to right, ',
-            padding         = 0;
-
-        for (const key in e.calendarIds) {
-            if (key != e.data.calendarId) {
-                const cal = calendarData.getCalendar(key);
-
-                if (cal) {
-                    backgroundImage += `#${cal.color} ${padding / 10}rem ${(padding += 6) / 10}rem, `
-                }
-            }
-        }
-
-        padding += 6;
-        backgroundImage += `currentColor ${(padding - 6) / 10}rem ${padding / 10}rem, transparent ${padding / 10}rem 100%)`;
-
-        return [backgroundImage, ((padding + 6) / 10) + 'rem']
     }
 }
 

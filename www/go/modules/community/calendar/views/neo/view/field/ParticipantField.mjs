@@ -238,7 +238,8 @@ class ParticipantField extends SuggestField {
 
     async suggest(text) {
         const {list} = await client.queryGet('Principal', {
-            filter    : {text, preferUser: true},
+            // permissionLevel 5: also resources of which the user may only see the free / busy information, to book them
+            filter    : {text, preferUser: true, permissionLevel: 5},
             sort      : [{property: 'name'}],
             limit     : 20,
             properties: ['id', 'name', 'email', 'type', 'description']
@@ -263,6 +264,25 @@ class ParticipantField extends SuggestField {
 
         this.addParticipant({id: text, email: text});
         return true
+    }
+
+    /**
+     * @summary Leaving the field adds a typed e-mail address and clears the input, so Save does not drop it
+     * (GOUI ParticipantField blur).
+     * @param {Object} data
+     */
+    onFocusOut(data) {
+        let me   = this,
+            text = me.inputText.trim();
+
+        super.onFocusOut(data);
+
+        // a click on a suggestion picks that principal, its e-mail typed in full is no free text
+        if (text && !me.isSuggestionFocus(data)) {
+            me.onFreeText(text);
+            me.inputText = '';
+            me.renderControl()
+        }
     }
 
     /**

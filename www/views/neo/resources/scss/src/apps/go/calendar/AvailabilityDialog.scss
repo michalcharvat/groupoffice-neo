@@ -56,6 +56,16 @@ $side: go.dp(240);
             padding         : go.dp(8) go.dp(16);
             width           : $side;
 
+            &:has(.go-avatar) {
+                align-items: center;
+                display    : flex;
+                gap        : go.dp(8);
+            }
+
+            .go-cal-av-who {
+                min-width: 0;
+            }
+
             h3, h4 {
                 margin       : 0;
                 overflow     : hidden;

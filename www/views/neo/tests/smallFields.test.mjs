@@ -13,7 +13,8 @@ const {formatNumber, parseNumber, userFormat} = await import('../src/Format.mjs'
       {default: RadioGroup}                   = await import('../src/form/RadioGroup.mjs'),
       {default: CheckboxGroup}                = await import('../src/form/CheckboxGroup.mjs'),
       {default: FormContainer}                = await import('../node_modules/neo.mjs/src/form/Container.mjs'),
-      {default: EntityCheckList}              = await import('../src/form/multiselect/Field.mjs'),
+      {ValueField: MultiselectValue}          = await import('../src/form/multiselect/Field.mjs'),
+      {SyncBooksValueField}                   = await import('../../../modules/sync/views/neo/view/SyncBooksField.mjs'),
       {default: Switch}                       = await import('../src/form/Switch.mjs');
 await import('../src/form/nestedFields.mjs');
 
@@ -332,39 +333,61 @@ describe('GO.form.CheckboxGroup', () => {
 });
 
 describe('GO.form.multiselect.Field values', () => {
-    it('keeps the id type; a checked row gives the record id', () => {
-        const list = Neo.create(EntityCheckList, {name: 'groups', entity: 'Group', value: [2, '5']});
+    // the value field of the list; `rows` stand in for the grid's loaded records
+    const create = (config, rows = []) => {
+        const field = Neo.create(MultiselectValue, {name: 'groups', ...config});
 
-        list.records = [{id: 7, name: 'Seven'}];
-        list.value = [...list.value, '7'];
-        assert.deepEqual(list.getSubmitValue(), [2, '5', 7]);
-        list.reset([2]);
-        assert.equal(list.isDirty, false);
-        list.destroy()
+        field.owner = {grid: {store: {items: rows}}, syncRows() {}};
+        return field
+    };
+
+    it('keeps the id type; a checked row gives the record id', () => {
+        const field = create({value: [2, '5']}, [{id: 7, name: 'Seven'}]);
+
+        field.value = [...field.value, '7'];
+        assert.deepEqual(field.getSubmitValue(), [2, '5', 7]);
+        field.reset([2]);
+        assert.equal(field.isDirty, false);
+        field.destroy()
     });
 
     it('keeps the type when the rows change and drops it on reset', () => {
-        const list = Neo.create(EntityCheckList, {name: 'groups', entity: 'Group', value: ['2']});
+        const field = create({value: ['2']}, [{id: 2, name: 'Two'}]);
 
-        list.records = [{id: 2, name: 'Two'}];
-        list.value = ['2', '3'];
-        list.records = [];
-        assert.deepEqual(list.getSubmitValue(), ['2', '3']);
-        list.reset([2]);
-        list.reset(['2']);
-        assert.deepEqual(list.getSubmitValue(), ['2']);
-        list.destroy()
+        field.value = ['2', '3'];
+        field.owner.grid.store.items = [];
+        assert.deepEqual(field.getSubmitValue(), ['2', '3']);
+        field.reset([2]);
+        field.reset(['2']);
+        assert.deepEqual(field.getSubmitValue(), ['2']);
+        field.destroy()
     });
 
     it('with idField: record-shaped values that keep their other properties', () => {
-        const list = Neo.create(EntityCheckList, {name: 'groups', entity: 'Group', idField: 'groupId', value: [{groupId: 2, extra: 'x'}]});
+        const field = create({idField: 'groupId', value: [{groupId: 2, extra: 'x'}]}, [{id: 3, name: 'Three'}]);
 
-        list.records = [{id: 3, name: 'Three'}];
-        list.value = ['2', '3'];
-        assert.deepEqual(list.getSubmitValue(), [{groupId: 2, extra: 'x'}, {groupId: 3}]);
-        list.reset([{groupId: 3}, {groupId: 2}]);
-        assert.equal(list.isDirty, false);
-        list.destroy()
+        field.value = ['2', '3'];
+        assert.deepEqual(field.getSubmitValue(), [{groupId: 2, extra: 'x'}, {groupId: 3}]);
+        field.reset([{groupId: 3}, {groupId: 2}]);
+        assert.equal(field.isDirty, false);
+        field.destroy()
+    });
+});
+
+describe('GO.sync.view.SyncBooksField value', () => {
+    it('keeps the default apart, moves it to a checked book, a new default is a change', () => {
+        const field = Neo.create(SyncBooksValueField, {name: 'books', idField: 'noteBookId',
+            value: [{noteBookId: 1, isDefault: false}, {noteBookId: 2, isDefault: true}]});
+
+        field.owner = {grid: {store: {items: []}}, syncRows() {}};
+        assert.deepEqual(field.getSubmitValue(), [{noteBookId: 1, isDefault: false}, {noteBookId: 2, isDefault: true}]);
+        assert.equal(field.isDirty, false);
+        field.setDefault('1');
+        assert.equal(field.isDirty, true);
+        assert.deepEqual(field.getSubmitValue(), [{noteBookId: 1, isDefault: true}, {noteBookId: 2, isDefault: false}]);
+        field.value = ['2'];
+        assert.deepEqual(field.getSubmitValue(), [{noteBookId: 2, isDefault: true}]);
+        field.destroy()
     });
 });
 

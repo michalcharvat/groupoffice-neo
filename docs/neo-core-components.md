@@ -157,7 +157,7 @@ still inside the field: the first Tab lands there).
 | `GO.form.SelectCountry` | ISO code | core translation 'countries' sorted by name (`countryOptions()`); default name "country", label "Country" |
 | `GO.form.PasswordGeneratorField` | text | Generate trigger: `length` (12) chars, copied to the clipboard, `generated` event; '' when empty |
 | `GO.form.PasteButtonField` | text | Paste trigger (`readText()` of `src/clipboard.mjs`); a refusal shows a message; '' when empty |
-| `GO.form.multiselect.Field` | ids in their own type, or [{<idField>: id}] | `idField` (ExtJS idField) keeps the loaded items' other properties; `GO.form.multiselect.Window` passes `idField` and resolves the same shape |
+| `GO.form.multiselect.Field` | ids in their own type, or [{<idField>: id}] | ExtJS go.form.multiselect.Field / go.users.UserGroupGrid from the standard components (2026-12-14; was a hand-drawn checkbox list): a `GO.grid.ListToolbar` (`title`, tbsearch) over a `GO.grid.GridPanel` on a `JmapStore` (`scrollLoad`, `relations`, `toRecords` adds `selected` from the value), a Name column (`rowData(record)` → avatar, name, description; or override `nameCell(record)`, as `GO.users.UserGroupGrid` with `groupCell()`) and a check column (`checkable: false` leaves it out); the value is a hidden `GO.form.multiselect.ValueField` named `name`, so the form collects it while the search stays an unnamed field; `value`, `isDirty`, `reset()`, `getSubmitValue()` on the list proxy it; a user change fires `change`. `idField` (ExtJS idField) keeps the loaded items' other properties; `GO.form.multiselect.Window` passes `idField` and resolves the same shape; test `tests/smallFields.test.mjs`, e2e `coreGroups.spec.mjs` |
 
 ### Form fields
 
@@ -218,7 +218,7 @@ still inside the field: the first Tab lands there).
 | HtmlEditorEmojiPlugin | GO.neo (`form/HtmlEditorEmojiPlugin.mjs`, ExtJS go.form.HtmlEditor.emojiPlugin: an emoji toolbar button (`emoji` command, its `cls` gives the button an id) opens `GO.menu.EmojiMenu` and inserts at the caret through `insertText()`; the addon keeps the caret on that click; e-mail composer, demo `#dev/form/HtmlField`) |
 | RecipientPicker, RecipientsField (goui-docs) | GO.neo (`view/RecipientPicker.mjs`: users by group with avatar, username and total, contacts, add selected / all, `singleSelect` and `searchText` (ExtJS go.util.SelectDialog); `form/RecipientCombo.mjs`: `{name, email}` chips, Principal suggestions, typed addresses, invalid ones red; demo `#dev/core/Recipients`) |
 | E-mail client, `go.showComposer` (ExtJS only: `www/modules/email`, `go/core/views/extjs3/Mail.js`) | GO.neo (legacy module `www/modules/email/views/neo` with sieve, smime, emailfavorites; see `docs/neo-email-module.md`. Core `src/Mail.mjs` `showComposer(cfg)`: the e-mail composer or a `mailto:` link (`use_desktop_composer`); the composer uses `RecipientCombo` for to/cc/bcc and `HtmlEditor` with `pasteImages`) |
-| EntitySelectDialog | GO.neo (`form/multiselect/Window.mjs`: `GO.form.multiselect.Window.ask({entity, jmapFilter, value})`, checked ids or `null`; start page portlet settings) |
+| EntitySelectDialog | GO.neo (`form/multiselect/Window.mjs`: `GO.form.multiselect.Window.ask({entity, jmapFilter, value})`, a `GO.form.multiselect.Field` grid, checked ids or `null`; start page portlet settings, amd tasks `TaskPortletSettingsDialog` swaps in a subclass with its own `rowData()`) |
 | Start page (legacy summary module) | GO.neo (`modules/summary/views/neo`: two columns of portlets registered by modules with the `portlets` key; announcements, note, news (RSS), appointments, tasks, birthdays; move/add/remove, layout in state `summary-active-portlets` per user as `{id, col, portletType, settings}`; a registry entry with `multiple: true` can be added several times, each instance with its own id and settings (classic `multiple` portlets), `settings` holds the defaults, `editSettings({settings, instanceId, appName, windowId})` is the settings dialog (resolves the new settings or null; the start page saves them and hands the view the merged settings, a view with `settings_` reacts), `instanceTitle(settings)` the instance's title; Dev demo portlet "Dev: several instances" (`src/dev/demo/StartPagePortlet.mjs`), tests `tests/startPagePortlets.test.mjs`; manage announcements; no drag and drop, no announcement permissions panel) |
 | EntityTypeTable | missing |
 | chart | GO.neo (`chart/Chart.mjs` `GO.chart.Chart` over `component/wrapper/CanvasJS.mjs` + addon `WS/CanvasJS`, library from sf/canvasjs; see "GO.chart.Chart" below; without sf/canvasjs `chart/BasicChart.mjs` `GO.chart.BasicChart` over `component/wrapper/ChartJs.mjs` + addon `WS/ChartJs`, core's Chart.js) |
@@ -1441,6 +1441,11 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
 - A store config in `grid.store` gets the list's JmapStore defaults; the grid makes it and destroys it (see
   "Store ownership" below); a store instance is not destroyed.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- Title: a ModulePanel center list (a config with `tbarStart`) gets `moduleTitle` (the ModuleRegistry `title`); the
+  list shows it as a TableTitle after the show sidebar button unless its final `tbarStart` has a title (TableTitle,
+  an h1-h6 `tag`, class `go-toolbar-title` / `go-toolbar-heading`). Classic GO 26 left that bar empty in e.g.
+  sf/ares. A nested ModulePanel created without `moduleName` (amd/catalog sections) gets none; `moduleTitle: null`
+  in the center config opts out.
 - A search outside the list (sf/chat: the module header searches the shown tab): `externalSearch: true` builds no
   ListToolbar (no Add, no ⋮, no `listToolbar` / `addButton` references); `list.search(text)` parses it by
   `toolbar.searchFilters` and sets it through `toolbar.applySearch` (or the store), as the toolbar does; with a toolbar
@@ -2832,6 +2837,10 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
 - **Toolbar headings**: an ExtJS `tbtitle` (Tasks "Assigned", "Lists", "Categories", Address book "Address books",
   every "Filters") is `.go-toolbar-title` (18sp, regular, text colour). `.go-toolbar-heading` (16sp, secondary)
   is only for GOUI's toolbar `h4` (Notes "Notebooks"). Check which one the 26 screen is before picking.
+  The title of a list with `totalDisplay` is no heading: put `{module: TableTitle, reference: 'tableTitle',
+  flex: 'none', title}` in its toolbar (EntityList `tbarStart`); the count goes under it. A heading there stays
+  a heading next to a second title (core no longer converts it). Set `title` on selection where classic shows
+  the container (Notes, Address book, DMS folder).
 - **GO.NavMenu**: classic `go-nav` rows are square and full width, the icon 12dp before the text, the selected
   row's text in `--fg-main`; neo had a rounded pill with a right margin.
 - **`.go-group`** (`go/shared/_common.scss`): GOUI `.group`, buttons joined into one strip with the outline border,

@@ -44,7 +44,8 @@ import {copyOnClick} from '../clipboard.mjs';
  *     columns: [
  *         {dataField: 'name', text: t('Name'), hideable: false},
  *         {dataField: 'createdAt', text: t('Created at'), hidden: true},     // offered in the menu
- *         {dataField: 'createdBy', stateKey: 'creator/name', hidden: true}  // state key = GOUI column id
+ *         {dataField: 'createdBy', stateKey: 'creator/name', hidden: true}, // state key = GOUI column id
+ *         {dataField: 'photoBlobId', text: '', menuText: t('Icon')}         // no header text: the menu's (ExtJS orgHeader)
  *     ]
  *
  * The ⋮ in the last column header (GO.grid.HeaderButton) lists the hideable columns; a right
@@ -786,8 +787,8 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary The GO.component.TableTitle without a store in the nearest toolbar next to the grid (or in
-     * a container next to it), up to the module view or a window. A toolbar without a title gets one: its
-     * heading becomes it, else it goes after the show west button. A toolbar whose title counts another
+     * a container next to it), up to the module view or a window. A toolbar without a title gets one after
+     * the show west button. A toolbar whose title counts another
      * grid gives none. A title without text gets the module's title.
      * @returns {GO.component.TableTitle|null}
      */
@@ -806,12 +807,7 @@ class GridPanel extends GridContainer {
                 title = titles.find(item => !item.store);
 
                 if (!titles.length) {
-                    // the toolbar's own heading becomes the title, so the name is not shown twice
-                    const heading = toolbar.items.find(item => item.cls?.some?.(cls => cls === 'go-toolbar-heading' || cls === 'go-toolbar-title')),
-                          index   = heading ? toolbar.items.indexOf(heading) : toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0;
-
-                    title = toolbar.insert(index, {module: TableTitle, flex: 'none', title: heading?.text || ''});
-                    heading && toolbar.remove(heading, true)
+                    title = toolbar.insert(toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0, {module: TableTitle})
                 }
 
                 break
@@ -1902,7 +1898,7 @@ class GridPanel extends GridContainer {
      */
     static visibleColumns(columns, {autoExpandColumn = null, forceFit = false} = {}) {
         const shown   = columns.filter(column => !column.hidden),
-              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) =>
+              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}) =>
                   ({...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column})),
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
@@ -2417,9 +2413,9 @@ class GridPanel extends GridContainer {
     columnMenuItems() {
         let me = this;
 
-        return me.allColumns.filter(column => column.hideable && column.text).map(column => ({
+        return me.allColumns.filter(column => column.hideable && (column.menuText || column.text)).map(column => ({
             // "Fuel ROB": a grouped column's own text repeats in other groups
-            text   : [column.headerGroup?.text, column.text].filter(Boolean).join(' '),
+            text   : [column.headerGroup?.text, column.menuText || column.text].filter(Boolean).join(' '),
             icon   : column.hidden ? 'check_box_outline_blank' : 'check_box',
             handler: () => me.setColumnHidden(GridPanel.columnKey(column), !column.hidden)
         }))

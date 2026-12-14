@@ -31,6 +31,12 @@ class SubscribeDialog extends Window {
     calendars = []
     /** @member {String} search */
     search = ''
+    /** @member {Number} total calendars found by the search */
+    total = 0
+    /** @member {Boolean} loading a page is on its way */
+    loading = false
+    /** @member {Number} generation of the running search, a later one drops the pages of an earlier one */
+    generation = 0
 
     construct(config) {
         super.construct(config);
@@ -49,7 +55,8 @@ class SubscribeDialog extends Window {
             vdom        : {tag: 'ul', cn: []},
             domListeners: [
                 {click: me.onSubscribe, delegate: '.go-cal-subscribe-btn', scope: me},
-                {click: me.onMenu,      delegate: '.go-row-menu', scope: me}
+                {click: me.onMenu,      delegate: '.go-row-menu', scope: me},
+                {scroll: me.onListScroll, scope: me}
             ]
         }]
     }
@@ -59,23 +66,67 @@ class SubscribeDialog extends Window {
         this.load('')
     }
 
-    async load(text) {
+    /**
+     * @summary Searches from the start: the first page of the calendars the user is not subscribed to.
+     * @param {String} text
+     */
+    load(text) {
         let me = this;
 
-        me.search = text || '';
+        me.search     = text || '';
+        me.calendars  = [];
+        me.total      = 0;
+        me.generation++;
+        me.loading    = false;
+
+        return me.loadPage()
+    }
+
+    /**
+     * @summary The next page, as the list scrolls to its end (GOUI store.addScrollLoader()).
+     */
+    async loadPage() {
+        let me         = this,
+            generation = me.generation;
+
+        me.loading = true;
 
         try {
-            const {list} = await client.queryGet('Calendar', {
-                filter    : {isSubscribed: false, ...(me.search ? {text: me.search} : {})},
-                sort      : [{property: 'name', isAscending: true}],
-                limit     : 200,
-                properties: ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights']
+            const {list, total} = await client.queryGet('Calendar', {
+                // permissionLevel 5: also calendars of which the user may only see the free / busy information
+                filter        : {isSubscribed: false, permissionLevel: 5, ...(me.search ? {text: me.search} : {})},
+                sort          : [{property: 'name', isAscending: true}],
+                position      : me.calendars.length,
+                limit         : 50,
+                properties    : ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights']
             });
 
-            me.calendars = list;
-            me.isDestroyed || me.renderList()
+            if (me.isDestroyed || generation !== me.generation) {
+                return
+            }
+
+            me.calendars = [...me.calendars, ...list];
+            me.total     = total ?? me.calendars.length;
+            me.renderList()
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            generation === me.generation && (me.loading = false)
+        }
+    }
+
+    async onListScroll(data) {
+        let me   = this,
+            list = me.getReference('list');
+
+        if (me.loading || me.calendars.length >= me.total || data.target?.id !== list.id) {
+            return
+        }
+
+        const {clientHeight, scrollHeight} = await Neo.main.DomAccess.getScrollingDimensions({id: list.id, windowId: me.windowId});
+
+        if (!me.loading && data.scrollTop + clientHeight >= scrollHeight - 60) {
+            me.loadPage()
         }
     }
 
@@ -105,10 +156,20 @@ class SubscribeDialog extends Window {
             return
         }
 
+        const generation = me.generation;
+
         try {
             await client.set('Calendar', {update: {[c.id]: {isSubscribed: true}}});
+
+            // another search started meanwhile: its list does not hold this calendar's place
+            if (me.isDestroyed || generation !== me.generation) {
+                return
+            }
+
             me.calendars = me.calendars.filter(x => x !== c);
-            me.isDestroyed || me.renderList()
+            // no longer in the search: the next page starts one earlier
+            me.total--;
+            me.renderList()
         } catch (e) {
             notifyError(me, e)
         }

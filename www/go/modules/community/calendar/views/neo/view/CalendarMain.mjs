@@ -15,7 +15,7 @@ import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
-import calendarData  from '../data.mjs';
+import calendarData, {categoryInSidebar, selectedCalendarId} from '../data.mjs';
 import {addDays, addMonths, diffDays, format, parseDate, startOfDay, weekStart, ymd, ymdhis} from '../util/date.mjs';
 import CalendarView  from './CalendarView.mjs';
 import AvailabilityDialog from './AvailabilityDialog.mjs';
@@ -479,8 +479,8 @@ class CalendarMain extends ModulePanel {
                 me.renderViews();
                 break;
             case 'categories':
-                me.renderCategories();
-                me.view?.refresh();
+                // a selected category deleted elsewhere: the events were loaded with it as filter
+                me.renderCategories() ? me.updateView() : me.view?.refresh();
                 break;
             case 'user':
                 me.getReference('cards').toggleCls('multiline', !!calendarData.prefs.multiLine);
@@ -503,10 +503,7 @@ class CalendarMain extends ModulePanel {
         const before = me.visibleIds().join(',');
         me.visible = visible;
 
-        if (!CalendarView.selectedCalendarId || !calendarData.getCalendar(CalendarView.selectedCalendarId)) {
-            CalendarView.selectedCalendarId = calendarData.writableCalendars[0]?.id || null
-        }
-
+        me.updateSelectedCalendarId();
         me.renderCalendars();
 
         // a selected view filters by its own calendars
@@ -517,6 +514,14 @@ class CalendarMain extends ModulePanel {
             // names and colours
             me.view?.refresh()
         }
+    }
+
+    /**
+     * @summary Keeps the target of new events, paste and drag-create among the visible calendars.
+     */
+    updateSelectedCalendarId() {
+        CalendarView.selectedCalendarId = selectedCalendarId(CalendarView.selectedCalendarId,
+            calendarData.calendars.filter(c => this.visible[c.id]), calendarData.prefs.defaultCalendarId)
     }
 
     visibleIds() {
@@ -551,23 +556,44 @@ class CalendarMain extends ModulePanel {
             .map(([type, p]) => ({id: type, text: p.checkbox.label, color: p.checkbox.color, checked: !!p.enabled}))
     }
 
+    /**
+     * @summary Lists the global and personal categories and those of the shown calendars.
+     * @returns {Boolean} a selected category was dropped, the events need loading again
+     */
     renderCategories() {
-        let me    = this,
-            mayChange = !!calendarData.rights.mayChangeCategories;
+        let me        = this,
+            mayChange = !!calendarData.rights.mayChangeCategories,
+            shownIds  = me.shownCalendarIds || me.visibleIds(),
+            shown     = calendarData.categories.filter(c => categoryInSidebar(c, shownIds));
 
-        me.getReference('categoryList').rows = calendarData.categories.map(c => ({
+        // GOUI CategoryList: a selected category that is no longer listed (its calendar hidden) stops filtering
+        const dropped = Object.keys(me.categoryFilter).filter(id => !shown.some(c => String(c.id) === id));
+
+        dropped.forEach(id => delete me.categoryFilter[id]);
+        me.applyCategoryFilter();
+
+        me.getReference('categoryList').rows = shown.map(c => ({
             id     : c.id,
             text   : c.name,
             color  : c.color,
             checked: !!me.categoryFilter[c.id],
-            menu   : mayChange || c.ownerId == client.user.id
-        }))
+            menu   : mayChange
+        }));
+
+        return dropped.length > 0
     }
 
+    /**
+     * @summary Shows the events and the categories of these calendars.
+     * @param {String[]} ids
+     */
     applyCalendarFilter(ids) {
         // GOUI: "show event in category color" only with one calendar
         CalendarItem.visibleCalendarCount = ids.length;
-        this.adapter.byType('event').filter.inCalendars = ids
+        this.adapter.byType('event').filter.inCalendars = ids;
+        this.shownCalendarIds = ids;
+        calendarData.showCalendars(ids);
+        this.renderCategories()
     }
 
     setCalendarVisible(id, visible) {
@@ -577,6 +603,7 @@ class CalendarMain extends ModulePanel {
         me.visibleChanges[id] = visible;
         me.closeViewMode();
 
+        me.updateSelectedCalendarId();
         me.renderCalendars();
         me.renderViews();
         me.applyCalendarFilter(me.visibleIds());
@@ -597,6 +624,7 @@ class CalendarMain extends ModulePanel {
         });
 
         me.closeViewMode();
+        me.updateSelectedCalendarId();
         me.renderCalendars();
         me.renderViews();
         me.applyCalendarFilter(me.visibleIds());
@@ -653,10 +681,13 @@ class CalendarMain extends ModulePanel {
         let me = this;
 
         checked ? (me.categoryFilter[id] = true) : delete me.categoryFilter[id];
-
-        const ids = Object.keys(me.categoryFilter);
-        me.adapter.byType('event').filter.inCategories = ids.length ? ids : undefined;
+        me.applyCategoryFilter();
         me.updateView()
+    }
+
+    applyCategoryFilter() {
+        const ids = Object.keys(this.categoryFilter);
+        this.adapter.byType('event').filter.inCategories = ids.length ? ids : undefined
     }
 
     showMenu(items, target, align) {
@@ -688,7 +719,8 @@ class CalendarMain extends ModulePanel {
         c.davaccountId && items.push({text: t('Synchronize'), icon: 'sync', handler: () => me.syncCalendar(c)});
         c.webcalUri && items.push({text: t('Reload'), icon: 'sync', handler: () => me.reloadWebcal(c)});
 
-        if (!c.davaccountId && !(c.groupId && !rights.mayChangeResources)) {
+        // GOUI CalendarList: also DAV calendars; a resource for those who manage resources or administer it
+        if (!(c.groupId && !rights.mayChangeResources && !c.myRights?.mayAdmin)) {
             items.push({text: t('Edit') + '…', icon: 'edit', disabled: !c.myRights?.mayReadItems, handler: () => me.openCalendarDialog(c)})
         }
 
@@ -725,10 +757,15 @@ class CalendarMain extends ModulePanel {
         me.showMenu(items, me.getReference('calendarMenuButton').id)
     }
 
+    /**
+     * @summary Edit / Delete of a category, enabled with the category's own admin right (GOUI CategoryList).
+     * @param {String} id
+     * @param {String} target
+     */
     showCategoryMenu(id, target) {
         let me  = this,
             cat = calendarData.getCategory(id),
-            may = !!cat && (cat.ownerId == client.user.id || calendarData.rights.mayChangeCategories);
+            may = !!cat?.myRights?.mayAdmin;
 
         me.showMenu([
             {text: t('Edit'), icon: 'edit', disabled: !may, handler: () => me.openCategoryDialog(cat)},
@@ -748,13 +785,14 @@ class CalendarMain extends ModulePanel {
                 {text: t('Current view'), icon: 'print', handler: () => me.openPdf(me.timeSpan)},
                 {text: t('List'), icon: 'view_list', handler: () => me.openPdf('list')},
                 {text: t('Day'), icon: 'view_day', handler: () => me.openPdf('day')},
-                {text: t('Workweek'), icon: 'view_week', handler: () => me.openPdf('days')},
+                {text: t('Workweek'), icon: 'view_week', handler: () => me.openPdf('days', 5)},
                 {text: t('Week'), icon: 'view_week', handler: () => me.openPdf('week')},
                 {text: t('Month'), icon: 'view_module', handler: () => me.openPdf('month')}
             ]
         }];
 
-        rights.mayChangeResources && items.push({text: t('Resources') + '…', icon: 'meeting_room', handler: () => me.openResourcesDialog()});
+        // GOUI Main.ts: for everyone, the dialog lists what the user manages
+        items.push({text: t('Resources') + '…', icon: 'meeting_room', handler: () => me.openResourcesDialog()});
 
         items.push({
             text   : t('Show declined events'),
@@ -773,13 +811,16 @@ class CalendarMain extends ModulePanel {
     }
 
     /**
-     * Print pages of the calendar module (Module.php pagePrint, pagePrintRange, pagePrintList)
+     * @summary Opens a print page of the calendar module (Module.php pagePrint, pagePrintRange, pagePrintList).
      * @param {String} type
+     * @param {Number} [amount] days of a 'days' print, default the view's span (GOUI openPDF())
      */
-    openPdf(type) {
+    openPdf(type, amount) {
         let me    = this,
             start = new Date(me.viewStart || me.date),
             path;
+
+        amount = amount ?? me.spanAmount ?? 7;
 
         if (type === 'list') {
             let end = new Date(start);
@@ -807,7 +848,9 @@ class CalendarMain extends ModulePanel {
         } else if (type === 'week') {
             path = `community/calendar/printRange/week/7/${ymd(weekStart(start))}`
         } else {
-            path = `community/calendar/printRange/${type}/${me.spanAmount || 5}/${ymd(start)}`
+            // the workweek starts on the first day of the week
+            type === 'days' && amount === 5 && (start = weekStart(start));
+            path = `community/calendar/printRange/${type}/${amount}/${ymd(start)}`
         }
 
         me.openUrl((client.session?.pageUrl || client.baseUrl + 'api/page.php') + '/' + path)
@@ -1194,8 +1237,12 @@ class CalendarMain extends ModulePanel {
         this.updateView()
     }
 
+    /**
+     * @summary Shows the clicked event of the list view in its detail, except a busy only one (nothing but the time).
+     * @param {Object} item
+     */
     onListSelect(item) {
-        this.getReference('listDetail').setItem(item)
+        item?.isBusyOnly || this.getReference('listDetail').setItem(item)
     }
 
     /**
@@ -1242,8 +1289,13 @@ class CalendarMain extends ModulePanel {
         return dialog
     }
 
-    openCalendarDialog(calendar) {
-        this.openEntityDialog(calendar?.groupId ? ResourceDialog : CalendarDialog,
+    async openCalendarDialog(calendar) {
+        // a resource that is not subscribed (Subscribe dialog): its group combo needs the groups (GOUI resourceGroupStore)
+        if (calendar?.groupId && !calendarData.resourceGroups.length) {
+            await calendarData.loadResourceGroups().catch(e => this.showError(e))
+        }
+
+        this.isDestroyed || this.openEntityDialog(calendar?.groupId ? ResourceDialog : CalendarDialog,
             {entityId: calendar?.id || null, values: calendar ? {} : {color: '356772'}}, () => calendarData.loadCalendars())
     }
 

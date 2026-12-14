@@ -76,6 +76,20 @@ describe('JmapComboBox displayRenderer', () => {
         field.destroy()
     });
 
+    it('fires valueNotFound for an id that is not found, and not for one that is', async () => {
+        const field = combo(),
+              fired = [];
+
+        field.on('valueNotFound', ({value}) => fired.push(value));
+        field.value = 1;
+        await tick();
+        field.value = 9;
+        await tick();
+
+        assert.deepEqual(fired, [9]);
+        field.destroy()
+    });
+
     it('keeps the extra properties on the list records and renders them in the list and the input', async () => {
         const field = combo();
 

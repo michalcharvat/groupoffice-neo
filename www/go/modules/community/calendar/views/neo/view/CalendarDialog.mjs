@@ -15,7 +15,7 @@ const t = translator('community', 'calendar');
 
 /**
  * @summary Create or edit a calendar (GOUI CalendarWindow): name, colour, description, owner,
- * availability, sync, default reminders, publishing as ICS, permissions.
+ * availability, sync, default reminders, the creator's reminders, publishing as ICS, permissions.
  *
  *     Neo.create(CalendarDialog, {appName, windowId, entityId})
  */
@@ -95,6 +95,13 @@ class CalendarDialog extends Dialog {
             labelText   : t('Events without time (Full-day)'),
             flex        : 'none'
         }, {
+            // the owner already gets the notifications others set when they create an event
+            module    : BoolCheckBox,
+            name      : 'useCreatorAlerts',
+            reference : 'useCreatorAlertsField',
+            valueLabel: t('Use the notifications of the creator') + ' — ' + t('Get the notifications that the creator set on an event instead of your default notifications'),
+            flex      : 'none'
+        }, {
             module   : PublishField,
             reference: 'publishField',
             flex     : 'none'
@@ -133,7 +140,11 @@ class CalendarDialog extends Dialog {
         me.getReference('availabilityField').checked = data.includeInAvailability ? data.includeInAvailability !== 'none' : true;
         me.getReference('ownerField').hidden       = !editable;
         me.getReference('descriptionField').hidden = !editable;
-        me.getReference('nameField').readOnly      = !editable;
+        me.getReference('nameField').readOnly      = !editable || !!data.davaccountId;
+        me.getReference('useCreatorAlertsField').hidden = !!data.ownerId && String(data.ownerId) === String(client.user.id);
+
+        // GOUI: an unsubscribed calendar (Subscribe dialog's Edit) opens on its permissions only
+        me.setCardDisabled(me.generalTab, !!data.id && !data.isSubscribed);
 
         me.getReference('publishField').setCalendar(data, editable)
     }

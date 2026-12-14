@@ -12,6 +12,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | core custom field type Contact, other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
 | `ContactCombo.js` `ContactComboReset` | `form/ContactCombo.mjs`: every neo combo has a clear trigger | |
 | `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
+| `SystemSettingsPanel.js` `autoLinkAddressBookIds` (`go.form.Chips` over `AddressBook`) | `form/AddressBookChips.mjs` `GO.addressbook.form.AddressBookChips` (`GO.form.Chips`) | SystemSettingsPanel |
 | `AddressBookCombo.js` | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
 | — (classic modules configured a `go.form.ComboBox` over `AddressBookGroup` inline, e.g. sf/smartemailing) | `form/GroupCombo.mjs` `GO.addressbook.form.GroupCombo` (`GO.form.ComboBox`, `addressBookId`, `setAddressBookId()`) | sf/smartemailing ListMappingDialog (follow-up card) |
 | `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | AddressBookMain west |
@@ -31,7 +32,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `Utils.js` | `util.mjs` | |
 | `Module.js` `links` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Contact / Organization |
 | store `fields` | `model/Contact.mjs` | ContactGrid |
-| `SelectDialogPanel.js` (the contacts tab of `go.util.SelectDialog`) | not needed: core `src/view/RecipientPicker.mjs` lists contacts itself | |
+| `SelectDialogPanel.js` (the contacts tab of `go.util.SelectDialog`) | core `src/view/RecipientPicker.mjs` lists the contacts; gap: no narrowing by address book, group or saved filter (ExtJS tree and filters beside the grid) | e-mail composer, other recipient pickers |
 
 ## Decisions
 

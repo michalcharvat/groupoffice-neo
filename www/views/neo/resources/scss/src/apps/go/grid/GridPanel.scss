@@ -382,3 +382,33 @@
     min-height: 0;
     overflow  : hidden;
 }
+
+// a cell of an avatar with a name and a secondary line (avatarCell(): ExtJS .user / .wrap / .username), e.g. the groups of
+// GO.permissions.SharePanel and GO.form.multiselect.Field
+.neo-theme-go {
+    .go-avatar-cell {
+        align-items: center;
+        display    : flex;
+        gap        : 1.2rem;
+        min-width  : 0;
+    }
+
+    .go-avatar-cell-text {
+        display       : flex;
+        flex-direction: column;
+        line-height   : 1.3;
+        min-width     : 0;
+
+        > div,
+        > small {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+
+        > small {
+            color    : var(--fg-secondary-text);
+            font-size: 1.2rem;
+        }
+    }
+}

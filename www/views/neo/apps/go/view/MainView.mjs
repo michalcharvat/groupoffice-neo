@@ -234,6 +234,12 @@ class MainView extends Container {
     tabsClosedEarly = new Set()
 
     /**
+     * The last module tab context menu (onTabContextMenu): it closes when the tabs scroll
+     * @member {GO.menu.List|null} tabMenu=null
+     */
+    tabMenu = null
+
+    /**
      * The user this window's tabs belong to (the user logged in when it was built): nothing is stored
      * for another one (an account switch before the windows reload)
      * @member {Number|null} tabsUserId=null
@@ -265,6 +271,11 @@ class MainView extends Container {
      * @member {String|null} hashSeen=null
      */
     hashSeen = null
+    /**
+     * "systemsettings/<card>" hashes the System settings dialog set, not yet come back to routeHash()
+     * @member {String[]} ownSettingsHashes=[]
+     */
+    ownSettingsHashes = []
 
     /**
      * The boot's "Loading..." card (showLoadingCard()), until the first route has shown
@@ -404,7 +415,7 @@ class MainView extends Container {
             reference: 'topbar',
             flex     : 1,
             // hidden until opened (tabs), in GO's module order
-            items    : shown.flatMap(m => [{
+            items    : shown.map(m => ({
                 module   : Button,
                 cls      : ['go-module-button'],
                 hidden   : true,
@@ -418,16 +429,7 @@ class MainView extends Container {
                 handler  : () => me.showStandalone(m.name),
                 // module titles are HTML (bookmarks escape their names), vdom text is not
                 text     : htmlToText(m.title)
-            }, {
-                module   : Button,
-                cls      : ['go-module-close'],
-                flex     : 'none',
-                hidden   : true,
-                iconCls  : 'fa fa-xmark',
-                reference: 'close-' + m.name,
-                tooltip  : t('Close'),
-                handler  : () => me.closeModule(m.name)
-            }])
+            }))
         }, me.tabScrollArrow(1, 'chevron_right', t('Scroll right')), {
             // go.Notifier status icon: shown while there are notifications, the count on it
             module   : GoButton,
@@ -518,7 +520,12 @@ class MainView extends Container {
             windowId: me.windowId
         });
 
-        me.getReference('topbar').addDomListeners({contextmenu: me.onTabContextMenu, scope: me});
+        me.getReference('topbar').addDomListeners({
+            contextmenu: me.onTabContextMenu,
+            // the menu opened at the pointer doesn't follow its tab
+            scroll     : () => me.tabMenu && !me.tabMenu.isDestroyed && (me.tabMenu.hidden = true),
+            scope      : me
+        });
 
         me.initExtensions();
 
@@ -823,11 +830,29 @@ class MainView extends Container {
                 return
             }
 
+            // the address to go back to on close: the one before, the module when opened by the address
+            // (a settings hash still on its way after a quick reopen: the module)
+            const seen     = me.hashSeen || '',
+                  backHash = fromRoute || seen.startsWith('systemsettings') ? me.routeModule || '' : seen;
+
             me.systemSettings = Neo.create(SystemSettingsDialog, {appName: me.appName, windowId: me.windowId, activeItem});
-            me.systemSettings.on('close', () => {
-                me.systemSettings = null;
-                // "#systemsettings" would stay in the address bar: back to the module, so it can open again
-                fromRoute && !me.isDestroyed && Neo.Main.setRoute({value: me.routeModule || '', windowId: me.windowId})
+            me.systemSettings.on({
+                // the shown card in the address, so it can be linked
+                cardChange: ({itemId}) => {
+                    const value = 'systemsettings/' + itemId;
+
+                    fromRoute = true;
+                    // routeHash() skips its own hashes when they come back (an equal one fires no hashchange)
+                    value !== me.hashSeen && me.ownSettingsHashes.push(value);
+                    me.isDestroyed || Neo.Main.setRoute({value, windowId: me.windowId})
+                },
+                close: () => {
+                    me.systemSettings = null;
+                    // "#systemsettings" would stay in the address bar: back to where it was, so it can open again;
+                    // not when the address left it meanwhile (browser Back)
+                    fromRoute && !me.isDestroyed && (me.hashSeen || '').startsWith('systemsettings')
+                        && Neo.Main.setRoute({value: backHash, windowId: me.windowId})
+                }
             })
         } catch (e) {
             notifyError(me, e)
@@ -1301,9 +1326,19 @@ class MainView extends Container {
         }
 
         if (name === 'systemsettings') {
+            const own = me.ownSettingsHashes.indexOf(hashString);
+
+            // a card switch of the dialog coming back late: it would switch back or reopen a closed dialog
+            if (own > -1) {
+                me.ownSettingsHashes.splice(0, own + 1);
+                return
+            }
+
             me.openSystemSettings(rest[0] || null, true);
             return
         }
+
+        me.ownSettingsHashes.length = 0;
 
         if (!module && me.extensions.length) {
             const previousHash = me.activeHash;
@@ -1738,9 +1773,13 @@ class MainView extends Container {
             return
         }
 
-        MenuList.showAt({
+        const {clientX, clientY} = data;
+
+        me.tabMenu = MenuList.showAt({
             appName : me.appName,
-            target  : button.id,
+            // at the pointer (right click, long press), below the tab for the keyboard's menu key (no position)
+            ...clientX || clientY ? {target: {x: clientX, y: clientY, width: 0, height: 0}, align: {edgeAlign: 't0-b0'}}
+                                  : {target: button.id},
             windowId: me.windowId,
             items   : [...popupsSupported() ? [{
                 text    : t('Open in new window'),
@@ -1934,18 +1973,16 @@ class MainView extends Container {
     }
 
     /**
-     * Shows or hides a module's tab with its close button
+     * Shows or hides a module's tab (it closes from its context menu)
      * @param {String} name
      * @param {Boolean} visible
      */
     setTabVisible(name, visible) {
-        ['module-', 'close-'].forEach(prefix => {
-            const button = this.getReference(prefix + name);
+        const button = this.getReference('module-' + name);
 
-            if (button && button.hidden === visible) {
-                button.hidden = !visible
-            }
-        });
+        if (button && button.hidden === visible) {
+            button.hidden = !visible
+        }
 
         this.updateMainMenuDot()
     }

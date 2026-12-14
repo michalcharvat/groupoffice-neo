@@ -150,6 +150,10 @@ test('calendar: the publish switch of a calendar publishes it and shows the URL'
 			return !hidden && text.endsWith('/community/calendar/ics/' + key) && (await app.getComponent(switchId, ['checked'])).checked
 		}, 'the public URL after publishing');
 
+		const copyId = await component(app, {reference: 'publishCopy'}, {rootId: fieldId});
+
+		expect((await app.getComponent(copyId, ['hidden'])).hidden).toBe(false);
+
 		if (process.env.NEO_SCREENSHOTS) {
 			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/calendar-publish-light.png`});
 			await page.evaluate(() => document.body.classList.add('dark'));
@@ -238,5 +242,528 @@ test('calendar: the birthday calendar system setting hides the Birthdays calenda
 		await component(app, {className: 'GO.calendar.view.SystemSettingsPanel'}, {rootId: settingsId});
 	} finally {
 		await setBirthdays(mod.settings?.enableBirthdayCalendar ?? true)
+	}
+});
+
+// GOUI Main.ts applyCalendars(): the sidebar lists the global and personal categories, not only those of calendars
+test('calendar: the sidebar lists a global category', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const [[, {created}]] = await jmap(page, [['CalendarCategory/set', {create: {c: {name: title + ' category', color: '356772', calendarId: null, ownerId: null}}}, 'c']]),
+		  categoryId = String(created?.c?.id || '');
+
+	expect(categoryId).toBeTruthy();
+
+	try {
+		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId});
+
+		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId),
+			'the global category in the sidebar (pushed change)');
+	} finally {
+		await destroy(page, {CalendarCategory: [categoryId]})
+	}
+});
+
+// GOUI CalendarList.updateSelectedCalendarId(): new events never go into a hidden calendar
+test('calendar: hiding the selected calendar moves the target of new events to a shown one', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' calendar', color: '2E7D32', isSubscribed: true, isVisible: true}}}, 'c']]),
+		  calendarId = String(created?.c?.id || '');
+
+	expect(calendarId).toBeTruthy();
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'calendarList'}, {rootId: viewId}),
+			  row    = async () => (await app.getComponent(listId, ['rows'])).rows?.find(r => r.id === calendarId);
+
+		await until(async () => (await row())?.checked, 'the new calendar, shown');
+
+		await app.callMethod(viewId, 'selectCalendar', [calendarId]);
+		await until(async () => (await row()).selected, 'the new calendar selected');
+
+		await app.callMethod(viewId, 'setCalendarVisible', [calendarId, false]);
+		await until(async () => !(await row()).selected, 'the hidden calendar no longer selected');
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
+
+// GOUI EventWindow.ts: a new event in a resource calendar books the resource (participant "Calendar:<id>")
+test('calendar: a new event in a resource calendar books the resource', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups?.g?.id;
+
+	let resourceId = null;
+
+	try {
+		const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {r: {name: title + ' room', groupId, color: '69554f', isSubscribed: true}}}, 'r']]);
+
+		resourceId = String(created?.r?.id || '');
+		expect(resourceId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await until(async () => (await app.getComponent(await component(app, {reference: 'calendarList'}, {rootId: viewId}), ['rows'])).rows
+			?.some(r => r.id === resourceId), 'the resource among the subscribed calendars');
+
+		await app.callMethod(viewId, 'onNew');
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
+			  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId});
+
+		await app.callMethod(comboId, 'set', [{value: resourceId}]);
+
+		await until(async () => Object.keys((await app.getComponent(fieldId, ['participants'])).participants || {})
+			.includes('Calendar:' + resourceId), 'the resource as participant');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: resourceId ? [resourceId] : [], ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI CategoryWindow.ts: "Global category" disables the calendar and saves no calendar
+test('calendar: a global category disables the calendar field', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'openCategoryDialog');
+
+	const dialogId = await component(app, {className: 'GO.calendar.CategoryDialog'}),
+		  comboId  = await component(app, {className: 'GO.calendar.form.CalendarCombo'}, {rootId: dialogId}),
+		  checkId  = await component(app, {reference: 'globalField'}, {rootId: dialogId});
+
+	await app.setProperties(checkId, {checked: true});
+	await until(async () => (await app.getComponent(comboId, ['disabled'])).disabled === true, 'the calendar disabled');
+
+	await app.setProperties(checkId, {checked: false});
+	await until(async () => (await app.getComponent(comboId, ['disabled'])).disabled === false, 'the calendar enabled again');
+
+	await app.callMethod(dialogId, 'close')
+});
+
+// GOUI ResourceWindow.ts: the group select has every resource group, also for a resource that is not subscribed
+test('calendar: the dialog of a resource that is not subscribed shows its group', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups.g.id;
+
+	let resourceId = null;
+
+	try {
+		const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {r: {name: title + ' room', groupId, color: '69554f'}}}, 'r']]);
+
+		resourceId = created.r.id;
+		await jmap(page, [['Calendar/set', {update: {[resourceId]: {isSubscribed: false}}}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		// the Subscribe dialog's Edit
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: resourceId, groupId}]);
+
+		const dialogId = await component(app, {className: 'GO.calendar.ResourceDialog'}),
+			  comboId  = await component(app, {className: 'GO.form.LocalCombo'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === String(groupId), 'the resource\'s group');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: resourceId ? [resourceId] : [], ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI SplitView.ts: a mousedown in a row makes its calendar the target before the drag starts
+test('calendar: the first drag in a split view row draws the event in that row\'s calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' split', color: '1b5e20', isVisible: true}}}, 'c']]),
+		  calendarId = String(created.c.id);
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/split-5/2026-12-07');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const cell = page.locator(`[data-calid="${calendarId}"] [data-date]`).nth(2);
+
+		await cell.waitFor();
+
+		const box = await cell.boundingBox();
+
+		await page.mouse.move(box.x + 20, box.y + 30);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 40, box.y + 32);
+		await page.mouse.up();
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === calendarId, 'the row\'s calendar');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
+
+// GOUI EventWindow.ts: a changed occurrence shows its own values, not the series' (reminders here)
+test('calendar: a changed occurrence opens with its own reminder', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const calendarId = String((await calendars(page)).find(c => c.myRights?.mayWriteAll && c.isVisible && !c.groupId)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const alert = offset => ({trigger: {offset, relativeTo: 'start'}}),
+		  [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {e: {
+			  calendarId, title: title + ' series', start: '2026-12-07T10:00:00', duration: 'PT1H', timeZone: 'Europe/Amsterdam', showWithoutTime: false,
+			  recurrenceRule: {frequency: 'daily', count: 5}, useDefaultAlerts: false, alerts: {a0: alert('-PT5M')},
+			  recurrenceOverrides: {'2026-12-09T10:00:00': {alerts: {a1: alert('-PT15M')}}}
+		  }}}, 's']]),
+		  eventId = created.e.id;
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2026-12-07');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		// the third occurrence: Wednesday the 9th
+		const occurrence = page.locator('[data-uid]').filter({hasText: title + ' series'}).nth(2);
+
+		await occurrence.waitFor();
+		await occurrence.dblclick();
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  alertId  = await component(app, {className: 'GO.calendar.field.AlertField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(alertId, ['value'])).value === '-PT15M', 'the occurrence\'s reminder');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {CalendarEvent: [eventId]})
+	}
+});
+
+// GOUI CalendarWindow.ts: an unsubscribed calendar opens on its permissions; its owner has no "notifications of the creator"
+test('calendar: the dialog of an unsubscribed calendar has its general tab off', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: credentials('admin_').username}}, 'u']]),
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' unsubscribed', color: '1b5e20', ownerId}}}, 'c']]),
+		  calendarId = String(created.c.id);
+
+	try {
+		await jmap(page, [['Calendar/set', {update: {[calendarId]: {isSubscribed: false}}}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		// the Subscribe dialog's Edit
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: calendarId}]);
+
+		const dialogId  = await component(app, {className: 'GO.calendar.CalendarDialog'}),
+			  creatorId = await component(app, {reference: 'useCreatorAlertsField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(creatorId, ['hidden'])).hidden === true, 'no creator notifications for the owner');
+
+		const generalTab = page.locator('.go-form-cards .neo-tab-header-button').first();
+
+		await expect(generalTab).toHaveClass(/neo-disabled/);
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
+
+// GOUI ResourcesWindow.ts: resources the user manages, with a search
+test('calendar: the resources dialog searches the resources of a group', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups.g.id,
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: {
+			  a: {name: title + ' beamer', groupId, color: '69554f'},
+			  b: {name: title + ' room', groupId, color: '69554f'}
+		  }}, 'r']]),
+		  ids = [created.a.id, created.b.id];
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openResourcesDialog');
+
+		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
+			  count    = async () => (await app.getComponent(dialogId, ['resources.length']))['resources.length'];
+
+		await app.setProperties(dialogId, {groupId: String(groupId)});
+		await app.callMethod(dialogId, 'loadResources');
+		await until(async () => await count() === 2, 'both resources');
+
+		await app.setProperties(dialogId, {search: 'beamer'});
+		await app.callMethod(dialogId, 'loadResources');
+		await until(async () => await count() === 1, 'the found resource');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: ids, ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI Main.ts: the Resources dialog for everyone; adding needs mayChangeResources
+test('calendar: a user without mayChangeResources opens the resources dialog without Add', async ({neuralLink, page}) => {
+	await login(page, credentials());
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'openResourcesDialog');
+
+	const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'});
+
+	await page.locator('.go-cal-resources-dialog').waitFor();
+
+	const shownAdd = () => page.locator('.go-cal-resources-dialog .neo-toolbar .neo-button')
+		.evaluateAll(nodes => nodes.filter(n => n.offsetParent && n.textContent.trim() === 'add').length);
+
+	expect(await shownAdd()).toBe(0);
+
+	await app.callMethod(dialogId, 'close')
+});
+
+// GOUI CalendarView.ts mergeDuplicates(): one event in two shown calendars is one line with a stripe per calendar
+test('calendar: an event in two shown calendars is one line with two stripes in the month view', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created: cals}]] = await jmap(page, [['Calendar/set', {create: {
+			  a: {name: title + ' A', color: 'b71c1c', isVisible: true},
+			  b: {name: title + ' B', color: '1b5e20', isVisible: true}
+		  }}, 'c']]),
+		  calendarIds = [String(cals.a.id), String(cals.b.id)],
+		  uid = 'e2e-merge-' + Date.now() + '@test',
+		  event = calendarId => ({calendarId, uid, title: title + ' merged', start: '2026-12-09T10:00:00', duration: 'PT1H', timeZone: 'Europe/Amsterdam', showWithoutTime: false}),
+		  [[, {created, notCreated}]] = await jmap(page, [['CalendarEvent/set', {create: {a: event(calendarIds[0]), b: event(calendarIds[1])}}, 's']]);
+
+	try {
+		test.skip(!created?.a || !created?.b, 'the server refused the same uid twice: ' + JSON.stringify(notCreated));
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/month/2026-12-09');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const lines = page.locator('[data-uid]').filter({hasText: title + ' merged'});
+
+		await expect(lines).toHaveCount(1);
+		await expect(lines.locator('.stripes > i')).toHaveCount(2);
+		await expect(lines).toHaveClass(/merged/)
+	} finally {
+		await destroy(page, {CalendarEvent: [created?.a?.id, created?.b?.id].filter(Boolean), Calendar: calendarIds})
+	}
+});
+
+// GOUI SubscribeWindow.ts: pages of the calendars to subscribe to load as the list scrolls (store.addScrollLoader())
+test('calendar: the subscribe dialog loads the next page as its list scrolls to the end', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const prefix = title + ' sub',
+		  create = Object.fromEntries(Array.from({length: 55}, (_, i) => ['c' + i, {name: `${prefix} ${String(i).padStart(2, '0')}`, color: '1b5e20'}])),
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create}, 'c']]),
+		  ids = Object.values(created).map(c => String(c.id));
+
+	try {
+		await jmap(page, [['Calendar/set', {update: Object.fromEntries(ids.map(id => [id, {isSubscribed: false}]))}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openSubscribeDialog');
+
+		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
+			  loaded   = async () => (await app.getComponent(dialogId, ['calendars.length']))['calendars.length'];
+
+		await app.callMethod(dialogId, 'load', [prefix]);
+		await until(async () => await loaded() === 50, 'the first page');
+
+		await page.locator('.go-cal-subscribe-list').evaluate(n => n.scrollTop = n.scrollHeight);
+		await until(async () => await loaded() === 55, 'the next page after scrolling');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: ids})
+	}
+});
+
+// GOUI CalendarList.importIcs(): the calendar to import into is a choice, the one of the menu first
+test('calendar: the import dialog lets the user pick the calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const calendar = (await calendars(page)).find(c => !c.groupId);
+
+	test.skip(!calendar, 'the test user needs a calendar');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'importIcs', [{id: String(calendar.id), name: calendar.name}]);
+
+	const dialogId = await component(app, {className: 'GO.calendar.ImportDialog'}),
+		  comboId  = await component(app, {reference: 'calendarField'}, {rootId: dialogId});
+
+	await until(async () => {
+		const {value, 'store.count': count} = await app.getComponent(comboId, ['value', 'store.count']);
+		return value?.id === String(calendar.id) && count >= 1
+	}, 'the menu\'s calendar, chosen from the list');
+
+	await app.callMethod(dialogId, 'close')
+});
+
+// a click on a suggestion after typing the user's whole e-mail adds that user, not the e-mail as free text
+test('calendar: picking a suggested participant after typing the whole e-mail keeps the user', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [, [, {list}]] = await jmap(page, [['Principal/query', {filter: {text: credentials().username, entity: 'User'}, limit: 5}, 'q'],
+			  ['Principal/get', {'#ids': {resultOf: 'q', name: 'Principal/query', path: '/ids'}, properties: ['id', 'email']}, 'g']]),
+		  user = list.find(p => p.email);
+
+	test.skip(!user, 'the test user needs an e-mail address');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'onNew');
+
+	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId}),
+		  input    = page.locator(`#${fieldId} .go-cal-suggest-input`);
+
+	await input.click();
+	await input.pressSequentially(user.email, {delay: 20});
+
+	const suggestion = page.locator(`#${fieldId} .go-cal-suggestions li`).first();
+
+	await suggestion.waitFor();
+	await suggestion.click();
+
+	await until(async () => {
+		const {participants} = await app.getComponent(fieldId, ['participants']);
+		return participants && Object.keys(participants).includes(String(user.id)) && !Object.keys(participants).includes(user.email)
+	}, 'the user by id, not the e-mail');
+
+	await app.callMethod(dialogId, 'close')
+});
+
+// GOUI CategoryList: hiding a calendar drops the selection of its categories, nothing keeps filtering unseen
+test('calendar: hiding a calendar stops the filter on its selected category', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' catcal', color: '2E7D32', isSubscribed: true, isVisible: true}}}, 'c']]),
+		  calendarId = String(created?.c?.id || '');
+
+	expect(calendarId).toBeTruthy();
+
+	const [[, {created: cats}]] = await jmap(page, [['CalendarCategory/set', {create: {c: {name: title + ' calcat', color: '356772', calendarId}}}, 'c']]),
+		  categoryId = String(cats?.c?.id || '');
+
+	try {
+		expect(categoryId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+
+		await until(listed, 'the calendar\'s category in the sidebar');
+		await app.callMethod(viewId, 'setCategoryFilter', [categoryId, true]);
+		expect((await app.getComponent(viewId, ['categoryFilter'])).categoryFilter).toHaveProperty(categoryId);
+
+		await app.callMethod(viewId, 'setCalendarVisible', [calendarId, false]);
+		await until(async () => !(await listed()), 'the category gone with its calendar');
+		expect((await app.getComponent(viewId, ['categoryFilter'])).categoryFilter).not.toHaveProperty(categoryId);
+	} finally {
+		await destroy(page, {CalendarCategory: categoryId ? [categoryId] : [], Calendar: [calendarId]})
+	}
+});
+
+// GOUI Main.applyCalendars(): categories are loaded for the shown calendars, also those of a view that are not subscribed
+test('calendar: a saved view shows the categories of its unsubscribed calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' viewcal', color: '2E7D32'}}}, 'c']]),
+		  calendarId = String(created?.c?.id || '');
+
+	expect(calendarId).toBeTruthy();
+	// the creator is subscribed on create
+	await jmap(page, [['Calendar/set', {update: {[calendarId]: {isSubscribed: false}}}, 'u']]);
+
+	const [[, {created: made}], [, {created: views}]] = await jmap(page, [
+			  ['CalendarCategory/set', {create: {c: {name: title + ' viewcat', color: '356772', calendarId}}}, 'c'],
+			  ['CalendarView/set', {create: {v: {name: title + ' view', calendarIds: [calendarId]}}}, 'v']
+		  ]),
+		  categoryId = String(made?.c?.id || ''),
+		  viewEntityId = String(views?.v?.id || '');
+
+	try {
+		expect(categoryId && viewEntityId).toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+
+		expect(await listed()).toBe(false);
+		await until(async () => {
+			await app.callMethod(viewId, 'selectView', [viewEntityId]);
+			return listed()
+		}, 'the unsubscribed calendar\'s category in the view');
+		await app.callMethod(viewId, 'closeViewMode')
+	} finally {
+		await destroy(page, {CalendarView: viewEntityId ? [viewEntityId] : [], CalendarCategory: categoryId ? [categoryId] : [], Calendar: [calendarId]})
 	}
 });

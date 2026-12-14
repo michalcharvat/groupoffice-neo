@@ -1,5 +1,5 @@
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
-import ChipsField    from '../../../../../../../views/neo/src/form/ChipsField.mjs';
+import AddressBookChips from '../form/AddressBookChips.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import SettingsPanel from '../../../../../../../views/neo/src/systemsettings/Panel.mjs';
 import {t}           from '../util.mjs';
@@ -17,6 +17,10 @@ class SystemSettingsPanel extends SettingsPanel {
         moduleName   : 'addressbook'
     }
 
+    /**
+     * @summary Personal address books, automatic e-mail linking and the address books it uses.
+     * @returns {Object[]}
+     */
     createFields() {
         const saveMailAs = client.hasCapability('go:legacy:savemailas');
 
@@ -41,19 +45,12 @@ class SystemSettingsPanel extends SettingsPanel {
             flex : 'none',
             text : t('Warning: this will copy e-mails to the Group-Office storage and will therefore increase disk space usage. The e-mail will be visible to all people that can view the contact too.')
         }, {
-            module          : ChipsField,
-            name            : 'settings.autoLinkAddressBookIds',
-            reference       : 'autoLinkAddressBookIds',
-            labelText       : t('Address book'),
-            placeholder     : t('Type a name and press Enter'),
-            disabled        : !saveMailAs,
-            hidden          : true,
-            flex            : 'none',
-            textInputToValue: async name => {
-                const {list} = await client.queryGet('AddressBook', {filter: {text: String(name || '').trim()}, limit: 1, properties: ['id']});
-                return list[0]?.id || null
-            },
-            chipRenderer    : async id => (await client.get('AddressBook', [id], ['id', 'name']))[0]?.name || String(id)
+            module   : AddressBookChips,
+            name     : 'settings.autoLinkAddressBookIds',
+            reference: 'autoLinkAddressBookIds',
+            disabled : !saveMailAs,
+            hidden   : true,
+            flex     : 'none'
         }]
     }
 

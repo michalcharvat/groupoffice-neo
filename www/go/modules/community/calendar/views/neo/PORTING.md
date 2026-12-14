@@ -87,3 +87,23 @@ the legacy class where one did the same job; the data model differs (6.8 events 
   own vdom and have no such hook. `calendarDayDecorators` (`CalendarAdapter`, `docs/neo-small-modules.md`) lets any
   module add an icon, text and tooltip per day to the week / day view head and the month view day cell. 26 GOUI has
   no counterpart.
+- **The Resources dialog filters the resources, not the groups** (2026-12-14). GOUI sends
+  `permissionLevel: MANAGE` for both, but `ResourceGroup` is a plain `Entity` and the server drops the unknown
+  filter, so every group comes back in GOUI too. The resources are `Calendar` (ACL): neo filters them like GOUI.
+  The menu entry is there for every user as in GOUI; adding, deleting and the group menu need `mayChangeResources`.
+- **A changed occurrence opens with its own values** for title, location, description, free/busy, participants,
+  reminders and categories. Privacy is not in that list: the server never stores it in an override
+  (`RecurrenceOverride::Ignored`).
+- **The ICS import picks among the subscribed calendars that are no resource** (`calendarData`) and that the user
+  may add events to (`myRights.mayWriteOwn`; the free/busy-only ones are subscribed too), the one of the menu
+  first. GOUI lists the sidebar store; neo already left resources out of the Import menu entry.
+- **The event tooltip has no "by <creator>"**: GOUI adds it only when the event carries `creator` / `modifier`
+  objects, which `CalendarEvent/get` never sends, so GOUI never shows it either.
+- **The participant search shows 20 matches**, as GOUI (`ParticipantField.ts` `limit = 20`).
+- **The availability dialog keeps Cancel / Apply** where GOUI applies the time while dragging; it shows the
+  participants' avatars and "Organizer" / "Available" like GOUI.
+- **An occurrence's reminder is shown but not saved per occurrence**, as GOUI (`patchOccurrence()` patches
+  start, duration, title, freeBusyStatus, location, status, description, categoryIds and participants). A field
+  the override removes (`null`) shows the series value in the dialog, as GOUI's `for (k in ev.patched)`.
+- **A resource booked by choosing a resource calendar is added asynchronously**, as GOUI EventWindow; a Save in
+  the same instant can go without it.

@@ -74,6 +74,9 @@ class SuggestField extends Field {
                 cls: ['go-cal-suggestions'],
                 cn : me.suggestions.map((s, i) => ({
                     tag         : 'li',
+                    // focusable: a click moves the focus here, so the focusout tells a pick from leaving the field
+                    id          : `${me.id}__sg_${i}`,
+                    tabIndex    : -1,
                     cls         : i === me.active ? ['active'] : [],
                     'data-index': String(i),
                     cn          : [
@@ -190,6 +193,14 @@ class SuggestField extends Field {
     onFieldClick(data) {
         const li = data.path.find(n => n.data?.index !== undefined);
         li && this.pick(Number(li.data.index))
+    }
+
+    /**
+     * @param {Object} data focusout
+     * @returns {Boolean} the focus moved to one of the suggestions (a click on it)
+     */
+    isSuggestionFocus(data) {
+        return !!data?.relatedTarget?.id?.startsWith(this.id + '__sg_')
     }
 
     onFocusOut() {

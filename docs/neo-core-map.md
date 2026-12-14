@@ -213,7 +213,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `customfields/type/GroupDialog.js` | `go.customfields.type.GroupDialog` | `registerFieldType('Group')` (`src/customfields/fieldTypes.mjs`) | done | no extra items, as ExtJS |
 | `customfields/type/Html.js` | `go.customfields.type.Html` | `TYPES.Html` (`src/customfields/types.mjs`) | done | GO.form.HtmlEditor, sanitized detail |
 | `customfields/type/HtmlDialog.js` | `go.customfields.type.HtmlDialog` | `registerFieldType('Html')` (`src/customfields/fieldTypes.mjs`) | done | no extra items |
-| `customfields/type/MultiSelect.js` | `go.customfields.type.MultiSelect` | `TYPES.MultiSelect` (`src/customfields/types.mjs`, `GO.customfields.MultiSelectField`) | done | unsortable column as ExtJS |
+| `customfields/type/MultiSelect.js` | `go.customfields.type.MultiSelect` | `TYPES.MultiSelect` (`src/customfields/types.mjs`, `GO.form.Chips` with local `options`) | done | unsortable column as ExtJS |
 | `customfields/type/MultiSelectDialog.js` | `go.customfields.type.MultiSelectDialog` | `registerFieldType('MultiSelect')` (`src/customfields/fieldTypes.mjs`, `GO.customfields.SelectOptionsField` flat) | done | sortable option list |
 | `customfields/type/Notes.js` | `go.customfields.type.Notes` | `TYPES.Notes` (`src/customfields/types.mjs`) | done | form and detail notes |
 | `customfields/type/NotesDialog.js` | `go.customfields.type.NotesDialog` | `registerFieldType('Notes')` (`src/customfields/fieldTypes.mjs`) | done | form/detail notes text areas |

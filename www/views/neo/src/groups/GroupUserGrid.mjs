@@ -1,4 +1,4 @@
-import EntityCheckList from '../form/multiselect/Field.mjs';
+import MultiselectField from '../form/multiselect/Field.mjs';
 
 /**
  * @summary Users of a group with avatar and description (ExtJS go.groups.GroupUserGrid), as a check list
@@ -11,7 +11,7 @@ import EntityCheckList from '../form/multiselect/Field.mjs';
  * @class GO.groups.GroupUserGrid
  * @extends GO.form.multiselect.Field
  */
-class GroupUserGrid extends EntityCheckList {
+class GroupUserGrid extends MultiselectField {
     static config = {
         /**
          * @member {String} className='GO.groups.GroupUserGrid'

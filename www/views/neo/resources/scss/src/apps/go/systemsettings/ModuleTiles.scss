@@ -8,6 +8,31 @@
     .go-module-tiles-package {
         font-size: 1.6rem;
         margin   : go.dp(24) 0 go.dp(8);
+
+        // the whole heading toggles its package's tiles
+        button {
+            align-items  : center;
+            background   : none;
+            border       : 0;
+            border-radius: go.dp(8);
+            color        : inherit;
+            cursor       : pointer;
+            display      : flex;
+            font         : inherit;
+            gap          : go.dp(4);
+            margin-left  : go.dp(-4);
+            padding      : go.dp(2) go.dp(8) go.dp(2) go.dp(4);
+
+            &:hover {
+                background-color: var(--bg-hover);
+            }
+        }
+    }
+
+    .go-module-tiles-count {
+        color      : var(--fg-secondary-text);
+        font-size  : 1.2rem;
+        font-weight: normal;
     }
 
     .go-module-tiles-grid {
@@ -39,15 +64,18 @@
         right      : go.dp(8);
         top        : go.dp(8);
 
-        .go-tag {
-            margin: 0;
+        // the status and the neo chip: one height and shape, aligned on one line
+        .go-tag,
+        .go-module-tile-status {
+            border-radius: go.dp(4);
+            font-size    : 1.1rem;
+            line-height  : 2rem;
+            margin       : 0;
+            padding      : 0 go.dp(6);
         }
     }
 
     .go-module-tile-status {
-        border-radius: go.dp(4);
-        font-size    : 1.1rem;
-        padding      : 0 go.dp(6);
         text-transform: uppercase;
 
         &:empty {
@@ -99,7 +127,7 @@
     .go-module-tile-button {
         background   : none;
         border       : 1px solid var(--fg-outline);
-        border-radius: go.dp(18);
+        border-radius: go.dp(8); // as the tile, not a pill
         color        : var(--fg-text);
         cursor       : pointer;
         font         : inherit;

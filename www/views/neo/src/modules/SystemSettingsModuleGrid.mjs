@@ -5,10 +5,10 @@ import client        from '../jmap/Client.mjs';
 import {notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
+import SearchButton  from '../toolbar/SearchButton.mjs';
 import ModuleRightsDialog from './GroupRights.mjs';
 import ModuleSortDialog   from './ModuleSortWindow.mjs';
 import ModuleTiles   from '../systemsettings/ModuleTiles.mjs';
-import SearchButton  from '../toolbar/SearchButton.mjs';
 
 /** filter buttons: [isInstalled param, label] */
 const FILTERS = () => [[null, t('All')], ['true', t('Installed')], ['false', t('Available')]];
@@ -43,6 +43,12 @@ class SystemSettingsModuleGrid extends Container {
     installedFilter = null
 
     /**
+     * Search text
+     * @member {String} query=''
+     */
+    query = ''
+
+    /**
      * @member {Number} loadCounter=0
      */
     loadCounter = 0
@@ -54,7 +60,7 @@ class SystemSettingsModuleGrid extends Container {
 
         me.items = [{
             module: Toolbar,
-            cls   : ['go-systemsettings-modules-tbar'],
+            cls   : ['go-bg-mid', 'go-border-bottom'], // the header of a list (GO.grid.ListToolbar)
             flex  : 'none',
             items : [{
                 module : Button,
@@ -88,10 +94,8 @@ class SystemSettingsModuleGrid extends Container {
                     handler  : () => me.setInstalledFilter(value)
                 }))
             }, '->', {
-                // GO 26 tbsearch
                 module   : SearchButton,
-                reference: 'search',
-                listeners: {search: () => me.load()}
+                listeners: {search: ({text}) => me.setQuery(text)}
             }, {
                 module : Button,
                 icon   : 'sort',
@@ -116,8 +120,7 @@ class SystemSettingsModuleGrid extends Container {
 
         me.installedFilter !== null && (params.isInstalled = me.installedFilter);
 
-        const query = me.getReference('search')?.value;
-        query && (params.query = query);
+        me.query && (params.query = me.query);
 
         me.isLoading = t('Loading...');
 
@@ -150,6 +153,15 @@ class SystemSettingsModuleGrid extends Container {
         me.installedFilter = value;
         FILTERS().forEach(([v]) => {me.getReference('filter-' + v).pressed = v === value});
         me.load()
+    }
+
+    /**
+     * @param {String} text
+     * @protected
+     */
+    setQuery(text) {
+        this.query = text;
+        this.load()
     }
 
     /**

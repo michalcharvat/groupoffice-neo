@@ -27,6 +27,9 @@ import {CORE_CARDS, mayManage} from './cards.mjs';
  * any card may implement its interface (load, isModified, validate, save, needsReload).
  * Save validates all cards, saves the ones that implement save() and closes; when a card
  * reports needsReload (saved page title, colours, logo; changed modules) all windows reload.
+ *
+ * Fires `cardChange` {itemId} with the shown card, once its first card shows and on every
+ * switch: the main view puts it in the address ("#systemsettings/<itemId>"), so a card can be linked.
  */
 class Dialog extends Window {
     static config = {
@@ -55,6 +58,12 @@ class Dialog extends Window {
      */
     itemIds = []
 
+    /**
+     * The cards are added and the first one shows: card changes are reported from now on
+     * @member {Boolean} cardsShown=false
+     */
+    cardsShown = false
+
     construct(config) {
         super.construct(config);
 
@@ -67,7 +76,8 @@ class Dialog extends Window {
             flex               : 1,
             tabBarPosition     : 'left',
             removeInactiveCards: false,
-            items              : []
+            items              : [],
+            listeners          : {activeIndexChange: () => me.fireCardChange()}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -121,7 +131,12 @@ class Dialog extends Window {
             return
         }
 
+        const index = me.cards.activeIndex;
+
+        me.cardsShown = true;
         me.activeItem && me.showCard(me.activeItem);
+        // another card: its activeIndexChange reports it
+        me.cards.activeIndex === index && me.fireCardChange();
 
         await Promise.all(me.panels.map(panel => panel.load?.()));
 
@@ -165,9 +180,26 @@ class Dialog extends Window {
     }
 
     /**
+     * Fires `cardChange` with the active card's itemId, after the cards were added
+     * @protected
+     */
+    fireCardChange() {
+        let me     = this,
+            itemId = me.itemIds[me.cards.activeIndex];
+
+        me.cardsShown && itemId && me.fire('cardChange', {itemId})
+    }
+
+    /**
      * @param {String} itemId
      */
     showCard(itemId) {
+        // the cards are still loading: onConstructed() shows it
+        if (!this.cardsShown) {
+            this.activeItem = itemId;
+            return
+        }
+
         let index = this.itemIds.indexOf(itemId);
 
         if (index < 0 && itemId) {

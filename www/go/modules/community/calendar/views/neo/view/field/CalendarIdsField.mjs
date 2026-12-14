@@ -1,10 +1,15 @@
 import Field        from '../../../../../../../../views/neo/src/form/Field.mjs';
 import client       from '../../../../../../../../views/neo/src/jmap/Client.mjs';
+import MenuList     from '../../../../../../../../views/neo/src/menu/List.mjs';
+import {translator} from '../../../../../../../../views/neo/src/Translate.mjs';
 import {escapeHtml, isLightColor} from '../../../../../../../../views/neo/src/Format.mjs';
+
+const t = translator('community', 'calendar');
 
 /**
  * Calendars of a view (GOUI ViewWindow check list): every calendar the user can see with
- * a coloured check box. Value: array of calendar ids.
+ * a coloured check box, a right click on a row offers select all, select none and deselect others.
+ * Value: array of calendar ids.
  */
 class CalendarIdsField extends Field {
     static config = {
@@ -17,7 +22,11 @@ class CalendarIdsField extends Field {
 
     construct(config) {
         super.construct(config);
-        this.addDomListeners({click: this.onRowClick, delegate: '.go-cal-ids-row', scope: this});
+        this.addDomListeners([
+            {click      : this.onRowClick,       delegate: '.go-cal-ids-row', scope: this},
+            {contextmenu: this.onRowContextMenu, delegate: '.go-cal-ids-row', scope: this}
+        ]);
+        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-cal-ids-row'], windowId: this.windowId});
         this.load()
     }
 
@@ -55,6 +64,26 @@ class CalendarIdsField extends Field {
               ids = this.value || [];
 
         id && this.userChange(ids.includes(id) ? ids.filter(v => v !== id) : [...ids, id])
+    }
+
+    /**
+     * @summary GOUI ViewWindow: Select all, Select none, Deselect others (keeps the row's calendar).
+     */
+    onRowContextMenu(data) {
+        let me = this;
+        const id = data.path.find(n => n.data?.cid)?.data.cid;
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : {x: data.clientX, y: data.clientY, width: 1, height: 1},
+            align   : {edgeAlign: 't0-t0', offset: [0, 0]},
+            items   : [
+                {text: t('Select all'), handler: () => me.userChange(me.calendars.map(c => String(c.id)))},
+                {text: t('Select none'), handler: () => me.userChange([])},
+                {text: t('Deselect others'), handler: () => id && me.userChange([id])}
+            ]
+        })
     }
 }
 
