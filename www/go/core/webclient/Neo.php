@@ -470,7 +470,7 @@ class Neo {
 	</style>
 	<style><?= $this->brandingCss($root) ?></style>
 	<style>
-		/* shown until neo renders its viewport, which has the same spinner (Viewport.scss .go-loading) */
+		/* shown until neo renders its viewport, which has the same spinner (theme-go shared/_loading.scss: .go-loading and every load mask) */
 		.go-boot { align-items: center; color: #707070; display: flex; font: 14px system-ui, sans-serif; gap: 12px; inset: 0; justify-content: center; position: fixed; }
 		.go-boot::before { animation: go-boot-spin .8s linear infinite; border: 3px solid #8a8a8a55; border-radius: 50%; border-top-color: #8a8a8a; content: ''; height: 22px; width: 22px; }
 		/* the main Viewport and PopupView (popup windows) are both neo viewports */

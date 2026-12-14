@@ -2888,3 +2888,7 @@ setEntity() throws or rejects is hidden (both logged), and neither stops the oth
 - **A button in a fieldset** (`go-systemsettings-action`) needs `flex: 'none'`, or the column flex box shrinks it.
 - **Disabled text fields** look disabled (grey input, `--bg-low`, secondary text), as GOUI's opacity .6: a combo
   disabled by a missing module (Address book automatic e-mail linking without savemailas) must not look usable.
+- **One loader** (`resources/scss/go/shared/_loading.scss`, global): the page before neo starts (`Neo.php`
+  `.go-boot`), `.go-loading` cards (Viewport, MainView) and every neo load mask (`isLoading`, store masks) show the
+  same GO ring with "Loading...". Don't style a mask's spinner per component: the theme replaces neo's
+  `loadingSpinnerCls` node with the ring.

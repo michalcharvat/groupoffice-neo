@@ -1,0 +1,51 @@
+// One loader everywhere: the page before neo starts (Neo.php .go-boot), GO.view.Viewport / MainView cards
+// (.go-loading) and every neo load mask (isLoading: System settings, login) show the same ring and text
+@mixin spinner {
+    animation       : go-loading-spin .8s linear infinite;
+    border          : 3px solid var(--fg-line);
+    border-radius   : 50%;
+    border-top-color: var(--fg-secondary-text);
+    content         : '';
+    flex            : none;
+    height          : 22px;
+    width           : 22px;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+.neo-theme-go {
+    .go-loading {
+        align-items    : center;
+        color          : var(--fg-secondary-text);
+        display        : flex;
+        gap            : 12px;
+        height         : 100%;
+        justify-content: center;
+
+        &::before {
+            @include spinner;
+        }
+    }
+
+    // store masks (StoreLoading: .neo-store-load-mask, also the corner indicator) too; the wrapper in the
+    // selector outweighs neo's own gap rule (the mask sits in the vdom root, the class on the wrapper: descendant)
+    :is(.neo-masked, .neo-store-loading) :is(.neo-load-mask, .neo-store-load-mask) > .neo-load-mask-body {
+        color: var(--fg-secondary-text);
+        gap  : 12px;
+
+        // neo's spinner node (loadingSpinnerCls, Font Awesome by default) gives way to the GO ring
+        > :first-child:not(.neo-loading-message) {
+            display: none;
+        }
+
+        &::before {
+            @include spinner;
+        }
+    }
+}
+
+@keyframes go-loading-spin {
+    to { transform: rotate(360deg); }
+}
