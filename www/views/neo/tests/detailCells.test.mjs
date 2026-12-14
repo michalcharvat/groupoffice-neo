@@ -47,6 +47,9 @@ describe('detail grid cells (src/detail/cells.mjs)', () => {
             + '<span>10 &lt;b&gt;</span><label>Bank</label></div>'
             + '<div class="go-detail-icon-row"><i class="go-icon" aria-hidden="true"></i><span><a href="#x">x</a></span></div>'
             + '</div>');
+        assert.equal(iconListHtml([{avatar: '<img class="go-avatar">', icon: 'x', value: 'v', label: 'L'}]),
+            '<div class="go-detail-icons"><div class="go-detail-icon-row go-detail-avatar-row"><img class="go-avatar">'
+            + '<span>v</span><label>L</label></div></div>', 'an avatar in place of the icon');
         assert.equal(iconListHtml([]), '');
         assert.equal(iconListHtml(null), '')
     })

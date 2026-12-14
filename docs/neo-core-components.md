@@ -286,7 +286,7 @@ Module code is not switched here; separate cards switch the modules.
 | Display field: neo `form/field/Display`, `labelPosition: 'inline'` (demo `#dev/form/DisplayField`) | `displayfield` | crew, dms, pms | mcp connector URL | – | exists |
 | Field hint `.go-field-hint` | ExtJS hint | formbuilder | ntfy test result | – | exists |
 | Detail sub-heading `headingHtml()` / `{heading}` in cellsHtml | `.display-panel-heading` | crew, fleet, pms | – | S | batch 2 |
-| Detail icon list `iconListHtml(rows)` (`{icon, value, label, title, cls, data}`) | `<div class="icons">` | amd/invoices InvoiceDetail payments and payment orders (`invoiceDetailRules.mjs`, style.css `go-invoices-icons` goes); addressbook ContactDetail could follow | – | S | done |
+| Detail icon list `iconListHtml(rows)` (`{icon, avatar, value, label, title, cls, data}`; `avatar`: trusted `avatarHtml()` markup in place of the icon, classic `.icons .avatar`) | `<div class="icons">` | core CreateModifyPanel ("Info" card); amd/invoices InvoiceDetail payments and payment orders (`invoiceDetailRules.mjs`, style.css `go-invoices-icons` goes); addressbook ContactDetail could follow | – | S | done |
 | Detail name header `nameHeaderHtml()` (title, subtitle, large avatar, aside); also the Panel head slot and profile card | `go-detail-view-avatar`, namePanel, chat `profileTpl` | crew, suppliers; core ContactDetail | mcp (C4), chat (C13) | M | batch 2 |
 | Equal widths `go-cols-5`, `-7` … `-11`; responsive `go-detail-stack` card | – (classic one column on phones) | formbuilder | – | S | batch 2 |
 | Read-only tag chip `tagHtml(name, color)` | tags outside ChipsField | diary | – | S | batch 2 |
@@ -1524,7 +1524,7 @@ class NoteDetail extends Panel {
   detail; moved from amd/crew.
 - Extras (demo `#dev/detailextras`, tests `tests/detailExtras.test.mjs`): `scrollToTop: true` adds
   `GO.detail.ScrollToTopButton` to the toolbar; card `createModify` (`GO.detail.CreateModifyPanel`, "Info":
-  created / modified by and at, users from the default GO.Relations `creator` / `modifier`) also replaces `history` for users without the history module (a hand-built detail takes `getCard('history').module`, as ContactDetail); an item of the
+  created / modified avatar, date and caption as classic 26, users from the default GO.Relations `creator` / `modifier`) also replaces `history` for users without the history module (a hand-built detail takes `getCard('history').module`, as ContactDetail); an item of the
   body or a card with `addMenuItems` (array, or a function of the record) adds them to the "Add link" menu
   (`getAddMenuItems()`); `GO.detail.ReadMore` cuts long text at 40rem behind a "More" button. The custom
   field cards get an edit tool (`GO.customfields.EditFieldSetDialog`, one set) when the host sets
