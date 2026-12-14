@@ -1,4 +1,5 @@
 import client         from '../../../../views/neo/src/jmap/Client.mjs';
+import MenuList       from '../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../views/neo/src/ModuleRegistry.mjs';
 import ImageWindow    from '../../../../views/neo/src/view/ImageWindow.mjs';
 
@@ -116,6 +117,28 @@ export async function submitFile(params) {
     }
 
     return client.legacy('files/file/submit', params)
+}
+
+/**
+ * @summary ExtJS "Open with": a menu of all handlers of the file at the target
+ * @param {Object} file {id, name}
+ * @param {Neo.component.Base} component the view that opens it (window, dialogs)
+ * @param {String} target DOM id the menu aligns to
+ * @returns {Promise<void>} rejects when the handlers do not load
+ */
+export async function openWith(file, component, target) {
+    const handlers = await getHandlers(file, true);
+
+    component.isDestroyed || MenuList.showAt({
+        appName : component.appName,
+        windowId: component.windowId,
+        target,
+        items   : handlers.map(handler => ({
+            text   : handler.name,
+            icon   : handlerIcon(handler),
+            handler: () => runHandler(handler, file, component)
+        }))
+    })
 }
 
 /**

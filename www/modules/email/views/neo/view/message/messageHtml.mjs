@@ -64,7 +64,8 @@ function row(label, html) {
  * @returns {String}
  */
 export function bodyHtml(data, prefix='go-email') {
-    let mailto = 0;
+    let mailto = 0,
+        inline = 0;
 
     let body = data.htmlbody !== undefined && data.htmlbody !== null
         ? sanitizeHtml(data.htmlbody)
@@ -75,8 +76,13 @@ export function bodyHtml(data, prefix='go-email') {
     body = body.replace(/<a href="mailto:([^"]*)" target="_blank" rel="noopener noreferrer">/g,
         (match, href) => `<a class="go-email-mailto" id="${prefix}-mailto-${mailto++}" data-mailto="${href}" tabindex="0">`)
         // inline images (cid:) point to "index.php?r=email/message/attachment…", relative to the
-        // web root; the neo page's base is views/neo/apps/go/
-        .replace(/<img src="index\.php\?/g, `<img src="${client.baseUrl}index.php?`);
+        // web root; the neo page's base is views/neo/apps/go/. Their token names the inline
+        // attachment for its menu (ExtJS MessagePanel onImageContextMenu)
+        .replace(/<img src="index\.php\?([^"]*)"/g, (match, query) => {
+            const token = query.match(/(?:^|[?&;])token=([0-9a-f]+)/)?.[1];
+
+            return `<img${token ? ` class="go-email-inline-image" id="${prefix}-inline-${inline++}" data-token="${token}"` : ''} src="${client.baseUrl}index.php?${query}"`
+        });
 
     return `<div class="go-email-message-content go-html-formatted go-image-zoom">${body}</div>
         ${data.body_truncated ? `<p class="go-email-message-truncated"><a class="go-email-fullbody" tabindex="0">${escapeHtml(t('The actual message is larger than can be shown here. Click here to see the entire message.'))}</a></p>` : ''}`
@@ -192,10 +198,13 @@ function links(list) {
 
     return `<div class="go-email-message-links">${list.map((link, index) => {
         const type  = linkType(link.entity, link.filter),
-              route = resolveRoute(link.entity, link.entityId ?? link.model_id);
+              route = resolveRoute(link.entity, link.entityId ?? link.model_id),
+              // a link of a draft is made when the message is sent (ExtJS MessagePanel getLabel)
+              label = link.pending ? t('Linked when the message is sent') : unescapeHtml(link.description || '');
 
-        return `<a class="go-email-msglink${route ? '' : ' go-email-msglink-static'}" data-link="${index}" tabindex="0" title="${escapeHtml(type.title)}">`
-            + `<i class="go-icon">${escapeHtml(type.icon)}</i>${escapeHtml(unescapeHtml(link.name || ''))}</a>`
+        return `<a class="go-email-msglink${route ? '' : ' go-email-msglink-static'}${link.pending ? ' go-email-msglink-pending' : ''}" data-link="${index}" tabindex="0" title="${escapeHtml(type.title)}">`
+            + `<i class="go-icon">${escapeHtml(type.icon)}</i>${escapeHtml(unescapeHtml(link.name || ''))}`
+            + (label ? `<span class="go-email-msglink-label">${escapeHtml(label)}</span>` : '') + '</a>'
     }).join('')}</div>`
 }
 

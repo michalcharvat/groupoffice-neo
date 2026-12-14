@@ -69,15 +69,16 @@ export function confirmDelete(owner, records, {displayField = 'name', message, t
  * @param {String} [options.displayField='name'] name of a record in the question and the error list
  * @param {String|Function} [options.message] own question (see confirmDelete()); default: the entity's setDeleteMessage()
  * @param {String} [options.title] own dialog title (see confirmDelete())
+ * @param {Boolean} [options.confirm=true] false: the caller asked already
  * @returns {Promise<{destroyed: String[], failed: Object}|false>} the destroyed ids (strings) and the
  * set errors by id, false when nothing was destroyed (no records, "No", all refused, a failed request)
  */
-export async function destroyEntities(owner, entity, records, {displayField = 'name', message, title} = {}) {
+export async function destroyEntities(owner, entity, records, {displayField = 'name', message, title, confirm = true} = {}) {
     if (!records?.length) {
         return false
     }
 
-    if (!await confirmDelete(owner, records, {displayField, message, title, entity}) || owner.isDestroyed) {
+    if (confirm && !await confirmDelete(owner, records, {displayField, message, title, entity}) || owner.isDestroyed) {
         return false
     }
 

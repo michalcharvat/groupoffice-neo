@@ -10,22 +10,22 @@ it has no GOUI client.
 | `EmailClient.js` | `view/EmailMain.mjs` `GO.email.EmailMain` (`GO.modules.ModulePanel`) | route `#email` |
 | `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | EmailMain center |
 | `AccountsTree.js` | `view/AccountTree.mjs` `GO.email.AccountTree` | EmailMain west |
-| `MessageContextMenu.js` | `EmailMain.showMessageMenu()`, MessagePanel ⋮ | EmailMain grid, toolbar, MessagePanel |
+| `MessageContextMenu.js` (incl. "Copy email to...", forward one or more as attachment, "Add senders to" To/CC/BCC, labels only with `permittedFlags`) | `EmailMain.showMessageMenu()`, MessagePanel ⋮ | EmailMain grid, toolbar, MessagePanel |
 | `AccountContextMenu.js`, `MailboxContextMenu.js` | `EmailMain.getAccountMenu()`, `getFolderMenu()` | EmailMain tree |
 | `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | EmailMain east, MessageDialog |
 | `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | EmailMain, EmailPortlet, MessagePanel |
 | `LinkedMessagePanel.js` (a saved `LinkedEmail` by id) | — | gap: belongs to the savemailas module (`LinkedEmail`, capability go:legacy:savemailas), which has no neo UI yet |
 | `LinkedMessagePanel.setMessage(data)` (message data another module already has) | `MessagePanel#setMessage()`, `openMessageDataWindow()` in `view/message/openMessageWindow.mjs`: read only like an attached message, reload shows the same data | amd/invoices IncomingDocumentDetail (to adopt) |
 | `AddressContextMenu.js` | `view/message/addressMenu.mjs` | MessagePanel |
-| `AttachmentContextMenu.js`, `AllAttachmentContextMenu.js`, `LinkAttachmentDialog.js` | `view/message/attachments.mjs` | MessagePanel |
+| `AttachmentContextMenu.js` (incl. "Open with": files module `openFileWith`; inline images, `MessagePanel.onImageContextMenu`, with "Copy image": core `clipboard.mjs` `writeImage()`), `AllAttachmentContextMenu.js`, `LinkAttachmentDialog.js` | `view/message/attachments.mjs`, `MessagePanel.onContentMenu()` | MessagePanel |
 | `UnknownRecipientsDialog.js` | `view/message/UnknownRecipientsDialog.mjs` (contact: addressbook `ContactCombo`, book: `AddressBookCombo`) | ComposerWindow after send |
 | `EmailComposer.js` | `view/composer/ComposerWindow.mjs`, `compose.mjs`, `composerUtil.mjs`, `ComposerAttachmentsField.mjs`, `CloseDialog.mjs` | `showComposer` (`Index.mjs`, ModuleRegistry) |
 | `RecipientCombo.js` | core `src/form/RecipientCombo.mjs` (also used outside e-mail) | ComposerWindow To/CC/BCC |
 | `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | — | gap: the ComposerWindow template menu lists every template without a search field |
 | `SearchDialog.js` | `view/SearchDialog.mjs` | EmailMain search options |
-| `CopyMailToDialog.js` | `view/FolderPickerDialog.mjs` | EmailMain move/copy, MessagePanel |
+| `CopyMailToDialog.js` (copy to a folder of any account, "Copy email to...") | `view/account/accountActions.mjs` `openCopyMailToDialog()`; `view/FolderPickerDialog.mjs` is the move picker of one account | EmailMain and MessagePanel message menus |
 | `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | EmailMain west "Accounts" |
-| `AccountDialog.js` | `view/account/AccountDialog.mjs` | AccountsDialog, tree menu |
+| `AccountDialog.js` | `view/account/AccountDialog.mjs` (sieve port and TLS: the sieve module's neo `Index.mjs`) | AccountsDialog, tree menu |
 | `AliasesDialog.js`, `AliasesGrid.js`, `FilterGrid.js`, `LabelsGrid.js` | `view/account/RecordsPanel.mjs` (a card of AccountDialog per list) | AccountDialog |
 | `AliasDialog.js` | `view/account/AliasDialog.mjs` | AccountDialog aliases |
 | `FilterDialog.js` | `view/account/FilterDialog.mjs` | AccountDialog filters |

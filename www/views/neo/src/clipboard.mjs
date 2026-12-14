@@ -27,6 +27,17 @@ export async function writeText(windowId, text) {
 }
 
 /**
+ * @summary Writes an img element of the window to the clipboard as PNG; call it from a click handler.
+ * @param {String} windowId
+ * @param {String} id DOM id of the img
+ * @returns {Promise<Boolean>} false when the browser refused
+ */
+export async function writeImage(windowId, id) {
+    await Neo.Main.importAddon({name: ADDON, windowId});
+    return Neo.ns('GO.main.addon.ClipboardWriter').writeImage({id, windowId})
+}
+
+/**
  * @summary Reads the clipboard text of the window; call it from a click handler.
  * @param {String} windowId
  * @returns {Promise<Object>} {text}, or {error: 'unsupported'} / {error: 'denied'}

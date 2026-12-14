@@ -249,7 +249,7 @@ class AccountDialog extends LegacyFormWindow {
                 field(EmailField, 'email', coreT('E-mail'), {required: true, disabled: noAlias}),
                 field(TextArea, 'signature', t('Signature'), {height: 100}),
                 combo('default_account_template_id', t('Default e-mail template'), me.templateOptions()),
-                {ntype: 'container', reference: 'propertiesExtra', flex: 'none', layout: {ntype: 'vbox', align: 'stretch'}, items: []}
+                {ntype: 'container', reference: 'propertiesExtra', flex: 'none', style: {overflow: 'visible'}, layout: {ntype: 'vbox', align: 'stretch', gap: '1.6rem'}, items: []}
             ]),
             fieldset(t('Folders'), [
                 ...FOLDERS.map(name => combo(name, {
@@ -320,7 +320,7 @@ class AccountDialog extends LegacyFormWindow {
             ], {reference: 'incomingSet'}),
             fieldset(t('Advanced'), [
                 field(TextField, 'mbroot', t('Root mailbox'), {disabled}),
-                {ntype: 'container', reference: 'serverExtra', flex: 'none', layout: {ntype: 'vbox', align: 'stretch'}, items: []}
+                {ntype: 'container', reference: 'serverExtra', flex: 'none', style: {overflow: 'visible'}, layout: {ntype: 'vbox', align: 'stretch', gap: '1.6rem'}, items: []}
             ]),
             fieldset(t('Outgoing mail'), [
                 field(TextField, 'smtp_host', 'SMTP ' + t('Host'), {required: true, disabled}),

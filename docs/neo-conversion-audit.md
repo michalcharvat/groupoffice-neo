@@ -30,7 +30,7 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 
 | Module | Content check | Findings |
 |---|---|---|
-| addressbook | done 2026-12-12 | 1 bug, 8 missing, README stale |
+| addressbook | done 2026-12-12, fixed 2026-12-13 | 1 bug, 8 missing, README stale; open: tree paging (question), select people narrowing (gap) |
 | apikeys | done 2026-12-12 | 1 cosmetic; fixed 2026-12-13 |
 | bookmarks | done 2026-12-12 | 1 differs, 1 map-wrong; fixed 2026-12-13 |
 | calendar | done 2026-12-12 | 10+ bugs, 11 undocumented 6.8 drops; fixed 2026-12-14 except #15 and #17 (decide) |
@@ -39,7 +39,7 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 | davclient | done 2026-12-12 | 3 cosmetic; fixed 2026-12-13 |
 | dev | done 2026-12-12 | OK |
 | dokuwiki | done 2026-12-12 | OK (title on first load verified 2026-12-13) |
-| email | done 2026-12-12 | 6 bugs (one security relevant), 8 missing, 2 map-wrong |
+| email | done 2026-12-12, fixed 2026-12-14 | 6 bugs (one security relevant), 8 missing, 2 map-wrong: all fixed |
 | emailfavorites | next | |
 | files, history, imapauthenticator, jitsimeet, ldapauthenticator, maildomains, multi_instance, notes, oauth2client, oidc, otp, pdfeditor, pwned, reminders, serverclient, sieve, site, smime, summary, sync, syncfusion, tasks, wopi, zpushadmin | open | |
 
@@ -62,6 +62,37 @@ moved to core `permissions/legacyAcl.mjs`.
 | 9 | neo-differs | Import and Export disabled below create permission on the fallback book when no book is selected (26 does the same for a selected book only) | E MainPanel.js:714; N view/AddressBookMain.mjs:972-986 | verify |
 | 10 | neo-differs | Merge with fewer than 2 selected does nothing (26 alerts); portlet avatar initials only; tree without paging; index/avatar columns not hideable; auto-link address books without a pick list | see the module | cosmetic |
 | 11 | map-wrong | `N/README.md` is stale in five places: drag and drop, import CSV/XLSX, export columns, organization list, "not ported" list (all exist now) | N README.md:22-41 | doc |
+
+Fixes (2026-12-13), checked in the browser as admin and neotest, light and dark:
+
+1. Fixed: the Enter lookup searches organizations at read level, as the ExtJS OrganizationCombo.
+2. Fixed: buyer reference (with the ExtJS hint, max 100) in the Business tab, the detail Company card and the
+   contact properties. 26 has no grid column for it, so neither has neo.
+3. Fixed: with a group selected Delete asks "Remove from group" / "Delete" / "Cancel"; Delete destroys without a
+   second question (`destroyEntities()` option `confirm: false`); Enter removes from the group (ExtJS `ok`).
+4. Fixed: the profile card has the name with its parts (`fields.mjs` `nameParts()`, shared with ContactDialog) and the
+   Contact custom field sets (`FormFieldSet` `namePrefix: 'profile.'`): read-only sets are skipped, as ExtJS
+   `getCustomFieldSets()`, and the set filters follow the profile contact; field conditions are not applied.
+   A fieldset without legend now leaves room for its first field's label (core `Fieldset.scss`).
+5. Fixed: the portlet filters `isOrganization: false`.
+6. Map fixed: `PORTING.md` records the RecipientPicker gap (no narrowing by address book, group or saved filter);
+   the gap itself is not ported.
+7. Fixed: core `GO.form.ComboBox` fires `valueNotFound` (ExtJS `valuenotfound`); ContactDialog says the default
+   address book wasn't found, clears the field and saves the next picked book as default. A deleted book cannot
+   occur (the foreign key sets the setting to null); an unreadable one can.
+8. Notes fixed: links clickable (`textToHtml()`) and cut off with "More" (`GO.detail.ReadMore`). Rejected: "dates
+   open the calendar". 26 `ContactDetail.js` calls `go.util.showDate()`, which only logs "No date handler"
+   (`go/core/views/extjs3/util.js`), and no 26 module overrides it: a click on a date does nothing in 26 either.
+9. Verified and fixed: with no address book selected neo disabled Import and Export when the default book was
+   read-only (neotest, default "Users"); 26 MainPanel only checks a selected book. Now the same.
+10. Portlet avatar shows the photo; the index and avatar columns are hideable ("Index character", "Icon", core
+    GridPanel column `menuText` as ExtJS `orgHeader`); auto-link address books get a pick list
+    (`form/AddressBookChips.mjs`). Rejected: "merge with fewer than 2 selected does nothing": the multi-select
+    toolbar with Merge shows only from 2 selected rows, in 26 (`GridTrait.js` `selections.length > 1`) and in neo
+    (`MultiSelectToolbar` `minSelected: 2`), so the alert can't be reached in either. Open, a question for the owner:
+    tree paging (26 loads 20 books per page with "more", neo all at once; paging would also make checked books on
+    later pages drop out on a reload).
+11. Fixed: README "Differences to ExtJS" rewritten to match the code.
 
 ## apikeys
 
@@ -134,22 +165,22 @@ neotest): dokuwiki itself is not installed in `groupoffice_neo`. No change.
 
 ## email
 
-| # | Kind | What | Refs | Severity |
-|---|---|---|---|---|
-| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) |
-| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug |
-| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing |
-| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug |
-| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug |
-| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) |
-| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing |
-| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing |
-| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing |
-| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing |
-| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing |
-| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing |
-| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic |
-| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc |
+| # | Kind | What | Refs | Severity | Status |
+|---|---|---|---|---|---|
+| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) | fixed 2026-12-14 |
+| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug | fixed 2026-12-14 |
+| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing | fixed 2026-12-14 |
+| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug | fixed 2026-12-14 |
+| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug | fixed 2026-12-14 |
+| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) | fixed 2026-12-14 |
+| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing | fixed 2026-12-14 |
+| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing | fixed 2026-12-14 |
+| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing | fixed 2026-12-14 |
+| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing | fixed 2026-12-14 |
+| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing | fixed 2026-12-14 |
+| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing | fixed 2026-12-14 |
+| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic | fixed 2026-12-14 |
+| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc | fixed 2026-12-14 |
 
 Not compared field by field: portlet, template dialogs, folder dialogs, IMAP ACL dialogs, MoveOldMailDialog,
 alias/filter/label dialogs, system settings.
