@@ -1,6 +1,6 @@
 import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import {LEVEL_CREATE} from '../Acl.mjs';
-import Button      from '../button/Button.mjs';
+import SplitButton from '../button/SplitButton.mjs';
 import JmapStore   from '../data/JmapStore.mjs';
 import client      from '../jmap/Client.mjs';
 import {t}         from '../Translate.mjs';
@@ -158,9 +158,8 @@ class EntityList extends Container {
             reference : 'listToolbar',
             startItems: me.tbarStart,
             endItems  : [{
-                module   : Button,
+                module   : SplitButton,
                 icon     : 'add',
-                ui       : 'primary',
                 reference: 'addButton',
                 tooltip  : t('Add'),
                 hidden   : !me.mayAdd && me.addDenied === 'hide',

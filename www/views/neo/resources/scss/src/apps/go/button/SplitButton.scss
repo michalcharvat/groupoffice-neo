@@ -1,0 +1,29 @@
+@use "../../../../go/go";
+
+// GO 26 classic main button (.x-btn.primary, Paper _ext.scss): dp(36) high, dp(12) radius, ▾ after
+// the icon while it has a menu; disabled it keeps the primary colour, faded (.x-item-disabled opacity .6)
+.neo-button.go-split-button {
+    // on the button itself: wins over the toolbar's dp(48) button height
+    --neo-button-height: #{go.dp(36)};
+
+    --neo-button-primary-background-color-disabled: var(--c-primary);
+    --neo-button-primary-border-disabled          : 1px solid var(--c-primary);
+    --neo-button-primary-color-disabled           : white;
+    --neo-button-primary-glyph-color-disabled     : white;
+
+    padding: 0 go.dp(8);
+
+    &.no-text {
+        // icon only: classic toolbar icon button, dp(40) wide
+        padding: 0 go.dp(7);
+    }
+
+    .go-split-button-arrow {
+        // the glyph colour: neo colours glyph and text, not the button
+        color      : var(--neo-button-glyph-color);
+        margin     : 0 go.dp(-4) 0 go.dp(-2);
+        // above the ripple, like neo's glyph and text
+        position   : relative;
+        z-index    : 2;
+    }
+}

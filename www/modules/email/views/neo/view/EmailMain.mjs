@@ -1,6 +1,7 @@
 import Toolbar       from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_MANAGE} from '../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../views/neo/src/button/Button.mjs';
+import SplitButton from '../../../../../views/neo/src/button/SplitButton.mjs';
 import SearchButton  from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import TableTitle    from '../../../../../views/neo/src/component/TableTitle.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
@@ -192,9 +193,8 @@ class EmailMain extends ModulePanel {
                         tooltip  : coreT('More options'),
                         handler  : () => this.showMessageMenu(this.getSelected(), this.getReference('moreButton').id)
                     }, {
-                        module   : Button,
+                        module   : SplitButton,
                         icon     : 'edit',
-                        ui       : 'primary',
                         reference: 'composeButton',
                         tooltip  : t('Compose'),
                         handler  : () => this.onCompose()
