@@ -22,6 +22,10 @@ describe('calendar isInPastWith', () => {
         assert.equal(item().isInPastWith({start: `${year + 1}-03-01T10:00:00`}), false);
     });
 
+    it('a past event that gets a never-ending rule is no longer in the past', () => {
+        assert.equal(item().isInPastWith({recurrenceRule: {frequency: 'weekly'}}), false);
+    });
+
     it('a full day event moved into the future', () => {
         const allDay = new CalendarItem({key: '2', data: {id: 2, start: `${year - 1}-03-01`, duration: 'P1D', showWithoutTime: true}});
 

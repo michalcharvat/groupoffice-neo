@@ -580,7 +580,8 @@ export default class CalendarItem {
             last = addDuration(start, e.duration || 'PT1H')
         }
 
-        if (this.isRecurring && e.recurrenceRule) {
+        // the series' rule, or the one being added
+        if (e.recurrenceRule) {
             if (e.recurrenceRule.count) {
                 const r = new Recurrence({dtstart: parseDate(e.start), rule: e.recurrenceRule});
                 let lastDate = null;
