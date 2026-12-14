@@ -64,11 +64,11 @@
 
 // GO.button.SplitButton look; here and not in SplitButton.scss because neo loads a class's CSS only with that class,
 // and other buttons (GO.links.AddLinkButton) take the look through cls 'go-split-button'
-// GO 26 classic main button (.x-btn.primary, Paper _ext.scss): dp(36) high, dp(12) radius, ▾ after
+// GO 26 classic main button (.x-btn.primary, Paper _ext.scss): dp(40) high (dp(28) content + dp(6) padding), dp(12) radius, ▾ after
 // the icon while it has a menu; disabled it keeps the primary colour, faded (.x-item-disabled opacity .6)
 .neo-button.go-split-button {
     // on the button itself: wins over the toolbar's dp(48) button height
-    --neo-button-height: #{go.dp(36)};
+    --neo-button-height: #{go.dp(40)};
 
     --neo-button-primary-background-color-disabled: var(--c-primary);
     --neo-button-primary-border-disabled          : 1px solid var(--c-primary);

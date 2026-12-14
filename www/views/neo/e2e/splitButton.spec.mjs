@@ -1,6 +1,6 @@
 import {component, credentials, expect, login, openModule, openSystemSettings, test} from './neuralLink.mjs';
 
-// GO 26 main toolbar button: dp(36) high (not the dp(48) toolbar button), ▾ with a menu, primary colour when disabled
+// GO 26 main toolbar button: dp(40) high (not the dp(48) toolbar button), ▾ with a menu, primary colour when disabled
 test('the Address book + is a GO 26 split button', async ({neuralLink, page}) => {
 	await login(page);
 
@@ -19,7 +19,7 @@ test('the Address book + is a GO 26 split button', async ({neuralLink, page}) =>
 
 	const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 	process.env.SPLIT_SHOT && await el.locator('xpath=..').screenshot({path: process.env.SPLIT_SHOT});
-	expect(Math.round(box.height)).toBe(Math.round(rem * 3.6));
+	expect(Math.round(box.height)).toBe(Math.round(rem * 4));
 	expect(box.width).toBeLessThan(64);
 
 	process.env.SPLIT_SHOT && await el.locator('xpath=..').screenshot({path: process.env.SPLIT_SHOT});
@@ -40,7 +40,7 @@ test('the Address book + is a GO 26 split button', async ({neuralLink, page}) =>
 });
 
 /**
- * Expects the GO 26 main button look on element `selector` (dp(36) high, primary background) and, with
+ * Expects the GO 26 main button look on element `selector` (dp(40) high, primary background) and, with
  * NEO_SCREENSHOTS=<folder>, saves its toolbar in the light and the dark theme as <name>-light/-dark.png.
  */
 async function expectMainButton(page, selector, name) {
@@ -48,7 +48,7 @@ async function expectMainButton(page, selector, name) {
 		  rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 
 	await expect(el).toBeVisible();
-	expect(Math.round((await el.boundingBox()).height)).toBe(Math.round(rem * 3.6));
+	expect(Math.round((await el.boundingBox()).height)).toBe(Math.round(rem * 4));
 
 	const primary = await page.evaluate(() => {
 		const probe = document.createElement('div');
