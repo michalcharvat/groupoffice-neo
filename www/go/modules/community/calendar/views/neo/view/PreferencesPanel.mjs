@@ -93,8 +93,8 @@ class PreferencesPanel extends Container {
      * @param {Object} user the loaded User
      */
     onLoad(user) {
-        // the user's own calendars (an admin editing another user)
-        this.getReference('personalCalendar').jmapFilter = {davaccountId: null, isResource: false, permissionLevel: 30, ownerId: user.id};
+        // the user's own calendars they subscribe to (an admin editing another user)
+        this.getReference('personalCalendar').jmapFilter = {davaccountId: null, isResource: false, permissionLevel: 30, ownerId: user.id, isSubscribedFor: user.id};
         this.getReference('defaultCalendar').jmapFilter  = {davaccountId: null, isSubscribedFor: user.id};
         this.syncArchiveFields()
     }
