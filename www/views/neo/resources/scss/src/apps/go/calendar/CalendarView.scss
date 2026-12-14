@@ -28,12 +28,16 @@
         margin       : go.dp(5);
         overflow     : hidden;
 
+        // as GOUI: wins over the icon sizes of the event rows (_cal.scss)
         > i {
             background-color: currentColor;
             display         : block;
             flex            : none;
-            height          : 100%;
-            width           : go.dp(4);
+            height          : 100% !important;
+            margin          : 0 !important;
+            min-height      : 0 !important;
+            min-width       : go.dp(4) !important;
+            width           : go.dp(4) !important;
         }
     }
 
