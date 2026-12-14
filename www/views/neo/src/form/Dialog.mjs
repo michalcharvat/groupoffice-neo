@@ -223,6 +223,8 @@ class Dialog extends Window {
                 items    : me.hasLinks ? [{
                     module   : CreateLinkButton,
                     reference: 'createLinkButton',
+                    // classic dialog: a "Links" text button
+                    label    : t('Links'),
                     hidden   : true,
                     listeners: {
                         openChange: ({open}) => me.onCreateLinkOpen(open)
@@ -230,6 +232,7 @@ class Dialog extends Window {
                 }, {
                     module   : LinkBrowseButton,
                     reference: 'browseLinksButton',
+                    label    : t('Links'),
                     hidden   : true
                 }] : []
             }, {
