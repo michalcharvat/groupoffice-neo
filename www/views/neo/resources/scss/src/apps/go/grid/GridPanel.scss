@@ -266,6 +266,14 @@
     }
 }
 
+// with a mouse the ⋮ and action buttons show on the hovered, selected or focused row only (classic, GOUI menucolumn);
+// touch has no hover, so there they always show. neo-hover: the same row in the other bodies of locked columns
+@media (hover: hover) and (pointer: fine) {
+    .go-grid .neo-grid-row:not(:hover, .neo-hover, .neo-selected, :focus-within) :is(.go-row-menu, .go-row-action) {
+        opacity: 0; // not visibility: a hidden button leaves the tab order, then Tab never reaches it
+    }
+}
+
 // navigateOnRowClick: a row click opens the record
 .go-grid.go-grid-navigate .neo-grid-body .neo-grid-row {
     cursor: pointer;
