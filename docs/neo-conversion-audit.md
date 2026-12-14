@@ -34,7 +34,8 @@ module's README does not match the code). Refs: `G` = `views/goui/script/`, `E` 
 ## Status
 
 The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is for the content check (step 2).
-The class and row checks (2026-12-14) find 7 unnamed classes in addressbook, calendar, files and tasks; sf has
+The class and row checks (2026-12-14) found 7 unnamed classes in addressbook, calendar, files and tasks (mapped the same day;
+files `FileContextMenu` is a gap); sf has
 findings in 13 of 62 modules, amd in 15 of 40 (board cards "neo: PORTING.md class/row check" per repository).
 
 | Module | Content check | Findings |

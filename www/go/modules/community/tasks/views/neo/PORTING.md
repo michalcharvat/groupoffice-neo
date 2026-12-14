@@ -26,14 +26,14 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | `SubscribeWindow.js` | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | TasksMain west |
 | `ChooseTasklistDialog.js`, `ChooseTasklistGrid.js` (import: pick a list, then a file) | `ImportTaskDialog.ts` | `view/ImportTaskDialog.mjs` (with TasklistCombo) | TasksMain ⋮ Import |
 | `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` | My account → Tasks |
-| `Portlet.js` | — | `view/TasksPortlet.mjs` | start page |
+| `Portlet.js` (with `PortletSettingsDialog`, "Visible lists") | — | `view/TasksPortlet.mjs`; the settings dialog: TasksPortlet openSettings() with core `GO.form.multiselect.Window` over TaskList | start page |
 | `TaskLinkDetail.js` | — | `view/TaskLinkCard.mjs`, `linkDetailCards.mjs` | detail of every linked entity |
 | `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Task |
 | store `fields` | `Index.ts` interfaces | `model/Task.mjs`, `model/TaskList.mjs` | TaskGrid, TaskListList, TaskCategoryGrid |
 | — | — | `boardGroups.mjs`, board in TasksMain (neo only) | TasksMain |
 | `ProgressGrid.js` | — | not needed: the status filter of the support module's MainPanel (`support: true`); support has no neo UI | |
 | `TasklistGroupDialog.js` | — | not needed: listed in `scripts.txt` but nothing opens it (its store has no entity) | |
-| `ParticipantField.js` (`go.community.tasks.ParticipantField`) | — | not needed: not in `scripts.txt` and nothing creates it in 6.8 or 26 (the Task entity has `participants`, but neither TaskDialog edits them, only `responsibleUserId`); event participants are calendar's `view/field/ParticipantField.mjs` | |
+| `ParticipantField.js` (`go.community.tasks.ParticipantField`) | — | not needed: not in `scripts.txt` and nothing creates it in 6.8 or 26 (the Task entity has `participants`, but neither TaskDialog edits them, only `responsibleUserId`); event participants are calendar's `go/modules/community/calendar/views/neo/view/field/ParticipantField.mjs` | |
 | `ProjectCombo.js` | — | gap: the projects3 (business) project field; projects3 has no neo UI yet (README) | |
 
 ## Decisions
