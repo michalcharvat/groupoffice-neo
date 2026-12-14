@@ -90,17 +90,23 @@ export function fullName(container, prefix = '') {
 }
 
 /**
+ * One column of a fieldRow(): the items stacked
+ * @param {Object[]} items
+ * @returns {Object}
+ */
+export const column = items => ({ntype: 'container', layout: {ntype: 'vbox', align: 'stretch'}, style: {gap: '8px'}, items});
+
+/**
  * FormGroup of typed values (FormGroup in ExtJS): type combo, the value field(s), remove
- * button; an "add" button below
+ * button; an "add" link below
  * @param {String} name e.g. 'emailAddresses'
  * @param {String} langKey e.g. 'emailTypes'
  * @param {String} defaultType
  * @param {Function} valueFields () => field configs
  * @param {String} addText
- * @param {String} addIcon
  * @returns {Object[]} the FormGroup and its add button
  */
-export function typedList(name, langKey, defaultType, valueFields, addText, addIcon) {
+export function typedList(name, langKey, defaultType, valueFields, addText) {
     const reference = name.replace(/\./g, '-') + 'Field';
 
     return [{
@@ -121,9 +127,9 @@ export function typedList(name, langKey, defaultType, valueFields, addText, addI
             ]
         })
     }, {
+        // classic FormGroup add button: text only, a link
         module : Button,
-        ui     : 'secondary',
-        icon   : addIcon,
+        cls    : ['go-link-button'],
         text   : addText,
         flex   : 'none',
         style  : {alignSelf: 'start'},
@@ -134,19 +140,19 @@ export function typedList(name, langKey, defaultType, valueFields, addText, addI
 
 export const emailList = (prefix = '') => typedList(prefix + 'emailAddresses', 'emailTypes', 'work',
     () => [text('email', t('E-mail'), {flex: 1, required: true, inputType: 'email'})],
-    t('Add e-mail address'), 'email');
+    t('Add e-mail address'));
 
 export const phoneList = (prefix = '') => typedList(prefix + 'phoneNumbers', 'phoneTypes', 'work',
     () => [text('number', t('Number'), {flex: 1, required: true})],
-    t('Add phone number'), 'phone');
+    t('Add phone number'));
 
 export const dateList = (prefix = '') => typedList(prefix + 'dates', 'dateTypes', 'birthday',
     () => [{module: DateField, name: 'date', labelText: t('Date'), labelPosition: 'inline', required: true, flex: 1}],
-    t('Add date'), 'event');
+    t('Add date'));
 
 export const urlList = (prefix = '') => typedList(prefix + 'urls', 'urlTypes', 'homepage',
     () => [text('url', 'URL', {flex: 1, required: true})],
-    t('Add online url'), 'home');
+    t('Add online url'));
 
 /**
  * Addresses: street, ZIP, city, state, country (the server fills the country name from
@@ -181,7 +187,7 @@ export const addressList = (prefix = '') => typedList(prefix + 'addresses', 'add
         {module: Hidden, name: 'latitude'},
         {module: Hidden, name: 'longitude'}
     ]
-}], t('Add street address'), 'add_location');
+}], t('Add street address'));
 
 /**
  * @summary The address book name of each contact, for Chips recordDetails.

@@ -40,8 +40,11 @@ describe('GO.detail.CreateModifyPanel', () => {
         assert.deepEqual(asked, {entity: 'Principal', ids: ['1', '2']});
         assert.match(card.html, /<label>Created<\/label>/);
         assert.match(card.html, /<label>Modified<\/label>/);
-        assert.match(card.html, /Ann &lt;b&gt;/);
-        assert.match(card.html, /Bob/)
+        // classic 26: the name only as the avatar's tooltip, the date as value, the caption under it
+        assert.match(card.html, /title="Ann &lt;b&gt;"/);
+        assert.match(card.html, /title="Bob"/);
+        assert.doesNotMatch(card.html, />Ann &lt;b&gt;</, 'no visible name');
+        assert.match(card.html, /go-detail-avatar-row"><span class="go-avatar"[^>]*>AB<\/span><span>[^<]+<\/span><label>Created<\/label>/)
     });
 
     it('takes legacy user_id / ctime, hides without a record, and a later record wins', async () => {

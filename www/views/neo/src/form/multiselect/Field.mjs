@@ -78,7 +78,7 @@ class EntityCheckList extends Field {
             {cls: ['go-multiselect-field-tbar'], cn: [
                 {tag: 'span', cls: ['go-multiselect-field-title']},
                 {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-multiselect-field-search'], autocomplete: 'off'}
+                {tag: 'input', type: 'search', cls: ['go-search-input', 'go-multiselect-field-search'], autocomplete: 'off'}
             ]},
             {cls: ['go-multiselect-field-list'], role: 'list', cn: []}
         ]}

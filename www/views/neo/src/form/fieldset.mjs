@@ -241,7 +241,8 @@ class Fieldset extends Container {
             button['aria-expanded'] = String(!me.collapsed);
             // an accessible name while the title is empty
             button['aria-label']    = title ? null : (me.collapsed ? t('Expand') : t('Collapse'));
-            button.cn[0].text       = me.collapsed ? 'chevron_right' : 'expand_more';
+            // ExtJS collapsible FieldSet: the tool on the right, ^ while open
+            button.cn[0].text       = me.collapsed ? 'expand_more' : 'expand_less';
             button.cn[1].text       = title
         } else {
             legend.vdom.cn   = [];

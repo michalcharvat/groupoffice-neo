@@ -6,6 +6,7 @@ import DateField      from '../../../../../../../views/neo/src/form/DateField.mj
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
 import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs';
+import {fieldRow}     from '../../../../../../../views/neo/src/form/fieldRow.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {settings, t}  from '../util.mjs';
@@ -14,7 +15,7 @@ import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
-import {NAME_PARTS, addressList, dateList, emailList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
+import {NAME_PARTS, addressList, column, dateList, emailList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
  * @summary Create or edit a contact or organization (ExtJS ContactDialog): name (with its parts
@@ -45,6 +46,12 @@ class ContactDialog extends Dialog {
     isOrganization = false
 
     /**
+     * formReady has set isOrganization
+     * @member {Boolean} typeKnown=false
+     */
+    typeKnown = false
+
+    /**
      * @summary Wires the address book, ICD and organization handling; disables saving of a read-only contact.
      */
     onConstructed() {
@@ -54,7 +61,7 @@ class ContactDialog extends Dialog {
         me.addCard({
             header   : {text: t('Business')},
             reference: 'businessCard',
-            cls      : ['go-form-card', 'go-scroll'],
+            cls      : ['go-form-card', 'go-scroll', 'go-fieldsets-divided'],
             items    : [
                 fieldset(t('Information'), [
                     // ExtJS ICDCombo: the schemes of the first address's country
@@ -62,8 +69,7 @@ class ContactDialog extends Dialog {
                     text('registrationNumber', t('Registration number')),
                     text('debtorNumber', t('Customer number')),
                     text('buyerReference', t('Buyer reference'), {maxLength: 100}),
-                    {ntype: 'component', cls: ['go-field-hint'], flex: 'none',
-                        text: t('The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority')}
+                    {ntype: 'component', cls: ['go-field-hint'], flex: 'none', text: t('The reference the customer wants on its invoices, like the Leitweg-ID of a German public authority')}
                 ]),
                 fieldset(t('Bank details'), [
                     text('nameBank', t('Name bank')),
@@ -82,6 +88,9 @@ class ContactDialog extends Dialog {
 
         me.form.on('fieldChange', me.onFieldChange, me);
 
+        // the dialog opens with the focus in the name: a click into it shows the parts then
+        me.getReference('nameField').addDomListeners({click: () => me.showNameParts(true)});
+
         // the ICD options before the values are set, so the loaded scheme shows its name
         me.form.on('beforeload', ({data}) => me.updateIcdOptions(data.addresses, data.icd));
         me.updateIcdOptions();
@@ -95,6 +104,7 @@ class ContactDialog extends Dialog {
             const data = me.form.entityData || {};
 
             me.isOrganization = !!data.isOrganization;
+            me.typeKnown      = true;
             me.setOrganization(me.isOrganization);
 
             me.setSaveDisabled(!!me.form.currentId && (data.permissionLevel ?? LEVEL_WRITE) < LEVEL_WRITE)
@@ -112,10 +122,11 @@ class ContactDialog extends Dialog {
 
         return [{
             ntype : 'container',
-            cls   : ['go-scroll', 'go-ab-dialog-scroll'],
+            // go-scroll: modules add their fieldsets here (sf/invoices "Invoicing")
+            cls   : ['go-scroll', 'go-ab-dialog-scroll', 'go-fieldsets-divided'],
             flex  : 1,
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
+            items : [fieldset('', [{
                 ntype : 'container',
                 flex  : 'none',
                 layout: {ntype: 'hbox', align: 'start'},
@@ -130,13 +141,25 @@ class ContactDialog extends Dialog {
                         flex  : 'none',
                         layout: {ntype: 'hbox', align: 'start'},
                         style : {gap: '8px'},
-                        items : [
-                            text('name', t('Name'), {reference: 'nameField', required: true, flex: 1}),
-                            {module: ColorField, name: 'color', labelText: t('Color'), width: 120, flex: 'none'}
-                        ]
-                    },
-                    // NameField's menu in ExtJS: the parts give the name
-                    nameParts('', {reference: 'nameParts'}), {
+                        items : [{
+                            // ExtJS NameField: the name parts show while the name or a part has the focus
+                            ntype    : 'container',
+                            flex     : 1,
+                            layout   : {ntype: 'vbox', align: 'stretch'},
+                            style    : {gap: '8px'},
+                            listeners: {focusLeave: () => this.showNameParts(false)},
+                            items    : [
+                                text('name', t('Name'), {
+                                    reference: 'nameField',
+                                    required : true,
+                                    flex     : 'none',
+                                    listeners: {focusEnter: () => this.onNameFocus()}
+                                }),
+                                // NameField's menu in ExtJS: the parts give the name
+                                nameParts('', {reference: 'nameParts', hidden: true})
+                            ]
+                        }, {module: ColorField, name: 'color', labelText: t('Color'), width: 120, flex: 'none'}]
+                    }, {
                         ntype : 'container',
                         flex  : 'none',
                         layout: {ntype: 'hbox', align: 'start'},
@@ -164,18 +187,20 @@ class ContactDialog extends Dialog {
                 required : true,
                 flex     : 'none',
                 listeners: {valueNotFound: ({component, value}) => this.onAddressBookNotFound(component, value)}
-            },
-            fieldset(t('Communication'), [
-                ...emailList(),
-                ...phoneList(),
-                {module: LanguageCombo}
-            ]),
-            fieldset(t('Addresses'), addressList()),
-            fieldset(t('Other'), [
-                {module: DateField, name: 'actionAt', labelText: t('Action date'), labelPosition: 'inline', width: 200, flex: 'none'},
-                ...dateList(),
-                ...urlList()
-            ])]
+            }]),
+            // ExtJS column layout: two columns, one below the other when narrow
+            fieldset(t('Communication'), [fieldRow([
+                column([...emailList(), {module: LanguageCombo}]),
+                column(phoneList())
+            ])]),
+            fieldset('', addressList()),
+            fieldset(t('Other'), [fieldRow([
+                column([
+                    {module: DateField, name: 'actionAt', labelText: t('Action date'), labelPosition: 'inline', width: 200, flex: 'none'},
+                    ...dateList()
+                ]),
+                column(urlList())
+            ])])]
         }]
     }
 
@@ -215,6 +240,42 @@ class ContactDialog extends Dialog {
                 this.isDestroyed || notifyError(this, e)
             }
         })
+    }
+
+    /**
+     * @summary The dialog opens with the focus on its first field, the name: that focus shows no name parts
+     * (classic: they show once the user goes into the name).
+     * @protected
+     */
+    focusOnArrival() {
+        let me = this;
+
+        // only the first arrival: a popout's return asks again while the name may have the focus already
+        me.arrivalFocus = !me.arrived && me.getFirstField() === me.getReference('nameField');
+        me.arrived      = true;
+        super.focusOnArrival()
+    }
+
+    /**
+     * @summary The name got the focus: the name parts show, except for the dialog's own focus on opening.
+     * @protected
+     */
+    onNameFocus() {
+        if (this.arrivalFocus) {
+            this.arrivalFocus = false;
+            return
+        }
+
+        this.showNameParts(true)
+    }
+
+    /**
+     * ExtJS NameField menu: the name parts of a person show while the name area has focus
+     * @param {Boolean} show
+     */
+    showNameParts(show) {
+        // before formReady it is not known yet whether this is a person
+        this.getReference('nameParts').hidden = !show || !this.typeKnown || this.isOrganization
     }
 
     /**
@@ -322,7 +383,9 @@ class ContactDialog extends Dialog {
     setOrganization(isOrganization) {
         let me = this;
 
-        ['nameParts', 'genderField', 'departmentField', 'organizationsField'].forEach(ref => {
+        me.showNameParts(false);
+
+        ['genderField', 'departmentField', 'organizationsField'].forEach(ref => {
             const cmp = me.getReference(ref);
             cmp && (cmp.hidden = isOrganization)
         });

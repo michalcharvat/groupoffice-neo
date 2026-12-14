@@ -50,7 +50,8 @@ export function listFilter(jmapFilter, search) {
  *     }
  *
  * `searchable: true` adds a search box (tbsearch filters `searchFilters`, AND-combined with `jmapFilter`);
- * columns with `sortable` sort on the server (their header sets `jmapSort` and reloads).
+ * columns with `sortable` sort on the server (their header sets `jmapSort` and reloads);
+ * `deleteKey: true` deletes the focused row on Delete (GOUI table "delete" listener).
  *
  * Subclasses may override prepareRecords(list) (e.g. names of ids), onAction(action, record)
  * for extra `actions`, and mayEdit(record) / mayDelete(record) to hide a row's buttons,
@@ -127,6 +128,11 @@ class EntityListPanel extends Container {
          */
         displayField: 'name',
         /**
+         * Delete on a focused row deletes it (ActionTable deleteKey)
+         * @member {Boolean} deleteKey=false
+         */
+        deleteKey: false,
+        /**
          * The entities give the session's authentication domains (IMAP, LDAP servers): read them
          * again after each load, save and delete (client.reloadAuthDomains())
          * @member {Boolean} authDomains=false
@@ -174,6 +180,7 @@ class EntityListPanel extends Container {
             flex     : 'none',
             columns  : me.columns,
             sort     : me.jmapSort,
+            deleteKey: me.deleteKey,
             actions  : [
                 ...me.actions,
                 ...me.editable ? [{action: 'edit', icon: 'edit', tooltip: t('Edit'), hidden: record => !me.mayEdit(record)}] : [],
@@ -182,7 +189,8 @@ class EntityListPanel extends Container {
             listeners: {
                 action        : ({action, record}) => me.onAction(action, record),
                 rowDoubleClick: ({record}) => me.editable && me.mayEdit(record) && me.edit(record.id),
-                sort          : ({sort}) => me.onSort(sort)
+                sort          : ({sort}) => me.onSort(sort),
+                deleteKey     : ({record}) => me.mayDelete(record) && me.remove(record)
             }
         }, ...me.createExtraItems()]
     }

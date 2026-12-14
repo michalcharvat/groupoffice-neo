@@ -6,9 +6,49 @@
         padding: .8rem 0;
     }
 
+    // GOUI CommentList: a bubble, the user's own on the right in the main colour
     .go-comment-body {
-        flex     : 1;
-        min-width: 0;
+        background-color: var(--bg-mid);
+        border-radius   : .8rem;
+        flex            : 1;
+        min-width       : 0;
+        padding         : .8rem 1.6rem;
+    }
+
+    .go-comment-own {
+        flex-direction: row-reverse;
+
+        .go-comment-body {
+            background-color: color-mix(in srgb, var(--fg-main) 16%, transparent);
+        }
+    }
+
+    // a header per day
+    .go-comment-day {
+        color      : var(--fg-secondary-text);
+        font-weight: normal;
+        margin     : 0;
+        padding    : .8rem 0;
+        text-align : center;
+    }
+
+    // the author's photo opens their contact
+    .go-comment-avatar {
+        align-self   : flex-start;
+        border-radius: 50%;
+        cursor       : pointer;
+        display      : flex;
+
+        &:focus-visible {
+            outline: 2px solid var(--fg-main, currentColor);
+        }
+    }
+
+    // e-mail status of a comment sent or received by mail, in its tone colour (go-info, go-success, …)
+    .go-comment-mail-status {
+        float      : right;
+        font-size  : 1.2em;
+        margin-left: .4rem;
     }
 
     .go-comment-meta {
@@ -26,9 +66,45 @@
         max-width: 100%;
     }
 
-    // the comment text: smaller than a form's HtmlField
+    // the comment text: smaller than a form's HtmlField; classic GOUI CommentEditor: 122px with the toolbar
     .go-comment-editor .go-htmleditor {
-        min-height: 12rem;
+        min-height: 14rem;
+    }
+
+    // classic GOUI htmlfield: dp(11) dp(16) around the text
+    .go-comment-editor .go-htmleditor-editor {
+        padding: 1.1rem 1.6rem;
+    }
+
+    // classic GOUI CommentsPanel tbar: more room above, buttons with GOUI's dp(18) padding (Files keeps the x-btn dp(12))
+    .go-comments-panel .go-detail-card-buttons {
+        margin-top: .8rem;
+
+        .neo-button {
+            --neo-button-padding: 0 1.8rem;
+        }
+    }
+
+    // the toolbar's attach button and the card's "Attach file" open its chooser (GOUI CommentEditor)
+    .go-comment-editor .go-attachmentsfield .go-attachmentsfield-add {
+        display: none;
+    }
+
+    // files of a comment (GOUI CommentList): name opens, icon downloads
+    .go-comment-attachment {
+        align-items: center;
+        display    : flex;
+        gap        : .4rem;
+        margin-top : .4rem;
+
+        a {
+            color          : var(--fg-text);
+            text-decoration: none;
+        }
+
+        a.go-icon {
+            color: var(--fg-secondary-text);
+        }
     }
 
     // CommentLabel icons after the date, coloured by the label (style attribute)

@@ -18,6 +18,8 @@ class CreateLinkField extends Chips {
         className   : 'GO.links.CreateLinkField',
         ntype       : 'go-createlinkfield',
         baseCls     : ['go-field', 'go-chipsfield', 'go-chips', 'go-createlinkfield'],
+        // pending links inside the box: it scrolls in the dialog's button bar (_links.scss)
+        chipsBelow  : false,
         entity      : 'Search',
         displayField: 'name',
         jmapSort    : [{property: 'modifiedAt', isAscending: false}],

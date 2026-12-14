@@ -1,6 +1,7 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
+import SplitButton from '../../../../../../../views/neo/src/button/SplitButton.mjs';
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
@@ -125,11 +126,7 @@ class AddressBookMain extends ModulePanel {
             ntype : 'container',
             cls   : ['go-scroll'],
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : ['->', this.hideWestButton()]
-            }, {
+            items : [this.westTitleBar(t('Address book')), {
                 module      : NavMenu,
                 reference   : 'navList',
                 flex        : 'none',
@@ -203,9 +200,8 @@ class AddressBookMain extends ModulePanel {
                         module   : SearchButton,
                         listeners: {search: ({text}) => me.onSearch(text)}
                     }, {
-                        module   : Button,
+                        module   : SplitButton,
                         icon     : 'add',
-                        ui       : 'primary',
                         reference: 'newButton',
                         tooltip  : t('Add'),
                         menu     : [{
@@ -256,7 +252,9 @@ class AddressBookMain extends ModulePanel {
                 cls      : ['go-addressbook-grid', 'go-addressbook-main-grid'],
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
-                navigateOnRowClick: true
+                navigateOnRowClick: true,
+                // "N items" under the toolbar title (classic ContactGrid totalDisplay)
+                totalDisplay      : true
             }]
         }
     }
@@ -321,13 +319,11 @@ class AddressBookMain extends ModulePanel {
         grid.addDomListeners({contextmenu: me.onGridContextMenu, scope: me});
 
         store.on('load', me.onContactsLoad, me);
-        store.on('loadMore', me.updateCount, me);
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
 
         detail.on({
             edit: ({contact}) => me.openDialog(contact),
-            star: ({contact, starred}) => me.setStarred([contact], starred),
             more: ({contact, target}) => me.showContactMenu([contact], target)
         });
 
@@ -647,7 +643,6 @@ class AddressBookMain extends ModulePanel {
             detail = me.getReference('detail'),
             id     = me.pendingContactId || detail.contact?.id;
 
-        me.updateCount();
         me.pendingContactId = null;
 
         if (!id) {
@@ -662,11 +657,6 @@ class AddressBookMain extends ModulePanel {
         } else {
             me.fetchIntoDetail(id)
         }
-    }
-
-    updateCount() {
-        const total = this.getReference('grid').store.totalCount || 0;
-        this.getReference('tableTitle').subtitle = String(total)
     }
 
     // ----- address books and groups -----
@@ -1065,11 +1055,6 @@ class AddressBookMain extends ModulePanel {
 
         try {
             await client.set('Contact', {update: Object.fromEntries(records.map(r => [r.id, {starred}]))});
-
-            // the detail shows the star of its contact (the push reload brings the record)
-            const detail = this.getReference('detail');
-
-            detail.contact && records.some(r => r.id === detail.contact.id) && detail.showStarred(starred)
         } catch (e) {
             this.showError(e)
         }

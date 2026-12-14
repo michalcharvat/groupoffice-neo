@@ -75,6 +75,17 @@
         background-color: var(--bg-hover);
     }
 
+    // deleteKey: the focused row is the selected one (GOUI selected row)
+    .go-actiontable-row[tabindex]:focus {
+        background-color: var(--bg-selected);
+        outline         : none;
+    }
+
+    .go-actiontable-row[tabindex]:focus-visible {
+        outline       : 2px solid var(--fg-main, currentColor);
+        outline-offset: -2px;
+    }
+
     .go-actiontable-empty td {
         color     : var(--fg-secondary-text);
         padding   : go.dp(24) 0;

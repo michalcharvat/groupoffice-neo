@@ -6,14 +6,20 @@ import {countLinks} from './links.mjs';
 
 /**
  * @summary Detail toolbar button (GOUI LinkBrowseButton): link icon with the number of
- * links, opens the LinkBrowser of the entity set with setEntity().
+ * links, opens the LinkBrowser of the entity set with setEntity(). With `label` (a dialog's button bar, classic
+ * "Links" button) the label instead of the icon, the number after it.
  */
 class LinkBrowserButton extends Button {
     static config = {
         className: 'GO.links.LinkBrowserButton',
         icon     : 'link',
         tooltip  : t('Links'),
-        disabled : true
+        disabled : true,
+        /**
+         * Text instead of the icon, e.g. t('Links')
+         * @member {String|null} label=null
+         */
+        label: null
     }
 
     /**
@@ -25,6 +31,8 @@ class LinkBrowserButton extends Button {
         super.construct(config);
 
         let me = this;
+
+        me.label && me.set({icon: null, text: me.label});
 
         me.handler = () => me.target && Neo.create(LinkBrowser, {
             appName : me.appName,
@@ -62,16 +70,24 @@ class LinkBrowserButton extends Button {
             target = me.target;
 
         if (!target) {
-            me.text = '';
+            me.showCount(0);
             return
         }
 
         try {
             const count = await countLinks(target.entity, target.entityId);
-            me.isDestroyed || me.target !== target || (me.text = count ? String(count) : '')
+            me.isDestroyed || me.target !== target || me.showCount(count)
         } catch (e) {
-            me.isDestroyed || (me.text = '')
+            me.isDestroyed || me.showCount(0)
         }
+    }
+
+    /**
+     * @param {Number} count
+     * @protected
+     */
+    showCount(count) {
+        this.text = [this.label, count || ''].filter(Boolean).join(' ')
     }
 }
 

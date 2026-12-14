@@ -266,6 +266,14 @@
     }
 }
 
+// with a mouse the ⋮ and action buttons show on the hovered, selected or focused row only (classic, GOUI menucolumn);
+// touch has no hover, so there they always show. neo-hover: the same row in the other bodies of locked columns
+@media (hover: hover) and (pointer: fine) {
+    .go-grid .neo-grid-row:not(:hover, .neo-hover, .neo-selected, :focus-within) :is(.go-row-menu, .go-row-action) {
+        opacity: 0; // not visibility: a hidden button leaves the tab order, then Tab never reaches it
+    }
+}
+
 // navigateOnRowClick: a row click opens the record
 .go-grid.go-grid-navigate .neo-grid-body .neo-grid-row {
     cursor: pointer;
@@ -343,21 +351,13 @@
     }
 }
 
-// totalDisplay / showMore: the bar below the rows (neo's grid footerToolbar), "Show more..." left,
-// "N items" right (ExtJS go-grid-total, showMoreLoader)
+// showMore: the bar below the rows (neo's grid footerToolbar) with "Show more..." (ExtJS showMoreLoader)
 .go-grid .go-grid-footer {
     align-items     : center;
     background-color: transparent; // neo's footer toolbar is filled
     border-top      : 1px solid var(--fg-line);
     box-sizing      : border-box;
     padding         : 0 go.dp(8);
-
-    .go-grid-total {
-        color      : var(--fg-secondary-text);
-        font-size  : go.sp(13);
-        padding    : 0 go.dp(8);
-        white-space: nowrap;
-    }
 }
 
 // a custom field select option with render mode "row" colors the row (inline style on the row):
