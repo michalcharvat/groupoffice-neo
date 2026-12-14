@@ -6,6 +6,13 @@
         line-height: 1;
         vertical-align: middle;
     }
+    // a row's box is a button (Tab, Space): no button chrome
+    .go-grid button.go-check-column {
+        background-color: transparent;
+        border: 0;
+        color: inherit;
+        padding: 0;
+    }
     // headerCheck: a click checks the rows and never sorts, so the sort glyph's room goes to the box; it then fits a
     // 48px column and sits over the rows' boxes (headers and cells share their inset)
     .go-grid .neo-grid-header-button:has(.go-check-column) {

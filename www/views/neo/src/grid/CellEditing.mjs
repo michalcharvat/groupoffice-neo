@@ -43,6 +43,15 @@ class CellEditing extends NeoCellEditing {
     }
 
     /**
+     * @summary Enter on a check box (GO.grid.CheckColumn) clicks it and edits no cell.
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onEnterKey(data) {
+        data?.path?.some(node => node.cls?.includes('go-check-column')) || super.onEnterKey(data)
+    }
+
+    /**
      * @summary Commits like neo, then fires `afterEdit` on the grid when the record's value changed.
      * @returns {Boolean} false while the draft is invalid
      */

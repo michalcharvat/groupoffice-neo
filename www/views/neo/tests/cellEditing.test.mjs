@@ -299,11 +299,17 @@ describe('GO.grid.CheckColumn', () => {
         }
     });
 
-    it('renders a check box icon, dimmed when it cannot be toggled', () => {
-        const {column, record} = checkColumn({record: {disabled: true}});
+    it('renders a check box button (Tab, Space), aria-disabled, dimmed and out of the Tab order when it cannot be toggled', () => {
+        const {column, record} = checkColumn({record: {disabled: true}}),
+              row = {getCellId: dataField => 'row1__' + dataField},
+              [off] = column.cellRenderer({column, record, row, value: true}),
+              [on]  = column.cellRenderer({column, record: {}, row, value: false});
 
-        assert.match(column.cellRenderer({column, record, value: true}), /go-disabled.*>check_box</);
-        assert.match(column.cellRenderer({column, record: {}, value: false}), /class="go-icon go-check-column".*check_box_outline_blank/)
+        assert.deepEqual({tag: off.tag, id: off.id, checked: off['aria-checked'], disabled: off['aria-disabled'], tabIndex: off.tabIndex, text: off.text},
+            {tag: 'button', id: 'row1__done__box', checked: 'true', disabled: 'true', tabIndex: -1, text: 'check_box'});
+        assert.ok(off.cls.includes('go-disabled'));
+        assert.deepEqual({cls: on.cls, disabled: on['aria-disabled'], tabIndex: on.tabIndex, text: on.text},
+            {cls: ['go-icon', 'go-check-column', 'go-print-show'], disabled: undefined, tabIndex: undefined, text: 'check_box_outline_blank'})
     });
 
     /**
