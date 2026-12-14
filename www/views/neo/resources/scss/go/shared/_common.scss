@@ -136,6 +136,12 @@
             margin-block: 0;
         }
 
+        // without that margin neo's .neo-container overflow: hidden cuts the floated label of a top field
+        &,
+        > .neo-container {
+            overflow: visible;
+        }
+
         // .go-field-hint's -1.2rem counts on the field's 5px bottom margin
         > .neo-textfield + .go-field-hint {
             margin-top: -.6rem;
