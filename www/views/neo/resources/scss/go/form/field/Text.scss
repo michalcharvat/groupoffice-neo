@@ -55,7 +55,10 @@
 /* Empty text field: the inline label acts as placeholder. neo puts it 4px below the top
    (sized for its 26px inputs); GO inputs are dp(46), so centre it, and lighten it so it
    does not read as a value. Focus or content float it into the border as before. */
-:root body .neo-textfield.label-inline:not(.neo-textarea):not(.neo-focus):not(.neo-has-content) .neo-textfield-label {
+// a native date/time input always shows its own format placeholder (dd.mm.yyyy --:--), so its label stays floated
+$native-format-input: '.neo-textfield-input:is([type=date], [type=datetime-local], [type=time], [type=month], [type=week])';
+
+:root body .neo-textfield.label-inline:not(.neo-textarea):not(.neo-focus):not(.neo-has-content):not(:has(#{$native-format-input})) .neo-textfield-label {
     color     : color-mix(in srgb, var(--fg-text) 45%, transparent);
     // 1lh: the label's own line height (px); a rem value is off by the root font size
     margin-top: calc((var(--neo-textfield-input-height) - 1lh) / 2);
@@ -63,14 +66,18 @@
 
 :root body .neo-textfield.label-inline .neo-textfield-label {
     padding-inline: 0; // 14.1 pads the inline label by 4px
-    transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), font-size 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-// 14.0's floated label: the label scaled to 70 % above the outline; 14.1 shrinks its font-size instead and
-// places it lower
-:root body .neo-textfield.label-inline:is(.neo-focus, .neo-has-content) .neo-textfield-label {
-    font-size: inherit;
-    transform: translateX(4px) translateY(calc(-62% - 0.5 * var(--neo-textfield-border-width))) scale(.7);
+// The floated label sits on the outline at sp(13) like GOUI (div.label in goui _form.scss). neo scales it to
+// 70 % of the field's 14px, 9.8px, which is too small to read.
+:root body .neo-textfield.label-inline:is(.neo-focus, .neo-has-content, :has(#{$native-format-input})) .neo-textfield-label {
+    font-size     : #{go.sp(13)};
+    // neo's 4px top margin dropped: the label's middle sits on the middle of the outline
+    margin-top    : 0;
+    // the outline's gap is as wide as the label box: pad inside it, a translateX would push the text onto the line
+    padding-inline: 4px;
+    transform     : translateY(calc(-50% - 0.5 * var(--neo-textfield-border-width)));
 }
 
 // 14.1 stretches the outline of an inline-label field that its container makes taller (flex: 1 in a
