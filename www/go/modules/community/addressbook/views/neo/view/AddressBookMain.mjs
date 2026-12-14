@@ -1335,8 +1335,9 @@ class AddressBookMain extends ModulePanel {
                     : t('Are you sure you want to delete the selected item?'),
                 buttons : [
                     {id: null, text: t('Cancel')},
-                    {id: 'remove', text: t('Remove from group')},
-                    {id: 'delete', text: t('Delete'), ui: 'primary'}
+                    {id: 'delete', text: t('Delete')},
+                    // ExtJS "ok": Enter removes from the group, it never deletes
+                    {id: 'remove', text: t('Remove from group'), ui: 'primary'}
                 ]
             });
 
