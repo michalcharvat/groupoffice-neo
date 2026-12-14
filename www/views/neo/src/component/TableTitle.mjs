@@ -12,8 +12,8 @@ class TableTitle extends Component {
         ntype    : 'go-table-title',
         baseCls  : ['go-table-title'],
         /**
-         * The text after the count
-         * @member {String} countEntityText=t('items')
+         * The text after the count, or (count) => text for languages that need another word order or a singular
+         * @member {String|Function} countEntityText=t('items')
          */
         countEntityText: t('items'),
         /**
@@ -70,12 +70,23 @@ class TableTitle extends Component {
     }
 
     /**
+     * @summary The count line for `count` rows.
+     * @param {Number} count
+     * @returns {String}
+     */
+    getCountText(count) {
+        const text = this.countEntityText;
+
+        return typeof text === 'function' ? text(count) : `${count} ${text}`
+    }
+
+    /**
      * @summary "<totalCount> <countEntityText>", at least the loaded rows (a plain store keeps totalCount 0).
      */
     updateCount() {
         const {store} = this;
 
-        store && !this.isDestroyed && (this.subtitle = Math.max(store.totalCount || 0, store.count || 0) + ' ' + this.countEntityText)
+        store && !this.isDestroyed && (this.subtitle = this.getCountText(Math.max(store.totalCount || 0, store.count || 0)))
     }
 }
 
