@@ -54,7 +54,7 @@ class ImportDialog extends Window {
             flex         : 'none',
             displayField : 'name',
             valueField   : 'id',
-            store        : {keyProperty: 'id', data: calendarData.calendars.filter(c => !c.groupId).map(c => ({id: c.id, name: c.name}))},
+            store        : {keyProperty: 'id', data: calendarData.calendars.filter(c => !c.groupId && c.myRights?.mayWriteOwn !== false).map(c => ({id: c.id, name: c.name}))},
             value        : me.calendar ? String(me.calendar.id) : null,
             listeners    : {change: () => me.renderBody()}
         }, {
