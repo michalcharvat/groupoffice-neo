@@ -283,9 +283,12 @@ class EventDialog extends Dialog {
         }
 
         if (item.override) {
-            ['title', 'location', 'description', 'freeBusyStatus', 'status', 'participants'].forEach(key => {
+            // GOUI EventWindow: every form field shows the occurrence's value
+            ['title', 'location', 'description', 'freeBusyStatus', 'status', 'participants', 'alerts', 'categoryIds'].forEach(key => {
                 key in item.patched && (values[key] = item.patched[key])
-            })
+            });
+
+            item.patched.useDefaultAlerts && (values.alerts = {})
         }
 
         // pasted (copy / cut): a change, not loaded values
