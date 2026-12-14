@@ -51,8 +51,7 @@ class SystemSettingsGroupGrid extends Container {
             endItems  : [{
                 module  : Button,
                 icon    : 'add',
-                ui      : 'primary',
-                text    : t('Add'),
+                tooltip : t('Add'), // classic: an icon button
                 disabled: !client.isAdmin,
                 handler : () => me.grid.openDialog({entityId: null})
             }, {

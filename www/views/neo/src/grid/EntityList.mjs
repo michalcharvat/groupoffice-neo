@@ -1,5 +1,6 @@
 import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import {LEVEL_CREATE} from '../Acl.mjs';
+import Button      from '../button/Button.mjs';
 import SplitButton from '../button/SplitButton.mjs';
 import JmapStore   from '../data/JmapStore.mjs';
 import client      from '../jmap/Client.mjs';
@@ -148,6 +149,12 @@ class EntityList extends Container {
          */
         addDenied: 'hide',
         /**
+         * Add as a flat icon button (classic ic-add without cls primary: a list in a settings card or dialog), not the
+         * main button of a module's center list
+         * @member {Boolean} plainAdd=false
+         */
+        plainAdd: false,
+        /**
          * Values the Add dialog opens with (the container of the new row …)
          * @member {Object|null} addValues=null
          */
@@ -204,7 +211,7 @@ class EntityList extends Container {
             // the module's title when tbarStart has none; totalDisplay: the count goes under that title
             startItems: grid.totalDisplay ? EntityList.titleItems(withTitle(me.tbarStart, me.moduleTitle)) : withTitle(me.tbarStart, me.moduleTitle),
             endItems  : [{
-                module   : SplitButton,
+                module   : me.plainAdd ? Button : SplitButton,
                 icon     : 'add',
                 reference: 'addButton',
                 tooltip  : t('Add'),
