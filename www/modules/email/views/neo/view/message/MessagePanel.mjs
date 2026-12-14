@@ -638,7 +638,7 @@ class MessagePanel extends Container {
             inline = img && me.messageData?.inlineAttachments?.find(a => a.token === img.data?.token);
 
         if (inline) {
-            MenuList.showAt({appName: me.appName, windowId: me.windowId, target: img.id, items: attachmentMenuItems(me, inline, img.id)});
+            MenuList.showAt({appName: me.appName, windowId: me.windowId, target: img.id, items: attachmentMenuItems(me, inline, img.id, true)});
             return
         }
 
