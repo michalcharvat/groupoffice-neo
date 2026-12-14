@@ -29,6 +29,11 @@ class SplitView extends MonthView {
         return false
     }
 
+    // GOUI SplitView: an event in two shown calendars is in both rows
+    get mergesDuplicates() {
+        return false
+    }
+
     /**
      * @summary The row's calendar becomes the target before a drag draws the new event in it (GOUI setActiveCalendar()).
      */

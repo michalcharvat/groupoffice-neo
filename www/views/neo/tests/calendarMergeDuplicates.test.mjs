@@ -27,6 +27,14 @@ describe('calendar mergeDuplicates', () => {
         assert.deepEqual(d.calendarIds, {3: true});
     });
 
+    it('keeps every copy without merging (split view), each in its own calendar', () => {
+        const a = item('u1', '1'), b = item('u1', '2');
+
+        CalendarView.mergeDuplicates([a, b]);
+        assert.deepEqual(CalendarView.mergeDuplicates([a, b], false), [a, b]);
+        assert.deepEqual(a.calendarIds, {1: true});
+    });
+
     it('keeps items without a uid (holidays, birthdays)', () => {
         const a = item(null, '1'), b = item(null, '1');
 

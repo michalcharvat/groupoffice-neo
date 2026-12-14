@@ -135,7 +135,7 @@ class CalendarView extends Component {
 
     populate() {
         this.itemsByUid.clear();
-        this.viewModel = CalendarView.mergeDuplicates(this.adapter.items);
+        this.viewModel = CalendarView.mergeDuplicates(this.adapter.items, this.mergesDuplicates);
         this.currentCreation && this.viewModel.unshift(this.currentCreation);
         this.render()
     }
@@ -277,17 +277,30 @@ class CalendarView extends Component {
     }
 
     /**
+     * Whether populate() merges the copies of an event in more calendars; the split view shows each in its row
+     * @returns {Boolean}
+     */
+    get mergesDuplicates() {
+        return true
+    }
+
+    /**
      * @summary One item for an event that is in more shown calendars (same uid, start and end), its calendars
      * in item.calendarIds (GOUI mergeDuplicates()).
      * @param {Iterable<CalendarItem>} allItems
+     * @param {Boolean} [merge=true] false: every item stays, in its own calendar only
      * @returns {CalendarItem[]}
      */
-    static mergeDuplicates(allItems) {
+    static mergeDuplicates(allItems, merge = true) {
         const items  = [...allItems],
               seen   = {},
               result = [];
 
         items.forEach(item => item.calendarIds = item.patched?.calendarId ? {[item.patched.calendarId]: true} : {});
+
+        if (!merge) {
+            return items
+        }
 
         for (const item of items) {
             const uid = item.data?.uid;
