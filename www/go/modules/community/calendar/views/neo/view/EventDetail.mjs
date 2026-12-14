@@ -241,7 +241,8 @@ class EventDetail extends Container {
         let me     = this,
             item   = me.item,
             status = item?.calendarPrincipal?.participationStatus,
-            show   = !!(item && item.key && item.participants && item.calendarPrincipal && !item.isOwner);
+            // GOUI: also for the organizer, who is a participant too
+            show   = !!(item && item.key && item.participants && item.calendarPrincipal);
 
         me.getReference('statusBar').hidden = !show;
 
