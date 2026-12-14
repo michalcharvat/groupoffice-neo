@@ -1,4 +1,4 @@
-import {cleanUp, component, confirm, expect, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {cleanUp, component, confirm, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
 
 const lastName = `E2e${Date.now()}`;
 
@@ -41,4 +41,26 @@ test('addressbook: create, show, edit and delete a contact through the UI', asyn
 	await confirm(app);
 	await deleting;
 	await until(async () => !(await records(app, gridId)).some(r => r.id === contact.id), 'the contact to leave the grid');
+});
+
+test.afterEach(({page}) => cleanUp(page, 'AddressBookGroup', 'name', lastName, {filter: {}}));
+
+test('addressbook: Remove from group takes the groups from the server, not from a stale grid record', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'addressbook');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {g}}]]         = await jmap(page, [['AddressBookGroup/set', {create: {g: {name: lastName, addressBookId}}}, 's']]),
+		  [[, {created: {c}}]]         = await jmap(page, [['Contact/set', {create: {c: {firstName: 'Group', lastName, addressBookId, groups: [g.id]}}}, 's']]);
+
+	// the grid record was loaded before the contact joined the group
+	expect(await app.callMethod(viewId, 'removeFromGroup', [[{id: c.id, groups: []}], g.id])).toBe(true);
+
+	const [[, {list: [contact]}]] = await jmap(page, [['Contact/get', {ids: [c.id], properties: ['id', 'addressBookId', 'groups']}, 'g']]);
+
+	expect(contact.groups.map(String)).not.toContain(String(g.id))
 });
