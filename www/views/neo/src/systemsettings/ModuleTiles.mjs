@@ -4,7 +4,7 @@ import {t}       from '../Translate.mjs';
 
 /**
  * Module tiles of System settings → Modules (go.modules.SystemSettingsModuleGrid.draw()):
- * per package a heading and a tile per module with status, icon, name, description and
+ * per package a collapsible heading and a tile per module with status, icon, name, description and
  * the buttons install / enable / disable, permissions and delete.
  *
  * Records are rows of the legacy modules/module/store. Fires `action` {action, record}
@@ -26,12 +26,21 @@ class ModuleTiles extends Component {
         _vdom: {cn: []}
     }
 
+    /**
+     * Names of the collapsed packages (kept across reloads)
+     * @member {Set<String>} collapsedPackages
+     */
+    collapsedPackages = new Set()
+
     construct(config) {
         super.construct(config);
 
         let me = this;
 
-        me.addDomListeners([{click: me.onButtonClick, delegate: '.go-module-tile-button', scope: me}])
+        me.addDomListeners([
+            {click: me.onButtonClick,  delegate: '.go-module-tile-button',   scope: me},
+            {click: me.onPackageClick, delegate: '.go-module-tiles-package', scope: me}
+        ])
     }
 
     afterSetRecords() {
@@ -73,10 +82,20 @@ class ModuleTiles extends Component {
             packages.get(name).push(record)
         });
 
-        me.vdom.cn = packages.size ? [...packages].flatMap(([name, records]) => [
-            {tag: 'h3', cls: ['go-module-tiles-package'], text: name},
-            {cls: ['go-module-tiles-grid'], cn: records.map(record => me.createTile(record))}
-        ]) : [{cls: ['go-empty'], cn: [
+        me.vdom.cn = packages.size ? [...packages].flatMap(([name, records]) => {
+            const collapsed = me.collapsedPackages.has(name);
+
+            return [
+                {tag: 'h3', cls: ['go-module-tiles-package'], 'data-package': name, cn: [{
+                    tag: 'button', type: 'button', 'aria-expanded': String(!collapsed), cn: [
+                        {tag: 'span', cls: ['go-icon'], 'aria-hidden': 'true', text: collapsed ? 'chevron_right' : 'expand_more'},
+                        {tag: 'span', text: name},
+                        {tag: 'span', cls: ['go-module-tiles-count'], text: String(records.length)}
+                    ]
+                }]},
+                {cls: ['go-module-tiles-grid'], removeDom: collapsed, cn: records.map(record => me.createTile(record))}
+            ]
+        }) : [{cls: ['go-empty'], cn: [
             {tag: 'h3', text: t('No modules available')},
             {tag: 'small', text: t('Check your installation folder and try running a database check')}
         ]}];
@@ -142,6 +161,16 @@ class ModuleTiles extends Component {
             'data-key'   : key,
             'data-action': action,
             cn           : [icon ? {tag: 'span', cls: ['go-icon'], text: icon} : {tag: 'span', text}]
+        }
+    }
+
+    onPackageClick(data) {
+        const name = data.path?.find(node => node.data?.package != null)?.data.package;
+
+        if (name != null) {
+            let set = this.collapsedPackages;
+            set.has(name) ? set.delete(name) : set.add(name);
+            this.render_()
         }
     }
 
