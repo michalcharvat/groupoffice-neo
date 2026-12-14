@@ -188,7 +188,9 @@ class ContactDialog extends Dialog {
     async onAddressBookNotFound(combo, id) {
         const abSettings = await settings.load().catch(() => ({}));
 
-        if (this.isDestroyed || String(id) !== String(abSettings.defaultAddressBookId)) {
+        // the user may have picked a book while the settings loaded
+        if (this.isDestroyed || combo.isDestroyed || String(id) !== String(abSettings.defaultAddressBookId) ||
+            String(combo.getSubmitValue()) !== String(id)) {
             return
         }
 
