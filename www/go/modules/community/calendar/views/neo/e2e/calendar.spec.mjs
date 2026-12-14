@@ -563,3 +563,34 @@ test('calendar: a user without mayChangeResources opens the resources dialog wit
 
 	await app.callMethod(dialogId, 'close')
 });
+
+// GOUI CalendarView.ts mergeDuplicates(): one event in two shown calendars is one line with a stripe per calendar
+test('calendar: an event in two shown calendars is one line with two stripes in the month view', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created: cals}]] = await jmap(page, [['Calendar/set', {create: {
+			  a: {name: title + ' A', color: 'b71c1c', isVisible: true},
+			  b: {name: title + ' B', color: '1b5e20', isVisible: true}
+		  }}, 'c']]),
+		  calendarIds = [String(cals.a.id), String(cals.b.id)],
+		  uid = 'e2e-merge-' + Date.now() + '@test',
+		  event = calendarId => ({calendarId, uid, title: title + ' merged', start: '2026-12-09T10:00:00', duration: 'PT1H', timeZone: 'Europe/Amsterdam', showWithoutTime: false}),
+		  [[, {created, notCreated}]] = await jmap(page, [['CalendarEvent/set', {create: {a: event(calendarIds[0]), b: event(calendarIds[1])}}, 's']]);
+
+	try {
+		test.skip(!created?.a || !created?.b, 'the server refused the same uid twice: ' + JSON.stringify(notCreated));
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/month/2026-12-09');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const lines = page.locator('[data-uid]').filter({hasText: title + ' merged'});
+
+		await expect(lines).toHaveCount(1);
+		await expect(lines.locator('.stripes > i')).toHaveCount(2);
+		await expect(lines).toHaveClass(/merged/)
+	} finally {
+		await destroy(page, {CalendarEvent: [created?.a?.id, created?.b?.id].filter(Boolean), Calendar: calendarIds})
+	}
+});

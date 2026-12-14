@@ -18,6 +18,25 @@
         display: inline-block;
     }
 
+    // one stripe per calendar of an event in more calendars (GOUI .cal .stripes)
+    .stripes {
+        align-self   : center;
+        border-radius: 999px;
+        display      : inline-flex;
+        flex         : none;
+        height       : go.dp(16);
+        margin       : go.dp(5);
+        overflow     : hidden;
+
+        > i {
+            background-color: currentColor;
+            display         : block;
+            flex            : none;
+            height          : 100%;
+            width           : go.dp(4);
+        }
+    }
+
     // a module's decoration of a day (CalendarAdapter `calendarDayDecorators`): WeekView head, MonthView day cell
     .go-cal-day-deco {
         align-items   : center;
