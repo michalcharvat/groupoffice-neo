@@ -66,7 +66,7 @@ class CheckRows extends Component {
                 ].filter(Boolean)}
             ];
 
-            row.menu && rowCn.push({tag: 'i', id: `${me.id}__menu_${row.id}`, cls: ['go-icon', 'go-row-menu'], text: 'more_horiz', title: t('More options'), 'data-menu': row.id});
+            row.menu && rowCn.push({tag: 'i', id: `${me.id}__menu_${row.id}`, cls: ['go-icon', 'go-row-menu'], text: 'more_vert', title: t('More options'), 'data-menu': row.id});
 
             cn.push({tag: 'li', cls: ['go-cal-check-row', row.selected ? 'selected' : null].filter(Boolean), 'data-row': row.id, cn: rowCn})
         });
