@@ -29,3 +29,10 @@ describe('calendar isInPastWith', () => {
         assert.equal(allDay.isInPastWith({start: `${year + 1}-03-01`}), false);
     });
 });
+
+describe('calendar locationHtml', () => {
+    it('links a URL in the location, a place goes to maps:, both escaped', () => {
+        assert.match(CalendarItem.locationHtml('https://meet.example.com/x'), /<a class="normal-link" href="https:\/\/meet.example.com\/x"/);
+        assert.equal(CalendarItem.locationHtml('Room <1>'), '<a rel="noopener noreferrer" href="maps:q=Room%20%3C1%3E">Room &lt;1&gt;</a>');
+    });
+});

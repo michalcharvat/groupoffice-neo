@@ -148,4 +148,18 @@
     padding         : .8rem 1.2rem;
     word-break      : break-word;
     z-index         : 10000;
+
+    // the event's categories (GOUI .categories)
+    .categories > span:not(:last-child)::after {
+        content: ', ';
+    }
+
+    i.cat {
+        background-color: currentColor;
+        border-radius   : go.dp(3);
+        display         : inline-block;
+        height          : go.dp(12);
+        vertical-align  : middle;
+        width           : go.dp(12);
+    }
 }

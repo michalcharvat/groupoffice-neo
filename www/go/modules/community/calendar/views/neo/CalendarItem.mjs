@@ -7,7 +7,7 @@
  * CalendarItem.ui, set by the calendar main view, or from the item's own ui (ownUi).
  */
 import client     from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, smartDateTime, userFormat} from '../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, smartDateTime, textToHtml, userFormat} from '../../../../../../views/neo/src/Format.mjs';
 import RecurrenceField from '../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 import calendarData from './data.mjs';
@@ -466,11 +466,16 @@ export default class CalendarItem {
         }
 
         if (me.patched.location) {
-            lines.push(`<div class="go-cal-pre">${escapeHtml(t('Location'))}: ${escapeHtml(me.patched.location)}</div>`)
+            lines.push(`<div class="go-cal-pre">${escapeHtml(t('Location'))}: ${CalendarItem.locationHtml(me.patched.location)}</div>`)
+        }
+
+        if (me.categories.length) {
+            lines.push('<div class="categories">' + me.categories.map(cat =>
+                `<span><i class="cat" style="color:#${escapeHtml(cat.color)}"></i> ${escapeHtml(cat.name)}</span>`).join('') + '</div>')
         }
 
         if (me.patched.description) {
-            lines.push(`<p class="go-cal-quick-desc">${escapeHtml(me.patched.description).replace(/\n/g, '<br>')}</p>`)
+            lines.push(`<p class="go-cal-quick-desc">${textToHtml(me.patched.description)}</p>`)
         }
 
         if (me.data.createdAt) {
@@ -479,6 +484,19 @@ export default class CalendarItem {
         }
 
         return lines.join('<br>')
+    }
+
+    /**
+     * @summary A location as HTML (GOUI formatLocation()): its links clickable, else a maps: link to the place.
+     * @param {String} location
+     * @returns {String}
+     */
+    static locationHtml(location) {
+        const encoded = escapeHtml(location),
+              linked  = textToHtml(location);
+
+        return linked !== encoded.replace(/\r?\n/g, '<br>') ? linked
+            : `<a rel="noopener noreferrer" href="maps:q=${encodeURIComponent(location)}">${encoded}</a>`
     }
 
     /**
