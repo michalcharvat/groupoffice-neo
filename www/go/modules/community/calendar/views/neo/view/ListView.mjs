@@ -54,9 +54,9 @@ class ListView extends CalendarView {
             part : String(dayNumber(day)),
             style: {color: '#' + e.color},
             cn   : [
-                {tag: 'i', cls: ['go-icon'], text: 'fiber_manual_record'},
+                CalendarView.calendarStripes(e, true),
                 {tag: 'span', text: e.data.showWithoutTime ? t('Full day') : formatTime(e.start) + ' - ' + formatTime(e.end)},
-                {tag: 'span', text: e.title}
+                {tag: 'span', text: e.title || (e.isBusyOnly ? '(' + t('Busy') + ')' : '')}
             ]
         })
     }

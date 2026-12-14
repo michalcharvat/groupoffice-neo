@@ -3,16 +3,18 @@ import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import UploadButton from '../../../../../../../views/neo/src/component/UploadButton.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import LocalCombo   from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import uploader, {Uploader} from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
+import calendarData from '../data.mjs';
 
 const t = translator('community', 'calendar');
 
 /**
- * @summary Import an ICS file into a calendar (GOUI CalendarList.importIcs()): pick the file,
- * optionally import the events as new (ignore UID), then a report.
+ * @summary Import an ICS file into a calendar (GOUI CalendarList.importIcs()): pick the file and the
+ * calendar (the one of the menu first), optionally import the events as new (ignore UID), then a report.
  *
  *     Neo.create(ImportDialog, {appName, windowId, calendar})
  *
@@ -42,6 +44,20 @@ class ImportDialog extends Window {
         let me = this;
 
         me.items = [{
+            // GOUI: any calendar of the list, the one whose menu opened the dialog first
+            module       : LocalCombo,
+            reference    : 'calendarField',
+            cls          : ['go-cal-import-calendar'],
+            labelText    : t('Calendar'),
+            labelPosition: 'inline',
+            required     : true,
+            flex         : 'none',
+            displayField : 'name',
+            valueField   : 'id',
+            store        : {keyProperty: 'id', data: calendarData.calendars.filter(c => !c.groupId && c.myRights?.mayWriteOwn !== false).map(c => ({id: c.id, name: c.name}))},
+            value        : me.calendar ? String(me.calendar.id) : null,
+            listeners    : {change: () => me.renderBody()}
+        }, {
             module      : Component,
             reference   : 'body',
             cls         : ['go-cal-import-body'],
@@ -84,7 +100,6 @@ class ImportDialog extends Window {
             body = me.getReference('body');
 
         body.vdom.cn = report ? report : [
-            {tag: 'p', text: t('Calendar') + ': ' + (me.calendar?.name || '')},
             {tag: 'p', text: me.file ? `${me.file.name} (${Math.round(me.file.size / 1024)} kB)` : t('No file selected')},
             {tag: 'label', cls: ['go-cal-import-uid'], cn: [
                 {tag: 'span', cls: ['go-check', me.ignoreUid ? 'go-checked' : null].filter(Boolean)},
@@ -93,7 +108,16 @@ class ImportDialog extends Window {
         ];
 
         body.update();
-        me.getReference('startButton').disabled = !me.file || !!report
+        me.getReference('calendarField').hidden = !!report;
+        me.getReference('startButton').disabled = !me.file || !me.calendarId || !!report
+    }
+
+    /**
+     * @returns {String|null} the chosen calendar
+     */
+    get calendarId() {
+        const value = this.getReference('calendarField')?.value;
+        return value?.id ?? value ?? null
     }
 
     async start() {
@@ -103,7 +127,7 @@ class ImportDialog extends Window {
 
         try {
             const blob = await uploader.upload(me.file, {component: me}),
-                  r    = await client.call('CalendarEvent/import', {blobIds: [blob.blobId || blob.id], calendarId: me.calendar.id, ignoreUid: me.ignoreUid}),
+                  r    = await client.call('CalendarEvent/import', {blobIds: [blob.blobId || blob.id], calendarId: me.calendarId, ignoreUid: me.ignoreUid}),
                   rows = [];
 
             r.saved && rows.push({tag: 'p', cls: ['green'], text: t('Imported %s events successful.').replace('%s', r.saved)});

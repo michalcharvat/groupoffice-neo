@@ -15,3 +15,8 @@
     .orange {color: var(--c-warning, #b45309);}
     .red    {color: var(--c-danger, #c62828);}
 }
+
+// the calendar to import into, above the body
+.neo-theme-go .go-cal-import-dialog .go-cal-import-calendar {
+    margin: go.dp(16) go.dp(16) 0;
+}

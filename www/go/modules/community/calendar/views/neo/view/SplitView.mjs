@@ -29,14 +29,18 @@ class SplitView extends MonthView {
         return false
     }
 
-    construct(config) {
-        super.construct(config);
-        this.addDomListeners({mousedown: this.onRowMouseDown, scope: this})
+    // GOUI SplitView: an event in two shown calendars is in both rows
+    get mergesDuplicates() {
+        return false
     }
 
-    onRowMouseDown(data) {
+    /**
+     * @summary The row's calendar becomes the target before a drag draws the new event in it (GOUI setActiveCalendar()).
+     */
+    onDragDown(data) {
         const id = CalendarView.dataFromEvent(data, 'calid');
-        id && (CalendarView.selectedCalendarId = id)
+        id && (CalendarView.selectedCalendarId = id);
+        super.onDragDown(data)
     }
 
     goto(date, days) {

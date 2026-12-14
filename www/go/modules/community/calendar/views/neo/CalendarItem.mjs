@@ -7,7 +7,7 @@
  * CalendarItem.ui, set by the calendar main view, or from the item's own ui (ownUi).
  */
 import client     from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, smartDateTime, userFormat} from '../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, smartDateTime, textToHtml, userFormat} from '../../../../../../views/neo/src/Format.mjs';
 import RecurrenceField from '../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 import calendarData from './data.mjs';
@@ -335,6 +335,7 @@ export default class CalendarItem {
         const e     = this.data,
               icons = [...this.extraIcons];
 
+        e.recurrenceRule && icons.push('refresh');
         e.links && Object.keys(e.links).length && icons.push('attachment');
         e.alerts && Object.keys(e.alerts).length && icons.push('notifications');
         this.isTentative && icons.push('question_mark');
@@ -351,6 +352,22 @@ export default class CalendarItem {
 
         const hasOwner = Object.values(this.participants).some(p => p.roles?.owner);
         return !hasOwner || !!this.calendarPrincipal?.roles?.owner
+    }
+
+    /**
+     * @summary The user may only read the free / busy information of the calendar: the server sends the time only.
+     * @returns {Boolean}
+     */
+    get isBusyOnly() {
+        return this.cal?.myRights?.mayReadItems === false
+    }
+
+    /**
+     * @summary The server left out the details: a busy only event, or a private event of someone else.
+     * @returns {Boolean}
+     */
+    get detailsHidden() {
+        return this.isBusyOnly || this.showsAsPrivate
     }
 
     /**
@@ -449,11 +466,16 @@ export default class CalendarItem {
         }
 
         if (me.patched.location) {
-            lines.push(`<div class="go-cal-pre">${escapeHtml(t('Location'))}: ${escapeHtml(me.patched.location)}</div>`)
+            lines.push(`<div class="go-cal-pre">${escapeHtml(t('Location'))}: ${CalendarItem.locationHtml(me.patched.location)}</div>`)
+        }
+
+        if (me.categories.length) {
+            lines.push('<div class="categories">' + me.categories.map(cat =>
+                `<span><i class="cat" style="color:#${escapeHtml(cat.color)}"></i> ${escapeHtml(cat.name)}</span>`).join('') + '</div>')
         }
 
         if (me.patched.description) {
-            lines.push(`<p class="go-cal-quick-desc">${escapeHtml(me.patched.description).replace(/\n/g, '<br>')}</p>`)
+            lines.push(`<p class="go-cal-quick-desc">${textToHtml(me.patched.description)}</p>`)
         }
 
         if (me.data.createdAt) {
@@ -462,6 +484,19 @@ export default class CalendarItem {
         }
 
         return lines.join('<br>')
+    }
+
+    /**
+     * @summary A location as HTML (GOUI formatLocation()): its links clickable, else a maps: link to the place.
+     * @param {String} location
+     * @returns {String}
+     */
+    static locationHtml(location) {
+        const encoded = escapeHtml(location),
+              linked  = textToHtml(location);
+
+        return linked !== encoded.replace(/\r?\n/g, '<br>') ? linked
+            : `<a rel="noopener noreferrer" href="maps:q=${encodeURIComponent(location)}">${encoded}</a>`
     }
 
     /**
@@ -524,10 +559,29 @@ export default class CalendarItem {
      * @returns {Boolean}
      */
     get isInPast() {
-        let last = this.end;
-        const e = this.data;
+        return this.isInPastWith()
+    }
 
-        if (this.isRecurring && e.recurrenceRule) {
+    /**
+     * @summary The event (or series) ends in the past with the changes being saved (GOUI: the dialog's end field
+     * moves item.end before the schedule question).
+     * @param {Object|false} [modified] changed CalendarEvent properties
+     * @returns {Boolean}
+     */
+    isInPastWith(modified) {
+        const e = {...this.data, ...(modified || {})};
+        let last = this.end;
+
+        if (modified && ('start' in modified || 'duration' in modified)) {
+            const start = 'start' in modified
+                ? (e.showWithoutTime ? parseDate(e.start) : toUserTime(parseDate(e.start), e.timeZone))
+                : this.start;
+
+            last = addDuration(start, e.duration || 'PT1H')
+        }
+
+        // the series' rule, or the one being added
+        if (e.recurrenceRule) {
             if (e.recurrenceRule.count) {
                 const r = new Recurrence({dtstart: parseDate(e.start), rule: e.recurrenceRule});
                 let lastDate = null;
@@ -675,7 +729,7 @@ export default class CalendarItem {
                 title  : t(type + 'ScheduleTitle'),
                 icon   : 'email',
                 text   : t(type + 'ScheduleText'),
-                warning: me.isInPast ? t('This event is in the past!') : null,
+                warning: me.isInPastWith(modified) ? t('This event is in the past!') : null,
                 buttons: [
                     {text: t('Cancel'), value: null},
                     '->',
@@ -819,10 +873,15 @@ export default class CalendarItem {
             return
         }
 
-        for (const name of ['start', 'duration', 'title', 'freeBusyStatus', 'location', 'status', 'description']) {
-            // only what differs from the series
+        // GOUI: reminders are not saved per occurrence
+        for (const name of ['start', 'duration', 'title', 'freeBusyStatus', 'location', 'status', 'description', 'categoryIds']) {
+            // only what differs from the series (categoryIds: an array, compared by value)
             if (name in modified) {
-                modified[name] != original[name] ? (patch[name] = modified[name]) : delete patch[name]
+                const differs = name === 'categoryIds'
+                    ? JSON.stringify(modified[name] ?? []) !== JSON.stringify(original[name] ?? [])
+                    : modified[name] != original[name];
+
+                differs ? (patch[name] = modified[name]) : delete patch[name]
             }
         }
 

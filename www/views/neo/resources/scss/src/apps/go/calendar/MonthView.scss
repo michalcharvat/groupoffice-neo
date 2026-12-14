@@ -138,6 +138,11 @@
                         padding-left : 0;
                         padding-right: 0;
 
+                        // its .stripes replace the stripe
+                        &.merged::before {
+                            display: none;
+                        }
+
                         &::before {
                             background-color: currentColor;
                             border-radius   : 999px;

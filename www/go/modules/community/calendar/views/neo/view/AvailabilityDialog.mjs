@@ -1,6 +1,7 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
+import {avatarVdom}   from '../../../../../../../views/neo/src/Format.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
@@ -98,7 +99,7 @@ class AvailabilityDialog extends Window {
         let me = this;
 
         try {
-            me.principals = await client.get('Principal', me.principalIds, ['id', 'name', 'email', 'type']);
+            me.principals = await client.get('Principal', me.principalIds, ['id', 'name', 'email', 'type', 'avatarId']);
         } catch (e) {
             me.principals = me.principalIds.map(id => ({id, name: id}))
         }
@@ -182,7 +183,14 @@ class AvailabilityDialog extends Window {
             ]},
             {tag: 'dl', cls: ['go-cal-av-row'], cn: [{tag: 'dt', text: t('Event')}, {tag: 'dd', cls: ['go-cal-av-plan'], cn: plan}]},
             ...me.principals.map(p => ({tag: 'dl', cls: ['go-cal-av-row'], cn: [
-                {tag: 'dt', cn: [{tag: 'h3', text: p.name || p.email || p.id}, {tag: 'h4', text: String(p.id) === String(client.user.id) ? t('Organizer') : (p.email || '')}]},
+                // GOUI: the avatar, the name and "Organizer" / "Available"
+                {tag: 'dt', cn: [
+                    avatarVdom(p.name || p.email || String(p.id), {blobId: p.avatarId, size: 40, cls: ['go-avatar-small']}),
+                    {tag: 'div', cls: ['go-cal-av-who'], cn: [
+                        {tag: 'h3', text: p.name || p.email || p.id},
+                        {tag: 'h4', text: t(String(p.id) === String(client.user.id) ? 'Organizer' : 'Available')}
+                    ]}
+                ]},
                 {tag: 'dd', cn: (me.busy[p.id] || []).map(b => me.block(b.start, b.end, ['go-cal-av-busy']))}
             ]}))
         ];

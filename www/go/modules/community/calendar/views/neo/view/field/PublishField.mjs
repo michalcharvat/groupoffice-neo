@@ -1,4 +1,6 @@
 import Container      from '../../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
+import Button         from '../../../../../../../../views/neo/src/button/Button.mjs';
+import {copyAndNotify, setCopyValue} from '../../../../../../../../views/neo/src/clipboard.mjs';
 import BoolCheckBox   from '../../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client         from '../../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError}  from '../../../../../../../../views/neo/src/Notify.mjs';
@@ -41,11 +43,24 @@ class PublishField extends Container {
             text     : t('Only events from the first day of last month onward are published'),
             flex     : 'none'
         }, {
-            ntype    : 'component',
-            reference: 'publishUrl',
-            cls      : ['go-cal-publish-url'],
-            flex     : 'none',
-            hidden   : true
+            ntype : 'container',
+            flex  : 'none',
+            layout: {ntype: 'hbox', align: 'center'},
+            items : [{
+                ntype    : 'component',
+                reference: 'publishUrl',
+                cls      : ['go-cal-publish-url'],
+                flex     : 1,
+                hidden   : true
+            }, {
+                // GOUI: the URL field's copy button
+                module   : Button,
+                reference: 'publishCopy',
+                icon     : 'content_copy',
+                tooltip  : t('Copy'),
+                flex     : 'none',
+                hidden   : true
+            }]
         }]
     }
 
@@ -55,13 +70,16 @@ class PublishField extends Container {
     editable = false
     /** @member {Boolean} silent set while the switch shows a loaded value */
     silent = false
+    /** @member {String} url the public URL of a published calendar */
+    url = ''
 
     /**
      * @summary Saves the publish state when the user flips the switch.
      */
     onConstructed() {
         super.onConstructed();
-        this.getReference('publishSwitch').on('change', ({value}) => this.onPublish(!!value))
+        this.getReference('publishSwitch').on('change', ({value}) => this.onPublish(!!value));
+        this.getReference('publishCopy').handler = () => this.copyUrl()
     }
 
     /**
@@ -86,9 +104,21 @@ class PublishField extends Container {
         publishSwitch.checked = !!key;
         me.silent = false;
 
-        const url = me.getReference('publishUrl');
-        url.hidden = !key;
-        url.text   = key ? t('Public URL') + ': ' + (client.session?.pageUrl || client.baseUrl + 'api/page.php') + '/community/calendar/ics/' + key : ''
+        const url  = me.getReference('publishUrl'),
+              copy = me.getReference('publishCopy');
+
+        me.url      = key ? (client.session?.pageUrl || client.baseUrl + 'api/page.php') + '/community/calendar/ics/' + key : '';
+        url.hidden  = !key;
+        url.text    = key ? t('Public URL') + ': ' + me.url : '';
+        copy.hidden = !key;
+        setCopyValue(copy, me.url || null).catch(e => console.error(e))
+    }
+
+    /**
+     * @summary Copies the public URL (the button copied it on the main thread already) and says so.
+     */
+    copyUrl() {
+        this.url && copyAndNotify(this, this.url)
     }
 
     /**

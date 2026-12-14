@@ -18,11 +18,55 @@ const CALENDAR_PROPERTIES = ['id', 'name', 'description', 'color', 'sortOrder', 
 export const USER_CALENDAR_PROPERTIES = ['id', 'calendarPreferences', 'timezone', 'firstWeekday', 'holidayset', 'email',
     'emailAliases', 'language', 'isAdmin', 'timeFormat', 'dateFormat'];
 
+/**
+ * @summary JMAP filter for the categories of the given calendars plus the global and the user's own ones.
+ * Without calendars `mine` goes with an empty `inCalendars`: that adds no condition, while leaving the key out lets
+ * the server apply its default `visibleOnly`, which drops every category without a calendar.
+ * @param {String[]} calendarIds
+ * @returns {Object}
+ */
+export function categoryFilter(calendarIds) {
+    return calendarIds.length
+        ? {operator: 'OR', conditions: [{inCalendars: calendarIds}, {mine: true}]}
+        : {inCalendars: [], mine: true}
+}
+
+/**
+ * @summary Whether a category belongs in the sidebar: global and personal ones always, a calendar's one while that
+ * calendar is visible (GOUI Main.ts applyCalendars).
+ * @param {Object} category
+ * @param {String[]} visibleIds
+ * @returns {Boolean}
+ */
+export function categoryInSidebar(category, visibleIds) {
+    return !category.calendarId || visibleIds.includes(String(category.calendarId))
+}
+
+/**
+ * @summary The calendar new events go into: the current one while it is visible and the user may write all its
+ * events, else the first such visible calendar, else the default calendar (GOUI CalendarList.updateSelectedCalendarId).
+ * @param {String|null} currentId
+ * @param {Object[]} visibleCalendars
+ * @param {String|Number|null} defaultId User.calendarPreferences.defaultCalendarId
+ * @returns {String|null}
+ */
+export function selectedCalendarId(currentId, visibleCalendars, defaultId) {
+    const writable = visibleCalendars.filter(c => c.myRights?.mayWriteAll);
+
+    if (writable.some(c => String(c.id) === String(currentId))) {
+        return String(currentId)
+    }
+
+    return writable[0] ? String(writable[0].id) : (defaultId ? String(defaultId) : null)
+}
+
 class CalendarData {
     /** @member {Object[]} calendars subscribed calendars (not of DAV accounts), sorted like GOUI */
     calendars = []
     /** @member {Object[]} categories */
     categories = []
+    /** @member {String[]} extraCategoryCalendarIds shown calendars that are not subscribed (a saved view), for their categories */
+    extraCategoryCalendarIds = []
     /** @member {Object[]} views CalendarView entities */
     views = []
     /** @member {Object[]} resourceGroups */
@@ -82,7 +126,8 @@ class CalendarData {
             client.on('logout', () => me.#initPromise = null)
         }
 
-        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars(), me.loadCategories(), me.loadViews(), me.loadSettings()])
+        // categories are filtered by the subscribed calendars
+        me.#initPromise = Promise.all([me.loadUser(), me.loadCalendars().then(() => me.loadCategories()), me.loadViews(), me.loadSettings()])
             .catch(e => {
                 me.#initPromise = null;
                 throw e
@@ -135,7 +180,8 @@ class CalendarData {
         let me = this;
 
         const {list} = await client.queryGet('Calendar', {
-            filter    : {isSubscribed: true, davaccountId: null},
+            // GOUI calendarStore: also calendars of which the user may only see the free / busy information
+            filter    : {isSubscribed: true, davaccountId: null, permissionLevel: 5},
             sort      : [{property: 'groupId'}, {property: 'sortOrder'}, {property: 'name'}],
             properties: CALENDAR_PROPERTIES
         });
@@ -159,8 +205,41 @@ class CalendarData {
         me.fire('change', {type: 'calendars'})
     }
 
+    /**
+     * @summary Loads the global and personal categories plus those of the subscribed calendars (GOUI Main.ts, EventWindow.ts).
+     * Without a filter the server applies `inCalendars: 'visibleOnly'`, which drops every category without a calendar.
+     */
+    /**
+     * @summary Loads the categories again when shown calendars (a saved view) include ones that are not subscribed,
+     * like GOUI, which loads them for the shown calendars.
+     * @param {String[]} shownIds
+     */
+    showCalendars(shownIds) {
+        const extra = shownIds.map(String).filter(id => !this.getCalendar(id));
+
+        const added = extra.filter(id => !this.extraCategoryCalendarIds.includes(id));
+
+        if (added.length) {
+            this.extraCategoryCalendarIds = [...this.extraCategoryCalendarIds, ...added];
+            this.loadCategories().catch(e => {
+                // opening the view again retries
+                this.extraCategoryCalendarIds = this.extraCategoryCalendarIds.filter(id => !added.includes(id));
+                console.error(e)
+            })
+        }
+    }
+
     async loadCategories() {
-        const {list} = await client.queryGet('CalendarCategory', {sort: [{property: 'name'}]});
+        const generation = this.categoryGeneration = (this.categoryGeneration || 0) + 1,
+              {list}     = await client.queryGet('CalendarCategory', {
+                  filter: categoryFilter([...this.calendars.map(c => String(c.id)), ...this.extraCategoryCalendarIds]),
+                  sort  : [{property: 'name'}]
+              });
+
+        // a later load (more calendars) answered first
+        if (generation !== this.categoryGeneration) {
+            return
+        }
 
         this.categories = list.map(c => ({...c, id: String(c.id)}));
         this.fire('change', {type: 'categories'})
