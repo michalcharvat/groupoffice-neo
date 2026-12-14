@@ -20,14 +20,15 @@ export const USER_CALENDAR_PROPERTIES = ['id', 'calendarPreferences', 'timezone'
 
 /**
  * @summary JMAP filter for the categories of the given calendars plus the global and the user's own ones.
- * An empty `inCalendars` would apply no condition at all, so without calendars only `mine` is sent.
+ * Without calendars `mine` goes with an empty `inCalendars`: that adds no condition, while leaving the key out lets
+ * the server apply its default `visibleOnly`, which drops every category without a calendar.
  * @param {String[]} calendarIds
  * @returns {Object}
  */
 export function categoryFilter(calendarIds) {
     return calendarIds.length
         ? {operator: 'OR', conditions: [{inCalendars: calendarIds}, {mine: true}]}
-        : {mine: true}
+        : {inCalendars: [], mine: true}
 }
 
 /**
@@ -177,7 +178,8 @@ class CalendarData {
         let me = this;
 
         const {list} = await client.queryGet('Calendar', {
-            filter    : {isSubscribed: true, davaccountId: null},
+            // GOUI calendarStore: also calendars of which the user may only see the free / busy information
+            filter    : {isSubscribed: true, davaccountId: null, permissionLevel: 5},
             sort      : [{property: 'groupId'}, {property: 'sortOrder'}, {property: 'name'}],
             properties: CALENDAR_PROPERTIES
         });

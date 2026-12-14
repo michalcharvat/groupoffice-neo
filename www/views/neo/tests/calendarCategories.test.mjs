@@ -13,8 +13,8 @@ describe('calendar categories', () => {
         assert.deepEqual(categoryFilter(['1', '2']), {operator: 'OR', conditions: [{inCalendars: ['1', '2']}, {mine: true}]});
     });
 
-    it('sends only mine without calendars (an empty inCalendars matches everything)', () => {
-        assert.deepEqual(categoryFilter([]), {mine: true});
+    it('sends mine with an empty inCalendars without calendars (no key: the server drops calendar-less categories)', () => {
+        assert.deepEqual(categoryFilter([]), {inCalendars: [], mine: true});
     });
 
     it('lists global categories and those of the shown calendars in the sidebar', () => {
