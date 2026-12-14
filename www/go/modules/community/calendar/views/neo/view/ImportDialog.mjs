@@ -47,6 +47,7 @@ class ImportDialog extends Window {
             // GOUI: any calendar of the list, the one whose menu opened the dialog first
             module       : LocalCombo,
             reference    : 'calendarField',
+            cls          : ['go-cal-import-calendar'],
             labelText    : t('Calendar'),
             labelPosition: 'inline',
             required     : true,
