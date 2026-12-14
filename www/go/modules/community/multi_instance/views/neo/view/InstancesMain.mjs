@@ -1,6 +1,7 @@
 import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
+import SplitButton from '../../../../../../../views/neo/src/button/SplitButton.mjs';
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
@@ -137,9 +138,8 @@ class InstancesMain extends Container {
                 module   : SearchButton,
                 listeners: {search: ({text}) => me.onSearch(text)}
             }, {
-                module : Button,
+                module : SplitButton,
                 icon   : 'add',
-                ui     : 'primary',
                 tooltip: coreT('Add'),
                 handler: () => me.edit(null)
             }, {
