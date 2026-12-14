@@ -1441,6 +1441,11 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
 - A store config in `grid.store` gets the list's JmapStore defaults; the grid makes it and destroys it (see
   "Store ownership" below); a store instance is not destroyed.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- Title: a ModulePanel center list (a config with `tbarStart`) gets `moduleTitle` (the ModuleRegistry `title`); the
+  list shows it as a TableTitle after the show sidebar button unless its final `tbarStart` has a title (TableTitle,
+  an h1-h6 `tag`, class `go-toolbar-title` / `go-toolbar-heading`). Classic GO 26 left that bar empty in e.g.
+  sf/ares. A nested ModulePanel created without `moduleName` (amd/catalog sections) gets none; `moduleTitle: null`
+  in the center config opts out.
 - A search outside the list (sf/chat: the module header searches the shown tab): `externalSearch: true` builds no
   ListToolbar (no Add, no ⋮, no `listToolbar` / `addButton` references); `list.search(text)` parses it by
   `toolbar.searchFilters` and sets it through `toolbar.applySearch` (or the store), as the toolbar does; with a toolbar

@@ -4,6 +4,7 @@ import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
 import {replaceRoute} from '../history.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -36,6 +37,9 @@ import {t} from '../Translate.mjs';
  * A GO.grid.EntityList in the panel that deleted the record its detail (the GO.detail.Panel in the east)
  * shows, with no row left to open, calls leaveDeletedRecords(): the detail empties, the hash goes back
  * to the module root and a phone that shows the detail shows the list.
+ *
+ * A center GO.grid.EntityList (a config with `tbarStart`) gets the module's title (ModuleRegistry `title`) as its
+ * `moduleTitle`: the list shows it when its toolbar has no title of its own, see withModuleTitle().
  */
 class ModulePanel extends Container {
     static config = {
@@ -361,6 +365,20 @@ class ModulePanel extends Container {
     }
 
     /**
+     * @summary Gives a center EntityList the module's title as `moduleTitle`.
+     *
+     * The list decides whether to show it (GO.grid.EntityList withTitle()), after a subclass added its own heading.
+     * @param {Object} config the createCenter() config
+     * @returns {Object}
+     * @protected
+     */
+    withModuleTitle(config) {
+        const title = this.moduleName && ModuleRegistry.get(this.moduleName)?.title;
+
+        return title && Array.isArray(config.tbarStart) ? {moduleTitle: title, ...config} : config
+    }
+
+    /**
      * @summary Builds west, splitter, center, splitter and east from the create*() configs and the regions.
      *
      * The region classes (go-west, go-center, go-east) are added to the constructed panels, so the class
@@ -378,7 +396,7 @@ class ModulePanel extends Container {
             ...(width ? {width: `${width / 10}rem`} : {})
         });
 
-        const centerItem = panel(me.createCenter(), center),
+        const centerItem = panel(me.withModuleTitle(me.createCenter()), center),
               // the splitter resizes the fixed-width side: the center, or a fixed east beside a flexing center
               eastSized  = !center.width && !!east?.width;
 
