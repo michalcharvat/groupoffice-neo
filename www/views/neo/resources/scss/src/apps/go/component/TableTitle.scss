@@ -15,7 +15,11 @@
         white-space: nowrap;
     }
 
+    // one line: the toolbar has a fixed height (ModulePanel.scss)
     small {
-        font-size: .85em;
+        font-size    : .85em;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
     }
 }

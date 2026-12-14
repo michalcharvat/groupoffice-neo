@@ -69,6 +69,16 @@ describe('GO.grid.GridTrait', () => {
 });
 
 describe('GO.grid.GridPanel trait parity', () => {
+    it('footerConfig(): totalDisplay alone is the "N items" tab without a height, with showMore the bar', () => {
+        const tab = Grid.footerConfig(1, true),
+              bar = Grid.footerConfig(1, false);
+
+        assert.deepEqual(tab.cls, ['go-grid-footer', 'go-grid-total-tab']);
+        assert.deepEqual(tab.style, {});
+        assert.deepEqual(bar.cls, ['go-grid-footer']);
+        assert.ok(parseInt(bar.style.height) > 0)
+    });
+
     it('fieldValue() reads dotted fields (custom field columns)', () => {
         assert.equal(Grid.fieldValue({customFields: {status: 3}}, 'customFields.status'), 3);
         assert.equal(Grid.fieldValue({name: 'A'}, 'name'), 'A');

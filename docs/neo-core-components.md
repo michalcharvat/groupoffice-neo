@@ -517,6 +517,13 @@ activates the center there and hides the sidebar (`setWestHidden(true)`) only ab
 closing the drawer doesn't leave the wide layout without its sidebar. Selecting a record
 (`activatePanel('east')`) closes the drawer too.
 
+`westTitleBar(title, items)` is the west panel's title bar (classic west panel header, e.g. sf/aiassistant
+"Conversations"): an h4 title, the module's buttons and `hideWestButton()`; use it instead of a toolbar that
+only holds the close sidebar button. The first toolbar of the west panel (also one level down, a
+`go-nav-check-list`) and the center toolbar (also the one in a `go-mstb-host`) share one fixed height,
+dp(64) (`ModulePanel.scss`), so their bottom edges line up in every module; a `GO.component.TableTitle`
+subtitle stays on one line for it.
+
 A view whose east panel is empty until a record opens (a planning board, a list without a
 selected row) sets `eastHidden: true`, or calls `setEastHidden(true)` later: the east panel and the
 center splitter are hidden and the center flexes over the free width (`flex: 1 1 0%` on its
@@ -2116,7 +2123,9 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
 - neo's `applyMixins()` copies the mixin's methods over the host's own methods of the same name: names in
   the mixin are specific (`*Trait*`, `*Records`), never a name a host or neo already has.
 - GridPanel renders `totalDisplay` ("N items") and `showMore` in neo's grid `footerToolbar` (`go-grid-footer`,
-  height = one row, counted by `fitToRows()`); TextList renders `showMore` as an `li.go-list-more` with a button
+  height = one row, counted by `fitToRows()`). `totalDisplay` without `showMore` is only the classic "N items" tab
+  over the bottom right corner of the rows (`go-grid-total-tab`, absolute, footerHeight 0, hidden under the
+  pointer); a module shows the count there, not in its toolbar subtitle (address book); TextList renders `showMore` as an `li.go-list-more` with a button
   (not a list item: selection and arrows skip it). A plain store keeps `totalCount` 0: the total is
   `max(totalCount, count)`.
 - `deleteRecords()` remembers the next record before the delete, reloads, selects it with `selectRow()` and fires

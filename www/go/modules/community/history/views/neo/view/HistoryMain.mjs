@@ -47,11 +47,7 @@ class HistoryMain extends ModulePanel {
             ntype : 'container',
             cls   : ['go-scroll'],
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : ['->', me.hideWestButton()]
-            }, fieldset(t('Filter'), [{
+            items : [me.westTitleBar(t('History')), fieldset(t('Filter'), [{
                 // GOUI: this week at first
                 module   : DateRangeField,
                 reference: 'dateRange',

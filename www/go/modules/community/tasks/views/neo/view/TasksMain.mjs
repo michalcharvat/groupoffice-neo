@@ -107,11 +107,7 @@ class TasksMain extends ModulePanel {
             ntype : 'container',
             cls   : ['go-scroll', 'go-tasks-west'],
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : ['->', this.hideWestButton()]
-            }, {
+            items : [this.westTitleBar(t('Tasks')), {
                 module   : ScheduleList,
                 reference: 'scheduleList',
                 flex     : 'none'

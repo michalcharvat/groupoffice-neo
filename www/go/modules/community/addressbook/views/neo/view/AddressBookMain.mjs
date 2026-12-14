@@ -125,11 +125,7 @@ class AddressBookMain extends ModulePanel {
             ntype : 'container',
             cls   : ['go-scroll'],
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : ['->', this.hideWestButton()]
-            }, {
+            items : [this.westTitleBar(t('Address book')), {
                 module      : NavMenu,
                 reference   : 'navList',
                 flex        : 'none',
@@ -256,7 +252,9 @@ class AddressBookMain extends ModulePanel {
                 cls      : ['go-addressbook-grid', 'go-addressbook-main-grid'],
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
-                navigateOnRowClick: true
+                navigateOnRowClick: true,
+                // the "N items" tab over the rows (classic ContactGrid totalDisplay)
+                totalDisplay      : true
             }]
         }
     }
@@ -321,7 +319,6 @@ class AddressBookMain extends ModulePanel {
         grid.addDomListeners({contextmenu: me.onGridContextMenu, scope: me});
 
         store.on('load', me.onContactsLoad, me);
-        store.on('loadMore', me.updateCount, me);
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
 
@@ -630,7 +627,6 @@ class AddressBookMain extends ModulePanel {
             detail = me.getReference('detail'),
             id     = me.pendingContactId || detail.contact?.id;
 
-        me.updateCount();
         me.pendingContactId = null;
 
         if (!id) {
@@ -645,11 +641,6 @@ class AddressBookMain extends ModulePanel {
         } else {
             me.fetchIntoDetail(id)
         }
-    }
-
-    updateCount() {
-        const total = this.getReference('grid').store.totalCount || 0;
-        this.getReference('tableTitle').subtitle = String(total)
     }
 
     // ----- address books and groups -----

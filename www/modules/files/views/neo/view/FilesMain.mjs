@@ -93,16 +93,7 @@ class FilesMain extends ModulePanel {
         return {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : [{
-                    ntype: 'component',
-                    tag  : 'h4',
-                    cls  : ['go-toolbar-heading'],
-                    text : t('Files')
-                }, '->', this.hideWestButton()]
-            }, {
+            items : [this.westTitleBar(t('Files')), {
                 ntype : 'container',
                 cls   : ['go-scroll'],
                 flex  : 1,
