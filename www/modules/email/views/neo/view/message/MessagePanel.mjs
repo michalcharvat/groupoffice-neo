@@ -195,8 +195,8 @@ class MessagePanel extends Container {
     afterSetWindowId(value, oldValue) {
         super.afterSetWindowId?.(value, oldValue);
 
-        // a right click on an attachment opens its menu instead of the browser's
-        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-email-attachment'], windowId: value})
+        // a right click on an attachment or an inline image opens its menu instead of the browser's
+        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-email-attachment', 'go-email-inline-image'], windowId: value})
     }
 
     /**
@@ -630,9 +630,17 @@ class MessagePanel extends Container {
     }
 
     onContentMenu(data) {
-        let me   = this,
-            path = data.path || [],
-            node = path.find(n => n.cls?.includes('go-email-attachment'));
+        let me     = this,
+            path   = data.path || [],
+            node   = path.find(n => n.cls?.includes('go-email-attachment')),
+            img    = path.find(n => n.cls?.includes('go-email-inline-image')),
+            // an inline image has the attachment menu too (ExtJS onImageContextMenu)
+            inline = img && me.messageData?.inlineAttachments?.find(a => a.token === img.data?.token);
+
+        if (inline) {
+            MenuList.showAt({appName: me.appName, windowId: me.windowId, target: img.id, items: attachmentMenuItems(me, inline, img.id)});
+            return
+        }
 
         node && me.messageData && me.showAttachmentMenu(node.data?.attachment, `${me.id}-attachment-${node.data?.attachment}`)
     }

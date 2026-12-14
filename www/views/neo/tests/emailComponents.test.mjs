@@ -10,9 +10,18 @@ const base = '../../../modules/email/views/neo/',
       {default: SelectAccount} = await import(base + 'form/SelectAccount.mjs'),
       {default: FolderCombo}   = await import(base + 'form/FolderCombo.mjs'),
       {iconRenderer, messageRenderer} = await import(base + 'view/MessagesGrid.mjs'),
-      {default: MessageStore}  = await import(base + 'data/MessageStore.mjs');
+      {default: MessageStore}  = await import(base + 'data/MessageStore.mjs'),
+      {bodyHtml}               = await import(base + 'view/message/messageHtml.mjs');
 
 describe('email module components', () => {
+    it('bodyHtml: inline images carry their token for the attachment menu, other images stay plain', () => {
+        const html = bodyHtml({htmlbody: '<p><img src="index.php?r=email/message/attachment&amp;token=ab12cd"><img src="https://example.com/x.png"></p>'}, 'p');
+
+        assert.match(html, /<img class="go-email-inline-image" id="p-inline-0" data-token="ab12cd" src="[^"]*index\.php\?r=email\/message\/attachment&amp;token=ab12cd"/);
+        assert.doesNotMatch(html, /x\.png"[^>]*go-email-inline-image|go-email-inline-image"[^>]*x\.png/);
+        assert.equal(html.match(/go-email-inline-image/g).length, 1)
+    });
+
     it('SelectAccount: account_id over email/account/store by user name, filters as baseParams', () => {
         const combo = Neo.create(SelectAccount, {appName: 'test', name: 'syncSettings.account_id', baseParams: {permissionLevel: 30}});
 
