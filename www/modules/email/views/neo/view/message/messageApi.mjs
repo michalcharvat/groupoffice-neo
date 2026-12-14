@@ -122,6 +122,31 @@ export function saveAttachment(message, attachment, folderId, filename=null) {
 }
 
 /**
+ * @summary Copies an attachment into the user's temporary files folder (files/file/saveAttachmentToTmp), for "Open with"
+ * @param {Object} message {accountId, mailbox, uid} plus `sender` of the view response
+ * @param {Object} attachment
+ * @returns {Promise<Object>} the file {id, name}
+ */
+export async function saveAttachmentToTmp(message, attachment) {
+    const {data} = await client.legacy('files/file/saveAttachmentToTmp', {
+        account_id          : message.accountId,
+        mailbox             : message.mailbox,
+        uid                 : message.uid,
+        number              : attachment.number,
+        uuencoded_partnumber: attachment.uuencoded_partnumber || '',
+        encoding            : attachment.encoding,
+        type                : attachment.type || '',
+        subtype             : attachment.subtype || '',
+        filename            : attachment.name,
+        charset             : attachment.charset || '',
+        sender              : message.sender || '',
+        tmp_file            : attachment.tmp_file || ''
+    });
+
+    return {id: data.id, name: data.name || attachment.name}
+}
+
+/**
  * Saves all attachments in a files folder (email/message/saveAllAttachments)
  * @param {Object} message {accountId, mailbox, uid, path}
  * @param {Number} folderId

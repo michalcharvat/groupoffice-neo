@@ -15,7 +15,7 @@ class ClipboardWriter extends Base {
         // no library files to load
         preloadFilesDelay: false,
         remote: {
-            app: ['readText', 'register', 'writeText']
+            app: ['readText', 'register', 'writeImage', 'writeText']
         }
     }
 
@@ -93,6 +93,37 @@ class ClipboardWriter extends Base {
         } catch (e) {
             console.error(e);
             return {error: 'denied'}
+        }
+    }
+
+    /**
+     * @summary Writes an image of the page as PNG at its natural size (the Clipboard API takes no other image type).
+     * The image must be of the page's origin, else the canvas refuses it.
+     * @param {Object} data
+     * @param {String} data.id DOM id of the img
+     * @returns {Promise<Boolean>} false when the browser refused or has no ClipboardItem
+     */
+    async writeImage({id}) {
+        const img = document.getElementById(id);
+
+        if (!img?.naturalWidth || !globalThis.ClipboardItem || !navigator.clipboard?.write) {
+            return false
+        }
+
+        try {
+            const canvas = document.createElement('canvas');
+
+            canvas.width  = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+
+            // the blob as a promise: the write starts at once, while the gesture still counts (Safari)
+            await navigator.clipboard.write([new ClipboardItem({'image/png': new Promise((resolve, reject) =>
+                canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No image')), 'image/png'))})]);
+            return true
+        } catch (e) {
+            console.error(e);
+            return false
         }
     }
 

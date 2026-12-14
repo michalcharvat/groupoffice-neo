@@ -14,6 +14,7 @@ import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mj
 import {enableImageZoom} from '../../../../../../views/neo/src/view/ImageWindow.mjs';
 import * as api      from '../../api.mjs';
 import {LEVEL_DELEGATED, t, unescapeHtml} from '../../util.mjs';
+import {openCopyMailToDialog} from '../account/accountActions.mjs';
 import {compose}     from '../composer/compose.mjs';
 import FolderPickerDialog from '../FolderPickerDialog.mjs';
 import {showAddressMenu} from './addressMenu.mjs';
@@ -194,8 +195,8 @@ class MessagePanel extends Container {
     afterSetWindowId(value, oldValue) {
         super.afterSetWindowId?.(value, oldValue);
 
-        // a right click on an attachment opens its menu instead of the browser's
-        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-email-attachment'], windowId: value})
+        // a right click on an attachment or an inline image opens its menu instead of the browser's
+        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-email-attachment', 'go-email-inline-image'], windowId: value})
     }
 
     /**
@@ -629,9 +630,17 @@ class MessagePanel extends Container {
     }
 
     onContentMenu(data) {
-        let me   = this,
-            path = data.path || [],
-            node = path.find(n => n.cls?.includes('go-email-attachment'));
+        let me     = this,
+            path   = data.path || [],
+            node   = path.find(n => n.cls?.includes('go-email-attachment')),
+            img    = path.find(n => n.cls?.includes('go-email-inline-image')),
+            // an inline image has the attachment menu too (ExtJS onImageContextMenu)
+            inline = img && me.messageData?.inlineAttachments?.find(a => a.token === img.data?.token);
+
+        if (inline) {
+            MenuList.showAt({appName: me.appName, windowId: me.windowId, target: img.id, items: attachmentMenuItems(me, inline, img.id, true)});
+            return
+        }
 
         node && me.messageData && me.showAttachmentMenu(node.data?.attachment, `${me.id}-attachment-${node.data?.attachment}`)
     }
@@ -645,7 +654,7 @@ class MessagePanel extends Container {
         const me         = this,
               attachment = me.messageData?.attachments?.[Number(index)];
 
-        attachment && MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: attachmentMenuItems(me, attachment)})
+        attachment && MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: attachmentMenuItems(me, attachment, target)})
     }
 
     /**
@@ -874,6 +883,23 @@ class MessagePanel extends Container {
         } catch (e) {
             notifyError(me, e)
         }
+    }
+
+    /**
+     * @summary "Copy email to..." (ExtJS MessageContextMenu): the folder view copies and reloads, a window copies alone
+     */
+    async copyMessage() {
+        const me   = this,
+              host = me.getFolderHost();
+
+        if (host) {
+            await host.copyMessages([me.getRecord(host)]);
+            return
+        }
+
+        const {accountId, mailbox, uid} = me.message;
+
+        await openCopyMailToDialog(me, [{accountId, mailbox, uid, seen: me.getRecord().seen}])
     }
 
     async moveMessage() {
@@ -1132,7 +1158,8 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
 
         let labels = [];
 
-        if (!attached && delegated) {
+        // in the folder view only where the folder permits labels, like its message menu
+        if (!attached && delegated && (me.getFolderHost()?.permitsLabels() ?? true)) {
             labels = await me.loadLabels().catch(() => []);
 
             if (me.isDestroyed || generation !== me.menuGeneration || me.messageData !== data) {
@@ -1173,6 +1200,7 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
                 {text: t('View source'), icon: 'code', handler: () => me.viewSource()},
                 {text: t('Download as file'), icon: 'download', handler: () => me.downloadSource()},
                 {separator: true},
+                {text: t('Copy email to...'), icon: 'content_copy', handler: () => me.copyMessage()},
                 {text: t('Move email to...'), icon: 'drive_file_move', disabled: !change, handler: () => me.moveMessage()},
                 data.isInSpamFolder
                     ? {text: t('Not spam'), icon: 'move_to_inbox', disabled: !change, handler: () => me.moveToInbox()}

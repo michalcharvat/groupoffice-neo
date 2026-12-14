@@ -231,7 +231,13 @@ class ComposerWindow extends Window {
                 module   : ComposerAttachmentsField,
                 name     : 'attachments',
                 reference: 'attachmentsField',
-                flex     : 'none'
+                flex     : 'none',
+                // ExtJS EmailEditorPanel attach menu: files of the files module
+                addButtons: ModuleRegistry.getConfigs('selectFiles')[0] ? [
+                    {action: 'folder', text: t('Add from personal folder'), icon: 'folder'},
+                    {action: 'item',   text: t('Add from item'),            icon: 'link'}
+                ] : [],
+                listeners: {addButtonClick: ({action}) => me.onAttachFrom(action)}
             }]
         }, {
             ntype    : 'component',
@@ -347,7 +353,11 @@ class ComposerWindow extends Window {
 
         me.isDraft = /\/openDraft$/i.test(url) || task === 'opendraft';
 
-        await me.loadMessage(url, params, {addSignature: !me.isDraft});
+        const response = await me.loadMessage(url, params, {addSignature: !me.isDraft});
+
+        // links of the autolink tags in a draft: removing such a link also removes its tag on save
+        me.isDestroyed || (response?.data?.autoLinks || []).forEach(link =>
+            me.getReference('createLinkButton').addLink(link.entity, link.entityId));
 
         // attachments from other modules (ExtJS config.blobs)
         const blobs = (cfg.blobs || []).filter(b => b?.blobId || b?.id);
@@ -616,6 +626,79 @@ class ComposerWindow extends Window {
      */
     setRecipients(name, value) {
         this.getReference(name + 'Field').value = toRecipients(value)
+    }
+
+    /**
+     * @summary "Add from personal folder" / "Add from item" (ExtJS EmailEditorPanel fileBrowserHandle,
+     * LinkAttachmentDialog): files of the files module as attachments, read by email/message/send
+     * from the file storage
+     * @param {'folder'|'item'} action
+     */
+    async onAttachFrom(action) {
+        let me      = this,
+            owner   = {appName: me.appName, windowId: me.windowId},
+            pick    = ModuleRegistry.getConfigs('selectFiles')[0],
+            files   = null;
+
+        try {
+            if (action === 'folder') {
+                files = await pick({...owner, title: t('Add from personal folder')})
+            } else {
+                const item = await me.pickItem();
+
+                if (item?.entity === 'File') {
+                    const {data} = await client.legacy('files/file/display', {id: item.entityId});
+                    files = [{name: data.name, path: data.path}]
+                } else if (item) {
+                    const {itemFolderId} = await import('../message/messageApi.mjs');
+                    // a files folder is its own root (ExtJS LinkAttachmentDialog)
+                    files = await pick({...owner, title: t('Add from item'),
+                        folderId: item.entity === 'Folder' ? item.entityId : await itemFolderId(item.entity, item.entityId)})
+                }
+            }
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e);
+            return
+        }
+
+        if (!files?.length || me.isDestroyed) {
+            return
+        }
+
+        const field   = me.getReference('attachmentsField'),
+              current = field.value || [];
+
+        field.value = [...current, ...files
+            .filter(f => !current.some(a => a.from_file_storage && a.tmp_file === f.path))
+            .map(f => ({name: f.name, fileName: f.name, tmp_file: f.path, from_file_storage: true, attachment: true}))]
+    }
+
+    /**
+     * @summary One item of the global search (ExtJS LinkAttachmentDialog)
+     * @returns {Promise<Object|null>} {entity, entityId}
+     * @protected
+     */
+    async pickItem() {
+        const {default: SelectSearchDialog} = await import('../../../../../../views/neo/src/links/CreateLinkWindow.mjs');
+
+        return new Promise(resolve => {
+            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item'), singleSelect: true});
+
+            dialog.on('select', ({records}) => resolve(records?.[0] || null));
+            dialog.on('close', () => resolve(null))
+        })
+    }
+
+    /**
+     * @summary Adds recipients after the ones in To, CC or BCC and shows that field (ExtJS EmailClient addSendersTo())
+     * @param {'to'|'cc'|'bcc'} name
+     * @param {Object[]|String} value see toRecipients()
+     */
+    addRecipients(name, value) {
+        const field = this.getReference(name + 'Field');
+
+        field.value  = [...field.value || [], ...toRecipients(value)];
+        field.hidden = false
     }
 
     /**
@@ -891,7 +974,12 @@ class ComposerWindow extends Window {
             try {
                 response = await client.legacy(draft ? 'email/message/save' : 'email/message/send', params)
             } catch (e) {
-                if (!me.isDestroyed) {
+                // a plugin that handled the error returns false (ExtJS 'sendfailure' event)
+                const handled = !me.isDestroyed && me.composerPlugins
+                    .map(plugin => me.callPlugin(plugin, 'sendFailure', me, {error: e, draft, autoSave}))
+                    .includes(false);
+
+                if (!me.isDestroyed && !handled) {
                     autoSave ? console.warn('Composer auto save failed', e) : me.showError(e.message || String(e))
                 }
 

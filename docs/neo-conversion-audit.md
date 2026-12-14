@@ -39,7 +39,7 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 | davclient | done 2026-12-12 | 3 cosmetic; fixed 2026-12-13 |
 | dev | done 2026-12-12 | OK |
 | dokuwiki | done 2026-12-12 | OK (title on first load verified 2026-12-13) |
-| email | done 2026-12-12 | 6 bugs (one security relevant), 8 missing, 2 map-wrong |
+| email | done 2026-12-12, fixed 2026-12-14 | 6 bugs (one security relevant), 8 missing, 2 map-wrong: all fixed |
 | emailfavorites | next | |
 | files, history, imapauthenticator, jitsimeet, ldapauthenticator, maildomains, multi_instance, notes, oauth2client, oidc, otp, pdfeditor, pwned, reminders, serverclient, sieve, site, smime, summary, sync, syncfusion, tasks, wopi, zpushadmin | open | |
 
@@ -134,22 +134,22 @@ neotest): dokuwiki itself is not installed in `groupoffice_neo`. No change.
 
 ## email
 
-| # | Kind | What | Refs | Severity |
-|---|---|---|---|---|
-| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) |
-| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug |
-| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing |
-| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug |
-| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug |
-| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) |
-| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing |
-| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing |
-| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing |
-| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing |
-| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing |
-| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing |
-| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic |
-| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc |
+| # | Kind | What | Refs | Severity | Status |
+|---|---|---|---|---|---|
+| 1 | neo-missing | Spoofed senders not flagged: 26 marks the From cell red (`danger`) when the display name is another e-mail address than the real sender; neo only has the real address in the hover title | 26 MessagesGrid.js:583-598; N view/MessagesGrid.mjs:32-37 | bug (security) | fixed 2026-12-14 |
+| 2 | neo-missing | Delete key does nothing in the message list | `www/go/core/views/extjs3/grid/GridTrait.js`:307-330; N view/EmailMain.mjs:276-346 | bug | fixed 2026-12-14 |
+| 3 | neo-missing | "Copy email to..." missing: copy only by modifier-drag, also for read-only folders where 26 shows exactly this menu; `openCopyMailToDialog` has no caller | 26 MessageContextMenu.js:135, EmailClient.js:216; N view/EmailMain.mjs:1295-1349, view/account/accountActions.mjs:140 | missing | fixed 2026-12-14 |
+| 4 | neo-missing | Draft reopened: links of its autolink tags not added | 26 EmailComposer.js:1105-1116; N view/composer/ComposerWindow.mjs:312 | bug | fixed 2026-12-14 |
+| 5 | neo-missing | S/MIME password lost from the session (4011): raw error, no ask again (`sendfailure` hook) | 26 EmailComposer.js:639-640, 1359-1366, smime/PluginEmailComposer.js:72-89; N view/composer/ComposerWindow.mjs:890-897 | bug | fixed 2026-12-14 |
+| 6 | neo-differs | Labels offered in folders without `permittedFlags` | 26 EmailClient.js:606; N view/EmailMain.mjs:1312-1338 | bug (minor) | fixed 2026-12-14 |
+| 7 | neo-missing | Label filter in the list settings menu (new in 26) | 26 MessagesGrid.js:271-286, 489-572 | missing | fixed 2026-12-14 |
+| 8 | neo-missing | Composer: attach from personal folder / from an item | 26 `views/Extjs3/javascript/base/email/EmailEditorPanel.js`:507, 512; core `src/form/AttachmentsField.mjs` | missing | fixed 2026-12-14 |
+| 9 | neo-missing | "Delete all" of search results | 26 MessagesGrid.js:363-375 | missing | fixed 2026-12-14 |
+| 10 | neo-missing | Account dialog: sieve port and TLS | 26 AccountDialog.js:22-41; N view/account/AccountDialog.mjs:321-324 | missing | fixed 2026-12-14 |
+| 11 | neo-missing | "Add senders to To/CC/BCC"; forward several messages as attachment | 26 MessageContextMenu.js:6-22, 156-178, 214, EmailClient.js:950-984; N view/message/MessagePanel.mjs:817-830 | missing | fixed 2026-12-14 |
+| 12 | neo-missing | Attachment "Open with" and the inline image menu (copy, download, save) | 26 AttachmentContextMenu.js:39, 80, MessagePanel.js:439-544; N view/message/attachments.mjs:128-139 | missing | fixed 2026-12-14 |
+| 13 | neo-differs | Multi-select toolbar buttons never disabled; account delete guard differs (server not checked); pending draft links look real; `\Deleted` messages not styled | N view/EmailMain.mjs:201-235, view/account/AccountsDialog.mjs:97, view/message/messageHtml.mjs:188-200, data/MessageStore.mjs:121 | cosmetic | fixed 2026-12-14 |
+| 14 | map-wrong | `CopyMailToDialog.js` row: the picker only moves; `MessageContextMenu.js` row reads as complete but lacks #3 and #11 | N PORTING.md | doc | fixed 2026-12-14 |
 
 Not compared field by field: portlet, template dialogs, folder dialogs, IMAP ACL dialogs, MoveOldMailDialog,
 alias/filter/label dialogs, system settings.

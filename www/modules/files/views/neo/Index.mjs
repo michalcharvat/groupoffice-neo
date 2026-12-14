@@ -18,6 +18,8 @@ ModuleRegistry.register({
     mainView  : () => import('./view/FilesMain.mjs'),
     // files in detail panels (GO.detail.FilesPanel) open with the user's file handler
     openFile  : (file, component) => import('./fileHandlers.mjs').then(m => m.openFile(file, component)),
+    // "Open with" for other modules (ExtJS GO.files.openEmailAttachment(…, true)): all handlers of {id, name} at target
+    openFileWith: (file, component, target) => import('./fileHandlers.mjs').then(m => m.openWith(file, component, target)),
     /**
      * Folder picker for other modules (ExtJS GO.files.SelectFolderDialog / SaveAsDialog):
      * ModuleRegistry.getConfigs('selectFolder')[0]({appName, windowId, title?, fileName?})
@@ -29,6 +31,11 @@ ModuleRegistry.register({
      * ModuleRegistry.getConfigs('selectFile')[0]({appName, windowId, folderId?, title?})
      * resolves to {id, name, path, size, extension} or null when cancelled
      */
+    /**
+     * Several files: ModuleRegistry.getConfigs('selectFiles')[0]({appName, windowId, folderId?, title?})
+     * resolves to [{id, name, path, size, extension}] or null when cancelled (e-mail "Add from personal folder")
+     */
+    selectFiles: config => import('./view/SelectFilesDialog.mjs').then(m => m.default.ask(config)),
     selectFile: config => import('./view/SelectFilesDialog.mjs')
         .then(m => m.default.ask({title: t('Select file'), ...config, single: true}))
         .then(files => files?.[0] ?? null)

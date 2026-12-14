@@ -1,5 +1,6 @@
 import Model from '../../../../../views/neo/node_modules/neo.mjs/src/data/Model.mjs';
 import JsonStore from '../../../../../views/neo/src/data/JsonStore.mjs';
+import {EMAIL} from '../../../../../views/neo/src/form/RecipientCombo.mjs';
 import {unescapeHtml} from '../util.mjs';
 
 /**
@@ -29,6 +30,8 @@ class Message extends Model {
             {name: 'forwarded',       type: 'Boolean'},
             {name: 'deleted',         type: 'Boolean'},
             {name: 'has_attachments', type: 'Boolean'},
+            // the shown name is another e-mail address than the real sender
+            {name: 'spoofed',         type: 'Boolean'},
             // [{name, color, flag}]
             {name: 'labels'}
         ]
@@ -94,7 +97,9 @@ class MessageStore extends JsonStore {
         let me       = this,
             multiple = !!response.multipleFolders,
             mailbox  = row.mailbox ?? me.baseParams.mailbox,
-            uid      = Number(row.uid);
+            uid      = Number(row.uid),
+            from     = unescapeHtml(row.from),
+            sender   = row.sender || '';
 
         if (multiple && !me.mailboxIndex.has(mailbox)) {
             me.mailboxIndex.set(mailbox, me.mailboxIndex.size)
@@ -107,9 +112,9 @@ class MessageStore extends JsonStore {
             mailbox,
             mailboxname    : row.mailboxname || mailbox,
             subject        : unescapeHtml(row.subject),
-            from           : unescapeHtml(row.from),
+            from,
             to             : unescapeHtml(row.to),
-            sender         : row.sender || '',
+            sender,
             size           : Number(row.size) || 0,
             udate          : Number(row.udate) || 0,
             internal_udate : Number(row.internal_udate) || 0,
@@ -120,7 +125,9 @@ class MessageStore extends JsonStore {
             forwarded      : !!Number(row.forwarded || 0),
             deleted        : !!Number(row.deleted || 0),
             has_attachments: !!Number(row.has_attachments || 0),
-            labels         : Array.isArray(row.labels) ? row.labels : []
+            labels         : Array.isArray(row.labels) ? row.labels : [],
+            // ExtJS MessagesGrid.isSpoofed(): Sent and Drafts list the recipients, not the sender
+            spoofed        : !response.sent && !response.drafts && EMAIL.test(from) && from.toLowerCase() !== sender.toLowerCase()
         }
     }
 }

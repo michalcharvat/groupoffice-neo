@@ -30,4 +30,6 @@ return array (
   'Add to existing contact' => 'Add to existing contact',
   'E-mail accounts' => 'E-mail accounts',
   'Linked when the message is sent' => 'Linked when the message is sent',
+  'Copy image' => 'Copy image',
+  'Sorry, the image could not be copied to the clipboard' => 'Sorry, the image could not be copied to the clipboard',
 );
