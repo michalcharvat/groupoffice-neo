@@ -1,6 +1,7 @@
 import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
+import SplitButton  from '../../../../../../../views/neo/src/button/SplitButton.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -76,9 +77,8 @@ class ResourcesDialog extends Window {
                 module: Toolbar,
                 flex  : 'none',
                 items : [{ntype: 'component', tag: 'h3', text: t('Resources')}, '->', {
-                    module : Button,
+                    module : SplitButton,
                     icon   : 'add',
-                    ui     : 'primary',
                     tooltip: t('Add'),
                     handler: () => me.openResource(null)
                 }]

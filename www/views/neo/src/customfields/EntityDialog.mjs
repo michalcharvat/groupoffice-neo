@@ -1,6 +1,7 @@
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import Button        from '../button/Button.mjs';
+import SplitButton   from '../button/SplitButton.mjs';
 import {dropIndex, dropInGroups, enableDragDrop} from '../component/dragDrop.mjs';
 import UploadButton  from '../component/UploadButton.mjs';
 import client        from '../jmap/Client.mjs';
@@ -75,9 +76,8 @@ class EntityDialog extends Window {
                 disabled: !client.isAdmin,
                 handler : () => me.exportJson()
             }, {
-                module  : Button,
+                module  : SplitButton,
                 icon    : 'add',
-                ui      : 'primary',
                 text    : t('Add field set'),
                 disabled: !client.isAdmin,
                 handler : () => me.editFieldSet(null)
