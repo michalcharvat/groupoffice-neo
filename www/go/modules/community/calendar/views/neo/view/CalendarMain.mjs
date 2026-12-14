@@ -777,7 +777,8 @@ class CalendarMain extends ModulePanel {
             ]
         }];
 
-        rights.mayChangeResources && items.push({text: t('Resources') + '…', icon: 'meeting_room', handler: () => me.openResourcesDialog()});
+        // GOUI Main.ts: for everyone, the dialog lists what the user manages
+        items.push({text: t('Resources') + '…', icon: 'meeting_room', handler: () => me.openResourcesDialog()});
 
         items.push({
             text   : t('Show declined events'),

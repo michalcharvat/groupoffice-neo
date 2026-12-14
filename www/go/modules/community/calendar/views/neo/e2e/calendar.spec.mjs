@@ -502,3 +502,64 @@ test('calendar: the dialog of an unsubscribed calendar has its general tab off',
 		await destroy(page, {Calendar: [calendarId]})
 	}
 });
+
+// GOUI ResourcesWindow.ts: resources the user manages, with a search
+test('calendar: the resources dialog searches the resources of a group', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups.g.id,
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: {
+			  a: {name: title + ' beamer', groupId, color: '69554f'},
+			  b: {name: title + ' room', groupId, color: '69554f'}
+		  }}, 'r']]),
+		  ids = [created.a.id, created.b.id];
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openResourcesDialog');
+
+		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
+			  count    = async () => (await app.getComponent(dialogId, ['resources.length']))['resources.length'];
+
+		await app.setProperties(dialogId, {groupId: String(groupId)});
+		await app.callMethod(dialogId, 'loadResources');
+		await until(async () => await count() === 2, 'both resources');
+
+		await app.setProperties(dialogId, {search: 'beamer'});
+		await app.callMethod(dialogId, 'loadResources');
+		await until(async () => await count() === 1, 'the found resource');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: ids, ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI Main.ts: the Resources dialog for everyone; adding needs mayChangeResources
+test('calendar: a user without mayChangeResources opens the resources dialog without Add', async ({neuralLink, page}) => {
+	await login(page, credentials());
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(viewId, 'openResourcesDialog');
+
+	const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'});
+
+	await page.locator('.go-cal-resources-dialog').waitFor();
+
+	const shownAdd = () => page.locator('.go-cal-resources-dialog .neo-toolbar .neo-button')
+		.evaluateAll(nodes => nodes.filter(n => n.offsetParent && n.textContent.trim() === 'add').length);
+
+	expect(await shownAdd()).toBe(0);
+
+	await app.callMethod(dialogId, 'close')
+});
