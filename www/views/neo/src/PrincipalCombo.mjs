@@ -34,6 +34,18 @@ class AvatarTrigger extends Trigger {
     }
 
     /**
+     * The field drops its left text padding only while the avatar shows: a hidden trigger
+     * stays in the DOM (display: none), so CSS cannot tell by itself
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetHidden(value, oldValue) {
+        super.afterSetHidden(value, oldValue);
+        this.field?.toggleCls('go-has-avatar', !value)
+    }
+
+    /**
      * @param {Object|null} principal {name, avatarId}, null hides the avatar
      */
     setPrincipal(principal) {

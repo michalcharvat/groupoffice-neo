@@ -29,8 +29,8 @@
 }
 
 // with the avatar in front the input drops most of its left padding: the text sits dp(8) after
-// the avatar (GOUI), not the full text field padding plus the trigger gap (the avatar trigger
-// is removed from the DOM while hidden)
-.neo-theme-go .go-principal-combo .neo-input-wrapper:has(.go-principal-combo-avatar) input {
+// the avatar (GOUI), not the full text field padding plus the trigger gap (go-has-avatar: set
+// by the avatar trigger while it shows; hidden it stays in the DOM)
+.neo-theme-go .go-principal-combo.go-has-avatar .neo-input-wrapper input {
     padding-left: .4rem;
 }

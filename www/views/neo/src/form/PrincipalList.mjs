@@ -35,7 +35,8 @@ export function principalHtml(principal, {small = true, online = null} = {}) {
 class PrincipalList extends TextList {
     static config = {
         className: 'GO.form.PrincipalList',
-        cls      : ['go-principal-list']
+        // the combo replaces `cls` of its list
+        baseCls  : ['go-principal-list', 'neo-list']
     }
 
     /**
