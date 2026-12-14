@@ -823,6 +823,12 @@ describe('GO.grid.GridPanel entity actions', () => {
         assert.deepEqual(detail.fired, ['deleted']);
     });
 
+    it('destroyEntities() with confirm: false destroys without asking', async () => {
+        assert.deepEqual(await destroyEntities({appName: 'test', windowId: 1}, 'Group', [{id: 1}], {confirm: false}),
+            {destroyed: ['1'], failed: {}});
+        assert.equal(asked.length, 0);
+    });
+
     it('destroyEntities() does nothing without records', async () => {
         assert.equal(await destroyEntities({appName: 'test', windowId: 1}, 'Group', []), false);
         assert.equal(asked.length, 0);

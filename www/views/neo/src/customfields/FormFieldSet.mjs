@@ -34,7 +34,12 @@ class FormFieldSet extends Container {
          * Ids of the enclosing field sets, so a broken parent chain can't nest forever
          * @member {String[]} ancestorIds=[]
          */
-        ancestorIds: []
+        ancestorIds: [],
+        /**
+         * Put before the field names, for an entity nested in the form's entity (e.g. 'profile.' in My account)
+         * @member {String} namePrefix=''
+         */
+        namePrefix: ''
     }
 
     /**
@@ -52,7 +57,8 @@ class FormFieldSet extends Container {
         let me         = this,
             {fieldSet} = me,
             columns    = Math.max(1, Math.min(4, Number(fieldSet.columns) || 1)),
-            fields     = customFields.getFields(fieldSet).map(createFormItem).filter(Boolean),
+            fields     = customFields.getFields(fieldSet).map(createFormItem).filter(Boolean)
+                .map(item => me.namePrefix && item.name ? {...item, name: me.namePrefix + item.name} : item),
             ancestors  = [...me.ancestorIds, String(fieldSet.id)],
             children   = getChildFieldSets(fieldSet).filter(fs => !ancestors.includes(String(fs.id))),
             items      = [];
@@ -100,6 +106,7 @@ class FormFieldSet extends Container {
             cls        : ['go-cf-nested'],
             fieldSet   : child,
             ancestorIds: ancestors,
+            namePrefix : me.namePrefix,
             flex       : 'none'
         }));
 

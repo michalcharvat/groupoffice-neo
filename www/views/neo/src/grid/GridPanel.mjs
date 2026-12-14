@@ -44,7 +44,8 @@ import {copyOnClick} from '../clipboard.mjs';
  *     columns: [
  *         {dataField: 'name', text: t('Name'), hideable: false},
  *         {dataField: 'createdAt', text: t('Created at'), hidden: true},     // offered in the menu
- *         {dataField: 'createdBy', stateKey: 'creator/name', hidden: true}  // state key = GOUI column id
+ *         {dataField: 'createdBy', stateKey: 'creator/name', hidden: true}, // state key = GOUI column id
+ *         {dataField: 'photoBlobId', text: '', menuText: t('Icon')}         // no header text: the menu's (ExtJS orgHeader)
  *     ]
  *
  * The ⋮ in the last column header (GO.grid.HeaderButton) lists the hideable columns; a right
@@ -1896,7 +1897,7 @@ class GridPanel extends GridContainer {
      */
     static visibleColumns(columns, {autoExpandColumn = null, forceFit = false} = {}) {
         const shown   = columns.filter(column => !column.hidden),
-              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, ...column}) =>
+              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}) =>
                   ({...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column})),
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
@@ -2411,9 +2412,9 @@ class GridPanel extends GridContainer {
     columnMenuItems() {
         let me = this;
 
-        return me.allColumns.filter(column => column.hideable && column.text).map(column => ({
+        return me.allColumns.filter(column => column.hideable && (column.menuText || column.text)).map(column => ({
             // "Fuel ROB": a grouped column's own text repeats in other groups
-            text   : [column.headerGroup?.text, column.text].filter(Boolean).join(' '),
+            text   : [column.headerGroup?.text, column.menuText || column.text].filter(Boolean).join(' '),
             icon   : column.hidden ? 'check_box_outline_blank' : 'check_box',
             handler: () => me.setColumnHidden(GridPanel.columnKey(column), !column.hidden)
         }))

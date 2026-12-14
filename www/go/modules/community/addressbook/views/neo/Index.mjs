@@ -10,7 +10,13 @@ const userSettings = [{
 }, {
     title  : t('Profile'),
     iconCls: 'fa fa-id-card',
-    panel  : () => import('./view/ProfilePanel.mjs')
+    // the Contact custom field sets before the panel is built
+    panel  : async () => {
+        const [panel, {default: customFields}] = await Promise.all([import('./view/ProfilePanel.mjs'),
+            import('../../../../../../views/neo/src/customfields/customFields.mjs')]);
+        await customFields.load().catch(e => console.warn('Custom fields not loaded', e));
+        return panel
+    }
 }];
 
 ModuleRegistry.register({

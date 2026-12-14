@@ -1,6 +1,6 @@
 import OrganizationChips from '../form/OrganizationChips.mjs';
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
@@ -9,13 +9,13 @@ import {fieldset}     from '../../../../../../../views/neo/src/form/fieldset.mjs
 import {fieldRow}     from '../../../../../../../views/neo/src/form/fieldRow.mjs';
 import client         from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog     from '../../../../../../../views/neo/src/form/Dialog.mjs';
-import {t}            from '../util.mjs';
+import {settings, t}  from '../util.mjs';
+import ConfirmDialog  from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import ColorField     from '../../../../../../../views/neo/src/form/ColorField.mjs';
 import ImageField     from '../../../../../../../views/neo/src/form/ImageField.mjs';
 import {icdOptions}   from './icd.mjs';
-import {addressList, column, dateList, emailList, phoneList, select, text, urlList} from './fields.mjs';
-
-const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
+import {NAME_PARTS, addressList, column, dateList, emailList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
  * @summary Create or edit a contact or organization (ExtJS ContactDialog): name (with its parts
@@ -154,34 +154,10 @@ class ContactDialog extends Dialog {
                                     required : true,
                                     flex     : 'none',
                                     listeners: {focusEnter: () => this.onNameFocus()}
-                                }), {
-                                ntype    : 'container',
-                                reference: 'nameParts',
-                                hidden   : true,
-                                flex     : 'none',
-                                layout   : {ntype: 'vbox', align: 'stretch'},
-                                style    : {gap: '8px'},
-                                items    : [{
-                                    ntype : 'container',
-                                    layout: {ntype: 'hbox', align: 'start'},
-                                    style : {gap: '8px'},
-                                    items : [
-                                        text('firstName', t('First'), {flex: 1}),
-                                        text('middleName', t('Middle'), {width: 120, flex: 'none'}),
-                                        text('lastName', t('Last'), {flex: 1}),
-                                        text('initials', t('Initials'), {width: 90, flex: 'none'})
-                                    ]
-                                }, {
-                                    ntype : 'container',
-                                    layout: {ntype: 'hbox', align: 'start'},
-                                    style : {gap: '8px'},
-                                    items : [
-                                        text('prefixes', t('Prefix'), {flex: 1}),
-                                        text('suffixes', t('Suffix'), {flex: 1}),
-                                        text('salutation', t('Salutation'), {flex: 2})
-                                    ]
-                                }]
-                            }]
+                                }),
+                                // NameField's menu in ExtJS: the parts give the name
+                                nameParts('', {reference: 'nameParts', hidden: true})
+                            ]
                         }, {module: ColorField, name: 'color', labelText: t('Color'), width: 120, flex: 'none'}]
                     }, {
                         ntype : 'container',
@@ -209,7 +185,8 @@ class ContactDialog extends Dialog {
                 module   : AddressBookCombo,
                 reference: 'addressBookField',
                 required : true,
-                flex     : 'none'
+                flex     : 'none',
+                listeners: {valueNotFound: ({component, value}) => this.onAddressBookNotFound(component, value)}
             }]),
             // ExtJS column layout: two columns, one below the other when narrow
             fieldset(t('Communication'), [fieldRow([
@@ -225,6 +202,44 @@ class ContactDialog extends Dialog {
                 column(urlList())
             ])])]
         }]
+    }
+
+    /**
+     * @summary The default address book was deleted or is no longer readable (ExtJS valuenotfound): says so, clears the
+     * field and makes the next picked book the default.
+     * @param {GO.addressbook.form.AddressBookCombo} combo
+     * @param {String|Number} id
+     */
+    async onAddressBookNotFound(combo, id) {
+        const abSettings = await settings.load().catch(() => ({}));
+
+        // the user may have picked a book while the settings loaded
+        if (this.isDestroyed || combo.isDestroyed || String(id) !== String(abSettings.defaultAddressBookId) ||
+            String(combo.getSubmitValue()) !== String(id)) {
+            return
+        }
+
+        combo.value = null;
+        ConfirmDialog.alert({appName: this.appName, windowId: this.windowId, title: t('Error'),
+            message: t("Your default address book wasn't found. Please select an address book and it will be set as default.")});
+
+        // typing fires userChange too: wait for a picked book
+        const listenerId = combo.on('userChange', async ({value}) => {
+            const defaultAddressBookId = value?.id;
+
+            if (!defaultAddressBookId) {
+                return
+            }
+
+            combo.un('userChange', listenerId);
+
+            try {
+                await client.set('User', {update: {[client.user.id]: {addressBookSettings: {defaultAddressBookId}}}});
+                settings.value && (settings.value.defaultAddressBookId = defaultAddressBookId)
+            } catch (e) {
+                this.isDestroyed || notifyError(this, e)
+            }
+        })
     }
 
     /**
@@ -264,8 +279,8 @@ class ContactDialog extends Dialog {
     }
 
     /**
-     * Organizations chips: the typed name is an existing organization or becomes a new
-     * one in the contact's address book (ExtJS Chips allowNew)
+     * @summary Organizations chips: the typed name is an existing organization of a readable address book or becomes
+     * a new one in the contact's address book (ExtJS Chips allowNew)
      * @param {String} name
      * @returns {Promise<String|null>} organization id
      */
@@ -277,7 +292,7 @@ class ContactDialog extends Dialog {
         }
 
         const {list} = await client.queryGet('Contact', {
-            filter    : {isOrganization: true, name, permissionLevel: LEVEL_WRITE},
+            filter    : {isOrganization: true, name, permissionLevel: LEVEL_READ},
             sort      : [{property: 'name', isAscending: true}],
             limit     : 10,
             properties: ['id', 'name', 'addressBookId']
@@ -346,12 +361,11 @@ class ContactDialog extends Dialog {
     }
 
     /**
+     * @summary The name the parts give.
      * @returns {String} "First Middle Last"
      */
     buildFullName() {
-        const fields = this.getReference('nameParts');
-
-        return NAME_PARTS.map(name => fields.down({name})?.value).filter(Boolean).join(' ')
+        return fullName(this.getReference('nameParts'))
     }
 
     updateTitle() {

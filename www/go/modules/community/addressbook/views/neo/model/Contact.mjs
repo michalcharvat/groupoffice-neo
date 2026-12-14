@@ -39,6 +39,7 @@ class Contact extends Model {
             {name: 'vatReverseCharge'},
             {name: 'registrationNumber'},
             {name: 'debtorNumber'},
+            {name: 'buyerReference'},
             {name: 'age'},
             {name: 'birthday'},
             {name: 'actionAt'},
