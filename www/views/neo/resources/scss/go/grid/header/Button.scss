@@ -14,3 +14,8 @@
     --neo-grid-header-button-justify-content       : space-between;
     --neo-grid-header-button-padding               : #{go.dp(8)};
 }
+
+// the click ripple takes the button radius (dp(12)); the header cell is square
+:where(.neo-theme-go) .neo-grid-header-button {
+    --neo-button-border-radius: 0;
+}
