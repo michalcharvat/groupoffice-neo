@@ -41,14 +41,61 @@
         padding         : 1.2rem 1.6rem;
     }
 
-    // GO.systemsettings.EntityListPanel: intro, add button and the entity table
+    // GO.systemsettings.EntityListPanel (and the custom fields / default permissions cards): a card that is a list
+    // shows it edge to edge like the Users and Groups grids: intro and toolbar padded as the Users toolbar, the
+    // table without a frame of its own
     .go-entity-list-panel {
         overflow-y: auto;
-        padding   : 2.4rem;
+        padding   : 0;
+
+        > :not(.go-actiontable) {
+            padding-inline: 1.6rem;
+        }
 
         > .go-systemsettings-text {
-            color : var(--fg-secondary-text);
-            margin: 0 0 .8rem;
+            color      : var(--fg-secondary-text);
+            margin     : 0;
+            padding-top: 1.6rem;
+        }
+
+        > .go-systemsettings-grid-tbar {
+            padding-block: .8rem;
+        }
+
+        // the wrapper draws the line (a frame when nested, below); neo's grid has a border of its own
+        > .go-actiontable {
+            border-top: 1px solid var(--fg-outline);
+
+            > .neo-grid-container {
+                border: 0;
+            }
+        }
+    }
+
+    // a tab that is only a list (sf/invoices, amd/resthours: the list in a tab page, flex 'none') fills the tab;
+    // !important beats neo's inline flex
+    .neo-tab-body-container > * > .go-entity-list-panel:only-child {
+        flex: 1 0 auto !important;
+    }
+
+    // a card of tabs (sf/invoices: tabs in createFields(), lookups: LookupSettingsPanel): the tabs edge to edge, a list
+    // tab edge to edge as a list card, a form tab padded as a form card
+    .go-systemsettings-panel:has(> .neo-tab-container) {
+        padding: 0;
+    }
+
+    // a card or tab made of fieldsets is padded as a form card, also when it is a plain container (amd/projects,
+    // hazardous materials: a go-scroll container of fieldsets with lists)
+    // (anchored to the tabbed panel, not the dialog: a module dialog may host the same panel, amd/invoices inbox)
+    .go-settings-card > :has(> .go-fieldset),
+    :is(.go-systemsettings-panel, .go-lookup-settings-panel) > .neo-tab-container > .neo-tab-body-container > :has(> .go-fieldset) {
+        padding: 2.4rem;
+    }
+
+    // a list nested in a fieldset next to fields keeps its frame; the card already pads and scrolls
+    .go-fieldset > .go-entity-list-panel {
+        > :not(.go-actiontable) {
+            padding-inline: 0;
         }
 
         > .go-actiontable {
@@ -56,5 +103,11 @@
             border-radius: .8rem;
             overflow     : hidden;
         }
+    }
+
+    // GO 26: a grid next to other components has a fixed height (ESG dp(260), Bitwarden 300) and scrolls inside;
+    // any list in a fieldset of a settings card (EntityListPanel, amd/pms template grid) grows with its rows up to it
+    .go-settings-card .go-fieldset .go-actiontable > .neo-grid-container {
+        max-height: 26rem;
     }
 }

@@ -2882,6 +2882,10 @@ setEntity() throws or rejects is hidden (both logged), and neither stops the oth
   No `max-width` on a list; an `ActionTable` in a card gets `flex: '1 0 auto'` (not `1`: neo makes that `1 1 0%`, the table shrinks and clips its rows) (fills the card, grows past it with its rows,
   the card scrolls). Forms are full width as well (no `max-width` on a card's fieldsets): a list inside a fieldset next to
   fields (AI Router, ESG, Bitwarden) stretches with it.
+- **List card edge to edge** like Users: `.go-entity-list-panel` has no padding, intro and toolbar are padded
+  `1.6rem`, the table has only a top line. A list in a fieldset next to fields keeps its frame and grows up to
+  `26rem` (GO 26 `dp(260)` / `300` fixed heights), then scrolls inside. A card of tabs has no padding; a form tab is
+  padded `2.4rem`. Skill: `go:neo-settings-card`.
 - **Two-line rows**: a grid whose name cell has a second line (Users: user name, Groups: members) sets
   `rowLines: 2`, else the second line is cut.
 - **Add button of an `EntityListPanel`**: with `addText` it is a flat button leading the toolbar (classic tbar
