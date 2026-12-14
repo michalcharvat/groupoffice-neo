@@ -111,7 +111,13 @@ class AccountsDialog extends Window {
 
         accountApi.clientSettings().then(settings => {
             me.settings = settings;
-            me.isDestroyed || (me.getReference('addButton').disabled = !settings.module_write)
+            if (me.isDestroyed) {
+                return
+            }
+
+            me.getReference('addButton').disabled = !settings.module_write;
+            // ExtJS AccountsGrid: deleting needs write permission on the module as well (server: delete on the account)
+            settings.module_write || (table.actions = table.actions.map(a => a.action === 'delete' ? {...a, disabled: () => true} : a))
         }).catch(e => notifyError(me, e));
 
         me.load()

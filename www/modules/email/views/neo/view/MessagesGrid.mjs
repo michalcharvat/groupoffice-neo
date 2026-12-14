@@ -82,7 +82,7 @@ class MessagesGrid extends GridPanel {
             text     : t('Message'),
             flex     : 1,
             hideable : false,
-            cellCls  : ({record}) => ['go-email-message-cell', ...(record?.seen ? [] : ['go-email-unseen']), ...(record?.spoofed ? ['go-danger'] : [])],
+            cellCls  : ({record}) => ['go-email-message-cell', ...(record?.seen ? [] : ['go-email-unseen']), ...(record?.spoofed ? ['go-danger'] : []), ...(record?.deleted ? ['go-email-deleted'] : [])],
             renderer : messageRenderer
         }, {
             dataField: 'subject',

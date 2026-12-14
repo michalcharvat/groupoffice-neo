@@ -192,10 +192,13 @@ function links(list) {
 
     return `<div class="go-email-message-links">${list.map((link, index) => {
         const type  = linkType(link.entity, link.filter),
-              route = resolveRoute(link.entity, link.entityId ?? link.model_id);
+              route = resolveRoute(link.entity, link.entityId ?? link.model_id),
+              // a link of a draft is made when the message is sent (ExtJS MessagePanel getLabel)
+              label = link.pending ? t('Linked when the message is sent') : unescapeHtml(link.description || '');
 
-        return `<a class="go-email-msglink${route ? '' : ' go-email-msglink-static'}" data-link="${index}" tabindex="0" title="${escapeHtml(type.title)}">`
-            + `<i class="go-icon">${escapeHtml(type.icon)}</i>${escapeHtml(unescapeHtml(link.name || ''))}</a>`
+        return `<a class="go-email-msglink${route ? '' : ' go-email-msglink-static'}${link.pending ? ' go-email-msglink-pending' : ''}" data-link="${index}" tabindex="0" title="${escapeHtml(type.title)}">`
+            + `<i class="go-icon">${escapeHtml(type.icon)}</i>${escapeHtml(unescapeHtml(link.name || ''))}`
+            + (label ? `<span class="go-email-msglink-label">${escapeHtml(label)}</span>` : '') + '</a>'
     }).join('')}</div>`
 }
 

@@ -204,28 +204,33 @@ class EmailMain extends ModulePanel {
                     reference: 'multiSelectToolbar',
                     gridRef  : 'grid',
                     items    : [{
-                        module : Button,
-                        icon   : 'mark_email_read',
-                        tooltip: t('Mark as read'),
+                        module   : Button,
+                        icon     : 'mark_email_read',
+                        reference: 'mstbReadButton',
+                        tooltip  : t('Mark as read'),
                         handler: () => this.setSeen(this.getSelected(), true)
                     }, {
-                        module : Button,
-                        icon   : 'mark_email_unread',
-                        tooltip: t('Mark as unread'),
+                        module   : Button,
+                        icon     : 'mark_email_unread',
+                        reference: 'mstbUnreadButton',
+                        tooltip  : t('Mark as unread'),
                         handler: () => this.setSeen(this.getSelected(), false)
                     }, {
-                        module : Button,
-                        icon   : 'flag',
-                        tooltip: t('Add flag'),
+                        module   : Button,
+                        icon     : 'flag',
+                        reference: 'mstbFlagButton',
+                        tooltip  : t('Add flag'),
                         handler: () => this.setFlagged(this.getSelected(), true)
                     }, {
                         module   : Button,
                         icon     : 'drive_file_move',
+                        reference: 'mstbMoveButton',
                         tooltip  : t('Move email to...'),
                         handler  : () => this.moveMessages(this.getSelected())
                     }, {
                         module   : Button,
                         icon     : 'delete',
+                        reference: 'mstbDeleteButton',
                         tooltip  : coreT('Delete'),
                         handler  : () => this.deleteMessages(this.getSelected())
                     }, {
@@ -817,13 +822,22 @@ class EmailMain extends ModulePanel {
     }
 
     /**
-     * Enables the toolbar actions for the selection and permission
+     * @summary The toolbar buttons follow the selection and the permission on the account, like the message menu
+     * (ExtJS readOnly / _permissionDelegated)
      */
     updateButtons() {
-        let me       = this,
-            selected = me.getSelected();
+        let me        = this,
+            none      = !me.getSelected().length,
+            change    = me.mayChange(),
+            delegated = me.permissionLevel >= LEVEL_DELEGATED,
+            ref       = name => me.getReference(name);
 
-        me.getReference('deleteButton').disabled = !selected.length || !me.mayChange()
+        ref('deleteButton').disabled     = none || !change;
+        ref('mstbDeleteButton').disabled = !change;
+        ref('mstbMoveButton').disabled   = !change;
+        ref('mstbReadButton').disabled   = !delegated;
+        ref('mstbFlagButton').disabled   = !delegated;
+        ref('mstbUnreadButton').disabled = me.permissionLevel < LEVEL_CREATE
     }
 
     /**

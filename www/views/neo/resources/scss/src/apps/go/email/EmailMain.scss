@@ -72,3 +72,9 @@
     flex-direction : column;
     justify-content: center;
 }
+
+// a message marked \Deleted that is still in the folder (ExtJS ml-deleted)
+.neo-theme-go .go-email-grid .neo-grid-cell.go-email-deleted {
+    color          : var(--fg-secondary-text);
+    text-decoration: line-through;
+}
