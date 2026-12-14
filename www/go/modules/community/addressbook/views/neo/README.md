@@ -36,7 +36,7 @@ Port of `views/extjs3` (there is no GOUI address book) to the neo webclient
   and the international ones, updated when an address or its country changes (ExtJS loaded
   them on focus and listed only the country's, removed schemes included).
 - **Address book tree**: loads every readable address book at once; ExtJS paged them by 20 with "more".
-- **Profile card**: the Contact custom field sets show without their filters and field conditions.
+- **Profile card**: the Contact custom field sets follow their filters, but not their field conditions.
 - Custom field types Contact / MultiContact are in core `src/customfields/types.mjs`
   (MultiContact: AutocompleteChips, detail links, grid names).
 - **Select people** (core `src/view/RecipientPicker.mjs`, ExtJS `SelectDialogPanel.js`): lists contacts with an

@@ -69,9 +69,10 @@ Fixes (2026-12-13), checked in the browser as admin and neotest, light and dark:
 2. Fixed: buyer reference (with the ExtJS hint, max 100) in the Business tab, the detail Company card and the
    contact properties. 26 has no grid column for it, so neither has neo.
 3. Fixed: with a group selected Delete asks "Remove from group" / "Delete" / "Cancel"; Delete destroys without a
-   second question (`destroyEntities()` option `confirm: false`).
+   second question (`destroyEntities()` option `confirm: false`); Enter removes from the group (ExtJS `ok`).
 4. Fixed: the profile card has the name with its parts (`fields.mjs` `nameParts()`, shared with ContactDialog) and the
-   Contact custom field sets (`FormFieldSet` `namePrefix: 'profile.'`); field set filters and conditions are not applied.
+   Contact custom field sets (`FormFieldSet` `namePrefix: 'profile.'`): read-only sets are skipped, as ExtJS
+   `getCustomFieldSets()`, and the set filters follow the profile contact; field conditions are not applied.
    A fieldset without legend now leaves room for its first field's label (core `Fieldset.scss`).
 5. Fixed: the portlet filters `isOrganization: false`.
 6. Map fixed: `PORTING.md` records the RecipientPicker gap (no narrowing by address book, group or saved filter);
