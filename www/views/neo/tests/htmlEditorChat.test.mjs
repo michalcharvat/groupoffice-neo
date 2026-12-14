@@ -748,7 +748,7 @@ describe('HtmlEditor chat composer mode', () => {
             names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name])
         }
     });
-    it('fill() drops svg and math: their <set>/<animate> would change an attribute after the URL check', () => {
+    it('fill() drops svg, math, template and raw-text elements: their content would get past the checks', () => {
         const names = ['document', 'DOMParser'],
               saved = Object.fromEntries(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])),
               ed    = privateWindow.document.createElement('div');
@@ -756,8 +756,13 @@ describe('HtmlEditor chat composer mode', () => {
 
         try {
             Object.create(EditorAddon.prototype).fill(ed,
-                '<p>a<a href="https://x.test" onclick="x()">l</a></p><svg><a href="#"><set attributeName="href" to="javascript:alert(1)"/><text>t</text></a></svg><math><mi>m</mi></math>');
-            assert.equal(ed.innerHTML, '<p>a<a href="https://x.test">l</a></p>')
+                '<p>a<a href="https://x.test" onclick="x()">l</a></p><svg><a href="#"><set attributeName="href" to="javascript:alert(1)"/><text>t</text></a></svg><math><mi>m</mi></math><template><img src="x" onerror="x()"></template><noscript><p>n</p></noscript><xmp><b>x</b></xmp>');
+            assert.equal(ed.innerHTML, '<p>a<a href="https://x.test">l</a></p>');
+            // each one alone: plaintext swallows everything after it
+            ['noscript', 'noembed', 'noframes', 'template', 'xmp', 'plaintext', 'element-loader'].forEach(tag => {
+                Object.create(EditorAddon.prototype).fill(ed, `<p>a</p><${tag}><b>x</b></${tag}>`);
+                assert.equal(ed.innerHTML, '<p>a</p>', tag)
+            })
         } finally {
             names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name])
         }

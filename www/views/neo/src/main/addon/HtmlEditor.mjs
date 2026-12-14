@@ -40,8 +40,9 @@ const STATE_COMMANDS = ['bold', 'italic', 'underline', 'strikeThrough', 'insertO
 const BLOCKS = ['div', 'h1', 'h2', 'h3', 'h4', 'pre'];
 
 /** elements dropped by setValue(): content comes from the server, but never runs code in the editor; svg and math
- * because their animation elements (<set>, <animate>) change an attribute after the URL check */
-const UNSAFE_TAGS = 'script,style,iframe,object,embed,link,meta,base,form,frame,frameset,svg,math';
+ * because their animation elements (<set>, <animate>) change an attribute after the URL check; the raw-text and
+ * template elements because their content isn't checked (querySelectorAll() doesn't see it) */
+const UNSAFE_TAGS = 'script,style,iframe,object,embed,link,meta,base,form,frame,frameset,svg,math,noscript,noembed,noframes,template,xmp,plaintext';
 
 /** URL schemes a link may use */
 const LINK_SCHEME = /^(https?:|mailto:|tel:|\/|#)/i;
@@ -403,6 +404,8 @@ class HtmlEditor extends Base {
         const doc = new DOMParser().parseFromString('<body>' + (html || '') + '</body>', 'text/html');
 
         doc.body.querySelectorAll(UNSAFE_TAGS).forEach(el => el.remove());
+        // custom elements (a name with "-"): a registered one runs its own code once connected (neo's element-loader)
+        doc.body.querySelectorAll('*').forEach(el => el.localName.includes('-') && el.remove());
         doc.body.querySelectorAll('*').forEach(el => {
             [...el.attributes].forEach(attr => {
                 const name = attr.name.toLowerCase();
