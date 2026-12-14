@@ -541,6 +541,17 @@ class AddressBookMain extends ModulePanel {
     }
 
     /**
+     * @summary Where a new contact goes without a selected address book: the user's default, read now because
+     * ContactDialog changes it when the old default can't be read, else the writable book updateNewButton() chose.
+     * @returns {String|null}
+     */
+    defaultAddAddressBookId() {
+        const id = settings.value?.defaultAddressBookId;
+
+        return id ? String(id) : this.addAddressBookId
+    }
+
+    /**
      * startIn "remember": the selected address book is the next start
      * @param {String} id
      */
@@ -783,7 +794,7 @@ class AddressBookMain extends ModulePanel {
                 appName : me.appName,
                 windowId: me.windowId,
                 entityId: contact?.id || null,
-                values  : contact ? {} : {addressBookId: me.addAddressBookId, ...values}
+                values  : contact ? {} : {addressBookId: me.addressBookIds?.length ? me.addAddressBookId : me.defaultAddAddressBookId(), ...values}
             })
         } catch (e) {
             me.showError(e);
