@@ -469,3 +469,36 @@ test('calendar: a changed occurrence opens with its own reminder', async ({neura
 		await destroy(page, {CalendarEvent: [eventId]})
 	}
 });
+
+// GOUI CalendarWindow.ts: an unsubscribed calendar opens on its permissions; its owner has no "notifications of the creator"
+test('calendar: the dialog of an unsubscribed calendar has its general tab off', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: credentials('admin_').username}}, 'u']]),
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' unsubscribed', color: '1b5e20', ownerId}}}, 'c']]),
+		  calendarId = String(created.c.id);
+
+	try {
+		await jmap(page, [['Calendar/set', {update: {[calendarId]: {isSubscribed: false}}}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		// the Subscribe dialog's Edit
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: calendarId}]);
+
+		const dialogId  = await component(app, {className: 'GO.calendar.CalendarDialog'}),
+			  creatorId = await component(app, {reference: 'useCreatorAlertsField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(creatorId, ['hidden'])).hidden === true, 'no creator notifications for the owner');
+
+		const generalTab = page.locator('.go-form-cards .neo-tab-header-button').first();
+
+		await expect(generalTab).toHaveClass(/neo-disabled/);
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
