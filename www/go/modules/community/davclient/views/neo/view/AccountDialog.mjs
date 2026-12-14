@@ -90,10 +90,13 @@ class AccountDialog extends Dialog {
 
         me.form.on('beforesave', ({data}) => {
             // GOUI: saving after an error connects again
-            me.lastError && (data.active = true)
+            me.lastError && (data.active = true);
+            // collections removed from the sync (the map replaces the account's)
+            me.collectionsModified && (data.collections = me.collections)
         });
 
-        me.on('save', ({data}) => me.afterSave(data?.id || me.form.currentId));
+        // not afterSave(): that is GO.form.Dialog's, which fires `save`
+        me.on('save', ({data}) => me.onAccountSaved(data?.id || me.form.currentId));
 
         return result
     }
@@ -108,6 +111,7 @@ class AccountDialog extends Dialog {
 
         me.lastError = account.lastError || null;
         me.collections = account.collections || {};
+        me.collectionsModified = false;
 
         error.text   = me.lastError || '';
         error.hidden = !me.lastError;
@@ -115,7 +119,22 @@ class AccountDialog extends Dialog {
         // GOUI: "Connect" until the account works
         me.getReference('saveButton').text = !account.id || me.lastError ? t('Connect') : t('Save');
 
-        me.getReference('collections').records = Object.entries(me.collections).map(([id, c]) => ({...c, id}))
+        me.showCollections()
+    }
+
+    /**
+     * Rows of the collections that stay in the sync
+     */
+    showCollections() {
+        this.getReference('collections').records = Object.entries(this.collections).map(([id, c]) => ({...c, id}))
+    }
+
+    /**
+     * Removed collections are no form value
+     * @returns {Promise<Boolean>}
+     */
+    async isModified() {
+        return !!this.collectionsModified || await super.isModified()
     }
 
     /**
@@ -123,7 +142,7 @@ class AccountDialog extends Dialog {
      * account shows its collections, a switched off one closes.
      * @param {String} id
      */
-    async afterSave(id) {
+    async onAccountSaved(id) {
         let me = this;
 
         try {
@@ -146,33 +165,41 @@ class AccountDialog extends Dialog {
     }
 
     /**
+     * GOUI masks the collection while it syncs; the dialog is masked here (no second sync meanwhile).
+     * Reloads the account, like GOUI: removals not saved yet come back.
      * @param {Object} collection
      */
     async syncCollection(collection) {
         let me = this;
 
+        if (me.isLoading) {
+            return
+        }
+
+        me.isLoading = true;
+
         try {
-            await client.call('DavAccount/sync', {accountId: me.form.currentId, collectionId: collection.id});
-            me.isDestroyed || await me.form.load(me.form.currentId)
+            const response = await client.call('DavAccount/sync', {accountId: me.form.currentId, collectionId: collection.id});
+            // GOUI: only a synced collection reloads the account
+            response?.collection && !me.isDestroyed && await me.form.load(me.form.currentId)
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 
     /**
-     * GOUI "Remove from sync": the collection leaves the account's map
+     * GOUI "Remove from sync": the collection leaves the account's map when the dialog is saved
      * @param {Object} collection
      */
-    async removeCollection(collection) {
-        let me                  = this,
+    removeCollection(collection) {
+        let me = this,
             {[collection.id]: _, ...rest} = me.collections;
 
-        try {
-            await client.set('DavAccount', {update: {[me.form.currentId]: {collections: rest}}});
-            me.isDestroyed || await me.form.load(me.form.currentId)
-        } catch (e) {
-            me.isDestroyed || notifyError(me, e)
-        }
+        me.collections = rest;
+        me.collectionsModified = true;
+        me.showCollections()
     }
 }
 

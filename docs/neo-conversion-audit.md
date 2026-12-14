@@ -31,14 +31,14 @@ The file map (step 1) is clean for all 35 modules since 2026-12-12. Status is fo
 | Module | Content check | Findings |
 |---|---|---|
 | addressbook | done 2026-12-12 | 1 bug, 8 missing, README stale |
-| apikeys | done 2026-12-12 | 1 cosmetic |
-| bookmarks | done 2026-12-12 | 1 differs, 1 map-wrong |
+| apikeys | done 2026-12-12 | 1 cosmetic; fixed 2026-12-13 |
+| bookmarks | done 2026-12-12 | 1 differs, 1 map-wrong; fixed 2026-12-13 |
 | calendar | done 2026-12-12 | 10+ bugs, 11 undocumented 6.8 drops |
-| comments | done 2026-12-12 | 3 undocumented 6.8 drops, 6 cosmetic |
+| comments | done 2026-12-12 | 3 undocumented 6.8 drops (decide), 6 cosmetic; row 2 fixed 2026-12-13 (count badge rejected) |
 | customcss | done 2026-12-12 | OK |
-| davclient | done 2026-12-12 | 3 cosmetic |
+| davclient | done 2026-12-12 | 3 cosmetic; fixed 2026-12-13 |
 | dev | done 2026-12-12 | OK |
-| dokuwiki | done 2026-12-12 | OK (title on first load not verified) |
+| dokuwiki | done 2026-12-12 | OK (title on first load verified 2026-12-13) |
 | email | done 2026-12-12 | 6 bugs (one security relevant), 8 missing, 2 map-wrong |
 | emailfavorites | next | |
 | files, history, imapauthenticator, jitsimeet, ldapauthenticator, maildomains, multi_instance, notes, oauth2client, oidc, otp, pdfeditor, pwned, reminders, serverclient, sieve, site, smime, summary, sync, syncfusion, tasks, wopi, zpushadmin | open | |
@@ -68,12 +68,17 @@ moved to core `permissions/legacyAcl.mjs`.
 | 1 | neo-differs | Key list columns not sortable | G KeyGrid.ts:40, 54; N view/SystemSettingsPanel.mjs:22-26 | cosmetic |
 |---|---|---|---|---|
 
+Fixed 2026-12-13: Name and Created at sort (GOUI: ID, Name, Created at; ID is a hidden column there and not in neo).
+
 ## bookmarks
 
 | # | Kind | What | Refs | Severity |
 |---|---|---|---|---|
 | 1 | neo-differs | Rename of a category needs manage in neo; GOUI allows above write. Delete needing manage is right (AclOwnerEntity) | G ManageCategoriesWindow.ts:80; N view/CategoriesDialog.mjs:128, 138 | cosmetic |
 | 2 | map-wrong | `BookmarkContextMenu` row: the menu is built in BookmarksMain, BookmarksView only fires `contextMenu` | N view/BookmarksMain.mjs:232-252, view/BookmarksView.mjs:152-156 | doc |
+
+Fixed 2026-12-13: 1 a category opens above write (its share panel stays read-only below manage), and the
+"Administrate categories" button shows for that level too, else such a user could not reach it; 2 `PORTING.md` row.
 
 ## calendar
 
@@ -107,6 +112,9 @@ LEFT JOINs `calendar_calendar_user` and requires `isVisible`, so categories with
 | 1 | 6.8-dropped | Not in `PORTING.md`: confirm before an unsaved comment is discarded, Ctrl+Enter submits, "Scroll to top" (26 GOUI dropped all three) | 6.8 E CommentsDetailPanel.js:46-90, Composer.js:52, CommentForm.js:30; `www/views/neo/src/detail/CommentsPanel.mjs`:88-125 | decide |
 | 2 | neo-missing | GOUI list: author/edited tooltip, avatar picture + click to contact, day separators, count badge, own comments styled apart, mail status icon | G CommentList.ts:101-376, CommentsPanel.ts:70-116; core `detail/CommentsPanel.mjs`:140-176 | cosmetic |
 
+Row 2 fixed 2026-12-13 in core `detail/CommentsPanel.mjs`, except the count badge: rejected, GOUI CommentsPanel.ts:70-76
+creates it `hidden: true` and nothing shows it, so 26 shows no count. Row 1 waits for the owner.
+
 ## davclient
 
 | # | Kind | What | Refs | Severity |
@@ -114,10 +122,15 @@ LEFT JOINs `calendar_calendar_user` and requires `isVisible`, so categories with
 | 1 | neo-differs | "Remove from sync" saves at once (GOUI on Save); not in `PORTING.md` | G AccountWindow.ts:70-72; N view/AccountDialog.mjs:166-176 | cosmetic |
 | 2 | neo-missing | No busy state during a sync (repeat clicks start parallel syncs); no Delete key in the accounts list | G SystemSettings.ts:39-51, 79-82, AccountWindow.ts:54, 66; N view/AccountsPanel.mjs:47-66, view/AccountDialog.mjs:151-160 | cosmetic |
 
+Fixed 2026-12-13: 1 "Remove from sync" waits for Save; 2 a sync masks the panel or dialog and a second one is
+ignored, Delete on a focused account row deletes it (core `ActionTable` / `EntityListPanel` `deleteKey`).
+
 ## dokuwiki
 
-OK. Not verified: `N/Index.mjs`:23-34 sets the configured title in `client.on('login')`, not ModuleRegistry
-`onLogin`, so the menu may show the default title on the first load.
+OK. Verified 2026-12-13: the title set in `client.on('login')` (`N/Index.mjs`:23-34) shows on the first load. The
+module listens before Viewport (module entry points load before the session is restored), and its query is answered
+before MainView builds the tabs. Checked with a stand-in module doing the same in the browser (4 of 4 loads as
+neotest): dokuwiki itself is not installed in `groupoffice_neo`. No change.
 
 ## email
 
