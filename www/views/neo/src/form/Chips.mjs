@@ -7,8 +7,8 @@ import {notifyError} from '../Notify.mjs';
 /**
  * @summary GOUI AutocompleteChips over a JMAP entity: the value is an array of entity ids shown
  * as chips with their names. The ▾ button lists the entities (filtered by the typed
- * text) in a menu (also ArrowDown in the input); a click adds or removes one. Enter adds the
- * first match of the text.
+ * text, the chosen ones left out as in GO 26) in a menu (also ArrowDown in the input); a
+ * click adds one. Enter adds the first match of the text.
  *
  * Named after ExtJS go.form.Chips; it works like GOUI AutocompleteChips.
  *
@@ -330,7 +330,7 @@ class Chips extends ChipsField {
     }
 
     /**
-     * @summary Shows the menu of entities: a click toggles one.
+     * @summary Shows the menu of the entities not chosen yet: a click adds one.
      */
     async showMenu() {
         let me         = this,
@@ -342,8 +342,13 @@ class Chips extends ChipsField {
             return
         }
 
+        // the chosen ones are left out (GO 26 go.form.Chips): ask for that many more
+        const chosen = new Set((me.value || []).map(v => me.valueKey(v)));
+
         try {
-            records = await me.query(text, me.limit)
+            records = (await me.query(text, me.limit + chosen.size))
+                .filter(record => !chosen.has(me.valueKey(me.recordToValue(record))))
+                .slice(0, me.limit)
         } catch (e) {
             console.error('AutocompleteChips', e);
             return
@@ -371,18 +376,16 @@ class Chips extends ChipsField {
 
         me.closeMenu();
 
-        const selected = new Set((me.value || []).map(v => me.valueKey(v))),
-              items    = records.map((record, index) => {
-                  const value = me.rememberRecord(record);
+        const items = records.map((record, index) => {
+            const value = me.rememberRecord(record);
 
-                  return {
-                      text   : String(me.recordText(record) ?? ''),
-                      detail : details[index] || null,
-                      icon   : selected.has(me.valueKey(value)) ? 'check_box' : 'check_box_outline_blank',
-                      // the search text is used up: a later Enter or flush() must not add its first match
-                      handler: () => { me.inputText = ''; me.toggle(value) }
-                  }
-              });
+            return {
+                text   : String(me.recordText(record) ?? ''),
+                detail : details[index] || null,
+                // the search text is used up: a later Enter or flush() must not add its first match
+                handler: () => { me.inputText = ''; me.addValue(value) }
+            }
+        });
 
         me.menu = MenuList.showAt({
             appName : me.appName,
@@ -409,16 +412,16 @@ class Chips extends ChipsField {
     }
 
     /**
-     * Adds or removes a value (an id, or what pickerRecordToValue returns)
+     * Adds a value (an id, or what pickerRecordToValue returns) unless it is chosen already
+     * (e.g. by an Enter that finished while the menu opened)
      * @param {*} value
      */
-    toggle(value) {
+    addValue(value) {
         let me      = this,
             current = me.value || [],
-            key     = me.valueKey(value),
-            exists  = current.some(v => me.valueKey(v) === key);
+            key     = me.valueKey(value);
 
-        me.userChange(exists ? current.filter(v => me.valueKey(v) !== key) : [...current, value])
+        current.some(v => me.valueKey(v) === key) || me.userChange([...current, value])
     }
 }
 

@@ -78,9 +78,9 @@ describe('Chips colorField and createNew', () => {
     beforeEach(() => {
         shown   = null;
         created = [];
-        client.queryGet = async (entity, {filter}) => {
+        client.queryGet = async (entity, {filter, limit}) => {
             const text = filter.conditions?.[1]?.text?.toLowerCase() || '';
-            return {list: TAGS.filter(r => r.name.toLowerCase().includes(text))}
+            return {list: TAGS.filter(r => r.name.toLowerCase().includes(text)).slice(0, limit)}
         };
         client.get = async (entity, ids) => ids.map(id => TAGS.find(r => String(r.id) === id) || {id, name: 'New ' + id, color: '00ff00'});
         MenuList.showAt = config => (shown = config, {isDestroyed: false, destroy() {}});
@@ -100,6 +100,27 @@ describe('Chips colorField and createNew', () => {
 
         assert.deepEqual(field.value, [1]);
         assert.deepEqual(field.chipStyle(1), {backgroundColor: '#FF0000', color: '#fff'});
+    });
+
+    it('leaves the chosen entities out of the menu (GO 26), they come back when removed', async () => {
+        const field = chips({limit: 1});
+
+        field.value = [1];
+        await field.showMenu();
+        assert.deepEqual(shown.items.map(i => i.text), ['Urgent later']);
+
+        field.value = [1, 2];
+        await field.showMenu();
+        assert.deepEqual(shown.items.map(i => i.text), ['No items to display']);
+
+        field.value = [];
+        await field.showMenu();
+        assert.deepEqual(shown.items.map(i => i.text), ['Urgent']);
+
+        // chosen meanwhile (an Enter finishing while the menu opened): a click adds no second chip
+        field.value = [1];
+        shown.items[0].handler();
+        assert.deepEqual(field.value, [1]);
     });
 
     it('shows "Not found or no access!" for an id Entity/get does not return, and keeps the id', async () => {
