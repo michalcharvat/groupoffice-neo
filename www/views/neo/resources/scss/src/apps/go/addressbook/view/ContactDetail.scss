@@ -76,23 +76,34 @@
             min-width     : 0;
         }
 
+        // classic %go-icon-list label: %font-caption
         label {
-            color    : var(--fg-secondary-text);
-            font-size: 1.2rem;
+            color      : var(--fg-secondary-text);
+            font-size  : calc(1.5rem * var(--font-scale));
+            line-height: 1.6rem;
         }
     }
 
+    // classic .go-detail-view %font-body1
     .go-addressbook-value {
+        font-size    : calc(1.6rem * var(--font-scale));
+        line-height  : 2.4rem;
         overflow-wrap: anywhere;
+
+        @media print {
+            font-size  : 12px;
+            line-height: 18px;
+        }
     }
 
     .go-addressbook-address {
         white-space: pre-line;
     }
 
-    // e-mail addresses open the composer, phones and addresses callto() / streetAddress() (no href)
+    // e-mail addresses open the composer, phones and addresses callto() / streetAddress() (no href);
+    // text colour like classic, where only a[target] / a[onclick] get the anchor colour
     a.go-addressbook-email, a.go-addressbook-phone, a.go-addressbook-address {
-        color : var(--c-primary);
+        color : inherit;
         cursor: pointer;
 
         &:hover {
