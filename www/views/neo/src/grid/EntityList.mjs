@@ -138,20 +138,12 @@ class EntityList extends Container {
     }
 
     /**
-     * @summary totalDisplay toolbar start: the module's heading (go-toolbar-heading / go-toolbar-title)
-     * becomes the GO.component.TableTitle with the count under it, so the name is shown once; without
-     * a heading or title a TableTitle with the module's title goes after the show sidebar button.
+     * @summary totalDisplay toolbar start: without a GO.component.TableTitle of the module a TableTitle
+     * with the module's title (and the count under it) goes after the show sidebar button.
      * @param {Object[]} items tbarStart
      * @returns {Object[]}
      */
     static titleItems(items) {
-        const isHeading = item => item?.cls?.includes?.('go-toolbar-heading') || item?.cls?.includes?.('go-toolbar-title'),
-              heading   = items.find(isHeading);
-
-        if (heading) {
-            return items.map(item => item === heading ? {module: TableTitle, title: heading.text || ''} : item)
-        }
-
         if (items.some(item => item?.module === TableTitle || item?.ntype === 'go-table-title')) {
             return items
         }
