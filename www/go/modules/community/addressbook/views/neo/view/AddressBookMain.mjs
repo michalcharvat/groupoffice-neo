@@ -578,6 +578,9 @@ class AddressBookMain extends ModulePanel {
             me.addAddressBookId = writable ? String(writable.data.id) : null
         }
 
+        // a book restored before the tree loaded, or its permission changed: the tree has its level now
+        me.addressBookIds?.length && node && (me.addAddressBookLevel = node.data.permissionLevel);
+
         me.getReference('newButton').disabled = !me.addAddressBookId || (node ? node.data.permissionLevel < LEVEL_CREATE : false)
     }
 
