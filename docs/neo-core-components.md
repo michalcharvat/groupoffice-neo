@@ -1441,6 +1441,11 @@ go.grid.GridPanel with their own tbar), so it keeps its own name.
 - A store config in `grid.store` gets the list's JmapStore defaults; the grid makes it and destroys it (see
   "Store ownership" below); a store instance is not destroyed.
   `reference`s and the Add in `endItems` are the list's own: extra toolbar items go in `tbarStart` / `tbarEnd`.
+- Title: a ModulePanel center list (a config with `tbarStart`) gets `moduleTitle` (the ModuleRegistry `title`); the
+  list shows it as a TableTitle after the show sidebar button unless its final `tbarStart` has a title (TableTitle,
+  an h1-h6 `tag`, class `go-toolbar-title` / `go-toolbar-heading`). Classic GO 26 left that bar empty in e.g.
+  sf/ares. A nested ModulePanel created without `moduleName` (amd/catalog sections) gets none; `moduleTitle: null`
+  in the center config opts out.
 - A search outside the list (sf/chat: the module header searches the shown tab): `externalSearch: true` builds no
   ListToolbar (no Add, no ⋮, no `listToolbar` / `addButton` references); `list.search(text)` parses it by
   `toolbar.searchFilters` and sets it through `toolbar.applySearch` (or the store), as the toolbar does; with a toolbar
@@ -2811,6 +2816,10 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
 - **Toolbar headings**: an ExtJS `tbtitle` (Tasks "Assigned", "Lists", "Categories", Address book "Address books",
   every "Filters") is `.go-toolbar-title` (18sp, regular, text colour). `.go-toolbar-heading` (16sp, secondary)
   is only for GOUI's toolbar `h4` (Notes "Notebooks"). Check which one the 26 screen is before picking.
+  The title of a list with `totalDisplay` is no heading: put `{module: TableTitle, reference: 'tableTitle',
+  flex: 'none', title}` in its toolbar (EntityList `tbarStart`); the count goes under it. A heading there stays
+  a heading next to a second title (core no longer converts it). Set `title` on selection where classic shows
+  the container (Notes, Address book, DMS folder).
 - **GO.NavMenu**: classic `go-nav` rows are square and full width, the icon 12dp before the text, the selected
   row's text in `--fg-main`; neo had a rounded pill with a right margin.
 - **`.go-group`** (`go/shared/_common.scss`): GOUI `.group`, buttons joined into one strip with the outline border,

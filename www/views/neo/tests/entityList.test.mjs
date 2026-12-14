@@ -6,7 +6,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: EntityList} = await import('../src/grid/EntityList.mjs'),
+const {default: EntityList, withTitle} = await import('../src/grid/EntityList.mjs'),
+      {default: TableTitle} = await import('../src/component/TableTitle.mjs'),
       {default: client}     = await import('../src/jmap/Client.mjs');
 
 const proto = EntityList.prototype;
@@ -341,24 +342,84 @@ describe('GO.grid.EntityList', () => {
         // not inside a module panel: nothing to leave
         fakeList({fire: () => {}, up: () => null}).onGridDeleted({entity: 'Note', ids: ['3'], next: null});
     });
-    it('makes the toolbar heading the count title instead of adding a second one', () => {
-        const west    = {cls: ['go-show-west']},
-              heading = {ntype: 'component', tag: 'h4', cls: ['go-toolbar-heading'], text: 'Certificates'};
+    it('adds a count title after the show sidebar button unless the module has one', () => {
+        const west = {cls: ['go-show-west']};
 
-        const withHeading = EntityList.titleItems([west, heading]);
-        assert.equal(withHeading.length, 2);
-        assert.equal(withHeading[0], west);
-        assert.equal(withHeading[1].title, 'Certificates');
-        assert.equal(withHeading[1].module.prototype.ntype, 'go-table-title');
-
-        // no heading: one title after the show sidebar button
+        // no title: one after the show sidebar button
         const plain = EntityList.titleItems([west]);
         assert.equal(plain.length, 2);
         assert.equal(plain[0], west);
         assert.equal(plain[1].title, undefined);
+        assert.equal(plain[1].module.prototype.ntype, 'go-table-title');
+
+        // a heading is no title (no conversion): the title goes in next to it
+        const heading     = {ntype: 'component', tag: 'h4', cls: ['go-toolbar-heading'], text: 'Certificates'},
+              withHeading = EntityList.titleItems([west, heading]);
+        assert.equal(withHeading.length, 3);
+        assert.equal(withHeading[1].module, plain[1].module);
+        assert.equal(withHeading[2], heading);
+
+        // the module's TableTitle stays alone
+        const module = [west, {module: plain[1].module, reference: 'tableTitle', title: 'Certificates'}];
+        assert.equal(EntityList.titleItems(module), module);
 
         // an own title stays alone
         const own = [{ntype: 'go-table-title'}];
         assert.equal(EntityList.titleItems(own), own);
+    });
+});
+
+describe('GO.grid.EntityList module title', () => {
+    const west  = {cls: ['small', 'go-show-west']},
+          title = {module: TableTitle, title: 'Ares'};
+
+    it('puts the title after the show sidebar button of start items without a title', () => {
+        const button = {cls: 'small'};
+
+        assert.deepEqual(withTitle([west, button], 'Ares'), [west, title, button]);
+        assert.deepEqual(withTitle([], 'Ares'), [title]);
+        const own = {ntype: 'go-table-title', title: 'Own'};
+        assert.deepEqual(withTitle([own], 'Ares'), [own]);
+    });
+
+    it('keeps start items with a title of their own, or without a module title', () => {
+        [
+            [west, {module: TableTitle, title: 'Own'}],
+            [west, {ntype: 'component', cls: ['go-toolbar-heading'], text: 'Equipment'}],
+            [west, {ntype: 'component', cls: 'go-toolbar-title', text: 'Loading Conditions'}],
+            [west, {ntype: 'component', tag: 'h4', text: 'Plain'}]
+        ].forEach(items => assert.equal(withTitle(items, 'Ares'), items));
+        assert.deepEqual(withTitle([west], null), [west]);
+    });
+
+    it('decides on the start items a subclass completed (one title in the toolbar)', async () => {
+        const {default: ListToolbar} = await import('../src/grid/ListToolbar.mjs'),
+              {default: JmapStore}   = await import('../src/data/JmapStore.mjs'),
+              {construct, setGrid}   = ListToolbar.prototype,
+              starts = [];
+
+        class OwnHeadingList extends EntityList {
+            static config = {className: 'Test.OwnHeadingList'}
+
+            construct(config) {
+                super.construct({...config, tbarStart: [...config.tbarStart, {ntype: 'component', tag: 'h3', cls: ['go-toolbar-title'], text: 'Own'}]})
+            }
+        }
+        Neo.setupClass(OwnHeadingList);
+
+        ListToolbar.prototype.construct = function(config) { starts.push(config.startItems); return construct.call(this, {...config, startItems: []}) };
+        ListToolbar.prototype.setGrid   = () => {};
+
+        const store = Neo.create(JmapStore, {entity: 'Note', autoLoad: false}),
+              grid  = {module: Neo.component.Base, store};
+
+        try {
+            Neo.create(OwnHeadingList, {tbarStart: [west], moduleTitle: 'Ares', grid}).destroy();
+            Neo.create(EntityList, {tbarStart: [west], moduleTitle: 'Ares', grid}).destroy();
+        } finally {
+            Object.assign(ListToolbar.prototype, {construct, setGrid})
+        }
+
+        assert.deepEqual(starts.map(items => items.map(item => item.text ?? item.title ?? 'west')), [['west', 'Own'], ['west', 'Ares']]);
     });
 });
