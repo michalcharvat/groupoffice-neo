@@ -5,6 +5,7 @@ import FormFieldSet from '../../../../../../../views/neo/src/customfields/FormFi
 import customFields from '../../../../../../../views/neo/src/customfields/customFields.mjs';
 import {topLevelFieldSets} from '../../../../../../../views/neo/src/customfields/form.mjs';
 import {t}        from '../util.mjs';
+import {LEVEL_READ} from '../../../../../../../views/neo/src/Acl.mjs';
 import {NAME_PARTS, addressList, dateList, fullName, nameParts, phoneList, select, text, urlList} from './fields.mjs';
 
 /**
@@ -42,9 +43,10 @@ class ProfilePanel extends Container {
     }
 
     /**
-     * @summary Adds the Contact custom field sets (ExtJS addCustomFields of ContactDialog).
-     * shortcut: field set filters and field conditions are not applied;
-     * apply them when a profile needs them.
+     * @summary Adds the Contact custom field sets the user may write (ExtJS addCustomFields and getCustomFieldSets
+     * of ContactDialog skip read-only sets). onLoad() applies their filters.
+     * shortcut: field conditions (relatedFieldCondition) are not applied, and a read-only set nested in a writable
+     * one stays; apply them when a profile needs them.
      * @param {Object} config
      */
     construct(config) {
@@ -52,12 +54,28 @@ class ProfilePanel extends Container {
 
         let me = this;
 
-        me.items = [...me.items, ...topLevelFieldSets(customFields.getFieldSets('Contact')).map(fieldSet => ({
+        me.items = [...me.items, ...topLevelFieldSets(customFields.getFieldSets('Contact'))
+            .filter(fieldSet => (fieldSet.permissionLevel || 0) > LEVEL_READ).map(fieldSet => ({
             module    : FormFieldSet,
             fieldSet,
             namePrefix: 'profile.',
             flex      : 'none'
         }))]
+    }
+
+    /**
+     * @summary After every load of the account (UserSettingsDialog): the field sets follow their filter for the
+     * profile contact, so a required field of a set for another address book does not block the save, and
+     * read-only fields (e.g. a function field) show their value.
+     * @param {Object} user
+     */
+    onLoad(user) {
+        const profile = user?.profile || {};
+
+        this.items.filter(item => item instanceof FormFieldSet).forEach(fieldset => {
+            fieldset.applyFilter(profile);
+            fieldset.showReadOnlyValues(profile.customFields)
+        })
     }
 
     /**

@@ -1,4 +1,4 @@
-import {cleanUp, component, confirm, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, openMyAccount, records, saveDialog, test, until} from 'go-neo-e2e';
 
 const lastName = `E2e${Date.now()}`;
 
@@ -63,4 +63,35 @@ test('addressbook: Remove from group takes the groups from the server, not from 
 	const [[, {list: [contact]}]] = await jmap(page, [['Contact/get', {ids: [c.id], properties: ['id', 'addressBookId', 'groups']}, 'g']]);
 
 	expect(contact.groups.map(String)).not.toContain(String(g.id))
+});
+
+test.afterEach(({page}) => cleanUp(page, 'FieldSet', 'name', lastName, {filter: {entities: ['Contact']}}));
+
+test('addressbook: the profile card shows only the Contact field sets whose filter matches the profile contact', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {list: [user]}]] = await jmap(page, [['User/get', {ids: [(await jmap(page, [['User/query', {filter: {text: credentials('admin_').username}}, 'q']]))[0][1].ids[0]], properties: ['profile']}, 'g']]),
+		  own                  = user.profile.addressBookId,
+		  [[, {ids}]]          = await jmap(page, [['AddressBook/query', {}, 'q']]),
+		  other                = ids.find(id => String(id) !== String(own));
+
+	// a required field in the hidden set would block saving My account
+	await jmap(page, [['FieldSet/set', {create: {
+		match: {name: lastName + ' match', entity: 'Contact', filter: {addressBookId: [own]}},
+		other: {name: lastName + ' other', entity: 'Contact', filter: {addressBookId: [other]}}
+	}}, 's'], ['Field/set', {create: {
+		x: {name: 'Required', databaseName: 'e2eRequired' + Date.now(), type: 'Text', fieldSetId: '#other', required: true}
+	}}, 'f']]);
+
+	// the custom field sets load once per page
+	await page.reload();
+	await expect(page.locator('.go-header-avatar')).toBeVisible({timeout: 30000});
+
+	await openMyAccount(await neuralLink.connectToApp('go'));
+	await page.getByText('Profile', {exact: true}).first().click();
+
+	const legends = page.locator('.go-addressbook-profile .go-cf-legend');
+
+	await expect(legends.filter({hasText: lastName + ' match'})).toBeVisible();
+	await expect(legends.filter({hasText: lastName + ' other'})).toBeHidden()
 });
