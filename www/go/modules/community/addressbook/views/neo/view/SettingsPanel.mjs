@@ -33,6 +33,16 @@ class SettingsPanel extends Container {
     onLoad(user) {
         user?.addressBookSettings && String(user.id) === String(client.user.id) && (settings.value = {...settings.value, ...user.addressBookSettings})
     }
+
+    /**
+     * After a save of the own account: reads the saved settings (a new default address book), the dialog
+     * calls onLoad() on load only
+     * @returns {Promise<void>}
+     */
+    async onSave() {
+        settings.value = null;
+        await settings.load().catch(() => {})
+    }
 }
 
 export default Neo.setupClass(SettingsPanel);
