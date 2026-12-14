@@ -20,6 +20,11 @@
         font-weight: normal;
         margin     : 0;
         padding    : go.dp(11) 0;
+        // GOUI toolbar h4: a long heading ends in an ellipsis instead of squeezing the buttons
+        min-width    : 0;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
     }
 
     // ExtJS "tbtitle" of GO's filter panel ("Filters")

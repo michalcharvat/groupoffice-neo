@@ -149,7 +149,7 @@ class EntityList extends Container {
               heading   = items.find(isHeading);
 
         if (heading) {
-            return items.map(item => item === heading ? {module: TableTitle, flex: 'none', title: heading.text || ''} : item)
+            return items.map(item => item === heading ? {module: TableTitle, title: heading.text || ''} : item)
         }
 
         if (items.some(item => item?.module === TableTitle || item?.ntype === 'go-table-title')) {
@@ -158,7 +158,7 @@ class EntityList extends Container {
 
         const index = items[0]?.cls?.includes?.('go-show-west') ? 1 : 0;
 
-        return [...items.slice(0, index), {module: TableTitle, flex: 'none'}, ...items.slice(index)]
+        return [...items.slice(0, index), {module: TableTitle}, ...items.slice(index)]
     }
 
     /**

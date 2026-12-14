@@ -810,7 +810,7 @@ class GridPanel extends GridContainer {
                     const heading = toolbar.items.find(item => item.cls?.some?.(cls => cls === 'go-toolbar-heading' || cls === 'go-toolbar-title')),
                           index   = heading ? toolbar.items.indexOf(heading) : toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0;
 
-                    title = toolbar.insert(index, {module: TableTitle, flex: 'none', title: heading?.text || ''});
+                    title = toolbar.insert(index, {module: TableTitle, title: heading?.text || ''});
                     heading && toolbar.remove(heading, true)
                 }
 

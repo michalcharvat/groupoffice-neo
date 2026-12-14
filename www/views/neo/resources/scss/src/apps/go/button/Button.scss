@@ -43,6 +43,24 @@
     }
 }
 
+// GOUI .goui-button flex-shrink 0: a full toolbar shrinks its title (ellipsis), never its buttons; !important
+// beats the inline flex '0 1 auto' of neo's flexbox layout. Top-bar module tabs shrink on purpose (MainView.scss)
+.neo-toolbar > .neo-button:not(.go-module-button) {
+    flex-shrink: 0 !important;
+
+    // a search button that shows its query (SearchButton) gives way, cut with an ellipsis
+    &.go-search-active {
+        flex-shrink: 1 !important;
+        min-width  : go.dp(48);
+
+        .neo-button-text {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+}
+
 // GOUI searchbtn: filled accent while a search is active
 .neo-button.go-search-active {
     background-color: var(--c-accent);

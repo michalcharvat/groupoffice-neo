@@ -98,10 +98,13 @@ class SignatureField extends Field {
          */
         _vdom:
         {cn: [
-            {tag: 'label', cls: ['go-signaturefield-label'], removeDom: true},
-            {cls: ['go-signaturefield-pad'], cn: [
-                {tag: 'canvas', cls: ['go-signaturefield-canvas']},
-                {cls: ['go-signaturefield-mask'], cn: [{tag: 'span'}]}
+            // a fieldset, so the label sits in a gap of the outline whatever the background (classic x-fieldset)
+            {tag: 'fieldset', cls: ['go-signaturefield-pad'], cn: [
+                {tag: 'legend', cls: ['go-signaturefield-label'], removeDom: true},
+                {cls: ['go-signaturefield-area'], cn: [
+                    {tag: 'canvas', cls: ['go-signaturefield-canvas']},
+                    {cls: ['go-signaturefield-mask'], cn: [{tag: 'span'}]}
+                ]}
             ]},
             {cls: ['go-signaturefield-toolbar'], cn: [
                 {tag: 'button', type: 'button', cls: ['go-signaturefield-btn', 'go-signaturefield-btn-mask']},
@@ -141,25 +144,25 @@ class SignatureField extends Field {
      * @summary The vdom node of the label.
      * @returns {Object}
      */
-    get labelNode()   {return this.vdom.cn[0]}
+    get labelNode()   {return this.vdom.cn[0].cn[0]}
 
     /**
      * @summary The vdom node of the canvas the pad draws on.
      * @returns {Object}
      */
-    get canvasNode()  {return this.vdom.cn[1].cn[0]}
+    get canvasNode()  {return this.vdom.cn[0].cn[1].cn[0]}
 
     /**
      * @summary The vdom node of the "Tap to sign" mask.
      * @returns {Object}
      */
-    get maskNode()    {return this.vdom.cn[1].cn[1]}
+    get maskNode()    {return this.vdom.cn[0].cn[1].cn[1]}
 
     /**
      * @summary The vdom node of the Mask / Clear buttons.
      * @returns {Object}
      */
-    get toolbarNode() {return this.vdom.cn[2]}
+    get toolbarNode() {return this.vdom.cn[1]}
 
     /**
      * @summary Ids for the addon, texts, the DOM listeners.
@@ -185,7 +188,7 @@ class SignatureField extends Field {
     }
 
     /**
-     * @summary Shows the label above the pad.
+     * @summary Shows the label in the pad's outline.
      * @param {String|null} value
      * @param {String|null} oldValue
      */
