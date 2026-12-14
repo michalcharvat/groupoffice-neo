@@ -2794,6 +2794,10 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
   read-only fields in the About dialog stood 66px apart (classic 50px). `.go-fieldset > .neo-textfield` has no
   block margin now, neither has one in a row container of the fieldset: 56px. A `.go-field-hint` right after
   such a field moves up .6rem instead of 1.2rem. Outside a fieldset (My account's user fields) the 5px margins are the spacing: 52px.
+  Fields straight in a `GO.form.Dialog` card (`.go-form-card`, e.g. the email account Record dialogs) get the same rule
+  and the card the fieldset's 1.6rem gap: 69px before, 55px now (`e2e/formDialogFieldStep.spec.mjs`). In both, only a
+  row of fields (`.go-field-row`, an hbox) loses the margins and its clipping: a column container without a gap keeps
+  the margins (Site Meta tab), a bordered panel its overflow (Sieve conditions).
   The rest is the field itself (neo 42px, classic 38px), left as it is.
 - **Toolbar headings**: an ExtJS `tbtitle` (Tasks "Assigned", "Lists", "Categories", Address book "Address books",
   every "Filters") is `.go-toolbar-title` (18sp, regular, text colour). `.go-toolbar-heading` (16sp, secondary)
