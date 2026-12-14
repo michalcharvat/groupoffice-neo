@@ -598,3 +598,36 @@ test('calendar: an event in two shown calendars is one line with two stripes in 
 		await destroy(page, {CalendarEvent: [created?.a?.id, created?.b?.id].filter(Boolean), Calendar: calendarIds})
 	}
 });
+
+// GOUI SubscribeWindow.ts: pages of the calendars to subscribe to load as the list scrolls (store.addScrollLoader())
+test('calendar: the subscribe dialog loads the next page as its list scrolls to the end', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const prefix = title + ' sub',
+		  create = Object.fromEntries(Array.from({length: 55}, (_, i) => ['c' + i, {name: `${prefix} ${String(i).padStart(2, '0')}`, color: '1b5e20'}])),
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create}, 'c']]),
+		  ids = Object.values(created).map(c => String(c.id));
+
+	try {
+		await jmap(page, [['Calendar/set', {update: Object.fromEntries(ids.map(id => [id, {isSubscribed: false}]))}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await app.callMethod(viewId, 'openSubscribeDialog');
+
+		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
+			  loaded   = async () => (await app.getComponent(dialogId, ['calendars.length']))['calendars.length'];
+
+		await app.callMethod(dialogId, 'load', [prefix]);
+		await until(async () => await loaded() === 50, 'the first page');
+
+		await page.locator('.go-cal-subscribe-list').evaluate(n => n.scrollTop = n.scrollHeight);
+		await until(async () => await loaded() === 55, 'the next page after scrolling');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: ids})
+	}
+});
