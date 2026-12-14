@@ -436,3 +436,40 @@ export async function cleanUp(page, entity, property, prefix, {filter = {text: p
 		expect(notDestroyed, `${entity} left behind`).toBeFalsy()
 	}
 }
+
+/**
+ * Fails when a floated inline label (labelPosition 'inline', field focused or filled) under the element `rootId` is
+ * hard to read: drawn smaller than 75 % of its input text (GOUI floats it at sp(13) beside sp(16)), not centred on the
+ * field's outline, or wider than the outline's gap (the line crosses its text). Fields without a shown label
+ * (hideLabel, empty labelText) are skipped. Retries until the float transition has settled.
+ * @param {import('@playwright/test').Page} page
+ * @param {String} rootId DOM id of the dialog or panel
+ * @returns {Promise<void>}
+ */
+export async function expectReadableFloatedLabels(page, rootId) {
+	const measure = () => page.evaluate(id => [...document.getElementById(id)
+		.querySelectorAll('.neo-textfield.label-inline:is(.neo-focus, .neo-has-content)')]
+		.map(field => ({field, label: field.querySelector('.neo-textfield-label')}))
+		.filter(({field, label}) => field.offsetParent && label?.offsetParent && label.textContent.trim())
+		.map(({field, label}) => {
+			const input   = field.querySelector('.neo-textfield-input'),
+				  rect    = label.getBoundingClientRect(),
+				  gap     = field.querySelector('.neo-center-border')?.getBoundingClientRect(),
+				  outline = field.querySelector('.neo-input-wrapper, .neo-label-wrapper').getBoundingClientRect();
+
+			return {
+				text      : label.textContent,
+				// drawn size: a transform scale() shrinks the label without changing its computed font-size
+				ratio     : parseFloat(getComputedStyle(label).fontSize) * rect.height / label.offsetHeight
+					/ parseFloat(getComputedStyle(input).fontSize),
+				centreOff : Math.abs((rect.top + rect.bottom) / 2 - outline.top),
+				overflow  : gap ? Math.max(gap.left - rect.left, rect.right - gap.right) : 0
+			}
+		}), rootId);
+
+	await expect.poll(async () => (await measure()).length, 'floated labels under ' + rootId).toBeGreaterThan(0);
+
+	// the float transitions for 150ms after the field gets neo-has-content
+	await expect.poll(async () => (await measure()).filter(label =>
+		label.ratio < .75 || label.centreOff > 1.5 || label.overflow > .5), {timeout: 2000}).toEqual([])
+}

@@ -33,7 +33,11 @@ import {isSubmitEnter} from '../htmlEditorKeys.mjs';
  */
 
 /** commands with an on/off state shown on their button */
-const STATE_COMMANDS = ['bold', 'italic', 'underline', 'strikeThrough', 'insertOrderedList', 'insertUnorderedList'];
+const STATE_COMMANDS = ['bold', 'italic', 'underline', 'strikeThrough', 'insertOrderedList', 'insertUnorderedList',
+    'justifyLeft', 'justifyCenter', 'justifyRight'];
+
+/** blocks of the "style" menu (GOUI HtmlField styles) */
+const BLOCKS = ['div', 'h1', 'h2', 'h3', 'h4', 'pre'];
 
 /** elements dropped by setValue(): content comes from the server, but never runs code in the editor */
 const UNSAFE_TAGS = 'script,style,iframe,object,embed,link,meta,base,form,frame,frameset';
@@ -86,6 +90,7 @@ class HtmlEditor extends Base {
                 'createInstance',
                 'destroyInstance',
                 'focus',
+                'formatBlock',
                 'getValue',
                 'insertText',
                 'replaceValue',
@@ -774,13 +779,86 @@ class HtmlEditor extends Base {
         } else if (cmd === 'increaseFontSize' || cmd === 'decreaseFontSize') {
             this.restoreRange(item);
             this.adjustFontSize(id, cmd === 'increaseFontSize' ? 1 : -1)
-        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji') {
-            // the colour input inside the label opens the picker; the worker opens the emoji menu
+        } else if (cmd === 'code') {
+            this.restoreRange(item);
+            this.toggleCode(id)
+        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji' || cmd === 'style') {
+            // the colour input inside the label opens the picker; the worker opens the emoji and style menus
             this.saveRange(item)
         } else {
             this.restoreRange(item);
             this.exec(id, cmd)
         }
+    }
+
+    /**
+     * @summary Inline code (GOUI HtmlField "code"): wraps the selection in <code>, or unwraps the <code> at the caret.
+     * An empty selection gets a <code> with a zero-width space and the caret inside it, as GOUI.
+     * @param {String} id
+     */
+    toggleCode(id) {
+        const item      = this.map[id],
+              selection = getSelection();
+
+        // the whole range: one that runs out of the editor must not move outside content in
+        if (!selection.rangeCount || !item.editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+            return
+        }
+
+        const anchor = selection.anchorNode,
+              code   = (anchor.nodeType === Node.ELEMENT_NODE ? anchor : anchor.parentElement)?.closest('code'),
+              range  = selection.getRangeAt(0);
+
+        if (code && item.editor.contains(code) && range.collapsed) {
+            // leave the code at the caret: typing goes on after it, the code stays (GOUI)
+            const blank = document.createTextNode('\u200b');
+
+            code.after(blank);
+            range.setStart(blank, 1);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range)
+        } else if (code && item.editor.contains(code)) {
+            code.replaceWith(...code.childNodes)
+        } else {
+            const node = document.createElement('code');
+
+            if (range.collapsed) {
+                node.textContent = '\u200b';
+                range.insertNode(node);
+                range.setStart(node.firstChild, 1);
+                range.collapse(true)
+            } else {
+                node.appendChild(range.extractContents());
+                range.insertNode(node);
+                range.selectNodeContents(node)
+            }
+
+            selection.removeAllRanges();
+            selection.addRange(range)
+        }
+
+        this.saveRange(item);
+        this.updateToolbar(id);
+        this.sync(id)
+    }
+
+    /**
+     * @summary A block format from the worker's style menu (GOUI HtmlField "style"): the caret's block becomes the tag.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} data.tag one of BLOCKS
+     */
+    formatBlock({id, tag}) {
+        const item = this.map[id];
+
+        if (!item || !BLOCKS.includes(tag) || item.editor.contentEditable !== 'true') {
+            return
+        }
+
+        this.restoreRange(item);
+        document.execCommand('removeFormat');
+        this.exec(id, 'formatBlock', '<' + tag + '>')
     }
 
     /**

@@ -43,6 +43,24 @@
     }
 }
 
+// GOUI .goui-button flex-shrink 0: a full toolbar shrinks its title (ellipsis), never its buttons; !important
+// beats the inline flex '0 1 auto' of neo's flexbox layout. Top-bar module tabs shrink on purpose (MainView.scss)
+.neo-toolbar > .neo-button:not(.go-module-button) {
+    flex-shrink: 0 !important;
+
+    // a search button that shows its query (SearchButton) gives way, cut with an ellipsis
+    &.go-search-active {
+        flex-shrink: 1 !important;
+        min-width  : go.dp(48);
+
+        .neo-button-text {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+}
+
 // GOUI searchbtn: filled accent while a search is active
 .neo-button.go-search-active {
     background-color: var(--c-accent);
@@ -60,4 +78,34 @@
     position        : absolute;
     // above the buttons it covers: neo gives their glyph and text z-index 2
     z-index         : 3;
+}
+
+// GO.button.SplitButton look; here and not in SplitButton.scss because neo loads a class's CSS only with that class,
+// and other buttons (GO.links.AddLinkButton) take the look through cls 'go-split-button'
+// GO 26 classic main button (.x-btn.primary, Paper _ext.scss): dp(40) high (dp(28) content + dp(6) padding), dp(12) radius, ▾ after
+// the icon while it has a menu; disabled it keeps the primary colour, faded (.x-item-disabled opacity .6)
+.neo-button.go-split-button {
+    // on the button itself: wins over the toolbar's dp(48) button height
+    --neo-button-height: #{go.dp(40)};
+
+    --neo-button-primary-background-color-disabled: var(--c-primary);
+    --neo-button-primary-border-disabled          : 1px solid var(--c-primary);
+    --neo-button-primary-color-disabled           : white;
+    --neo-button-primary-glyph-color-disabled     : white;
+
+    padding: 0 go.dp(8);
+
+    &.no-text {
+        // icon only: classic toolbar icon button, dp(40) wide
+        padding: 0 go.dp(7);
+    }
+
+    .go-split-button-arrow {
+        // the glyph colour: neo colours glyph and text, not the button
+        color      : var(--neo-button-glyph-color);
+        margin     : 0 go.dp(-4) 0 go.dp(-2);
+        // above the ripple, like neo's glyph and text
+        position   : relative;
+        z-index    : 2;
+    }
 }

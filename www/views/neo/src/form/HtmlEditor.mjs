@@ -3,6 +3,7 @@ import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
 import {escapeHtml}         from '../Format.mjs';
+import MenuList             from '../menu/List.mjs';
 import {t}                  from '../Translate.mjs';
 
 /**
@@ -46,12 +47,30 @@ const DEFAULT_TOOLBAR = [
     'createLink', 'insertTable', 'removeFormat'
 ];
 
+/** Blocks of the "style" menu (GOUI HtmlField styles): tag, icon, title */
+const STYLES = [
+    {tag: 'div', icon: 'format_paragraph', title: 'Paragraph'},
+    {tag: 'h1',  icon: 'format_h1',        title: 'Heading 1'},
+    {tag: 'h2',  icon: 'format_h2',        title: 'Heading 2'},
+    {tag: 'h3',  icon: 'format_h3',        title: 'Heading 3'},
+    {tag: 'h4',  icon: 'format_h4',        title: 'Heading 4'},
+    {tag: 'pre', icon: 'text_snippet',     title: 'Pre'}
+];
+
 /** cmd → Material icon + title (titles via t() at render time) */
 const COMMANDS = {
+    // a menu of STYLES, opened by the worker (cls)
+    style              : {icon: 'format_paragraph',       title: 'Style', cls: 'go-htmleditor-style'},
     bold               : {icon: 'format_bold',            title: 'Bold'},
     italic             : {icon: 'format_italic',          title: 'Italic'},
     underline          : {icon: 'format_underlined',      title: 'Underline'},
     strikeThrough      : {icon: 'format_strikethrough',   title: 'Strikethrough'},
+    code               : {icon: 'code',                   title: 'Code'},
+    justifyLeft        : {icon: 'format_align_left',      title: 'Align left'},
+    justifyCenter      : {icon: 'format_align_center',    title: 'Align center'},
+    justifyRight       : {icon: 'format_align_right',     title: 'Align right'},
+    // attachInputId: a label for a file input outside the editor (GO.comments.CommentEditor's attachments)
+    attach             : {icon: 'attach_file',            title: 'Attach files'},
     decreaseFontSize   : {icon: 'text_decrease',          title: 'Decrease font size'},
     increaseFontSize   : {icon: 'text_increase',          title: 'Increase font size'},
     // dark-ok: the colour applied to the text, shown on the button
@@ -127,6 +146,11 @@ class HtmlEditor extends Field {
          * @member {String[]} toolbar=DEFAULT_TOOLBAR
          */
         toolbar: DEFAULT_TOOLBAR,
+        /**
+         * Id of a file input the toolbar's "attach" button opens (a label for it); without one there is no such button
+         * @member {String|null} attachInputId=null
+         */
+        attachInputId: null,
         /**
          * @member {String} value=''
          */
@@ -232,6 +256,28 @@ class HtmlEditor extends Field {
             htmlFiles    : me.onHtmlFiles,
             htmlSubmit   : me.onHtmlSubmit,
             scope        : me
+        });
+        me.addDomListeners({click: me.onStyleClick, delegate: '.go-htmleditor-style', scope: me})
+    }
+
+    /**
+     * @summary The toolbar's style button: a menu of the blocks (GOUI HtmlField "style"), the addon formats the caret's block.
+     * @protected
+     */
+    onStyleClick() {
+        let me       = this,
+            windowId = me.#editorWindowId;
+
+        if (me.readOnly || me.disabled || !windowId) {
+            return
+        }
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : me.id + '__style',
+            items   : STYLES.map(({tag, icon, title}) => ({text: t(title), icon,
+                handler: () => me.addon.formatBlock({id: me.id, tag, windowId}).catch(() => {})}))
         })
     }
 
@@ -293,7 +339,7 @@ class HtmlEditor extends Field {
             toolbar = toolbar.filter(cmd => cmd !== 'image')
         }
 
-        return toolbar
+        return this.attachInputId ? toolbar : toolbar.filter(cmd => cmd !== 'attach')
     }
 
     /**
@@ -320,6 +366,11 @@ class HtmlEditor extends Field {
                     cn   : [iconNode, {tag: 'input', type: 'file', accept: 'image/*', multiple: true,
                         cls: ['go-htmleditor-file'], 'aria-label': text}]
                 }
+            }
+
+            // attach: the label opens the file input it is for
+            if (cmd === 'attach') {
+                return {tag: 'label', cls: ['go-htmleditor-btn'], title: text, for: me.attachInputId, cn: [iconNode]}
             }
 
             // colour: the label opens the native colour picker of its input

@@ -95,7 +95,7 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 	expect(notFound.map(String).sort()).toEqual([...ids].sort())
 });
 
-// GO.form.Dialog addSharePanel() default 'manage': without manage the levels are text, with manage selects.
+// GO.form.Dialog addSharePanel() default 'manage': without manage the levels are text and the check boxes disabled.
 // NEO_SCREENSHOTS=<folder> saves the read-only Permissions tab in the light and the dark theme.
 test('notes: the permissions of a note book are read-only without manage', async ({neuralLink, page}) => {
 	await login(page);
@@ -122,17 +122,25 @@ test('notes: the permissions of a note book are read-only without manage', async
 		await app.setProperties(await component(app, {reference: 'cards'}, {rootId: dialogId}), {activeIndex: 1});
 		// the policy is applied after the ACL loaded; the rows render with it
 		// the panel starts read-only and may list groups before the book loaded: wait for this book's ACL
-		await until(async () => {
-			const p = await app.getComponent(panelId, ['entity.id', 'loadingGroups', 'groups.length']);
+		const gridId = await component(app, {reference: 'grid'}, {rootId: panelId});
 
-			return String(p['entity.id']) === String(book.id) && !p.loadingGroups && p['groups.length'] > 0
+		// "All" as the test user may share a book with users only (GO 26 starts with "Groups")
+		await app.setProperties(panelId, {principalType: 'both'});
+
+		await until(async () => {
+			const p = await app.getComponent(panelId, ['entity.id']),
+				  g = await app.getComponent(gridId, ['store.isLoading', 'store.count']);
+
+			return String(p['entity.id']) === String(book.id) && !g['store.isLoading'] && g['store.count'] > 0
 		}, 'the groups of ' + book.name);
 		await until(async () => (await app.getComponent(panelId, ['readOnly'])).readOnly === readOnly, `readOnly ${readOnly} for ${book.name}`);
 
 		const panel = page.locator('#' + panelId);
 
-		await until(async () => await panel.locator(readOnly ? '.go-sharepanel-level-text' : 'select.go-sharepanel-level').count() > 0, 'the level cells');
-		expect(await panel.locator(readOnly ? 'select' : '.go-sharepanel-level-text').count()).toBe(0);
+		// the level column: text only when read-only, with the drop-down arrow of the cell editor when editable
+		await until(async () => await panel.locator('.go-check-column').count() > 0, 'the check boxes');
+		await until(async () => await panel.locator('.go-sharepanel-trigger').count() > 0 === !readOnly, 'the level cells');
+		expect(await panel.locator('.go-check-column.go-disabled').count() > 0).toBe(readOnly);
 
 		if (readOnly && process.env.NEO_SCREENSHOTS) {
 			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notebook-acl-readonly-light.png`});

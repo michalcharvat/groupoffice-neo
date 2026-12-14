@@ -8,6 +8,11 @@
         top: auto;
     }
 
+    // above the app launcher (AppLauncher.scss, 1300): a toast must not expire hidden behind it
+    .neo-toast {
+        z-index: 1400;
+    }
+
     // messages put one reason per line (Client.describeSetError(), BatchEditDialog refusals)
     .neo-toast-msg {
         overflow-wrap: anywhere;

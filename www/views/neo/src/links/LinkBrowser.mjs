@@ -88,6 +88,8 @@ class LinkBrowser extends Window {
                         module   : AddLinkButton,
                         reference: 'addButton',
                         icon     : 'add',
+                        // GO 26 classic cls "primary": the GO.button.SplitButton look (AddLinkButton extends Button)
+                        cls      : ['go-split-button'],
                         ui       : 'primary'
                     }]
                 }, {

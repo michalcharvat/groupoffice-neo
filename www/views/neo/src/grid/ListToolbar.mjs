@@ -34,7 +34,7 @@ export const QUERY_FILTERS = [{name: 'text', type: 'string', multiple: false, ti
  *         flex         : 'none',
  *         exportFormats: ['xlsx', 'csv', 'json'],
  *         startItems   : [{module: Button, text: t('Show disabled'), …}],
- *         endItems     : [{module: Button, icon: 'add', ui: 'primary', text: t('Add'), handler: …}],
+ *         endItems     : [{module: SplitButton, icon: 'add', text: t('Add'), handler: …}], // GO.button.SplitButton: the main button
  *         moreItems    : ({export: exp, delete: del}) => [importItem, exp, {separator: true}, del],
  *         showMore     : true // false: no ⋮; 'auto': no ⋮ while moreItems returns none (syncMoreButton())
  *     }, {module: Grid, reference: 'grid', multiSelect: true, entityActions: {…}, …}]

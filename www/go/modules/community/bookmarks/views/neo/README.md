@@ -20,6 +20,7 @@ Notes:
   The others open in `BookmarkFrame`; many sites refuse to be framed (`X-Frame-Options`),
   the toolbar link opens them in a tab (same limit as the ExtJS IFrame tab).
 - Only module managers (`mayManage`) may create categories (server `Category::canCreate()`);
-  the categories button shows for them and for users with manage rights on a category.
+  the categories button shows for them and for users with more than write rights on a category, who may rename it
+  there (GOUI ManageCategoriesWindow); deleting it and sharing it need manage rights.
 - Logos are blobs: a container with its own data folder shows broken images for blobs
   uploaded elsewhere.

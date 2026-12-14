@@ -20,9 +20,9 @@ class SystemSettingsPanel extends EntityListPanel {
         editable  : false,
         dialog    : () => import('./KeyDialog.mjs'),
         columns   : [
-            {text: t('Name'),       field: 'name', flex: true},
+            {text: t('Name'),       field: 'name', flex: true, sortable: true},
             {text: t('User'),       field: 'userName'},
-            {text: t('Created at'), render: record => formatUserDateTime(record.createdAt)}
+            {text: t('Created at'), render: record => formatUserDateTime(record.createdAt), sortable: 'createdAt'}
         ]
     }
 

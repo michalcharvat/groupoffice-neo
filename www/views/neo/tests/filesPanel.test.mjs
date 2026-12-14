@@ -90,7 +90,8 @@ describe('GO.detail.FilesPanel canUpload / canBrowse', () => {
     function panel(config) {
         const refs = {uploadButton: {}, browseButton: {}, list: {html: ''}, error: {text: ''}},
               p    = {uploads: 0, empty: false, canUpload: null, canBrowse: null, isDestroyed: false,
-                      appName: 'test', filesModule: {name: 'files'}, getReference: name => refs[name], reload() {}, ...config};
+                      appName: 'test', filesModule: {name: 'files'}, getReference: name => refs[name], reload() {},
+                      fired: [], fire(name, data) {this.fired.push({name, data})}, ...config};
 
         ['mayUpload', 'mayBrowse', 'updateAccess', 'renderEmpty', 'showData', 'clearData', 'upload', 'showError']
             .forEach(name => p[name] = FilesPanel.prototype[name].bind(p));
@@ -133,5 +134,30 @@ describe('GO.detail.FilesPanel canUpload / canBrowse', () => {
         p.clearData();
         assert.equal(p.getReference('uploadButton').hidden, false);
         assert.equal(p.getReference('uploadButton').disabled, true)
+    });
+
+    it('without a folder "Browse files" (it creates one) needs write access and upload; the toolbar hears it', () => {
+        const p = panel();
+
+        p.folderId = null;
+        p.current.record.permissionLevel = 10;
+        p.updateAccess();
+        assert.equal(p.getReference('browseButton').hidden, true, 'read only, no folder');
+        assert.deepEqual(p.fired.at(-1), {name: 'accessChange', data: {mayBrowse: false}});
+
+        p.folderId = 9;
+        p.updateAccess();
+        assert.equal(p.getReference('browseButton').hidden, false, 'read only may browse an existing folder');
+        assert.deepEqual(p.fired.at(-1), {name: 'accessChange', data: {mayBrowse: true}});
+
+        p.folderId = null;
+        p.current.record.permissionLevel = 30;
+        p.canUpload = () => false;
+        p.updateAccess();
+        assert.equal(p.getReference('browseButton').hidden, true, 'the host refuses uploads');
+
+        p.canUpload = null;
+        p.updateAccess();
+        assert.equal(p.getReference('browseButton').hidden, false, 'write access creates the folder')
     });
 });

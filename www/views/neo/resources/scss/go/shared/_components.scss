@@ -345,3 +345,29 @@ $go-filetypes: (
     position        : fixed;
     z-index         : 20000;
 }
+
+// A plain <input type="search"> in a component's own vdom (GO.form.multiselect.Field, GO.permissions.SharePanel,
+// GO.groups.GroupModuleGrid): drawn like a neo text field, from the same tokens. Global: no neo field class
+// loads it with its own sheet
+.neo-theme-go .go-search-input {
+    background-color: var(--neo-textfield-input-background-color);
+    border          : 1px solid var(--neo-textfield-border-color);
+    border-radius   : var(--neo-textfield-border-radius);
+    box-sizing      : border-box;
+    color           : var(--neo-textfield-input-color);
+    font-family     : var(--neo-textfield-input-font-family);
+    font-size       : var(--neo-textfield-input-font-size);
+    height          : var(--neo-textfield-input-height);
+    max-width       : 100%;
+    outline         : none;
+    padding         : var(--neo-textfield-input-padding);
+    width           : 24rem;
+
+    &::placeholder {
+        color: var(--neo-textfield-input-placeholder-color);
+    }
+
+    &:focus {
+        border-color: var(--neo-textfield-border-color-active);
+    }
+}

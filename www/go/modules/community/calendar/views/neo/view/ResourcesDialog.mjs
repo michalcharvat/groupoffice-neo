@@ -2,6 +2,7 @@ import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_MANAGE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
+import SplitButton  from '../../../../../../../views/neo/src/button/SplitButton.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -90,9 +91,8 @@ class ResourcesDialog extends Window {
                     module   : SearchButton,
                     listeners: {search: ({text}) => {me.search = text; me.loadResources()}}
                 }, {
-                    module : Button,
+                    module : SplitButton,
                     icon   : 'add',
-                    ui     : 'primary',
                     tooltip: t('Add'),
                     hidden : !change,
                     handler: () => me.openResource(null)

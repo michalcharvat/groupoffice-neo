@@ -5,7 +5,7 @@ import MenuList  from '../menu/List.mjs';
 /**
  * GO button (GOUI btn()): flat by default, Material Symbols icons by name.
  *
- *     {module: Button, icon: 'add', ui: 'primary'}   // GOUI cls "filled primary"
+ *     {module: Button, icon: 'add', ui: 'primary'}   // GOUI cls "filled primary" (dialogs; the main button of a center grid toolbar is GO.button.SplitButton)
  *     {module: Button, icon: 'search', cls: ['small']} // GOUI cls "small"
  *     {module: Button, icon: 'map', text: t('Map'), enableToggle: true, handler() {showMap(this.pressed)}} // ExtJS enableToggle
  *

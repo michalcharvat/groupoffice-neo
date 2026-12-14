@@ -129,11 +129,22 @@
         gap    : 1.6rem;
         padding: 0 0 2.4rem;
 
-        // the gap spaces the fields: neo's 5px field margin on top of it made the classic 50px field step 66px;
-        // also in a row of fields, or the row stands 10px taller than a single field
+        // without the field margin (below) neo's .neo-container overflow: hidden cuts the floated label of a top field
+        overflow: visible;
+    }
+
+    // the gap spaces the fields: neo's 5px field margin on top of it made the classic 50px field step 66px (69px straight
+    // in a GO.form.Dialog card); also in a row of fields (fieldRow(), an hbox), or the row stands 10px taller than a
+    // single field. Only rows: a column container without a gap keeps the margins, a bordered panel its clipping
+    .go-fieldset,
+    .go-form-card {
         > .neo-textfield,
-        > .neo-container > .neo-textfield {
+        > :is(.go-field-row, .neo-flex-direction-row) > .neo-textfield {
             margin-block: 0;
+        }
+
+        > :is(.go-field-row, .neo-flex-direction-row) {
+            overflow: visible;
         }
 
         // .go-field-hint's -1.2rem counts on the field's 5px bottom margin

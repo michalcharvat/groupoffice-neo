@@ -7,8 +7,8 @@ import {t} from '../../../../../views/neo/src/Translate.mjs';
 /**
  * @summary One portlet on the start page (GO.summary.Portlet): header, menu and the view of its registry entry.
  *
- * A header with the portlet's title (no icon, as the classic portlet; the icon is for the add menu), refresh / settings buttons and a menu to move or
- * remove it. The body is the view of the registry entry:
+ * A header with the portlet's title (no icon, as the classic portlet; the icon is for the add menu), collapse / settings / close buttons
+ * like the classic tools; the header is the drag handle of the start page's columns. The body is the view of the registry entry:
  * {id, title, icon, view: () => import(...), available?, multiple?, settings?, editSettings?, instanceTitle?}
  * - multiple: the type can be on the page several times, each instance with its own id and settings
  * - settings: the defaults of an instance's settings
@@ -20,7 +20,7 @@ import {t} from '../../../../../views/neo/src/Translate.mjs';
  * A portlet view is a neo component; it gets `portletId` (registry id), `instanceId` and `settings`
  * (defaults merged with the instance's own; a view that declares `settings_` reacts to a change)
  * and may implement:
- * - refresh(): reload (header button "Refresh")
+ * - refresh(): reload (the start page reloads announcements after a change; no header button, as classic)
  * - openSettings(): settings the view saves itself (header button "Settings", when the entry has no editSettings)
  * - headerButtons(): more header button configs
  */
@@ -75,7 +75,8 @@ class Portlet extends Container {
 
         me.items = [{
             ntype : 'container',
-            cls   : ['go-portlet-header'],
+            // neo-draggable: the drag handle of the start page's Dashboard columns
+            cls   : ['go-portlet-header', 'neo-draggable'],
             reference: 'header',
             flex  : 'none',
             layout: {ntype: 'hbox', align: 'center'},
@@ -85,26 +86,18 @@ class Portlet extends Container {
                 flex     : 1,
                 cls      : ['go-portlet-title']
             }, {
+                // classic Portlet collapsible: true (not stateful)
+                module   : Button,
+                reference: 'collapseButton',
+                icon     : 'expand_less',
+                tooltip  : t('Collapse'),
+                handler  : () => me.toggleCollapsed()
+            }, {
+                // classic tool 'close'
                 module : Button,
-                icon   : 'more_vert',
-                tooltip: t('More options'),
-                menu   : [{
-                    text   : t('Move up'),
-                    icon   : 'arrow_upward',
-                    handler: () => me.startPage.movePortlet(me, 'up')
-                }, {
-                    text   : t('Move down'),
-                    icon   : 'arrow_downward',
-                    handler: () => me.startPage.movePortlet(me, 'down')
-                }, {
-                    text   : t('Move to the other column'),
-                    icon   : 'swap_horiz',
-                    handler: () => me.startPage.movePortlet(me, 'column')
-                }, {
-                    text   : t('Remove'),
-                    icon   : 'close',
-                    handler: () => me.startPage.removePortlet(me)
-                }]
+                icon   : 'close',
+                tooltip: t('Close'),
+                handler: () => me.startPage.removePortlet(me)
             }]
         }, {
             ntype    : 'container',
@@ -122,6 +115,20 @@ class Portlet extends Container {
         super.onConstructed();
         this.updateTitle();
         this.loadView()
+    }
+
+    /**
+     * @summary Shows or hides the body (classic collapsible portlet).
+     */
+    toggleCollapsed() {
+        let me        = this,
+            collapsed = !me.cls.includes('go-portlet-collapsed');
+
+        me.toggleCls('go-portlet-collapsed', collapsed);
+        me.getReference('collapseButton').set({
+            icon   : collapsed ? 'expand_more' : 'expand_less',
+            tooltip: collapsed ? t('Expand') : t('Collapse')
+        })
     }
 
     /**
@@ -207,12 +214,11 @@ class Portlet extends Container {
 
             const buttons = [
                 ...me.view.headerButtons?.() || [],
-                ...openSettings ? [{module: Button, icon: 'settings', tooltip: t('Settings'), handler: openSettings}] : [],
-                ...me.view.refresh ? [{module: Button, icon: 'refresh', tooltip: t('Refresh'), handler: () => me.view.refresh()}] : []
+                ...openSettings ? [{module: Button, icon: 'settings', tooltip: t('Settings'), handler: openSettings}] : []
             ];
 
-            // before the "more" menu
-            buttons.length && me.getReference('header').insert(1, buttons)
+            // classic tools: collapse, gear, close
+            buttons.length && me.getReference('header').insert(2, buttons)
         } catch (e) {
             notifyError(me, e)
         }

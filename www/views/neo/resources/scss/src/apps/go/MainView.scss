@@ -173,6 +173,15 @@
         font-size: 2.4rem;
     }
 
+    /* a Font Awesome icon (iconCls, e.g. the AI assistant's fa-message-bot): FA fills more of its em
+       than Material Symbols, so 2rem in a 2.4rem box matches the 2.4rem Material icons */
+    .go-topbar .neo-button.go-header-button .neo-button-glyph:not(.go-icon) {
+        color     : #fff;
+        font-size : 2rem;
+        text-align: center;
+        width     : 2.4rem;
+    }
+
     /* user menu: GO .user-img .avatar, dp(40) circle with a white border */
     .go-topbar.neo-toolbar .neo-button.go-header-avatar,
     .go-topbar.neo-toolbar .neo-button.go-header-avatar:hover {

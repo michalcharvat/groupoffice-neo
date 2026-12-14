@@ -70,6 +70,46 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 	});
 }
 
+test('comments: files attached with "Attach file" and the toolbar button are saved with the comment and listed', async ({neuralLink, page}) => {
+	await login(page, credentials());
+
+	const noteId     = await createNote(page),
+		  app        = await neuralLink.connectToApp('go'),
+		  detailId   = await openDetail(app, 'notes/note/' + noteId),
+		  commentsId = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: detailId}),
+		  editorId   = await component(app, {className: 'GO.form.HtmlEditor'}, {rootId: commentsId}),
+		  card       = page.locator('#' + commentsId),
+		  chips      = card.locator('.go-attachmentsfield-chip');
+
+	await page.locator(`#${editorId} [contenteditable="true"]`).click();
+	await page.keyboard.type('with files');
+
+	// the card's "Attach file" (bottom left) and the editor toolbar's attach button (a label for the field's input)
+	await card.locator('.go-upload-button input[type=file]').setInputFiles({name: 'card.txt', mimeType: 'text/plain', buffer: Buffer.from('card ' + name)});
+	await expect(chips).toHaveCount(1);
+
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), card.locator(`#${editorId} .go-htmleditor-toolbar label[for]`).click()]);
+
+	await chooser.setFiles({name: 'toolbar.txt', mimeType: 'text/plain', buffer: Buffer.from('toolbar ' + name)});
+	await expect(chips).toHaveCount(2);
+
+	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: commentsId})).click();
+	await expect(card.locator('.go-comment-attachment a:not(.go-icon)')).toHaveText(['card.txt', 'toolbar.txt']);
+	await expect(chips).toHaveCount(0);
+	await shots(page, card, 'comments-card-attachments');
+
+	// the comment dialog shows the files; one removed there is gone after its save
+	await card.locator('.go-comment-more').click();
+	await page.locator('.go-menu').getByText('Edit', {exact: true}).click();
+
+	const dialog = page.locator('#' + await component(app, {className: 'GO.comments.CommentDialog'}));
+
+	await expect(dialog.locator('.go-attachmentsfield-chip')).toHaveCount(2);
+	await dialog.locator('.go-attachmentsfield-chip').filter({hasText: 'card.txt'}).locator('.go-attachmentsfield-remove').click();
+	await saveDialog(app, 'GO.comments.CommentDialog', {});
+	await expect(card.locator('.go-comment-attachment a:not(.go-icon)')).toHaveText(['toolbar.txt'])
+});
+
 test('comments: a comment linked to a note opens in a link detail window', async ({neuralLink, page}) => {
 	await login(page);
 

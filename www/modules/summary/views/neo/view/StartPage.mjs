@@ -1,4 +1,5 @@
 import Container      from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
+import Dashboard      from '../../../../../views/neo/node_modules/neo.mjs/src/dashboard/Container.mjs';
 import Toolbar        from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button         from '../../../../../views/neo/src/button/Button.mjs';
 import client         from '../../../../../views/neo/src/jmap/Client.mjs';
@@ -34,8 +35,8 @@ export function newInstanceId(type) {
  * @summary The start page (legacy summary module, GO.summary.MainPanel): portlets in two columns.
  *
  * Two columns (one on small screens). Modules register portlets with `portlets` in their registry
- * entry; "Add" lists the ones not on the page and every `multiple` one. Every portlet can move up,
- * down or to the other column and be removed; the layout is saved per user in State
+ * entry; "Add" lists the ones not on the page and every `multiple` one. Portlets are dragged by their header,
+ * also to the other column, and removed with their ×; the layout is saved per user in State
  * (summary-active-portlets) as a list of {id, col, portletType, settings}: `id` the instance
  * (the registry id unless the type is `multiple`), `portletType` the registry id, `settings` the
  * instance's own settings (classic MainPanel.saveActivePortlets()).
@@ -65,24 +66,21 @@ class StartPage extends Container {
             module: Toolbar,
             cls   : ['go-start-page-tbar'],
             flex  : 'none',
+            // classic MainPanel: "Add", then "Manage announcements", left; its title is hidden (go-module-title-tbar)
             items : [{
-                ntype: 'component',
-                cls  : ['go-start-page-title'],
-                text : t('Start page')
-            }, '->', {
-                module   : Button,
-                reference: 'manageButton',
-                icon     : 'campaign',
-                text     : t('Manage announcements'),
-                // GO.settings.modules.summary.write_permission
-                hidden   : !(client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage')),
-                handler  : () => me.manageAnnouncements()
-            }, {
                 module   : Button,
                 reference: 'addButton',
                 icon     : 'add',
                 text     : coreT('Add'),
                 menu     : []
+            }, {
+                module   : Button,
+                reference: 'manageButton',
+                icon     : 'settings',
+                text     : t('Manage announcements'),
+                // GO.settings.modules.summary.write_permission
+                hidden   : !(client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage')),
+                handler  : () => me.manageAnnouncements()
             }]
         }, {
             ntype    : 'container',
@@ -90,11 +88,25 @@ class StartPage extends Container {
             cls      : ['go-start-columns'],
             flex     : 1,
             layout   : 'base',
+            // classic Portal: portlets are dragged by their header, also to the other column
             items    : [0, 1].map(col => ({
-                ntype : 'container',
-                cls   : ['go-start-column'],
-                layout: {ntype: 'vbox', align: 'stretch'},
-                items : []
+                module           : Dashboard,
+                cls              : ['go-start-column'],
+                layout           : {ntype: 'vbox', align: 'stretch'},
+                sortGroup        : 'go-start-page',
+                detachToNewWindow: false,
+                // neo's Dashboard sorts within one column: a drop over the other column is moved in onPortletDrop()
+                sortZoneConfig   : {
+                    ignoreDragSelector: '.neo-button',
+                    listeners         : {dragStart: ({id}) => {
+                        const portlet = Neo.get(id)?.dragComponent;
+
+                        // where it came from: a drag that changed nothing saves nothing
+                        me.dragOrigin = portlet && {portlet, column: portlet.parent, index: portlet.parent.indexOf(portlet)}
+                    }}
+                },
+                listeners        : {dragEnd: data => me.onPortletDrop(data)},
+                items            : []
             }))
         }]
     }
@@ -200,30 +212,31 @@ class StartPage extends Container {
     }
 
     /**
-     * @summary Moves a portlet within its column or to the other one.
-     * @param {GO.summary.Portlet} portlet
-     * @param {String} direction 'up', 'down' or 'column'
+     * @summary After a drag: moves a portlet dropped over the other column there, before the portlet under the
+     * pointer, then saves the layout.
+     * @param {Object} data drag:end of the column's sort zone
      */
-    movePortlet(portlet, direction) {
+    async onPortletDrop({clientX, clientY, cancelled}) {
         let me     = this,
-            column = portlet.parent,
-            index  = column.indexOf(portlet);
+            origin = me.dragOrigin,
+            portlet = origin?.portlet;
 
-        if (direction === 'column') {
-            const other = me.columns[me.columns[0] === column ? 1 : 0];
-            other.insert(0, portlet)
-        } else {
-            const target = direction === 'up' ? index - 1 : index + 1;
+        me.dragOrigin = null;
 
-            if (target < 0 || target >= column.items.length) {
-                return
+        if (portlet && !cancelled && clientX != null) {
+            const target = me.columns.find(col => col !== portlet.parent),
+                  [rect] = await me.getDomRect([target.id]);
+
+            // both coordinates: on a narrow page the columns are stacked
+            if (rect && clientX >= rect.x && clientX <= rect.x + rect.width && clientY >= rect.y && clientY <= rect.y + rect.height) {
+                const rects = target.items.length ? await me.getDomRect(target.items.map(item => item.id)) : [],
+                      index = rects.findIndex(r => clientY < r.y + r.height / 2);
+
+                target.insert(index < 0 ? target.items.length : index, portlet)
             }
-
-            // insert() leaves an item in place when its parent stays the same
-            column.moveTo(index, target)
         }
 
-        me.saveState()
+        portlet && !portlet.isDestroyed && (portlet.parent !== origin.column || portlet.parent.indexOf(portlet) !== origin.index) && me.saveState()
     }
 
     /**

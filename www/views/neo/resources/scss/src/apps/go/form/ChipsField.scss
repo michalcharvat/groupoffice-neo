@@ -1,3 +1,5 @@
+@use "../../../../go/go";
+
 // GO.form.ChipsField: GOUI .chips (goui/style/_form.scss .chip)
 .neo-theme-go .go-chipsfield {
     .go-field-box {
@@ -24,6 +26,7 @@
     }
 
     .go-chip-remove {
+        align-items  : center;
         background   : transparent;
         border       : 0;
         border-radius: 50%;
@@ -74,5 +77,37 @@
     .go-chips-input {
         flex     : 1 1 8rem;
         padding  : .6rem .4rem;
+    }
+
+    // chipsBelow: GO 26 go.form.Chips (Paper _go-style.scss .go-chip): chips under the box,
+    // each with a delete icon button big enough to tap
+    .go-chips-list {
+        display  : flex;
+        flex-wrap: wrap;
+        gap      : go.dp(4) go.dp(8);
+        margin-top: go.dp(4);
+
+        .go-chip {
+            background-color: color-mix(in srgb, var(--fg-main) 16%, transparent);
+            border-radius   : go.dp(10);
+            gap             : go.dp(4);
+            padding         : go.dp(4) go.dp(4) go.dp(4) go.dp(16);
+        }
+
+        .go-chip-remove {
+            justify-content: center;
+            min-height     : go.dp(32);
+            min-width      : go.dp(32);
+
+            .go-icon {
+                font-size: go.dp(20);
+                height   : go.dp(20);
+                width    : go.dp(20);
+            }
+
+            &:hover {
+                background-color: var(--bg-hover);
+            }
+        }
     }
 }
