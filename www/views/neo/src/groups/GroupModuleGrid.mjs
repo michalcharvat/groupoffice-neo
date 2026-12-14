@@ -28,7 +28,7 @@ class GroupModuleGrid extends Component {
         {cn: [
             {cls: ['go-group-module-grid-tbar'], cn: [
                 {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-group-module-grid-search'], autocomplete: 'off'}
+                {tag: 'input', type: 'search', cls: ['go-search-input', 'go-group-module-grid-search'], autocomplete: 'off'}
             ]},
             {cls: ['go-group-module-grid-list'], role: 'list', cn: []}
         ]}
