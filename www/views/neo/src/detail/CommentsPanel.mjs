@@ -120,7 +120,7 @@ class CommentsPanel extends Card {
                 module    : UploadButton,
                 reference : 'attachButton',
                 // flat, as classic
-                baseCls   : ['go-upload-button', 'neo-button', 'neo-button-ghost'],
+                ui        : 'ghost',
                 icon      : 'attach_file',
                 buttonText: t('Attach file'),
                 listeners : {files: ({files}) => this.getReference('input').addFiles(files)}

@@ -166,12 +166,16 @@ class FilesMain extends ModulePanel {
                     }, {
                         module    : UploadButton,
                         reference : 'uploadButton',
-                        buttonText: t('Upload'),
+                        ui        : 'ghost',
+                        buttonText: '',
+                        icon      : 'upload_file',
+                        tooltip   : t('Upload'),
                         listeners : {files: ({files}) => this.upload(files, this.folderId)}
                     }, {
                         module    : UploadButton,
                         reference : 'uploadFolderButton',
                         directory : true,
+                        ui        : 'ghost',
                         buttonText: '',
                         icon      : 'drive_folder_upload',
                         tooltip   : t('Upload folder'),
