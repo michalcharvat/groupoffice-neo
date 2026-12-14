@@ -19,7 +19,7 @@ import ListToolbar, {QUERY_FILTERS} from './ListToolbar.mjs';
  */
 export function withTitle(items, title) {
     const cls     = item => [].concat(item?.cls || []),
-          isTitle = item => item?.module === TableTitle || /^h[1-6]$/.test(item?.tag || '') ||
+          isTitle = item => item?.module === TableTitle || item?.ntype === 'go-table-title' || /^h[1-6]$/.test(item?.tag || '') ||
               cls(item).some(c => c === 'go-toolbar-title' || c === 'go-toolbar-heading');
 
     if (!title || items.some(isTitle)) {

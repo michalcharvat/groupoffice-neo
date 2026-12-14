@@ -378,6 +378,8 @@ describe('GO.grid.EntityList module title', () => {
 
         assert.deepEqual(withTitle([west, button], 'Ares'), [west, title, button]);
         assert.deepEqual(withTitle([], 'Ares'), [title]);
+        const own = {ntype: 'go-table-title', title: 'Own'};
+        assert.deepEqual(withTitle([own], 'Ares'), [own]);
     });
 
     it('keeps start items with a title of their own, or without a module title', () => {
