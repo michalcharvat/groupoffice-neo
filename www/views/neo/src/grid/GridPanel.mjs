@@ -1841,11 +1841,12 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Header sort arrows as the store's sorters (a sort set from code or the state).
+     * @summary Header sort arrows as the store's sorters (a sort set from code or the state), or as `sorters`
+     * (a grid sorted elsewhere, GO.list.ActionTable).
+     * @param {Object[]} [sorters] [{property (dataField), direction}]
      * @protected
      */
-    syncSortCss() {
-        const sorters = this.store?.sorters || [];
+    syncSortCss(sorters = this.store?.sorters || []) {
 
         (this.headerWrapper?.getToolbars() || []).flatMap(toolbar => toolbar.items || []).forEach(button => {
             const sorter = sorters.find(s => s.property === button.dataField),
@@ -2763,15 +2764,17 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary An action column (ExtJS actioncolumn): a focusable icon button in each row whose click
-     * runs `handler(record, grid)`; it neither navigates nor opens the row menu.
-     * @param {Object} config {icon, title, handler, hidden: record => Boolean, dataField = 'action', locked}
+     * runs `handler(record, grid, buttonId)` (buttonId: the DOM id of the button, to align a menu to); it
+     * neither navigates nor opens the row menu.
+     * @param {Object} config {icon, title, handler, hidden: record => Boolean, disabled: record => Boolean,
+     * dataField = 'action', locked}
      * @returns {Object} column config
      */
-    static actionColumn({icon, title = '', handler, hidden = null, dataField = 'action', ...config}) {
+    static actionColumn({icon, title = '', handler, hidden = null, disabled = null, dataField = 'action', ...config}) {
         return {
             dataField, text: '', width: 48, sortable: false, hideable: false, cellAlign: 'center', goActionHandler: handler,
             renderer : ({record, gridContainer}) => hidden?.(record) || gridContainer?.rowDisabled?.(record) ? '' :
-                `<button type="button" class="go-row-action" data-action="${escapeHtml(dataField)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i></button>`,
+                `<button type="button" class="go-row-action"${gridContainer?.store ? ` id="${gridContainer.id}__${escapeHtml(dataField)}__${escapeHtml(gridContainer.store.getKey(record))}"` : ''} data-action="${escapeHtml(dataField)}"${disabled?.(record) ? ' disabled' : ''} title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i></button>`,
             ...config
         }
     }
@@ -2788,7 +2791,7 @@ class GridPanel extends GridContainer {
               record = row && me.store.get(row.data.recordId),
               column = button && me.allColumns.find(c => c.dataField === button.data?.action);
 
-        record && !me.rowDisabled?.(record) && column?.goActionHandler?.(record, me)
+        record && !me.rowDisabled?.(record) && column?.goActionHandler?.(record, me, button.id)
     }
 
     /**

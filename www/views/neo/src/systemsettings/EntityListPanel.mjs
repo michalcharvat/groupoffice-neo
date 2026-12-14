@@ -1,5 +1,4 @@
 import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
 import client        from '../jmap/Client.mjs';
@@ -7,6 +6,8 @@ import {destroyEntities} from '../data/destroyEntities.mjs';
 import {parseQuery}  from '../filter/filterTypes.mjs';
 import {QUERY_FILTERS} from '../grid/ListToolbar.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
+import MenuList      from '../menu/List.mjs';
+import SearchButton  from '../toolbar/SearchButton.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
 
@@ -33,10 +34,10 @@ export function listFilter(jmapFilter, search) {
 }
 
 /**
- * @summary A System settings card that lists one JMAP entity in a GO.list.ActionTable with
- * add / edit / delete, like the grids modules put in System settings (API keys,
- * OAuth2 clients, WOPI services, IMAP servers). Changes are saved right away, not with
- * the dialog's Save.
+ * @summary A System settings card that lists one JMAP entity in a GO.list.ActionTable (a GO.grid.GridPanel)
+ * with add / edit / delete, like the go.grid.GridPanel cards modules put in System settings (API keys,
+ * OAuth2 clients, WOPI services, IMAP servers): toolbar with search and Add, a ⋮ per row with Edit and
+ * Delete, double click edits. Changes are saved right away, not with the dialog's Save.
  *
  *     class KeysPanel extends EntityListPanel {
  *         static config = {
@@ -49,13 +50,14 @@ export function listFilter(jmapFilter, search) {
  *         }
  *     }
  *
- * `searchable: true` adds a search box (tbsearch filters `searchFilters`, AND-combined with `jmapFilter`);
+ * `searchable: true` adds the toolbar search button (tbsearch, GO.toolbar.SearchButton, reference `search`:
+ * its `value` is the searched text) with the filters `searchFilters`, AND-combined with `jmapFilter`;
  * columns with `sortable` sort on the server (their header sets `jmapSort` and reloads);
  * `deleteKey: true` deletes the focused row on Delete (GOUI table "delete" listener).
  *
  * Subclasses may override prepareRecords(list) (e.g. names of ids), onAction(action, record)
  * for extra `actions`, and mayEdit(record) / mayDelete(record) to hide a row's buttons,
- * createHeaderItems() / createToolbarItems() / createExtraItems() for more items.
+ * createHeaderItems() / createToolbarItems() (left in the toolbar) / createExtraItems() for more items.
  */
 class EntityListPanel extends Container {
     static config = {
@@ -83,7 +85,7 @@ class EntityListPanel extends Container {
          */
         jmapFilter: null,
         /**
-         * A search box left of the add button (createToolbarItems())
+         * The search button left of the add button (createSearchItems())
          * @member {Boolean} searchable=false
          */
         searchable: false,
@@ -165,7 +167,7 @@ class EntityListPanel extends Container {
             module: Toolbar,
             cls   : ['go-systemsettings-grid-tbar'],
             flex  : 'none',
-            items : [...me.createToolbarItems(), '->', {
+            items : [...me.createToolbarItems(), '->', ...me.createSearchItems(), {
                 module   : Button,
                 reference: 'addButton',
                 icon     : 'add',
@@ -183,12 +185,12 @@ class EntityListPanel extends Container {
             deleteKey: me.deleteKey,
             actions  : [
                 ...me.actions,
-                ...me.editable ? [{action: 'edit', icon: 'edit', tooltip: t('Edit'), hidden: record => !me.mayEdit(record)}] : [],
-                {action: 'delete', icon: 'delete', tooltip: t('Delete'), hidden: record => !me.mayDelete(record)}
+                // GO 26 RowActions ⋮: Edit and Delete
+                {action: 'menu', icon: 'more_vert', tooltip: t('More options'), hidden: record => !me.mayEditRow(record) && !me.mayDelete(record)}
             ],
             listeners: {
-                action        : ({action, record}) => me.onAction(action, record),
-                rowDoubleClick: ({record}) => me.editable && me.mayEdit(record) && me.edit(record.id),
+                action        : ({action, record, target}) => action === 'menu' ? me.showRowMenu(record, target) : me.onAction(action, record),
+                rowDoubleClick: ({record}) => me.mayEditRow(record) && me.edit(record.id),
                 sort          : ({sort}) => me.onSort(sort),
                 deleteKey     : ({record}) => me.mayDelete(record) && me.remove(record)
             }
@@ -204,25 +206,28 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * @summary Toolbar items left of the add button: the search box when `searchable`.
+     * @summary Toolbar items at the left.
      * @returns {Object[]}
      */
     createToolbarItems() {
-        const me = this;
+        return []
+    }
 
-        return me.searchable ? [{
-            module         : TextField,
-            reference      : 'search',
-            cls            : ['go-entity-list-search'],
-            hideLabel      : true,
-            placeholderText: t('Search'),
-            width          : 240,
-            listeners      : {change: () => me.onSearchChange()}
+    /**
+     * @summary The search button left of the add button when `searchable` (tbsearch: searches from 3 characters,
+     * on Enter and when emptied).
+     * @returns {Object[]}
+     */
+    createSearchItems() {
+        return this.searchable ? [{
+            module   : SearchButton,
+            reference: 'search',
+            listeners: {search: () => this.load()}
         }] : []
     }
 
     /**
-     * @summary Reloads a moment after the last key stroke.
+     * @summary Reloads a moment after the last key stroke (a subclass's own search field).
      */
     onSearchChange() {
         const me = this;
@@ -281,7 +286,7 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * Whether a row shows the edit button (and opens on double click)
+     * Whether a row may be edited (row menu Edit, double click)
      * @param {Object} record
      * @returns {Boolean}
      */
@@ -290,7 +295,35 @@ class EntityListPanel extends Container {
     }
 
     /**
-     * Whether a row shows the delete button
+     * @summary Whether a row opens its dialog: `editable` and mayEdit().
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    mayEditRow(record) {
+        return !!this.editable && !!this.mayEdit(record)
+    }
+
+    /**
+     * @summary The ⋮ of a row: Edit and Delete (disabled when the row may not), through onAction().
+     * @param {Object} record
+     * @param {String} target DOM id the menu aligns to
+     */
+    showRowMenu(record, target) {
+        const me = this;
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target,
+            items   : [
+                ...me.editable ? [{text: t('Edit'), icon: 'edit', disabled: !me.mayEdit(record), handler: () => me.onAction('edit', record)}, {separator: true}] : [],
+                {text: t('Delete'), icon: 'delete', disabled: !me.mayDelete(record), handler: () => me.onAction('delete', record)}
+            ]
+        })
+    }
+
+    /**
+     * Whether a row may be deleted (row menu Delete, deleteKey)
      * @param {Object} record
      * @returns {Boolean}
      */

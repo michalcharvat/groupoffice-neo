@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 const components = new Map();
 
 globalThis.Neo ??= {};
-Neo.getComponent = id => components.get(id) || null;
+
+// the fake components first, then the real ones: other test files in the same run look up theirs (a grid's parent)
+const getComponent = Neo.getComponent;
+
+Neo.getComponent = id => components.get(id) || getComponent?.(id) || null;
 Neo.isString ??= value => typeof value === 'string';
 
 const {focusNextOnEnter, isSubmitEnter, submitOnEnter} = await import('../src/form/submitOnEnter.mjs');

@@ -39,9 +39,10 @@ test('module permissions dialog opens, changes a right and saves', async ({neura
 		const records = (await app.getComponent(tableId, ['records'])).records;
 		expect(records.length).toBe(Object.keys(original.permissions).length);
 
-		// not Admins (group 1): it has every right anyway
-		const box     = page.locator(`#${dialogId} input.go-actiontable-check:not([data-key="1"])`).first(),
-			  groupId = await box.getAttribute('data-key'),
+		// not Admins (group 1): it has every right anyway. A check box cell of the grid (GO.grid.CheckColumn)
+		const row     = page.locator(`#${dialogId} .go-actiontable-row:not([data-record-id="1"])`).first(),
+			  box     = row.locator('[role=gridcell]:has(.go-check-column)').first(),
+			  groupId = await row.getAttribute('data-record-id'),
 			  right   = await box.getAttribute('data-field'),
 			  before  = !!original.permissions[groupId]?.rights?.[right];
 

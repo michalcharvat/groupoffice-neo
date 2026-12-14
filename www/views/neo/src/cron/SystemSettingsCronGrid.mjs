@@ -50,7 +50,7 @@ class SystemSettingsCronGrid extends EntityListPanel {
         addText  : t('Add'),
         columns  : [
             {text: t('Enabled'), field: 'active', render: activeText},
-            {text: t('System task scheduler'), field: 'name', flex: true, cls: ['go-cron-wrap']},
+            {text: t('System task scheduler'), field: 'name', flex: true},
             {text: t('Expression'), field: 'expression'},
             {text: t('Next run'), field: 'nextrun', render: record => runTime(record.nextrun)},
             {text: t('Last run'), field: 'lastrun', render: record => runTime(record.lastrun)},
@@ -60,7 +60,7 @@ class SystemSettingsCronGrid extends EntityListPanel {
                 title: String(record.error),
                 text : String(record.error).length > 20 ? String(record.error).substring(0, 20) + '…' : String(record.error)
             }] : []},
-            {text: t('Job'), field: 'job', cls: ['go-cron-wrap', 'go-cron-job']}
+            {text: t('Job'), field: 'job', width: 400}
         ]
     }
 

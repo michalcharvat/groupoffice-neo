@@ -28,7 +28,7 @@ function fakePanel(config = {}) {
               ...config
           };
 
-    ['load', 'onSort', 'prepareRecords', 'createToolbarItems'].forEach(name => panel[name] = proto[name]);
+    ['load', 'onSort', 'prepareRecords', 'createToolbarItems', 'createSearchItems'].forEach(name => panel[name] = proto[name]);
     return panel
 }
 
@@ -43,9 +43,11 @@ describe('GO.systemsettings.EntityListPanel search and sort', () => {
 
     afterEach(() => client.queryGet = queryGet);
 
-    it('has a search box only when searchable', () => {
-        assert.deepEqual(fakePanel().createToolbarItems(), []);
-        assert.equal(fakePanel({searchable: true}).createToolbarItems()[0].reference, 'search');
+    it('has the tbsearch button only when searchable, no other toolbar items', () => {
+        assert.deepEqual(fakePanel().createSearchItems(), []);
+        assert.equal(fakePanel({searchable: true}).createSearchItems()[0].reference, 'search');
+        assert.equal(fakePanel({searchable: true}).createSearchItems()[0].module.prototype.className, 'GO.toolbar.SearchButton');
+        assert.deepEqual(fakePanel({searchable: true}).createToolbarItems(), []);
     });
 
     it('ANDs the search with jmapFilter, either alone otherwise', () => {
@@ -119,80 +121,150 @@ describe('GO.list.ActionTable header sorting', () => {
         assert.deepEqual(ActionTable.nextSort([{property: 'name'}], 'name'), [{property: 'name', isAscending: false}]);
     });
 
-    it('renders a header button with aria-sort and fires sort on a click', () => {
-        const table = Neo.create(ActionTable, {
-                  columns: [{text: 'Name', field: 'name', sortable: true}, {text: 'Code', field: 'code'}],
-                  sort   : [{property: 'name', isAscending: false}]
-              }),
-              fired = [],
-              [name, code] = table.vdom.cn[0].cn[0].cn;
-
-        assert.equal(name['aria-sort'], 'descending');
-        assert.equal(name.cn[0]['data-sort'], 'name');
-        assert.equal(name.cn[0].cn[1].text, 'arrow_downward');
-        assert.equal(code.text, 'Code');
-        assert.equal(code.cn, undefined);
-
-        table.on('sort', ({sort}) => fired.push(sort));
-        table.onSortClick({path: [{data: {}}, {data: {sort: 'name'}}]});
-
-        assert.deepEqual(fired, [[{property: 'name', isAscending: true}]]);
-        assert.equal(table.vdom.cn[0].cn[0].cn[0]['aria-sort'], 'ascending');
-
-        table.destroy();
-    });
-
-    it('leaves hidden columns out and right aligns align: end on th and td', () => {
-        const table = Neo.create(ActionTable, {
-                  columns: [{text: 'ID', field: 'id', hidden: true}, {text: 'Name', field: 'name'}, {text: 'Rate', field: 'rate', align: 'end'}],
-                  actions: [{action: 'delete', icon: 'delete'}],
-                  records: [{id: 7, name: 'A', rate: 21}]
-              }),
-              [thead, tbody] = table.vdom.cn;
-
-        assert.deepEqual(thead.cn[0].cn.map(th => th.text), ['Name', 'Rate', undefined]);
-        assert.deepEqual(tbody.cn[0].cn.slice(0, 2).map(td => td.text), ['A', '21']);
-        assert.ok(thead.cn[0].cn[1].cls.includes('go-actiontable-end'));
-        assert.ok(tbody.cn[0].cn[1].cls.includes('go-actiontable-end'));
-        // the hidden field stays in the record: the row key, getRecord()
-        assert.equal(table.getRecord(7).id, 7);
-
-        table.records = [];
-        assert.equal(table.vdom.cn[1].cn[0].cn[0].colspan, 3);
-
-        table.destroy();
-    });
 });
 
-describe('GO.list.ActionTable deleteKey', () => {
-    const row = key => ({tagName: 'tr', data: {key}});
+describe('GO.list.ActionTable on a GridPanel', () => {
+    const plain = record => record,
+          noop  = () => {};
 
-    it('makes rows focusable and fires deleteKey on Delete or ctrl/⌘+Backspace of a focused row', () => {
-        const table = Neo.create(ActionTable, {deleteKey: true, columns: [{text: 'Name', field: 'name'}], records: [{id: 7, name: 'A'}]}),
-              fired = [];
+    it('maps columns: flex, align end, cls, hidden (offered in the chooser), check, render text', () => {
+        const columns = ActionTable.gridColumns([
+                  {text: 'ID', field: 'id', hidden: true},
+                  {text: 'Name', field: 'name', flex: true},
+                  {text: 'Rate', field: 'rate', align: 'end', cls: ['x']},
+                  {text: 'On', field: 'on', type: 'check'},
+                  {text: '', render: r => r.name + '!'},
+                  {text: 'Again', field: 'name'}
+              ], [], {plain, action: noop}),
+              [id, name, rate, on, rendered, again] = columns;
 
-        assert.equal(table.vdom.cn[1].cn[0].tabIndex, 0);
-        table.on('deleteKey', ({record}) => fired.push(record.id));
+        assert.deepEqual([id.hidden, id.hideable], [true, true]);
+        // the first shown column can't be hidden
+        assert.deepEqual([name.hideable, name.flex, name.width], [false, 1, 400]);
+        assert.deepEqual([rate.cellAlign, rate.cellCls], ['right', ['x']]);
+        assert.equal(on.type, 'check');
+        // a column without field, or a second one on a field, gets its own dataField
+        assert.equal(rendered.dataField, 'goColumn4');
+        assert.equal(again.dataField, 'goColumn5');
 
-        table.onRowKeyDown({key: 'Delete', path: [row('7')]});
-        table.onRowKeyDown({key: 'Backspace', metaKey: true, path: [row('7')]});
-        table.onRowKeyDown({key: 'Backspace', path: [row('7')]});
-        // on a button or checkbox inside the row
-        table.onRowKeyDown({key: 'Delete', path: [{tagName: 'button', data: {key: '7'}}, row('7')]});
+        // a check column keeps its field, also after a text column on it
+        const [text, check] = ActionTable.gridColumns([{text: 'State', field: 'on'}, {text: 'On', field: 'on', type: 'check'}], [], {plain, action: noop});
 
-        assert.deepEqual(fired, [7, 7]);
-        table.destroy();
+        assert.deepEqual([text.dataField, check.dataField], ['goColumn0', 'on']);
+        assert.deepEqual(rendered.renderer({record: {name: 'A'}}), {text: 'A!'});
+        // text, never HTML
+        assert.deepEqual(name.renderer({record: {name: '<b>'}}), {text: '<b>'});
+        assert.equal(name.renderer({record: {name: null}}), '');
     });
 
-    it('does nothing without deleteKey', () => {
-        const table = Neo.create(ActionTable, {columns: [{text: 'Name', field: 'name'}], records: [{id: 7, name: 'A'}]}),
-              fired = [];
+    it('maps actions onto action columns with hidden and disabled per record', () => {
+        const fired = [],
+              [col] = ActionTable.gridColumns([], [{action: 'del', icon: 'delete', tooltip: 'Delete', disabled: r => r.locked, hidden: r => r.gone}],
+                  {plain, action: (...args) => fired.push(args)}),
+              grid  = {id: 'g', store: {getKey: r => r.id}};
 
-        assert.equal(table.vdom.cn[1].cn[0].tabIndex, null);
-        table.on('deleteKey', () => fired.push(1));
-        table.onRowKeyDown({key: 'Delete', path: [row('7')]});
+        assert.equal(col.dataField, 'goAction-del');
+        assert.equal(col.renderer({record: {id: 1, gone: true}, gridContainer: grid}), '');
+        assert.ok(col.renderer({record: {id: 1, locked: true}, gridContainer: grid}).includes(' disabled'));
+        assert.ok(col.renderer({record: {id: 2}, gridContainer: grid}).includes('id="g__goAction-del__2"'));
 
-        assert.deepEqual(fired, []);
-        table.destroy();
+        col.goActionHandler({id: 2}, grid, 'g__goAction-del__2');
+        assert.deepEqual(fired, [['del', {id: 2}, 'g__goAction-del__2']]);
+    });
+
+    /**
+     * An ActionTable stand-in: its configs, a recording grid, the class methods on it
+     */
+    function fakeTable(config = {}) {
+        const fired = [],
+              table = {
+                  keyProperty: 'id',
+                  columns    : [],
+                  records    : [],
+                  sort       : [],
+                  deleteKey  : false,
+                  recordMap  : new Map(),
+                  fire       : (name, data) => fired.push([name, data]),
+                  fired,
+                  ...config
+              };
+
+        ['getRecord', 'plainRecord', 'loadRows', 'showSort', 'onAfterEdit', 'onHeaderSort', 'onDeleteKey', 'onRowDoubleClick']
+            .forEach(name => table[name] = ActionTable.prototype[name]);
+        table.grid = {
+            store      : {items: [], set data(rows) {this.items = this.rows = rows}, getKey: row => row.goRowKey, on() {}, un() {}, fire() {}, clear() {this.items = []}, add(rows) {this.items = this.rows = rows}, rows: []},
+            refreshRows: () => table.refreshed = true,
+            fitToRows  : count => table.fitted = count,
+            syncSortCss: sorters => table.arrows = sorters,
+            allColumns : ActionTable.gridColumns(table.columns, [], {plain: r => r, action: () => {}})
+        };
+        return table
+    }
+
+    it('puts the records into the grid by key, fitted, and fires check, deleteKey, rowDoubleClick with them', () => {
+        const records = [{id: 7, name: 'A', on: false}, {id: 8, name: 'B', on: true}, {id: 7, name: 'dup'}],
+              table   = fakeTable({deleteKey: true, columns: [{text: 'Name', field: 'name'}, {text: 'On', field: 'on', type: 'check'}], records});
+
+        table.loadRows();
+
+        // a taken key gets a unique one: every record has a row
+        assert.deepEqual(table.grid.store.rows, [{goRowKey: '7', name: 'A', on: false}, {goRowKey: '8', name: 'B', on: true}, {goRowKey: '7#2', name: 'dup', on: null}]);
+        assert.equal(table.fitted, 3);
+        assert.equal(table.refreshed, true);
+        assert.equal(table.getRecord(7), records[0]);
+
+        table.onAfterEdit({record: {goRowKey: '7'}, dataField: 'on', value: true});
+        table.onDeleteKey({records: [{goRowKey: '8'}]});
+        table.onRowDoubleClick({record: {goRowKey: '7'}});
+
+        assert.deepEqual(table.fired, [
+            ['check', {record: records[0], field: 'on', checked: true}],
+            ['deleteKey', {record: records[1]}],
+            ['rowDoubleClick', {record: records[0]}]
+        ]);
+        // the caller's record got the value
+        assert.equal(records[0].on, true);
+
+        table.records = [];
+        table.loadRows();
+        assert.deepEqual(table.grid.store.rows, []);
+        assert.equal(table.fitted, 1);
+    });
+
+    it('fires no deleteKey without deleteKey', () => {
+        const table = fakeTable({records: [{id: 7}]});
+
+        table.loadRows();
+        table.onDeleteKey({records: [{goRowKey: '7'}]});
+        assert.deepEqual(table.fired, []);
+    });
+
+    it('a sortable header fires sort with the next JMAP sort and shows its arrow; the rows stay', () => {
+        const table = fakeTable({
+            columns: [{text: 'Name', field: 'name', sortable: true}, {text: 'User', field: 'userId', sortable: 'userName'}, {text: 'Code', field: 'code'}],
+            sort   : [{property: 'name', isAscending: false}]
+        });
+
+        table.showSort();
+        assert.deepEqual(table.arrows, [{property: 'name', direction: 'DESC'}]);
+
+        table.onHeaderSort({property: 'name'});
+        table.onHeaderSort({property: 'userId'});
+        table.onHeaderSort({property: 'code'});
+
+        assert.deepEqual(table.fired, [
+            ['sort', {sort: [{property: 'name', isAscending: true}]}],
+            ['sort', {sort: [{property: 'userName', isAscending: true}]}]
+        ]);
+
+        table.showSort();
+        assert.deepEqual(table.arrows, [{property: 'userId', direction: 'ASC'}]);
+    });
+
+    it('the header menu Sort descending on an unsorted column sorts descending', () => {
+        const table = fakeTable({columns: [{text: 'Name', field: 'name', sortable: true}]});
+
+        table.onHeaderSort({property: 'name', direction: 'DESC'});
+        assert.deepEqual(table.fired, [['sort', {sort: [{property: 'name', isAscending: false}]}]]);
     });
 });
