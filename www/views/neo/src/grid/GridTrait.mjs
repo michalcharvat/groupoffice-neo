@@ -3,18 +3,18 @@ import {t}   from '../Translate.mjs';
 
 /**
  * @summary Store and selection behaviour shared by GO.grid.GridPanel and the lists (GO.list.TextList,
- * GO.list.CheckList, GO.NavGrid through its list): total count, "Show more...", the next row after a
+ * GO.list.CheckList, GO.NavGrid through its list): "Show more...", the next row after a
  * delete, `navigate` on the arrow keys and a select-all API (GO.grid.SelectAllCheckbox).
  *
  * Named after ExtJS go.grid.GridTrait. A neo mixin: `mixins: [GridTrait]` in the host's static config;
  * its methods replace the host's own methods of the same name, so every name here is specific.
  *
  * The host provides `store`, `getSelectedRecords()`, `getTraitSelectionModel()` (fires
- * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows the total and
+ * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows
  * the Show more state its own way), and calls `initGridTrait()` once constructed and
  * `destroyGridTrait()` on destroy.
  *
- * Host configs read here: `totalDisplay` (show "N items"; rendered by GO.grid.GridPanel only), `showMore` (a "Show more..." control while
+ * Host configs read here: `showMore` (a "Show more..." control while
  * a scrollLoad JmapStore has more), `navigateOnRowClick` (also `navigate` {record} 300ms after the
  * arrow keys moved a single selection, as ExtJS initNav()).
  * @class GO.grid.GridTrait
@@ -73,34 +73,11 @@ class GridTrait extends Base {
     }
 
     /**
-     * @summary A load: the host shows the total and Show more again.
+     * @summary A load: the host shows Show more again.
      * @protected
      */
     onTraitStoreLoad() {
         this.isDestroyed || this.updateTraitDisplay?.()
-    }
-
-    /**
-     * @summary The records on the server (JmapStore.totalCount), at least the loaded ones: a plain
-     * store keeps totalCount 0.
-     * @returns {Number}
-     */
-    getTotalCount() {
-        const {store} = this;
-
-        return store ? Math.max(store.totalCount || 0, store.count || 0) : 0
-    }
-
-    /**
-     * @summary "N items" while totalDisplay is on and the store has loaded records, else '' (classic
-     * GridView.setTotalCount() hides the tab at 0).
-     * @returns {String}
-     */
-    getTotalText() {
-        const me    = this,
-              count = me.totalDisplay && me.store?.isLoaded ? me.getTotalCount() : 0;
-
-        return count ? t('{count} items').replace('{count}', count) : ''
     }
 
     /**

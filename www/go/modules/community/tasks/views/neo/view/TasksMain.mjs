@@ -243,6 +243,8 @@ class TasksMain extends ModulePanel {
                     items : [this.showWestButton(), {
                         module   : TableTitle,
                         reference: 'tableTitle',
+                        // a key per form: languages like Czech need another word order than "<count> tasks"
+                        countEntityText: count => count === 1 ? t('1 task') : fmt(t('{count} tasks'), {count}),
                         title    : t('Tasks')
                     }, '->', {
                         module   : Button,
@@ -395,7 +397,7 @@ class TasksMain extends ModulePanel {
         grid.on('rowDoubleClick', ({record}) => record && record.permissionLevel >= LEVEL_WRITE && me.openDialog(record.id));
 
         taskStore.on('load', me.onTasksLoad, me);
-        taskStore.on('loadMore', me.updateTaskCount, me);
+        me.getReference('tableTitle').store = taskStore;
         taskStore.on('load', me.loadNames, me);
         taskStore.on('loadMore', me.loadNames, me);
 
@@ -898,7 +900,6 @@ class TasksMain extends ModulePanel {
             detail = me.getReference('detail'),
             id     = me.pendingTaskId || detail.record?.id;
 
-        me.updateTaskCount();
         me.refreshBoard();
         me.pendingTaskId = null;
 
@@ -915,12 +916,6 @@ class TasksMain extends ModulePanel {
             // deleted elsewhere or filtered out
             me.fetchIntoDetail(id)
         }
-    }
-
-    updateTaskCount() {
-        const total = this.getReference('grid').store.totalCount || 0;
-        // a key per form: languages like Czech need another word order than "<count> tasks"
-        this.getReference('tableTitle').subtitle = total === 1 ? t('1 task') : fmt(t('{count} tasks'), {count: total})
     }
 
     /**

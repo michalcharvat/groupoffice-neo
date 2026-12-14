@@ -8,7 +8,9 @@ import {dpSize, getState, setState} from '../State.mjs';
 import {dpPixels, onThemeChange} from '../Preferences.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
-import {escapeHtml, formatNumber} from '../Format.mjs';
+import {decodeEntities, escapeHtml, formatNumber} from '../Format.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
+import TableTitle    from '../component/TableTitle.mjs';
 import {notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
@@ -324,8 +326,9 @@ class GridPanel extends GridContainer {
          */
         maxAutoHeight: null,
         /**
-         * ExtJS GridView totalDisplay: "N items" (the store's totalCount) in a tab over the bottom right
-         * corner of the rows (classic go-grid-total), in the bar below the rows with showMore
+         * ExtJS GridView totalDisplay: "N items" (the store's total) in the GO.component.TableTitle of
+         * the toolbar above the grid (GOUI); a toolbar without one gets one with the module's name
+         * (bindTableTitle())
          * @member {Boolean} totalDisplay=false
          */
         totalDisplay: false,
@@ -669,6 +672,21 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary totalDisplay: binds the toolbar title on the first mount, when the toolbar above exists.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        if (value && this.totalDisplay && !this.tableTitleBound) {
+            this.tableTitleBound = true;
+            this.bindTableTitle()
+        }
+    }
+
+    /**
      * @summary Follows the store's loads for the empty state and GO.grid.GridTrait.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
@@ -681,6 +699,8 @@ class GridPanel extends GridContainer {
 
         // a store set later; the first one is bound in onConstructed()
         me.traitListeners && me.bindTraitStore(value);
+        // a title given another store meanwhile keeps it
+        me.boundTableTitle && !me.boundTableTitle.isDestroyed && me.boundTableTitle.store === oldValue && (me.boundTableTitle.store = value);
 
         if (me.groupListeners && me.groupStore !== value) {
             me.groupStore && !me.groupStore.isDestroyed && me.groupStore.un(me.groupListeners);
@@ -759,18 +779,15 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Bar below the rows for totalDisplay and showMore: "Show more..." left, "N items" right.
-     * Without showMore the bar is only the "N items" tab over the rows (classic go-grid-total), out
-     * of the layout, so it takes no height (footerHeight 0).
+     * @summary Bar below the rows for showMore: "Show more..." (ExtJS showMoreLoader).
      * @param {Number} dp px of dp(1)
-     * @param {Boolean} tab totalDisplay without showMore
      * @returns {Object} neo grid footerToolbar config
      */
-    static footerConfig(dp, tab) {
+    static footerConfig(dp) {
         return {
-            cls  : tab ? ['go-grid-footer', 'go-grid-total-tab'] : ['go-grid-footer'],
+            cls  : ['go-grid-footer'],
             // a fixed height: fitToRows() counts it
-            style: tab ? {} : {height: GridPanel.rowHeightFor(1, dp) + 'px'},
+            style: {height: GridPanel.rowHeightFor(1, dp) + 'px'},
             items: [{
                 module : Button,
                 cls    : ['go-grid-more'],
@@ -778,27 +795,55 @@ class GridPanel extends GridContainer {
                 hidden : true,
                 text   : t('Show more...'),
                 handler: 'up.showMoreRecords'
-            }, '->', {
-                ntype: 'component',
-                cls  : ['go-grid-total'],
-                flex : 'none',
-                text : ''
             }]
         }
     }
 
     /**
-     * @summary Shows the total and the Show more button in the footer (GO.grid.GridTrait).
+     * @summary Shows the Show more button in the footer (GO.grid.GridTrait).
      * @protected
      */
     updateTraitDisplay() {
-        const items = this.footerToolbar?.items || [],
-              more  = items.find(item => item.cls?.includes('go-grid-more')),
-              total = items.find(item => item.cls?.includes('go-grid-total')),
-              text  = this.getTotalText();
+        const more = this.footerToolbar?.items?.find(item => item.cls?.includes('go-grid-more'));
 
-        more && (more.hidden = !this.hasMoreRecords());
-        total && total.text !== text && (total.text = text)
+        more && (more.hidden = !this.hasMoreRecords())
+    }
+
+    /**
+     * @summary totalDisplay: binds the store to the GO.component.TableTitle of the toolbar above the
+     * grid (a toolbar before the grid in its parent, or in a container there, as GO.grid.EntityList
+     * and GO.grid.ListToolbar). A toolbar without one gets one with the module's name first; a
+     * TableTitle with a store of its own keeps it. Items holding a grid are skipped. A grid without a
+     * toolbar above shows no count.
+     * @protected
+     */
+    bindTableTitle() {
+        const me       = this,
+              siblings = me.parent?.items || [],
+              toolbar  = siblings.slice(0, Math.max(siblings.indexOf(me), 0)).reverse()
+                  // an item holding a grid has the toolbar of that grid (and grid header toolbars)
+                  .filter(item => !item.down?.({ntype: 'grid-container'}))
+                  .map(item => item.down?.({ntype: 'toolbar'})).find(Boolean);
+
+        if (!toolbar) {
+            return
+        }
+
+        let title = toolbar.down({ntype: 'go-table-title'});
+
+        if (!title) {
+            let owner = me;
+
+            while (owner && !owner.moduleName) {
+                owner = owner.parent
+            }
+
+            const name = owner?.moduleName;
+
+            title = toolbar.insert(0, {module: TableTitle, title: name ? decodeEntities(String(ModuleRegistry.get(name)?.title || name).replace(/<[^>]*>/g, '')) : ''})
+        }
+
+        title.store || (title.store = me.store, me.boundTableTitle = title)
     }
 
     /**
@@ -849,8 +894,8 @@ class GridPanel extends GridContainer {
         // a subclass's static columns, when the instance config has none
         const all = GridPanel.flattenGroups(config.columns || this.constructor.config.columns || []).map(column => ({hideable: true, hidden: false, ...(column.selection ? CheckColumn.selectionDefaults : null), ...column})),
               dp  = GridPanel.measuredDp || GridPanel.THEME_DP[client.user?.theme] || GridPanel.THEME_DP.Paper,
-              // a subclass's static totalDisplay / showMore, when the instance config has none
-              {totalDisplay, showMore} = {...this.constructor.config, ...config};
+              // a subclass's static showMore, when the instance config has none
+              {showMore} = {...this.constructor.config, ...config};
 
         // custom field values come with the entity's `customFields` property
         const properties = config.store?.properties;
@@ -874,7 +919,7 @@ class GridPanel extends GridContainer {
             ...(config.multiSelect ? {view: {...GridPanel.toViewConfig(config.view), selectionModel: {module: RowSelectionModel}}} : {}),
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
-            ...(totalDisplay || showMore ? {footerToolbar: GridPanel.footerConfig(dp, !showMore)} : {}),
+            ...(showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
             // a subclass's static autoExpandColumn / forceFit, when the instance config has none
             columns      : GridPanel.visibleColumns(all, {
                 autoExpandColumn: 'autoExpandColumn' in config ? config.autoExpandColumn : this.constructor.config.autoExpandColumn,

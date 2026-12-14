@@ -19,7 +19,7 @@ const proto = Grid.prototype;
 
 describe('GO.grid.GridTrait', () => {
     it('is mixed into the grid and the lists', () => {
-        ['nextRecordAfter', 'selectNextAfterDelete', 'getTotalText', 'hasMoreRecords', 'selectAllRecords', 'allRecordsSelected'].forEach(name => {
+        ['nextRecordAfter', 'selectNextAfterDelete', 'hasMoreRecords', 'selectAllRecords', 'allRecordsSelected'].forEach(name => {
             assert.equal(typeof proto[name], 'function', 'grid ' + name);
             assert.equal(typeof CheckList.prototype[name], 'function', 'list ' + name)
         });
@@ -42,17 +42,11 @@ describe('GO.grid.GridTrait', () => {
         assert.equal(next([{id: '1'}]), 2)
     });
 
-    it('getTotalText() and hasMoreRecords() follow the configs and the store', () => {
-        const host = {totalDisplay: true, showMore: true, store: {isLoaded: true, totalCount: 42, count: 20, hasMore: () => true}},
-              call = name => GridTrait.prototype[name].call({...host, getTotalCount: GridTrait.prototype.getTotalCount});
+    it('hasMoreRecords() follows showMore and the store', () => {
+        const host = {showMore: true, store: {hasMore: () => true}};
 
-        assert.equal(call('getTotalText'), '42 items');
         assert.equal(GridTrait.prototype.hasMoreRecords.call(host), true);
-        assert.equal(GridTrait.prototype.hasMoreRecords.call({...host, showMore: false}), false);
-        assert.equal(GridTrait.prototype.getTotalText.call({...host, totalDisplay: false}), '');
-        assert.equal(GridTrait.prototype.getTotalText.call({...host, store: {...host.store, isLoaded: false}, getTotalCount: () => 0}), '');
-        // classic hides the tab without records
-        assert.equal(GridTrait.prototype.getTotalText.call({...host, getTotalCount: () => 0}), '')
+        assert.equal(GridTrait.prototype.hasMoreRecords.call({...host, showMore: false}), false)
     });
 
     it('fires navigate once the arrow keys rest on one row, not with shift or other keys', async () => {
@@ -71,14 +65,12 @@ describe('GO.grid.GridTrait', () => {
 });
 
 describe('GO.grid.GridPanel trait parity', () => {
-    it('footerConfig(): totalDisplay alone is the "N items" tab without a height, with showMore the bar', () => {
-        const tab = Grid.footerConfig(1, true),
-              bar = Grid.footerConfig(1, false);
+    it('footerConfig(): the Show more bar with a height, no count', () => {
+        const bar = Grid.footerConfig(1);
 
-        assert.deepEqual(tab.cls, ['go-grid-footer', 'go-grid-total-tab']);
-        assert.deepEqual(tab.style, {});
         assert.deepEqual(bar.cls, ['go-grid-footer']);
-        assert.ok(parseInt(bar.style.height) > 0)
+        assert.ok(parseInt(bar.style.height) > 0);
+        assert.deepEqual(bar.items.map(item => item.cls), [['go-grid-more']])
     });
 
     it('fieldValue() reads dotted fields (custom field columns)', () => {

@@ -1,6 +1,8 @@
 import Button         from '../../button/Button.mjs';
 import GridPanel      from '../../grid/GridPanel.mjs';
 import SelectAllCheckbox from '../../grid/SelectAllCheckBox.mjs';
+import TableTitle     from '../../component/TableTitle.mjs';
+import Toolbar        from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import MenuList  from '../../menu/List.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Page, {h3, output, p} from './Page.mjs';
@@ -50,8 +52,8 @@ class Table extends Page {
               card = {cls: ['go-card'], style: {margin: 0}};
 
         return [
-            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort, group by the column (enableGrouping) or to show / hide columns, or use ⋮ in the last header. Drag a header to move the column. Hidden columns, widths, order, sort and grouping are remembered (stateId). The bar below shows the total (totalDisplay); the box selects all rows (GO.grid.SelectAllCheckbox), the arrow keys fire navigate.')),
-            {module: SelectAllCheckbox, grid: 'playground', flex: 'none'},
+            p(t('Tables support sorting, keyboard navigation and (multi) row selection. Right click a header to sort, group by the column (enableGrouping) or to show / hide columns, or use ⋮ in the last header. Drag a header to move the column. Hidden columns, widths, order, sort and grouping are remembered (stateId). The toolbar above shows the total in its title (totalDisplay, GO.component.TableTitle); the box selects all rows (GO.grid.SelectAllCheckbox), the arrow keys fire navigate.')),
+            {module: Toolbar, flex: 'none', items: [{module: TableTitle, title: t('Playground')}, '->', {module: SelectAllCheckbox, grid: 'playground', flex: 'none'}]},
             {
                 module     : GridPanel,
                 reference  : 'playground',
