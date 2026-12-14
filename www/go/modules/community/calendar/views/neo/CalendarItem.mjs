@@ -872,10 +872,15 @@ export default class CalendarItem {
             return
         }
 
-        for (const name of ['start', 'duration', 'title', 'freeBusyStatus', 'location', 'status', 'description']) {
-            // only what differs from the series
+        // GOUI: reminders are not saved per occurrence
+        for (const name of ['start', 'duration', 'title', 'freeBusyStatus', 'location', 'status', 'description', 'categoryIds']) {
+            // only what differs from the series (categoryIds: an array, compared by value)
             if (name in modified) {
-                modified[name] != original[name] ? (patch[name] = modified[name]) : delete patch[name]
+                const differs = name === 'categoryIds'
+                    ? JSON.stringify(modified[name] ?? []) !== JSON.stringify(original[name] ?? [])
+                    : modified[name] != original[name];
+
+                differs ? (patch[name] = modified[name]) : delete patch[name]
             }
         }
 
