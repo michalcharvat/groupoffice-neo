@@ -359,3 +359,113 @@ test('calendar: a global category disables the calendar field', async ({neuralLi
 
 	await app.callMethod(dialogId, 'close')
 });
+
+// GOUI ResourceWindow.ts: the group select has every resource group, also for a resource that is not subscribed
+test('calendar: the dialog of a resource that is not subscribed shows its group', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups.g.id;
+
+	let resourceId = null;
+
+	try {
+		const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {r: {name: title + ' room', groupId, color: '69554f'}}}, 'r']]);
+
+		resourceId = created.r.id;
+		await jmap(page, [['Calendar/set', {update: {[resourceId]: {isSubscribed: false}}}, 'u']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		// the Subscribe dialog's Edit
+		await app.callMethod(viewId, 'openCalendarDialog', [{id: resourceId, groupId}]);
+
+		const dialogId = await component(app, {className: 'GO.calendar.ResourceDialog'}),
+			  comboId  = await component(app, {className: 'GO.form.LocalCombo'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === String(groupId), 'the resource\'s group');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: resourceId ? [resourceId] : [], ResourceGroup: [groupId]})
+	}
+});
+
+// GOUI SplitView.ts: a mousedown in a row makes its calendar the target before the drag starts
+test('calendar: the first drag in a split view row draws the event in that row\'s calendar', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {name: title + ' split', color: '1b5e20', isVisible: true}}}, 'c']]),
+		  calendarId = String(created.c.id);
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/split-5/2026-12-07');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const cell = page.locator(`[data-calid="${calendarId}"] [data-date]`).nth(2);
+
+		await cell.waitFor();
+
+		const box = await cell.boundingBox();
+
+		await page.mouse.move(box.x + 20, box.y + 30);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 40, box.y + 32);
+		await page.mouse.up();
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === calendarId, 'the row\'s calendar');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {Calendar: [calendarId]})
+	}
+});
+
+// GOUI EventWindow.ts: a changed occurrence shows its own values, not the series' (reminders here)
+test('calendar: a changed occurrence opens with its own reminder', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const calendarId = String((await calendars(page)).find(c => c.myRights?.mayWriteAll && c.isVisible && !c.groupId)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const alert = offset => ({trigger: {offset, relativeTo: 'start'}}),
+		  [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {e: {
+			  calendarId, title: title + ' series', start: '2026-12-07T10:00:00', duration: 'PT1H', timeZone: 'Europe/Amsterdam', showWithoutTime: false,
+			  recurrenceRule: {frequency: 'daily', count: 5}, useDefaultAlerts: false, alerts: {a0: alert('-PT5M')},
+			  recurrenceOverrides: {'2026-12-09T10:00:00': {alerts: {a1: alert('-PT15M')}}}
+		  }}}, 's']]),
+		  eventId = created.e.id;
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2026-12-07');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		// the third occurrence: Wednesday the 9th
+		const occurrence = page.locator('[data-uid]').filter({hasText: title + ' series'}).nth(2);
+
+		await occurrence.waitFor();
+		await occurrence.dblclick();
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  alertId  = await component(app, {className: 'GO.calendar.field.AlertField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(alertId, ['value'])).value === '-PT15M', 'the occurrence\'s reminder');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await destroy(page, {CalendarEvent: [eventId]})
+	}
+});
