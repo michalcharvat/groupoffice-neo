@@ -24,7 +24,12 @@ class CreateLinkButton extends Container {
          * Open: the field covers the button bar
          * @member {Boolean} open_=false
          */
-        open_: false
+        open_: false,
+        /**
+         * Text instead of the link icon, e.g. t('Links') (classic CreateLinkButton)
+         * @member {String|null} label=null
+         */
+        label: null
     }
 
     construct(config) {
@@ -35,7 +40,8 @@ class CreateLinkButton extends Container {
         me.items = [{
             module   : Button,
             reference: 'openButton',
-            icon     : 'link',
+            icon     : me.label ? null : 'link',
+            text     : me.label || '',
             tooltip  : t('Create links'),
             handler  : () => me.open = true
         }, {
@@ -123,7 +129,7 @@ class CreateLinkButton extends Container {
         let me    = this,
             links = me.links;
 
-        me.getReference('openButton').text = links.length ? String(links.length) : '';
+        me.getReference('openButton').text = [me.label, links.length || ''].filter(Boolean).join(' ');
         me.fire('change', {links})
     }
 
