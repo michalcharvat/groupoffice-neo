@@ -6,76 +6,60 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: EntityListPanel, listFilter} = await import('../src/systemsettings/EntityListPanel.mjs'),
+const {default: EntityListPanel, EntityListStore, listFilter, storeFilter} = await import('../src/systemsettings/EntityListPanel.mjs'),
       {default: ActionTable}                 = await import('../src/list/ActionTable.mjs'),
       {default: client}                      = await import('../src/jmap/Client.mjs');
 
 const proto = EntityListPanel.prototype;
 
 /**
- * A stand-in for an EntityListPanel: its search field and table as plain objects, the class methods on it
+ * A stand-in for an EntityListPanel: its JmapStore a recording object, the class methods on it
  */
 function fakePanel(config = {}) {
-    const refs  = {search: {value: ''}, table: {records: null}},
-          panel = {
-              entity      : 'TestEntity',
-              properties  : ['id', 'name'],
-              jmapSort    : [],
-              jmapFilter  : null,
-              loadCounter : 0,
-              getReference: name => refs[name],
-              refs,
+    const panel = {
+              entity    : 'TestEntity',
+              jmapSort  : [],
+              jmapFilter: null,
+              listStore : {loads: 0, load() {this.loads++; return Promise.resolve([])}},
               ...config
           };
 
-    ['load', 'onSort', 'prepareRecords', 'createToolbarItems', 'createSearchItems'].forEach(name => panel[name] = proto[name]);
+    ['load', 'onSort', 'applySearch', 'onGridChange', 'createToolbarItems'].forEach(name => panel[name] = proto[name]);
     return panel
 }
 
 describe('GO.systemsettings.EntityListPanel search and sort', () => {
-    const queryGet = client.queryGet;
-    let calls;
-
-    beforeEach(() => {
-        calls = [];
-        client.queryGet = async (entity, args) => (calls.push(args), {list: [{id: 1, name: 'a'}]});
-    });
-
-    afterEach(() => client.queryGet = queryGet);
-
-    it('has the tbsearch button only when searchable, no other toolbar items', () => {
-        assert.deepEqual(fakePanel().createSearchItems(), []);
-        assert.equal(fakePanel({searchable: true}).createSearchItems()[0].reference, 'search');
-        assert.equal(fakePanel({searchable: true}).createSearchItems()[0].module.prototype.className, 'GO.toolbar.SearchButton');
-        assert.deepEqual(fakePanel({searchable: true}).createToolbarItems(), []);
-    });
-
-    it('ANDs the search with jmapFilter, either alone otherwise', () => {
+    it('ANDs the search with jmapFilter, either alone otherwise (listFilter, for own queries)', () => {
         assert.equal(listFilter(null, null), undefined);
         assert.deepEqual(listFilter({a: 1}, null), {a: 1});
         assert.deepEqual(listFilter(null, {text: 'x'}), {text: 'x'});
         assert.deepEqual(listFilter({a: 1}, {text: 'x'}), {operator: 'AND', conditions: [{a: 1}, {text: 'x'}]});
     });
 
-    it('loads with the search text and without a search field', async () => {
+    it('puts the toolbar search into the store filter as an AND group', () => {
+        const group = {operator: 'AND', conditions: [{name: ['x']}]};
+
+        assert.deepEqual(storeFilter(null), {});
+        assert.deepEqual(storeFilter({a: 1}, {text: undefined, search: undefined}), {a: 1});
+        // a key of the fixed filter named like the search stays
+        assert.deepEqual(storeFilter({text: 'fixed'}, {text: 'abc'}), {text: 'fixed', goSearch: {operator: 'AND', conditions: [{text: 'abc'}]}});
+        assert.deepEqual(storeFilter({a: 1}, {search: group}), {a: 1, goSearch: {operator: 'AND', conditions: [group]}});
+        assert.deepEqual(storeFilter(group), {goFilter: group});
+    });
+
+    it('loads the store with jmapFilter, the search when searchable, and jmapSort', async () => {
         const panel = fakePanel({jmapFilter: {userId: 2}, searchable: true});
 
-        panel.refs.search.value = ' abc ';
-        await panel.load();
-        delete panel.refs.search;
-        await panel.load();
+        await panel.applySearch({text: 'abc'});
+        assert.deepEqual(panel.listStore.jmapFilter, {userId: 2, goSearch: {operator: 'AND', conditions: [{text: 'abc'}]}});
 
-        assert.deepEqual(calls.map(c => c.filter), [
-            {operator: 'AND', conditions: [{userId: 2}, {text: 'abc'}]},
-            {userId: 2}
-        ]);
-
-        // not searchable: a subclass's own 'search' field is left alone
+        // a subclass changed its filter: the next load takes it
+        panel.jmapFilter = {userId: 3};
         panel.searchable = false;
-        panel.refs.search = {value: 'abc'};
         await panel.load();
-        assert.deepEqual(calls[2].filter, {userId: 2});
-        assert.deepEqual(panel.refs.table.records, [{id: 1, name: 'a'}]);
+        assert.deepEqual(panel.listStore.jmapFilter, {userId: 3});
+        assert.equal(panel.listStore.loads, 2);
+        assert.deepEqual(fakePanel({searchable: true}).createToolbarItems(), []);
     });
 
     it('a header sort becomes the jmapSort of the next query', async () => {
@@ -84,24 +68,50 @@ describe('GO.systemsettings.EntityListPanel search and sort', () => {
         await panel.onSort([{property: 'name', isAscending: false}]);
 
         assert.deepEqual(panel.jmapSort, [{property: 'name', isAscending: false}]);
-        assert.deepEqual(calls[0].sort, [{property: 'name', isAscending: false}]);
+        assert.deepEqual(panel.listStore.jmapSort, [{property: 'name', isAscending: false}]);
     });
 
-    it('drops the answer of an older load', async () => {
-        const answers = [];
+    it('a load before the grid exists runs once the table made its grid; none without entity', async () => {
+        const store = fakePanel().listStore,
+              panel = fakePanel({listStore: null, getReference: () => null});
 
-        client.queryGet = () => new Promise(resolve => answers.push(resolve));
+        await panel.load();
+        assert.equal(panel.loadPending, true);
 
-        const panel  = fakePanel(),
-              first  = panel.load(),
-              second = panel.load();
+        panel.listStore = store;
+        await panel.onGridChange();
+        assert.equal(store.loads, 1);
+        assert.equal(panel.loadPending, false);
 
-        answers[1]({list: [{id: 2}]});
-        await second;
-        answers[0]({list: [{id: 1}]});
-        await first;
+        const none = fakePanel({entity: null, listStore: null});
+        await none.load();
+        assert.equal(none.loadPending, false);
+    });
+});
 
-        assert.deepEqual(panel.refs.table.records, [{id: 2}]);
+describe('GO.systemsettings.EntityListStore', () => {
+    const queryGet = client.queryGet;
+    let store;
+
+    afterEach(() => {
+        client.queryGet = queryGet;
+        store?.destroy()
+    });
+
+    it('prepare() changes the queried entities before they become rows, on load and loadMore', async () => {
+        client.queryGet = async (entity, {position}) => ({list: [{id: String(position + 1)}], total: 2});
+        store = Neo.create(EntityListStore, {
+            entity    : 'TestEntity',
+            autoLoad  : false,
+            scrollLoad: true,
+            pageSize  : 1,
+            model     : {fields: [{name: 'id'}, {name: 'label'}]},
+            prepare   : async list => list.map(e => ({...e, label: 'n' + e.id}))
+        });
+
+        await store.load();
+        await store.loadMore();
+        assert.deepEqual(store.items.map(r => r.label), ['n1', 'n2']);
     });
 });
 
@@ -189,7 +199,7 @@ describe('GO.list.ActionTable on a GridPanel', () => {
                   ...config
               };
 
-        ['getRecord', 'plainRecord', 'loadRows', 'showSort', 'onAfterEdit', 'onHeaderSort', 'onDeleteKey', 'onRowDoubleClick']
+        ['getRecord', 'plainRecord', 'loadRows', 'toRows', 'onStoreLoad', 'showSort', 'onAfterEdit', 'onHeaderSort', 'onDeleteKey', 'onRowDoubleClick']
             .forEach(name => table[name] = ActionTable.prototype[name]);
         table.grid = {
             store      : {items: [], set data(rows) {this.items = this.rows = rows}, getKey: row => row.goRowKey, on() {}, un() {}, fire() {}, clear() {this.items = []}, add(rows) {this.items = this.rows = rows}, rows: []},
@@ -229,6 +239,37 @@ describe('GO.list.ActionTable on a GridPanel', () => {
         table.loadRows();
         assert.deepEqual(table.grid.store.rows, []);
         assert.equal(table.fitted, 1);
+    });
+
+    it('jmapStore: queried pages become rows by id, records are the loaded ones; records set by hand stop push reloads', () => {
+        const table = fakeTable({jmapStore: {entity: 'TestEntity'}, columns: [{text: 'Name', field: 'name'}]}),
+              page1 = [{id: 7, name: 'A', extra: 1}],
+              page2 = [{id: 8, name: 'B'}];
+
+        // toRecords of each page: the earlier pages keep their records
+        table.grid.store.items = [...table.toRows(page1, false), ...table.toRows(page2, false)];
+        table.onStoreLoad();
+
+        assert.equal(table._records.length, 2);
+        assert.equal(table._records[0], page1[0]);
+        assert.equal(table.fitted, 2);
+        assert.deepEqual(table.fired, [['load', {records: [page1[0], page2[0]]}]]);
+
+        // a reload without row 8: its record is forgotten
+        table.grid.store.items = table.toRows(page1, false);
+        table.onStoreLoad();
+        assert.equal(table.getRecord(8), null);
+        assert.deepEqual(table._records, [page1[0]]);
+
+        // a JmapStore unless the config names its own class
+        const config = ActionTable.prototype.gridConfig.call({...table, columns: [], actions: [], rowCls: null});
+        assert.equal(config.store.module.prototype.className, 'GO.data.JmapStore');
+        assert.equal(config.store.entity, 'TestEntity');
+
+        table.records = [{id: 9, name: 'own'}];
+        table.grid.store.isLoaded = true;
+        table.loadRows();
+        assert.equal(table.grid.store.isLoaded, false);
     });
 
     it('fires no deleteKey without deleteKey', () => {

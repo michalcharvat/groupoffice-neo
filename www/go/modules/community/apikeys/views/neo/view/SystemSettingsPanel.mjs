@@ -1,8 +1,11 @@
 import EntityListPanel from '../../../../../../../views/neo/src/systemsettings/EntityListPanel.mjs';
 import {formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import relations       from '../../../../../../../views/neo/src/Relations.mjs';
 import {translator}    from '../../../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('community', 'apikeys');
+
+relations.register('Key', {user: {store: 'Principal', fk: 'userId'}});
 
 /**
  * API keys card of System settings (GOUI apikeys SystemSettingsPanel + KeyGrid):
@@ -13,6 +16,7 @@ class SystemSettingsPanel extends EntityListPanel {
         className : 'GO.apikeys.view.SystemSettingsPanel',
         entity    : 'Key',
         properties: ['id', 'name', 'userId', 'createdAt'],
+        relations : ['user'],
         jmapSort  : [{property: 'createdAt', isAscending: true}],
         intro     : t('API keys can be used for other services to connect to the API. A website feeding contact information for example.'),
         addText   : t('Add key'),
@@ -21,14 +25,9 @@ class SystemSettingsPanel extends EntityListPanel {
         dialog    : () => import('./KeyDialog.mjs'),
         columns   : [
             {text: t('Name'),       field: 'name', flex: true, sortable: true},
-            {text: t('User'),       field: 'userName'},
+            {text: t('User'),       render: record => record.user?.name || ''},
             {text: t('Created at'), render: record => formatUserDateTime(record.createdAt), sortable: 'createdAt'}
         ]
-    }
-
-    async prepareRecords(list) {
-        const names = await EntityListPanel.principalNames(list.map(key => key.userId));
-        return list.map(key => ({...key, userName: names[String(key.userId)] || ''}))
     }
 }
 

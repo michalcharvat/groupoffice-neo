@@ -1,5 +1,6 @@
 import Container           from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import GridPanel           from '../grid/GridPanel.mjs';
+import JmapStore           from '../data/JmapStore.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
 import {t}                 from '../Translate.mjs';
 
@@ -65,8 +66,13 @@ Neo.setupClass(ActionTableGrid);
  * The rows carry their key as data-record-id, so enableDragDrop() on the table finds them by
  * `.go-actiontable-row` and getRecord(recordId).
  *
+ * With `jmapStore` (a GO.data.JmapStore config: entity, properties, jmapFilter, relations …) the grid's store is that
+ * JmapStore: the rows come from its queries and follow server pushes; `records` then gives the loaded records. Setting
+ * `records` still shows them (an owner with its own query), without push reloads.
+ *
  * Events: action {action, record, target (DOM id of the button, for menus)}, check {record, field, checked},
- * rowDoubleClick {record}, sort {sort}, deleteKey {record}
+ * rowDoubleClick {record}, sort {sort}, deleteKey {record}, load {records} and loadError {error} (jmapStore),
+ * gridChange {grid} (the grid was created, or a column change replaced it and its store)
  * @class GO.list.ActionTable
  * @extends Neo.container.Base
  */
@@ -117,7 +123,12 @@ class ActionTable extends Container {
          * Delete or ctrl/⌘+Backspace on the selected row fires `deleteKey`
          * @member {Boolean} deleteKey=false
          */
-        deleteKey: false
+        deleteKey: false,
+        /**
+         * A GO.data.JmapStore config: the grid's store queries the rows (keyProperty and toRecords are set here)
+         * @member {Object|null} jmapStore=null
+         */
+        jmapStore: null
     }
 
     /**
@@ -141,8 +152,10 @@ class ActionTable extends Container {
      */
     onConstructed() {
         super.onConstructed();
+        this.bindStore();
         this.loadRows();
-        this.showSort()
+        this.showSort();
+        this.fire('gridChange', {grid: this.grid})
     }
 
     /**
@@ -158,12 +171,62 @@ class ActionTable extends Container {
      * @protected
      */
     createGrid() {
-        const me = this;
+        const me    = this,
+              old   = me.jmapStore && me.grid?.store,
+              // queried or querying (not records set by hand): the new store runs the same query
+              query = old && (old.isLoaded || old.isLoading) ? {jmapFilter: old.jmapFilter, jmapSort: old.jmapSort} : null;
 
         me.removeAll(true, true);
         me.add(me.gridConfig());
+        me.bindStore();
         me.loadRows();
-        me.showSort()
+        me.showSort();
+
+        if (query) {
+            Object.assign(me.grid.store, query);
+            me.grid.store.load().catch(() => {})
+        }
+
+        me.fire('gridChange', {grid: me.grid})
+    }
+
+    /**
+     * @summary jmapStore: relays the load and load errors of the grid's store and sizes the grid to its rows.
+     * @protected
+     */
+    bindStore() {
+        const me = this;
+
+        me.jmapStore && me.grid.store.on({
+            load     : me.onStoreLoad,
+            loadMore : me.onStoreLoad,
+            loadError: ({error}) => me.fire('loadError', {error}),
+            scope    : me
+        })
+    }
+
+    /**
+     * @summary jmapStore: `records` are the loaded records, the grid is sized to them and `load` fires.
+     * @protected
+     */
+    onStoreLoad() {
+        const me   = this,
+              grid = me.grid;
+
+        // only the shown rows: records of rows a reload dropped go
+        me.recordMap = new Map(grid.store.items.map(record => [record[ROW_KEY], me.recordMap.get(record[ROW_KEY])]).filter(([, rec]) => rec));
+
+        const records = [...me.recordMap.values()];
+
+        // silent: afterSetRecords() would put them into the store again
+        me._records = records;
+        // render() and vdom() read the caller's records: equal store rows render them again too
+        grid.refreshRows();
+        grid.fitToRows(Math.max(records.length, 1));
+        // the grid's load resets the headers' sort state: the next header click must start from the shown arrow
+        me.showSort();
+        // a query's rows, not those loadRows() puts in
+        me.settingRows || me.fire('load', {records})
     }
 
     /**
@@ -192,9 +255,9 @@ class ActionTable extends Container {
             mayEditCell  : () => !me.readOnly,
             rowCls       : record => ['go-actiontable-row', ...[me.rowCls?.(me.plainRecord(record)) || []].flat()],
             store        : {
+                ...me.jmapStore ? {module: JmapStore, ...me.jmapStore, toRecords: list => me.toRows(list, false)} : {data: []},
                 keyProperty: ROW_KEY,
-                model      : {keyProperty: ROW_KEY, fields: [{name: ROW_KEY, type: 'String'}, ...ActionTable.fieldNames(me.columns).map(name => ({name}))]},
-                data       : []
+                model      : {keyProperty: ROW_KEY, fields: [{name: ROW_KEY, type: 'String'}, ...ActionTable.fieldNames(me.columns).map(name => ({name}))]}
             },
             columns,
             listeners    : {
@@ -367,24 +430,9 @@ class ActionTable extends Container {
      * @protected
      */
     loadRows() {
-        const me     = this,
-              grid   = me.grid,
-              fields = ActionTable.fieldNames(me.columns),
-              rows   = [];
-
-        me.recordMap = new Map();
-
-        (me.records || []).forEach((record, index) => {
-            let key = String(record[me.keyProperty] ?? `goRow${index}`);
-
-            // every record gets a row: a key taken already (7 and '7', none) gets a unique one, getRecord(key) finds the first
-            while (me.recordMap.has(key)) {
-                key += `#${index}`
-            }
-
-            me.recordMap.set(key, record);
-            rows.push({[ROW_KEY]: key, ...Object.fromEntries(fields.map(field => [field, record[field] ?? null]))})
-        });
+        const me   = this,
+              grid = me.grid,
+              rows = me.toRows(me.records || []);
 
         if (!grid) {
             return
@@ -392,10 +440,45 @@ class ActionTable extends Container {
 
         // new grid records: rows equal to the last data would keep the old ones, with check boxes toggled since
         grid.store.clear();
-        setDataAndFireLoad(grid.store, rows);
+        me.settingRows = true;
+
+        try {
+            setDataAndFireLoad(grid.store, rows)
+        } finally {
+            me.settingRows = false
+        }
+
+        // set by hand, not queried: a push must not replace them with the store's query (neo's afterSetData() set isLoaded)
+        me.jmapStore && (grid.store.isLoaded = false);
         // render() and vdom() read the caller's records: equal store rows render them again too
         grid.refreshRows();
         grid.fitToRows(Math.max(rows.length, 1))
+    }
+
+    /**
+     * @summary The grid rows of records: their row key and column fields; getRecord() finds them by the key.
+     * @param {Object[]} records the caller's records
+     * @param {Boolean} [reset=true] forget the earlier records (false: a queried page, keyed by its id)
+     * @returns {Object[]}
+     * @protected
+     */
+    toRows(records, reset=true) {
+        const me     = this,
+              fields = ActionTable.fieldNames(me.columns);
+
+        reset && (me.recordMap = new Map());
+
+        return records.map((record, index) => {
+            let key = String(record[me.keyProperty] ?? `goRow${index}`);
+
+            // every record gets a row: a key taken already (7 and '7', none) gets a unique one, getRecord(key) finds the first
+            while (reset && me.recordMap.has(key)) {
+                key += `#${index}`
+            }
+
+            me.recordMap.set(key, record);
+            return {[ROW_KEY]: key, ...Object.fromEntries(fields.map(field => [field, record[field] ?? null]))}
+        })
     }
 
     /**

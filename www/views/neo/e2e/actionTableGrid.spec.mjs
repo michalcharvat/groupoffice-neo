@@ -1,4 +1,4 @@
-import {component, credentials, expect, login, openModule, openSystemSettings, records, test, until} from './neuralLink.mjs';
+import {apiSession, cleanUp, component, credentials, expect, login, openModule, openSystemSettings, records, test, until} from './neuralLink.mjs';
 
 const SHOTS = process.env.SHOTS_DIR;
 
@@ -75,6 +75,33 @@ test('LookupListPanel: tbsearch search button, sortable header (dev demo)', asyn
 	await field.press('Enter');
 	await until(async () => (await records(app, gridId)).length === 0, 'no match');
 	await shot(page, 'lookup-search');
+});
+
+test('LookupListPanel on a JmapStore: another session\'s create and delete show without a reload (push)', async ({neuralLink, page, baseURL}) => {
+	const prefix = 'e2e elp ' + Date.now();
+
+	await login(page, credentials('admin_'));
+
+	const app     = await neuralLink.connectToApp('go'),
+		  viewId  = await openModule(app, 'dev/core/LookupSettings'),
+		  panelId = await until(() => component(app, {className: 'GO.systemsettings.LookupListPanel'}, {rootId: viewId}), 'the lookup list'),
+		  gridId  = await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: panelId}), 'its grid'),
+		  tableId = await component(app, {reference: 'table'}, {rootId: panelId}),
+		  names   = async () => (await app.getComponent(tableId, ['records'])).records.map(r => r.name),
+		  other   = await apiSession(baseURL, credentials('admin_'));
+
+	try {
+		await until(async () => (await records(app, gridId)).length > 0, 'the address books');
+
+		const [[, {created}]] = await other.call([['AddressBook/set', {create: {n: {name: prefix}}}, 's']]);
+
+		await until(async () => (await names()).includes(prefix), 'the address book of the other session');
+		await other.call([['AddressBook/set', {destroy: [created.n.id]}, 's']]);
+		await until(async () => !(await names()).includes(prefix), 'its deletion');
+	} finally {
+		await other.dispose();
+		await cleanUp(page, 'AddressBook', 'name', prefix)
+	}
 });
 
 test('Modules card: tbsearch search button; custom fields: field sets and fields in an ActionTable', async ({neuralLink, page}) => {

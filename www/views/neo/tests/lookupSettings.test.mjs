@@ -14,29 +14,6 @@ const {default: LookupListPanel, lookupFilter, mayEditLookup, mayDeleteLookup} =
 
 const proto = LookupListPanel.prototype;
 
-/**
- * A stand-in for a LookupListPanel: its search field and table as plain objects, load() of the class
- */
-function fakePanel(config = {}) {
-    const refs  = {search: {value: ''}, table: {records: null}},
-          panel = {
-              entity      : 'TestLookup',
-              properties  : ['id', 'name', 'permissionLevel'],
-              jmapSort    : [{property: 'name', isAscending: true}],
-              jmapFilter  : null,
-              loadCounter : 0,
-              searchable  : true,
-              prepare     : null,
-              getReference: name => refs[name],
-              refs,
-              ...config
-          };
-
-    panel.load           = proto.load;
-    panel.prepareRecords = proto.prepareRecords;
-    return panel
-}
-
 describe('GO.systemsettings.LookupListPanel', () => {
     const queryGet = client.queryGet;
 
@@ -60,19 +37,6 @@ describe('GO.systemsettings.LookupListPanel', () => {
         assert.deepEqual(lookupFilter('name: usd'), {text: 'name: usd'});
     });
 
-    it('loads with the panel search filters', async () => {
-        const filters = [];
-
-        client.queryGet = async (entity, {filter}) => (filters.push(filter), {list: []});
-
-        const panel = fakePanel({searchFilters: [{name: 'text', type: 'string'}, {name: 'name', type: 'string'}], jmapFilter: {companyId: 3}});
-
-        panel.refs.search.value = 'name: abc';
-        await panel.load();
-
-        assert.deepEqual(filters, [{operator: 'AND', conditions: [{companyId: 3}, {operator: 'AND', conditions: [{name: '%abc%'}]}]}]);
-    });
-
     it('gates edit and delete by the record permission level', () => {
         assert.equal(mayEditLookup({permissionLevel: 10}), false);
         assert.equal(mayEditLookup({permissionLevel: 30}), true);
@@ -81,48 +45,11 @@ describe('GO.systemsettings.LookupListPanel', () => {
         assert.equal(mayEditLookup(null), false);
     });
 
-    it('combines jmapFilter with the search text', async () => {
-        const filters = [];
+    it('applies the definition prepare() to the queried entities', async () => {
+        const list = [{id: 1}];
 
-        client.queryGet = async (entity, {filter}) => (filters.push(filter), {list: []});
-
-        const panel = fakePanel({jmapFilter: {companyId: 3}});
-
-        await panel.load();
-        panel.refs.search.value = 'abc';
-        await panel.load();
-        panel.jmapFilter = null;
-        await panel.load();
-        panel.refs.search.value = '';
-        await panel.load();
-
-        assert.deepEqual(filters, [{companyId: 3}, {operator: 'AND', conditions: [{companyId: 3}, {text: 'abc'}]}, {text: 'abc'}, undefined]);
-    });
-
-    it('drops the answer of an older load', async () => {
-        const answers = [];
-
-        client.queryGet = () => new Promise(resolve => answers.push(resolve));
-
-        const panel = fakePanel(),
-              first  = panel.load(),
-              second = panel.load();
-
-        answers[1]({list: [{id: 2}]});
-        await second;
-        answers[0]({list: [{id: 1}]});
-        await first;
-
-        assert.deepEqual(panel.refs.table.records, [{id: 2}]);
-    });
-
-    it('applies the definition prepare() to the rows', async () => {
-        client.queryGet = async () => ({list: [{id: 1}]});
-
-        const panel = fakePanel({prepare: async list => list.map(r => ({...r, extra: 'x'}))});
-
-        await panel.load();
-        assert.deepEqual(panel.refs.table.records, [{id: 1, extra: 'x'}]);
+        assert.deepEqual(await proto.prepareRecords.call({prepare: async l => l.map(r => ({...r, extra: 'x'}))}, list), [{id: 1, extra: 'x'}]);
+        assert.equal(await proto.prepareRecords.call({prepare: null}, list), list);
     });
 
     it('passes defaults to a new record only', async () => {

@@ -81,6 +81,11 @@ class ListToolbar extends Container {
          */
         searchFilters: QUERY_FILTERS,
         /**
+         * More config of the search button, e.g. {reference: 'search'} for a host that reads its `value`
+         * @member {Object|null} searchConfig=null
+         */
+        searchConfig: null,
+        /**
          * Applies the search filter instead of store.setFilter(): filter => Promise (a list with its
          * own filter rules, e.g. no query without a folder), null: store.setFilter(). Only the latest
          * search calls it; the ordering of its own async work is up to it
@@ -149,6 +154,7 @@ class ListToolbar extends Container {
             cls   : me.toolbarCls,
             items : [...me.startItems, '->', ...me.searchFilters ? [{
                 module   : SearchButton,
+                ...me.searchConfig,
                 listeners: {search: ({text}) => me.search(text)}
             }] : [], ...me.endItems, {
                 module   : Button,
