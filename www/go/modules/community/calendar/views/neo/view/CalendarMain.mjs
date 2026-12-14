@@ -1273,8 +1273,13 @@ class CalendarMain extends ModulePanel {
         return dialog
     }
 
-    openCalendarDialog(calendar) {
-        this.openEntityDialog(calendar?.groupId ? ResourceDialog : CalendarDialog,
+    async openCalendarDialog(calendar) {
+        // a resource that is not subscribed (Subscribe dialog): its group combo needs the groups (GOUI resourceGroupStore)
+        if (calendar?.groupId && !calendarData.resourceGroups.length) {
+            await calendarData.loadResourceGroups().catch(e => this.showError(e))
+        }
+
+        this.isDestroyed || this.openEntityDialog(calendar?.groupId ? ResourceDialog : CalendarDialog,
             {entityId: calendar?.id || null, values: calendar ? {} : {color: '356772'}}, () => calendarData.loadCalendars())
     }
 
