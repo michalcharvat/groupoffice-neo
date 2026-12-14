@@ -46,8 +46,9 @@ function activeText(record) {
  */
 class SystemSettingsCronGrid extends EntityListPanel {
     static config = {
-        className: 'GO.cron.SystemSettingsCronGrid',
-        addText  : t('Add'),
+        className   : 'GO.cron.SystemSettingsCronGrid',
+        toolbarTitle: t('System task scheduler'),
+        addText     : t('Add'),
         columns  : [
             {text: t('Enabled'), field: 'active', render: activeText},
             {text: t('System task scheduler'), field: 'name', flex: true},
@@ -77,13 +78,30 @@ class SystemSettingsCronGrid extends EntityListPanel {
     }
 
     createToolbarItems() {
-        // a job's run times and errors change while the card is open
+        let me = this;
+
+        // classic tbar: Delete of the selected job; Refresh, as a job's run times and errors change while the card is open
         return [{
+            module : Button,
+            icon   : 'delete',
+            text   : t('Delete'),
+            handler: () => me.removeSelected()
+        }, {
             module : Button,
             icon   : 'refresh',
             text   : t('Refresh'),
-            handler: () => this.load()
+            handler: () => me.load()
         }]
+    }
+
+    /**
+     * @summary Deletes the selected job (a module schedule can't be deleted).
+     */
+    removeSelected() {
+        const table  = this.getReference('table'),
+              record = table.plainRecord(table.grid?.getSelectedRecords()[0]);
+
+        record && this.mayDelete(record) && this.remove(record)
     }
 
     async load() {

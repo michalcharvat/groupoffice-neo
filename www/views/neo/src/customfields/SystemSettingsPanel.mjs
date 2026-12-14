@@ -26,7 +26,7 @@ class SystemSettingsPanel extends Container {
         me.items = [{
             module     : ActionTable,
             reference  : 'table',
-            flex       : 'none',
+            flex       : '1 0 auto', // fills the card (System settings rule), never shrinks: a long list grows and the card scrolls
             keyProperty: 'name',
             columns    : [
                 {text: t('Name'),   field: 'title', flex: true},

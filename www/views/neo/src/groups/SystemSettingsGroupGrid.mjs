@@ -67,6 +67,7 @@ class SystemSettingsGroupGrid extends Container {
             reference: 'grid',
             cls      : ['go-groups-grid'],
             multiSelect: true,
+            rowLines : 2, // name + members
             flex     : 1,
             stateId  : 'groups-grid',
             entityActions: {

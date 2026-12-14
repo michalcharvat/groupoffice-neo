@@ -2874,3 +2874,17 @@ address book's `ContactDetail` below its custom fields; both call `setEntity(ent
 record, also a reload of the same one, and `(null, null, null)` when none. The card hides itself when it has nothing
 to show. Only modules the user has access to add cards; a card whose code fails to load is left out, one whose
 setEntity() throws or rejects is hidden (both logged), and neither stops the other cards or the host.
+
+## System settings card layout (2026-12-14)
+
+- **A list fills its card**: unless a card holds other panels, its grid or list takes the card's full width and
+  height (Users, Groups, Custom fields, Default permissions, OAuth 2.0, Manage system tasks, Tools, module lists).
+  No `max-width` on a list; an `ActionTable` in a card gets `flex: '1 0 auto'` (not `1`: neo makes that `1 1 0%`, the table shrinks and clips its rows) (fills the card, grows past it with its rows,
+  the card scrolls). Forms keep their fieldsets at `max-width: 72rem`.
+- **Two-line rows**: a grid whose name cell has a second line (Users: user name, Groups: members) sets
+  `rowLines: 2`, else the second line is cut.
+- **Add button of an `EntityListPanel`**: with `addText` it is a flat button leading the toolbar (classic tbar
+  "Add", after an optional `toolbarTitle`), not primary; the icon-only add stays at the right.
+- **A button in a fieldset** (`go-systemsettings-action`) needs `flex: 'none'`, or the column flex box shrinks it.
+- **Disabled text fields** look disabled (grey input, `--bg-low`, secondary text), as GOUI's opacity .6: a combo
+  disabled by a missing module (Address book automatic e-mail linking without savemailas) must not look usable.

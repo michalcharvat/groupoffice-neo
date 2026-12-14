@@ -11,8 +11,8 @@
     --neo-textfield-input-background-color-readonly: var(--bg-low);
     --neo-textfield-input-color          : var(--fg-text);
     // neo's light-only literals: GO tokens (body.dark)
-    --neo-textfield-input-background-color-disabled: var(--bg-input);
-    --neo-textfield-input-color-disabled : var(--fg-text);
+    --neo-textfield-input-background-color-disabled: var(--bg-low); // GOUI greys a disabled field (opacity .6)
+    --neo-textfield-input-color-disabled : var(--fg-secondary-text);
     --neo-textfield-input-color-readonly : var(--fg-text);
     --neo-textfield-label-color-disabled : var(--fg-secondary-text);
     --neo-textfield-label-color-readonly : var(--fg-secondary-text);

@@ -120,10 +120,16 @@ class EntityListPanel extends Container {
          */
         intro: null,
         /**
-         * Text of the add button, null for an icon only
+         * Text of the add button, null for an icon only. With a text the button is flat and leads the toolbar
+         * (classic tbar "Add"), the icon only one stays at the right
          * @member {String|null} addText=null
          */
         addText: null,
+        /**
+         * Title at the left of the toolbar (classic tbtitle)
+         * @member {String|null} toolbarTitle=null
+         */
+        toolbarTitle: null,
         /**
          * Name of a record in the delete question
          * @member {String} displayField='name'
@@ -155,7 +161,15 @@ class EntityListPanel extends Container {
     construct(config) {
         super.construct(config);
 
-        let me = this;
+        let me        = this,
+            addButton = {
+                module   : Button,
+                reference: 'addButton',
+                icon     : 'add',
+                text     : me.addText || undefined,
+                tooltip  : me.addText ? undefined : t('Add'),
+                handler  : () => me.edit(null)
+            };
 
         me.items = [...me.intro ? [{
             ntype: 'component',
@@ -167,19 +181,16 @@ class EntityListPanel extends Container {
             module: Toolbar,
             cls   : ['go-systemsettings-grid-tbar'],
             flex  : 'none',
-            items : [...me.createToolbarItems(), '->', ...me.createSearchItems(), {
-                module   : Button,
-                reference: 'addButton',
-                icon     : 'add',
-                ui       : me.addText ? 'primary' : undefined,
-                text     : me.addText || undefined,
-                tooltip  : me.addText ? undefined : t('Add'),
-                handler  : () => me.edit(null)
-            }]
+            items : [
+                ...me.toolbarTitle ? [{ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], flex: 'none', text: me.toolbarTitle}] : [],
+                ...me.addText ? [addButton] : [],
+                ...me.createToolbarItems(), '->', ...me.createSearchItems(),
+                ...me.addText ? [] : [addButton]
+            ]
         }, {
             module   : ActionTable,
             reference: 'table',
-            flex     : 'none',
+            flex     : '1 0 auto', // fills the card (System settings rule), never shrinks: a long list grows and the card scrolls
             columns  : me.columns,
             sort     : me.jmapSort,
             deleteKey: me.deleteKey,

@@ -36,6 +36,7 @@ class NotificationsPanel extends SettingsPanel {
                 module   : Button,
                 reference: 'testButton',
                 cls      : ['go-systemsettings-action'],
+                flex     : 'none',
                 ui       : 'secondary',
                 text     : t('Send test message'),
                 handler  : () => me.sendTestMessage()
