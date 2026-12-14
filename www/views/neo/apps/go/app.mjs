@@ -1,4 +1,5 @@
 import client from '../../src/jmap/Client.mjs';
+import {replaceRoute} from '../../src/history.mjs';
 import ModuleRegistry from '../../src/ModuleRegistry.mjs';
 import {load}  from '../../src/Translate.mjs';
 import '../../src/form/textAutoComplete.mjs';
@@ -118,7 +119,11 @@ const reloadAllWindows = () => Object.keys(Neo.apps || {}).forEach(windowId => {
     Neo.Main.reloadWindow({windowId}).catch?.(() => {})
 });
 
-client.on('logout',      reloadAllWindows);
+// Logout also drops the route of the last module (#38481): the next login opens the start module
+// (each window on its own: a suspended background tab must not keep another window showing the previous user)
+client.on('logout', () => Object.keys(Neo.apps || {}).forEach(windowId => {
+    replaceRoute(windowId, '').catch(() => {}).then(() => Neo.Main.reloadWindow({windowId})).catch?.(() => {})
+}));
 client.on('userChanged', reloadAllWindows);
 
 // A login screen page and its worker carry the browser language; the user's own

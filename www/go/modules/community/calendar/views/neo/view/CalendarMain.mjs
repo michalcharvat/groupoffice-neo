@@ -13,6 +13,7 @@ import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog
 import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
+import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
 import calendarData, {categoryInSidebar, selectedCalendarId} from '../data.mjs';
@@ -43,6 +44,8 @@ import YearView      from './YearView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
 const t = translator('community', 'calendar');
+/** localStorage / server state of the side bar's category list (GOUI stateId "calendar-categories") */
+const CATEGORIES_STATE_ID = 'calendar-categories';
 
 /** Pixels a finger has to move sideways before a swipe changes the period (GOUI: 10, which a tap can reach) */
 const SWIPE_DISTANCE = 50;
@@ -106,6 +109,8 @@ class CalendarMain extends ModulePanel {
     visibleChanges = {}
     /** @member {Object} categoryFilter category id → true */
     categoryFilter = {}
+    /** @member {Boolean} categoriesToggled=false the user collapsed or expanded the categories in this view */
+    categoriesToggled = false
     /** @member {Boolean} initialized */
     initialized = false
     /** @member {Object|null} swipe distance {x, y} the finger moved since touchstart */
@@ -217,6 +222,15 @@ class CalendarMain extends ModulePanel {
                     hidden   : true,
                     tooltip  : t('Create category'),
                     handler  : () => me.openCategoryDialog(null)
+                }, {
+                    // GOUI Main.ts collapsebtn (#38482)
+                    module   : Button,
+                    icon     : 'expand_less',
+                    cls      : ['small'],
+                    reference: 'categoriesCollapseButton',
+                    ariaLabel: t('Categories'),
+                    tooltip  : t('Collapse'),
+                    handler  : () => me.setCategoriesCollapsed(!me.getReference('categoryList').hidden, true)
                 }]
             }, {
                 module   : CheckRows,
@@ -449,6 +463,10 @@ class CalendarMain extends ModulePanel {
 
         me.renderProviders();
         me.renderCategories();
+        getState(CATEGORIES_STATE_ID, me.windowId).then(state => {
+            // a click meanwhile wins over the stored state
+            me.isDestroyed || me.categoriesToggled || me.setCategoriesCollapsed(!!state?.collapsed)
+        }).catch(() => {});
         me.renderViews();
         me.onCalendarsLoaded();
 
@@ -755,6 +773,27 @@ class CalendarMain extends ModulePanel {
         );
 
         me.showMenu(items, me.getReference('calendarMenuButton').id)
+    }
+
+    /**
+     * @summary Hides or shows the category list of the side bar (GOUI collapsebtn).
+     * @param {Boolean} collapsed
+     * @param {Boolean} [save] remember it (a click by the user)
+     */
+    setCategoriesCollapsed(collapsed, save = false) {
+        let me     = this,
+            button = me.getReference('categoriesCollapseButton');
+
+        me.getReference('categoryList').hidden = collapsed;
+        button.vdom['aria-expanded'] = String(!collapsed);
+        button.set({
+            icon   : collapsed ? 'expand_more' : 'expand_less',
+            tooltip: collapsed ? t('Expand') : t('Collapse')
+        });
+        if (save) {
+            me.categoriesToggled = true;
+            setState(CATEGORIES_STATE_ID, {collapsed}, me.windowId)
+        }
     }
 
     /**

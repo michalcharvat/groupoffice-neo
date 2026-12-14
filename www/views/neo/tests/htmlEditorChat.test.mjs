@@ -748,4 +748,18 @@ describe('HtmlEditor chat composer mode', () => {
             names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name])
         }
     });
+    it('fill() drops svg and math: their <set>/<animate> would change an attribute after the URL check', () => {
+        const names = ['document', 'DOMParser'],
+              saved = Object.fromEntries(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])),
+              ed    = privateWindow.document.createElement('div');
+        names.forEach(name => Object.defineProperty(globalThis, name, {value: privateWindow[name], configurable: true, writable: true}));
+
+        try {
+            Object.create(EditorAddon.prototype).fill(ed,
+                '<p>a<a href="https://x.test" onclick="x()">l</a></p><svg><a href="#"><set attributeName="href" to="javascript:alert(1)"/><text>t</text></a></svg><math><mi>m</mi></math>');
+            assert.equal(ed.innerHTML, '<p>a<a href="https://x.test">l</a></p>')
+        } finally {
+            names.forEach(name => saved[name] ? Object.defineProperty(globalThis, name, saved[name]) : delete globalThis[name])
+        }
+    });
 });

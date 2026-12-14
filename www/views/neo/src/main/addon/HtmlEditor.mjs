@@ -39,8 +39,9 @@ const STATE_COMMANDS = ['bold', 'italic', 'underline', 'strikeThrough', 'insertO
 /** blocks of the "style" menu (GOUI HtmlField styles) */
 const BLOCKS = ['div', 'h1', 'h2', 'h3', 'h4', 'pre'];
 
-/** elements dropped by setValue(): content comes from the server, but never runs code in the editor */
-const UNSAFE_TAGS = 'script,style,iframe,object,embed,link,meta,base,form,frame,frameset';
+/** elements dropped by setValue(): content comes from the server, but never runs code in the editor; svg and math
+ * because their animation elements (<set>, <animate>) change an attribute after the URL check */
+const UNSAFE_TAGS = 'script,style,iframe,object,embed,link,meta,base,form,frame,frameset,svg,math';
 
 /** URL schemes a link may use */
 const LINK_SCHEME = /^(https?:|mailto:|tel:|\/|#)/i;
