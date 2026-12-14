@@ -8,7 +8,7 @@ setup({appConfig: {name: 'test'}});
 
 const {default: TabScroll} = await import('../src/main/addon/TabScroll.mjs');
 
-const {onMutation, onWheel, showTab, update} = TabScroll.prototype;
+const {onMutation, onPress, onWheel, showTab, update} = TabScroll.prototype;
 
 /** an element with a classList and a box: left/right relative to the window */
 const element = ({cls = [], left = 0, width = 0, next = null, children = []} = {}) => {
@@ -68,18 +68,17 @@ describe('GO.main.addon.TabScroll', () => {
         }
     });
 
-    it('scrolls a tab right of the strip into view with its close button, a tab left of it to its start', () => {
-        const el    = strip(1200),
-              close = element({cls: ['go-module-close'], left: 640, width: 20});
+    it('scrolls a tab right of the strip into view, a tab left of it to its start', () => {
+        const el = strip(1200);
 
-        showTab({el}, element({left: 560, width: 80, next: close}));
-        assert.deepEqual(el.scrolled.pop(), {left: 60, behavior: 'smooth'});
+        showTab({el}, element({left: 560, width: 80}));
+        assert.deepEqual(el.scrolled.pop(), {left: 40, behavior: 'smooth'});
 
         showTab({el}, element({left: 40, width: 80}), 'instant');
         assert.deepEqual(el.scrolled.pop(), {left: -60, behavior: 'instant'});
 
-        // in view: no scroll; a hidden close button does not count
-        showTab({el}, element({left: 200, width: 80, next: element({cls: ['go-module-close'], left: 900})}));
+        // in view: no scroll
+        showTab({el}, element({left: 200, width: 80}));
         assert.equal(el.scrolled.length, 0);
 
         // wider than the strip: its start
@@ -130,4 +129,57 @@ describe('GO.main.addon.TabScroll', () => {
             assert.equal(ev.prevented, false)
         }
     })
+    it('opens a tab\'s context menu on a long touch press, once, and swallows the click after it', async () => {
+        const wait   = () => new Promise(resolve => setTimeout(resolve, 5)),
+              fired  = [],
+              tab    = {contains: node => node === tab, dispatchEvent: e => fired.push(e)},
+              state  = {el: {children: [tab]}},
+              event  = (type, extra = {}) => ({type, target: tab, pointerType: 'touch', clientX: 10, clientY: 10,
+                  pointerId: 1, isTrusted: true, stopped: false, prevented: false, stopPropagation() {this.stopped = true},
+                  preventDefault() {this.prevented = true}, ...extra}),
+              delay  = TabScroll.longPressDelay,
+              Mouse  = globalThis.MouseEvent;
+
+        globalThis.MouseEvent = class {constructor(type, init) {Object.assign(this, {type, ...init})}};
+        TabScroll.longPressDelay = 1;
+
+        try {
+            onPress(state, event('pointerdown'));
+            await wait();
+            assert.deepEqual(fired.map(e => e.type), ['contextmenu']);
+
+            // Android's own contextmenu and the click after the press don't reach the app
+            const native = event('contextmenu'), click = event('click');
+
+            onPress(state, native);
+            onPress(state, click);
+            assert.equal(native.stopped && native.prevented && click.stopped, true);
+
+            // a swipe: no menu; another finger's release doesn't cancel a press
+            onPress(state, event('pointerdown'));
+            onPress(state, event('pointermove', {clientX: 40}));
+            await wait();
+            assert.equal(fired.length, 1);
+            onPress(state, event('pointerdown'));
+            onPress(state, event('pointerup', {pointerId: 2}));
+            await wait();
+            assert.equal(fired.length, 2);
+            fired.pop();
+
+            // a mouse press or a short tap: no menu, the click goes through
+            onPress(state, event('pointerdown', {pointerType: 'mouse'}));
+            onPress(state, event('pointerdown'));
+            onPress(state, event('pointerup'));
+            await wait();
+
+            const tap = event('click');
+
+            onPress(state, tap);
+            assert.equal(fired.length, 1);
+            assert.equal(tap.stopped, false)
+        } finally {
+            TabScroll.longPressDelay = delay;
+            globalThis.MouseEvent    = Mouse
+        }
+    });
 });

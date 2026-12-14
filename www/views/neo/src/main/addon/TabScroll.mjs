@@ -7,9 +7,11 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * - The owner (the bar around the strip) has the class `go-tabs-overflow` while the tabs don't fit, and
  *   `go-tabs-at-start` / `go-tabs-at-end` while the strip is scrolled to that end: the scroll arrows show and
  *   disable by them (MainView.scss).
- * - A tab that gets pressed (the module that shows) scrolls into view, with its close button after it.
+ * - A tab that gets pressed (the module that shows) scrolls into view.
  * - The mouse wheel scrolls the strip sideways. Touch and trackpads scroll it natively, and the browser scrolls
  *   a tab that gets the keyboard focus into view.
+ * - A long touch press on a tab opens its context menu (iOS Safari fires no `contextmenu` for it): the tabs
+ *   close only from that menu.
  *
  * Measured in the main thread: the App worker would need a round trip per scroll and resize.
  *
@@ -18,6 +20,11 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * @extends Neo.main.addon.Base
  */
 class TabScroll extends Base {
+    /** events of a long touch press (onPress) */
+    static pressEvents = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'click']
+    /** ms a touch press is held before the tab's context menu opens */
+    static longPressDelay = 500
+
     static config = {
         /**
          * @member {String} className='GO.main.addon.TabScroll'
@@ -32,7 +39,7 @@ class TabScroll extends Base {
     }
 
     /**
-     * State per strip id: {el, owner, onScroll, onWheel, resize, mutation}
+     * State per strip id: {el, owner, onScroll, onWheel, onPress, resize, mutation, press}
      * @member {Map} strips=new Map()
      * @protected
      */
@@ -59,12 +66,14 @@ class TabScroll extends Base {
 
         state.onScroll = () => this.update(state);
         state.onWheel  = e => this.onWheel(state, e);
+        state.onPress  = e => this.onPress(state, e);
         state.resize   = new ResizeObserver(state.onScroll);
         state.mutation = new MutationObserver(records => this.onMutation(state, records));
 
         el.addEventListener('scroll', state.onScroll, {passive: true});
         // not passive: a vertical wheel turn scrolls the strip instead of the page
         el.addEventListener('wheel', state.onWheel, {passive: false});
+        TabScroll.pressEvents.forEach(name => el.addEventListener(name, state.onPress, {capture: true}));
         state.resize.observe(el);
         // tabs added, shown, hidden or pressed (neo sets class and style); not the text inside them
         state.mutation.observe(el, {attributes: true, attributeFilter: ['class', 'style'], attributeOldValue: true, childList: true, subtree: true});
@@ -93,6 +102,8 @@ class TabScroll extends Base {
             state.mutation.disconnect();
             state.el.removeEventListener('scroll', state.onScroll);
             state.el.removeEventListener('wheel', state.onWheel);
+            TabScroll.pressEvents.forEach(name => state.el.removeEventListener(name, state.onPress, {capture: true}));
+            clearTimeout(state.press?.timer);
             state.owner.classList.remove('go-tabs-overflow', 'go-tabs-at-start', 'go-tabs-at-end');
             this.strips.delete(id)
         }
@@ -151,19 +162,16 @@ class TabScroll extends Base {
     }
 
     /**
-     * @summary Scrolls the strip, not its ancestors, until the tab and its close button are in view (the tab's
-     * start when both don't fit).
+     * @summary Scrolls the strip, not its ancestors, until the tab is in view (its start when it doesn't fit).
      * @param {Object} state
      * @param {HTMLElement} tab
      * @param {String} [behavior='smooth']
      * @protected
      */
     showTab({el}, tab, behavior = 'smooth') {
-        const next  = tab.nextElementSibling,
-              end   = next?.classList.contains('go-module-close') && next.offsetWidth ? next : tab,
-              box   = el.getBoundingClientRect(),
+        const box   = el.getBoundingClientRect(),
               left  = tab.getBoundingClientRect().left - box.left,
-              right = end.getBoundingClientRect().right - box.left;
+              right = tab.getBoundingClientRect().right - box.left;
 
         let delta = right > el.clientWidth ? right - el.clientWidth : 0;
 
@@ -172,6 +180,73 @@ class TabScroll extends Base {
         }
 
         delta && el.scrollBy({left: delta, behavior})
+    }
+
+    /**
+     * @summary Long touch press: held still for `longPressDelay` ms on a tab, it gets a `contextmenu` event (the
+     * App worker's listener opens the tab's menu). The press's own native `contextmenu` (Android) and the click
+     * after it are swallowed, so the menu opens once and the tab doesn't switch.
+     * @param {Object} state
+     * @param {Event} e
+     * @protected
+     */
+    onPress(state, e) {
+        const {press} = state,
+              // another finger's events leave this press alone
+              own = press && (e.pointerId === undefined || e.pointerId === press.id);
+
+        switch (e.type) {
+            case 'pointerdown': {
+                clearTimeout(press?.timer);
+                state.press = null;
+
+                const tab = [...state.el.children].find(child => child.contains(e.target));
+
+                if (e.pointerType === 'touch' && tab) {
+                    const {clientX, clientY} = e,
+                          next = {id: e.pointerId, x: clientX, y: clientY, fired: false};
+
+                    next.timer = setTimeout(() => {
+                        next.fired = true;
+                        tab.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX, clientY}))
+                    }, TabScroll.longPressDelay);
+
+                    state.press = next
+                }
+                break
+            }
+            case 'pointermove':
+                // a swipe scrolls the strip
+                own && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10 && clearTimeout(press.timer);
+                break
+            case 'pointerup':
+            case 'pointercancel':
+                if (own) {
+                    clearTimeout(press.timer);
+                    // the click comes right after the release: a later click (Enter on a tab) goes through
+                    press.fired && setTimeout(() => state.press === press && (state.press = null), 400)
+                }
+                break
+            case 'contextmenu':
+                if (e.isTrusted && press) {
+                    clearTimeout(press.timer);
+                    // ours fired already: one menu
+                    if (press.fired) {
+                        e.stopPropagation();
+                        // neo's listener, which cancels the browser's menu, doesn't get it
+                        e.preventDefault()
+                    } else {
+                        state.press = null
+                    }
+                }
+                break
+            case 'click':
+                if (press?.fired) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    state.press = null
+                }
+        }
     }
 
     /**

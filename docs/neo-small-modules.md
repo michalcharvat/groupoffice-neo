@@ -131,7 +131,7 @@ refused without `serverclient_token`). Test data, module installs and config wer
   tabs keep their width and the strip scrolls sideways, without a scrollbar. Main-thread addon
   `GO.main.addon.TabScroll` (`WS/TabScroll`, registered by `MainView.initTabScroll()`) sets `go-tabs-overflow` /
   `go-tabs-at-start` / `go-tabs-at-end` on the bar (the arrows ‹ › at both ends show and dim by them), scrolls a
-  tab that gets pressed into view with its close button (also workspace tabs: it watches the class), and turns a
+  tab that gets pressed into view (tabs close from their context menu; also workspace tabs: it watches the class), and turns a
   vertical wheel into a sideways scroll; touch scrolls natively, keyboard focus is the browser's. A phone
   (≤ 576 px) keeps one tab and no arrows. Tests: `tests/tabScroll.test.mjs`, `e2e/moduleTabsScroll.spec.mjs`.
   Codex review fixes (2026-11-25): a tab closed while the restore read storage stays closed

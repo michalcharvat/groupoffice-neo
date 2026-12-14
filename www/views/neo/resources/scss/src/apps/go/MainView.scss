@@ -71,20 +71,14 @@
         display: none;
     }
 
-    /* close icon right after its module tab ("open in new window" is in the tab's context menu) */
-    .go-topbar .neo-button.go-module-close {
-        margin-left : -.8rem;
-        padding     : 0 .6rem;
-    }
-
-    .go-topbar .go-module-close .neo-button-glyph {
-        font-size: calc(1.1rem * var(--font-scale));
-    }
-
     /* the module tabs (MainView 'topbar') between the logo and the tools: more tabs than fit scroll sideways, the
        logo and the tools stay (classic MainLayout.js enableTabScroll). Main-thread addon WS/TabScroll: arrows,
        mouse wheel, the pressed tab into view. No scrollbar, as classic: the arrows, the wheel and touch scroll. */
     .go-topbar .go-module-tabs.neo-toolbar {
+        /* a long press opens the tab's menu (TabScroll), not iOS's text selection or link callout */
+        -webkit-touch-callout: none;
+        -webkit-user-select  : none;
+        user-select          : none;
         background-color: transparent;
         gap             : 0;
         height          : 100%;
@@ -118,13 +112,8 @@
         pointer-events: none;
     }
 
-    /* below GO's medium breakpoint only the active tab shows its close icon (the others close from
-       their context menu): room for the titles */
+    /* below GO's medium breakpoint narrower tabs: room for the titles */
     @media (max-width: 1199px) {
-        .go-topbar .neo-button.go-module-button:not(.pressed) + .neo-button.go-module-close {
-            display: none;
-        }
-
         .go-topbar .neo-button.go-module-button {
             padding: 0 .6rem;
         }
@@ -230,7 +219,6 @@
 
         .go-topbar .go-brand,
         .go-topbar .neo-button.go-tabs-scroll,
-        .go-topbar .neo-button.go-module-close,
         .go-topbar .neo-button.go-module-button:not(.pressed) {
             display: none;
         }
