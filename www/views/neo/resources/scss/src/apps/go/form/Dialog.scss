@@ -27,11 +27,6 @@
         text-overflow: ellipsis;
     }
 
-    /* GOUI: one dp(16) padding (the card's); neo's tab body adds a 1px border */
-    .neo-dialog.go-form-window .go-form-cards > .neo-tab-body-container {
-        border: 0;
-    }
-
     /* a tall form must not push the button bar out of the dialog */
     .go-form-window .neo-form-container {
         min-height: 0;
