@@ -156,12 +156,20 @@ class SubscribeDialog extends Window {
             return
         }
 
+        const generation = me.generation;
+
         try {
             await client.set('Calendar', {update: {[c.id]: {isSubscribed: true}}});
+
+            // another search started meanwhile: its list does not hold this calendar's place
+            if (me.isDestroyed || generation !== me.generation) {
+                return
+            }
+
             me.calendars = me.calendars.filter(x => x !== c);
             // no longer in the search: the next page starts one earlier
             me.total--;
-            me.isDestroyed || me.renderList()
+            me.renderList()
         } catch (e) {
             notifyError(me, e)
         }

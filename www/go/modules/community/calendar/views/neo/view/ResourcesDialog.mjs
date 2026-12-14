@@ -148,7 +148,8 @@ class ResourcesDialog extends Window {
     }
 
     async loadResources() {
-        let me = this;
+        let me         = this,
+            generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
 
         if (!me.groupId) {
             me.resources = [];
@@ -163,6 +164,12 @@ class ResourcesDialog extends Window {
             me.search && (filter.text = me.search);
 
             const {list} = await client.queryGet('Calendar', {filter, sort: [{property: 'sortOrder'}, {property: 'name'}], properties: ['id', 'name', 'color', 'groupId']});
+
+            // a later group or search answered meanwhile
+            if (generation !== me.loadGeneration) {
+                return
+            }
+
             me.resources = list;
             me.isDestroyed || me.renderResources()
         } catch (e) {
@@ -196,7 +203,8 @@ class ResourcesDialog extends Window {
         const id = ResourcesDialog.idOf(data, 'gid');
 
         if (id && id !== this.groupId) {
-            this.groupId = id;
+            this.groupId    = id;
+            this.resourceId = null;
             this.renderGroups();
             this.loadResources()
         }
