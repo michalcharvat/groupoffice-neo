@@ -540,8 +540,26 @@ export default class CalendarItem {
      * @returns {Boolean}
      */
     get isInPast() {
+        return this.isInPastWith()
+    }
+
+    /**
+     * @summary The event (or series) ends in the past with the changes being saved (GOUI: the dialog's end field
+     * moves item.end before the schedule question).
+     * @param {Object|false} [modified] changed CalendarEvent properties
+     * @returns {Boolean}
+     */
+    isInPastWith(modified) {
+        const e = {...this.data, ...(modified || {})};
         let last = this.end;
-        const e = this.data;
+
+        if (modified && ('start' in modified || 'duration' in modified)) {
+            const start = 'start' in modified
+                ? (e.showWithoutTime ? parseDate(e.start) : toUserTime(parseDate(e.start), e.timeZone))
+                : this.start;
+
+            last = addDuration(start, e.duration || 'PT1H')
+        }
 
         if (this.isRecurring && e.recurrenceRule) {
             if (e.recurrenceRule.count) {
@@ -691,7 +709,7 @@ export default class CalendarItem {
                 title  : t(type + 'ScheduleTitle'),
                 icon   : 'email',
                 text   : t(type + 'ScheduleText'),
-                warning: me.isInPast ? t('This event is in the past!') : null,
+                warning: me.isInPastWith(modified) ? t('This event is in the past!') : null,
                 buttons: [
                     {text: t('Cancel'), value: null},
                     '->',
