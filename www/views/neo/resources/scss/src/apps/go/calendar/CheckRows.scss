@@ -37,16 +37,11 @@
             height       : go.dp(28);
             line-height  : go.dp(28);
             text-align   : center;
-            visibility   : hidden;
             width        : go.dp(28);
 
             &:hover {
                 background-color: var(--bg-hover);
             }
-        }
-
-        &:hover .go-row-menu {
-            visibility: visible;
         }
     }
 }

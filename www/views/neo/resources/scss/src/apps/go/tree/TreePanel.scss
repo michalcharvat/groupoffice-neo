@@ -105,17 +105,11 @@
         height       : 3.2rem;
         line-height  : 3.2rem;
         text-align   : center;
-        visibility   : hidden;
         width        : 3.2rem;
 
         &:hover {
             background-color: var(--bg-hover);
         }
-    }
-
-    .neo-list-item:hover .go-row-menu,
-    .neo-list-item.neo-selected .go-row-menu {
-        visibility: visible;
     }
 }
 

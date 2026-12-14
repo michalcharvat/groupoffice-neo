@@ -1228,6 +1228,11 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
 }
 ```
 
+Row ⋮ and row action buttons (`go-row-menu`, `go-row-action`) in any list (grid, tree, CheckList / NavGrid, hand-made
+`li` rows, module lists) get their visibility from one rule, `resources/scss/go/shared/_row-menu.scss` (Global.css, every
+window): with a mouse only on the hovered, selected (`neo-selected` / `selected`) or focused row, always on touch. Render
+the classes inside the row and don't style their opacity or visibility yourself; test `e2e/rowMenuHover.spec.mjs`.
+
 - `rowMenuColumn()` is `locked: 'end'` (2026-11-27): in a row wider than the grid the ⋮ stays in
   view. A locked region is a header toolbar of its own (neo `headerWrapper.getToolbars()`): the
   header right click and the width-save hook cover every toolbar, the column chooser ⋮ shows once
