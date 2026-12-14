@@ -1,68 +1,27 @@
-import Field  from '../../../node_modules/neo.mjs/src/form/field/Base.mjs';
-import client from '../../jmap/Client.mjs';
-import {avatarVdom} from '../../Format.mjs';
-import {t}    from '../../Translate.mjs';
+import Container  from '../../../node_modules/neo.mjs/src/container/Base.mjs';
+import Field      from '../../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import JmapStore  from '../../data/JmapStore.mjs';
+import GridPanel  from '../../grid/GridPanel.mjs';
+import ListToolbar from '../../grid/ListToolbar.mjs';
+import {avatarHtml, escapeHtml} from '../../Format.mjs';
+import {t}        from '../../Translate.mjs';
 
 const PAGE_SIZE = 40;
 
 /**
- * @summary Checkbox list over a JMAP entity as one form field: the value is the array of checked
- * ids (ExtJS go.users.UserGroupGrid / go.groups.GroupUserGrid, a grid with a check column).
- * A search box filters, the list loads more on scroll. Like GO.permissions.SharePanel the
- * whole list is this field's own vdom: fields inside would end up in the form values.
+ * @summary The form field behind a GO.form.multiselect.Field: the checked ids. Hidden: the grid shows them. A field
+ * of its own so the form collects it and the grid, toolbar and search of the list stay standard components.
  *
- * Named after ExtJS go.form.multiselect.Field; it is a checkbox list, not a grid.
- *
- *     {module: EntityCheckList, name: 'groups', entity: 'Group', jmapFilter: {hideUsers: true}}
- *
- * The value is an array of ids in the type they came in (a loaded 2 stays 2, a checked row
- * gives the record's id). With `idField` it is record-shaped like ExtJS: [{groupId: 2}]; a
- * loaded item keeps its other properties.
- *
- *     {module: EntityCheckList, name: 'groups', entity: 'Group', idField: 'groupId'}
- *
- * Subclasses describe a row in rowData(record) and may load extra data per page in
- * prepare(list) (GO.users.UserGroupGrid: member names).
+ * The value is kept as string ids; each id keeps the item it came in for getSubmitValue(): an id in its type (a
+ * loaded 2 stays 2, a checked row gives the record's id), or with `idField` the record-shaped item ([{groupId: 2}])
+ * with its other properties.
+ * @class GO.form.multiselect.ValueField
+ * @extends Neo.form.field.Base
  */
-class EntityCheckList extends Field {
+export class ValueField extends Field {
     static config = {
-        className: 'GO.form.multiselect.Field',
-        ntype    : 'go-multiselect-field',
-        baseCls  : ['go-multiselect-field'],
-        /**
-         * JMAP entity
-         * @member {String|null} entity=null
-         */
-        entity: null,
-        /**
-         * Entity/get properties
-         * @member {String[]} properties=['id', 'name']
-         */
-        properties: ['id', 'name'],
-        /**
-         * Entity/query filter, without the search text. Changing it reloads.
-         * @member {Object} jmapFilter_={}
-         */
-        jmapFilter_: {},
-        /**
-         * @member {Object[]} jmapSort=[{property: 'name', isAscending: true}]
-         */
-        jmapSort: [{property: 'name', isAscending: true}],
-        /**
-         * Title left of the search box
-         * @member {String|null} title=null
-         */
-        title: null,
-        /**
-         * Checks can't be changed (e.g. a user's groups for non-admins)
-         * @member {Boolean} readOnly_=false
-         */
-        readOnly_: false,
-        /**
-         * false: a plain list without checks (GO.groups.GroupMemberWindow)
-         * @member {Boolean} checkable=true
-         */
-        checkable: true,
+        className: 'GO.form.multiselect.ValueField',
+        hidden   : true,
         /**
          * Property of a value item that holds the id: the value is [{<idField>: id}] (ExtJS idField)
          * @member {String|null} idField=null
@@ -72,214 +31,14 @@ class EntityCheckList extends Field {
          * The checked ids as strings; getSubmitValue() gives them typed or record-shaped
          * @member {String[]|null} value=null
          */
-        value: null,
-        _vdom:
-        {cn: [
-            {cls: ['go-multiselect-field-tbar'], cn: [
-                {tag: 'span', cls: ['go-multiselect-field-title']},
-                {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-search-input', 'go-multiselect-field-search'], autocomplete: 'off'}
-            ]},
-            {cls: ['go-multiselect-field-list'], role: 'list', cn: []}
-        ]}
-    }
-
-    /** Loaded records */
-    records = []
-    total = 0
-    searchText = ''
-    loading = false
-    loadGeneration = 0
-    #searchTimer = null
-
-    get titleNode()  {return this.vdom.cn[0].cn[0]}
-    get searchNode() {return this.vdom.cn[0].cn[2]}
-    get listNode()   {return this.vdom.cn[1]}
-
-    /**
-     * @summary Builds the toolbar and the checkbox list.
-     */
-    construct(config) {
-        super.construct(config);
-
-        let me = this;
-
-        me.listNode.id   = me.id + '__list';
-        me.searchNode.id = me.id + '__search';
-        me.searchNode.placeholder = t('Search');
-        me.titleNode.text   = me.title || '';
-        me.titleNode.removeDom = !me.title;
-        me.checkable || me.addCls('go-multiselect-field-plain');
-
-        me.addDomListeners([
-            {click : me.onRowClick,    delegate: '.go-multiselect-field-row',    scope: me},
-            {input : me.onSearchInput, delegate: '.go-multiselect-field-search', scope: me},
-            {scroll: me.onListScroll,  delegate: '.go-multiselect-field-list',   scope: me}
-        ])
-    }
-
-    afterSetMounted(value, oldValue) {
-        super.afterSetMounted(value, oldValue);
-        value && !this.loadGeneration && this.load()
-    }
-
-    afterSetJmapFilter(value, oldValue) {
-        oldValue !== undefined && this.loadGeneration && this.load()
-    }
-
-    afterSetReadOnly(value, oldValue) {
-        let me = this;
-
-        me.toggleCls('go-readonly', value);
-        oldValue !== undefined && me.renderList()
-    }
-
-    destroy(...args) {
-        clearTimeout(this.#searchTimer);
-        super.destroy(...args)
+        value: null
     }
 
     /**
-     * Reloads from the first page
-     * @returns {Promise<void>}
+     * The list whose rows show the value
+     * @member {GO.form.multiselect.Field|null} owner=null
      */
-    load() {
-        let me = this;
-
-        me.records = [];
-        me.total   = 0;
-
-        return me.loadPage(++me.loadGeneration)
-    }
-
-    /**
-     * @param {Number} generation
-     * @returns {Promise<void>}
-     * @protected
-     */
-    async loadPage(generation) {
-        let me = this,
-            list, total;
-
-        if (!me.entity) {
-            return
-        }
-
-        me.loading = true;
-
-        try {
-            ({list, total} = await client.queryGet(me.entity, {
-                filter    : {...me.jmapFilter, ...me.searchText ? {text: me.searchText} : {}},
-                sort      : me.jmapSort,
-                position  : me.records.length,
-                limit     : PAGE_SIZE,
-                properties: me.properties
-            }));
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return
-            }
-
-            await me.prepare(list)
-        } catch (e) {
-            if (!me.isDestroyed && generation === me.loadGeneration) {
-                me.loading = false;
-                me.renderList(e.message || String(e))
-            }
-            return
-        }
-
-        if (me.isDestroyed || generation !== me.loadGeneration) {
-            return
-        }
-
-        me.records = me.records.concat(list.filter(r => !me.records.some(o => o.id === r.id)));
-        me.total   = total;
-        me.loading = false;
-        me.renderList()
-    }
-
-    /**
-     * Extra data a page of records needs for rowData()
-     * @param {Object[]} list
-     * @returns {Promise<void>}
-     */
-    async prepare(list) {
-    }
-
-    /**
-     * @param {Object} record
-     * @returns {Object} {name, description, avatarId}
-     */
-    rowData(record) {
-        return {name: String(record.name ?? ''), description: record.description || '', avatarId: record.avatarId}
-    }
-
-    /**
-     * @param {String} [error]
-     * @protected
-     */
-    renderList(error) {
-        let me      = this,
-            checked = new Set((me.value || []).map(String)),
-            rows;
-
-        if (error) {
-            rows = [{cls: ['go-empty'], text: error}]
-        } else if (!me.records.length) {
-            rows = me.loading ? [] : [{cls: ['go-empty'], text: t('No items to display')}]
-        } else {
-            rows = me.records.map(record => me.createRow(record, checked.has(String(record.id))))
-        }
-
-        me.listNode.cn = rows;
-        me.update()
-    }
-
-    /**
-     * @summary The vdom of one row: checkbox, name and description.
-     * @param {Object} record
-     * @param {Boolean} checked
-     * @returns {Object} vdom
-     * @protected
-     */
-    createRow(record, checked) {
-        const {name, description, avatarId} = this.rowData(record),
-              checkable = this.checkable;
-
-        checked = checkable && checked;
-
-        return {
-            cls        : ['go-multiselect-field-row', ...checked ? ['go-multiselect-field-checked'] : []],
-            role       : 'listitem',
-            'data-id'  : String(record.id),
-            cn: [
-                EntityCheckList.avatar(name, avatarId), {
-                    cls: ['go-multiselect-field-text'],
-                    cn : [
-                        {cls: ['go-multiselect-field-name'], text: name},
-                        {tag: 'small', text: description || '', removeDom: !description}
-                    ]
-                }, checkable ? {
-                    tag           : 'span',
-                    cls           : ['go-check', ...checked ? ['go-checked'] : []],
-                    role          : 'checkbox',
-                    'aria-checked': String(checked),
-                    'aria-label'  : name
-                } : null
-            ].filter(Boolean)
-        }
-    }
-
-    /**
-     * Avatar like GO.permissions.SharePanel
-     * @param {String} name
-     * @param {String} [avatarId] blob id
-     * @returns {Object} vdom
-     */
-    static avatar(name, avatarId) {
-        return avatarVdom(name, {blobId: avatarId, cls: ['go-avatar-small']})
-    }
+    owner = null
 
     /**
      * @summary Takes ids or idField records as string ids and keeps each item for getSubmitValue();
@@ -294,15 +53,16 @@ class EntityCheckList extends Field {
             return []
         }
 
-        const previous = me.valueItems || new Map();
+        const previous = me.valueItems || new Map(),
+              rows     = me.owner?.grid?.store.items || [];
 
         // the selection is typed here, so submitting doesn't depend on the rows loaded then; a string
-        // id (a toggle, the DOM) keeps the item it had, or takes the loaded record's id
+        // id (a toggle) keeps the item it had, or takes the loaded record's id
         me.valueItems = new Map();
 
         return value.map(item => {
             if (typeof item === 'string') {
-                item = previous.has(item) ? previous.get(item) : (me.records?.find(r => String(r.id) === item)?.id ?? item)
+                item = previous.has(item) ? previous.get(item) : (rows.find(r => String(r.id) === item)?.id ?? item)
             }
 
             const id = me.itemId(item);
@@ -321,9 +81,14 @@ class EntityCheckList extends Field {
         return (item && typeof item === 'object' ? item[this.idField] : item) ?? null
     }
 
+    /**
+     * The rows follow every value, also one set silently (form.setValues(values, true) fires no change)
+     * @param {String[]} value
+     * @param {String[]} oldValue
+     */
     afterSetValue(value, oldValue) {
         super.afterSetValue(value, oldValue);
-        oldValue !== undefined && this.renderList()
+        this.owner?.syncRows()
     }
 
     /**
@@ -361,51 +126,342 @@ class EntityCheckList extends Field {
         const sorted = v => [...(v || [])].map(item => String(this.itemId(item))).sort();
         return !Neo.isEqual(sorted(this.value), sorted(this.originalConfig.value))
     }
+}
 
-    onRowClick(data) {
-        let me = this,
-            id = data.path?.find(node => node.data?.id)?.data.id,
-            oldValue = me.value;
+Neo.setupClass(ValueField);
 
-        if (!id || me.readOnly || me.disabled || !me.checkable) {
+/**
+ * @summary Entities to check as one form field, ExtJS go.form.multiselect.Field / go.users.UserGroupGrid /
+ * go.groups.GroupUserGrid: a GO.grid.ListToolbar (title, tbsearch) over a GO.grid.GridPanel on a JmapStore with a
+ * name column and a check column. The value is the array of checked ids, in a hidden form field named `name`
+ * (GO.form.multiselect.ValueField); the search stays an unnamed field, so the form collects the ids only.
+ *
+ *     {module: MultiselectField, name: 'groups', entity: 'Group', jmapFilter: {hideUsers: true}}
+ *
+ * The value is an array of ids in the type they came in (a loaded 2 stays 2, a checked row gives the record's id).
+ * With `idField` it is record-shaped like ExtJS: [{groupId: 2}]; a loaded item keeps its other properties.
+ *
+ *     {module: MultiselectField, name: 'groups', entity: 'Group', idField: 'groupId'}
+ *
+ * Subclasses describe a row in rowData(record) ({name, description, avatarId}) and put related entities on the
+ * records with `relations` (JmapStore relations, e.g. the first members of a group: GO.users.UserGroupGrid).
+ * A change of the value, by a check or set, fires `change` {value, oldValue}.
+ * @class GO.form.multiselect.Field
+ * @extends Neo.container.Base
+ */
+class MultiselectField extends Container {
+    static config = {
+        className: 'GO.form.multiselect.Field',
+        ntype    : 'go-multiselect-field',
+        baseCls  : ['go-multiselect-field', 'neo-container'],
+        layout   : {ntype: 'vbox', align: 'stretch'},
+        /**
+         * Name of the form field
+         * @member {String|null} name=null
+         */
+        name: null,
+        /**
+         * JMAP entity
+         * @member {String|null} entity=null
+         */
+        entity: null,
+        /**
+         * Entity/get properties
+         * @member {String[]} properties=['id', 'name']
+         */
+        properties: ['id', 'name'],
+        /**
+         * Related entities put on the records (JmapStore relations)
+         * @member {Array|null} relations=null
+         */
+        relations: null,
+        /**
+         * Entity/query filter, without the search text. Changing it reloads.
+         * @member {Object} jmapFilter_={}
+         */
+        jmapFilter_: {},
+        /**
+         * @member {Object[]} jmapSort=[{property: 'name', isAscending: true}]
+         */
+        jmapSort: [{property: 'name', isAscending: true}],
+        /**
+         * Title left of the search
+         * @member {String|null} title=null
+         */
+        title: null,
+        /**
+         * Checks can't be changed (e.g. a user's groups for non-admins)
+         * @member {Boolean} readOnly_=false
+         */
+        readOnly_: false,
+        /**
+         * false: a plain list without checks (GO.groups.GroupMemberWindow)
+         * @member {Boolean} checkable=true
+         */
+        checkable: true,
+        /**
+         * Property of a value item that holds the id: the value is [{<idField>: id}] (ExtJS idField)
+         * @member {String|null} idField=null
+         */
+        idField: null,
+        /**
+         * Class of the hidden value field (a subclass keeps more than the ids: GO.sync.view.SyncBooksField)
+         * @member {Function} valueFieldModule=ValueField
+         */
+        valueFieldModule: ValueField
+    }
+
+    /** A load was started (mounting) */
+    started = false
+
+    /**
+     * @summary Builds the toolbar, the grid and the value field.
+     * @param {Object} config
+     */
+    construct(config) {
+        // the initial value goes to the value field
+        const {value, ...rest} = config;
+
+        super.construct(rest);
+
+        let me = this;
+
+        me.items = [{
+            module    : ListToolbar,
+            reference : 'listToolbar',
+            gridRef   : 'grid',
+            flex      : 'none',
+            showMore  : false,
+            startItems: me.title ? [{ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], flex: 'none', text: me.title}] : []
+        }, {
+            module         : GridPanel,
+            reference      : 'grid',
+            flex           : 1,
+            rowLines       : 2, // avatar, name + description
+            emptyText      : t('No items to display'),
+            emptyIcon      : 'description',
+            notifyLoadError: true,
+            mayEditCell    : () => !me.readOnly,
+            store          : {
+                module    : JmapStore,
+                entity    : me.entity,
+                model     : {
+                    keyProperty: 'id',
+                    // no type on id: a checked row gives the id in the type the server sent
+                    fields: [...new Set([...me.properties, ...(me.relations || []).map(r => r.name || r), '_meta', 'selected'])].map(name => ({name}))
+                },
+                pageSize  : PAGE_SIZE,
+                scrollLoad: true,
+                jmapFilter: {...me.jmapFilter},
+                jmapSort  : me.jmapSort,
+                properties: me.properties,
+                relations : me.relations,
+                toRecords : list => list.map(record => ({...record, selected: me.isChecked(record.id)}))
+            },
+            columns: me.createColumns()
+        }, {
+            module   : me.valueFieldModule,
+            reference: 'valueField',
+            name     : me.name,
+            idField  : me.idField,
+            value    : value ?? null
+        }]
+    }
+
+    /**
+     * @summary The grid columns: the name and, unless `checkable: false`, the check box.
+     * @returns {Object[]}
+     * @protected
+     */
+    createColumns() {
+        let me = this;
+
+        return [{
+            dataField: 'name',
+            text     : t('Name'),
+            flex     : 1,
+            hideable : false,
+            sortable : false,
+            renderer : ({record}) => me.nameCell(record)
+        }, ...me.checkable ? [{
+            type     : 'check',
+            dataField: 'selected',
+            text     : '',
+            width    : 64,
+            hideable : false,
+            sortable : false
+        }] : []]
+    }
+
+    /**
+     * @summary Wires the paging and the checks.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        let me   = this,
+            grid = me.grid;
+
+        me.valueField.owner = me;
+        // every value change, a check or a set one (RecipientPicker clears its groups this way)
+        me.valueField.on('change', ({value, oldValue}) => me.fire('change', {component: me, value, oldValue}));
+        grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
+        grid.on({afterEdit: me.onAfterEdit, scope: me})
+    }
+
+    /**
+     * @returns {GO.grid.GridPanel}
+     */
+    get grid() {
+        return this.getReference('grid')
+    }
+
+    /**
+     * @returns {GO.form.multiselect.ValueField}
+     */
+    get valueField() {
+        return this.getReference('valueField')
+    }
+
+    /**
+     * The checked ids as strings
+     * @returns {String[]|null}
+     */
+    get value() {
+        return this.valueField?.value ?? null
+    }
+
+    set value(value) {
+        this.valueField.value = value
+    }
+
+    /**
+     * Other ids than loaded
+     * @returns {Boolean}
+     */
+    get isDirty() {
+        return !!this.valueField?.isDirty
+    }
+
+    /**
+     * @returns {Array} the checked ids in their type, or idField records
+     */
+    getSubmitValue() {
+        return this.valueField.getSubmitValue()
+    }
+
+    /**
+     * @summary Sets the value and takes it as unmodified.
+     * @param {Array|null} [value=null]
+     */
+    reset(value = null) {
+        this.valueField.reset(value)
+    }
+
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+        value && !this.started && this.load()
+    }
+
+    afterSetJmapFilter(value, oldValue) {
+        oldValue !== undefined && this.started && this.grid && this.load()
+    }
+
+    afterSetReadOnly(value, oldValue) {
+        this.toggleCls('go-readonly', value);
+        oldValue !== undefined && this.grid?.repaintCells()
+    }
+
+    /**
+     * Reloads from the first page with the jmapFilter; the search text stays
+     * @returns {Promise<void>}
+     */
+    load() {
+        let me     = this,
+            store  = me.grid.store,
+            // keys the jmapFilter no longer has (also one replaced before the first load) are dropped
+            stale  = Object.keys(store.jmapFilter || {}).filter(key => key !== 'text' && !(key in me.jmapFilter));
+
+        me.started = true;
+
+        return store.setFilter({...Object.fromEntries(stale.map(key => [key, undefined])), ...me.jmapFilter}).catch(() => {})
+    }
+
+    /**
+     * @param {*} id
+     * @returns {Boolean}
+     * @protected
+     */
+    isChecked(id) {
+        return this.checkable && (this.value || []).includes(String(id))
+    }
+
+    /**
+     * Check boxes of the loaded rows from the value
+     */
+    syncRows() {
+        this.grid?.store.items.forEach(record => {
+            const selected = this.isChecked(record.id);
+
+            record.selected !== selected && record.set({selected})
+        })
+    }
+
+    /**
+     * @summary A check box: puts the record's id in the value or takes it out
+     * @param {Object} data {record, dataField, value}
+     */
+    onAfterEdit({record, dataField, value}) {
+        let me    = this,
+            field = me.valueField,
+            old   = field.value,
+            id    = String(record.id);
+
+        if (dataField !== 'selected') {
             return
         }
 
-        const value = new Set(me.value || []);
-        value.has(id) ? value.delete(id) : value.add(id);
-
-        me.value = [...value];
-        me.fireUserChangeEvent(me.value, oldValue)
-    }
-
-    onSearchInput(data) {
-        let me = this;
-
-        clearTimeout(me.#searchTimer);
-
-        me.#searchTimer = setTimeout(() => {
-            const text = String(data.value || '').trim();
-
-            if (!me.isDestroyed && text !== me.searchText) {
-                me.searchText = text;
-                me.load()
-            }
-        }, 300)
-    }
-
-    async onListScroll(data) {
-        let me = this;
-
-        if (me.loading || me.records.length >= me.total || data.target?.id !== me.listNode.id) {
+        // a click before the list turned read-only
+        if (me.readOnly) {
+            me.syncRows();
             return
         }
 
-        const {clientHeight, scrollHeight} = await Neo.main.DomAccess.getScrollingDimensions({id: me.listNode.id, windowId: me.windowId});
+        field.value = value ? [...(old || []).filter(o => o !== id), id] : (old || []).filter(o => o !== id);
+        field.fireUserChangeEvent(field.value, old)
+    }
 
-        if (!me.loading && data.scrollTop + clientHeight >= scrollHeight - 60) {
-            me.loadPage(me.loadGeneration)
-        }
+    /**
+     * @param {Object} record
+     * @returns {Object} {name, description, avatarId}
+     */
+    rowData(record) {
+        return {name: String(record.name ?? ''), description: record.description || '', avatarId: record.avatarId}
+    }
+
+    /**
+     * Name cell: avatar, name and description
+     * @param {Object} record
+     * @returns {String} HTML
+     * @protected
+     */
+    nameCell(record) {
+        const {name, description, avatarId} = this.rowData(record);
+
+        return avatarCell(avatarHtml(name, ['go-avatar-small'], {blobId: avatarId}), name, description)
     }
 }
 
-export default Neo.setupClass(EntityCheckList);
+/**
+ * A grid cell of an avatar with a name and a secondary line (ExtJS .user / .wrap / .username)
+ * @param {String} avatar HTML
+ * @param {String} name
+ * @param {String} [description]
+ * @returns {String} HTML
+ */
+export function avatarCell(avatar, name, description = '') {
+    return `<div class="go-avatar-cell">${avatar}<div class="go-avatar-cell-text"><div>${escapeHtml(name)}</div>` +
+        `<small>${escapeHtml(description || '')}</small></div></div>`
+}
+
+export default Neo.setupClass(MultiselectField);

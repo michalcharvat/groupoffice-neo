@@ -6,7 +6,7 @@ import Button          from '../button/Button.mjs';
 import SearchButton    from '../toolbar/SearchButton.mjs';
 import TableTitle      from '../component/TableTitle.mjs';
 import JmapStore       from '../data/JmapStore.mjs';
-import EntityCheckList from '../form/multiselect/Field.mjs';
+import MultiselectField from '../form/multiselect/Field.mjs';
 import GridPanel            from '../grid/GridPanel.mjs';
 import client          from '../jmap/Client.mjs';
 import ModuleRegistry  from '../ModuleRegistry.mjs';
@@ -276,7 +276,7 @@ class RecipientPicker extends Window {
             ntype : 'container',
             layout: {ntype: 'hbox', align: 'stretch'},
             items : [{
-                module    : EntityCheckList,
+                module    : MultiselectField,
                 reference : 'groups',
                 cls       : ['go-recipient-picker-groups'],
                 entity    : 'Group',

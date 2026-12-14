@@ -1,6 +1,6 @@
 import Toolbar         from '../../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../../button/Button.mjs';
-import EntityCheckList from './Field.mjs';
+import MultiselectField from './Field.mjs';
 import {t} from '../../Translate.mjs';
 import Window, {headerTools} from '../../Window.mjs';
 
@@ -83,7 +83,7 @@ class EntitySelectDialog extends Window {
             flex : 'none',
             text : me.hint
         }] : [], {
-            module    : EntityCheckList,
+            module    : MultiselectField,
             reference : 'list',
             flex      : 1,
             entity    : me.entity,

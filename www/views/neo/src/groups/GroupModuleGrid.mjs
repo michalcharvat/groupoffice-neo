@@ -1,20 +1,47 @@
-import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
-import client    from '../jmap/Client.mjs';
-import {t}       from '../Translate.mjs';
+import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import JmapStore   from '../data/JmapStore.mjs';
+import {avatarCell} from '../form/multiselect/Field.mjs';
+import GridPanel   from '../grid/GridPanel.mjs';
+import ListToolbar from '../grid/ListToolbar.mjs';
+import client      from '../jmap/Client.mjs';
+import MenuList    from '../menu/List.mjs';
+import {escapeHtml} from '../Format.mjs';
+import {t}         from '../Translate.mjs';
+import {moduleIconUrl} from '../view/AppLauncher.mjs';
 
 /** core groups */
 const ADMINS = '1', EVERYONE = '2';
 
+const ROW_MODEL = {
+    keyProperty: 'id',
+    fields     : [
+        {name: 'id'},
+        {name: 'name', type: 'String'},
+        {name: 'package'},
+        {name: 'rights'},
+        {name: 'permissions'},
+        {name: 'label', type: 'String'},
+        {name: 'groupRights'},
+        {name: 'selected', type: 'Boolean'}
+    ]
+};
+
 /**
- * @summary The modules a group may use and the group's extra rights per module
- * (go.groups.GroupModuleGrid, admins only): a check per module, the module's rights
- * (mayManage, …) as checks once the group has the module. Saved after the group
- * (save(groupId)) as Module.permissions, {groupId: {groupId, rights: {name: true}}}.
+ * @summary The modules a group may use and the group's extra rights per module, ExtJS go.groups.GroupModuleGrid
+ * (admins only): a GO.grid.ListToolbar (tbsearch) over a GO.grid.GridPanel on a Module JmapStore with a check per
+ * module and, once the group has the module, its rights (mayManage, …) in a drop-down of checks (ExtJS ModulePermissionCombo). Saved after the group
+ * (save(groupId)) as Module.permissions, {groupId: {groupId, rights: {name: true}}}; no form value.
+ *
+ *     {module: GroupModuleGrid, reference: 'modules', groupId}
+ *     modules.load(); … modules.isModified() && await modules.save(groupId)
+ * @class GO.groups.GroupModuleGrid
+ * @extends Neo.container.Base
  */
-class GroupModuleGrid extends Component {
+class GroupModuleGrid extends Container {
     static config = {
         className: 'GO.groups.GroupModuleGrid',
-        baseCls  : ['go-group-module-grid'],
+        baseCls  : ['go-group-module-grid', 'neo-container'],
+        layout   : {ntype: 'vbox', align: 'stretch'},
         /**
          * Group id, null for a new group
          * @member {String|null} groupId_=null
@@ -23,82 +50,113 @@ class GroupModuleGrid extends Component {
         /**
          * @member {Boolean} readOnly_=false
          */
-        readOnly_: false,
-        _vdom:
-        {cn: [
-            {cls: ['go-group-module-grid-tbar'], cn: [
-                {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-search-input', 'go-group-module-grid-search'], autocomplete: 'off'}
-            ]},
-            {cls: ['go-group-module-grid-list'], role: 'list', cn: []}
-        ]}
+        readOnly_: false
     }
 
-    /** Modules: {id, name, package, label, rights, permissions} */
-    modules = []
     /** module id → {enabled, rights: {name: true}} of this group, changed ones only */
     changes = {}
-    searchText = ''
-    loaded = false
-
-    get searchNode() {return this.vdom.cn[0].cn[1]}
-    get listNode()   {return this.vdom.cn[1]}
 
     /**
-     * @summary Builds the toolbar and the module list.
+     * @summary Builds the toolbar and the grid.
+     * @param {Object} config
      */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
-        me.searchNode.placeholder = t('Search');
-
-        me.addDomListeners([
-            {click: me.onClick,       delegate: '.go-group-module-grid-toggle', scope: me},
-            {input: me.onSearchInput, delegate: '.go-group-module-grid-search', scope: me}
-        ])
-    }
-
-    afterSetReadOnly(value, oldValue) {
-        this.toggleCls('go-readonly', value);
-        oldValue !== undefined && this.renderList()
-    }
-
-    afterSetGroupId(value, oldValue) {
-        oldValue !== undefined && this.loaded && this.renderList()
+        me.items = [{
+            module   : ListToolbar,
+            reference: 'listToolbar',
+            gridRef  : 'grid',
+            flex     : 'none',
+            showMore : false
+        }, {
+            module         : GridPanel,
+            reference      : 'grid',
+            flex           : 1,
+            rowLines       : 2, // icon, name + package
+            emptyText      : t('No items to display'),
+            emptyIcon      : 'description',
+            notifyLoadError: true,
+            mayEditCell    : record => !me.isLocked(record),
+            store          : {
+                module    : JmapStore,
+                entity    : 'Module',
+                model     : ROW_MODEL,
+                // all modules: no paging
+                pageSize  : 0,
+                jmapFilter: {enabled: true},
+                jmapSort  : [{property: 'name', isAscending: true}],
+                properties: ['id', 'name', 'package', 'rights', 'permissions'],
+                toRecords : list => list.map(module => me.toRow(module))
+            },
+            columns: [{
+                dataField: 'label',
+                text     : t('Name'),
+                flex     : 1,
+                hideable : false,
+                sortable : false,
+                renderer : ({record}) => avatarCell(`<img class="go-group-module-icon" alt="" src="${escapeHtml(moduleIconUrl(record.package, record.name))}">`,
+                    record.label, record.package || 'legacy')
+            }, {
+                dataField: 'groupRights',
+                text     : t('Permissions'),
+                flex     : 1,
+                hideable : false,
+                sortable : false,
+                renderer : ({record}) => me.rightsCell(record)
+            }, {
+                type     : 'check',
+                dataField: 'selected',
+                text     : '',
+                width    : 64,
+                hideable : false,
+                sortable : false
+            }]
+        }]
     }
 
     /**
-     * Loads all installed modules with their permissions
+     * @summary Wires the module checks and the right checks.
+     */
+    onConstructed() {
+        super.onConstructed();
+        this.grid.on({afterEdit: this.onAfterEdit, cellClick: this.onCellClick, scope: this})
+    }
+
+    /**
+     * @returns {GO.grid.GridPanel}
+     */
+    get grid() {
+        return this.getReference('grid')
+    }
+
+    afterSetReadOnly(value, oldValue) {
+        oldValue !== undefined && this.grid?.repaintCells()
+    }
+
+    afterSetGroupId(value, oldValue) {
+        oldValue !== undefined && this.syncRows()
+    }
+
+    /**
+     * Loads all enabled modules with their permissions
      * @returns {Promise<void>}
      */
-    async load() {
-        let me = this;
+    load() {
+        return this.grid.store.load().catch(() => {})
+    }
 
-        try {
-            const {list} = await client.queryGet('Module', {
-                sort      : [{property: 'name', isAscending: true}],
-                properties: ['id', 'name', 'package', 'rights', 'permissions', 'enabled']
-            });
+    /**
+     * Admins have every module; Everyone always has the core modules (ExtJS isDisabled, beforeEdit)
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    isLocked(record) {
+        const groupId = String(this.groupId);
 
-            if (me.isDestroyed) {
-                return
-            }
-
-            me.modules = list.filter(m => m.enabled !== false).map(m => {
-                const pkg   = m.package || 'legacy',
-                      label = t('name', pkg, m.name);
-
-                // t() falls back to core's "name"
-                return {...m, label: label === t('name') ? m.name : label}
-            }).sort((a, b) => a.label.localeCompare(b.label));
-
-            me.loaded = true;
-            me.renderList()
-        } catch (e) {
-            me.isDestroyed || me.renderList(e.message || String(e))
-        }
+        return this.readOnly || groupId === ADMINS || (groupId === EVERYONE && record.package === 'core')
     }
 
     /**
@@ -118,6 +176,62 @@ class GroupModuleGrid extends Component {
     }
 
     /**
+     * A grid row of a module: its label and the group's state
+     * @param {Object} module
+     * @returns {Object}
+     */
+    toRow(module) {
+        const pkg   = module.package || 'legacy',
+              label = t('name', pkg, module.name),
+              state = this.stateOf(module);
+
+        // t() falls back to core's "name"
+        return {...module, label: label === t('name') ? module.name : label, selected: state.enabled, groupRights: state.rights}
+    }
+
+    /**
+     * Checks of the loaded rows from the permissions and the changes
+     */
+    syncRows() {
+        this.grid?.store.items.forEach(record => {
+            const state = this.stateOf(record);
+
+            record.set({selected: state.enabled, groupRights: state.rights})
+        })
+    }
+
+    /**
+     * The rights of a module besides mayRead: [name, label]
+     * @param {Object} record
+     * @returns {String[][]}
+     * @protected
+     */
+    rightsOf(record) {
+        const pkg = record.package || 'legacy';
+
+        return (record.rights || []).filter(r => r !== 'mayRead').map(right => [right, t(right, pkg, record.name)])
+    }
+
+    /**
+     * Rights cell like ExtJS: the group's rights of a checked module ("Use" for none) and a drop-down arrow that
+     * opens them as checks (ExtJS ModulePermissionCombo); "-" for a module the group doesn't have
+     * @param {Object} record
+     * @returns {String} HTML
+     * @protected
+     */
+    rightsCell(record) {
+        if (!record.selected) {
+            return '-'
+        }
+
+        const rights = this.rightsOf(record),
+              names  = rights.filter(([right]) => record.groupRights?.[right]).map(([, label]) => label);
+
+        return `<span class="go-group-module-rights">${escapeHtml(names.length ? names.join(', ') : t('Use'))}</span>` +
+            (rights.length && !this.isLocked(record) ? '<i class="go-icon go-group-module-trigger">arrow_drop_down</i>' : '')
+    }
+
+    /**
      * @returns {Boolean} something was changed
      */
     isModified() {
@@ -125,96 +239,62 @@ class GroupModuleGrid extends Component {
     }
 
     /**
-     * @param {String} [error]
+     * @summary Puts a change of the module or one of its rights in `changes` and shows it.
+     * @param {Object} record
+     * @param {Function} fn (next state) => void, changes it
      * @protected
      */
-    renderList(error) {
-        let me   = this,
-            text = me.searchText.toLowerCase(),
-            rows;
+    change(record, fn) {
+        const state = this.stateOf(record),
+              next  = {enabled: state.enabled, rights: {...state.rights}};
 
-        if (error) {
-            rows = [{cls: ['go-empty'], text: error}]
-        } else {
-            rows = me.modules
-                .filter(m => !text || m.label.toLowerCase().includes(text) || m.name.toLowerCase().includes(text))
-                .map(m => me.createRow(m))
-        }
+        fn(next);
+        next.enabled || (next.rights = {});
 
-        me.listNode.cn = rows.length ? rows : [{cls: ['go-empty'], text: t('No items to display')}];
-        me.update()
+        this.changes[record.id] = next;
+        record.set({selected: next.enabled, groupRights: next.rights})
     }
 
     /**
-     * @summary The vdom of one module row: enabled toggle and its rights.
-     * @param {Object} module
-     * @returns {Object} vdom
-     * @protected
+     * @summary The module's check (GO.grid.CheckColumn): enables or disables it for the group
+     * @param {Object} data {record, dataField, value}
      */
-    createRow(module) {
-        let me     = this,
-            state  = me.stateOf(module),
-            pkg    = module.package || 'legacy',
-            // Admins have every module; Everyone always has the core modules (GroupModuleGrid)
-            locked = me.readOnly || String(me.groupId) === ADMINS || (String(me.groupId) === EVERYONE && module.package === 'core'),
-            icon   = `${client.apiUrl}download.php?blob=${encodeURIComponent(`core/moduleIcon/${pkg}/${module.name}`)}`,
-            rights = (module.rights || []).filter(r => r !== 'mayRead');
-
-        return {
-            cls        : ['go-group-module-grid-row', ...state.enabled ? ['go-group-module-grid-enabled'] : []],
-            role       : 'listitem',
-            'data-module-id': String(module.id),
-            cn: [
-                {cls: ['go-group-module-grid-icon'], style: {backgroundImage: `url("${icon}")`}},
-                {cls: ['go-group-module-grid-text'], cn: [
-                    {cls: ['go-group-module-grid-name'], text: module.label},
-                    {tag: 'small', text: pkg}
-                ]},
-                {cls: ['go-group-module-grid-rights'], removeDom: !state.enabled || !rights.length, cn: rights.map(right => ({
-                    tag : 'label',
-                    cls : ['go-group-module-grid-right', 'go-group-module-grid-toggle'],
-                    'data-module-id': String(module.id),
-                    'data-right'    : right,
-                    cn  : [
-                        {tag: 'span', cls: ['go-check', ...state.rights[right] ? ['go-checked'] : [], ...locked ? ['go-disabled'] : []], role: 'checkbox', 'aria-checked': String(!!state.rights[right])},
-                        {tag: 'span', text: t(right, pkg, module.name)}
-                    ]
-                }))},
-                {
-                    tag            : 'span',
-                    cls            : ['go-check', 'go-group-module-grid-toggle', ...state.enabled ? ['go-checked'] : [], ...locked ? ['go-disabled'] : []],
-                    role           : 'checkbox',
-                    'aria-checked' : String(state.enabled),
-                    'aria-label'   : module.label,
-                    'data-module-id': String(module.id)
-                }
-            ]
-        }
-    }
-
-    onClick(data) {
-        let me     = this,
-            node   = data.path?.find(n => n.data?.moduleId),
-            module = node && me.modules.find(m => String(m.id) === node.data.moduleId);
-
-        if (!module || me.readOnly || String(me.groupId) === ADMINS || (String(me.groupId) === EVERYONE && module.package === 'core')) {
+    onAfterEdit({record, dataField, value}) {
+        if (dataField !== 'selected') {
             return
         }
 
-        const state = me.stateOf(module),
-              next  = {enabled: state.enabled, rights: {...state.rights}},
-              right = node.data.right;
+        // a click before the grid turned read-only
+        if (this.isLocked(record)) {
+            this.syncRows();
+            return
+        }
 
-        right ? (next.rights[right] = !next.rights[right]) : (next.enabled = !next.enabled);
-        next.enabled || (next.rights = {});
-
-        me.changes[module.id] = next;
-        me.renderList()
+        this.change(record, next => {next.enabled = !!value})
     }
 
-    onSearchInput(data) {
-        this.searchText = String(data.value || '').trim();
-        this.renderList()
+    /**
+     * @summary A click in the rights cell of a checked module opens its rights as checks; a check toggles that right
+     * @param {Object} event {record, dataField, data}
+     */
+    onCellClick({record, dataField, data}) {
+        let me     = this,
+            rights = record ? me.rightsOf(record) : [];
+
+        if (!record || dataField !== 'groupRights' || !record.selected || !rights.length || me.isLocked(record)) {
+            return
+        }
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : data?.path?.find(node => node.id)?.id,
+            items   : rights.map(([right, text]) => ({
+                text,
+                checked: !!record.groupRights?.[right],
+                handler: () => record.selected && !me.isLocked(record) && me.change(record, next => {next.rights[right] = !next.rights[right]})
+            }))
+        })
     }
 
     /**
