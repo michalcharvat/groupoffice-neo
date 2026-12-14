@@ -341,21 +341,26 @@ describe('GO.grid.EntityList', () => {
         // not inside a module panel: nothing to leave
         fakeList({fire: () => {}, up: () => null}).onGridDeleted({entity: 'Note', ids: ['3'], next: null});
     });
-    it('makes the toolbar heading the count title instead of adding a second one', () => {
-        const west    = {cls: ['go-show-west']},
-              heading = {ntype: 'component', tag: 'h4', cls: ['go-toolbar-heading'], text: 'Certificates'};
+    it('adds a count title after the show sidebar button unless the module has one', () => {
+        const west = {cls: ['go-show-west']};
 
-        const withHeading = EntityList.titleItems([west, heading]);
-        assert.equal(withHeading.length, 2);
-        assert.equal(withHeading[0], west);
-        assert.equal(withHeading[1].title, 'Certificates');
-        assert.equal(withHeading[1].module.prototype.ntype, 'go-table-title');
-
-        // no heading: one title after the show sidebar button
+        // no title: one after the show sidebar button
         const plain = EntityList.titleItems([west]);
         assert.equal(plain.length, 2);
         assert.equal(plain[0], west);
         assert.equal(plain[1].title, undefined);
+        assert.equal(plain[1].module.prototype.ntype, 'go-table-title');
+
+        // a heading is no title (no conversion): the title goes in next to it
+        const heading     = {ntype: 'component', tag: 'h4', cls: ['go-toolbar-heading'], text: 'Certificates'},
+              withHeading = EntityList.titleItems([west, heading]);
+        assert.equal(withHeading.length, 3);
+        assert.equal(withHeading[1].module, plain[1].module);
+        assert.equal(withHeading[2], heading);
+
+        // the module's TableTitle stays alone
+        const module = [west, {module: plain[1].module, reference: 'tableTitle', title: 'Certificates'}];
+        assert.equal(EntityList.titleItems(module), module);
 
         // an own title stays alone
         const own = [{ntype: 'go-table-title'}];

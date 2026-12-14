@@ -786,8 +786,8 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary The GO.component.TableTitle without a store in the nearest toolbar next to the grid (or in
-     * a container next to it), up to the module view or a window. A toolbar without a title gets one: its
-     * heading becomes it, else it goes after the show west button. A toolbar whose title counts another
+     * a container next to it), up to the module view or a window. A toolbar without a title gets one after
+     * the show west button. A toolbar whose title counts another
      * grid gives none. A title without text gets the module's title.
      * @returns {GO.component.TableTitle|null}
      */
@@ -806,12 +806,7 @@ class GridPanel extends GridContainer {
                 title = titles.find(item => !item.store);
 
                 if (!titles.length) {
-                    // the toolbar's own heading becomes the title, so the name is not shown twice
-                    const heading = toolbar.items.find(item => item.cls?.some?.(cls => cls === 'go-toolbar-heading' || cls === 'go-toolbar-title')),
-                          index   = heading ? toolbar.items.indexOf(heading) : toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0;
-
-                    title = toolbar.insert(index, {module: TableTitle, flex: 'none', title: heading?.text || ''});
-                    heading && toolbar.remove(heading, true)
+                    title = toolbar.insert(toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0, {module: TableTitle, flex: 'none'})
                 }
 
                 break
