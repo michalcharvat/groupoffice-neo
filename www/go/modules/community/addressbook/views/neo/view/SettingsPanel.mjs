@@ -2,6 +2,7 @@ import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import AddressBookCombo from '../form/AddressBookCombo.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {settings, t} from '../util.mjs';
+import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {select}     from './fields.mjs';
 
 /**
@@ -27,10 +28,10 @@ class SettingsPanel extends Container {
 
     /**
      * After a save the address book module reads the new settings (UserSettingsDialog
-     * calls onLoad() after every load)
+     * calls onLoad() after every load). Only the own account: a user manager may open another one.
      */
     onLoad(user) {
-        user?.addressBookSettings && (settings.value = {...settings.value, ...user.addressBookSettings})
+        user?.addressBookSettings && String(user.id) === String(client.user.id) && (settings.value = {...settings.value, ...user.addressBookSettings})
     }
 }
 
