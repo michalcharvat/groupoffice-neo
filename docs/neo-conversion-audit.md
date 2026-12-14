@@ -123,7 +123,7 @@ creates it `hidden: true` and nothing shows it, so 26 shows no count. Row 1 wait
 | 2 | neo-missing | No busy state during a sync (repeat clicks start parallel syncs); no Delete key in the accounts list | G SystemSettings.ts:39-51, 79-82, AccountWindow.ts:54, 66; N view/AccountsPanel.mjs:47-66, view/AccountDialog.mjs:151-160 | cosmetic |
 
 Fixed 2026-12-13: 1 "Remove from sync" waits for Save; 2 a sync masks the panel or dialog and a second one is
-ignored, Delete on a focused account row deletes it (core `ActionTable` / `EntityListPanel` `deleteKey`).
+ignored, Delete on the selected account row deletes it (core `ActionTable` / `EntityListPanel` `deleteKey`).
 
 ## dokuwiki
 

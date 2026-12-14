@@ -252,9 +252,14 @@
     justify-content : center;
     padding         : go.dp(4);
 
-    &:hover {
+    &:hover:not(:disabled) {
         background-color: var(--bg-hover);
         color           : var(--fg-main);
+    }
+
+    &:disabled {
+        cursor : default;
+        opacity: .4;
     }
 
     &:focus-visible {

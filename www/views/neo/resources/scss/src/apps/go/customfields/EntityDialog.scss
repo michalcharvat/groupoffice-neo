@@ -12,10 +12,11 @@
         padding   : 0 1.6rem 1.6rem;
     }
 
-    .go-cf-fieldset-row {
+    // grid rows (GO.list.ActionTable): the cells carry the background
+    .go-cf-fieldset-row .neo-grid-cell {
         background-color: var(--bg-low);
 
-        td:first-child {
+        &:first-child {
             font-weight: 600;
         }
     }
@@ -24,7 +25,7 @@
         cursor: grab;
     }
 
-    .go-cf-field-row td:first-child {
+    .go-cf-field-row .neo-grid-cell:first-child {
         padding-left: 4rem;
     }
 }

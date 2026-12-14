@@ -1,5 +1,4 @@
 import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import TextField     from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
 import client        from '../jmap/Client.mjs';
@@ -9,6 +8,7 @@ import ConfirmDialog from '../view/ConfirmDialog.mjs';
 import ModuleRightsDialog from './GroupRights.mjs';
 import ModuleSortDialog   from './ModuleSortWindow.mjs';
 import ModuleTiles   from '../systemsettings/ModuleTiles.mjs';
+import SearchButton  from '../toolbar/SearchButton.mjs';
 
 /** filter buttons: [isInstalled param, label] */
 const FILTERS = () => [[null, t('All')], ['true', t('Installed')], ['false', t('Available')]];
@@ -88,13 +88,10 @@ class SystemSettingsModuleGrid extends Container {
                     handler  : () => me.setInstalledFilter(value)
                 }))
             }, '->', {
-                module         : TextField,
-                reference      : 'search',
-                cls            : ['go-systemsettings-modules-search'],
-                hideLabel      : true,
-                placeholderText: t('Search'),
-                width          : 240,
-                listeners      : {change: () => me.onSearchChange()}
+                // GO 26 tbsearch
+                module   : SearchButton,
+                reference: 'search',
+                listeners: {search: () => me.load()}
             }, {
                 module : Button,
                 icon   : 'sort',
@@ -153,18 +150,6 @@ class SystemSettingsModuleGrid extends Container {
         me.installedFilter = value;
         FILTERS().forEach(([v]) => {me.getReference('filter-' + v).pressed = v === value});
         me.load()
-    }
-
-    /**
-     * @protected
-     */
-    async onSearchChange() {
-        let me      = this,
-            counter = ++me.loadCounter;
-
-        await me.timeout(300);
-        // typing on: the newer change loads
-        me.isDestroyed || counter !== me.loadCounter || me.load()
     }
 
     /**

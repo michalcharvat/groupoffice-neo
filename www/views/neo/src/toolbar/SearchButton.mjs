@@ -29,6 +29,14 @@ class SearchButton extends Button {
      */
     lastText = ''
 
+    /**
+     * @summary The text of the last 'search' event (a list reads its query like a search field's value).
+     * @returns {String}
+     */
+    get value() {
+        return this.lastText
+    }
+
     destroy(...args) {
         clearTimeout(this.searchTimer);
         super.destroy(...args)

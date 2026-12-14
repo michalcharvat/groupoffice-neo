@@ -1170,7 +1170,7 @@ each with its own small dialog) is four core classes in `src/systemsettings/`, m
   (default, a System settings card) or `'left'` (styled as the System settings card list, `go-settings-cards`).
 - `LookupSettingsDialog`: a `GO.Window` with a `LookupSettingsPanel` (left tabs) and only Close,
   because every lookup dialog saves right away. Config `lookups`.
-- `LookupListPanel` (an `EntityListPanel` with `searchable: true`): search box through the tbsearch filters (`searchFilters`,
+- `LookupListPanel` (an `EntityListPanel` with `searchable: true`): the toolbar search button (tbsearch) through the filters (`searchFilters`,
   default `QUERY_FILTERS` of `ListToolbar`: plain text only; add e.g. `{name: 'name', type: 'string',
   multiple: true, title}` for `name: Work, Home` / `-name: Work`, parsed by `parseQuery()`; the entity
   must have those JMAP filters), combined with `jmapFilter`, late answers of an older search dropped, edit / delete shown by the record's `permissionLevel`
@@ -1249,7 +1249,7 @@ logic; no base class per module, no mixin). A grid without `entityActions` is un
   `grid.deleteSelectedMenuItem()` for the ⋮ menu of the owner's toolbar (the toolbar is not part of
   the grid), `exportMenuItem()` (`src/export/exportEntities.mjs`) for export, `BatchEditButton` /
   `MultiSelectToolbar` unchanged.
-- Lists that are not a GO.grid.GridPanel (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
+- Lists over plain records rather than a JmapStore (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
   `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) share the question and the destroy through
   `destroyEntities(owner, entity, records, {displayField})` (`src/data/destroyEntities.mjs`),
   which the grid uses too. It sends Entity/set through `client.call()` (a partly failed delete is no
@@ -1799,22 +1799,43 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
 - A `change` listener on a checkbox that hides or shows a sibling also runs while the form
   loads and can drop the checkbox's tick. Listen to `userChange` and sync once in the load
   hook (calendar `PreferencesPanel.mjs`).
-- `EntityListPanel` search and sort (2026-11-29): `searchable: true` puts a search box first in
-  `createToolbarItems()` (a subclass that adds items calls `super.createToolbarItems()`), parsed through
+- `GO.list.ActionTable` is a `GO.grid.GridPanel` (2026-12-14, port components, not screens): a container
+  around a `GO.list.ActionTableGrid` on a plain Store, fitted to its rows (`fitToRows()`, one row with
+  `emptyText`), keeping its config API so its ~100 callers (core, community, amd, sf) needed no change.
+  `columns` map onto grid columns: `field` → `dataField` (a column without field or a second one on a field
+  gets `goColumn<i>`), `flex: true` → a double share of the width (`forceFit`: the text columns share it like
+  table cells), `align: 'end'` → `cellAlign: 'right'`, `cls` → `cellCls`, `hidden: true` → hidden but offered
+  by the header ⋮ (every column with a header but the first is hideable), `type: 'check'` → `GO.grid.CheckColumn`
+  (`afterEdit` → `check`, `readOnly` → the grid's `mayEditCell`), `render` → `{text}` (never HTML), `vdom` →
+  cell children. `actions` → `GridPanel.actionColumn()` each (`disabled(record)` renders a disabled button,
+  shown on hover like every action column); `render`, `vdom`, `rowCls`, `hidden`, `disabled` and the events get
+  the caller's plain record (`getRecord(key)`). The store holds only the row key (`goRowKey`, the row's
+  `data-record-id`, so `enableDragDrop()` on the table finds rows by `.go-actiontable-row` and `recordId`) and
+  the column fields; `records =` replaces them and renders again even when equal. A change of `columns` or
+  `actions` replaces the grid (its store fields change). Built in `construct()`: a grid added in
+  `onConstructed()` misses its parent while an outer container still creates its items.
+- ActionTable sorting: a column with `sortable: true` (by its `field`) or `sortable: '<JMAP sort property>'`
+  has a sortable header; `ActionTableGrid.onSortColumn()` does not sort the store but sets the table's `sort`
+  (ascending, the same column again reverses, the arrow by `GridPanel.syncSortCss(sorters)`) and fires
+  `sort {sort}`; the owner queries again (`EntityListPanel`: `jmapSort`). The entity must support that sort
+  property. `deleteKey: true`: Delete or ctrl/⌘+Backspace on the selected row fires `deleteKey {record}`.
+- `EntityListPanel` (System settings lists) is the GO 26 go.grid.GridPanel card: toolbar
+  (`createToolbarItems()` at the left, `'->'`, `createSearchItems()`, Add), the ActionTable, a ⋮ per row
+  (`action: 'menu'` → `showRowMenu()`: Edit, separator, Delete, disabled per `mayEdit()` / `mayDelete()`,
+  run through `onAction()`, so a subclass's `onAction()` override still sees edit and delete), double click
+  edits. `searchable: true` adds `GO.toolbar.SearchButton` (reference `search`, its `value` is the last
+  searched text, so `getReference('search')?.value` in a subclass's `load()` keeps working), parsed through
   `searchFilters` (`lookupFilter()`, default plain `text`) and AND-ed with `jmapFilter` (`listFilter()`);
-  `load()` drops a late answer of an older load (`loadCounter`). A column with `sortable: true` (by its
-  `field`) or `sortable: '<JMAP sort property>'` gets a header button in `GO.list.ActionTable`: a click
-  sets the table's `sort` (ascending, the same column again reverses, `aria-sort` on the th) and fires
-  `sort {sort}`; the panel makes it `jmapSort` and queries again. ActionTable never reorders rows itself,
-  so a sortable column on a table without such an owner does nothing. The entity must support that sort
-  property. Tests `tests/entityListPanel.test.mjs`, demo Dev → Lookup settings (Name headers).
-- `GO.list.ActionTable` column `align: 'end'` right aligns head and cells (numbers: rate %, display order);
-  `hidden: true` leaves a column out of the table, its field stays in the records (classic's hidden ID column,
-  not revealable). Tests `tests/entityListPanel.test.mjs`.
-- `EntityListPanel` takes a `jmapFilter` for its query (davclient: own accounts only),
-  `mayEdit(record)` / `mayDelete(record)` to hide a row's buttons, `createToolbarItems()` and `createHeaderItems()` for
-  items in and above its toolbar; a subclass may override `load()` / `edit()` / `remove()` for a legacy
-  store (`SystemSettingsCronGrid.mjs`).
+  `load()` drops a late answer of an older load (`loadCounter`). It keeps its own `load()` /
+  `prepareRecords()` (names looked up, legacy stores like `SystemSettingsCronGrid.mjs`) instead of a JmapStore,
+  because ~40 subclasses override them and set `getReference('table').records`. `mayEdit(record)` /
+  `mayDelete(record)`, `createHeaderItems()`, `createExtraItems()`, `edit()` / `remove()` as before. Tests
+  `tests/entityListPanel.test.mjs`, `e2e/actionTableGrid.spec.mjs`, demo Dev → Lookup settings.
+- Subclasses with their own search `TextField` (reference `search`, `onSearchChange()` kept for them: amd buoys
+  ChartGrid, diary SettingsListPanel) and plain "Search" fields over other lists (amd sync PickerDialog, catalog
+  SupplierOverviewDialog / LinkedEmailsWindow) are per-screen follow-ups to `SearchButton`; the Modules card
+  (`SystemSettingsModuleGrid.mjs`) uses it. amd tasks `e2e/tasks.spec.mjs` still clicks the old
+  `input.go-actiontable-check`; sf invoices `e2e/invoices.spec.mjs` types into the `search` reference, now a button.
 - Legacy `update` / `create` actions of an `AbstractModelController` save on every POST: load
   their form with `client.legacy(route, params, {method: 'GET'})`, a POST with only the id
   would save the record (core/cron/update would empty the job's `params`).

@@ -1,11 +1,42 @@
-import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
-import {t}       from '../Translate.mjs';
+import Container           from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import GridPanel           from '../grid/GridPanel.mjs';
+import {setDataAndFireLoad} from '../data/setData.mjs';
+import {t}                 from '../Translate.mjs';
 
 /**
- * @summary A small table over plain records, rendered as its own vdom: text columns, checkbox
- * columns and icon buttons per row (ExtJS EditorGridPanel + RowActions, GOUI Table with a
- * delete column). For short lists that are edited in place: allowed groups, SMTP
- * accounts, module permissions.
+ * Store field of the row key: String(record[keyProperty]), the row's data-record-id
+ * @type {String}
+ */
+const ROW_KEY = 'goRowKey';
+
+/**
+ * @summary The GO.grid.GridPanel of an ActionTable: a header sort fires `headerSort` and leaves the rows to
+ * the owner (the owner queries them again), instead of sorting the store.
+ * @class GO.list.ActionTableGrid
+ * @extends GO.grid.GridPanel
+ * @private
+ */
+class ActionTableGrid extends GridPanel {
+    static config = {
+        className: 'GO.list.ActionTableGrid'
+    }
+
+    /**
+     * @param {Object} opts {property (dataField), direction: 'ASC'|'DESC'|null}
+     * @protected
+     */
+    onSortColumn(opts) {
+        this.removeSortingCss(opts.property);
+        this.fire('headerSort', opts)
+    }
+}
+
+Neo.setupClass(ActionTableGrid);
+
+/**
+ * @summary A short list over plain records with check box columns and icon buttons per row (ExtJS
+ * EditorGridPanel + RowActions, GOUI Table with a delete column), shown in a GO.grid.GridPanel sized to its
+ * rows. For short lists that are edited in place: allowed groups, SMTP accounts, module permissions.
  *
  *     {
  *         module : ActionTable,
@@ -19,26 +50,32 @@ import {t}       from '../Translate.mjs';
  *         records: [{id: 1, name: 'Admins', mayRead: true}]
  *     }
  *
- * A column with `align: 'end'` is right aligned (numbers), head and cells; `hidden: true` leaves it out of the
- * table (classic's hidden column), its field stays in the records.
+ * The columns map onto grid columns that share the width (forceFit): `flex: true` takes a double share, `width` a
+ * share by its size, `align: 'end'` right aligns the cells
+ * (numbers), `cls` goes on the cells (cellCls); `hidden: true` hides a column (the
+ * header ⋮ offers it, as every column with a header but the first). `render` and `vdom` get the caller's plain record, also `rowCls(record)`
+ * (row classes, e.g. group header rows; every row also has `go-actiontable-row`). An action is a
+ * GridPanel.actionColumn() with `disabled(record)` and `hidden(record)`.
  *
- * An action may have `disabled(record)` and `hidden(record)`; `rowCls(record)` adds row classes
- * (e.g. group header rows). A column with `sortable: true` (sorts by its `field`) or `sortable: 'property'`
- * gets a header button: a click sets `sort` ([{property, isAscending}], the same column again reverses it)
- * and fires `sort`. The table does not reorder the rows itself: the owner queries them again
- * (EntityListPanel: JMAP sort).
+ * A column with `sortable: true` (sorts by its `field`) or `sortable: 'property'` gets a sortable header: a
+ * click sets `sort` ([{property, isAscending}], the same column again reverses it) and fires `sort`. The
+ * table does not reorder the rows itself: the owner queries them again (EntityListPanel: JMAP sort).
  *
- * With `deleteKey: true` the rows can be focused (click or Tab) and Delete or ctrl/⌘+Backspace on a focused row
- * fires `deleteKey` (GOUI Table "delete").
+ * With `deleteKey: true` Delete or ctrl/⌘+Backspace on the selected row fires `deleteKey` (GOUI Table "delete").
+ * The rows carry their key as data-record-id, so enableDragDrop() on the table finds them by
+ * `.go-actiontable-row` and getRecord(recordId).
  *
  * Events: action {action, record, target (DOM id of the button, for menus)}, check {record, field, checked},
  * rowDoubleClick {record}, sort {sort}, deleteKey {record}
+ * @class GO.list.ActionTable
+ * @extends Neo.container.Base
  */
-class ActionTable extends Component {
+class ActionTable extends Container {
     static config = {
         className: 'GO.list.ActionTable',
         ntype    : 'go-actiontable',
-        baseCls  : ['go-actiontable'],
+        baseCls  : ['go-actiontable', 'neo-container'],
+        layout   : {ntype: 'vbox', align: 'stretch'},
         /**
          * @member {Object[]} columns_=[]
          */
@@ -67,7 +104,7 @@ class ActionTable extends Component {
          */
         readOnly_: false,
         /**
-         * (record) => extra row classes
+         * (record) => extra row classes, read when the rows render
          * @member {Function|null} rowCls=null
          */
         rowCls: null,
@@ -77,60 +114,182 @@ class ActionTable extends Component {
          */
         sort_: [],
         /**
-         * Rows are focusable and fire `deleteKey` on Delete or ctrl/⌘+Backspace
+         * Delete or ctrl/⌘+Backspace on the selected row fires `deleteKey`
          * @member {Boolean} deleteKey=false
          */
-        deleteKey: false,
-        _vdom:
-        {tag: 'table', cn: [
-            {tag: 'thead', cn: [{tag: 'tr', cn: []}]},
-            {tag: 'tbody', cn: []}
-        ]}
+        deleteKey: false
     }
 
     /**
-     * @summary Listens to the action buttons, checkboxes, row double clicks and sort headers.
+     * Row key → the caller's record
+     * @member {Map<String,Object>} recordMap
+     */
+    recordMap = new Map()
+
+    /**
+     * @summary The grid as the item (added in onConstructed() it would miss its parent inside a parent that
+     * still creates its items).
      * @param {Object} config
      */
     construct(config) {
         super.construct(config);
-
-        let me = this;
-
-        me.addDomListeners([
-            {click   : me.onActionClick, delegate: '.go-actiontable-action', scope: me},
-            {change  : me.onCheckChange, delegate: '.go-actiontable-check',  scope: me},
-            {dblclick: me.onRowDblClick, delegate: '.go-actiontable-row',    scope: me},
-            {click   : me.onSortClick,   delegate: '.go-actiontable-sort',   scope: me},
-            {keydown : me.onRowKeyDown,  delegate: '.go-actiontable-row',    scope: me}
-        ])
-    }
-
-    afterSetColumns() {
-        this.render_()
-    }
-
-    afterSetActions() {
-        this.render_()
-    }
-
-    afterSetRecords() {
-        this.render_()
-    }
-
-    afterSetEmptyText() {
-        this.render_()
-    }
-
-    afterSetReadOnly() {
-        this.render_()
+        this.items = [this.gridConfig()]
     }
 
     /**
-     * @summary Shows the new sort on the headers.
+     * @summary The rows and the sort arrow of the configs.
      */
-    afterSetSort() {
-        this.render_()
+    onConstructed() {
+        super.onConstructed();
+        this.loadRows();
+        this.showSort()
+    }
+
+    /**
+     * @summary The grid of the rows.
+     * @returns {GO.grid.GridPanel|null}
+     */
+    get grid() {
+        return this.getReference?.('grid') || null
+    }
+
+    /**
+     * @summary A new grid for the columns and actions (a column change replaces the grid: its store fields change).
+     * @protected
+     */
+    createGrid() {
+        const me = this;
+
+        me.removeAll(true, true);
+        me.add(me.gridConfig());
+        me.loadRows();
+        me.showSort()
+    }
+
+    /**
+     * @summary The config of the grid for the columns and actions.
+     * @returns {Object}
+     * @protected
+     */
+    gridConfig() {
+        const me      = this,
+              columns = ActionTable.gridColumns(me.columns, me.actions, {
+                  plain : record => me.plainRecord(record),
+                  action: (action, record, target) => me.fire('action', {action, record, target})
+              });
+
+        return {
+            module       : ActionTableGrid,
+            reference    : 'grid',
+            flex         : 'none',
+            emptyText    : me.emptyText,
+            emptyIcon    : null,
+            emptyRow     : true,
+            // the rows carry the row key as data-record-id (drag and drop)
+            useInternalId: false,
+            // the text columns share the width like the cells of a table
+            forceFit     : true,
+            mayEditCell  : () => !me.readOnly,
+            rowCls       : record => ['go-actiontable-row', ...[me.rowCls?.(me.plainRecord(record)) || []].flat()],
+            store        : {
+                keyProperty: ROW_KEY,
+                model      : {keyProperty: ROW_KEY, fields: [{name: ROW_KEY, type: 'String'}, ...ActionTable.fieldNames(me.columns).map(name => ({name}))]},
+                data       : []
+            },
+            columns,
+            listeners    : {
+                afterEdit     : me.onAfterEdit,
+                deleteKey     : me.onDeleteKey,
+                headerSort    : me.onHeaderSort,
+                rowDoubleClick: me.onRowDoubleClick,
+                scope         : me
+            }
+        }
+    }
+
+    /**
+     * @summary Grid columns of ActionTable columns and actions.
+     * @param {Object[]} columns ActionTable columns
+     * @param {Object[]} actions ActionTable actions
+     * @param {Object} hooks {plain: gridRecord => caller's record, action: (action, record, target) => void}
+     * @returns {Object[]} GO.grid.GridPanel columns
+     */
+    static gridColumns(columns, actions, {plain, action}) {
+        const used   = new Set(),
+              first  = columns.find(column => !column.hidden),
+              // a check column reads and writes its field: another column on that field gets a name of its own
+              checks = new Set(columns.filter(column => column.type === 'check').map(column => column.field));
+
+        return [
+            ...columns.map((column, index) => {
+                // unique per grid: a column without field, or a second one on a field, gets a name of its own
+                const own       = column.type === 'check' || !checks.has(column.field),
+                      dataField = column.field && own && !used.has(column.field) ? column.field : `goColumn${index}`,
+                      sortProp  = ActionTable.sortProperty(column),
+                      config    = {
+                          dataField,
+                          text     : column.text || '',
+                          // the header ⋮ offers the others, `hidden` ones too (GO 26 column chooser)
+                          hidden   : !!column.hidden,
+                          hideable : column !== first && !!column.text,
+                          sortable : !!sortProp,
+                          goSortProperty: sortProp,
+                          // forceFit: the text columns share the width by these weights, a flex column twice
+                          ...column.flex ? {flex: 1, width: column.width || 2 * GridPanel.FLEX_MIN_WIDTH} : null,
+                          ...column.width && !column.flex ? {width: column.width} : null,
+                          ...column.align === 'end' ? {cellAlign: 'right'} : null,
+                          ...column.cls ? {cellCls: column.cls} : null
+                      };
+
+                used.add(dataField);
+
+                if (column.type === 'check') {
+                    return {...config, type: 'check'}
+                }
+
+                return {...config, renderer: ({record}) => ActionTable.cellContent(column, plain(record))}
+            }),
+            ...actions.map(item => GridPanel.actionColumn({
+                icon     : item.icon,
+                title    : item.tooltip || item.action,
+                dataField: `goAction-${item.action}`,
+                hidden   : record => !!item.hidden?.(plain(record)),
+                disabled : record => !!item.disabled?.(plain(record)),
+                handler  : (record, grid, target) => {
+                    const rec = plain(record);
+                    rec && action(item.action, rec, target)
+                }
+            }))
+        ]
+    }
+
+    /**
+     * @summary A cell's content: vdom(record) children, or the text of render(record) or the field (never HTML).
+     * @param {Object} column ActionTable column
+     * @param {Object|null} record the caller's record
+     * @returns {Object|Object[]|String}
+     */
+    static cellContent(column, record) {
+        if (!record) {
+            return ''
+        }
+
+        if (column.vdom) {
+            return column.vdom(record)
+        }
+
+        const value = column.render ? column.render(record) : record[column.field];
+
+        return value == null || value === '' ? '' : {text: String(value)}
+    }
+
+    /**
+     * @summary The fields the grid's store holds: the field of every column (check columns toggle them).
+     * @param {Object[]} columns
+     * @returns {String[]}
+     */
+    static fieldNames(columns) {
+        return [...new Set(columns.map(column => column.field).filter(field => field && field !== ROW_KEY))]
     }
 
     /**
@@ -155,211 +314,151 @@ class ActionTable extends Component {
         return [{property, isAscending: current?.property === property ? current.isAscending === false : true}]
     }
 
+    afterSetColumns(value, oldValue) {
+        oldValue !== undefined && this.grid && this.createGrid()
+    }
+
+    afterSetActions(value, oldValue) {
+        oldValue !== undefined && this.grid && this.createGrid()
+    }
+
+    afterSetRecords() {
+        this.loadRows()
+    }
+
+    afterSetEmptyText(value) {
+        this.grid && (this.grid.emptyText = value)
+    }
+
     /**
+     * @summary Check boxes and action buttons render again.
+     */
+    afterSetReadOnly() {
+        this.grid?.refreshRows()
+    }
+
+    /**
+     * @summary Shows the new sort on the headers.
+     */
+    afterSetSort() {
+        this.showSort()
+    }
+
+    /**
+     * @summary The caller's record of a row key.
      * @param {String|Number} key
      * @returns {Object|null}
      */
     getRecord(key) {
-        return this.records.find(record => String(record[this.keyProperty]) === String(key)) || null
+        return key == null ? null : this.recordMap.get(String(key)) || null
     }
 
     /**
-     * @summary Rebuilds head and body (render() is taken by Component).
+     * @summary The caller's record of a grid record.
+     * @param {Object} record grid record
+     * @returns {Object|null}
+     */
+    plainRecord(record) {
+        return record ? this.getRecord(record[ROW_KEY]) : null
+    }
+
+    /**
+     * @summary Puts the records into the grid and sizes it to them (one row for the empty text).
      * @protected
      */
-    render_() {
-        let me             = this,
-            {actions, records} = me,
-            columns        = me.visibleColumns(),
-            [thead, tbody] = me.vdom.cn;
+    loadRows() {
+        const me     = this,
+              grid   = me.grid,
+              fields = ActionTable.fieldNames(me.columns),
+              rows   = [];
 
-        if (!thead) {
+        me.recordMap = new Map();
+
+        (me.records || []).forEach((record, index) => {
+            let key = String(record[me.keyProperty] ?? `goRow${index}`);
+
+            // every record gets a row: a key taken already (7 and '7', none) gets a unique one, getRecord(key) finds the first
+            while (me.recordMap.has(key)) {
+                key += `#${index}`
+            }
+
+            me.recordMap.set(key, record);
+            rows.push({[ROW_KEY]: key, ...Object.fromEntries(fields.map(field => [field, record[field] ?? null]))})
+        });
+
+        if (!grid) {
             return
         }
 
-        thead.cn[0].cn = [
-            ...columns.map(column => me.createHeaderCell(column)),
-            ...actions.length ? [{tag: 'th', cls: ['go-actiontable-actions']}] : []
-        ];
-
-        tbody.cn = records.length ? records.map(record => me.createRow(record)) : [{
-            tag: 'tr',
-            cls: ['go-actiontable-empty'],
-            cn : [{tag: 'td', colspan: columns.length + (actions.length ? 1 : 0), text: me.emptyText}]
-        }];
-
-        me.update()
+        // new grid records: rows equal to the last data would keep the old ones, with check boxes toggled since
+        grid.store.clear();
+        setDataAndFireLoad(grid.store, rows);
+        // render() and vdom() read the caller's records: equal store rows render them again too
+        grid.refreshRows();
+        grid.fitToRows(Math.max(rows.length, 1))
     }
 
     /**
-     * @summary The columns in the table: all but the `hidden` ones.
-     * @returns {Object[]}
-     */
-    visibleColumns() {
-        return this.columns.filter(column => !column.hidden)
-    }
-
-    /**
-     * @summary The th of a column, with a sort button for a sortable one.
-     * @param {Object} column
-     * @returns {Object} vdom
+     * @summary The header arrow of the current sort.
      * @protected
      */
-    createHeaderCell(column) {
-        const property = ActionTable.sortProperty(column),
-              current  = property && this.sort?.[0]?.property === property ? this.sort[0] : null;
+    showSort() {
+        const me      = this,
+              grid    = me.grid,
+              current = me.sort?.[0],
+              column  = current && grid?.allColumns.find(c => c.goSortProperty === current.property);
 
-        if (!property) {
-            return {tag: 'th', cls: ActionTable.cellCls(column), text: column.text || ''}
-        }
-
-        return {
-            tag        : 'th',
-            cls        : ActionTable.cellCls(column),
-            'aria-sort': current ? (current.isAscending === false ? 'descending' : 'ascending') : 'none',
-            cn         : [{
-                tag        : 'button',
-                type       : 'button',
-                cls        : ['go-actiontable-sort'],
-                'data-sort': property,
-                cn         : [
-                    {tag: 'span', text: column.text || ''},
-                    {tag: 'span', cls: ['go-icon', 'go-actiontable-sort-icon'], 'aria-hidden': 'true',
-                        text: current ? (current.isAscending === false ? 'arrow_downward' : 'arrow_upward') : ''}
-                ]
-            }]
-        }
+        grid?.syncSortCss(column ? [{property: column.dataField, direction: current.isAscending === false ? 'DESC' : 'ASC'}] : [])
     }
 
     /**
-     * @param {Object} column
-     * @returns {String[]}
-     */
-    static cellCls(column) {
-        return [
-            ...column.type === 'check' ? ['go-actiontable-checkcell'] : [],
-            ...column.flex ? ['go-actiontable-flex'] : [],
-            ...column.align === 'end' ? ['go-actiontable-end'] : [],
-            ...column.cls || []
-        ]
-    }
-
-    /**
-     * @param {Object} record
-     * @returns {Object} vdom
+     * @summary A check box was toggled: the caller's record gets the value, `check` fires.
+     * @param {Object} data afterEdit {record, dataField, value}
      * @protected
      */
-    createRow(record) {
-        let me  = this,
-            key = String(record[me.keyProperty]);
+    onAfterEdit({record, dataField, value}) {
+        const rec = this.plainRecord(record);
 
-        return {
-            tag     : 'tr',
-            cls     : ['go-actiontable-row', ...me.rowCls?.(record) || []],
-            'data-key': key,
-            // enableDragDrop() hands the dragged row and the drop target over by data-record-id
-            'data-record-id': key,
-            tabIndex: me.deleteKey ? 0 : null,
-            cn      : [
-                ...me.visibleColumns().map(column => {
-                    if (column.type === 'check') {
-                        return {tag: 'td', cls: ActionTable.cellCls(column), cn: [{
-                            tag         : 'input',
-                            type        : 'checkbox',
-                            cls         : ['go-actiontable-check'],
-                            checked     : !!record[column.field],
-                            disabled    : me.readOnly || null,
-                            'aria-label': column.text,
-                            'data-key'  : key,
-                            'data-field': column.field
-                        }]}
-                    }
-
-                    if (column.vdom) {
-                        return {tag: 'td', cls: ActionTable.cellCls(column), cn: column.vdom(record)}
-                    }
-
-                    const value = column.render ? column.render(record) : record[column.field];
-
-                    return {tag: 'td', cls: ActionTable.cellCls(column), text: value == null ? '' : String(value)}
-                }),
-                ...me.actions.length ? [{
-                    tag: 'td',
-                    cls: ['go-actiontable-actions'],
-                    cn : me.actions.filter(action => !action.hidden?.(record)).map(action => ({
-                        tag         : 'button',
-                        type        : 'button',
-                        cls         : ['go-actiontable-action', 'neo-button', 'go-icon-button'],
-                        title       : action.tooltip || '',
-                        'aria-label': action.tooltip || action.action,
-                        disabled    : (action.disabled && action.disabled(record)) || null,
-                        'data-key'  : key,
-                        'data-action': action.action,
-                        cn          : [{tag: 'span', cls: ['go-icon'], text: action.icon}]
-                    }))
-                }] : []
-            ]
+        if (rec) {
+            rec[dataField] = !!value;
+            this.fire('check', {record: rec, field: dataField, checked: rec[dataField]})
         }
     }
 
     /**
-     * @param {Object} data DOM event
-     * @returns {Object|null} the dataset of the nearest node that has `name`
+     * @summary A sortable header was clicked: the next sort, fired as `sort`.
+     * @param {Object} opts {property (dataField)}
      * @protected
      */
-    static findData(data, name) {
-        return data.path?.find(node => node.data?.[name] !== undefined)?.data || null
-    }
+    onHeaderSort({property}) {
+        const me     = this,
+              column = me.grid?.allColumns.find(c => c.dataField === property);
 
-    onActionClick(data) {
-        const node   = data.path?.find(n => n.data?.action !== undefined),
-              record = node && this.getRecord(node.data.key);
-
-        record && this.fire('action', {action: node.data.action, record, target: node.id})
-    }
-
-    onCheckChange(data) {
-        let me      = this,
-            dataset = ActionTable.findData(data, 'field'),
-            record  = dataset && me.getRecord(dataset.key);
-
-        if (record) {
-            record[dataset.field] = !!data.target?.checked;
-            me.fire('check', {record, field: dataset.field, checked: record[dataset.field]})
+        if (column?.goSortProperty) {
+            me.sort = ActionTable.nextSort(me.sort, column.goSortProperty);
+            me.fire('sort', {sort: me.sort})
         }
     }
 
     /**
-     * @summary A sort header was clicked: the next sort, fired as `sort`.
-     * @param {Object} data DOM event
+     * @summary Delete / ctrl+Backspace on the selected row fires `deleteKey` (`deleteKey: true`).
+     * @param {Object} data {records}
+     * @protected
      */
-    onSortClick(data) {
-        const dataset = ActionTable.findData(data, 'sort');
-
-        if (dataset) {
-            this.sort = ActionTable.nextSort(this.sort, dataset.sort);
-            this.fire('sort', {sort: this.sort})
-        }
-    }
-
-    /**
-     * @summary Delete / ctrl+Backspace on a focused row (`deleteKey`) fires `deleteKey`; not on a button or
-     * checkbox inside it.
-     * @param {Object} data neo DOM event
-     */
-    onRowKeyDown(data) {
-        const isDelete = data.key === 'Delete' || (data.key === 'Backspace' && (data.ctrlKey || data.metaKey)),
-              row      = data.path?.[0],
-              record   = this.deleteKey && isDelete && row?.tagName === 'tr' && this.getRecord(row.data?.key);
+    onDeleteKey({records}) {
+        const record = this.deleteKey && this.plainRecord(records?.[0]);
 
         record && this.fire('deleteKey', {record})
     }
 
-    onRowDblClick(data) {
-        const dataset = ActionTable.findData(data, 'key'),
-              record  = dataset && this.getRecord(dataset.key);
+    /**
+     * @param {Object} data {record}
+     * @protected
+     */
+    onRowDoubleClick({record}) {
+        const rec = this.plainRecord(record);
 
-        record && this.fire('rowDoubleClick', {record})
+        rec && this.fire('rowDoubleClick', {record: rec})
     }
 }
 
