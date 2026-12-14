@@ -24,6 +24,11 @@
             padding-right: go.dp(16);
         }
 
+        // no divider before the locked end (the row ⋮ column): GOUI's menucolumn has none
+        &.neo-locked-end-first-column {
+            border-left: none;
+        }
+
         // a text-only cell becomes a block so text-overflow can draw the ellipsis (a flex box can't);
         // cells with elements (avatars, icons, two-line renderers) stay flex and are clipped
         &:not(:has(> *)) {
