@@ -112,9 +112,11 @@ ModuleRegistry.register({
         id    : 'sieveServer',
         target: 'server',
         items : dialog => [
+            // shortcut: a new account starts with the server's fallback defaults (email Account defaultAttributes), not
+            // config sieve_port / sieve_usetls (26 GO.sieve.sievePort); upgrade when clientSettings returns them
             {module: NumberField, name: 'sieve_port', labelText: t('Sieve filter port number'), labelPosition: 'inline', flex: 'none',
-                required: true, minValue: 1, maxValue: 65535, stepSize: 1, disabled: !dialog.moduleWrite},
-            {module: BoolCheckBox, name: 'sieve_usetls', valueLabel: t('Use secure connection for (Sieve) email filters'), flex: 'none', disabled: !dialog.moduleWrite}
+                required: true, minValue: 1, maxValue: 65535, stepSize: 1, value: 4190, disabled: !dialog.moduleWrite},
+            {module: BoolCheckBox, name: 'sieve_usetls', valueLabel: t('Use secure connection for (Sieve) email filters'), flex: 'none', value: true, disabled: !dialog.moduleWrite}
         ]
     }, {
         id      : 'sieveFilters',
