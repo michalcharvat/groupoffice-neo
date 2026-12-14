@@ -260,4 +260,11 @@ describe('GO.list.ActionTable on a GridPanel', () => {
         table.showSort();
         assert.deepEqual(table.arrows, [{property: 'userId', direction: 'ASC'}]);
     });
+
+    it('the header menu Sort descending on an unsorted column sorts descending', () => {
+        const table = fakeTable({columns: [{text: 'Name', field: 'name', sortable: true}]});
+
+        table.onHeaderSort({property: 'name', direction: 'DESC'});
+        assert.deepEqual(table.fired, [['sort', {sort: [{property: 'name', isAscending: false}]}]]);
+    });
 });

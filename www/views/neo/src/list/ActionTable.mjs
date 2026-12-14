@@ -427,15 +427,18 @@ class ActionTable extends Container {
 
     /**
      * @summary A sortable header was clicked: the next sort, fired as `sort`.
-     * @param {Object} opts {property (dataField)}
+     * @param {Object} opts {property (dataField), direction ('ASC', 'DESC', or none: toggle)}
      * @protected
      */
-    onHeaderSort({property}) {
+    onHeaderSort({property, direction}) {
         const me     = this,
               column = me.grid?.allColumns.find(c => c.dataField === property);
 
         if (column?.goSortProperty) {
-            me.sort = ActionTable.nextSort(me.sort, column.goSortProperty);
+            // the header ⋮ Sort ascending / descending names its direction
+            me.sort = direction
+                ? [{property: column.goSortProperty, isAscending: direction !== 'DESC'}]
+                : ActionTable.nextSort(me.sort, column.goSortProperty);
             me.fire('sort', {sort: me.sort})
         }
     }
