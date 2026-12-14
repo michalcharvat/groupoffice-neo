@@ -238,8 +238,9 @@ class EntityListPanel extends Container {
                 module   : Button,
                 reference: 'addButton',
                 icon     : 'add',
-                text     : me.addText || undefined,
-                tooltip  : me.addText ? undefined : t('Add'),
+                // no text key at all for the icon only one: an explicit text undefined skips neo's afterSetText, the button
+                // misses no-text and gets the padding of a text button
+                ...me.addText ? {text: me.addText} : {tooltip: t('Add')},
                 handler  : () => me.edit(null)
             };
 
