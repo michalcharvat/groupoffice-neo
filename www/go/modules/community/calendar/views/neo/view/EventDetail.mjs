@@ -173,7 +173,8 @@ class EventDetail extends Container {
         me.toggleCls('go-has-selection', !!item);
 
         me.getReference('toolbar').hidden = !real;
-        me.getReference('addBar').hidden  = !item || !!item.key;
+        // an event from an .ics attachment; birthdays and holidays have no key either
+        me.getReference('addBar').hidden  = !item || !!item.key || item.provider !== 'event';
         me.getReference('editButton').hidden = !real || !item.mayChange;
 
         me.getReference('addLinkButton').setEntity(real ? 'CalendarEvent' : null, real ? id : null, real ? item.data : null);
