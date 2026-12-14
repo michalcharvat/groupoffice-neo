@@ -172,24 +172,24 @@ def folder_tokens(porting):
     return {t for cells, i in map_rows(porting) for c in cells[:i] for t in re.findall(r'`([\w.-]+(?:/[\w.-]+)*/)`', c)}
 
 
-SKIP_NEO = re.compile(r'/(node_modules|\.[^/]+)/')
+SKIP_NEO = re.compile(r'(^|/)(node_modules|\.[^/]+)/')  # matched below the searched folder: a worktree lives under .claude/
 
 
 def all_neo_files(extra):
     return [f for d in (WWW / 'views/neo/src', WWW / 'go/modules/community', WWW / 'modules', *extra)
-            for f in d.rglob('*.mjs') if not SKIP_NEO.search(f.as_posix())]
+            for f in d.rglob('*.mjs') if not SKIP_NEO.search(f.relative_to(d).as_posix())]
 
 
 def neo_paths(mod, porting, everywhere, bases):
     """`*.mjs` paths in PORTING.md: (absent, elsewhere). Absent: no such file at all. Elsewhere: not in the module,
     the core client or a modules folder by that path, only as the tail of another file's path (prose naming another
     module's file by its bare name, or a file of this module that is missing while another module has one)."""
-    own = [f.relative_to(mod.root26).as_posix() for f in mod.root26.rglob('*.mjs') if not SKIP_NEO.search(f.as_posix())]
+    own = [r for r in (f.relative_to(mod.root26).as_posix() for f in mod.root26.rglob('*.mjs')) if not SKIP_NEO.search(r)]
     absent, elsewhere = [], []
     for p in sorted(set(re.findall(r'([\w./-]+\.mjs)', porting))):
         p = p.lstrip('./')
         if any(f == p or f.endswith('/' + p) for f in own) or any(
-                (b / p).is_file() and not SKIP_NEO.search((b / p).as_posix()) for b in (mod.root26, *bases)):
+                (b / p).is_file() and not SKIP_NEO.search(p) for b in (mod.root26, *bases)):
             continue
         found = [f for f in everywhere if f.as_posix().endswith('/' + p)]
         if found:
