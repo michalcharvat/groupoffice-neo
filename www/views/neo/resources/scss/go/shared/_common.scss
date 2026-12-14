@@ -153,10 +153,11 @@
         }
     }
 
-    // classic legend (Paper %font-subheading): regular weight, like a panel header
+    // classic legend (Paper %font-subheading: sp(16), line dp(24)): regular weight, like a panel header
     .go-fieldset-legend {
         color         : var(--fg-text);
-        font-size     : calc(1.4rem * var(--font-scale, 1));
+        font-size     : calc(1.6rem * var(--font-scale, 1));
+        line-height   : 2.4rem;
         font-weight   : normal;
         letter-spacing: .4px;
         margin        : 0;

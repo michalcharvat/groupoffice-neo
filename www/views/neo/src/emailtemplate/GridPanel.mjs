@@ -26,7 +26,7 @@ const clipboard = {EmailTemplate: null, PdfTemplate: null};
 class GridPanel extends Container {
     static config = {
         className: 'GO.emailtemplate.GridPanel',
-        baseCls  : ['go-template-grid', 'neo-container'],
+        baseCls  : ['go-template-grid', 'go-entity-list-panel', 'neo-container'], // a settings list as EntityListPanel
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
          * JMAP entity
@@ -65,9 +65,9 @@ class GridPanel extends Container {
 
         me.items = [{
             module: Toolbar,
-            cls   : ['go-template-grid-tbar'],
+            cls   : ['go-systemsettings-grid-tbar'],
             flex  : 'none',
-            items : [...me.title ? [{ntype: 'component', cls: ['go-template-grid-title'], text: me.title}] : [], '->', {
+            items : [...me.title ? [{ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], flex: 'none', text: me.title}] : [], '->', {
                 module   : SearchButton,
                 listeners: {search: ({text}) => {
                     me.searchText = text || '';

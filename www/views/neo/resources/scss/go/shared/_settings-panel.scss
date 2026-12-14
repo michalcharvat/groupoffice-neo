@@ -66,8 +66,10 @@
         > .go-actiontable {
             border-top: 1px solid var(--fg-outline);
 
+            // GO 26 autoHeight settings grid without maxHeight: the table grows with its pages, the card scrolls
             > .neo-grid-container {
-                border: 0;
+                border    : 0;
+                max-height: none;
             }
         }
     }
@@ -90,6 +92,11 @@
     .go-settings-card > :has(> .go-fieldset),
     :is(.go-systemsettings-panel, .go-lookup-settings-panel) > .neo-tab-container > .neo-tab-body-container > :has(> .go-fieldset) {
         padding: 2.4rem;
+    }
+
+    // a card that is only a list (sf/coretemplates: the template grid) shows it edge to edge as a list card
+    .go-systemsettings-panel:has(> .go-entity-list-panel:only-child) {
+        padding: 0;
     }
 
     // a list nested in a fieldset next to fields keeps its frame; the card already pads and scrolls

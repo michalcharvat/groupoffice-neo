@@ -1255,8 +1255,8 @@ the classes inside the row and don't style their opacity or visibility yourself;
   `grid.deleteSelectedMenuItem()` for the ⋮ menu of the owner's toolbar (the toolbar is not part of
   the grid), `exportMenuItem()` (`src/export/exportEntities.mjs`) for export, `BatchEditButton` /
   `MultiSelectToolbar` unchanged.
-- Lists over plain records rather than a JmapStore (`GO.list.ActionTable`: `EntityListPanel`, `GO.smtp.GridPanel`,
-  `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) share the question and the destroy through
+- Lists over plain records rather than a JmapStore (`GO.list.ActionTable`: `GO.smtp.GridPanel`,
+  `AuthAllowGroupGrid`, `GO.emailtemplate.GridPanel`) and `EntityListPanel` (an ActionTable on a JmapStore) share the question and the destroy through
   `destroyEntities(owner, entity, records, {displayField})` (`src/data/destroyEntities.mjs`),
   which the grid uses too. It sends Entity/set through `client.call()` (a partly failed delete is no
   exception) and returns `{destroyed: [id strings], failed: {id: SetError}}`, false when nothing was destroyed ("No", all refused, a failed
@@ -1830,18 +1830,48 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   (ascending, the same column again reverses, the arrow by `GridPanel.syncSortCss(sorters)`) and fires
   `sort {sort}`; the owner queries again (`EntityListPanel`: `jmapSort`). The entity must support that sort
   property. `deleteKey: true`: Delete or ctrl/⌘+Backspace on the selected row fires `deleteKey {record}`.
-- `EntityListPanel` (System settings lists) is the GO 26 go.grid.GridPanel card: toolbar
-  (`createToolbarItems()` at the left, `'->'`, `createSearchItems()`, Add), the ActionTable, a ⋮ per row
-  (`action: 'menu'` → `showRowMenu()`: Edit, separator, Delete, disabled per `mayEdit()` / `mayDelete()`,
-  run through `onAction()`, so a subclass's `onAction()` override still sees edit and delete), double click
-  edits. `searchable: true` adds `GO.toolbar.SearchButton` (reference `search`, its `value` is the last
-  searched text, so `getReference('search')?.value` in a subclass's `load()` keeps working), parsed through
-  `searchFilters` (`lookupFilter()`, default plain `text`) and AND-ed with `jmapFilter` (`listFilter()`);
-  `load()` drops a late answer of an older load (`loadCounter`). It keeps its own `load()` /
-  `prepareRecords()` (names looked up, legacy stores like `SystemSettingsCronGrid.mjs`) instead of a JmapStore,
-  because ~40 subclasses override them and set `getReference('table').records`. `mayEdit(record)` /
-  `mayDelete(record)`, `createHeaderItems()`, `createExtraItems()`, `edit()` / `remove()` as before. Tests
-  `tests/entityListPanel.test.mjs`, `e2e/actionTableGrid.spec.mjs`, demo Dev → Lookup settings.
+- `EntityListPanel` (System settings lists) is the GO 26 go.grid.GridPanel card (2026-12-14: on a JmapStore): a
+  `GO.grid.ListToolbar` (`startItems` = `createToolbarItems()`, `'->'`, the tbsearch `SearchButton` when `searchable`
+  (`searchConfig: {reference: 'search'}`: its `value` is the last searched text, so `getReference('search')?.value`
+  in a subclass's own `load()` keeps working), `endItems` = Add (reference `addButton`); no ⋮, batch edit or delete
+  selected), the ActionTable (reference `table`) with `jmapStore`, a ⋮ per row (`action: 'menu'` → `showRowMenu()`:
+  Edit, separator, Delete, disabled per `mayEdit()` / `mayDelete()`, run through `onAction()`), double click edits.
+  The store (`EntityListStore`, a JmapStore: `entity`, `properties`, `relations`, `jmapFilter`, `jmapSort`) follows
+  server pushes (another admin's change shows without a reload) and drops late answers itself. The search
+  (`searchFilter()` of ListToolbar, custom fields too) goes into the store filter as an AND group
+  (`storeFilter(jmapFilter, search)`: `goSearch`, a fixed filter that is an operator group becomes `goFilter`), so
+  neither replaces a key of the other. `load()` copies `jmapFilter` / `jmapSort` into the store (a subclass may change
+  them first, davclient: the owner) and loads it; a load error is notified (`loadError`), `authDomains` reloads the
+  domains once each store load has all its pages (also a push). Related names come from `relations` (apikeys: `Key.user`, oauth2client:
+  `Oauth2Client.defaultClient`, registered in the panel file); `prepareRecords(list)` still runs (async, after the
+  relations, in place of the list, on load and loadMore) for the subclasses that look names up themselves (amd
+  lookup `prepare`; it must keep one row per entity, as the next page starts at the loaded count). Paging as GO 26
+  (verified on :8026 2026-12-14: an autoHeight settings grid, scrollLoader on, no showMoreLoader, no maxHeight, limit
+  40; with limit 2 on a 5-row grid it queried positions 0, 2, 4): the store has `scrollLoad` and `pageSize` 40, and
+  ActionTable `onStoreLoad()` calls `loadMore()` after every load and loadMore while `hasMore()` (a grid fitted to its
+  rows never reaches a scroll edge, as ScrollLoader's pixelsLeft is always 0 there), so the pages follow each other
+  until the list is complete (`loadNextPage()`: once per load generation and position, so a page that brings nothing
+  ends the chain; never for rows set by hand, `settingRows` covers loadRows() from its clear() on). Header sort and search reload from position 0 on the server and page on; saves and
+  deletes reload with `load({keepCount: true})` (as many rows as are loaded, in one query), pushes too
+  (`pushReload()`); a row a push moves out comes with the next page. The table is not capped by neo's
+  `.neo-grid-container {max-height: 100vh}` (`_settings-panel.scss`): it grows with its rows and the card scrolls,
+  as in GO 26. No total is shown (GO 26 settings grids have no `totalDisplay`). Without `entity` there is no store. The System settings dialog calls `load()` right after it
+  made the card, before the ActionTable has its grid: `load()` then sets `loadPending` and `onGridChange()` (the
+  table's `gridChange`) runs it; that first `load()` resolves before the rows are there.
+- Compatibility for subclasses with a query of their own (`load()` overridden, `table.records =` set: cron's legacy
+  store, amd RankListPanel / CategoryGrid / ChartGrid / diary / dms / fleet / pms CompanyGrid, sf CodebookGrid /
+  SourceMappingList): `records =` on an ActionTable with `jmapStore` still shows them, and sets the store's
+  `isLoaded` false, so no push reload replaces them with the store's query; `loadCounter` and `onSearchChange()`
+  stay for them. ActionTable `jmapStore`: the grid's store is that JmapStore (`toRecords` makes the rows by id,
+  `toRows(list, false)`, keeping the caller's entities for `render` / `vdom`); `records` then reads the loaded
+  records (resthours spec, VesselSettingsList; `recordMap` keeps only the shown rows), `load {records}` (a query's
+  rows only, not those `records =` puts in) / `loadError {error}` are relayed, a column change (`createGrid()`) runs
+  the old store's query (filter, sort; also one still running) on the new store and fires `gridChange` (also once
+  from `onConstructed()`: the toolbar binds the grid). A `jmapStore` config without `module` is a JmapStore.
+  Known limit: `records =` while a query of the store is still running is replaced by its answer (no subclass mixes
+  its own query with the store's). Tests
+  `tests/entityListPanel.test.mjs`, `tests/lookupSettings.test.mjs`, `e2e/actionTableGrid.spec.mjs` (push from a
+  second session), demo Dev → Lookup settings.
 - Subclasses with their own search `TextField` (reference `search`, `onSearchChange()` kept for them: amd buoys
   ChartGrid, diary SettingsListPanel) and plain "Search" fields over other lists (amd sync PickerDialog, catalog
   SupplierOverviewDialog / LinkedEmailsWindow) are per-screen follow-ups to `SearchButton`; the Modules card
