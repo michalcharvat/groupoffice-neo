@@ -177,6 +177,9 @@ class JmapStore extends Store {
     construct(config) {
         super.construct(config);
 
+        // a static config's filter object is shared by every store of the class: an in-place change (Object.assign) must stay in this one
+        this.jmapFilter = {...this.jmapFilter};
+
         let me    = this,
             watch = [...new Set([...me.watch || [me.entity], ...relations.stores(me.entity, me.relations)])];
 
