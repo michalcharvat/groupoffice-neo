@@ -651,7 +651,9 @@ class ComposerWindow extends Window {
                     files = [{name: data.name, path: data.path}]
                 } else if (item) {
                     const {itemFolderId} = await import('../message/messageApi.mjs');
-                    files = await pick({...owner, title: t('Add from item'), folderId: await itemFolderId(item.entity, item.entityId)})
+                    // a files folder is its own root (ExtJS LinkAttachmentDialog)
+                    files = await pick({...owner, title: t('Add from item'),
+                        folderId: item.entity === 'Folder' ? item.entityId : await itemFolderId(item.entity, item.entityId)})
                 }
             }
         } catch (e) {
@@ -680,7 +682,7 @@ class ComposerWindow extends Window {
         const {default: SelectSearchDialog} = await import('../../../../../../views/neo/src/links/CreateLinkWindow.mjs');
 
         return new Promise(resolve => {
-            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item')});
+            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item'), singleSelect: true});
 
             dialog.on('select', ({records}) => resolve(records?.[0] || null));
             dialog.on('close', () => resolve(null))
