@@ -1,13 +1,35 @@
 import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import {LEVEL_CREATE} from '../Acl.mjs';
 import SplitButton from '../button/SplitButton.mjs';
-import TableTitle  from '../component/TableTitle.mjs';
 import JmapStore   from '../data/JmapStore.mjs';
 import client      from '../jmap/Client.mjs';
+import TableTitle  from '../component/TableTitle.mjs';
 import {t}         from '../Translate.mjs';
 import GridPanel   from './GridPanel.mjs';
 import {searchFilter} from '../filter/filterTypes.mjs';
 import ListToolbar, {QUERY_FILTERS} from './ListToolbar.mjs';
+
+/**
+ * @summary Start items with `title` as a GO.component.TableTitle after the show sidebar button (go-show-west), unless
+ * they carry a title already: a TableTitle, a heading tag (h1-h6) or an item with the class go-toolbar-title or
+ * go-toolbar-heading.
+ * @param {Object[]} items
+ * @param {String|null} title
+ * @returns {Object[]}
+ */
+export function withTitle(items, title) {
+    const cls     = item => [].concat(item?.cls || []),
+          isTitle = item => item?.module === TableTitle || /^h[1-6]$/.test(item?.tag || '') ||
+              cls(item).some(c => c === 'go-toolbar-title' || c === 'go-toolbar-heading');
+
+    if (!title || items.some(isTitle)) {
+        return items
+    }
+
+    const at = items.findIndex(item => cls(item).includes('go-show-west')) + 1;
+
+    return [...items.slice(0, at), {module: TableTitle, title}, ...items.slice(at)]
+}
 
 /**
  * @summary The default entity list a module drops in: GO.grid.ListToolbar (start items, search,
@@ -105,6 +127,12 @@ class EntityList extends Container {
          */
         tbarStart: [],
         /**
+         * The module's title, shown after the show sidebar button when tbarStart has no title (set by
+         * GO.modules.ModulePanel on its center list, see withTitle())
+         * @member {String|null} moduleTitle=null
+         */
+        moduleTitle: null,
+        /**
          * Items right of Add, before ⋮
          * @member {Object[]} tbarEnd=[]
          */
@@ -173,8 +201,8 @@ class EntityList extends Container {
             ...me.toolbar,
             // the list's own wiring, not overridable (Add goes in endItems, more items via tbarEnd)
             reference : 'listToolbar',
-            // totalDisplay: the count goes in a toolbar title, the module's title when tbarStart has none
-            startItems: grid.totalDisplay ? EntityList.titleItems(me.tbarStart) : me.tbarStart,
+            // the module's title when tbarStart has none; totalDisplay: the count goes under that title
+            startItems: grid.totalDisplay ? EntityList.titleItems(withTitle(me.tbarStart, me.moduleTitle)) : withTitle(me.tbarStart, me.moduleTitle),
             endItems  : [{
                 module   : SplitButton,
                 icon     : 'add',
