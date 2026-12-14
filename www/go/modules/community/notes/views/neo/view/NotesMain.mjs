@@ -523,7 +523,6 @@ class NotesMain extends ModulePanel {
             detail = me.getReference('detail'),
             id     = me.pendingNoteId || detail.record?.id;
 
-
         me.pendingNoteId = null;
 
         if (!id) {

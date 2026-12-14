@@ -3,15 +3,15 @@ import {t}   from '../Translate.mjs';
 
 /**
  * @summary Store and selection behaviour shared by GO.grid.GridPanel and the lists (GO.list.TextList,
- * GO.list.CheckList, GO.NavGrid through its list): "Show more...", the next row after a
+ * GO.list.CheckList, GO.NavGrid through its list): total count, "Show more...", the next row after a
  * delete, `navigate` on the arrow keys and a select-all API (GO.grid.SelectAllCheckbox).
  *
  * Named after ExtJS go.grid.GridTrait. A neo mixin: `mixins: [GridTrait]` in the host's static config;
  * its methods replace the host's own methods of the same name, so every name here is specific.
  *
  * The host provides `store`, `getSelectedRecords()`, `getTraitSelectionModel()` (fires
- * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows
- * the Show more state its own way), and calls `initGridTrait()` once constructed and
+ * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows the
+ * Show more state its own way), and calls `initGridTrait()` once constructed and
  * `destroyGridTrait()` on destroy.
  *
  * Host configs read here: `showMore` (a "Show more..." control while

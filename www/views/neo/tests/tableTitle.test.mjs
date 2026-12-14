@@ -4,15 +4,11 @@ import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
 import '../node_modules/neo.mjs/src/core/_export.mjs';
 import Store from '../node_modules/neo.mjs/src/data/Store.mjs';
-import Toolbar from '../node_modules/neo.mjs/src/toolbar/Base.mjs';
-import Container from '../node_modules/neo.mjs/src/container/Base.mjs';
 import {setDataAndFireLoad} from '../src/data/setData.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: TableTitle}     = await import('../src/component/TableTitle.mjs'),
-      {default: Grid}           = await import('../src/grid/GridPanel.mjs'),
-      {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
+const {default: TableTitle} = await import('../src/component/TableTitle.mjs');
 
 const newStore = () => Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id', type: 'Number'}]}});
 
@@ -56,64 +52,5 @@ describe('GO.component.TableTitle', () => {
         title.countEntityText = count => count === 1 ? '1 task' : `${count} tasks`;
         assert.equal(title.getCountText(1), '1 task');
         title.destroy()
-    });
-});
-
-describe('GO.grid.GridPanel bindTableTitle()', () => {
-    const build = toolbarItems => Neo.create(Container, {
-        moduleName: 'tabletitletest',
-        items     : [{module: Toolbar, items: toolbarItems}, {module: Neo.component.Base, reference: 'grid'}]
-    });
-
-    before(() => ModuleRegistry.register({package: 'test', name: 'tabletitletest', title: 'Test &amp; <b>module</b>'}));
-    after(() => ModuleRegistry.unregister('tabletitletest'));
-
-    it('binds the TableTitle of the toolbar above, else adds one with the module name', () => {
-        const store = newStore(),
-              // parent pinned: other test files stub the component lookup behind the parent getter
-              bind  = (grid, view) => Grid.prototype.bindTableTitle.call(Object.defineProperty(Object.assign(grid, {store}), 'parent', {value: view}));
-
-        // a toolbar without a title gets one first, named after the module
-        let view = build([{text: 'A'}]);
-        bind(view.items[1], view);
-        let title = view.items[0].items[0];
-        assert.equal(title.className, 'GO.component.TableTitle');
-        assert.equal(title.title, 'Test & module');
-        assert.equal(title.store, store);
-        view.destroy();
-
-        // a title of the module's own: bound, its text kept
-        view = build([{text: 'A'}, {module: TableTitle, title: 'All contacts'}]);
-        bind(view.items[1], view);
-        title = view.items[0].items[1];
-        assert.equal(view.items[0].items.length, 2);
-        assert.equal(title.store, store);
-        assert.equal(title.title, 'All contacts');
-        view.destroy();
-
-        // a title with a store of its own keeps it
-        const own = newStore();
-        view = build([{module: TableTitle, title: 'Tasks', store: own}]);
-        bind(view.items[1], view);
-        assert.equal(view.items[0].items[0].store, own);
-        view.destroy();
-
-        // a toolbar inside an item that holds another grid belongs to that grid
-        view = Neo.create(Container, {items: [
-            {module: Container, items: [{module: Toolbar, items: [{text: 'A'}]}, {module: Neo.component.Base, ntype: 'grid-container'}]},
-            {module: Neo.component.Base}
-        ]});
-        bind(view.items[1], view);
-        assert.equal(view.items[0].items[0].items.length, 1);
-        view.destroy();
-
-        // no toolbar above: nothing
-        view = Neo.create(Container, {items: [{module: Neo.component.Base}, {module: Toolbar}]});
-        bind(view.items[0], view);
-        assert.equal(view.items[1].items.length, 0);
-        view.destroy();
-
-        store.destroy();
-        own.destroy()
     });
 });

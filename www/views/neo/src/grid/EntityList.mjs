@@ -1,6 +1,7 @@
 import Container   from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import {LEVEL_CREATE} from '../Acl.mjs';
 import SplitButton from '../button/SplitButton.mjs';
+import TableTitle  from '../component/TableTitle.mjs';
 import JmapStore   from '../data/JmapStore.mjs';
 import client      from '../jmap/Client.mjs';
 import {t}         from '../Translate.mjs';
@@ -137,6 +138,30 @@ class EntityList extends Container {
     }
 
     /**
+     * @summary totalDisplay toolbar start: the module's heading (go-toolbar-heading / go-toolbar-title)
+     * becomes the GO.component.TableTitle with the count under it, so the name is shown once; without
+     * a heading or title a TableTitle with the module's title goes after the show sidebar button.
+     * @param {Object[]} items tbarStart
+     * @returns {Object[]}
+     */
+    static titleItems(items) {
+        const isHeading = item => item?.cls?.includes?.('go-toolbar-heading') || item?.cls?.includes?.('go-toolbar-title'),
+              heading   = items.find(isHeading);
+
+        if (heading) {
+            return items.map(item => item === heading ? {module: TableTitle, title: heading.text || ''} : item)
+        }
+
+        if (items.some(item => item?.module === TableTitle || item?.ntype === 'go-table-title')) {
+            return items
+        }
+
+        const index = items[0]?.cls?.includes?.('go-show-west') ? 1 : 0;
+
+        return [...items.slice(0, index), {module: TableTitle}, ...items.slice(index)]
+    }
+
+    /**
      * @summary Builds the toolbar and the grid.
      * @param {Object} config
      */
@@ -156,7 +181,8 @@ class EntityList extends Container {
             ...me.toolbar,
             // the list's own wiring, not overridable (Add goes in endItems, more items via tbarEnd)
             reference : 'listToolbar',
-            startItems: me.tbarStart,
+            // totalDisplay: the count goes in a toolbar title, the module's title when tbarStart has none
+            startItems: grid.totalDisplay ? EntityList.titleItems(me.tbarStart) : me.tbarStart,
             endItems  : [{
                 module   : SplitButton,
                 icon     : 'add',

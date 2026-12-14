@@ -3,14 +3,14 @@ import Button        from '../button/Button.mjs';
 import GridTrait     from './GridTrait.mjs';
 import HeaderButton  from './HeaderButton.mjs';
 import MenuList      from '../menu/List.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import RowSelectionModel from './RowSelectionModel.mjs';
+import TableTitle    from '../component/TableTitle.mjs';
 import {dpSize, getState, setState} from '../State.mjs';
 import {dpPixels, onThemeChange} from '../Preferences.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
-import {decodeEntities, escapeHtml, formatNumber} from '../Format.mjs';
-import ModuleRegistry from '../ModuleRegistry.mjs';
-import TableTitle    from '../component/TableTitle.mjs';
+import {escapeHtml, formatNumber} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
@@ -326,9 +326,9 @@ class GridPanel extends GridContainer {
          */
         maxAutoHeight: null,
         /**
-         * ExtJS GridView totalDisplay: "N items" (the store's total) in the GO.component.TableTitle of
-         * the toolbar above the grid (GOUI); a toolbar without one gets one with the module's name
-         * (bindTableTitle())
+         * ExtJS GridView totalDisplay: "N items" (the store's totalCount) as the subtitle of the toolbar
+         * title (GOUI TableTitle): the nearest GO.component.TableTitle without a store around the grid
+         * gets its store at the first load (GO.grid.EntityList adds one with the module title)
          * @member {Boolean} totalDisplay=false
          */
         totalDisplay: false,
@@ -672,21 +672,6 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary totalDisplay: binds the toolbar title on the first mount, when the toolbar above exists.
-     * @param {Boolean} value
-     * @param {Boolean} oldValue
-     * @protected
-     */
-    afterSetMounted(value, oldValue) {
-        super.afterSetMounted(value, oldValue);
-
-        if (value && this.totalDisplay && !this.tableTitleBound) {
-            this.tableTitleBound = true;
-            this.bindTableTitle()
-        }
-    }
-
-    /**
      * @summary Follows the store's loads for the empty state and GO.grid.GridTrait.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
@@ -699,8 +684,8 @@ class GridPanel extends GridContainer {
 
         // a store set later; the first one is bound in onConstructed()
         me.traitListeners && me.bindTraitStore(value);
-        // a title given another store meanwhile keeps it
-        me.boundTableTitle && !me.boundTableTitle.isDestroyed && me.boundTableTitle.store === oldValue && (me.boundTableTitle.store = value);
+        // the toolbar title counts the new store
+        me.tableTitle && !me.tableTitle.isDestroyed && (me.tableTitle.store = value || null);
 
         if (me.groupListeners && me.groupStore !== value) {
             me.groupStore && !me.groupStore.isDestroyed && me.groupStore.un(me.groupListeners);
@@ -800,50 +785,69 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Shows the Show more button in the footer (GO.grid.GridTrait).
-     * @protected
+     * @summary The GO.component.TableTitle without a store in the nearest toolbar next to the grid (or in
+     * a container next to it), up to the module view or a window. A toolbar without a title gets one: its
+     * heading becomes it, else it goes after the show west button. A toolbar whose title counts another
+     * grid gives none. A title without text gets the module's title.
+     * @returns {GO.component.TableTitle|null}
      */
-    updateTraitDisplay() {
-        const more = this.footerToolbar?.items?.find(item => item.cls?.includes('go-grid-more'));
+    findTableTitle() {
+        const isToolbar = item => !!Neo.toolbar?.Base && item instanceof Neo.toolbar.Base;
+        let child = this,
+            moduleName, title;
 
-        more && (more.hidden = !this.hasMoreRecords())
+        for (let parent = this.parent; parent; child = parent, parent = parent.parent) {
+            // only the toolbar next to the grid (or in a container next to it): a sibling grid's title is not ours
+            const toolbar = (parent.items || []).filter(item => item !== child).flatMap(item => [item, ...item.items || []]).find(isToolbar);
+
+            if (toolbar) {
+                const titles = toolbar.items.filter(item => item.ntype === 'go-table-title');
+
+                title = titles.find(item => !item.store);
+
+                if (!titles.length) {
+                    // the toolbar's own heading becomes the title, so the name is not shown twice
+                    const heading = toolbar.items.find(item => item.cls?.some?.(cls => cls === 'go-toolbar-heading' || cls === 'go-toolbar-title')),
+                          index   = heading ? toolbar.items.indexOf(heading) : toolbar.items[0]?.cls?.includes('go-show-west') ? 1 : 0;
+
+                    title = toolbar.insert(index, {module: TableTitle, title: heading?.text || ''});
+                    heading && toolbar.remove(heading, true)
+                }
+
+                break
+            }
+
+            if (parent.moduleName || (Neo.dialog?.Base && parent instanceof Neo.dialog.Base)) {
+                break
+            }
+        }
+
+        if (title && !title.title) {
+            for (let parent = this.parent; parent && !moduleName; parent = parent.parent) {
+                moduleName = parent.moduleName
+            }
+
+            moduleName && (title.title = ModuleRegistry.get(moduleName)?.title || '')
+        }
+
+        return title || null
     }
 
     /**
-     * @summary totalDisplay: binds the store to the GO.component.TableTitle of the toolbar above the
-     * grid (a toolbar before the grid in its parent, or in a container there, as GO.grid.EntityList
-     * and GO.grid.ListToolbar). A toolbar without one gets one with the module's name first; a
-     * TableTitle with a store of its own keeps it. Items holding a grid are skipped. A grid without a
-     * toolbar above shows no count.
+     * @summary Shows the Show more button in the footer; at the first load with totalDisplay, binds the
+     * store to the toolbar title (GO.grid.GridTrait).
      * @protected
      */
-    bindTableTitle() {
-        const me       = this,
-              siblings = me.parent?.items || [],
-              toolbar  = siblings.slice(0, Math.max(siblings.indexOf(me), 0)).reverse()
-                  // an item holding a grid has the toolbar of that grid (and grid header toolbars)
-                  .filter(item => !item.down?.({ntype: 'grid-container'}))
-                  .map(item => item.down?.({ntype: 'toolbar'})).find(Boolean);
+    updateTraitDisplay() {
+        const me   = this,
+              more = me.footerToolbar?.items?.find(item => item.cls?.includes('go-grid-more'));
 
-        if (!toolbar) {
-            return
+        more && (more.hidden = !me.hasMoreRecords());
+
+        if (me.totalDisplay && !me.tableTitle && me.store?.isLoaded) {
+            me.tableTitle = me.findTableTitle();
+            me.tableTitle && (me.tableTitle.store = me.store)
         }
-
-        let title = toolbar.down({ntype: 'go-table-title'});
-
-        if (!title) {
-            let owner = me;
-
-            while (owner && !owner.moduleName) {
-                owner = owner.parent
-            }
-
-            const name = owner?.moduleName;
-
-            title = toolbar.insert(0, {module: TableTitle, title: name ? decodeEntities(String(ModuleRegistry.get(name)?.title || name).replace(/<[^>]*>/g, '')) : ''})
-        }
-
-        title.store || (title.store = me.store, me.boundTableTitle = title)
     }
 
     /**
@@ -948,6 +952,7 @@ class GridPanel extends GridContainer {
         this.removeThemeListener?.();
         clearTimeout(this.columnOrderTimer);
         this.destroyGridTrait();
+        this.tableTitle && !this.tableTitle.isDestroyed && (this.tableTitle.store = null);
         this.groupListeners && this.groupStore?.un(this.groupListeners);
         // the store they were added to, also when the grid got another one since
         this.customFieldNameListeners && this.customFieldNameStore?.un?.(this.customFieldNameListeners);

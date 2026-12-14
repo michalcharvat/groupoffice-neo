@@ -13,7 +13,8 @@ const {default: Grid}              = await import('../src/grid/GridPanel.mjs'),
       {default: SelectAllCheckbox} = await import('../src/grid/SelectAllCheckBox.mjs'),
       {default: CheckList}         = await import('../src/list/CheckList.mjs'),
       {default: JmapStore}         = await import('../src/data/JmapStore.mjs'),
-      {rowStyle}                   = await import('../src/customfields/types.mjs');
+      {rowStyle}                   = await import('../src/customfields/types.mjs'),
+      {default: TableTitle}        = await import('../src/component/TableTitle.mjs');
 
 const proto = Grid.prototype;
 
@@ -65,12 +66,11 @@ describe('GO.grid.GridTrait', () => {
 });
 
 describe('GO.grid.GridPanel trait parity', () => {
-    it('footerConfig(): the Show more bar with a height, no count', () => {
+    it('footerConfig(): the Show more bar with a height', () => {
         const bar = Grid.footerConfig(1);
 
         assert.deepEqual(bar.cls, ['go-grid-footer']);
-        assert.ok(parseInt(bar.style.height) > 0);
-        assert.deepEqual(bar.items.map(item => item.cls), [['go-grid-more']])
+        assert.ok(parseInt(bar.style.height) > 0)
     });
 
     it('fieldValue() reads dotted fields (custom field columns)', () => {
@@ -389,5 +389,32 @@ describe('GO.list.CheckList select-all API and GO.grid.SelectAllCheckbox', () =>
         list.showMore = true;
         list.updateTraitDisplay();
         assert.equal(more(), true)
+    });
+});
+
+describe('GO.component.TableTitle', () => {
+    it('shows the store total after each load, also 0, and lets go of the store', () => {
+        const store = Neo.create(Store, {keyProperty: 'id', model: {fields: [{name: 'id', type: 'String'}]}}),
+              title = Neo.create(TableTitle, {appName: 'test', title: 'Notes'}),
+              // the title's handlers on the store
+              bound = () => ['load', 'loadMore', 'filter'].flatMap(name => store[Object.getOwnPropertySymbols(store).find(symbol => symbol.description === 'eventMap')]?.[name] || []).filter(handler => handler.scope === title).length;
+
+        title.store = store;
+        assert.equal(bound(), 3);
+        setDataAndFireLoad(store, [{id: 'a'}, {id: 'b'}]);
+        assert.equal(title.subtitle, '2 items');
+
+        setDataAndFireLoad(store, []);
+        assert.equal(title.subtitle, '0 items');
+
+        title.store = null;
+        assert.equal(bound(), 0);
+        // no count of the store it left
+        assert.equal(title.subtitle, '');
+
+        title.store = store;
+        title.destroy();
+        assert.equal(bound(), 0);
+        store.destroy()
     });
 });

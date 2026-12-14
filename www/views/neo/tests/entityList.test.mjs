@@ -341,4 +341,24 @@ describe('GO.grid.EntityList', () => {
         // not inside a module panel: nothing to leave
         fakeList({fire: () => {}, up: () => null}).onGridDeleted({entity: 'Note', ids: ['3'], next: null});
     });
+    it('makes the toolbar heading the count title instead of adding a second one', () => {
+        const west    = {cls: ['go-show-west']},
+              heading = {ntype: 'component', tag: 'h4', cls: ['go-toolbar-heading'], text: 'Certificates'};
+
+        const withHeading = EntityList.titleItems([west, heading]);
+        assert.equal(withHeading.length, 2);
+        assert.equal(withHeading[0], west);
+        assert.equal(withHeading[1].title, 'Certificates');
+        assert.equal(withHeading[1].module.prototype.ntype, 'go-table-title');
+
+        // no heading: one title after the show sidebar button
+        const plain = EntityList.titleItems([west]);
+        assert.equal(plain.length, 2);
+        assert.equal(plain[0], west);
+        assert.equal(plain[1].title, undefined);
+
+        // an own title stays alone
+        const own = [{ntype: 'go-table-title'}];
+        assert.equal(EntityList.titleItems(own), own);
+    });
 });

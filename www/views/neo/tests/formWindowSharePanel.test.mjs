@@ -166,29 +166,65 @@ describe('GO.form.Dialog addSharePanel()', () => {
     });
 });
 
-describe('GO.permissions.SharePanel createRow()', () => {
-    const levels = [{value: '', name: ''}, {value: 10, name: 'Read'}, {value: 50, name: 'Manage'}],
-          group  = {id: 3, name: 'Staff', users: []},
-          row    = readOnly => SharePanel.prototype.createRow.call(
-              {readOnly, principals: {}, createAvatar: () => ({})}, group, 50, levels),
-          find   = (node, cls) => node.cls?.includes(cls) ? node : (node.cn || []).map(c => find(c, cls)).find(Boolean);
+describe('GO.permissions.SharePanel', () => {
+    const fakePanel = (value, levels = null) => {
+        const field = {
+            value,
+            fired: null,
+            fireUserChangeEvent(v, old) {this.fired = [v, old]}
+        };
 
-    it('editable: a level select', () => {
-        const r = row(false);
-        assert.ok(find(r, 'go-sharepanel-level'));
-        assert.equal(find(r, 'go-sharepanel-level-text'), undefined)
+        return {valueField: field, levels, readOnly: false, syncRows() {this.synced = true}, getLevels: SharePanel.prototype.getLevels,
+            get addLevel() {return Object.getOwnPropertyDescriptor(SharePanel.prototype, 'addLevel').get.call(this)}}
+    };
+    const record = id => ({id, level: null, selected: false, set(v) {Object.assign(this, v)}});
+
+    it('a check grants the first level, an uncheck sets the group to null', () => {
+        const panel = fakePanel({2: 50}),
+              r     = record('3');
+
+        SharePanel.prototype.onAfterEdit.call(panel, {record: r, dataField: 'selected', value: true});
+        assert.deepEqual(panel.valueField.value, {2: 50, 3: 10});
+        assert.equal(r.level, 10);
+        assert.ok(panel.valueField.fired);
+
+        SharePanel.prototype.onAfterEdit.call(panel, {record: r, dataField: 'selected', value: false});
+        assert.deepEqual(panel.valueField.value, {2: 50, 3: null});
+        assert.equal(r.selected, false)
     });
 
-    it('read-only: the level name as text, no select', () => {
-        const r = row(true);
-        assert.equal(find(r, 'go-sharepanel-level'), undefined);
-        assert.equal(find(r, 'go-sharepanel-level-text').cn[1].text, 'Manage');
-        assert.ok(find(r, 'go-sharepanel-level-label').text)
+    it('a level edit sets the level and checks the row', () => {
+        const panel = fakePanel(null),
+              r     = record('4');
+
+        SharePanel.prototype.onAfterEdit.call(panel, {record: r, dataField: 'level', value: 30});
+        assert.deepEqual(panel.valueField.value, {4: 30});
+        assert.equal(r.selected, true)
     });
 
-    it('keeps a load error when readOnly renders the list again', () => {
-        let rendered;
-        SharePanel.prototype.afterSetReadOnly.call({loadGeneration: 1, loadError: 'offline', renderList: e => rendered = e});
-        assert.equal(rendered, 'offline')
+    it('read-only: an edit is undone, the value stays', () => {
+        const panel = fakePanel({2: 50});
+
+        panel.readOnly = true;
+        SharePanel.prototype.onAfterEdit.call(panel, {record: record('2'), dataField: 'level', value: 10});
+        assert.deepEqual(panel.valueField.value, {2: 50});
+        assert.ok(panel.synced)
+    });
+
+    it('ignores edits of other columns', () => {
+        const panel = fakePanel({2: 50});
+
+        SharePanel.prototype.onAfterEdit.call(panel, {record: record('2'), dataField: 'name', value: 'x'});
+        assert.deepEqual(panel.valueField.value, {2: 50});
+        assert.equal(panel.valueField.fired, null)
+    });
+
+    it('name cell: escaped name and members, the count of the rest', async () => {
+        const {groupCell} = await import('../src/permissions/SharePanel.mjs'),
+              html = groupCell({name: '<b>Staff</b>', users: [{name: 'Ann'}, {name: 'Bob'}, {name: 'Cy'}], _meta: {users: {total: 5}}});
+
+        assert.ok(html.includes('&lt;b&gt;Staff&lt;/b&gt;'));
+        assert.ok(html.includes('Ann, Bob, Cy'));
+        assert.ok(/2 more/.test(html))
     });
 });
