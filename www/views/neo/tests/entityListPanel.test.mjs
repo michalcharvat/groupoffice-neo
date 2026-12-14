@@ -163,3 +163,36 @@ describe('GO.list.ActionTable header sorting', () => {
         table.destroy();
     });
 });
+
+describe('GO.list.ActionTable deleteKey', () => {
+    const row = key => ({tagName: 'tr', data: {key}});
+
+    it('makes rows focusable and fires deleteKey on Delete or ctrl/⌘+Backspace of a focused row', () => {
+        const table = Neo.create(ActionTable, {deleteKey: true, columns: [{text: 'Name', field: 'name'}], records: [{id: 7, name: 'A'}]}),
+              fired = [];
+
+        assert.equal(table.vdom.cn[1].cn[0].tabIndex, 0);
+        table.on('deleteKey', ({record}) => fired.push(record.id));
+
+        table.onRowKeyDown({key: 'Delete', path: [row('7')]});
+        table.onRowKeyDown({key: 'Backspace', metaKey: true, path: [row('7')]});
+        table.onRowKeyDown({key: 'Backspace', path: [row('7')]});
+        // on a button or checkbox inside the row
+        table.onRowKeyDown({key: 'Delete', path: [{tagName: 'button', data: {key: '7'}}, row('7')]});
+
+        assert.deepEqual(fired, [7, 7]);
+        table.destroy();
+    });
+
+    it('does nothing without deleteKey', () => {
+        const table = Neo.create(ActionTable, {columns: [{text: 'Name', field: 'name'}], records: [{id: 7, name: 'A'}]}),
+              fired = [];
+
+        assert.equal(table.vdom.cn[1].cn[0].tabIndex, null);
+        table.on('deleteKey', () => fired.push(1));
+        table.onRowKeyDown({key: 'Delete', path: [row('7')]});
+
+        assert.deepEqual(fired, []);
+        table.destroy();
+    });
+});

@@ -210,6 +210,19 @@
         }
     }
 
+    // iconListHtml() avatar row: classic `.icons .avatar` (40px at the row start, text from 64)
+    .go-detail-icon-row.go-detail-avatar-row {
+        grid-template-columns: go.dp(40) minmax(0, 1fr);
+        padding-left         : 0;
+
+        // an initials avatar is a span: keep it out of the value column
+        > .go-avatar {
+            grid-column: 1;
+            grid-row   : span 2;
+            margin-top : -(go.dp(4)); // classic: the avatar 4dp above the date
+        }
+    }
+
     // classic %font-caption; only the cell's own label, so labels of neo fields keep their look
     :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12, .pad) > label {
         color      : var(--fg-secondary-text);

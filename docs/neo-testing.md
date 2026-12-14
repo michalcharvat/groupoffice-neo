@@ -41,6 +41,10 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   (`e2e/legacySecurityToken.spec.mjs`): run it on a container with a copy of `rendered/config.go26neo.php` that sets
   `debug` false, mounted over `/var/www/html/config.php` (change that `-v` line in a copy of `neo-card-container.sh`;
   never edit the shared rendered config).
+- Form fields: `expectReadableFloatedLabels(page, rootId)` (`e2e/neuralLink.mjs`) fails when a floated inline label
+  under a dialog is drawn smaller than 75 % of its input text, sits off the outline or is wider than the outline's gap. It measures the drawn size
+  (`getBoundingClientRect()`), because a `transform: scale()` leaves the computed `font-size` unchanged; neo's own
+  float (70 % of 14px) once made every filled dialog's labels 9.8px. Core spec: `e2e/floatedLabels.spec.mjs`.
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 
 # PHPUnit in neo card containers

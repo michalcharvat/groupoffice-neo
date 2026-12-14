@@ -122,10 +122,12 @@ test('a user without admin rights sees the members of a group through a note boo
 		  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId});
 
 	await app.setProperties(await component(app, {reference: 'cards'}, {rootId: dialogId}), {activeIndex: 1});
-	await until(async () => {
-		const p = await app.getComponent(panelId, ['loadingGroups', 'groups.length']);
+	const shareGridId = await component(app, {reference: 'grid'}, {rootId: panelId});
 
-		return !p.loadingGroups && p['groups.length'] > 0
+	await until(async () => {
+		const g = await app.getComponent(shareGridId, ['store.isLoading', 'store.count']);
+
+		return !g['store.isLoading'] && g['store.count'] > 0
 	}, 'the groups of ' + list[0].name);
 
 	const button  = page.locator(`#${panelId} .go-sharepanel-members`).first(),

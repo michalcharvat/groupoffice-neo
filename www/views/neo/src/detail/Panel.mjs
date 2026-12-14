@@ -64,7 +64,7 @@ const CARDS = {
  * With nothing selected it shows a GO.component.EmptyState of `emptyIcon` and `emptyText`.
  * Below the custom fields card (else below the body) come the cards other modules register for entityName
  * (ModuleRegistry `detailCards`, GO.detail.ModuleCards).
- * References: toolbar, editButton, addLinkButton, linkBrowseButton, moreButton, empty, scroller, notFound,
+ * References: toolbar, editButton, addLinkButton, linkBrowseButton, filesButton (with a files card), moreButton, empty, scroller, notFound,
  * moduleCards, and customFields, comments, files, links, history for the cards in `cards`.
  * @class GO.detail.Panel
  * @extends Neo.container.Base
@@ -191,7 +191,15 @@ class Panel extends Container {
             }, ...me.hasLinks ? [
                 {module: AddLinkButton, reference: 'addLinkButton', getMenuItems: () => me.getAddMenuItems()},
                 {module: LinkBrowseButton, reference: 'linkBrowseButton'}
-            ] : [], {
+            ] : [], ...me.cards.includes('files') ? [{
+                // ExtJS DetailFileBrowserButton: the entity's folder in Files (created when missing)
+                module   : Button,
+                icon     : 'folder',
+                reference: 'filesButton',
+                tooltip  : t('Files'),
+                disabled : true,
+                handler  : () => me.getReference('files').openFolder()
+            }] : [], {
                 module   : Button,
                 icon     : 'more_vert',
                 reference: 'moreButton',
@@ -254,6 +262,15 @@ class Panel extends Container {
             more = me.getReference('moreButton');
 
         more.menu = me.createMoreMenu();
+
+        // as classic: only with the files module
+        if (me.cards.includes('files')) {
+            const files = me.getReference('files');
+
+            me.getReference('filesButton').hidden = !files.filesModule;
+            // one rule for both buttons: FilesPanel.mayBrowse(), also when the host calls updateAccess()
+            files.on('accessChange', ({mayBrowse}) => me.getReference('filesButton').disabled = !mayBrowse)
+        }
 
         me.scrollToTop && me.getReference('scrollToTopButton').setScroller(me.getReference('scroller'));
 
@@ -530,6 +547,8 @@ class Panel extends Container {
                 card.setEntity(entity, id, record)
             } else if (record && card.current) {
                 card.current.record = record;
+                // access read from the record (canUpload / canBrowse, permissionLevel) may have changed
+                card.updateAccess?.();
                 // the files card reads a folder the record got since it loaded (checkModelFolder before an upload)
                 card.folderChanged?.(record) && card.reload()
             }

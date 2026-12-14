@@ -1,6 +1,7 @@
 /* Start page (legacy summary module), neo.mjs UI (www/modules/summary/views/neo). 1dp = .1rem (GOUI density).
    The .go-portlet-* list classes are shared by the portlets of other modules (tasks, address book). */
-.go-start-page {
+/* .neo-container (same layer, loaded later) would make it transparent */
+.go-start-page.neo-container {
     background-color: var(--bg-low);
     /* one column follows the page's own width (a narrow workspace panel too), see below */
     container-type  : inline-size;
@@ -10,12 +11,6 @@
     background-color: var(--bg-low);
     border-bottom   : 1px solid var(--fg-line);
     padding         : .8rem 1.6rem;
-}
-
-.go-start-page .go-start-page-title {
-    color      : var(--fg-text);
-    font-size  : 1.8rem;
-    font-weight: bold;
 }
 
 /* two columns, one on small screens */
@@ -53,6 +48,16 @@
     border-radius   : 1.2rem;
     box-shadow      : 0 .2rem .1rem -.1rem rgba(0, 0, 0, .2), 0 .1rem .1rem 0 rgba(0, 0, 0, .14), 0 .1rem .3rem 0 rgba(0, 0, 0, .12); /* dark-ok: shadow */
     overflow        : hidden;
+}
+
+/* classic Compact theme (_compact.scss): an outline instead of the shadow */
+html.compact .go-start-page .go-portlet {
+    box-shadow: none;
+    outline   : 1px solid var(--fg-divider);
+}
+
+.go-portlet.go-portlet-collapsed .go-portlet-body {
+    display: none;
 }
 
 .go-portlet .go-portlet-header {

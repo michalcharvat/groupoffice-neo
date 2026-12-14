@@ -1,4 +1,5 @@
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
@@ -119,6 +120,32 @@ class ModulePanel extends Container {
                 rect?.width > 1200 && this.setWestHidden(true);
                 this.activatePanel('center')
             }
+        }
+    }
+
+    /**
+     * @summary The title bar on top of the west panel (classic west panel header, e.g. sf/aiassistant
+     * "Conversations"): the title, the module's buttons and hideWestButton().
+     *
+     * CSS gives it the height of the center toolbar, so their bottom edges line up.
+     *
+     *     items: [this.westTitleBar(t('Address book')), ...]
+     *
+     * @param {String} title
+     * @param {Object[]} [items=[]] buttons between the title and the close sidebar button
+     * @returns {Object} toolbar config
+     */
+    westTitleBar(title, items = []) {
+        return {
+            module: Toolbar,
+            cls   : ['go-west-title'],
+            flex  : 'none',
+            items : [{
+                ntype: 'component',
+                tag  : 'h4',
+                cls  : ['go-toolbar-title'],
+                text : title
+            }, '->', ...items, this.hideWestButton()]
         }
     }
 

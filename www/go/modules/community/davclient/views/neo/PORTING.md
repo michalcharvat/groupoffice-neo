@@ -15,3 +15,9 @@ GOUI client (`views/goui/script`); 6.8 has no davclient.
   `AccountsPanel`. GOUI `FormWindow`s are `Dialog`s in neo (`AccountWindow` → `AccountDialog`), as in every module.
 - **KeepDataDialog stays in AccountsPanel.mjs**: only the delete of AccountsPanel asks it (GOUI: an inline window).
 - No pickers: the refresh interval is a local list (`GO.form.LocalCombo`), the collections a table of the account.
+- **Collections are no form field.** GOUI's `mapfield` becomes a `GO.list.ActionTable`: "Remove from sync" takes the
+  row out of the table and Save sends the map without it (`beforesave`); the dialog counts it as a change before
+  closing (`isModified()`). "Sync now" reloads the account, as in GOUI, so a removal not saved yet comes back.
+- **Busy while syncing.** GOUI masks the list (account sync) or the collection's icon (collection sync); neo masks
+  the panel or the dialog (`isLoading`) and ignores another sync meanwhile. Delete on a focused account row deletes
+  it (GOUI table `delete`; core `EntityListPanel` `deleteKey`).

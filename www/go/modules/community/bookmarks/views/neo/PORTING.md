@@ -10,9 +10,9 @@ what from ExtJS: `README.md`.
 | `BookmarksView.js` | `BookmarksGridView.ts` | `view/BookmarksView.mjs` ("grid" tiles) | BookmarksMain |
 | `BookmarkColumnView.js` | `BookmarksColumnView.ts` | `view/BookmarksView.mjs` ("columns") | BookmarksMain |
 | — | `BookmarkIFrame.ts` | `view/BookmarkFrame.mjs` | BookmarksMain, the `bookmarks-<id>` modules |
-| `BookmarksDialog.js` | `BookmarksDialog.ts` | `view/BookmarkDialog.mjs`, `view/LogoField.mjs` | BookmarksMain, BookmarkContextMenu items |
+| `BookmarksDialog.js` | `BookmarksDialog.ts` | `view/BookmarkDialog.mjs`, `view/LogoField.mjs` | BookmarksMain (toolbar, item menu) |
 | `BookmarkCombo.js` (a **category** picker: BookmarksCategory, write permission) | `BookmarksDialog.ts` (inline combo) | `form/CategoryCombo.mjs` `GO.bookmarks.form.CategoryCombo` | BookmarkDialog, BookmarksMain category filter |
-| `BookmarkContextMenu.js` | `BookmarkContextMenu.ts` | BookmarksView item menu | BookmarksView |
+| `BookmarkContextMenu.js` | `BookmarkContextMenu.ts` | `view/BookmarksMain.mjs` `showContextMenu()` (BookmarksView fires `contextMenu`) | BookmarksMain |
 | `ManageCategoriesGrid.js`, `ManageCategoryDialog.js` | `ManageCategoriesWindow.ts` | `view/CategoriesDialog.mjs` | BookmarksMain "Administrate categories" |
 | `CategoryDialog.js` | `CategoryDialog.ts` | `view/CategoryDialog.mjs` | CategoriesDialog |
 | — | — | `util.mjs` (`safeUrl()`, translator) | |

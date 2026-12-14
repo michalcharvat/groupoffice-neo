@@ -20,7 +20,7 @@ class CommentDialog extends Dialog {
          */
         className : 'GO.comments.CommentDialog',
         entityName: 'Comment',
-        properties: ['id', 'date', 'text', 'labels'],
+        properties: ['id', 'date', 'text', 'attachments', 'labels'],
         title     : t('Comment'),
         wrapperStyle: {
             height: '400px',

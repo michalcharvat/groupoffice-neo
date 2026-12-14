@@ -24,6 +24,8 @@ class RecipientCombo extends ChipsField {
         className: 'GO.form.RecipientCombo',
         ntype    : 'go-recipientcombo',
         baseCls  : ['go-field', 'go-chipsfield', 'go-recipientcombo'],
+        // many recipients: inside the box, as in every mail client
+        chipsBelow: false,
         /**
          * Suggestions while typing
          * @member {Number} limit=10

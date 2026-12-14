@@ -10,8 +10,8 @@ descriptions (neo follows 26).
 |---|---|---|
 | `scripts.txt`, `SummaryModule.php` | `Index.mjs` (`ModuleRegistry.register`, the summary's own `portlets`) | |
 | `MainPanel.js` | `view/StartPage.mjs` `GO.summary.StartPage` (two columns, "Add", layout state `summary-active-portlets`) | route `#summary` |
-| `Portal.js`, `PortalColumn.js` | `view/StartPage.mjs` (the columns; moving by menu instead of drag and drop) | StartPage |
-| `Portlet.js` | `view/Portlet.mjs` `GO.summary.Portlet` (header, refresh / settings, move / remove menu) | StartPage; the portlets of every module (`portlets` in their registry entry) |
+| `Portal.js`, `PortalColumn.js` | `view/StartPage.mjs` (the columns: `Neo.dashboard.Container`s, portlets dragged by their header, also to the other column) | StartPage |
+| `Portlet.js` | `view/Portlet.mjs` `GO.summary.Portlet` (header: collapse, settings, close as the classic tools) | StartPage; the portlets of every module (`portlets` in their registry entry) |
 | `Portlets.js` (`GO.summary.portlets[...]`) | `Index.mjs` `portlets` | StartPage "Add" |
 | `AnnouncementsViewGrid.js` | `view/AnnouncementsPortlet.mjs` `GO.summary.AnnouncementsPortlet` | portlet `portlet-announcements` |
 | `AnnouncementsGrid.js` (a grid in a `go.Window` of MainPanel) | `view/AnnouncementsDialog.mjs` `GO.summary.AnnouncementsDialog` (the window with its table) | StartPage "Manage announcements" |

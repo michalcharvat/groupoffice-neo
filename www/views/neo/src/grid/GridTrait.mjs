@@ -10,11 +10,11 @@ import {t}   from '../Translate.mjs';
  * its methods replace the host's own methods of the same name, so every name here is specific.
  *
  * The host provides `store`, `getSelectedRecords()`, `getTraitSelectionModel()` (fires
- * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows the total and
- * the Show more state its own way), and calls `initGridTrait()` once constructed and
+ * `selectionChange`), `selectTraitRecords(records, onSelected)` and `updateTraitDisplay()` (shows the
+ * Show more state its own way), and calls `initGridTrait()` once constructed and
  * `destroyGridTrait()` on destroy.
  *
- * Host configs read here: `totalDisplay` (show "N items"; rendered by GO.grid.GridPanel only), `showMore` (a "Show more..." control while
+ * Host configs read here: `showMore` (a "Show more..." control while
  * a scrollLoad JmapStore has more), `navigateOnRowClick` (also `navigate` {record} 300ms after the
  * arrow keys moved a single selection, as ExtJS initNav()).
  * @class GO.grid.GridTrait
@@ -73,32 +73,11 @@ class GridTrait extends Base {
     }
 
     /**
-     * @summary A load: the host shows the total and Show more again.
+     * @summary A load: the host shows Show more again.
      * @protected
      */
     onTraitStoreLoad() {
         this.isDestroyed || this.updateTraitDisplay?.()
-    }
-
-    /**
-     * @summary The records on the server (JmapStore.totalCount), at least the loaded ones: a plain
-     * store keeps totalCount 0.
-     * @returns {Number}
-     */
-    getTotalCount() {
-        const {store} = this;
-
-        return store ? Math.max(store.totalCount || 0, store.count || 0) : 0
-    }
-
-    /**
-     * @summary "N items" while totalDisplay is on and the store has loaded, else ''.
-     * @returns {String}
-     */
-    getTotalText() {
-        const me = this;
-
-        return me.totalDisplay && me.store?.isLoaded ? t('{count} items').replace('{count}', me.getTotalCount()) : ''
     }
 
     /**

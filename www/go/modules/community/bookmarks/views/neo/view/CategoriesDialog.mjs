@@ -1,5 +1,5 @@
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import {LEVEL_MANAGE} from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_MANAGE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml}  from '../../../../../../../views/neo/src/Format.mjs';
@@ -134,8 +134,8 @@ class CategoriesDialog extends Window {
     openCategory(record) {
         let me = this;
 
-        // editing a category's name and sharing needs manage permission on it
-        if (record && record.permissionLevel < LEVEL_MANAGE) {
+        // GOUI ManageCategoriesWindow: opens above write; the share panel stays read-only below manage
+        if (record && record.permissionLevel <= LEVEL_WRITE) {
             return
         }
 

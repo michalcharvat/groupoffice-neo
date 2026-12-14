@@ -411,6 +411,8 @@ const SAFE_TAGS = new Set(['a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h
                            'del', 'hr', 'i', 'img', 'li', 'ol', 'p', 'pre', 's', 'small', 'span', 'strike', 'strong',
                            'sub', 'sup', 'table', 'tbody', 'td', 'th', 'thead', 'tr', 'u', 'ul']),
       VOID_TAGS = new Set(['br', 'hr', 'img']),
+      // style declarations kept (HtmlEditor alignment and colours): fixed keywords, hex or rgb() values only
+      SAFE_STYLE = /^(text-align\s*:\s*(left|center|right|justify)|(background-)?color\s*:\s*(#[0-9a-f]{3,8}|rgba?\([\d.,%\s]+\)))$/i,
       // relative URLs (GO's api/download.php?blob=...), http(s) and mailto only
       SAFE_URL  = /^(https?:|mailto:|[^:]*$)/i,
       // inline raster images (mammoth's docx images); no SVG
@@ -592,7 +594,9 @@ export function sanitizeHtml(html) {
                 const src = attr(attrs, 'src');
                 src && (SAFE_URL.test(src) || SAFE_IMG.test(src)) && (out += `<img src="${escapeHtml(src)}" alt="${escapeHtml(rawAttr(attrs, 'alt') || '')}">`)
             } else {
-                out += `<${name}>`
+                const style = (rawAttr(attrs, 'style') || '').split(';').map(d => d.trim()).filter(d => SAFE_STYLE.test(d));
+
+                out += style.length ? `<${name} style="${escapeHtml(style.join('; '))}">` : `<${name}>`
             }
         });
 

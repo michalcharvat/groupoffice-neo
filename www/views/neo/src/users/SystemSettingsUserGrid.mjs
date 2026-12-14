@@ -1,5 +1,6 @@
 import Container     from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Button        from '../button/Button.mjs';
+import SplitButton   from '../button/SplitButton.mjs';
 import JmapStore     from '../data/JmapStore.mjs';
 import UserModel     from '../model/User.mjs';
 import GridPanel          from '../grid/GridPanel.mjs';
@@ -68,9 +69,8 @@ class SystemSettingsUserGrid extends Container {
                 handler  : () => me.toggleDisabled()
             }],
             endItems: [{
-                module : Button,
+                module : SplitButton,
                 icon   : 'add',
-                ui     : 'primary',
                 text   : t('Add'),
                 handler: () => me.create()
             }]

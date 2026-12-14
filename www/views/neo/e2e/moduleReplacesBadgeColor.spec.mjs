@@ -132,8 +132,7 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 			if (addedPortletId) {
 				await page.keyboard.press('Escape');
 				await openModule(app, 'summary');
-				await page.locator(`#${addedPortletId} .go-portlet-header button`).last().click();
-				await page.locator('.neo-menu-list:visible').getByText('Remove', {exact: true}).click();
+				await page.locator(`#${addedPortletId} .go-portlet-header button`).last().click(); // ×
 				await until(async () => !(await app.queryComponent({id: addedPortletId}, ['id'])).length, 'the Tasks portlet removed');
 				// the layout goes to the server after a delay: send it before the context closes
 				await worker.evaluate(async origin => (await import(origin + '/views/neo/src/State.mjs')).flushServerState(), new URL(page.url()).origin)

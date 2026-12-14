@@ -1,119 +1,316 @@
-import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
-import client from '../jmap/Client.mjs';
-import {avatarVdom} from '../Format.mjs';
-import {fmt, t} from '../Translate.mjs';
+import Container  from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import Field      from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import Button     from '../button/Button.mjs';
+import JmapStore  from '../data/JmapStore.mjs';
+import LocalCombo from '../form/LocalCombo.mjs';
+import GridPanel  from '../grid/GridPanel.mjs';
+import ListToolbar from '../grid/ListToolbar.mjs';
+import client     from '../jmap/Client.mjs';
+import {avatarHtml, escapeHtml} from '../Format.mjs';
+import {fmt, t}   from '../Translate.mjs';
 import GroupMemberDialog from '../groups/GroupMemberWindow.mjs';
 import {LEVEL_CREATE, LEVEL_DELETE, LEVEL_MANAGE, LEVEL_READ, LEVEL_WRITE} from '../Acl.mjs';
 
 const PAGE_SIZE = 40;
 
+/** member names shown per group (ExtJS: relation limit 3) */
+const MEMBERS = 3;
+
 /** entity name → default ACL, from Module/query (entities[name].defaultAcl) */
 const defaultAcls = new Map();
 
+/** principal type buttons: [value, label] (ExtJS buttongroup both / users / groups) */
+const TYPES = () => [['both', t('All')], ['users', t('Users')], ['groups', t('Groups')]];
+
+const ROW_MODEL = {
+    keyProperty: 'id',
+    fields     : [
+        {name: 'id', type: 'String'},
+        {name: 'name', type: 'String'},
+        {name: 'users'},
+        {name: 'user'},
+        {name: 'isUserGroupFor'},
+        {name: '_meta'},
+        {name: 'level'},
+        {name: 'selected', type: 'Boolean'}
+    ]
+};
+
 /**
- * Permissions of an ACL owning entity (note book, address book, …), like GOUI
- * groupoffice-core permissions/SharePanel.ts: every group and user group with a
- * level select, the ones in the entity's ACL first (Group filter inAcl).
+ * @summary The form field behind a SharePanel: GO's acl property, {groupId: level}; removed groups are null.
+ * Hidden: the grid shows it. A field of its own so the form collects it and the grid, toolbar and search
+ * of the panel stay standard components.
+ * @class GO.permissions.ShareValueField
+ * @extends Neo.form.field.Base
+ */
+class ShareValueField extends Field {
+    static config = {
+        className: 'GO.permissions.ShareValueField',
+        hidden   : true,
+        value    : null
+    }
+
+    /**
+     * The panel whose rows show the value
+     * @member {GO.permissions.SharePanel|null} owner=null
+     */
+    owner = null
+
+    /**
+     * Copies the object: level changes must not alter the record it came from
+     * @param {Object|null} value
+     * @returns {Object|null}
+     */
+    beforeSetValue(value) {
+        return value && typeof value === 'object' ? {...value} : null
+    }
+
+    /**
+     * @returns {Object|null}
+     */
+    getSubmitValue() {
+        return this.value
+    }
+
+    /**
+     * The rows follow every value, also one set silently (form.setValues(values, true) fires no change)
+     * @param {Object|null} value
+     * @param {Object|null} oldValue
+     */
+    afterSetValue(value, oldValue) {
+        super.afterSetValue(value, oldValue);
+        this.owner?.syncRows()
+    }
+
+    /**
+     * Levels differ from the loaded ACL (null entries count as absent)
+     * @returns {Boolean}
+     */
+    get isDirty() {
+        return !Neo.isEqual(normalize(this.value), normalize(this.originalConfig.value))
+    }
+}
+
+Neo.setupClass(ShareValueField);
+
+/**
+ * Permissions of an ACL owning entity (note book, address book, …), ExtJS go.permissions.SharePanel: a grid
+ * of groups and user groups with a check box (and a level column unless there is only one level), the ones in
+ * the entity's ACL first (Group filter inAcl). Built from the standard components: a GO.grid.ListToolbar
+ * (All / Users / Groups, tbsearch) over a GO.grid.GridPanel on a Group JmapStore.
  *
- * A form field with name "acl": the value is GO's acl property, {groupId: level}.
- * Clearing a level sets the group to null, which removes it on Entity/set
- * (AclSetterTrait/Acl::addGroup()), so the value can go to the server as is.
- *
- * The whole panel is this field's own vdom (no child fields): a form.Container
- * collects every BaseField below it, a search field inside would end up in the
- * form values.
+ * The value lives in a hidden form field named `name` ("acl"), GO's acl property {groupId: level}.
+ * Clearing a level sets the group to null, which removes it on Entity/set (AclSetterTrait/Acl::addGroup()),
+ * so the value can go to the server as is.
  *
  *     {module: SharePanel, flex: 1}
  *     sharePanel.setEntity('NoteBook', id)   // id null: new entity, default ACL
  *     sharePanel.setAclId(aclId, {2: 50})     // an ACL without a JMAP entity (legacy folders)
+ * @class GO.permissions.SharePanel
+ * @extends Neo.container.Base
  */
-class SharePanel extends Field {
+class SharePanel extends Container {
     static config = {
         className: 'GO.permissions.SharePanel',
         ntype    : 'go-sharepanel',
-        baseCls  : ['go-sharepanel'],
-        name     : 'acl',
+        baseCls  : ['go-sharepanel', 'neo-container'],
+        layout   : {ntype: 'vbox', align: 'stretch'},
         /**
-         * Level options, GOUI SharePanel.levels: [{value, name}]; value '' = no access
+         * Name of the form field
+         * @member {String} name='acl'
+         */
+        name: 'acl',
+        /**
+         * Level options [{value, name}]; value '' = no access. One level besides '' hides the level column
+         * (ExtJS showLevels: false): the check box alone grants it.
          * @member {Object[]|null} levels=null
          */
         levels: null,
         /**
-         * Shown groups: 'both', 'users' or 'groups'. GOUI starts with groups, which hides
-         * the personal groups of users the entity is shared with; 'both' lists every
-         * group in the ACL first (Group filter inAcl), so existing shares always show.
-         * @member {String} principalType_='both'
+         * Shown groups: 'both', 'users' or 'groups' (ExtJS starts with groups)
+         * @member {String} principalType_='groups'
          */
-        principalType_: 'both',
+        principalType_: 'groups',
         /**
-         * @member {Object|null} value=null
-         */
-        value: null,
-        /**
-         * Levels can't be changed (no manage permission)
+         * Levels can't be changed (no manage permission; ExtJS disabled the grid)
          * @member {Boolean} readOnly_=false
          */
-        readOnly_: false,
-        _vdom:
-        {cn: [
-            {cls: ['go-sharepanel-tbar'], cn: [
-                {cls: ['go-sharepanel-segments'], role: 'group', cn: []},
-                {flex: 1},
-                {tag: 'input', type: 'search', cls: ['go-sharepanel-search'], autocomplete: 'off'}
-            ]},
-            {cls: ['go-sharepanel-list'], role: 'list', cn: []}
-        ]}
+        readOnly_: false
     }
 
     /** Entity whose ACL is shown: {entity, id} */
     entity = null
     /** ACL id shown by setAclId() (instead of an entity) */
     aclId = null
-    /** Loaded Group records */
-    groups = []
-    /** principal id → {name, avatarId} */
-    principals = {}
-    total = 0
-    searchText = ''
-    loadingGroups = false
-    /** The last load's error message, kept when the list renders again (readOnly change) */
-    loadError = null
-    loadGeneration = 0
-    #searchTimer = null
+    /** A load was started (setEntity(), setAclId() or mounting) */
+    started = false
 
-    get segmentsNode() {return this.vdom.cn[0].cn[0]}
-    get searchNode()   {return this.vdom.cn[0].cn[2]}
-    get listNode()     {return this.vdom.cn[1]}
-
+    /**
+     * @summary Builds the toolbar, the grid and the value field.
+     */
     construct(config) {
         super.construct(config);
 
-        let me = this;
+        let me     = this,
+            levels = me.getLevels().filter(o => o.value !== ''),
+            names  = Object.fromEntries(levels.map(o => [String(o.value), o.name]));
 
-        me.listNode.id   = me.id + '__list';
-        me.searchNode.id = me.id + '__search';
-        me.searchNode.placeholder = t('Search');
-        me.renderSegments();
+        me.items = [{
+            module    : ListToolbar,
+            reference : 'listToolbar',
+            gridRef   : 'grid',
+            flex      : 'none',
+            showMore  : false,
+            startItems: [{
+                ntype : 'container',
+                cls   : ['go-segments'],
+                flex  : 'none',
+                layout: {ntype: 'hbox'},
+                items : TYPES().map(([value, text]) => ({
+                    module   : Button,
+                    reference: 'type-' + value,
+                    cls      : ['go-segment'],
+                    pressed  : value === me.principalType,
+                    text,
+                    handler  : () => {me.principalType = value}
+                }))
+            }]
+        }, {
+            module     : GridPanel,
+            reference  : 'grid',
+            flex       : 1,
+            rowLines   : 2, // avatar, name + members
+            cellEditing: levels.length > 1,
+            emptyText  : t('No items to display'),
+            emptyIcon  : 'description',
+            notifyLoadError: true,
+            mayEditCell: () => !me.readOnly,
+            store      : {
+                module    : JmapStore,
+                entity    : 'Group',
+                model     : ROW_MODEL,
+                pageSize  : PAGE_SIZE,
+                scrollLoad: true,
+                jmapFilter: me.typeFilter(),
+                sorters   : [{property: 'name', direction: 'ASC'}],
+                properties: ['id', 'name', 'users', 'isUserGroupFor'],
+                relations : ['user', {name: 'users', limit: MEMBERS}],
+                toRecords : list => list.map(group => me.toRow(group))
+            },
+            columns: [{
+                dataField: 'name',
+                text     : t('Name'),
+                flex     : 1,
+                hideable : false,
+                sortable : false,
+                renderer : ({record}) => groupCell(record)
+            }, ...levels.length > 1 ? [{
+                dataField: 'level',
+                text     : t('Level'),
+                width    : 260,
+                hideable : false,
+                sortable : false,
+                editable : true,
+                editor   : {
+                    module      : LocalCombo,
+                    displayField: 'name',
+                    valueField  : 'id',
+                    editable    : false,
+                    store       : {keyProperty: 'id', data: levels.map(o => ({id: o.value, name: o.name}))}
+                },
+                renderer : ({value}) => value ? escapeHtml(names[String(value)] ?? value) +
+                    (me.readOnly ? '' : '<i class="go-icon go-sharepanel-trigger">arrow_drop_down</i>') : ''
+            }] : [], {
+                type     : 'check',
+                dataField: 'selected',
+                text     : '',
+                width    : 64,
+                hideable : false,
+                sortable : false
+            }, {
+                dataField: 'members',
+                text     : '',
+                width    : 64,
+                hideable : false,
+                sortable : false,
+                renderer : ({record}) => `<i class="go-icon go-sharepanel-members" role="button" data-group-id="${escapeHtml(record.id)}" title="${escapeHtml(t('View members'))}"` +
+                    ` aria-label="${escapeHtml(fmt('{0}: {1}', [t('View members'), record.name ?? '']))}">people</i>`
+            }]
+        }, {
+            module   : ShareValueField,
+            reference: 'valueField',
+            name     : me.name
+        }]
+    }
 
-        me.addDomListeners([
-            {change: me.onLevelChange,   delegate: '.go-sharepanel-level',  scope: me},
-            {click : me.onSegmentClick,  delegate: '.go-sharepanel-segment', scope: me},
-            {click : me.onMembersClick,  delegate: '.go-sharepanel-members', scope: me},
-            {input : me.onSearchInput,   delegate: '.go-sharepanel-search', scope: me},
-            {scroll: me.onListScroll,    delegate: '.go-sharepanel-list',   scope: me}
-        ])
+    /**
+     * @summary Wires the paging, the check and level edits and the members button.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        let me   = this,
+            grid = me.grid;
+
+        me.valueField.owner = me;
+        grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
+        grid.on({afterEdit: me.onAfterEdit, cellClick: me.onCellClick, scope: me})
+    }
+
+    /**
+     * @returns {GO.grid.GridPanel}
+     */
+    get grid() {
+        return this.getReference('grid')
+    }
+
+    /**
+     * @returns {GO.permissions.ShareValueField}
+     */
+    get valueField() {
+        return this.getReference('valueField')
+    }
+
+    /**
+     * {groupId: level}; removed groups are null
+     * @returns {Object|null}
+     */
+    get value() {
+        return this.valueField?.value ?? null
+    }
+
+    set value(value) {
+        this.valueField.value = value
+    }
+
+    /**
+     * Levels differ from the loaded ACL
+     * @returns {Boolean}
+     */
+    get isDirty() {
+        return !!this.valueField?.isDirty
+    }
+
+    /**
+     * @returns {Object|null}
+     */
+    getSubmitValue() {
+        return this.value
+    }
+
+    /**
+     * @summary Sets the value and takes it as unmodified.
+     * @param {Object|null} [value=null]
+     */
+    reset(value=null) {
+        this.valueField.reset(value)
     }
 
     afterSetMounted(value, oldValue) {
         super.afterSetMounted(value, oldValue);
 
         // without setEntity(): all groups, sorted by name
-        value && !this.loadGeneration && this.load()
-    }
-
-    destroy(...args) {
-        clearTimeout(this.#searchTimer);
-        super.destroy(...args)
+        value && !this.started && this.load()
     }
 
     /**
@@ -122,12 +319,20 @@ class SharePanel extends Field {
     getLevels() {
         return this.levels || [
             {value: '',           name: ''},
-            {value: LEVEL_READ,   name: t('Read')},
-            {value: LEVEL_CREATE, name: t('Create')},
+            {value: LEVEL_READ,   name: t('Read only')},
+            {value: LEVEL_CREATE, name: t('Read and Create only')},
             {value: LEVEL_WRITE,  name: t('Write')},
-            {value: LEVEL_DELETE, name: t('Delete')},
+            {value: LEVEL_DELETE, name: t('Write and delete')},
             {value: LEVEL_MANAGE, name: t('Manage')}
         ]
+    }
+
+    /**
+     * Level a check box grants (ExtJS addLevel): the first level
+     * @returns {Number}
+     */
+    get addLevel() {
+        return this.getLevels().find(o => o.value !== '')?.value ?? LEVEL_READ
     }
 
     /**
@@ -140,8 +345,9 @@ class SharePanel extends Field {
     async setEntity(entity, id=null) {
         let me = this;
 
-        me.entity = {entity, id};
-        me.aclId  = null;
+        me.entity  = {entity, id};
+        me.aclId   = null;
+        me.started = true;
 
         if (!id) {
             const acl = await me.getDefaultAcl(entity);
@@ -166,14 +372,11 @@ class SharePanel extends Field {
     setAclId(aclId, value) {
         let me = this;
 
-        me.entity = null;
-        me.aclId  = aclId;
+        me.entity  = null;
+        me.aclId   = aclId;
+        me.started = true;
         me.reset(value ? {...value} : null);
         return me.load()
-    }
-
-    afterSetReadOnly() {
-        this.loadGeneration && this.renderList(this.loadError)
     }
 
     /**
@@ -205,314 +408,144 @@ class SharePanel extends Field {
     }
 
     /**
-     * Group/query filter, GOUI GroupTable filters
+     * Group/query filter of the principal type (ExtJS hideUsers / hideGroups)
      * @returns {Object}
      */
-    getFilter() {
-        let me     = this,
-            filter = {
-                hideUsers : me.principalType === 'groups',
-                hideGroups: me.principalType === 'users'
-            };
+    typeFilter() {
+        const type = this.principalType;
 
-        me.searchText && (filter.text = me.searchText);
-        me.entity     && (filter.inAcl = me.entity.id ? {entity: me.entity.entity, id: me.entity.id} : {entity: me.entity.entity, default: true});
-        me.aclId      && (filter.inAcl = me.aclId);
-
-        return filter
+        return {hideUsers: type === 'groups', hideGroups: type === 'users'}
     }
 
     /**
-     * Reloads the group list from the first page
-     * @returns {Promise<void>}
+     * Group/query filter inAcl: the ACL members first
+     * @returns {Object|Number|undefined}
      */
-    async load() {
+    inAclFilter() {
         let me = this;
 
-        me.groups = [];
-        me.total  = 0;
+        if (me.aclId) {
+            return me.aclId
+        }
 
-        return me.loadPage(++me.loadGeneration)
+        return me.entity ? (me.entity.id ? {entity: me.entity.entity, id: me.entity.id} : {entity: me.entity.entity, default: true}) : undefined
     }
 
     /**
-     * @param {Number} generation
+     * Reloads the groups from the first page; the search text stays
      * @returns {Promise<void>}
      */
-    async loadPage(generation) {
-        let me = this,
-            list, total;
-
-        me.loadingGroups = true;
-
-        try {
-            ({list, total} = await client.queryGet('Group', {
-                filter    : me.getFilter(),
-                sort      : [{property: 'name', isAscending: true}],
-                position  : me.groups.length,
-                limit     : PAGE_SIZE,
-                properties: ['id', 'name', 'users', 'isUserGroupFor']
-            }));
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return
-            }
-
-            await me.loadPrincipals(list);
-        } catch (e) {
-            if (!me.isDestroyed && generation === me.loadGeneration) {
-                me.loadingGroups = false;
-                me.loadError     = e.message || String(e);
-                me.renderList(me.loadError)
-            }
-            return
-        }
-
-        if (me.isDestroyed || generation !== me.loadGeneration) {
-            return
-        }
-
-        me.groups    = me.groups.concat(list.filter(g => !me.groups.some(o => o.id === g.id)));
-        me.total     = total;
-        me.loadingGroups = false;
-        me.loadError     = null;
-        me.renderList()
-    }
-
-    /**
-     * Names of the first three members and the user of a personal group
-     * @param {Object[]} groups
-     * @returns {Promise<void>}
-     */
-    async loadPrincipals(groups) {
-        let me  = this,
-            ids = new Set();
-
-        groups.forEach(g => {
-            (g.users || []).slice(0, 3).forEach(id => ids.add(String(id)));
-            g.isUserGroupFor && ids.add(String(g.isUserGroupFor))
-        });
-
-        const missing = [...ids].filter(id => !me.principals[id]);
-
-        if (missing.length) {
-            (await client.get('Principal', missing, ['id', 'name', 'avatarId'])).forEach(p => {
-                me.principals[String(p.id)] = p
-            })
-        }
-    }
-
-    /**
-     * @param {String} [error]
-     */
-    renderList(error) {
-        let me     = this,
-            value  = me.value || {},
-            levels = me.getLevels(),
-            rows;
-
-        if (error) {
-            rows = [{cls: ['go-empty'], text: error}]
-        } else if (!me.groups.length) {
-            rows = me.loadingGroups ? [] : [{cls: ['go-empty'], text: t('No items to display')}]
-        } else {
-            rows = me.groups.map(group => me.createRow(group, value[group.id], levels))
-        }
-
-        me.listNode.cn = rows;
-        me.update()
-    }
-
-    /**
-     * @param {Object} group
-     * @param {Number|null|undefined} level
-     * @param {Object[]} levels
-     * @returns {Object} vdom
-     */
-    createRow(group, level, levels) {
-        let me      = this,
-            user    = group.isUserGroupFor ? me.principals[String(group.isUserGroupFor)] : null,
-            users   = group.users || [],
-            members = users.slice(0, 3).map(id => me.principals[String(id)]?.name).filter(Boolean).join(', '),
-            more    = users.length - 3,
-            name    = String(group.name ?? ''),
-            current = level ? String(level) : '';
-
-        more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
-
-        return {
-            cls          : ['go-sharepanel-row', ...(current ? ['go-sharepanel-shared'] : [])],
-            role         : 'listitem',
-            'data-group-id': String(group.id),
-            cn: [
-                me.createAvatar(name, user?.avatarId), {
-                    cls: ['go-sharepanel-text'],
-                    cn : [
-                        {cls: ['go-sharepanel-name'], text: name},
-                        {tag: 'small', text: members}
-                    ]
-                }, {
-                    // ExtJS SharePanel: the people icon opens go.groups.GroupMemberWindow
-                    tag            : 'button',
-                    type           : 'button',
-                    cls            : ['go-sharepanel-members'],
-                    title          : t('View members'),
-                    'aria-label'   : fmt('{0}: {1}', [t('View members'), name]),
-                    'data-group-id': String(group.id),
-                    cn             : [{tag: 'i', cls: ['go-icon'], text: 'people'}]
-                }, me.readOnly ? {
-                    // read-only: the level as text, like classic's disabled grid (no field to click)
-                    cls: ['go-sharepanel-level-text'],
-                    cn : [
-                        // what the select's aria-label said; "None" for no access, which shows nothing
-                        {tag: 'span', cls: ['go-sharepanel-level-label'], text: fmt('{0}: ', [t('Level')]) + (current ? '' : t('None'))},
-                        {tag: 'span', text: levels.find(o => String(o.value) === current)?.name ?? current}
-                    ]
-                } : {
-                    // the wrapper draws the GO chevron instead of the native one
-                    cls: ['go-sharepanel-level-wrap'],
-                    cn : [{
-                        tag            : 'select',
-                        cls            : ['go-sharepanel-level'],
-                        'aria-label'   : fmt('{0}: {1}', [t('Level'), name]),
-                        'data-group-id': String(group.id),
-                        value          : current,
-                        cn             : levels.map(o => ({
-                            tag     : 'option',
-                            value   : String(o.value),
-                            selected: String(o.value) === current ? true : null,
-                            text    : o.name
-                        }))
-                    }]
-                }
-            ]
-        }
-    }
-
-    /**
-     * @param {String} name
-     * @param {String} [avatarId] blob id
-     * @returns {Object} vdom
-     */
-    createAvatar(name, avatarId) {
-        return avatarVdom(name, {blobId: avatarId, cls: ['go-avatar-small']})
-    }
-
-    renderSegments() {
+    load() {
         let me = this;
 
-        me.segmentsNode.cn = [['both', t('All')], ['users', t('Users')], ['groups', t('Groups')]].map(([value, text]) => ({
-            tag           : 'button',
-            type          : 'button',
-            cls           : ['go-sharepanel-segment', ...(me.principalType === value ? ['go-active'] : [])],
-            'aria-pressed': String(me.principalType === value),
-            'data-show'   : value,
-            text
-        }));
+        me.started = true;
 
-        me.update()
+        return me.grid.store.setFilter({...me.typeFilter(), inAcl: me.inAclFilter()}).catch(() => {})
     }
 
     afterSetPrincipalType(value, oldValue) {
         let me = this;
 
-        if (oldValue !== undefined) {
-            me.renderSegments();
-            // also without an entity (setAclId(), no entity at all): reload once loaded
-            me.loadGeneration && me.load()
+        if (oldValue !== undefined && me.grid) {
+            TYPES().forEach(([type]) => {me.getReference('type-' + type).pressed = type === value});
+            me.started && me.load()
         }
     }
 
-    /**
-     * Copies the object: level changes must not alter the record it came from
-     * @param {Object|null} value
-     * @returns {Object|null}
-     */
-    beforeSetValue(value) {
-        return value && typeof value === 'object' ? {...value} : null
-    }
-
-    afterSetValue(value, oldValue) {
-        super.afterSetValue(value, oldValue);
-        oldValue !== undefined && this.renderList()
+    afterSetReadOnly(value, oldValue) {
+        oldValue !== undefined && this.grid?.repaintCells()
     }
 
     /**
-     * {groupId: level}; removed groups are null
-     * @returns {Object|null}
+     * A grid row of a group: its level in the value
+     * @param {Object} group
+     * @returns {Object}
      */
-    getSubmitValue() {
-        return this.value
+    toRow(group) {
+        const level = this.value?.[group.id] || null;
+
+        return {...group, level, selected: !!level}
     }
 
     /**
-     * Levels differ from the loaded ACL (null entries count as absent)
-     * @returns {Boolean}
+     * Level and check box of the loaded rows from the value
      */
-    get isDirty() {
-        return !Neo.isEqual(normalize(this.value), normalize(this.originalConfig.value))
-    }
+    syncRows() {
+        const value = this.value || {};
 
-    onLevelChange(data) {
-        let me      = this,
-            groupId = data.path?.find(node => node.data?.groupId)?.data.groupId,
-            level   = parseInt(data.value, 10) || null,
-            oldValue = me.value;
+        this.grid?.store.items.forEach(record => {
+            const level = value[record.id] || null;
 
-        if (!groupId || me.readOnly) {
-            return
-        }
-
-        me.value = {...(me.value || {}), [groupId]: level};
-        me.fireUserChangeEvent(me.value, oldValue)
-    }
-
-    onMembersClick(data) {
-        let me      = this,
-            groupId = data.path?.find(node => node.data?.groupId)?.data.groupId,
-            group   = groupId && me.groups.find(g => String(g.id) === groupId);
-
-        group && GroupMemberDialog.show({
-            appName  : me.appName,
-            windowId : me.windowId,
-            groupId  : group.id,
-            groupName: String(group.name ?? '')
+            (record.level !== level || record.selected !== !!level) && record.set({level, selected: !!level})
         })
     }
 
-    onSegmentClick(data) {
-        const show = data.path?.find(node => node.data?.show)?.data.show;
-        show && (this.principalType = show)
-    }
+    /**
+     * @summary A check box or level edit: puts the group's level in the value
+     * @param {Object} data {record, dataField, value}
+     */
+    onAfterEdit({record, dataField, value}) {
+        let me    = this,
+            field = me.valueField,
+            level = dataField === 'selected' ? (value ? me.addLevel : null) : parseInt(value, 10) || null,
+            old   = field.value;
 
-    onSearchInput(data) {
-        let me = this;
-
-        clearTimeout(me.#searchTimer);
-
-        me.#searchTimer = setTimeout(() => {
-            const text = String(data.value || '').trim();
-
-            if (!me.isDestroyed && text !== me.searchText) {
-                me.searchText = text;
-                me.load()
-            }
-        }, 300)
-    }
-
-    async onListScroll(data) {
-        let me = this;
-
-        if (me.loadingGroups || me.groups.length >= me.total || data.target?.id !== me.listNode.id) {
+        if (dataField !== 'selected' && dataField !== 'level') {
             return
         }
 
-        const {clientHeight, scrollHeight} = await Neo.main.DomAccess.getScrollingDimensions({id: me.listNode.id, windowId: me.windowId});
+        // an editor opened before the panel turned read-only
+        if (me.readOnly) {
+            me.syncRows();
+            return
+        }
 
-        if (!me.loadingGroups && data.scrollTop + clientHeight >= scrollHeight - 60) {
-            me.loadPage(me.loadGeneration)
+        record.set({level, selected: !!level});
+        field.value = {...(old || {}), [record.id]: level};
+        field.fireUserChangeEvent(field.value, old)
+    }
+
+    /**
+     * @summary The people icon opens the members; a level cell edits on one click (ExtJS clicksToEdit: 1)
+     * @param {Object} data {record, dataField}
+     */
+    onCellClick({record, dataField}) {
+        let me = this;
+
+        if (!record) {
+            return
+        }
+
+        if (dataField === 'members') {
+            GroupMemberDialog.show({
+                appName  : me.appName,
+                windowId : me.windowId,
+                groupId  : record.id,
+                groupName: String(record.name ?? '')
+            })
+        } else if (dataField === 'level' && !me.readOnly) {
+            me.grid.getPlugin('grid-cell-editing')?.startEdit(record, 'level')
         }
     }
+}
+
+/**
+ * Name cell: avatar (the user's for a personal group, a group icon otherwise), name and the first members
+ * @param {Object} record
+ * @returns {String} HTML
+ */
+export function groupCell(record) {
+    const users   = record.users || [],
+          name    = String(record.name ?? ''),
+          more    = (record._meta?.users?.total ?? users.length) - MEMBERS,
+          avatar  = avatarHtml(name, ['go-avatar-small'], record.user ? {blobId: record.user.avatarId} : {icon: 'group', color: '9e9e9e'});
+
+    let members = users.map(user => user?.name).filter(Boolean).join(', ');
+
+    more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
+
+    return `<div class="go-sharepanel-cell">${avatar}<div class="go-sharepanel-text"><div>${escapeHtml(name)}</div>` +
+        `<small>${escapeHtml(members)}</small></div></div>`
 }
 
 /**
