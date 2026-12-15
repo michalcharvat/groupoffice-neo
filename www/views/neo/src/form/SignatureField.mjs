@@ -149,6 +149,11 @@ class SignatureField extends Field {
      */
     #padWindowId = null
     /**
+     * The style.maxWidth updatePadStyle() set from padWidth
+     * @member {String|null} #padMaxWidth=null
+     */
+    #padMaxWidth = null
+    /**
      * Increased on every mount / unmount: a late createInstance of an old mount is dropped
      * @member {Number} #generation=0
      */
@@ -254,7 +259,11 @@ class SignatureField extends Field {
 
         // the CSS default is 350 × 150; a size keeps its aspect ratio on a narrower screen. null removes a style
         // (Neo: a deleted key comes back from wrapperStyle)
-        style.maxWidth = size ? size.width + 'px' : null;
+        // only the max width this method set is taken back: a caller's own style.maxWidth stays
+        if (size || (me.#padMaxWidth && style.maxWidth === me.#padMaxWidth)) {
+            style.maxWidth = size ? size.width + 'px' : null
+        }
+        me.#padMaxWidth = size ? style.maxWidth : null;
         me.areaNode.style = {
             ...(size ? {aspectRatio: size.width + ' / ' + size.height, height: 'auto'} : {}),
             ...(me.padBackground ? {backgroundColor: me.padBackground} : {})

@@ -8,12 +8,22 @@ setup({appConfig: {name: 'test'}});
 
 const {default: SignatureField, isSigned, signatureImage} = await import('../src/form/SignatureField.mjs');
 const {default: SignatureDialog} = await import('../src/form/SignatureDialog.mjs');
+const {scaleStrokes} = await import('../src/main/addon/signatureStrokes.mjs');
 
 const PNG    = 'data:image/png;base64,iVBORw0KGgo=',
       STROKE = [{penColor: 'black', points: [{x: 1, y: 2, time: 1, pressure: .5}]}],
       tick   = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('signature helpers', () => {
+    it('scaleStrokes scales x and y on their own, line widths with x', () => {
+        const [stroke] = scaleStrokes([{penColor: 'black', dotSize: 2, minWidth: 1, maxWidth: 3,
+            points: [{x: 10, y: 20, time: 1, pressure: .5}]}], 2, .5);
+
+        assert.deepEqual(stroke, {penColor: 'black', dotSize: 4, minWidth: 2, maxWidth: 6, points: [{x: 20, y: 10, time: 1, pressure: .5}]});
+        // a pad's own default widths (undefined) stay
+        assert.equal(scaleStrokes([{points: []}], 2, 2)[0].minWidth, undefined)
+    });
+
     it('signatureImage takes a PNG data URL only', () => {
         assert.equal(signatureImage({image: PNG}), PNG);
         assert.equal(signatureImage({image: 'data:image/svg+xml;base64,PHN2Zz4='}), null);
@@ -172,6 +182,12 @@ describe('GO.form.SignatureField', () => {
         assert.equal(field.style.maxWidth, '600px');
         assert.equal(field.vdom.style.maxWidth, '600px');
         assert.deepEqual(field.areaNode.style, {aspectRatio: '600 / 200', height: 'auto', backgroundColor: '#fff'})
+    });
+
+    it("without a size the caller's own max width stays", async () => {
+        const field = await mounted({style: {maxWidth: '250px'}});
+
+        assert.equal(field.style.maxWidth, '250px')
     });
 
     it('one side alone sets no size', async () => {

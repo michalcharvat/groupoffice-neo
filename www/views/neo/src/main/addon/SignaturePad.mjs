@@ -1,6 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
+import {scaleStrokes} from './signatureStrokes.mjs';
 
 /**
  * @summary Main thread side of GO.form.SignatureField: the signature_pad library (vendored in
@@ -159,17 +160,19 @@ class SignaturePad extends Base {
             return
         }
 
-        const ratio = Math.max(globalThis.devicePixelRatio || 1, 1),
-              sized = !!item.imageWidth && !!item.width,
-              scale = sized ? width / item.width : 1,
-              by    = value => typeof value === 'number' ? value * scale : value;
-        let   data  = pad.toData();
+        const ratio   = Math.max(globalThis.devicePixelRatio || 1, 1),
+              sized   = !!item.imageWidth,
+              // the PNG changes with the canvas only after a first size (not on load)
+              resized = sized && !!item.width,
+              // the strokes are in canvas px of the last size; before a first size those setValue() drew, in PNG px
+              sx      = sized ? width / (item.width || item.imageWidth) : 1,
+              sy      = sized ? height / (item.height || item.imageHeight) : 1;
+        let   data    = pad.toData();
 
-        // a fixed size keeps its aspect ratio: on a narrower or wider pad (rotated phone) the strokes follow,
-        // with their line widths
-        if (scale !== 1 && data.length) {
-            data = data.map(stroke => ({...stroke, dotSize: by(stroke.dotSize), minWidth: by(stroke.minWidth),
-                maxWidth: by(stroke.maxWidth), points: stroke.points.map(p => ({...p, x: p.x * scale, y: p.y * scale}))}))
+        // a fixed size: on a narrower or wider pad (rotated phone, a new padHeight) the strokes follow, with
+        // their line widths
+        if ((sx !== 1 || sy !== 1) && data.length) {
+            data = scaleStrokes(data, sx, sy)
         }
 
         item.width    = width;
@@ -180,7 +183,7 @@ class SignaturePad extends Base {
         pad.clear();
         data.length ? pad.fromData(data) : this.drawImage(item);
         // the PNG of a sized pad is the canvas fitted into the fixed size: export it again at every size change
-        sized && data.length && this.sendValue(id)
+        resized && data.length && this.sendValue(id)
     }
 
     /**
@@ -225,8 +228,19 @@ class SignaturePad extends Base {
             path : DomEvents.getPathFromElement(root).map(el => DomEvents.getTargetData(el)),
             type : 'signatureChange',
             token: item.token,
-            value: pad.isEmpty() ? null : {image: this.toPng(item), data: pad.toData()}
+            value: pad.isEmpty() ? null : {image: this.toPng(item), data: this.toStoredStrokes(item)}
         })
+    }
+
+    /**
+     * @summary The strokes to store: canvas px, or PNG px for a pad with a fixed size (independent of the screen).
+     * @param {Object} item
+     * @returns {Object[]}
+     */
+    toStoredStrokes(item) {
+        const {imageWidth, imageHeight, width, height, pad} = item;
+
+        return imageWidth && width ? scaleStrokes(pad.toData(), imageWidth / width, imageHeight / height) : pad.toData()
     }
 
     /**
@@ -297,7 +311,9 @@ class SignaturePad extends Base {
 
         try {
             if (Array.isArray(strokes) && strokes.length) {
-                item.pad.fromData(strokes)
+                // stored in PNG px for a fixed size (toStoredStrokes()); before a first size resize() scales them
+                item.pad.fromData(item.imageWidth && item.width
+                    ? scaleStrokes(strokes, item.width / item.imageWidth, item.height / item.imageHeight) : strokes)
             } else if (image) {
                 item.image = image;
                 this.drawImage(item)
