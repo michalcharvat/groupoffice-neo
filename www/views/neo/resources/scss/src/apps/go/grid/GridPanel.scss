@@ -186,6 +186,11 @@
         &.neo-locked-start-last-column { padding-right: go.dp(16); }
         &.neo-center      { text-align: center; }
         &.neo-right       { text-align: right; }
+
+        // follows the horizontal scroll like neo's own cells (grid/Body.scss)
+        &:not(.neo-locked-start):not(.neo-locked-end) {
+            transform: translateX(calc(var(--neo-grid-scroll-left, 0px) * -1));
+        }
     }
 
     &.go-grid-summary-1 .neo-grid-cell { height: calc(100% - #{go.dp(40)}); }
