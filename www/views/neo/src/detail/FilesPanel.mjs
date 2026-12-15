@@ -4,12 +4,20 @@ import {enableDragDrop} from '../component/dragDrop.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import client       from '../jmap/Client.mjs';
 import {notifyError} from '../Notify.mjs';
-import {LEVEL_WRITE} from '../Acl.mjs';
+import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
+import {confirmDelete} from '../data/destroyEntities.mjs';
+import MenuList     from '../menu/List.mjs';
 import uploader     from '../jmap/Uploader.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
+import {decodeEntities, escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import OverwriteDialog from '../view/OverwriteDialog.mjs';
 import Card         from './Card.mjs';
 import {fmt, t} from '../Translate.mjs';
+
+/**
+ * @param {Object} file row of files/folder/list
+ * @returns {Boolean} it is a folder: by type_id ("d:5"), a file may have the extension "folder"
+ */
+const isFolder = file => file.type_id ? String(file.type_id).startsWith('d:') : file.extension === 'folder';
 
 /**
  * @summary "Files" of an entity (legacy files module, go.modules.files.FilesDetailPanel): the
@@ -22,6 +30,10 @@ import {fmt, t} from '../Translate.mjs';
  * handler (ModuleRegistry `openFile`), a folder and "Browse files" open the Files module.
  * A name collision asks Yes / Yes to all / No / No to all (OverwriteDialog.storeInFolder()).
  *
+ * The ⋮ after each file and a right click open its menu (ExtJS go.modules.files.FileContextMenu): Open,
+ * Download (files only), Properties (ModuleRegistry `openFileProperties`) and Delete (delete permission on
+ * the listed folder; files/file/delete or files/folder/delete). Without the files module's neo UI: Download only.
+ *
  * The host restricts the card with `canUpload` / `canBrowse` (record => Boolean; also on the
  * drop path) and calls updateAccess() when what they read changes without a reload:
  *
@@ -32,7 +44,7 @@ import {fmt, t} from '../Translate.mjs';
  * In a form dialog the host calls setEntity(entityName, id, record) once the entity is saved;
  * until then the upload button is disabled.
  *
- * `fileActions` puts icon buttons after each file (a preview next to the download); a click fires
+ * `fileActions` puts icon buttons after each file, before the ⋮ (the name `menu` is taken by it) (a preview next to the download); a click fires
  * `fileAction` with the action's name and the file's row of files/folder/list:
  *
  *     {module: FilesPanel, fileActions: [{name: 'preview', icon: 'visibility', title: t('Preview'),
@@ -69,6 +81,12 @@ class FilesPanel extends Card {
      * @member {Object[]} files=[]
      */
     files = []
+
+    /**
+     * The user's level on the listed folder (files/folder/list permission_level), for the rows' Delete
+     * @member {Number} level=0
+     */
+    level = 0
 
     /**
      * Uploads running
@@ -133,8 +151,12 @@ class FilesPanel extends Card {
 
         me.getReference('list').addDomListeners([
             {click: me.onListClick, delegate: '.go-file', scope: me},
-            {click: me.onFileActionClick, delegate: '.go-file-action', scope: me}
+            {click: me.onFileActionClick, delegate: '.go-file-action', scope: me},
+            {contextmenu: me.onFileContextMenu, delegate: '.go-file-row', scope: me}
         ]);
+
+        // the right click shows the file menu, not the browser's
+        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-file-row'], windowId: me.windowId});
 
         // ExtJS FilesDetailPanel: files dropped on the panel are uploaded (upload() checks canUpload)
         enableDragDrop(me, {files: true, onDrop: ({files}) => files?.length && me.upload(files)})
@@ -262,16 +284,124 @@ class FilesPanel extends Card {
     }
 
     /**
-     * @summary A button of `fileActions`: fires `fileAction` {action, file}.
+     * @summary The row of files/folder/list a DOM element of the list stands for.
+     * @param {Object} node a path node with data-file-id and data-folder
+     * @returns {Object|undefined}
+     */
+    fileOf(node) {
+        // by id and kind, not by position: the list may have reloaded since the click (a folder and a file may share an id)
+        return node && this.files.find(f => String(f.id) === String(node.data?.fileId)
+            && String(isFolder(f)) === String(node.data?.folder))
+    }
+
+    /**
+     * @summary A button of `fileActions`: fires `fileAction` {action, file}; the ⋮ opens the file menu.
      * @param {Object} data the DOM event
      */
     onFileActionClick(data) {
         const button = data.path.find(node => node.cls?.includes('go-file-action')),
-              // by id and kind, not by position: the list may have reloaded since the click (a folder and a file may share an id)
-              file   = button && this.files.find(f => String(f.id) === String(button.data?.fileId)
-                  && String(f.extension === 'folder') === String(button.data?.folder));
+              file   = this.fileOf(button);
 
-        file && this.fire('fileAction', {action: button.data.action, file})
+        if (file) {
+            button.data.action === 'menu' ? this.showFileMenu(file, button.id) : this.fire('fileAction', {action: button.data.action, file})
+        }
+    }
+
+    /**
+     * @summary Right click on a file: its menu.
+     * @param {Object} data the DOM event
+     */
+    onFileContextMenu(data) {
+        // the file link or one of its buttons
+        const item = data.path.find(node => node.data?.fileId !== undefined),
+              file = this.fileOf(item);
+
+        file && this.showFileMenu(file, item.id)
+    }
+
+    /**
+     * @summary The menu of a file (ExtJS go.modules.files.FileContextMenu): Open, Download, Properties, Delete.
+     * @param {Object} file row of files/folder/list
+     * @param {String} target DOM id to align the menu to
+     */
+    showFileMenu(file, target) {
+        const me     = this,
+              folder = isFolder(file),
+              // without the files module's neo UI only Download, as classic without legacy files
+              files  = !!me.filesModule,
+              props  = files && ModuleRegistry.getConfigs('openFileProperties')[0],
+              del    = files && me.level >= LEVEL_DELETE && !(folder && +file.readonly),
+              items  = files ? [{text: t('Open'), icon: 'open_in_new', handler: () => me.openFile(file)}] : [];
+
+        folder || items.push({text: t('Download'), icon: 'download', handler: () => me.download(file)});
+        props && items.push({text: t('Properties'), icon: 'info', handler: () => me.openProperties(file, props)});
+        del && items.push({separator: true}, {text: t('Delete'), icon: 'delete', handler: () => me.deleteFile(file)});
+
+        if (!items.length) {
+            return
+        }
+
+        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
+    }
+
+    /**
+     * @summary Opens a file with the user's handler (ModuleRegistry `openFile`), a folder in Files.
+     * @param {Object} file row of files/folder/list
+     */
+    openFile(file) {
+        const open = ModuleRegistry.getConfigs('openFile')[0];
+
+        if (isFolder(file)) {
+            this.browse(file.id)
+        } else {
+            open?.({id: file.id, name: decodeEntities(file.name || '')}, this)
+        }
+    }
+
+    /**
+     * @summary Downloads a file (files/file/download in a new window).
+     * @param {Object} file row of files/folder/list
+     */
+    download(file) {
+        Neo.Main.windowOpen({url: client.legacyUrl('files/file/download', {id: file.id, inline: 0}), windowName: '_blank', windowId: this.windowId})
+    }
+
+    /**
+     * @summary The files module's properties dialog of a file or folder; the list reloads on its save.
+     * @param {Object} file row of files/folder/list
+     * @param {Function} open ModuleRegistry `openFileProperties`
+     * @returns {Promise<void>}
+     */
+    async openProperties(file, open) {
+        const me = this;
+
+        try {
+            const dialog = await open({id: file.id, folder: isFolder(file)}, me);
+            dialog?.on('save', () => me.isDestroyed || me.reload())
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e)
+        }
+    }
+
+    /**
+     * @summary Asks and deletes a file or folder (files/file/delete, files/folder/delete), then reloads.
+     * @param {Object} file row of files/folder/list
+     * @returns {Promise<void>}
+     */
+    async deleteFile(file) {
+        const me = this;
+
+        if (!await confirmDelete(me, [{name: decodeEntities(file.name || '')}]) || me.isDestroyed) {
+            return
+        }
+
+        try {
+            await client.legacy(isFolder(file) ? 'files/folder/delete' : 'files/file/delete', {id: file.id})
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e)
+        }
+
+        me.isDestroyed || me.reload()
     }
 
     /**
@@ -306,29 +436,35 @@ class FilesPanel extends Card {
      * @summary Renders the files, or the empty text, and the buttons.
      * @param {Object} data files/folder/list response
      */
-    showData({results=[]}) {
+    showData({results=[], permission_level}) {
         let me = this;
 
         me.getReference('error').text = '';
 
         // with the files module a click opens the file with the user's handler (onListClick)
-        const handled = !!ModuleRegistry.getConfigs('openFile').length;
+        const handled = !!ModuleRegistry.getConfigs('openFile').length,
+              files   = !!me.filesModule;
 
         me.empty = !results.length;
         me.files = results;
+        me.level = +permission_level || 0;
 
-        me.getReference('list').html = results.map(f => {
-            const isFolder = f.extension === 'folder',
-                  href     = isFolder || handled ? null : client.legacyUrl('files/file/download', {id: f.id, inline: 1});
+        me.getReference('list').html = results.map((f, i) => {
+            const folder = isFolder(f),
+                  id     = escapeHtml(me.id),
+                  href   = folder || handled ? null : client.legacyUrl('files/file/download', {id: f.id, inline: 1});
 
-            const actions = (me.fileActions || []).filter(a => !a.hidden?.(f)).map(a =>
-                `<button type="button" class="go-file-action go-plain-button" data-action="${escapeHtml(a.name)}" data-file-id="${escapeHtml(f.id)}" data-folder="${f.extension === 'folder'}" title="${escapeHtml(a.title || '')}" aria-label="${escapeHtml(a.title || a.name)}"><i class="go-icon">${escapeHtml(a.icon)}</i></button>`).join('');
+            // the ⋮ of the file menu comes last, hidden in print; a folder has no menu without the files module's neo UI
+            const actions = [...(me.fileActions || []),
+                {name: 'menu', icon: 'more_vert', title: t('More options'), cls: ' go-print-hide', hidden: () => folder && !files}
+            ].filter(a => !a.hidden?.(f)).map((a, j) =>
+                `<button type="button" id="${id}__action-${i}-${j}" class="go-file-action go-plain-button${a.cls || ''}" data-action="${escapeHtml(a.name)}" data-file-id="${escapeHtml(f.id)}" data-folder="${folder}" title="${escapeHtml(a.title || '')}" aria-label="${escapeHtml(a.title || a.name)}"><i class="go-icon">${escapeHtml(a.icon)}</i></button>`).join('');
 
-            return (actions ? '<div class="go-file-row">' : '') + `<a class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${isFolder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
-                <i class="go-icon">${isFolder ? 'folder' : 'description'}</i>
+            return '<div class="go-file-row">' + `<a id="${id}__file-${i}" class="go-file" data-file-id="${escapeHtml(f.id)}" data-folder="${folder}" data-name="${escapeHtml(f.name)}" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener"` : 'role="button" tabindex="0"'}>
+                <i class="go-icon">${folder ? 'folder' : 'description'}</i>
                 <span class="go-file-text"><span>${escapeHtml(f.name)}</span>
                 <small title="${escapeHtml(formatUserDateTime(f.mtime))}">${escapeHtml(fmt(t('{name} at {date}'), {name: f.musername || '', date: isNaN(Date.parse(f.mtime)) ? (f.mtime || '') : smartDateTime(f.mtime)}))}</small></span>
-            </a>` + (actions ? actions + '</div>' : '')
+            </a>` + actions + '</div>'
         }).join('');
 
         // the empty text follows canUpload
@@ -342,6 +478,7 @@ class FilesPanel extends Card {
         this.folderId = null;
         this.empty    = false;
         this.files    = [];
+        this.level    = 0;
         this.getReference('list').html  = '';
         this.getReference('error').text = '';
         this.updateAccess()

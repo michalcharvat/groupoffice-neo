@@ -161,3 +161,97 @@ describe('GO.detail.FilesPanel canUpload / canBrowse', () => {
         assert.equal(p.getReference('browseButton').hidden, false, 'write access creates the folder')
     });
 });
+
+describe('GO.detail.FilesPanel file menu', () => {
+    let MenuList, ModuleRegistry, ConfirmDialog, showAt, getConfigs, ask, legacy;
+
+    before(async () => {
+        ({default: MenuList}       = await import('../src/menu/List.mjs'));
+        ({default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'));
+        ({default: ConfirmDialog}  = await import('../src/view/ConfirmDialog.mjs'));
+        [showAt, getConfigs, ask, legacy] = [MenuList.showAt, ModuleRegistry.getConfigs, ConfirmDialog.ask, client.legacy]
+    });
+
+    afterEach(() => {
+        MenuList.showAt           = showAt;
+        ModuleRegistry.getConfigs = getConfigs;
+        ConfirmDialog.ask         = ask;
+        client.legacy             = legacy
+    });
+
+    /** A FilesPanel's menu methods over a plain object; showAt() and the registry are stubbed */
+    function panel(configs={}) {
+        const p = {appName: 'test', windowId: 1, isDestroyed: false, level: 0, reloads: 0, reload() {this.reloads++},
+                   filesModule: {name: 'files'}};
+
+        ['showFileMenu', 'deleteFile'].forEach(name => p[name] = FilesPanel.prototype[name].bind(p));
+        ModuleRegistry.getConfigs = name => configs[name] ? [configs[name]] : [];
+        MenuList.showAt = config => p.menu = config;
+        return p
+    }
+
+    const texts = p => p.menu.items.map(i => i.text || '-');
+
+    it('a file: Open, Download; Properties with the files module; Delete with delete permission', () => {
+        let p = panel();
+        p.showFileMenu({id: 3, name: 'a.txt', extension: 'txt'}, 'el');
+        assert.deepEqual(texts(p), ['Open', 'Download']);
+        assert.equal(p.menu.target, 'el');
+
+        p = panel({openFileProperties: () => {}});
+        p.level = 40;
+        p.showFileMenu({id: 3, name: 'a.txt', extension: 'txt'}, 'el');
+        assert.deepEqual(texts(p), ['Open', 'Download', 'Properties', '-', 'Delete'])
+    });
+
+    it('without the files module\'s neo UI: Download only, a folder gets no menu', () => {
+        const p = panel({openFileProperties: () => {}});
+        p.filesModule = null;
+        p.level = 50;
+        p.showFileMenu({id: 3, name: 'a.txt', extension: 'txt'}, 'el');
+        assert.deepEqual(texts(p), ['Download']);
+
+        p.menu = null;
+        p.showFileMenu({id: 4, name: 'docs', extension: 'folder'}, 'el');
+        assert.equal(p.menu, null)
+    });
+
+    it('a file with the extension "folder" is a file (type_id decides)', async () => {
+        const p = panel(), calls = [];
+        p.level = 50;
+        p.showFileMenu({id: 3, name: 'x.folder', extension: 'folder', type_id: 'f:3'}, 'el');
+        assert.deepEqual(texts(p), ['Open', 'Download', '-', 'Delete']);
+
+        client.legacy = async route => calls.push(route);
+        ConfirmDialog.ask = async () => true;
+        await p.deleteFile({id: 3, name: 'x.folder', extension: 'folder', type_id: 'f:3'});
+        assert.deepEqual(calls, ['files/file/delete'])
+    });
+
+    it('a folder: no Download; a read-only folder cannot be deleted', () => {
+        const p = panel();
+        p.level = 50;
+        p.showFileMenu({id: 4, name: 'docs', extension: 'folder'}, 'el');
+        assert.deepEqual(texts(p), ['Open', '-', 'Delete']);
+
+        p.showFileMenu({id: 4, name: 'docs', extension: 'folder', readonly: '1'}, 'el');
+        assert.deepEqual(texts(p), ['Open'])
+    });
+
+    it('Delete asks, calls files/file/delete or files/folder/delete and reloads; "No" deletes nothing', async () => {
+        const p = panel(), calls = [];
+        client.legacy = async (route, params) => calls.push(`${route}:${params.id}`);
+
+        ConfirmDialog.ask = async () => false;
+        await p.deleteFile({id: 3, name: 'a.txt', extension: 'txt'});
+        assert.deepEqual(calls, []);
+
+        const asked = [];
+        ConfirmDialog.ask = async ({message}) => (asked.push(message), true);
+        await p.deleteFile({id: 3, name: 'a&amp;b.txt', extension: 'txt'});
+        assert.match(asked[0], /'a&b\.txt'/, 'the decoded name');
+        await p.deleteFile({id: 4, name: 'docs', extension: 'folder'});
+        assert.deepEqual(calls, ['files/file/delete:3', 'files/folder/delete:4']);
+        assert.equal(p.reloads, 2)
+    });
+});

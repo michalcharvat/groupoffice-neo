@@ -81,19 +81,21 @@ describe('core components from the module style audits, batch 3', () => {
     it('FilesPanel fileActions: buttons after a file (escaped, hidden per file), fileAction with the row', () => {
         const refs  = {uploadButton: {}, browseButton: {}, list: {html: ''}, error: {text: ''}},
               fired = [],
-              p     = {uploads: 0, files: [], canUpload: null, canBrowse: null, current: null, appName: 'test',
+              p     = {uploads: 0, files: [], canUpload: null, canBrowse: null, current: null, appName: 'test', filesModule: {name: 'files'},
                        getReference: name => refs[name], fire: (name, data) => fired.push([name, data]),
                        fileActions: [{name: 'preview', icon: 'visibility', title: 'Pre"view', hidden: f => f.extension === 'folder'}]};
 
-        ['mayUpload', 'mayBrowse', 'updateAccess', 'renderEmpty', 'showData', 'onFileActionClick']
+        ['mayUpload', 'mayBrowse', 'updateAccess', 'renderEmpty', 'showData', 'onFileActionClick', 'fileOf']
             .forEach(name => p[name] = FilesPanel.prototype[name].bind(p));
 
         p.showData({results: [{id: 1, name: 'a.pdf', extension: 'pdf', mtime: ''}, {id: 2, name: 'Sub', extension: 'folder', mtime: ''}]});
 
         const html = refs.list.html;
 
-        assert.equal((html.match(/go-file-action/g) || []).length, 1);
-        assert.match(html, /^<div class="go-file-row"><a class="go-file"/);
+        // the preview on the file only, the ⋮ of the file menu on both rows
+        assert.equal((html.match(/data-action="preview"/g) || []).length, 1);
+        assert.equal((html.match(/data-action="menu"/g) || []).length, 2);
+        assert.match(html, /^<div class="go-file-row"><a id="[^"]+" class="go-file"/);
         assert.match(html, /title="Pre&quot;view"/);
         assert.match(html, /data-file-id="1" data-folder="false"/);
 
@@ -101,10 +103,10 @@ describe('core components from the module style audits, batch 3', () => {
         // showData also fires accessChange (detail toolbar Files button); only the file action matters here
         assert.deepEqual(fired.filter(([name]) => name === 'fileAction'), [['fileAction', {action: 'preview', file: p.files[0]}]]);
 
-        // without fileActions the rows are plain links
+        // without fileActions only the ⋮
         p.fileActions = null;
         p.showData({results: [{id: 1, name: 'a.pdf', extension: 'pdf', mtime: ''}]});
-        assert.match(refs.list.html, /^<a class="go-file"/)
+        assert.deepEqual(refs.list.html.match(/data-action="\w+"/g), ['data-action="menu"'])
     });
 
     it('Scheduler eventFields.point: a dot one minute long with go-scheduler-point, no end needed', () => {
