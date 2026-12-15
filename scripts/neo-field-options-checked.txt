@@ -1,0 +1,61 @@
+# Classic selectOnFocus / allowNew / minChars sites checked by hand (scripts/neo-field-options-check.py).
+# <module>/<classic file> <key> <class or field name | *> | why neo differs or has no counterpart
+# amd
+catalog/SystemSettingsPanel.js allowNew * | neo BookCombo rows in createFields() book(): allowNew + createDialog BookDialog
+catalog/backoffice/ProductDialog.js selectOnFocus * | file pickers (superboxselect, multiple): neo file chips have no text to select
+catalog/backoffice/AddToRequisitionDialog.js allowNew requisitionId | "New requisition" is the core "+" createDialog (PORTING Decisions 94)
+catalog/frontoffice/AddToRequisitionDialog.js allowNew requisitionId | "New requisition" is the core "+" createDialog (PORTING Decisions 94)
+catalog/backoffice/RequisitionCombo.js allowNew RequisitionCombo | "New requisition" is the core "+" createDialog (PORTING Decisions 94)
+catalog/backoffice/RequisitionComboReset.js allowNew RequisitionComboReset | "New requisition" is the core "+" createDialog (PORTING Decisions 94)
+catalog/backoffice/RequisitionDialog.js allowNew * | labels: RequisitionLabelChips comboBox createNew (createLabel() for the chosen receiver)
+catalog/frontoffice/RequisitionDialog.js allowNew * | labels: RequisitionLabelChips comboBox createNew (createLabel() for the chosen receiver)
+catalog/backoffice/RequisitionLabelChips.js allowNew RequisitionLabelChips | comboBox createNew: createLabel()
+formbuilder/EntityCombo.js selectOnFocus EntityCombo | neo SelectField (EntityTargetFields): no text input
+formbuilder/EntityDisplayNameCombo.js selectOnFocus EntityDisplayNameCombo | neo SelectField (EntityTargetFields): no text input
+formbuilder/ModuleCombo.js selectOnFocus ModuleCombo | neo SelectField (EntityTargetFields): no text input
+ihm/MainPanel.js selectOnFocus vesselId | IhmMain vesselCombo (fleet VesselCombo) sets selectOnFocus
+invoices/InvoiceDialog.js selectOnFocus * | file pickers (superboxselect, multiple): neo file chips have no text to select
+invoices/TransferListDialog.js selectOnFocus * | file pickers (superboxselect, multiple): neo file chips have no text to select
+pms/CounterUpdateAllDialog.js selectOnFocus * | the counter column's NumberField editor sets selectOnFocus
+pms/JobDialog.js allowNew taskListId | not ported: classic "Create new" fails (Tasklist needs a vesselId), the comment in TasklistCombo.js says so
+pms/JobReportMemberCombo.js allowNew JobReportMemberCombo | neo AutocompleteField keeps any typed name (classic forceSelection false + allowNew)
+resthours/RestHoursEditDialog.js selectOnFocus * | the half-hour slots are DayGrid cells clicked, no text editor
+catalog/backoffice/ProductSupplierDialog.js allowNew supplierId | ProductSupplierDialog's SupplierCombo (reference supplier) has no allowNew; the name hits are other dialogs
+vessels/EquipmentDialog.js allowNew * | fields.mjs contactCombo(): core ContactCombo with createDialog null (no "Create new")
+vessels/Manager/DesignDialog.js allowNew * | fields.mjs contactCombo(): core ContactCombo with createDialog null (no "Create new")
+vessels/VesselsCranesDialog.js allowNew * | fields.mjs contactCombo(): core ContactCombo with createDialog null (no "Create new")
+catalog/frontoffice/RequisitionCombo.js selectOnFocus RequisitionCombo | view/frontoffice/RequisitionCombo.mjs sets it (same short name as the back office form/RequisitionCombo, which stays off as classic)
+fleet/ReportTagChips.js allowNew ReportTagChips | createNew is set in construct() when the filter has a company (classic: the inner combo's allowNew with that company)
+formbuilder/AddressbookContactCombo.js allowNew AddressbookContactCombo | fieldTypes.mjs Contact field passes createDialog: null, which turns ContactCombo's allowNew off
+portcall/OverviewSettingsPersonalDetailChips.js selectOnFocus OverviewSettingsPersonalDetailChips | OPEN core gap: neo OptionsChips (ChipsField) has a text input but no selectOnFocus
+invoices/TaxRateCombo.js selectOnFocus TaxRateCombo | OPEN core gap: neo TaxRateCombo is a core AutocompleteField, which has no selectOnFocus
+# sf
+invoices/NaceField.js minChars NaceField | NaceField.fetch() queries from 2 characters (the classic minChars)
+invoices/NaceField.js selectOnFocus NaceField | OPEN core gap: neo NaceField is a core AutocompleteField, which has no selectOnFocus
+coretemplates/TemplateDialog.js selectOnFocus * | form/TemplateDialog.mjs combo() (Package, Module) sets selectOnFocus
+dmarcreport/SystemSettingsPanel.js selectOnFocus emailAccountIds | AccountChips: the chips input has no text to select
+instances/InstanceDialog.js allowNew moduleIds | ModuleChips turns allowNew (right('mayManage') in InstanceDialog) into core Chips createNew
+openweather/SystemSettingsPanel.js selectOnFocus units | selectField('units', ..., {editable: true, selectOnFocus: true})
+sftpclient/ConnectionDialog.js selectOnFocus publicKey | OPEN for the owner: classic selects the read-only key for copying; core textSelectOnFocus skips read-only fields
+smartemailing/SystemSettingsPanel.js selectOnFocus * | OPEN for the owner: classic selects the read-only webhook URL for copying; core textSelectOnFocus skips read-only fields
+# core (26 is the reference)
+addressbook/ContactCombo.js selectOnFocus Organizations | OrganizationCombo is the input of the organizations chips: core OrganizationChips (Chips)
+addressbook/ICDCombo.js selectOnFocus ICDCombo | ContactDialog select('icd', ..., {editable: true, selectOnFocus: true})
+addressbook/customfield/Contact.js allowNew Contact | customfields/types.mjs Contact: core ContactCombo allowNew, off with options.allowNew false
+bookmarks/BookmarkCombo.js selectOnFocus BookmarkCombo | 26 uses GOUI BookmarksDialog.ts (combobox, no selectOnFocus); neo CategoryCombo follows 26
+calendar/Index.ts selectOnFocus calendarId | the CalendarEvent saved-filter type: neo has no CalendarEvent filters
+tasks/TasklistCombo.js selectOnFocus tasklistId | the shared cfg of TasklistCombo(Reset): neo TasklistCombo sets selectOnFocus
+addressbook/ContactCombo.js allowNew * | neo ContactCombo allowNew true (createDialog ContactDialog, off without one)
+# core client (--framework, map docs/neo-core-map.md)
+core/form/ComboBox.js minChars ComboBox | OPEN for the owner: classic go.form.ComboBox (remote) queries from 3 typed characters, neo core ComboBox minChars 0 (card 2026-12-15 kept 0)
+core/form/Combo.js minChars ComboBox | OPEN for the owner: classic GO.form.ComboBox (remote) queries from 3 typed characters, neo core ComboBox minChars 0 (card 2026-12-15 kept 0)
+core/search/SearchField.js minChars SearchField | neo search/SearchField searchesWhileTyping(): 3 characters, Enter searches at once
+core/toolbar/SearchButton.js minChars SearchField | the name:value suggestion combo of go.toolbar.SearchField: neo SearchButton has no suggestions (neo-core-map: partial)
+core/customfields/FieldSetCombo.js selectOnFocus FieldSetCombo | the parentFieldSet combo inline in FieldSetDialog sets selectOnFocus
+core/customfields/type/TreeSelectField.js * * | neo flattens tree options into one local combo (TYPES.Select, neo-core-map: partial)
+core/filter/Condition.js selectOnFocus name | neo FieldSet's field picker is not editable (editable: false)
+core/form/Chips.js selectOnFocus * | the input of core Chips, cleared after each pick: no text to select
+core/form/DurationField.js selectOnFocus * | neo DurationField follows GOUI (26): one "h:mm" text field
+core/usersettings/AppPasswordDialog.js selectOnFocus * | the secret is GO.view.SecretDialog (read-only; core textSelectOnFocus selects nothing read-only)
+core/usersettings/LookAndFeelPanel.js selectOnFocus timezone | select('timezone', ..., {editable: true, selectOnFocus: true})
+core/users/UserDefaultsWindow.js selectOnFocus defaultTimezone | selectField('defaultTimezone', ..., {editable: true, selectOnFocus: true})
