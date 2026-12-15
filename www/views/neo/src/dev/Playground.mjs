@@ -1,6 +1,8 @@
 import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import List      from '../../node_modules/neo.mjs/src/list/Base.mjs';
+import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import ModulePanel from '../modules/ModulePanel.mjs';
 import Store     from '../../node_modules/neo.mjs/src/data/Store.mjs';
 import MENU      from './menu.mjs';
 
@@ -37,38 +39,58 @@ function homeHtml() {
  * shows page <id> and calls its route(subPath) when it has one.
  * Pages are created on first visit; a demo that fails to load shows its info page.
  */
-class Playground extends Container {
+class Playground extends ModulePanel {
     static config = {
         className: 'GO.dev.Playground',
         cls      : ['go-dev'],
-        layout   : {ntype: 'hbox', align: 'stretch'},
-        items    : [{
-            module      : List,
-            reference   : 'menu',
-            cls         : ['go-dev-menu'],
-            width       : 240,
-            displayField: 'text',
-            store       : {
-                module     : Store,
-                keyProperty: 'id',
-                model      : {fields: [
-                    {name: 'id', type: 'String'}, {name: 'text', type: 'String'},
-                    {name: 'level', type: 'Integer'}, {name: 'header', type: 'Boolean'},
-                    {name: 'status', type: 'String'}
-                ]},
-                data       : MENU.map(({id, text, level, header = false, status = ''}) => ({id, text, level, header, status}))
-            },
-            // static menu texts
-            createItemContent(record) {
-                const dot = record.status ? `<span class="go-dev-dot go-dev-status-${record.status}"></span>` : '';
-                return `<span class="go-dev-item go-dev-level-${record.level}${record.header ? ' go-dev-header' : ''}">${dot}${record.text}</span>`
-            }
-        }, {
-            module   : Container,
-            reference: 'pages',
-            flex     : 1,
-            layout   : {ntype: 'card', activeIndex: null}
-        }]
+        // classic layout: menu west, page center, no east; a phone shows one of them (go-mobile-cards)
+        regions  : {west: {width: 240}, center: {width: 0}, east: false}
+    }
+
+    createWest() {
+        return {
+            module: Container,
+            layout: {ntype: 'vbox', align: 'stretch'},
+            items : [this.westTitleBar('Dev'), {
+                module      : List,
+                reference   : 'menu',
+                cls         : ['go-dev-menu'],
+                flex        : 1,
+                displayField: 'text',
+                store       : {
+                    module     : Store,
+                    keyProperty: 'id',
+                    model      : {fields: [
+                        {name: 'id', type: 'String'}, {name: 'text', type: 'String'},
+                        {name: 'level', type: 'Integer'}, {name: 'header', type: 'Boolean'},
+                        {name: 'status', type: 'String'}
+                    ]},
+                    data       : MENU.map(({id, text, level, header = false, status = ''}) => ({id, text, level, header, status}))
+                },
+                // static menu texts
+                createItemContent(record) {
+                    const dot = record.status ? `<span class="go-dev-dot go-dev-status-${record.status}"></span>` : '';
+                    return `<span class="go-dev-item go-dev-level-${record.level}${record.header ? ' go-dev-header' : ''}">${dot}${record.text}</span>`
+                }
+            }]
+        }
+    }
+
+    createCenter() {
+        return {
+            module: Container,
+            layout: {ntype: 'vbox', align: 'stretch'},
+            items : [{
+                module: Toolbar,
+                flex  : 'none',
+                items : [this.showWestButton(), {ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], reference: 'pageTitle', text: 'Dev'}]
+            }, {
+                module   : Container,
+                reference: 'pages',
+                flex     : 1,
+                layout   : {ntype: 'card', activeIndex: null}
+            }]
+        }
     }
 
     /** id → page component */
@@ -82,7 +104,9 @@ class Playground extends Container {
     }
 
     onMenuClick({record}) {
-        Neo.Main.setRoute({value: record.id === 'home' ? 'dev' : 'dev/' + record.id, windowId: this.windowId})
+        Neo.Main.setRoute({value: record.id === 'home' ? 'dev' : 'dev/' + record.id, windowId: this.windowId});
+        // the current page again: no hashchange, so show it here (phone)
+        this.activatePanel('center')
     }
 
     /**
@@ -121,6 +145,9 @@ class Playground extends Container {
         // only the latest route: a page created by an earlier call gets the latest sub path
         if (me.currentId === item.id) {
             cards.layout.activeIndex = cards.indexOf(me.pages[item.id]);
+            me.getReference('pageTitle').text = item.text;
+            // phone: show the page, not the menu
+            me.activatePanel('center');
             // a page may handle its own sub path, see demo/Router.mjs
             me.pages[item.id].route?.(me.currentSub)
         }
