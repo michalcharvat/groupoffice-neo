@@ -6,7 +6,7 @@ Ported by component (reference: `community/notes/views/neo/PORTING.md`). The mod
 | 6.8 ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Module.js` (register, entity relations) | `Index.mjs` (`ModuleRegistry.register`, `relations.register` per entity) | |
-| `MainPanel.js` (ModulePanel + TabPanel, manager-only tabs) | `view/MarketplaceServerMain.mjs` `GO.marketplaceserver.view.MarketplaceServerMain` (TabContainer, a tab loads when first opened) | route `#marketplaceserver` |
+| `MainPanel.js` (ModulePanel + TabPanel, manager-only tabs) | `view/Main.mjs` `GO.marketplaceserver.view.Main` (TabContainer, a tab loads when first opened) | route `#marketplaceserver` |
 | `ProductGrid.js` | `view/ProductGrid.mjs` (`GO.grid.EntityList`: type buttons, search, Add, row ⋮) | Products tab |
 | `ProductDialog.js` | `view/ProductDialog.mjs` (`GO.form.Dialog`) | ProductGrid |
 | `ReleaseGrid.js` | `view/ReleaseGrid.mjs` (`GO.grid.EntityList`: latest toggle, ⋮ Release new version) | Releases tab |

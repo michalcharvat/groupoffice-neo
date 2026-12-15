@@ -27,7 +27,7 @@ class NoteBookGrid extends CheckList {
         displayField: 'name',
         // GOUI NoteBookGrid: a Table with the default empty state
         emptyText   : t('No items found'),
-        // notes can't be moved into it (NotesMain onNoteBookDrop())
+        // notes can't be moved into it (Main onNoteBookDrop())
         noDrop      : record => record.permissionLevel < LEVEL_WRITE,
         store       : {
             module    : JmapStore,

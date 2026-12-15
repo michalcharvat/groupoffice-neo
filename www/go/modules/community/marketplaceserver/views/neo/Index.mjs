@@ -26,5 +26,5 @@ ModuleRegistry.register({
     icon      : 'store',
     // classic MainPanel has tabs for module managers only (an empty panel for the others): no view without mayManage
     mainViewAvailable: () => ModuleRegistry.isAvailable('community', 'marketplaceserver', 'mayManage'),
-    mainView  : () => import('./view/MarketplaceServerMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

@@ -47,9 +47,9 @@ const mayChangeNoteBooks = () => !!client.session?.capabilities?.['go:community:
  * @summary Notes main panel: notebooks | notes grid | note detail, laid out like the GOUI notes
  * module (go/modules/community/notes/views/goui/script/Main.ts)
  */
-class NotesMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.notes.view.NotesMain',
+        className: 'GO.notes.view.Main',
         cls      : ['go-notes'],
         // GOUI's id: the panel widths are shared with the GOUI notes module
         stateName: 'notes',
@@ -729,4 +729,4 @@ class NotesMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(NotesMain);
+export default Neo.setupClass(Main);

@@ -150,7 +150,7 @@ test('setMessage as a user', async ({neuralLink, page}) => {
  */
 async function messageData(app, page, windowId, shot) {
 	await app.setRoute('email', windowId);
-	await component(app, {className: 'GO.email.EmailMain'});
+	await component(app, {className: 'GO.email.view.Main'});
 
 	const dialogId = (await app.createInstance({className: 'GO.email.message.MessageDialog', config: {appName: 'go', windowId}})).id,
 		  panelId  = await component(app, {className: 'GO.email.message.MessagePanel'}, {rootId: dialogId});

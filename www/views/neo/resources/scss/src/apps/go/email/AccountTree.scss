@@ -12,7 +12,7 @@
         color: var(--fg-secondary-text);
     }
 
-    // drag and drop (WS/DragDrop addon, EmailMain.enableMessageDragDrop())
+    // drag and drop (WS/DragDrop addon, GO.email.view.Main.enableMessageDragDrop())
     .go-drop-over {
         outline       : .2rem dashed var(--c-primary);
         outline-offset: -.2rem;

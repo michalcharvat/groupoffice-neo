@@ -14,7 +14,7 @@ const pad = n => String(n).padStart(2, '0');
 export const DAY_MS = 86400000;
 
 /**
- * Settings the calendar dates depend on, set by CalendarMain from the User
+ * Settings the calendar dates depend on, set by Main from the User
  */
 export const dateSettings = {
     /** 0 = Sunday, 1 = Monday (User.firstWeekday) */

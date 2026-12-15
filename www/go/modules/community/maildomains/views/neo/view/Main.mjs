@@ -17,9 +17,9 @@ import {t} from './util.mjs';
  * west + center; here the list is the center and the detail the east panel, the
  * west panel stays hidden. A phone shows the list, then the detail.
  */
-class MailDomainsMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.maildomains.view.MailDomainsMain',
+        className: 'GO.maildomains.view.Main',
         cls      : ['go-maildomains'],
         // GOUI state ids ("maildomains-…")
         stateName: 'maildomains',
@@ -263,4 +263,4 @@ class MailDomainsMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(MailDomainsMain);
+export default Neo.setupClass(Main);

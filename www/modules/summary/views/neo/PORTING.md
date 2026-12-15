@@ -29,7 +29,7 @@ descriptions (neo follows 26).
 - **Window names.** Classic `AnnouncementsGrid` and `WebFeedsGrid` are grids that only ever live in one window; the
   neo component is that window, named a dialog (`AnnouncementsDialog`, `FeedsDialog`). No other page shows those
   tables.
-- **Main view name.** The main view stays `StartPage` (not `SummaryMain`): it is the start page of the shell, other
+- **Main view name.** The main view stays `StartPage` (not `view/Main.mjs`): it is the start page of the shell, other
   code and the tests name it so, and it is no `GO.modules.ModulePanel`.
 - **"Manage announcements" and "All users" (feeds)** show for administrators and users with the module's `mayManage`
   right, read through `ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage')` (before 2026-12-07 both read the

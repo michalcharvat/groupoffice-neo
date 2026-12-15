@@ -170,9 +170,9 @@ test('go.modules.ModulePanel → GO.modules.ModulePanel: stateName and the modul
         route: function (id) {}
     });`, {...base, ...scanModule(sources)});
     assert.equal(r.kind, 'modulepanel');
-    // MainPanel.js is written as view/DemoMain.mjs
-    assert.match(r.code, /class DemoMain extends ModulePanel/);
-    assert.match(r.code, /className: 'GO\.demo\.view\.DemoMain',\n\s+stateName: 'demo'/);
+    // MainPanel.js is written as view/Main.mjs
+    assert.match(r.code, /class Main extends ModulePanel/);
+    assert.match(r.code, /className: 'GO\.demo\.view\.Main',\n\s+stateName: 'demo'/);
     assert.match(r.code, /import CategoryGrid +from '\.\/CategoryGrid\.mjs';/);
     assert.match(r.code, /createWest\(\) \{[\s\S]*?module\s+: CategoryGrid/);
     assert.match(r.code, /createCenter\(\) \{\n\s+return \{\n\s+module\s+: ThingGrid,\n\s+reference: 'grid'/);
@@ -180,5 +180,5 @@ test('go.modules.ModulePanel → GO.modules.ModulePanel: stateName and the modul
     // the wiring stays code
     assert.match(r.code, /route has no rule/);
     assert.match(r.code, /initComponent statement/);
-    assert.match(r.code, /export default Neo\.setupClass\(DemoMain\)/);
+    assert.match(r.code, /export default Neo\.setupClass\(Main\)/);
 });

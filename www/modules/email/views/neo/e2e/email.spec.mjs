@@ -1,6 +1,6 @@
 import {component, expect, login, openModule, openMyAccount, test, until} from 'go-neo-e2e';
 
-// The e-mail components (PORTING.md): MessagesGrid in EmailMain, the address book pickers of
+// The e-mail components (PORTING.md): MessagesGrid in Main, the address book pickers of
 // UnknownRecipientsDialog, SelectAccount in the sync settings. Needs an e-mail account for the composer.
 test('email: MessagesGrid, the unknown recipients pickers and SelectAccount', async ({neuralLink, page}) => {
 	await login(page);

@@ -11,7 +11,7 @@ const module = {
     iconCls   : 'fa fa-book',
     capability: 'go:community:dokuwiki',
     icon      : 'menu_book',
-    mainView  : () => import('./view/DokuwikiMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     systemSettings: {
         title  : t('Dokuwiki'),
         iconCls: 'fa fa-book',

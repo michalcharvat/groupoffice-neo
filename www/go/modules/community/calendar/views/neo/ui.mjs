@@ -9,7 +9,7 @@ import ChoiceDialog from './view/ChoiceDialog.mjs';
 /**
  * The ui of a CalendarItem shown outside a calendar view (notifications, the e-mail message
  * view): its dialogs and questions open in the given window, whatever calendar view is open
- * elsewhere. The calendar main view has its own (CalendarMain.createUi(), CalendarItem.ui).
+ * elsewhere. The calendar main view has its own (Main.createUi(), CalendarItem.ui).
  *
  *     new CalendarItem({key, data, ownUi: windowUi(component)})
  *
@@ -53,7 +53,7 @@ export function windowUi(owner) {
                       end         : eventDialog.getReference('endField').getValueAsDate()
                   });
 
-            // like CalendarMain.openAvailability()
+            // like Main.openAvailability()
             dialog.on('changeTime', ({start, end}) => {
                 if (eventDialog.isDestroyed || !start) {
                     return

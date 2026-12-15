@@ -18,7 +18,7 @@ ModuleRegistry.register({
     routes    : {Task: id => 'task/' + id},
     // count on the module tab and main menu item (src/Badges.mjs): open tasks of the default list due today or without a date (ExtJS showBadge())
     badge     : {entities: ['Task'], count: () => client.call('Task/countMine')},
-    mainView  : () => import('./view/TasksMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     // a task's detail outside the module (GO.links.LinkDetailWindow)
     detailViews: {Task: () => import('./view/TaskDetail.mjs')},
     // "Add link" menu of other items' details: a new linked task

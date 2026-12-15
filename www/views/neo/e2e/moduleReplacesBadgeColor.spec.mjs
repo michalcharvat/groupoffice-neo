@@ -31,7 +31,7 @@ async function loginWithReplacer(browser, page, {username, password}) {
 			capability: 'go:community:notes',
 			replaces  : ['community/tasks'],
 			badge     : {count: async () => 7, color: 'orange'},
-			mainView  : () => import(origin + '/go/modules/community/notes/views/neo/view/NotesMain.mjs')
+			mainView  : () => import(origin + '/go/modules/community/notes/views/neo/view/Main.mjs')
 		})
 	}, new URL(page.url()).origin);
 

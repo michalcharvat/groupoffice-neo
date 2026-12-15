@@ -10,7 +10,7 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-clock-rotate-left',
     capability: 'go:community:history',
     icon      : 'history',
-    mainView  : () => import('./view/HistoryMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     systemSettings: {
         title  : t('History'),
         iconCls: 'fa fa-clock-rotate-left',

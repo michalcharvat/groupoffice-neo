@@ -11,5 +11,5 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-sitemap',
     capability: 'go:legacy:site',
     icon      : 'web',
-    mainView  : () => import('./view/SiteMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

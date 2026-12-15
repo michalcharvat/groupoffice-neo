@@ -9,44 +9,44 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | 6.8 legacy (`www/modules/calendar`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|---|
 | `CalendarModule.php` scripts | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/CalendarMain.mjs` `GO.calendar.CalendarMain` (`GO.modules.ModulePanel`) | route `#calendar` |
-| `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/CalendarMain.mjs` west, rows rendered by `view/CheckRows.mjs` `GO.calendar.CheckRows` | CalendarMain |
-| `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/CalendarMain.mjs` west (`CheckRows`) | CalendarMain |
-| — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/CalendarMain.mjs` west (`CheckRows`), providers in `CalendarAdapter.mjs` | CalendarMain |
-| `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/CalendarMain.mjs` west (`CheckRows`) | CalendarMain |
-| `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | CalendarMain west |
-| `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts` (with `CalendarDayItem`: a `CalendarItem` with lane fields; neo sets them on `CalendarItem.mjs` in `WeekView` calculateOverlap()), `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | CalendarMain center |
+| `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/Main.mjs` `GO.calendar.view.Main` (`GO.modules.ModulePanel`) | route `#calendar` |
+| `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/Main.mjs` west, rows rendered by `view/CheckRows.mjs` `GO.calendar.CheckRows` | Main |
+| `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/Main.mjs` west (`CheckRows`) | Main |
+| — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/Main.mjs` west (`CheckRows`), providers in `CalendarAdapter.mjs` | Main |
+| `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/Main.mjs` west (`CheckRows`) | Main |
+| `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | Main west |
+| `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts` (with `CalendarDayItem`: a `CalendarItem` with lane fields; neo sets them on `CalendarItem.mjs` in `WeekView` calculateOverlap()), `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | Main center |
 | `ContextMenu.js`, `TaskContextMenu.js` | `CalendarView.ts` menus | `view/CalendarView.mjs` context menus | the views |
 | `EventTemplate.js`, `Calendar.js` `formatQtip()` | `CalendarView.ts` tooltip | `view/CalendarView.mjs` tooltip, `CalendarItem.mjs` | the views |
 | `Calendar.js` stores, event records | `CalendarItem.ts` | `CalendarItem.mjs` (view model: recurrences, permissions, save, RSVP, cut / copy / paste) | views, dialogs, detail |
-| — | `CalendarAdapter.ts`, `Main.registerProviders()` | `CalendarAdapter.mjs` | CalendarMain |
-| `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.calendar.EventDialog` | CalendarMain, linkWindow, `ui.mjs` |
+| — | `CalendarAdapter.ts`, `Main.registerProviders()` | `CalendarAdapter.mjs` | Main |
+| `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.calendar.EventDialog` | Main, linkWindow, `ui.mjs` |
 | `EventDialog.js` (`GO.calendar.SelectCalendar`) | `EventWindow.ts`, `EventDetail.ts` (`select` over `writeableCalendarStore`) | `form/WritableCalendarCombo.mjs` `GO.calendar.form.WritableCalendarCombo` (`GO.form.LocalCombo`) | EventDialog, EventDetail |
 | `SelectCalendar.js` (`Settings.js`) | `PreferencesPanel.ts` (`combobox` over Calendar) | `form/CalendarCombo.mjs` `GO.calendar.form.CalendarCombo` (`GO.form.ComboBox`) | PreferencesPanel, CategoryDialog |
-| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` | CalendarMain east, EventDetailDialog |
-| — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | CalendarMain (events the user may not change), `ui.mjs` |
+| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` | Main east, EventDetailDialog |
+| — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | Main (events the user may not change), `ui.mjs` |
 | `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
-| — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` | CalendarMain |
+| — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` | Main |
 | `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` | EventDialog |
 | `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` (`OnlineMeetingServices` registry, `OnlineMeetingButton`) | `view/field/LocationField.mjs` (`SuggestField`); online meeting: `view/EventDialog.mjs` button with a module's ModuleRegistry `onlineMeeting` config (replaces the registry) and addOnlineMeeting() | EventDialog |
 | `EventDialog.js` (reminder) | `AlertField.ts` | `view/field/AlertField.mjs`, `alerts.mjs` (notification area) | EventDialog, EventDetail, CalendarDialog |
 | `EventDialog.js` (category) | `EventWindow.ts` `autocompletechips` | `view/field/CategoryField.mjs` (`SuggestField`) | EventDialog |
 | — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` | EventDialog |
 | — | core `AutocompleteField` | `view/field/SuggestField.mjs` (base of LocationField, CategoryField, ParticipantField) | the fields |
-| `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via CalendarMain) |
-| `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` | e-mail message, CalendarMain inbox button |
-| `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | CalendarMain west |
+| `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via Main) |
+| `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` | e-mail message, Main inbox button |
+| `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | Main west |
 | — | `PublishField.ts` | `view/field/PublishField.mjs` `GO.calendar.field.PublishField` | CalendarDialog, ResourceDialog |
-| `CategoryDialog.js` | `CategoryWindow.ts` | `view/CategoryDialog.mjs` | CalendarMain west |
-| `ViewDialog.js` | `ViewWindow.ts` | `view/ViewDialog.mjs`, `view/field/CalendarIdsField.mjs` | CalendarMain west |
-| `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` | CalendarMain ⋮ Resources |
+| `CategoryDialog.js` | `CategoryWindow.ts` | `view/CategoryDialog.mjs` | Main west |
+| `ViewDialog.js` | `ViewWindow.ts` | `view/ViewDialog.mjs`, `view/field/CalendarIdsField.mjs` | Main west |
+| `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` | Main ⋮ Resources |
 | `GroupDialog.js` | `ResourcesWindow.ts` `ResourceGroupWindow` | `view/ResourceGroupDialog.mjs` | ResourcesDialog |
 | `CalendarDialog.js` (resource) | `ResourceWindow.ts` | `view/ResourceDialog.mjs` | ResourcesDialog |
-| — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | CalendarMain west |
-| — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | CalendarMain west |
+| — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | Main west |
+| — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | Main west |
 | — | `CalendarSubscribe.ts` | not needed: nothing imports it in 26 (subscribing goes through `SubscribeWindow.ts`, neo `view/SubscribeDialog.mjs`) | |
-| `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | CalendarMain calendar menu |
+| `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | Main calendar menu |
 | `Settings.js` (`GO.calendar.SettingsPanel`) | `PreferencesPanel.ts` | `view/PreferencesPanel.mjs` | My account → Calendar |
 | `ColorPickerDialog.js` | core `colorfield` | core `GO.form.ColorField` | CalendarDialog, CategoryDialog, ResourceDialog, WebcalDialog |
 | — | `Index.ts` `linkDetailCards`, `linkWindow` | `linkDetailCards.mjs`, `linkWindow.mjs` | detail of every linked entity, "Add link" → Event |
@@ -57,7 +57,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `SelectCalendarDialog.js`, `SelectCalendarWindow.js` | — | not needed: nothing opens them in 6.8 any more | |
 | `CustomFieldSetDialog.js` | — | not needed: custom field sets are core (System settings → Custom fields) | |
 | `views/Extjs3/EventTpl.js` (`GO.calendar.EventTpl`) | — | not needed: listed in `scripts.txt` only, nothing in 6.8 uses it | |
-| — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; CalendarMain drops the birthday provider |
+| — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; Main drops the birthday provider |
 | `Portlet.js`, `PortletSettings.js` (start page) | — | gap: 26 has no calendar portlet; neo would need one like `tasks/views/neo/view/TasksPortlet.mjs` | |
 | `views/Extjs3/PrintCategoryCountDialog.js` | — | gap: 26 has no category count report | |
 
@@ -79,9 +79,9 @@ the legacy class where one did the same job; the data model differs (6.8 events 
   to show it in its form) and the switch goes back to the last saved state.
 - **CategoryDialog's calendars keep the sidebar order** (`groupId`, `sortOrder`, `name`, as `data.mjs`): its
   `CalendarCombo` overrides `jmapSort`.
-- **The sidebar lists stay in CalendarMain.** GOUI's `CalendarList`, `CategoryList` and `ProviderList` are used
+- **The sidebar lists stay in Main.** GOUI's `CalendarList`, `CategoryList` and `ProviderList` are used
   once, by `Main.ts`; their state (visible calendars, the view mode, saving visibility, the calendar menus) lives in
-  CalendarMain, which renders them through the shared `CheckRows`. No other page shows them.
+  Main, which renders them through the shared `CheckRows`. No other page shows them.
 - **Other modules decorate the days through a registry key, not by patching the views.** Classic sf/openweather
   put its forecast icons into the month grid after `renderMonthView` (ExtJS override); the neo views render their
   own vdom and have no such hook. `calendarDayDecorators` (`CalendarAdapter`, `docs/neo-small-modules.md`) lets any

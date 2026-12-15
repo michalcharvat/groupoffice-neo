@@ -15,7 +15,7 @@ ModuleRegistry.register({
     quickAdd  : {text: t('Note'), icon: 'sticky_note_2'},
     // header search results: entity → route below "#notes/"
     routes    : {Note: id => 'note/' + id},
-    mainView  : () => import('./view/NotesMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     // a note's detail outside the module (GO.links.LinkDetailWindow)
     detailViews: {Note: () => import('./view/NoteDetail.mjs')},
     // "Add link" menu of other items' details: a new linked note

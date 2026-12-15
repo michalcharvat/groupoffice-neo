@@ -7,14 +7,14 @@ module is a legacy module (`GO\Base`, controllers under `site/*`): its classic c
 | Classic ExtJS (`views/Extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `scripts.txt`, `SiteModule.php` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `MainPanel.js` | `view/SiteMain.mjs` `GO.site.view.SiteMain` (a `GO.modules.ModulePanel`: tree west, editor center, cheat sheet east) | route `#site` |
-| `SiteTreePanel.js` | `view/SiteTree.mjs` `GO.site.view.SiteTree` (`GO.tree.TreePanel`; tree state, drag and drop sorting) | SiteMain west, ContentPanel drop target |
-| `treenodes/AbstractNode.js`, `SiteNode.js`, `ContentNode.js`, `MenuNode.js`, `MenuItemNode.js` | `view/SiteTree.mjs` (`parseNodeId()`, `toNode()`, `onTreeDrop()`), the node menus in `SiteMain.nodeMenu()` | SiteMain |
-| `ContentPanel.js` | `view/ContentPanel.mjs` `GO.site.view.ContentPanel` (with `GO.site.view.ContentField`, a `GO.form.MarkdownField`) | SiteMain center |
-| `ContentDialog.js` | `view/ContentDialog.mjs` `GO.site.view.ContentDialog` | SiteMain ("Advanced options" of the node menu and the editor) |
-| `SiteDialog.js` | `view/SiteDialog.mjs` `GO.site.view.SiteDialog` (Permissions card: core `GO.permissions.SharePanel` + `permissions/legacyAcl.mjs`) | SiteMain site menu "Properties" |
-| `MenuDialog.js` | `view/MenuDialog.mjs` `GO.site.view.MenuDialog` | SiteMain menu node menu |
-| `MenuitemDialog.js` | `view/MenuItemDialog.mjs` `GO.site.view.MenuItemDialog` | SiteMain menu / menu item node menu |
+| `MainPanel.js` | `view/Main.mjs` `GO.site.view.Main` (a `GO.modules.ModulePanel`: tree west, editor center, cheat sheet east) | route `#site` |
+| `SiteTreePanel.js` | `view/SiteTree.mjs` `GO.site.view.SiteTree` (`GO.tree.TreePanel`; tree state, drag and drop sorting) | Main west, ContentPanel drop target |
+| `treenodes/AbstractNode.js`, `SiteNode.js`, `ContentNode.js`, `MenuNode.js`, `MenuItemNode.js` | `view/SiteTree.mjs` (`parseNodeId()`, `toNode()`, `onTreeDrop()`), the node menus in `Main.nodeMenu()` | Main |
+| `ContentPanel.js` | `view/ContentPanel.mjs` `GO.site.view.ContentPanel` (with `GO.site.view.ContentField`, a `GO.form.MarkdownField`) | Main center |
+| `ContentDialog.js` | `view/ContentDialog.mjs` `GO.site.view.ContentDialog` | Main ("Advanced options" of the node menu and the editor) |
+| `SiteDialog.js` | `view/SiteDialog.mjs` `GO.site.view.SiteDialog` (Permissions card: core `GO.permissions.SharePanel` + `permissions/legacyAcl.mjs`) | Main site menu "Properties" |
+| `MenuDialog.js` | `view/MenuDialog.mjs` `GO.site.view.MenuDialog` | Main menu node menu |
+| `MenuitemDialog.js` | `view/MenuItemDialog.mjs` `GO.site.view.MenuItemDialog` | Main menu / menu item node menu |
 | `Stores.js` (`availableMenuParentsStore`, `availableMenuContentsStore`, `linkTargetStore`, `multifileStore`) | — not needed: MenuItemDialog loads the parents and contents (`site/menuItem/parentStore`, `site/menu/contentStore`) and has the link targets as a constant; the multifile store served only `MultifileView.js` (see below). ContentDialog loads its templates (`site/content/templateStore`) as classic `ContentDialog.js` did | |
 | `ContextMenu.js` | — not needed: its menus are not used in classic either (the tree nodes build their own `contextmenu()`) | |
 | `ModuleSettingsDialog.js` | — not needed: not opened anywhere in classic and has no fields | |

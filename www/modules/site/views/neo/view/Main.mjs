@@ -23,9 +23,9 @@ const t = translator('legacy', 'site');
  * Unlike the default ModulePanel the center (the editor) flexes and the east has a
  * fixed width; the east splitter resizes the panel after it.
  */
-class SiteMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.site.view.SiteMain',
+        className: 'GO.site.view.Main',
         baseCls  : ['go-module-panel', 'go-mobile-cards', 'go-site', 'neo-container'],
         stateName: 'site',
         /**
@@ -503,4 +503,4 @@ class SiteMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(SiteMain);
+export default Neo.setupClass(Main);

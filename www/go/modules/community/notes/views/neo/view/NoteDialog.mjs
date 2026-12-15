@@ -99,7 +99,7 @@ class NoteDialog extends Dialog {
 
         super.construct(config);
 
-        // NotesMain listens to 'saved'
+        // Main listens to 'saved'
         this.on('save', ({data}) => this.fire('saved', {id: data.id}))
     }
 

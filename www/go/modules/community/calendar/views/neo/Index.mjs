@@ -21,7 +21,7 @@ ModuleRegistry.register({
     // one view per window (docs/neo-workspace.md, Phase 3 part 3): CalendarItem.ui, the clipboard and the item
     // dialogs are module-wide
     singleInstance: true,
-    mainView  : () => import('./view/CalendarMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     // "Add link" menu of other items' details: a new linked event
     linkWindows: [{title: t('Event'), icon: 'event', open: ctx => import('./linkWindow.mjs').then(m => m.default(ctx))}],
     // cards of other items' details: upcoming and past linked events

@@ -23,7 +23,7 @@ test('maildomains: domain and mailbox dialogs, mailboxes grid and the auto expun
 	const created = await until(get, 'the new domain on the server');
 	expect(created.defaultAutoExpunge).toBe('14d');
 
-	// the detail shows it (MailDomainsMain selects a new domain)
+	// the detail shows it (Main selects a new domain)
 	const detailId = await component(app, {reference: 'detail'}, {rootId: viewId});
 	await until(async () => String((await app.getComponent(detailId, ['domain'])).domain?.id) === String(created.id), 'the detail of the new domain');
 

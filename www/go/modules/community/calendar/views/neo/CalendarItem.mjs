@@ -83,7 +83,7 @@ export default class CalendarItem {
     static clipboard = null
 
     /**
-     * Calendars the view shows (CalendarMain.applyCalendarFilter()), for categoryColor
+     * Calendars the view shows (Main.applyCalendarFilter()), for categoryColor
      * @member {Number} visibleCalendarCount=0
      */
     static visibleCalendarCount = 0

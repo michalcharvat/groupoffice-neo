@@ -7,7 +7,7 @@ Component map (6.8 → GOUI → neo) and the porting decisions: `PORTING.md`.
 
 | File | GOUI |
 |---|---|
-| `view/MailDomainsMain.mjs` | `MainPanel`: list (show inactive, PTR status, search, add) \| detail. The list is the center panel, the detail the east panel, west stays hidden |
+| `view/Main.mjs` | `MainPanel`: list (show inactive, PTR status, search, add) \| detail. The list is the center panel, the detail the east panel, west stays hidden |
 | `view/DomainTable.mjs`, `MailboxTable.mjs`, `AliasTable.mjs` | same names |
 | `view/DomainDetail.mjs` | `DomainDetail`: header card, DNS card, mailboxes and aliases (`DomainGridCard` around a table), edit, export, delete |
 | `view/DnsSettingsPanel.mjs`, `view/dkim.mjs` | `DnsSettingsPanel`: SPF/DMARC/MX with status and message, DKIM keys (enable, delete, add, copy TXT) |
@@ -16,7 +16,7 @@ Component map (6.8 → GOUI → neo) and the porting decisions: `PORTING.md`.
 | `view/ImportDkimKeyDialog.mjs`, `MailboxExportDialog.mjs` | same names |
 | `view/SystemSettingsPanel.mjs` | `SystemSettings` (mail host), card interface of the System settings dialog |
 | `view/util.mjs` | status icons, renderers, audit and ⋮ columns, principal names, module settings |
-| styles | `views/neo/resources/scss/src/apps/go/maildomains/view/MailDomainsMain.scss` (theme-go) |
+| styles | `views/neo/resources/scss/src/apps/go/maildomains/view/Main.scss` (theme-go) |
 
 ## Differences to GOUI
 

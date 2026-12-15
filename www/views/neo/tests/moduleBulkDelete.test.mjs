@@ -8,9 +8,9 @@ setup({appConfig: {name: 'test'}});
 
 const {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs'),
-      {default: NotesMain}     = await import('../../../go/modules/community/notes/views/neo/view/NotesMain.mjs'),
-      {default: TasksMain}     = await import('../../../go/modules/community/tasks/views/neo/view/TasksMain.mjs'),
-      {default: AddressBookMain} = await import('../../../go/modules/community/addressbook/views/neo/view/AddressBookMain.mjs'),
+      {default: NotesMain}     = await import('../../../go/modules/community/notes/views/neo/view/Main.mjs'),
+      {default: TasksMain}     = await import('../../../go/modules/community/tasks/views/neo/view/Main.mjs'),
+      {default: AddressBookMain} = await import('../../../go/modules/community/addressbook/views/neo/view/Main.mjs'),
       {default: DomainGridCard}  = await import('../../../go/modules/community/maildomains/views/neo/view/DomainGridCard.mjs');
 
 /**

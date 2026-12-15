@@ -18,9 +18,9 @@ const text = ({value}) => escapeHtml(value ?? '');
  * @summary Popup reminders (GO.reminders.RemindersGrid): the manual reminders (reminders/reminder/store) with Add,
  * Delete and a double click that opens the reminder dialog.
  */
-class RemindersMain extends Container {
+class Main extends Container {
     static config = {
-        className : 'GO.reminders.view.RemindersMain',
+        className : 'GO.reminders.view.Main',
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**
          * Route prefix, set by the shell
@@ -164,4 +164,4 @@ class RemindersMain extends Container {
     }
 }
 
-export default Neo.setupClass(RemindersMain);
+export default Neo.setupClass(Main);

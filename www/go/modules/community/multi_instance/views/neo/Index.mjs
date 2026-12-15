@@ -10,5 +10,5 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-server',
     capability: 'go:community:multi_instance',
     icon      : 'dns',
-    mainView  : () => import('./view/InstancesMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

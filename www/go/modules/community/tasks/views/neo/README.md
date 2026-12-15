@@ -6,7 +6,7 @@ Port of `../goui` (GOUI) to the neo webclient; see `www/views/neo/README.md` for
 |---|---|
 | `Index.mjs` | registers the module (route `#tasks/task/<id>`, header "+" and search, My account card) |
 | `util.mjs` | progress/priority options, status chip and progress bar HTML, task dates ("Y-m-d"), name caches (Principal, TaskList, TaskCategory), module rights |
-| `view/TasksMain.mjs` | west: schedule (`ScheduleList`), show completed, assigned (mine / unassigned), lists (`TaskListList`, colour per list), categories, saved filters; center: grid with multi select (merge, delete); east: `TaskDetail` |
+| `view/Main.mjs` | west: schedule (`ScheduleList`), show completed, assigned (mine / unassigned), lists (`TaskListList`, colour per list), categories, saved filters; center: grid with multi select (merge, delete); east: `TaskDetail` |
 | `boardGroups.mjs` | board groupings (status, list columns, list, assignee, priority, category, due): columns, columns of a task, drop → JMAP patch, due buckets, order; pure, tested in `www/views/neo/tests/tasksBoard.test.mjs` |
 | `view/TaskDialog.mjs` | task form (`AutocompleteChips` categories, `DateField`, `DurationField` in seconds, `RecurrenceField`, alerts as `ArrayField`) |
 | `view/TaskListDialog.mjs`, `CategoryDialog.mjs`, `SubscribeDialog.mjs`, `ContinueTaskDialog.mjs`, `SettingsPanel.mjs` | list (with permissions), category (global with `mayChangeCategories`), subscribe, continue (date + alert, progress, comment), My account |
