@@ -17,31 +17,38 @@
  * @param {Neo.data.Store} store
  * @param {Object[]} records
  * @param {Object} [event={}] more properties of a load event fired here (e.g. total)
+ * @param {Boolean} [keepPosition=false] a refresh (a keepCount load): `store.keepPosition` is true while the load
+ *     event fires, GO.grid.Body then keeps the scroll position and the selection
  */
-export function setDataAndFireLoad(store, records, event={}) {
+export function setDataAndFireLoad(store, records, event={}, keepPosition=false) {
     let fired   = false,
         loading = store.isLoading,
         onLoad  = () => {fired = true};
 
     store.on('load', onLoad);
+    store.keepPosition = keepPosition;
 
     try {
-        store.data = records;
+        try {
+            store.data = records;
 
-        if (!fired && !holdsExactly(store, records)) {
-            // as neo's afterSetData() does
-            store.clear();
-            store.isLoading = false;
-            store.add(records, store.autoInitRecords)
+            if (!fired && !holdsExactly(store, records)) {
+                // as neo's afterSetData() does
+                store.clear();
+                store.isLoading = false;
+                store.add(records, store.autoInitRecords)
+            }
+        } finally {
+            store.un('load', onLoad)
+        }
+
+        if (!fired) {
+            // before the event: a listener may start loadMore(), which sets isLoading itself
+            store.isLoading = loading;
+            store.fire('load', {items: store.items, ...event})
         }
     } finally {
-        store.un('load', onLoad)
-    }
-
-    if (!fired) {
-        // before the event: a listener may start loadMore(), which sets isLoading itself
-        store.isLoading = loading;
-        store.fire('load', {items: store.items, ...event})
+        store.keepPosition = false
     }
 }
 

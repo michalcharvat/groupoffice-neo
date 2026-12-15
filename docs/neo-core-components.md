@@ -1060,7 +1060,7 @@ and reads `results` / `total` (`root`, `totalProperty`). Use it for every list o
 | Member | |
 |---|---|
 | `url`, `baseParams` | route and the parameters of every request; `setFilter(params)` merges (undefined, null, '' remove) and loads from the start |
-| `pageSize` (50), `scrollLoad` (true) | `load()` fetches the first page, `loadMore()` the next (GO.grid.GridPanel calls it at the end of the scroll); `load({keepCount})` reloads what is loaded; `pageSize: 0` loads everything (`limit: 0`) |
+| `pageSize` (50), `scrollLoad` (true) | `load()` fetches the first page, `loadMore()` the next (GO.grid.GridPanel calls it at the end of the scroll); `load({keepCount})` reloads what is loaded; on a JmapStore of the same query and page that is a refresh (`store.keepPosition` during the load event): `GO.grid.Body` keeps the scroll position and gives the selected rows their new row ids (no `selectionChange`), any other load scrolls to the top (neo's grid.Body does on every load); JsonStore never marks one (email reuses `keepCount` for new searches); tests `tests/gridKeepPosition.test.mjs`; `pageSize: 0` loads everything (`limit: 0`) |
 | `sortMap`, `defaultSort` | header sort → `sort` / `dir`; `remoteSort: false` sorts on the client and sends `defaultSort` only |
 | `meta`, event `meta` | the answer without its rows (permission_level, feedback, …), before `load` |
 | `deleteRecords(keys, {deleteParam, params})` | `delete_keys` (JSON) with the reload, as `GO.grid.GridPanel.deleteSelected()`; `deleteSuccess: false` throws `deleteFeedback` |
