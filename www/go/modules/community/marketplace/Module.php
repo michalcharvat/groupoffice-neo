@@ -38,7 +38,7 @@ class Module extends core\Module
     protected function afterInstall(model\Module $model): bool
     {
         $cron = new model\CronJobSchedule();
-        $cron->moduleId = $model->id;
+        $cron->moduleId = (string) $model->id;
         $cron->name = "RefreshLicenses";
         // Once a day, at a random time per instance so clients don't all hit the
         // server at once. The license JWT is valid for 14 days, so a server-side

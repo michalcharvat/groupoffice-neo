@@ -356,7 +356,7 @@ class Customer extends Entity
             return $this->canCreate() ? Acl::LEVEL_CREATE : 0;
         }
         $uid = go()->getUserId();
-        if ($uid !== null && $this->userId === $uid) {
+        if ($uid !== null && (int) $this->userId === (int) $uid) {   // getUserId() is ?string on GO 26
             return Acl::LEVEL_READ;
         }
         return 0;

@@ -545,7 +545,7 @@ class Entitlement extends Entity
         $uid = go()->getUserId();
         if ($uid !== null && !empty($this->customerId)) {
             $customer = Customer::findById((string) $this->customerId);
-            if ($customer && $customer->userId === $uid) {
+            if ($customer && (int) $customer->userId === (int) $uid) {   // getUserId() is ?string on GO 26
                 return Acl::LEVEL_READ;
             }
         }

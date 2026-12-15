@@ -98,7 +98,7 @@ class Module extends core\Module
     {
         Settings::get()->ensureKeyPair();
         self::ensureCustomerGroup();
-        self::ensureReleaseSeatsCron((int) $model->id);
+        self::ensureReleaseSeatsCron((string) $model->id);
         return parent::afterInstall($model);
     }
 
@@ -107,11 +107,11 @@ class Module extends core\Module
      * (fresh installs) and an upgrade migration (existing installs), matched by
      * (moduleId, name) so it is never duplicated.
      *
-     * @param int $moduleId
+     * @param string $moduleId core Module::$id is ?string on GO 26
      * @return void
      * @throws \Exception
      */
-    public static function ensureReleaseSeatsCron(int $moduleId): void
+    public static function ensureReleaseSeatsCron(string $moduleId): void
     {
         $name = 'MarketplaceServerReleaseSeats';
         $existing = \go\core\model\CronJobSchedule::find()
