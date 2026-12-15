@@ -1379,8 +1379,8 @@ class Module extends core\Module
     {
         return lib\ClientIp::resolve(
             (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
-            $this->requestHeader('X-Forwarded-For'),
-            array_merge(model\Settings::get()->getTrustedProxies(), (array) (go()->getConfig()['trustedProxies'] ?? []))
+            $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null,
+            array_merge(model\Settings::get()->trustedProxyList(), (array) (go()->getConfig()['trustedProxies'] ?? []))
         );
     }
 

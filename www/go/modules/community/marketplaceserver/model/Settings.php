@@ -76,7 +76,7 @@ class Settings extends core\Settings
      *
      * @var string
      */
-    public $trustedProxies = '';
+    protected $trustedProxies = '';
 
     /**
      * Sets the trusted proxies; refuses the whole value when an entry is not an IP
@@ -97,11 +97,21 @@ class Settings extends core\Settings
     }
 
     /**
+     * The trusted proxies as the admin entered them.
+     *
+     * @return string
+     */
+    public function getTrustedProxies(): string
+    {
+        return (string) $this->trustedProxies;
+    }
+
+    /**
      * The trusted proxies as a list of IPs and CIDR ranges.
      *
      * @return array<int,string>
      */
-    public function getTrustedProxies(): array
+    public function trustedProxyList(): array
     {
         return self::splitList((string) $this->trustedProxies);
     }
