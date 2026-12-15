@@ -1,10 +1,16 @@
+- WOPI: When two users edited a document together in Collabora Online, it could turn read-only with "Readonly session" and stay locked after it was closed #38382
+- WOPI: GetLock returned no lock ID for the own lock and refused a co-editing user, which could break editing together in Office Online #38382
+- Mail domains: Deleting several mailboxes or aliases with the delete button of the selection toolbar failed
+- Core: Selecting a protocol is now mandatory when creating an app password. Without a protocol the app password could not be used #37713
+- Automation: Fix foreign key
+
 14-12-2026: 26.0.68
 - Email: Viewer and composer use a sandboxed iframe so future XSS vulnerabilities can't use any scripts.
 - Announcements: Users without access to the Announcements module no longer fill the error log with denied core/multiRequest entries #38483
 - Calendar: Collapse the categories in the side bar with the arrow button next to them. The calendar remembers it the next time #38482
 - Core: After logging out and in again, GroupOffice opened the module that was open before logging out instead of the start module from the account settings #38481
 - Core: Install GroupOffice from the command line with `cli.php core/System/install --adminEmail=... [--license=... --url=...]`. The administrator gets a random password unless you pass --adminPassword
-- Multi instance: `cli.php community/multi_instance/Instance/reset --name=<host> --confirm=<host> [--demo]` replaces an instance with a new installation, with the demo data when you pass --demo. All its data is removed; the license, URL, language and e-mail address of the administrator are kept. Run it from cron to refresh a public demo every night
+- Multi instance: `cli.php community/multi_instance/Instance/reset --name=<host> --confirm=<host> [--demo]` replaces an instance with a new installation, with the demo data when you pass --demo. All its data is removed; the license, URL, language and e-mail address of the administrator are kept. Run it from cron to refresh a public demo every night. With --demo the pwned module is disabled, so visitors aren't forced to change the public demo passwords
 - E-mail: The MCP tool email_query timed out on a search in the text of a large folder, like "Sent", because the mail server reads every message for it. The search now stops after 20 seconds with advice to search by sender, recipient, subject or date range instead. Enable full text search (FTS) on the mail server to make text searches fast
 - LDAP Authenticator: When two LDAP accounts had the same e-mail address, the sync and the login of the second account took over and renamed the user of the first one. The account is now skipped with a message that names both accounts. Give each LDAP account its own e-mail address #1664
 - Files: Fix legacy model support in folder check.
