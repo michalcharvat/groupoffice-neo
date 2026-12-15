@@ -1154,22 +1154,16 @@ class Module extends core\Module
     public function pageVerify(): void
     {
         $token = (string) ($_POST['token'] ?? $_GET['token'] ?? '');
-        header('Content-Type: text/html;charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        $page = function (string $title, string $body): void {
-            echo '<!doctype html><meta charset="utf-8"><title>' . htmlspecialchars($title) . '</title>'
-                . '<body style="font-family:sans-serif;max-width:32rem;margin:4rem auto;text-align:center">'
-                . $body . '</body>';
-        };
 
         // Opening the link only shows a button. Mail scanners and link previews
         // fetch every URL in a message; a GET that verified the account would let
         // anyone register an address they don't read and have the scanner
         // confirm it for them.
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            $page('Verify your account', '<h1>Verify your marketplace account</h1>'
-                . '<form method="post"><input type="hidden" name="token" value="' . htmlspecialchars($token) . '">'
-                . '<button type="submit" style="font-size:1rem;padding:.6rem 1.4rem">Verify my account</button></form>');
+            $this->htmlPage('Verify your account', 'Verify your marketplace account', null,
+                '<form method="post"><input type="hidden" name="token" value="' . htmlspecialchars($token) . '">'
+                . '<button type="submit" style="font-size:1rem;padding:.6rem 1.4rem">'
+                . htmlspecialchars(go()->t('Verify my account', 'community', 'marketplaceserver')) . '</button></form>');
             return;
         }
 
@@ -1187,11 +1181,11 @@ class Module extends core\Module
             model\Activity::record(model\Activity::TYPE_VERIFY, [
                 'customerId' => $customer ? (int) $customer->id : null,
             ]);
-            $page('Account verified', '<h1>Account verified ✓</h1><p>Your marketplace account is active. '
-                . 'You can now sign in from the marketplace client.</p>');
+            $this->htmlPage('Account verified', 'Account verified',
+                'Your marketplace account is active. You can now sign in from the marketplace client.', '', true);
         } else {
             http_response_code(400);
-            $page('Invalid link', '<h1>Invalid or expired link</h1><p>Please request a new verification e-mail.</p>');
+            $this->htmlPage('Invalid link', 'Invalid or expired link', 'Please request a new verification e-mail.');
         }
     }
 
@@ -1306,17 +1300,36 @@ class Module extends core\Module
      */
     public function pageCheckoutReturn(): void
     {
-        $ok = (($_GET['status'] ?? '') === 'success');
+        if (($_GET['status'] ?? '') === 'success') {
+            $this->htmlPage('Payment complete', 'Thank you',
+                'Your payment was received. Return to your GroupOffice marketplace and press Refresh to download your module.', '', true);
+        } else {
+            $this->htmlPage('Checkout canceled', 'Checkout canceled',
+                'No payment was taken. You can return to your GroupOffice marketplace and try again.');
+        }
+    }
+
+    /**
+     * Output a small page for a customer's browser. The texts are translated
+     * and escaped; $extraHtml is output as it is.
+     *
+     * @param string $title
+     * @param string $heading
+     * @param string|null $text
+     * @param string $extraHtml
+     * @param bool $done adds a check mark to the heading
+     * @return void
+     */
+    private function htmlPage(string $title, string $heading, ?string $text = null, string $extraHtml = '', bool $done = false): void
+    {
+        $t = fn(string $s) => htmlspecialchars(go()->t($s, 'community', 'marketplaceserver'));
         header('Content-Type: text/html;charset=utf-8');
-        $title = $ok ? 'Payment complete' : 'Checkout canceled';
-        $body = $ok
-            ? '<h1>Thank you ✓</h1><p>Your payment was received. Return to your Group-Office '
-                . 'marketplace and press Refresh to download your module.</p>'
-            : '<h1>Checkout canceled</h1><p>No payment was taken. You can return to your '
-                . 'Group-Office marketplace and try again.</p>';
-        echo '<!doctype html><meta charset="utf-8"><title>' . $title . '</title>'
+        header('X-Content-Type-Options: nosniff');
+        echo '<!doctype html><meta charset="utf-8"><title>' . $t($title) . '</title>'
             . '<body style="font-family:sans-serif;max-width:32rem;margin:4rem auto;text-align:center">'
-            . $body . '</body>';
+            . '<h1>' . $t($heading) . ($done ? ' ✓' : '') . '</h1>'
+            . ($text !== null ? '<p>' . $t($text) . '</p>' : '')
+            . $extraHtml . '</body>';
     }
 
     /**
