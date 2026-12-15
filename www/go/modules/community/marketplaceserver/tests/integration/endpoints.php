@@ -79,20 +79,24 @@ ok('register without client token -> 403', $code === 403);
 [$code] = call([$mod, 'pageRegister'], ['email' => 'a@x.test', 'password' => 'sup3rsecret'], ['REMOTE_ADDR' => '203.0.113.2', 'HTTP_X_MARKETPLACE_CLIENT' => 'wrong']);
 ok('register with wrong client token -> 403', $code === 403);
 
-// --- happy path -> 200 + token, user disabled ---
+// --- happy path -> 200, no token, user disabled ---
 $email = 'e2e-ep-' . getmypid() . '@example.test';
 [$code, $body] = call([$mod, 'pageRegister'], ['email' => $email, 'name' => 'EP Test', 'password' => 'sup3rsecret', 'companyName' => 'EP s.r.o.'], $hdr);
 ok('register happy path -> 200', $code === 200, "code=$code");
-ok('register returns a token', is_array($body) && !empty($body['token']));
+// No token: issuing one only for a new account would tell a caller whether the
+// e-mail was registered already. /login issues it after verification.
+ok('register returns no token', is_array($body) && !array_key_exists('token', $body));
 ok('register says verifyRequired', is_array($body) && !empty($body['verifyRequired']));
 $u = User::find()->where(['email' => $email])->single();
 if ($u) { $createdUsers[] = (int) $u->id; }
 ok('created user is disabled (locked)', $u && !$u->enabled);
-// SECURITY (Finding 1) — the token being INERT until verified is asserted in
-// the standalone tests/integration/gate.php (apiCustomer() exit()s on 401,
-// which would kill this in-process harness). The account-200 check below only
-// passes AFTER the verify step enables the user, which already demonstrates the
-// gate in the positive direction.
+// SECURITY — a token being INERT until verified is asserted in the standalone
+// tests/integration/gate.php (apiCustomer() exit()s, which would kill this
+// in-process harness).
+$login = ['email' => $email, 'password' => 'sup3rsecret'];
+[$lcode, $lbody] = call([$mod, 'pageLogin'], $login, $hdr);
+ok('login before verification -> 403 verifyRequired', $lcode === 403 && ($lbody['code'] ?? null) === 'verifyRequired', "code=$lcode");
+ok('login before verification issues no token', !isset($lbody['token']));
 
 // --- verify: issue a token, redeem via endpoint ---
 if ($u) {
@@ -113,8 +117,11 @@ if ($u) {
 // --- account endpoint: token-auth returns entitlements ---
 if ($u) {
     $customer = S\Customer::find()->where(['userId' => (int) $u->id])->single();
-    // grab the registration token to authenticate — we have plaintext from body
-    $plainApi = $body['token'];
+    [$lcode, $lbody] = call([$mod, 'pageLogin'], $login, $hdr);
+    ok('login after verification -> 200 + token', $lcode === 200 && !empty($lbody['token']), "code=$lcode");
+    [$wcode] = call([$mod, 'pageLogin'], ['email' => $email, 'password' => 'wrong-password'], $hdr);
+    ok('login with a wrong password -> 401', $wcode === 401, "code=$wcode");
+    $plainApi = (string) ($lbody['token'] ?? '');
     [$acode, $abody] = call([$mod, 'pageAccount'], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $plainApi]);
     ok('account endpoint authenticates via token -> 200', $acode === 200, "code=$acode");
     ok('account returns entitlements array + companyName', is_array($abody) && array_key_exists('entitlements', $abody) && $abody['companyName'] === 'EP s.r.o.');

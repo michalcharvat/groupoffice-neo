@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- The integration scripts in tests/integration assert the current behaviour again: /register returns no token and /login issues it after verification, an unverified token gets 403 `verifyRequired`, no subscription wildcard, and releases need a configured branch and a package with the module folder
 - The e-mail verification page and the page after checkout are translatable (their texts were hardcoded English) and escape the translated texts
 - The public endpoints rate-limit on the client IP that the core resolves, using `$config['trustedProxies']` in config.php (IP ranges allowed). The module's own trusted proxies setting (exact IPs only) is removed: when it was set, the upgrade prints its addresses; add them to `$config['trustedProxies']`, or the endpoints rate-limit on the proxy's address
 - Payment webhook: a second delivery of the same event at the same time is acknowledged as a duplicate again instead of failing with 500 and being retried (the check looked for a PDOException, the core throws a DbException)

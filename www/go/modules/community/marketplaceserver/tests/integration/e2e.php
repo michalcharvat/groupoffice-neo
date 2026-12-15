@@ -67,7 +67,12 @@ $created = ['product' => [], 'customer' => [], 'token' => [], 'entitlement' => [
 
 function cleanup(): void
 {
-    global $created;
+    global $created, $origBranches;
+    if (isset($origBranches)) {
+        $s = S\Settings::get();
+        $s->supportedGoBranches = $origBranches;
+        $s->save();
+    }
     try { foreach ($created['release'] as $id) { S\Release::delete(['id' => $id]); } } catch (\Throwable $e) {}
     try { foreach ($created['entitlement'] as $id) { S\Entitlement::delete(['id' => $id]); } } catch (\Throwable $e) {}
     try { foreach ($created['token'] as $id) { S\ApiToken::delete(['id' => $id]); } } catch (\Throwable $e) {}
@@ -252,11 +257,11 @@ try {
     $expiredLic = LicenseBuilder::resolveLicenses('sf', [['type' => 'module', 'modules' => ['chat'], 'expiresAt' => time() - 10]]);
     check('expired entitlement dropped from licenses', !array_key_exists('sf/chat', $expiredLic));
 
-    // subscription wildcard
-    $subLic = LicenseBuilder::resolveLicenses('sf', [['type' => 'subscription', 'modules' => [], 'expiresAt' => time() + 3600]]);
-    $subJwt = LicenseBuilder::build('https://itest.local', 1, $host, 'sf', $subLic, $settings->decryptPrivateKey());
-    $subV = new LicenseVerifier($subJwt, $settings->getPublicKey(), $host);
-    check('subscription wildcard licenses any module', $subV->has('sf', 'anything') && $subV->has('sf', 'chat'));
+    // no wildcard: an entitlement licenses exactly the modules it lists
+    $noModLic = LicenseBuilder::resolveLicenses('sf', [['type' => 'collection', 'modules' => [], 'expiresAt' => time() + 3600]]);
+    $noModJwt = LicenseBuilder::build('https://itest.local', 1, $host, 'sf', $noModLic, $settings->decryptPrivateKey());
+    $noModV = new LicenseVerifier($noModJwt, $settings->getPublicKey(), $host);
+    check('an entitlement without modules licenses nothing', !$noModV->has('sf', 'anything') && !$noModV->has('sf', 'chat'));
 
     // -----------------------------------------------------------------------
     echo "\n== Client Repository: encrypted token + MarketplaceLicense.has() from DB ==\n";
@@ -298,10 +303,22 @@ try {
 
     // -----------------------------------------------------------------------
     echo "\n== Release bound to a module product + GO branch ==\n";
-    // blobId is a NOT NULL FK to core_blob; reuse any existing blob (creating a
-    // real one needs file storage — not what this test is about).
-    $blobId = go()->getDbConnection()->query("SELECT id FROM core_blob LIMIT 1")->fetch()['id'] ?? null;
-    check('a core_blob exists to attach (test prerequisite)', $blobId !== null);
+    // A release is validated against the branches in the settings and its
+    // package must hold the module folder, so use both for real.
+    $origBranches = $settings->supportedGoBranches;
+    $settings->supportedGoBranches = '6.8,25';
+    $settings->save();
+    $zipPath = tempnam(sys_get_temp_dir(), 'e2ezip');
+    $zip = new \ZipArchive();
+    $zip->open($zipPath, \ZipArchive::OVERWRITE);
+    $zip->addFromString('chat/Module.php', '<?php');
+    $zip->close();
+    $blob = \go\core\fs\Blob::fromString((string) file_get_contents($zipPath));
+    $blob->type = 'application/zip';
+    $blob->name = 'chat.zip';
+    $blobId = $blob->save() ? $blob->id : null;
+    unlink($zipPath);
+    check('a package blob to attach (test prerequisite)', !empty($blobId));
     $rel = new S\Release();
     $rel->productId = $prodMod->id;         // the module=chat product
     $rel->goVersion = '6.8';
