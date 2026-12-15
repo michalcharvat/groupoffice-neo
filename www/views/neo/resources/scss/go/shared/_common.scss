@@ -209,7 +209,8 @@
 // Buttons .go-segment, the active one pressed: true (ModulesPanel, AclOverviewDialog)
 .neo-theme-go .go-segments {
     border       : 1px solid var(--fg-outline);
-    border-radius: 1.8rem;
+    border-radius: var(--neo-button-border-radius); // GOUI .goui.group: button radius outside, 0 inside
+
     overflow     : hidden;
 
     .go-segment {
