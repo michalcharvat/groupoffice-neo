@@ -9,7 +9,7 @@ import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
  *
  * GOUI searchbtn(): a search icon that lays a toolbar with a search field over its
  * own toolbar. Fires 'search' ({text}) 300ms after typing from 3 characters or emptying
- * the field, and right away on Enter for any text; the back arrow closes the overlay and
+ * the field, and right away on Enter for any text; the back chevron closes the overlay and
  * keeps the text on the button, like GOUI.
  */
 class SearchButton extends Button {
@@ -59,11 +59,12 @@ class SearchButton extends Button {
                 cls   : ['go-toolbar-overlay'],
                 items : [{
                     module : Button,
-                    icon   : 'arrow_back',
+                    icon   : 'chevron_left',
                     handler: () => me.close()
                 }, {
                     module   : SearchField,
                     flex     : 1,
+                    placeholderText: t('Search...'),
                     // also keeps Enter from submitting a Dialog around the list
                     keys     : {Enter: () => me.searchNow()},
                     listeners: {change: ({value}) => me.onSearchChange(value)}

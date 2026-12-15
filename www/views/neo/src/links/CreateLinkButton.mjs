@@ -47,7 +47,7 @@ class CreateLinkButton extends Container {
         }, {
             module   : Button,
             reference: 'backButton',
-            icon     : 'arrow_back',
+            icon     : 'chevron_left',
             tooltip  : t('Back'),
             hidden   : true,
             handler  : () => me.open = false

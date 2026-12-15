@@ -110,7 +110,7 @@ class ModulePanel extends Container {
      * @summary The button that closes the sidebar.
      *
      * GOUI showCenterButton() in the west toolbar: closes the sidebar (phone: shows the center,
-     * CSS turns the icon into classic ExtJS's "arrow_forward")
+     * CSS turns the icon into "chevron_right", classic ExtJS has "arrow_forward")
      * @returns {Object}
      */
     hideWestButton() {
@@ -179,14 +179,14 @@ class ModulePanel extends Container {
      * @summary The phone-only back button from the detail to the center.
      *
      * GOUI showCenterButton() outside the west panel: a back button for the east toolbar,
-     * on a phone only (classic ExtJS narrow detail: ic-arrow-back). A static config can use
+     * on a phone only (a chevron, the classic ExtJS narrow detail has ic-arrow-back). A static config can use
      * `handler: 'up.showCenter'` instead.
      * @returns {Object}
      */
     showCenterButton() {
         return {
             module : Button,
-            icon   : 'arrow_back',
+            icon   : 'chevron_left',
             cls    : ['small', 'go-for-small-device'],
             tooltip: t('Close'),
             handler: () => this.showCenter()
