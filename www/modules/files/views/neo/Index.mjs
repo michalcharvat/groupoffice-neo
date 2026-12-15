@@ -18,6 +18,9 @@ ModuleRegistry.register({
     mainView  : () => import('./view/FilesMain.mjs'),
     // files in detail panels (GO.detail.FilesPanel) open with the user's file handler
     openFile  : (file, component) => import('./fileHandlers.mjs').then(m => m.openFile(file, component)),
+    // Properties of a file or folder for GO.detail.FilesPanel's file menu: resolves to the dialog (it fires `save`)
+    openFileProperties: ({id, folder}, component) => import(folder ? './view/FolderPropertiesDialog.mjs' : './view/FilePropertiesDialog.mjs')
+        .then(m => m.default.open({appName: component.appName, windowId: component.windowId, [folder ? 'folderId' : 'fileId']: id})),
     // "Open with" for other modules (ExtJS GO.files.openEmailAttachment(…, true)): all handlers of {id, name} at target
     openFileWith: (file, component, target) => import('./fileHandlers.mjs').then(m => m.openWith(file, component, target)),
     /**
