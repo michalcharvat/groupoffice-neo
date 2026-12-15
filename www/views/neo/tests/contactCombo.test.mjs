@@ -45,6 +45,37 @@ describe('GO.addressbook.form.ContactCombo', () => {
         both.destroy()
     });
 
+    it('offers "Create new" through ContactDialog as classic allowNew; createDialog null turns it off', () => {
+        const field = combo();
+        assert.equal(field.allowNew, true);
+        field.destroy();
+
+        const plain = combo({createDialog: null});
+        assert.equal(plain.allowNew, null);
+        plain.destroy();
+
+        // a caller's explicit allowNew without a dialog still creates nothing from text
+        const noDialog = combo({createDialog: null, allowNew: true});
+        assert.equal(noDialog.allowNew, null);
+        noDialog.destroy()
+    });
+
+    it('"Create new" hands the typed name to the dialog once the settings are loaded', async () => {
+        const field = combo();
+        let got;
+        // the core ComboBox.openCreateDialog() opens the dialog: only what ContactCombo forwards matters here
+        const proto = Object.getPrototypeOf(Object.getPrototypeOf(field)),
+              orig  = proto.openCreateDialog;
+        proto.openCreateDialog = async values => { got = values };
+        try {
+            await field.openCreateDialog({name: 'Alice'});
+        } finally {
+            proto.openCreateDialog = orig
+        }
+        assert.deepEqual(got, {name: 'Alice'});
+        field.destroy()
+    });
+
     it('setIsOrganization() switches the filter and the sort', async () => {
         const field = combo();
         await tick();

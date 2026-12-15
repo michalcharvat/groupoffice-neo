@@ -71,6 +71,7 @@ Neo.setupClass(AvatarTrigger);
 class PrincipalCombo extends ComboBox {
     static config = {
         className   : 'GO.PrincipalCombo',
+        selectOnFocus: true,
         baseCls     : ['go-principal-combo', 'go-combobox', 'neo-combobox', 'neo-pickerfield', 'neo-textfield'],
         entity      : 'Principal',
         name        : 'userId',

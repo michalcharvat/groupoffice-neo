@@ -70,6 +70,7 @@ class ImapAclUserDialog extends LegacyFormWindow {
             me.record
                 ? field(TextField, 'identifier', coreT('Username'), {readOnly: true})
                 : field(ComboBox, 'identifier', coreT('Username'), {
+                    selectOnFocus: true,
                     reference   : 'identifier',
                     width       : null,
                     displayField: 'name',

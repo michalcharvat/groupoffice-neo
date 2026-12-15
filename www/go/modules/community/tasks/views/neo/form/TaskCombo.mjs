@@ -27,6 +27,7 @@ class TaskCombo extends ComboBox {
          * @protected
          */
         className    : 'GO.tasks.form.TaskCombo',
+        selectOnFocus: true,
         entity       : 'Task',
         name         : 'taskId',
         labelText    : t('Task'),

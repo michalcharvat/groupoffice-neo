@@ -18,6 +18,7 @@ class SelectCountry extends LocalCombo {
          * @protected
          */
         className    : 'GO.form.SelectCountry',
+        selectOnFocus: true,
         /**
          * @member {String} ntype='go-selectcountry'
          * @protected

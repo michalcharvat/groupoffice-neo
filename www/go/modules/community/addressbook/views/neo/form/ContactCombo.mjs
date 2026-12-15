@@ -62,7 +62,8 @@ Neo.setupClass(ContactList);
  * user may write (`permissionLevel`), persons by default; `isOrganization: true` organizations only, `null` both;
  * `addressBookId` limits the books. Names follow the user's "sort names by"; the list shows the avatar, the e-mail
  * address, the organizations and the address book. The "+" creates one in `newAddressBookId`, else the user's
- * default address book.
+ * default address book; typed text that is no contact offers "Create new: …" for the same dialog (classic allowNew).
+ * `createDialog: null` turns both off.
  *
  *     {module: ContactCombo}                                            // contactId, persons
  *     {module: ContactCombo, name: 'organizationId', isOrganization: true, labelText: t('Organization')}
@@ -90,6 +91,7 @@ class ContactCombo extends ComboBox {
         displayRenderer: renderName,
         listConfig   : {module: ContactList},
         createDialog : () => import('../view/ContactDialog.mjs'),
+        allowNew     : true,
         createValues : combo => ({
             isOrganization: combo.isOrganization === true,
             addressBookId : combo.newAddressBookId || settings.value?.defaultAddressBookId || undefined
@@ -133,6 +135,8 @@ class ContactCombo extends ComboBox {
             ...me.jmapFilter
         };
         me.store.jmapFilter = {...me.jmapFilter};
+        // classic always created through ContactDialog: without one, typed text creates nothing
+        me.createDialog || (me.allowNew = null);
 
         // the first query and the "+" defaults wait for the user's address book settings
         me.settingsReady = settings.load().catch(() => {}).then(() => me.applySort())
@@ -150,11 +154,12 @@ class ContactCombo extends ComboBox {
 
     /**
      * @summary Opens ContactDialog once the user's default address book is known.
+     * @param {Object} [extraValues] the typed name of "Create new" (allowNew)
      * @returns {Promise<*>}
      */
-    async openCreateDialog() {
+    async openCreateDialog(extraValues) {
         await this.settingsReady;
-        return this.isDestroyed ? undefined : super.openCreateDialog()
+        return this.isDestroyed ? undefined : super.openCreateDialog(extraValues)
     }
 
     /**

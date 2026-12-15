@@ -58,6 +58,7 @@ class ColumnSelectDialog extends Window {
             layout: {ntype: 'hbox', align: 'center'},
             items : [{
                 module         : LocalCombo,
+                selectOnFocus  : true,
                 reference      : 'preset',
                 labelText      : t('Preset'),
                 labelPosition  : 'inline',
