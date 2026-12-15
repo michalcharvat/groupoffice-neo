@@ -128,6 +128,27 @@ class FormGroup extends FormContainer {
     }
 
     /**
+     * @summary Config of a row's fields side by side: dp(8) apart, wrapping when they no longer fit (give a field a
+     * `style: {minWidth}`), centred; `layout` merges into the hbox.
+     *
+     *     buildField: () => FormGroup.row([FormGroup.dragHandle(), {module: TextField, name: 'name', flex: 1,
+     *         style: {minWidth: '180px'}}, FormGroup.removeButton()])
+     *
+     * @param {Object[]} items
+     * @param {Object} [config] extra FormContainer config
+     * @returns {Object}
+     */
+    static row(items, {cls, layout, ...config} = {}) {
+        return {
+            module: FormContainer,
+            layout: {ntype: 'hbox', align: 'center', wrap: 'wrap', ...layout},
+            ...config,
+            cls   : ['go-arrayfield-fields', ...cls ?? []],
+            items
+        }
+    }
+
+    /**
      * @summary Config of the handle a row of a sortable FormGroup is dragged by.
      * @param {Object} [config]
      * @returns {Object}

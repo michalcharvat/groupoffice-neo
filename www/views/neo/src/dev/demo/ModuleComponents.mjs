@@ -83,9 +83,21 @@ class ModuleComponents extends Page {
                     {module: Button, cls: ['go-link-button'], text: 'View event', handler: () => me.log('link button')},
                     {module: Button, cls: ['go-round-button', 'go-success'], icon: 'call', text: 'Accept'},
                     {module: Button, cls: ['go-round-button', 'go-danger'], icon: 'call_end', text: 'Decline'},
-                    {module: Button, cls: ['go-round-button'], icon: 'mic_off', text: 'Mute'},
+                    {module: Button, cls: ['go-round-button'], icon: 'mic_off', text: 'Mute', enableToggle: true, pressed: true},
                     {ntype: 'component', tag: 'button', cls: ['go-plain-button'], text: 'A plain button (whole row)'}
                 ]
+            },
+
+            h3('Button row: buttons that keep their width and wrap (go-button-row)'),
+            {
+                ntype : 'container',
+                cls   : ['go-button-row'],
+                layout: null,
+                flex  : 'none',
+                style : {maxWidth: '360px'},
+                items : ['Thanks, I agree', 'Decline politely', 'Ask for a call', 'Send the invoice again'].map(text => ({
+                    module: Button, ui: 'secondary', text, handler: () => me.log(text)
+                }))
             },
 
             h3('Card row and QR code'),
@@ -145,6 +157,16 @@ class ModuleComponents extends Page {
                             {module: TextField, name: 'email', labelText: 'E-mail', flex: 1},
                             FormGroup.removeButton()
                         ]})
+                    }, {
+                        // FormGroup.row(): the fields dp(8) apart, wrapping below their min width
+                        module    : FormGroup,
+                        name      : 'signers',
+                        sortable  : true,
+                        value     : [{name: 'Anna Nováková', email: 'anna@example.com'}],
+                        buildField: () => FormGroup.row([FormGroup.dragHandle(),
+                            {module: TextField, name: 'name', hideLabel: true, placeholderText: 'Name', flex: 1, style: {minWidth: '180px'}},
+                            {module: TextField, name: 'email', hideLabel: true, placeholderText: 'E-mail', flex: 1, style: {minWidth: '180px'}},
+                            FormGroup.removeButton()])
                     }]),
                     fieldset('Options from the sf ports', [
                         {module: TextField, name: 'title', labelText: 'Required text field', required: true},

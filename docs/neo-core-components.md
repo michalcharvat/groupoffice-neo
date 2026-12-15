@@ -265,7 +265,8 @@ Owner rule (docs/neo-code-style.md "Modules compose, core styles"): modules don'
 they compose core components. This table merges the two module audits (`docs/neo-detail-grid-audit.md` of
 the amd neo branch: proposals 1-19 and A-W; of the sf neo branch: C1-C13) into one list. Users are the
 modules that today carry their own CSS for it. Size: S = a class or a helper, M = a config with logic,
-L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **exists** = core already had it.
+L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **sf pieces** = 2026-12-15 (section
+"sf pieces and accepted module CSS"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
@@ -321,6 +322,10 @@ Module code is not switched here; separate cards switch the modules.
 | ModulePanel east keeps `min(40rem, 45%)`, the center shrinks | ExtJS east region width | pms, fleet (at 1024px) | – | S | batch 3 |
 | `go-card-row` with `GO.detail.Card` children, `go-round-button go-primary` | – | iot | webrtc (Video) | S | batch 3 |
 | Text field / TextArea `suffix()` / `prefix()` (GO.form.AffixTrigger) | Material suffix | pms (ChecklistAnswersField unit) | – | S | batch 3 |
+| Round button pressed (`go-round-button` with `pressed` / `enableToggle`) | call toggles (muted, camera off) | – | webrtc (`.go-round-button.pressed` rule) | S | sf pieces |
+| FormGroup row `FormGroup.row(items)` (fields dp(8) apart, wrapping) | – | – | esign (SendDialog `signerRow`), aiemail (PresetListField), aiassistant (`.aia-prompt-list .go-arrayfield-item`) | S | sf pieces |
+| Button / chip row `go-button-row` (keep their width, wrap, dp(8) both ways) | classic aiemail preset chips | – | aiemail (ReplyDialog preset buttons' `margin`) | S | sf pieces |
+| A trigger's `hidden` reaches a rendered field, also by `set()` | – | – | aiassistant (mic `display: none !important`) | S | sf pieces |
 
 ### Batch 1: what modules write instead of their own CSS
 
@@ -506,6 +511,38 @@ Theme: the components' own sheets (`apps/go/form/{CodeField,BlobField,AffixTrigg
 - **ModulePanel east width**: see "GO.modules.ModulePanel widths" below.
 - **Detail table head** (note on f25c415264): a very long unbreakable head word can widen a `tableHtml()` table beyond
   its card; accepted (heads keep words whole), the cells still wrap.
+
+### sf pieces and accepted module CSS (owner decision 2026-12-15)
+
+Source: sf neo branch `docs/neo-detail-grid-audit.md` section 4 (sf commit e0fa86ffb). A follow-up sf card drops the
+workarounds named in brackets.
+
+**Accepted module CSS**: exceptions to "Modules compose, core styles"; each sheet says so in a comment.
+
+- sf/chat: the chat's own screens (channel list, timeline, hover bar, reactions, URL/attachment cards, typing/huddle
+  bar, composer, detail).
+- sf/aiassistant: chat content and composer (rules on core widgets go).
+- sf/mediaplayer: player surface and control bar.
+- sf/webrtc: call surface, video grid, phone full screen; the controls are `go-round-button`.
+- sf/workspaces: core-adjacent shell CSS (dock min sizes, top-bar workspace tabs, narrow mode).
+- Layout-only sizes: drivelog ChartCard height and TripDialog `flex: none`, announcements HtmlEditor `minHeight`,
+  aiinstructions editor / Knowledge dialog row.
+
+**Core pieces** (theme `go/shared/_components.scss`, `apps/go/form/FormGroup.scss`; demo `#dev/modulecomponents`):
+
+- **Pressed round button** (webrtc `.go-round-button.pressed` rule): a `go-round-button` with `pressed: true` (set by
+  the module, or `enableToggle`) shows its glyph in the selected tint, as `go-toggle`.
+- **FormGroup row** (esign `signerRow` hbox with `style: {gap: '0 8px'}`, aiemail PresetListField the same,
+  aiassistant `.aia-prompt-list .go-arrayfield-item {gap}`): `buildField: () => FormGroup.row([FormGroup.dragHandle(),
+  {module: PrincipalCombo, …, flex: 1, style: {minWidth: '180px'}}, FormGroup.removeButton()])`; hbox, centred,
+  wrapping, the fields dp(8) apart; `{layout: {align: 'start'}}` merges into the layout, other keys go to the
+  FormContainer. A field wraps when it would get narrower than its own `minWidth`.
+- **Button row** (aiemail ReplyDialog preset buttons' `style: {margin: '0 8px 8px 0'}`): the container
+  `{ntype: 'container', cls: ['go-button-row'], layout: null, items: buttons}`; the buttons keep their width and wrap,
+  dp(8) apart both ways (no `flex` needed on them).
+- **Trigger `hidden`** (aiassistant mic `display: none !important` by the field's class `aia-mic-active`): `trigger.hidden
+  = true / false` and `trigger.set({hidden})` both reach a rendered field ("Text field triggers" below), so the mic
+  can follow the focus by its own `hidden`.
 
 ## GO.modules.ModulePanel widths (2026-11-25)
 
@@ -2837,10 +2874,12 @@ Classic: a trigger on any `Ext.form.TextField` (sf/aiassistant's dictation mic o
 On a text area the triggers sit top right, centred on the first line as on a one line field, the text wraps before
 them, also with `autoGrow` (`resources/scss/go/form/field/Text.scss`: fixed sizes, because `autoGrow` writes the
 grown height into `--neo-textfield-input-height`, which neo's own textarea trigger rule uses).
-Known neo 14.1 issue, not fixed here: after a trigger hides itself (`hidden: true`), its next own update (`hidden:
-false`) stays in its vdom (`needsVdomUpdate`) until the field renders again; the same for a configured trigger (a
-combo's ▾). Show or hide a trigger that must follow the focus by a class on the field (sf/aiassistant
-`aia-mic-active`) until that is fixed.
+A trigger shown again by `set({hidden: false})` (neural link `setProperties` too) reaches the DOM: neo 14.1 `set()`
+shows a hidden component by `show()` in place of an update, and `Component.show()` works by `removeDom`: for a mounted
+trigger (rooted at `document.body`) it updates nothing, while a trigger hides by its style or a class (Base `display`,
+Clear `neo-is-hidden`), so that stayed in its vdom (`needsVdomUpdate`) until the field rendered again (also a
+configured trigger, a combo's ▾). `textTriggers.mjs` makes a trigger's `show()` / `hide()` set `hidden`
+(fixed 2026-12-15; `trigger.hidden = false` was not affected).
 Core: `src/form/textTriggers.mjs` (loaded by `apps/go/app.mjs`) replaces neo 14.1 `Text.afterSetTriggers()`, which
 put a `<textarea>` into its own `cn` (a cyclic vdom, "Maximum call stack size exceeded"), dropped a type-ahead
 combo's hint wrapper on a later change and ran `updateTriggerVnodes()`, which hands each trigger the field's
