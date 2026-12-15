@@ -121,7 +121,7 @@ class Settings extends core\Settings
      */
     private static function splitList(string $value): array
     {
-        return array_values(array_filter(preg_split('/[\s,]+/', $value) ?: [], 'strlen'));
+        return array_values(array_filter(preg_split('/[\s,]+/', $value) ?: [], fn(string $entry): bool => $entry !== ''));
     }
 
     /**
