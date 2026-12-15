@@ -58,7 +58,7 @@ class LookupSettingsDialog extends Window {
             items : ['->', {
                 module : Button,
                 text   : t('Close'),
-                handler: () => me.requestClose()
+                handler: () => me.close()
             }]
         }]
     }
