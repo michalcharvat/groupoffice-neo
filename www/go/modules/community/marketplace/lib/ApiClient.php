@@ -54,7 +54,7 @@ class ApiClient
         // The API bearer token travels in cleartext over http, so public
         // repositories MUST use TLS. Plain http is permitted only for
         // local/private hosts (dev / LAN), where there is no untrusted wire.
-        if (stripos($url, 'http://') === 0 && $this->isLocalHost($url)) {
+        if (stripos($url, 'http://') === 0 && self::isLocalHost($url)) {
             return;
         }
         throw new \Exception('Repository URL must use https:// (http is allowed only for local/private hosts)');
@@ -67,13 +67,15 @@ class ApiClient
      * no untrusted-wire risk. Anything else (a public hostname or public IP
      * literal) is treated as internet-facing and must use TLS.
      */
-    private function isLocalHost(string $url): bool
+    public static function isLocalHost(string $url): bool
     {
         $host = parse_url($url, PHP_URL_HOST);
         if (!is_string($host) || $host === '') {
             return false;
         }
-        $host = strtolower($host);
+        // parse_url() keeps the brackets of an IPv6 literal ("[2001:db8::1]"),
+        // which would then pass as a dot-less local name below.
+        $host = strtolower(trim($host, '[]'));
 
         // Literal IP: allow loopback / private (RFC1918) / link-local / reserved.
         if (filter_var($host, FILTER_VALIDATE_IP)) {

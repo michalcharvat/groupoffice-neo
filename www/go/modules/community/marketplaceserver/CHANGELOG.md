@@ -2,6 +2,15 @@
 
 
 ## 2026-12-15
+- Settings: the Stripe webhook URL comes from the server (`webhookUrl`, built from the configured URL, subdirectory included), so the neo Settings tab shows the right address whatever address the browser uses; the tab no longer shows the removed trusted proxies field
+- The integration scripts in tests/integration assert the current behaviour again: /register returns no token and /login issues it after verification, an unverified token gets 403 `verifyRequired`, no subscription wildcard, and releases need a configured branch and a package with the module folder
+- The e-mail verification page and the page after checkout are translatable (their texts were hardcoded English) and escape the translated texts
+- The public endpoints rate-limit on the client IP that the core resolves, using `$config['trustedProxies']` in config.php (IP ranges allowed). The module's own trusted proxies setting (exact IPs only) is removed: when it was set, the upgrade prints its addresses; add them to `$config['trustedProxies']`, or the endpoints rate-limit on the proxy's address
+- Payment webhook: a second delivery of the same event at the same time is acknowledged as a duplicate again instead of failing with 500 and being retried (the check looked for a PDOException, the core throws a DbException)
+- Stripe: a refund or lost dispute that arrives before the purchase it reverses no longer leaves the customer licensed (Stripe does not keep the order of events); the purchase is not granted when the activity log already has a refund or chargeback for its payment
+- Payment webhook: a database error before the event was applied (reading the settings, the duplicate check) answered 200, so Stripe never delivered the event again and a paid purchase could be lost; it answers 500 now. The webhook logic moved to lib/payment/WebhookHandler
+- The permission level filter (`permissionLevel`) is honoured: a user who may only read their own customer, token, entitlement or a product, or a manager reading the activity log, no longer gets those rows when write access is asked for
+- SECURITY: JMAP `changes` of customers, API tokens, entitlements, releases and activity follows the same rule as `query`/`get`: a user with the module but without its manage right got the ids of every changed row, not only their own
 - GroupOffice neo: the module has a neo UI — products, releases (ZIP upload or drop, changelog read from the package), customers (account actions, API tokens), entitlements per customer, the activity log and the settings tab; only module managers see it, and the Stripe secrets are never sent to the browser
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily seat-release cron is registered with the module id as a string, as the 26 core expects
 - GroupOffice 26 (neo): a customer can read their own customer, entitlement and API token rows again: the owner check compared the integer userId with the user id that GO 26 returns as a string, so it always failed

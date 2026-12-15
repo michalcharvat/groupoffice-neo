@@ -306,6 +306,10 @@ class Repository extends Entity
         if ($this->isNew() || $this->isModified(['url', 'token'])) {
             if (empty($this->token)) {
                 $this->setValidationError('token', ErrorCode::REQUIRED, go()->t("Enter the API token", 'community', 'marketplace'));
+            } elseif (!$this->isNew() && $this->isModified(['url']) && !$this->isModified(['token'])) {
+                // pinServer() sends the stored token to the URL: an account of one
+                // server must not be handed to another address.
+                $this->setValidationError('token', ErrorCode::REQUIRED, go()->t("Enter the API token for the new address", 'community', 'marketplace'));
             } else {
                 try {
                     $this->pinServer();
@@ -367,11 +371,25 @@ class Repository extends Entity
         if ($state && $state->isAdmin()) {
             return $query;
         }
-        $module = \go\core\App::get()->getModule('community', 'marketplace');
-        if ($module && !empty($module->getUserRights()->mayManage)) {
-            return $query;
+        // "mayManage" only reads (see internalGetPermissionLevel())
+        return $level <= Acl::LEVEL_READ && self::currentUserSeesAll() ? $query : $query->andWhere('1 = 0');
+    }
+
+    /**
+     * Whether the current user may see every repository: administrators and
+     * users with the module's "mayManage" right. Everyone else sees none.
+     *
+     * @return bool
+     * @throws \Exception
+     */
+    public static function currentUserSeesAll(): bool
+    {
+        $state = go()->getAuthState();
+        if ($state && $state->isAdmin()) {
+            return true;
         }
-        return $query->andWhere('1 = 0');
+        $module = \go\core\App::get()->getModule('community', 'marketplace');
+        return $module && !empty($module->getUserRights()->mayManage);
     }
 
     /**

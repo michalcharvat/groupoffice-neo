@@ -22,7 +22,7 @@ Ported by component (reference: `community/notes/views/neo/PORTING.md`). The mod
 | `BranchChips.js` | `form/BranchChips.mjs` `GO.marketplaceserver.form.BranchChips` (`GO.form.ChipsField`, value = comma string) | SettingsPanel |
 | `SettingsPanel.js` (go.systemsettings.Panel as a module tab) | `view/SettingsPanel.mjs` (`GO.systemsettings.Panel` with its own Save) | Settings tab |
 | store `fields` per grid | `model/models.mjs` | grids |
-| labels, status, branch list, title, webhook URL | `marketplaceserverRules.mjs` (node tests in `tests/`) | |
+| labels, status, branch list, title | `marketplaceserverRules.mjs` (node tests in `tests/`) | |
 
 ## Decisions and deviations
 
@@ -40,9 +40,8 @@ Ported by component (reference: `community/notes/views/neo/PORTING.md`). The mod
   every grant).
 - **Customer row ⋮** also has Edit (classic: double click only), like every neo entity list.
 - **Issue token**: the token shows in a core alert (classic: a go.Window with Close).
-- **Stripe webhook URL** is built from the address the browser uses (classic: the configured `full_url`, which
-  the neo client does not have). Behind an internal host name it shows that name; a server-side getter of the
-  public URL would fix it (backend change, not part of this port).
+- **Stripe webhook URL** comes from the server (`Settings::getWebhookUrl()`, from the configured URL), as the
+  classic panel built it from `full_url`.
 - Currency (Product) and branch (Release) are core `AutocompleteField`s with `forceSelection: false`: the common
   values are offered, any other typed (classic editable combos).
 

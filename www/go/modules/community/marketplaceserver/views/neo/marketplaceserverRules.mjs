@@ -128,16 +128,6 @@ export function amountText(cents, currency) {
 }
 
 /**
- * @summary The public Stripe webhook endpoint of this installation (classic webhookUrl()).
- * @param {String} baseUrl the installation's absolute URL (with any subdirectory)
- * @returns {String}
- */
-export function webhookUrl(baseUrl) {
-    const base = String(baseUrl).endsWith('/') ? baseUrl : baseUrl + '/';
-    return base + 'api/page.php/community/marketplaceserver/paymentWebhook/stripe'
-}
-
-/**
  * @summary Whether a dropped or chosen file is a ZIP package (classic ReleaseDialog drop check).
  * @param {Object} file {name, type}
  * @returns {Boolean}

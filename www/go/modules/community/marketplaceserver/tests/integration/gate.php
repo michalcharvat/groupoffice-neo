@@ -1,8 +1,8 @@
 <?php
 /**
  * Standalone check for the "token inert until verified" gate. apiCustomer()
- * calls exit() on 401, so this runs in its own process; the assertion + cleanup
- * happen in a shutdown hook.
+ * calls exit() when it refuses a token, so this runs in its own process; the
+ * assertion + cleanup happen in a shutdown hook.
  */
 use go\core\App;
 use go\core\auth\TemporaryState;
@@ -38,9 +38,11 @@ register_shutdown_function(function () use ($uid) {
         User::delete(['id' => $uid]);
         if ($c) { try { \go\modules\community\addressbook\model\Contact::delete(['id' => $c->id]); } catch (\Throwable $e) {} }
     } catch (\Throwable $e) {}
-    $ok = ($code === 401) && (strpos($body, 'Invalid or missing API token') !== false);
-    fwrite(STDOUT, ($ok ? "  PASS" : "  FAIL") . " unverified token -> 401 (code=$code)\n");
+    // The token is genuine, so the answer says why it is refused.
+    $ok = ($code === 403) && ((json_decode($body, true)['code'] ?? null) === 'verifyRequired');
+    fwrite(STDOUT, ($ok ? "  PASS" : "  FAIL") . " unverified token -> 403 verifyRequired (code=$code)\n");
     fwrite(STDOUT, "\n  PASS: " . ($ok ? 1 : 0) . "   FAIL: " . ($ok ? 0 : 1) . "\n");
+    exit($ok ? 0 : 1);
 });
 
 if (User::findById($uid)->enabled) {
@@ -51,4 +53,4 @@ if (User::findById($uid)->enabled) {
 
 $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
 http_response_code(200);
-Module::get()->pageAccount();   // -> apiCustomer() -> 401 + exit()
+Module::get()->pageAccount();   // -> apiCustomer() -> 403 + exit()

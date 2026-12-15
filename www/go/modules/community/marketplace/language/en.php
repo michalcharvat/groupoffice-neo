@@ -134,4 +134,5 @@ return [
     "Some repositories are still loading. Try again in a moment." => "Some repositories are still loading. Try again in a moment.",
     "Not included, could not be loaded: {names}." => "Not included, could not be loaded: {names}.",
     "Open the checkout" => "Open the checkout",
+    "Enter the API token for the new address" => "Enter the API token for the new address",
 ];

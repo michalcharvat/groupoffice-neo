@@ -7,6 +7,7 @@ use go\core\jmap\exception\InvalidArguments;
 use go\core\jmap\exception\StateMismatch;
 use go\core\util\ArrayObject;
 use go\modules\community\marketplaceserver\lib\TokenAuth;
+use go\modules\community\marketplaceserver\lib\AclChanges;
 use go\modules\community\marketplaceserver\model;
 
 class ApiToken extends EntityController
@@ -59,7 +60,7 @@ class ApiToken extends EntityController
      */
     public function changes($params)
     {
-        return $this->defaultChanges($params);
+        return AclChanges::filter($this->defaultChanges($params), model\ApiToken::class, AclChanges::mayManage());
     }
 
     /**

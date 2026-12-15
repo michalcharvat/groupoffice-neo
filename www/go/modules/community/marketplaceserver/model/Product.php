@@ -228,7 +228,14 @@ class Product extends Entity
     public static function applyAclToQuery(Query $query, int $level = Acl::LEVEL_READ, int $userId = null, array $groups = null): Query
     {
         $uid = $userId ?? go()->getUserId();
-        return $uid === null ? $query->andWhere('1 = 0') : $query;
+        if ($uid === null) {
+            return $query->andWhere('1 = 0');
+        }
+        $module = \go\core\App::get()->getModule('community', 'marketplaceserver');
+        if ($level > Acl::LEVEL_READ && !($module && !empty($module->getUserRights()->mayManage))) {
+            return $query->andWhere('1 = 0');      // non-managers only ever read
+        }
+        return $query;
     }
 
     /**

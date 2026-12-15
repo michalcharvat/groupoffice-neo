@@ -10,6 +10,39 @@ namespace go\modules\community\marketplace\lib;
  */
 class PackageValidator
 {
+    /** The most a package may expand to on disk. A module is a few MB. */
+    const MAX_EXTRACTED_BYTES = 256 * 1024 * 1024;
+
+    /**
+     * Check an opened package before extraction: its entry names (see
+     * {@see validateEntries()}) and the size it expands to, so a small download
+     * cannot fill the disk (a ZIP bomb).
+     *
+     * @param \ZipArchive $zip
+     * @param string $module the expected single top-level directory
+     * @param int $maxBytes
+     * @return string|null null = safe; otherwise a human-readable reason
+     */
+    public static function validateArchive(\ZipArchive $zip, string $module, int $maxBytes = self::MAX_EXTRACTED_BYTES): ?string
+    {
+        $names = [];
+        $bytes = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if ($stat === false || !is_string($stat['name'] ?? null)) {
+                // An entry whose name cannot be read would reach the validator
+                // as an empty string and pass every path check unexamined.
+                return 'Downloaded file has an unreadable ZIP entry';
+            }
+            $names[] = $stat['name'];
+            $bytes += (int) ($stat['size'] ?? 0);
+            if ($bytes > $maxBytes) {
+                return 'The package expands to more than ' . round($maxBytes / 1048576) . ' MB';
+            }
+        }
+        return self::validateEntries($names, $module);
+    }
+
     /**
      * @param array<string> $entryNames archive entry names (files and dirs)
      * @param string $module the expected single top-level directory

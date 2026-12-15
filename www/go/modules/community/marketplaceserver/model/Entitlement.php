@@ -378,6 +378,11 @@ class Entitlement extends Entity
      */
     public static function grantPaid(int $customerId, int $productId, ?int $expiresAt, ?string $subscriptionId = null, ?string $paymentRef = null, string $source = self::SOURCE_STRIPE): void
     {
+        if ($paymentRef !== null && Activity::paymentRevoked($paymentRef)) {
+            // The refund or lost dispute of this payment arrived before its
+            // purchase event (the gateway does not keep the order): never grant it.
+            return;
+        }
         $now = new \DateTime();
         $expires = $expiresAt !== null ? (new \DateTime())->setTimestamp($expiresAt) : null;
         $fields = [
@@ -568,6 +573,9 @@ class Entitlement extends Entity
         $module = \go\core\App::get()->getModule('community', 'marketplaceserver');
         if ($module && !empty($module->getUserRights()->mayManage)) {
             return $query;
+        }
+        if ($level > Acl::LEVEL_READ) {
+            return $query->andWhere('1 = 0');      // non-managers only ever read
         }
         $uid = $userId ?? go()->getUserId();
         if ($uid === null) {

@@ -975,8 +975,8 @@ class Module extends core\Module
 
         // SECURITY: rate-limit on the transport IP. X-Forwarded-For is
         // attacker-controlled, so it is honoured ONLY when REMOTE_ADDR is a
-        // configured trusted proxy (Settings::trustedProxies) — otherwise a caller
-        // could forge a fresh IP per request and defeat the per-IP cap. See ClientIp.
+        // trusted proxy ($config['trustedProxies']) — otherwise a caller could
+        // forge a fresh IP per request and defeat the per-IP cap. See clientIp().
         $ip = $this->clientIp();
         $email = trim((string) ($_POST['email'] ?? ''));
         $name = trim((string) ($_POST['name'] ?? ''));
@@ -1154,22 +1154,16 @@ class Module extends core\Module
     public function pageVerify(): void
     {
         $token = (string) ($_POST['token'] ?? $_GET['token'] ?? '');
-        header('Content-Type: text/html;charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        $page = function (string $title, string $body): void {
-            echo '<!doctype html><meta charset="utf-8"><title>' . htmlspecialchars($title) . '</title>'
-                . '<body style="font-family:sans-serif;max-width:32rem;margin:4rem auto;text-align:center">'
-                . $body . '</body>';
-        };
 
         // Opening the link only shows a button. Mail scanners and link previews
         // fetch every URL in a message; a GET that verified the account would let
         // anyone register an address they don't read and have the scanner
         // confirm it for them.
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            $page('Verify your account', '<h1>Verify your marketplace account</h1>'
-                . '<form method="post"><input type="hidden" name="token" value="' . htmlspecialchars($token) . '">'
-                . '<button type="submit" style="font-size:1rem;padding:.6rem 1.4rem">Verify my account</button></form>');
+            $this->htmlPage('Verify your account', 'Verify your marketplace account', null,
+                '<form method="post"><input type="hidden" name="token" value="' . htmlspecialchars($token) . '">'
+                . '<button type="submit" style="font-size:1rem;padding:.6rem 1.4rem">'
+                . htmlspecialchars(go()->t('Verify my account', 'community', 'marketplaceserver')) . '</button></form>');
             return;
         }
 
@@ -1187,11 +1181,11 @@ class Module extends core\Module
             model\Activity::record(model\Activity::TYPE_VERIFY, [
                 'customerId' => $customer ? (int) $customer->id : null,
             ]);
-            $page('Account verified', '<h1>Account verified ✓</h1><p>Your marketplace account is active. '
-                . 'You can now sign in from the marketplace client.</p>');
+            $this->htmlPage('Account verified', 'Account verified',
+                'Your marketplace account is active. You can now sign in from the marketplace client.', '', true);
         } else {
             http_response_code(400);
-            $page('Invalid link', '<h1>Invalid or expired link</h1><p>Please request a new verification e-mail.</p>');
+            $this->htmlPage('Invalid link', 'Invalid or expired link', 'Please request a new verification e-mail.');
         }
     }
 
@@ -1306,17 +1300,36 @@ class Module extends core\Module
      */
     public function pageCheckoutReturn(): void
     {
-        $ok = (($_GET['status'] ?? '') === 'success');
+        if (($_GET['status'] ?? '') === 'success') {
+            $this->htmlPage('Payment complete', 'Thank you',
+                'Your payment was received. Return to your GroupOffice marketplace and press Refresh to download your module.', '', true);
+        } else {
+            $this->htmlPage('Checkout canceled', 'Checkout canceled',
+                'No payment was taken. You can return to your GroupOffice marketplace and try again.');
+        }
+    }
+
+    /**
+     * Output a small page for a customer's browser. The texts are translated
+     * and escaped; $extraHtml is output as it is.
+     *
+     * @param string $title
+     * @param string $heading
+     * @param string|null $text
+     * @param string $extraHtml
+     * @param bool $done adds a check mark to the heading
+     * @return void
+     */
+    private function htmlPage(string $title, string $heading, ?string $text = null, string $extraHtml = '', bool $done = false): void
+    {
+        $t = fn(string $s) => htmlspecialchars(go()->t($s, 'community', 'marketplaceserver'));
         header('Content-Type: text/html;charset=utf-8');
-        $title = $ok ? 'Payment complete' : 'Checkout canceled';
-        $body = $ok
-            ? '<h1>Thank you ✓</h1><p>Your payment was received. Return to your Group-Office '
-                . 'marketplace and press Refresh to download your module.</p>'
-            : '<h1>Checkout canceled</h1><p>No payment was taken. You can return to your '
-                . 'Group-Office marketplace and try again.</p>';
-        echo '<!doctype html><meta charset="utf-8"><title>' . $title . '</title>'
+        header('X-Content-Type-Options: nosniff');
+        echo '<!doctype html><meta charset="utf-8"><title>' . $t($title) . '</title>'
             . '<body style="font-family:sans-serif;max-width:32rem;margin:4rem auto;text-align:center">'
-            . $body . '</body>';
+            . '<h1>' . $t($heading) . ($done ? ' ✓' : '') . '</h1>'
+            . ($text !== null ? '<p>' . $t($text) . '</p>' : '')
+            . $extraHtml . '</body>';
     }
 
     /**
@@ -1334,111 +1347,12 @@ class Module extends core\Module
      */
     public function pagePaymentWebhook(string $gatewayId = ''): void
     {
-        $settings = model\Settings::get();
-        $gateway = $gatewayId !== '' ? lib\payment\PaymentGateways::byId($settings, $gatewayId) : null;
-        if (!$gateway) {
-            $this->jsonOut(['error' => 'Unknown gateway'], 404);
-            return;
-        }
-
-        $payload = (string) file_get_contents('php://input');
-        $signature = $this->requestHeader($gateway->signatureHeaderName());
-
-        $event = $gateway->parseWebhook($payload, $signature);
-        if ($event === null) {
-            // Signature did not verify — do NOT reveal why, grant nothing.
-            $this->jsonOut(['error' => 'Invalid signature'], 400);
-            return;
-        }
-
-        $eventId = $event->externalRef !== null && $event->externalRef !== '' ? $event->externalRef : null;
-        $db = go()->getDbConnection();
-        if ($eventId !== null && $db->selectSingleValue('eventId')->from('marketplaceserver_payment_event')
-                ->where(['eventId' => $eventId])->single()) {
-            $this->jsonOut(['received' => true, 'duplicate' => true]);
-            return;
-        }
-
-        $db->beginTransaction();
-        try {
-            switch ($event->type) {
-                case lib\payment\PaymentEvent::PURCHASE_COMPLETED:
-                case lib\payment\PaymentEvent::SUBSCRIPTION_RENEWED:
-                    if ($event->customerId && $event->productId) {
-                        model\Entitlement::grantPaid(
-                            $event->customerId,
-                            $event->productId,
-                            $event->expiresAt,
-                            $event->subscriptionId,
-                            $event->paymentRef
-                        );
-                        model\Activity::record(model\Activity::TYPE_PURCHASE, [
-                            'customerId' => $event->customerId,
-                            'productId' => $event->productId,
-                            'amount' => $event->amount,
-                            'currency' => $event->currency,
-                            'ref' => $event->paymentRef ?: $event->subscriptionId,
-                        ]);
-                    }
-                    break;
-                case lib\payment\PaymentEvent::ACCESS_REVOKED:
-                    // A subscription end revokes by subscription id; a full refund or a
-                    // lost dispute on a one-off purchase revokes by its payment-intent id.
-                    if ($event->paymentRef) {
-                        $enrich = model\Entitlement::find()->where(['stripePaymentIntentId' => $event->paymentRef])->single();
-                        model\Entitlement::revokeByPaymentRef($event->paymentRef);
-                        // A lost chargeback revokes exactly like a refund, but it is not
-                        // one: we did not choose to give the money back. Keep them apart
-                        // in the audit trail.
-                        $revokeType = $event->reason === lib\payment\PaymentEvent::REASON_CHARGEBACK
-                            ? model\Activity::TYPE_CHARGEBACK
-                            : model\Activity::TYPE_REFUND;
-                        model\Activity::record($revokeType, [
-                            'customerId' => $enrich ? (int) $enrich->customerId : null,
-                            'productId' => $enrich ? (int) $enrich->productId : null,
-                            'amount' => $event->amount,
-                            'currency' => $event->currency,
-                            'ref' => $event->paymentRef,
-                        ]);
-                    }
-                    if ($event->subscriptionId) {
-                        $enrich = model\Entitlement::find()->where(['stripeSubscriptionId' => $event->subscriptionId])->single();
-                        model\Entitlement::revokeBySubscription($event->subscriptionId);
-                        model\Activity::record(model\Activity::TYPE_SUBSCRIPTION_CANCELED, [
-                            'customerId' => $enrich ? (int) $enrich->customerId : null,
-                            'productId' => $enrich ? (int) $enrich->productId : null,
-                            'ref' => $event->subscriptionId,
-                        ]);
-                    }
-                    break;
-                // IGNORED → acknowledged, no action.
-            }
-
-            if ($eventId !== null) {
-                // Recorded in the same transaction as its effect: either both
-                // happen or the gateway's retry applies the event again.
-                $db->insert('marketplaceserver_payment_event', [
-                    'eventId' => $eventId,
-                    'gateway' => $gatewayId,
-                    'processedAt' => new \DateTime(),
-                ])->execute();
-            }
-            $db->commit();
-        } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            if ($e instanceof \PDOException && $e->getCode() === '23000') {
-                // A concurrent delivery of the same event got there first.
-                $this->jsonOut(['received' => true, 'duplicate' => true]);
-                return;
-            }
-            \go\core\ErrorHandler::logException($e);
-            $this->jsonOut(['error' => 'Processing failed'], 500);
-            return;
-        }
-
-        $this->jsonOut(['received' => true]);
+        [$status, $body] = lib\payment\WebhookHandler::handle(
+            $gatewayId,
+            (string) file_get_contents('php://input'),
+            fn(string $name) => $this->requestHeader($name)
+        );
+        $this->jsonOut($body, $status);
     }
 
     /**
@@ -1455,19 +1369,14 @@ class Module extends core\Module
     }
 
     /**
-     * The client IP to rate-limit on. Uses REMOTE_ADDR verbatim unless it is a
-     * configured trusted proxy, in which case the real client is taken from
-     * X-Forwarded-For (see {@see \go\modules\community\marketplaceserver\lib\ClientIp}).
+     * The client IP to rate-limit on: REMOTE_ADDR, or the client a proxy in
+     * $config['trustedProxies'] forwarded it for (see Request::getRemoteIpAddress()).
      *
      * @return string
      */
     private function clientIp(): string
     {
-        return lib\ClientIp::resolve(
-            (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
-            $this->requestHeader('X-Forwarded-For'),
-            model\Settings::get()->getTrustedProxies()
-        );
+        return \go\core\http\Request::get()->getRemoteIpAddress() ?? '0.0.0.0';
     }
 
 }
