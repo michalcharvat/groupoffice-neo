@@ -9,7 +9,7 @@ import EntityFilter  from '../model/EntityFilter.mjs';
 import {notifyError} from '../Notify.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
 import FilterDialog  from './FilterDialog.mjs';
-import {customFieldFilters, variableCondition, variableField} from './filterTypes.mjs';
+import {extraFilters, variableCondition, variableField} from './filterTypes.mjs';
 import VariableFilterDialog from './VariableFilterDialog.mjs';
 import {fmt, t} from '../Translate.mjs';
 
@@ -142,22 +142,18 @@ class FilterPanel extends Container {
     }
 
     /**
-     * Filter definitions of the entity with its custom fields
+     * Filter definitions of the entity with those other modules add and its custom fields
      * @returns {Promise<Object[]>}
      * @protected
      */
     async getDefinitions() {
         let me = this;
 
-        try {
-            const custom = await customFieldFilters(me.entity),
-                  known  = new Set(me.filters.map(f => f.name.toLowerCase()));
+        const {filters, error} = await extraFilters(me.entity, me.filters);
 
-            return [...me.filters, ...custom.filter(f => !known.has(f.name.toLowerCase()))]
-        } catch (e) {
-            console.error(e);
-            return me.filters
-        }
+        error && console.error(error);
+
+        return [...me.filters, ...filters]
     }
 
     /**

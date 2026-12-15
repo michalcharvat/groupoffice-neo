@@ -1069,6 +1069,20 @@ onFormWindow: win => win.entityName !== 'Voyage' ? null : {
 - Return `null` for windows the module does not extend; per-window state lives in the closure. A throwing
   `onFormWindow` is logged and skipped. Only modules the user has access to are asked (`getConfigs()`).
 
+## Entity filters of another module (2026-12-15)
+
+ExtJS modules pushed filter definitions into another module's entity (`go.Modules.getConfig('community',
+'addressbook').entities[].filters.push(...)`, sf/invoices Customer / Vendor / Fuel station on Contact), so its filter
+panel offered them. In neo a module registers `entityFilters: {Contact: () => [definitions]}` (sync or async, called
+when needed, so `t()` works). `moduleFilters(entity)` in `src/filter/filterTypes.mjs` collects them from the modules
+the user has access to (`getConfigs()`); a throwing module is logged and adds nothing. `extraFilters(entity)` (module
+filters, then custom field filters) feeds `GO.filter.FilterPanel.getDefinitions()` (input fields),
+`FilterDialog.loadConditions()` (conditions) and `searchFilter()` (the toolbar's `name: value` search), so every
+FilterPanel / search with an `entity` gets them; a name the host or an earlier module already defines wins, and
+failing custom fields still leave the module filters. The server must define the
+filter itself (`defineFilters()` / a Filters listener). Classic's `boolean` filter type has no neo editor: use a
+`select` with Yes / No options (`true` / `false`). Test: `tests/entityFilters.test.mjs`.
+
 ## FormWindow cards and row arrays (2026-11-28)
 
 - Tabs of cards: `win.setCardDisabled(card, true)` turns the tab of a card off (e.g. child grids until the
