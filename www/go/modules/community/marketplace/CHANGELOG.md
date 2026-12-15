@@ -4,6 +4,7 @@
 ## 2026-12-15
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily license-refresh cron is registered with the module id as a string, as the 26 core expects. The e2e harness (tests/e2e) runs from a git worktree: it mounts the main checkout's vendor and the amd installer (MP_VENDOR, MP_INSTALLER)
 - The custom JMAP methods of Repository document their permission (@apiPermission) and the read-only ones are marked @apiReadOnly
+- New web client (neo): System settings → Marketplace works there as in the classic client: a section per repository with its catalogue as a table or cards, the filters, Update all, Upgrade readiness, and the repository dialog with account registration and login. A user with only the module's manage right sees the same read-only actions as in the classic client
 
 ## 2026-09-21
 - SECURITY: repository rows are manager-gated in queries too — the permission override had no matching `applyAclToQuery`, so `query` handed every repository's id, name and URL to a user who only had the module (the token, signing key and license never leaked: they have no getter)
