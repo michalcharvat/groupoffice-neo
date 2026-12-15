@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- GroupOffice neo: the module has a neo UI — products, releases (ZIP upload or drop, changelog read from the package), customers (account actions, API tokens), entitlements per customer, the activity log and the settings tab; only module managers see it, and the Stripe secrets are never sent to the browser
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily seat-release cron is registered with the module id as a string, as the 26 core expects
 - GroupOffice 26 (neo): a customer can read their own customer, entitlement and API token rows again: the owner check compared the integer userId with the user id that GO 26 returns as a string, so it always failed
 - The integration scripts in tests/integration refuse to run outside the CLI (they act as the administrator and the folder is reachable over the web), and e2e.php no longer deletes a customer of user 1 that existed before the run
