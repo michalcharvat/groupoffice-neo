@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- Payment webhook: a second delivery of the same event at the same time is acknowledged as a duplicate again instead of failing with 500 and being retried (the check looked for a PDOException, the core throws a DbException)
 - Stripe: a refund or lost dispute that arrives before the purchase it reverses no longer leaves the customer licensed (Stripe does not keep the order of events); the purchase is not granted when the activity log already has a refund or chargeback for its payment
 - Payment webhook: a database error before the event was applied (reading the settings, the duplicate check) answered 200, so Stripe never delivered the event again and a paid purchase could be lost; it answers 500 now. The webhook logic moved to lib/payment/WebhookHandler
 - The permission level filter (`permissionLevel`) is honoured: a user who may only read their own customer, token, entitlement or a product, or a manager reading the activity log, no longer gets those rows when write access is asked for

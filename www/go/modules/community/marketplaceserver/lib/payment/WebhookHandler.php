@@ -2,6 +2,7 @@
 
 namespace go\modules\community\marketplaceserver\lib\payment;
 
+use go\core\db\DbException;
 use go\modules\community\marketplaceserver\model;
 
 /**
@@ -25,6 +26,7 @@ final class WebhookHandler
         // try: an exception that escaped would reach page.php, which answers 200,
         // and the gateway would never deliver the event again.
         $db = go()->getDbConnection();
+        $recording = false;
         try {
             $settings = model\Settings::get();
             $gateway = $gatewayId !== '' ? PaymentGateways::byId($settings, $gatewayId) : null;
@@ -117,6 +119,7 @@ final class WebhookHandler
             if ($eventId !== null) {
                 // Recorded in the same transaction as its effect: either both
                 // happen or the gateway's retry applies the event again.
+                $recording = true;
                 $db->insert('marketplaceserver_payment_event', [
                     'eventId' => $eventId,
                     'gateway' => $gatewayId,
@@ -132,7 +135,7 @@ final class WebhookHandler
             } catch (\Throwable $rollbackError) {
                 // the connection is gone: the 500 below must still go out
             }
-            if ($e instanceof \PDOException && $e->getCode() === '23000') {
+            if ($recording && $e instanceof DbException && $e->isUniqueKeyException()) {
                 // A concurrent delivery of the same event got there first.
                 return self::out(['received' => true, 'duplicate' => true]);
             }

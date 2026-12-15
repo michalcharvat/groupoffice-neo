@@ -198,6 +198,28 @@ class WebhookTest extends TestCase
 		$this->assertGreaterThanOrEqual(500, $status);
 	}
 
+	/**
+	 * Two deliveries of one event at the same time both pass the duplicate
+	 * check; the second then fails on the unique event id. That one was applied
+	 * by the first, so it is acknowledged instead of retried.
+	 */
+	public function testConcurrentDuplicateIsAcknowledged(): void
+	{
+		$eventId = uniqid('evt_');
+		$db = go()->getDbConnection();
+		// The other delivery records the event while this one applies it.
+		$db->exec("CREATE TRIGGER phpunit_concurrent_event BEFORE INSERT ON marketplaceserver_entitlement FOR EACH ROW "
+			. "INSERT INTO marketplaceserver_payment_event (eventId, gateway, processedAt) VALUES (" . $db->getPDO()->quote($eventId) . ", 'stripe', NOW())");
+		try {
+			[$status, $body] = $this->deliver($this->purchase($eventId));
+		} finally {
+			$db->exec('DROP TRIGGER phpunit_concurrent_event');
+		}
+
+		$this->assertSame(200, $status, var_export($body, true));
+		$this->assertTrue($body['duplicate'] ?? false);
+	}
+
 	private function entitled(): bool
 	{
 		$row = model\Entitlement::find()
