@@ -9,6 +9,7 @@ import {escapeHtml}     from '../Format.mjs';
 import {intercept}      from '../../node_modules/neo.mjs/src/util/Function.mjs';
 import MenuList         from '../menu/List.mjs';
 import {notifyError}    from '../Notify.mjs';
+import SearchButton     from '../toolbar/SearchButton.mjs';
 import {setDataAndFireLoad} from '../data/setData.mjs';
 import {t}              from '../Translate.mjs';
 import './nestedFields.mjs';
@@ -43,6 +44,14 @@ const ROW_KEY = 'goRowKey';
  *
  *     {module: GridField, name: 'items', rowDialog: ItemDialog, sortable: true, columns: [...]}
  *     // ItemDialog: `row` holds the values, Apply calls this.onSubmit(values), Save also closes
+ *
+ * `searchFields` adds a search to the toolbar (rowDialog; GO.toolbar.SearchButton, reference `search`): it shows
+ * the rows whose fields contain the text (case ignored; ExtJS tbsearch with store.filterBy). The value stays all
+ * rows: getRecords() / getRecord() reach the hidden ones too. A row whose searched fields change shows or hides
+ * again (`reapplyOnRecordChange`). Adding a row and a new value clear the search (the new rows show). Other filters
+ * of the grid's store stay.
+ *
+ *     {module: GridField, name: 'items', rowDialog: ItemDialog, searchFields: ['name'], columns: [...]}
  *
  * Where each row needs fields of its own (labels, several lines), GO.form.FormGroup is the better fit.
  * @class GO.form.GridField
@@ -123,8 +132,9 @@ class GridField extends Container {
          */
         mayRemove: true,
         /**
-         * rowDialog: the items of the toolbar above the grid, ({add}) => Object[] (default ['->', add]).
-         * The toolbar is the `toolbar` reference, Add the `addButton` reference
+         * rowDialog: the items of the toolbar above the grid, ({add, search}) => Object[] (default ['->', add],
+         * with searchFields ['->', search, add]; search is null without searchFields). The toolbar is the `toolbar`
+         * reference, Add the `addButton` reference, the search the `search` reference
          * @member {Function|null} toolbarItems=null
          */
         toolbarItems: null,
@@ -132,7 +142,12 @@ class GridField extends Container {
          * rowDialog: the row ⋮, ({edit, delete}, record) => Object[] (default [edit, separator, delete])
          * @member {Function|null} rowMenuItems=null
          */
-        rowMenuItems: null
+        rowMenuItems: null,
+        /**
+         * rowDialog: row fields the toolbar search looks in; null: no search
+         * @member {String[]|null} searchFields=null
+         */
+        searchFields: null
     }
 
     /** marks it as a field for forms (nestedFields.mjs) */
@@ -149,6 +164,10 @@ class GridField extends Container {
     pendingValue = null
     /** counts value replacements: a dialog opened before one no longer writes */
     valueGeneration = 0
+    /** the search text the rows are filtered by (searchFields), lower case */
+    searchText = ''
+    /** filterBy of the search's store filter */
+    searchFilterBy = null
 
     /**
      * @summary Creates the grid and the add button, wires the row removal and the change events.
@@ -169,6 +188,12 @@ class GridField extends Container {
                 disabled : !me.mayAdd && me.addDenied === 'disable',
                 handler  : () => me.mayAdd && (inDialog ? me.openRowDialog(null) : me.addRow())
             },
+            search   = inDialog && me.searchFields?.length ? {
+                module   : SearchButton,
+                reference: 'search',
+                flex     : 'none',
+                listeners: {search: ({text}) => me.searchRows(text)}
+            } : null,
             grid;
 
         me.add([...inDialog ? [{
@@ -176,7 +201,7 @@ class GridField extends Container {
             reference: 'toolbar',
             flex     : 'none',
             cls      : ['go-bg-mid', 'go-border-bottom'],
-            items    : me.toolbarItems ? me.toolbarItems({add: {...add, ui: 'primary'}}) : ['->', {...add, ui: 'primary'}]
+            items    : (me.toolbarItems ? me.toolbarItems({add: {...add, ui: 'primary'}, search}) : ['->', search, {...add, ui: 'primary'}]).filter(Boolean)
         }] : [], {
             module     : GridPanel,
             reference  : 'grid',
@@ -250,6 +275,67 @@ class GridField extends Container {
     }
 
     /**
+     * @summary The records of all rows, also those the search hides, in row order.
+     * @returns {Object[]}
+     */
+    getRecords() {
+        const store = this.getGrid()?.store;
+
+        return store ? (store.allItems || store).items : []
+    }
+
+    /**
+     * @summary The record of a row by its row key, also when the search hides it.
+     * @param {String} key
+     * @returns {Object|null}
+     */
+    getRecord(key) {
+        const store = this.getGrid()?.store;
+
+        return key == null || !store ? null : (store.allItems || store).get(key) || null
+    }
+
+    /**
+     * @summary Empties the toolbar search and shows all rows.
+     * @protected
+     */
+    clearSearch() {
+        // without searchFields there is no search
+        this.searchFields?.length && this.getReference('search')?.clearSearch();
+        this.searchText && this.searchRows('')
+    }
+
+    /**
+     * @summary Shows only the rows whose searchFields contain the text (case ignored); an empty text shows all.
+     * @param {String|null} text
+     */
+    searchRows(text) {
+        const me     = this,
+              store  = me.getGrid()?.store,
+              query  = String(text ?? '').trim().toLowerCase(),
+              fields = me.searchFields || [];
+
+        me.searchText = query;
+
+        if (!store) {
+            return
+        }
+
+        // the search's filter only: others of the store stay
+        const others = (store.filters || []).filter(filter => filter.filterBy !== me.searchFilterBy);
+
+        // filterBy: true filters the row out
+        me.searchFilterBy = query ? ({item}) => !fields.some(name => String(item[name] ?? '').toLowerCase().includes(query)) : null;
+        store.filters = [...others, ...query ? [{
+            filterBy             : me.searchFilterBy,
+            fields,
+            // an edited row shows or hides by its new values
+            reapplyOnRecordChange: true
+        }] : []];
+        me.fitGrid()
+    }
+
+    /**
      * @summary Fields of a row value: `fields` or the columns' dataFields.
      * @returns {String[]}
      */
@@ -319,7 +405,7 @@ class GridField extends Container {
     moveRow(key, targetKey, position) {
         const me      = this,
               store   = me.getGrid()?.store,
-              rows    = store ? store.items.map(record => ({[ROW_KEY]: record[ROW_KEY], ...me.rowValues(record)})) : [],
+              rows    = me.getRecords().map(record => ({[ROW_KEY]: record[ROW_KEY], ...me.rowValues(record)})),
               indexOf = k => k == null ? -1 : rows.findIndex(row => row[ROW_KEY] === String(k)),
               from    = indexOf(key),
               target  = indexOf(targetKey),
@@ -332,6 +418,8 @@ class GridField extends Container {
         rows.splice(to, 0, rows.splice(from, 1)[0]);
         me.suspendChange = true;
         setDataAndFireLoad(store, rows);
+        // the new rows are added unfiltered: the search applies again
+        me.searchText && me.searchRows(me.searchText);
         me.suspendChange = false;
         me.onRowsChange()
     }
@@ -359,7 +447,8 @@ class GridField extends Container {
                 return
             }
 
-            const existing = key != null && me.getGrid().store.get(key);
+            // also a row the search hides now
+            const existing = me.getRecord(key);
 
             if (existing) {
                 const fields = me.getFieldNames();
@@ -458,10 +547,8 @@ class GridField extends Container {
             return false
         }
 
-        const store = me.getGrid().store;
-
         // the dialog was open while the rows were replaced: that row is gone; or it may not be removed any more
-        if (!store.get(record[ROW_KEY]) || !me.mayRemoveRow(record)) {
+        if (!me.getRecord(record[ROW_KEY]) || !me.mayRemoveRow(record)) {
             return false
         }
 
@@ -494,6 +581,9 @@ class GridField extends Container {
      * @returns {Object} the record
      */
     addRow(values = {}) {
+        // the store would filter out a new row the search does not match; also a search still being typed
+        this.clearSearch();
+
         let me       = this,
             grid     = me.getGrid(),
             [record] = grid.store.add(me.toRecords([{...me.newRow, ...values}]), true),
@@ -530,7 +620,8 @@ class GridField extends Container {
             return this.pendingValue?.value || []
         }
 
-        return grid.store.items.map(record => this.rowValues(record))
+        // also the rows the search hides
+        return this.getRecords().map(record => this.rowValues(record))
     }
 
     /**
@@ -575,6 +666,8 @@ class GridField extends Container {
         me.valueGeneration++;
         me.suspendChange = true;
         grid.getPlugin('grid-cell-editing')?.cancelEdit();
+        // new rows show unfiltered, also not filtered by a search still being typed
+        me.clearSearch();
         // also an equal array: neo skips `store.data = []` after rows were added
         setDataAndFireLoad(grid.store, me.toRecords(Array.isArray(value) ? value : []));
         me.suspendChange = false;
@@ -626,7 +719,7 @@ class GridField extends Container {
      * @returns {Boolean}
      */
     isEmptyAndRequired() {
-        return this.required && !this.getGrid()?.store.count
+        return this.required && !this.getRecords().length
     }
 
     /**

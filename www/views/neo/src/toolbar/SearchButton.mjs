@@ -98,6 +98,29 @@ class SearchButton extends Button {
     }
 
     /**
+     * @summary Empties the search without a 'search' event (the list shows its rows unfiltered again by
+     * itself, e.g. after new rows): closes the overlay, the button shows only its icon.
+     */
+    clearSearch() {
+        let me = this;
+
+        clearTimeout(me.searchTimer);
+        me.lastText = '';
+
+        if (me.overlay) {
+            const field = me.overlay.items[1];
+
+            // its change runs onSearchChange(): the timer it starts finds lastText '' and fires nothing
+            field.value = null;
+            clearTimeout(me.searchTimer);
+            me.overlay.hidden = true
+        }
+
+        me.text = null;
+        me.toggleCls('go-search-active', false)
+    }
+
+    /**
      * @summary Fires 'search' 300ms after typing from 3 characters or emptying the field
      * @param {String|null} value
      */
