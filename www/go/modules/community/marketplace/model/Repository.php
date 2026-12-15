@@ -363,7 +363,12 @@ class Repository extends Entity
      */
     public static function applyAclToQuery(Query $query, int $level = Acl::LEVEL_READ, int $userId = null, array $groups = null): Query
     {
-        return self::currentUserSeesAll() ? $query : $query->andWhere('1 = 0');
+        $state = go()->getAuthState();
+        if ($state && $state->isAdmin()) {
+            return $query;
+        }
+        // "mayManage" only reads (see internalGetPermissionLevel())
+        return $level <= Acl::LEVEL_READ && self::currentUserSeesAll() ? $query : $query->andWhere('1 = 0');
     }
 
     /**

@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- The permission level filter (`permissionLevel`) is honoured: a non-admin with the manage right, who may only read repositories, no longer gets them when write access is asked for
 - SECURITY: JMAP `changes` of repositories hands no ids to a user who may not see repositories (only administrators and users with the manage right may), as `query` already did
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily license-refresh cron is registered with the module id as a string, as the 26 core expects. The e2e harness (tests/e2e) runs from a git worktree: it mounts the main checkout's vendor and the amd installer (MP_VENDOR, MP_INSTALLER)
 - The custom JMAP methods of Repository document their permission (@apiPermission) and the read-only ones are marked @apiReadOnly

@@ -2,6 +2,7 @@
 namespace go\modules\community\marketplace;
 
 use go\core\auth\TemporaryState;
+use go\core\model\Acl;
 use go\core\model\Group;
 use go\core\model\Module as ModuleModel;
 use go\core\model\Permission;
@@ -20,6 +21,9 @@ class RepositoryAclTest extends TestCase
 	/** Group with read access to the module, without "mayManage" */
 	private static Group $group;
 	private static User $reader;
+	/** Group with "mayManage", which may look at repositories but not change them */
+	private static Group $managers;
+	private static User $manager;
 	private static int $repoId;
 	private static string $state;
 
@@ -43,16 +47,15 @@ class RepositoryAclTest extends TestCase
 				->setRights(['mayRead' => true, 'mayManage' => false]);
 			self::assertTrue($module->save(), $module->getValidationErrorsAsString());
 
-			$name = uniqid('mpuser');
-			self::$reader = new User();
-			self::$reader->setValues([
-				'username' => $name,
-				'displayName' => $name,
-				'email' => $name . '@example.com',
-				'password' => 'Pa55word!!xyz'
-			]);
-			self::$reader->groups = [Group::ID_EVERYONE, self::$group->id];
-			self::assertTrue(self::$reader->save(), self::$reader->getValidationErrorsAsString());
+			self::$managers = new Group();
+			self::$managers->name = uniqid('mpmanagers');
+			self::assertTrue(self::$managers->save(), self::$managers->getValidationErrorsAsString());
+			$module->permissions[self::$managers->id] = (new Permission($module))
+				->setRights(['mayRead' => true, 'mayManage' => true]);
+			self::assertTrue($module->save(), $module->getValidationErrorsAsString());
+
+			self::$reader = self::newUser(self::$group);
+			self::$manager = self::newUser(self::$managers);
 
 			self::$state = model\Repository::getState();
 			// Saving through the model would contact the server (pinServer), so insert the row and log its change.
@@ -80,17 +83,37 @@ class RepositoryAclTest extends TestCase
 		if (isset(self::$repoId)) {
 			go()->getDbConnection()->delete('marketplace_repository', ['id' => self::$repoId])->execute();
 		}
-		if (isset(self::$reader->id)) {
-			User::delete(['id' => self::$reader->id]);
+		foreach (['reader', 'manager'] as $prop) {
+			if (isset(self::$$prop->id)) {
+				User::delete(['id' => self::$$prop->id]);
+			}
 		}
-		if (isset(self::$group->id)) {
-			$module = ModuleModel::findByName('community', 'marketplace');
-			unset($module->permissions[self::$group->id]);
-			$module->save();
-			Group::delete(['id' => self::$group->id]);
+		$module = ModuleModel::findByName('community', 'marketplace');
+		foreach (['group', 'managers'] as $prop) {
+			if (isset(self::$$prop->id)) {
+				unset($module->permissions[self::$$prop->id]);
+				$module->save();
+				Group::delete(['id' => self::$$prop->id]);
+			}
 		}
 
 		go()->setAuthState($authState);
+	}
+
+	private static function newUser(Group $group): User
+	{
+		$name = uniqid('mpuser');
+		$user = new User();
+		$user->setValues([
+			'username' => $name,
+			'displayName' => $name,
+			'email' => $name . '@example.com',
+			'password' => 'Pa55word!!xyz'
+		]);
+		$user->groups = [Group::ID_EVERYONE, $group->id];
+		self::assertTrue($user->save(), $user->getValidationErrorsAsString());
+
+		return $user;
 	}
 
 	protected function tearDown(): void
@@ -112,5 +135,18 @@ class RepositoryAclTest extends TestCase
 		$result = (new controller\Repository())->changes(['sinceState' => self::$state])->getArray();
 
 		$this->assertContains((string) self::$repoId, $result['changed']);
+	}
+
+	/**
+	 * "mayManage" gives read access only, so asking for write access must not return the repository.
+	 */
+	public function testPermissionLevelFilterHonoursLevel(): void
+	{
+		go()->setAuthState(new TemporaryState(self::$manager->id));
+		$ids = fn(int $level) => array_map(fn($r) => (int) $r->id,
+			model\Repository::find()->filter(['permissionLevel' => $level])->all());
+
+		$this->assertContains(self::$repoId, $ids(Acl::LEVEL_READ));
+		$this->assertNotContains(self::$repoId, $ids(Acl::LEVEL_WRITE), 'a read-only manager got a repository for write access');
 	}
 }

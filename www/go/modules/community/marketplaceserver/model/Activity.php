@@ -218,6 +218,9 @@ class Activity extends Entity
      */
     public static function applyAclToQuery(Query $query, int $level = Acl::LEVEL_READ, int $userId = null, array $groups = null): Query
     {
+        if ($level > Acl::LEVEL_READ) {
+            return $query->andWhere('1 = 0');      // the log is read-only, also for managers
+        }
         $module = \go\core\App::get()->getModule('community', 'marketplaceserver');
         if ($module && !empty($module->getUserRights()->mayManage)) {
             return $query;

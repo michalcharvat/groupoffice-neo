@@ -569,6 +569,9 @@ class Entitlement extends Entity
         if ($module && !empty($module->getUserRights()->mayManage)) {
             return $query;
         }
+        if ($level > Acl::LEVEL_READ) {
+            return $query->andWhere('1 = 0');      // non-managers only ever read
+        }
         $uid = $userId ?? go()->getUserId();
         if ($uid === null) {
             return $query->andWhere('1 = 0');

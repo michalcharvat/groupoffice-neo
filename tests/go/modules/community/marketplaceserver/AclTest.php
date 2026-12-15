@@ -2,6 +2,7 @@
 namespace go\modules\community\marketplaceserver;
 
 use go\core\auth\TemporaryState;
+use go\core\model\Acl;
 use go\core\model\Group;
 use go\core\model\Module as ModuleModel;
 use go\core\model\Permission;
@@ -148,4 +149,16 @@ class AclTest extends TestCase
 		(new controller\Customer())->changes(['sinceState' => $since]);
 	}
 
+	/**
+	 * The owner may only read their customer row, so asking for write access must not return it.
+	 */
+	public function testPermissionLevelFilterHonoursLevel(): void
+	{
+		self::actAs(self::$reader->id);
+		$ids = fn(int $level) => array_map(fn($c) => (int) $c->id,
+			model\Customer::find()->filter(['permissionLevel' => $level])->all());
+
+		$this->assertSame([self::$ownCustomer->id], $ids(Acl::LEVEL_READ));
+		$this->assertSame([], $ids(Acl::LEVEL_WRITE), 'a read-only owner got their row for write access');
+	}
 }
