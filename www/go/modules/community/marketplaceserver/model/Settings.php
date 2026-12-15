@@ -3,6 +3,7 @@
 namespace go\modules\community\marketplaceserver\model;
 
 use go\core;
+use go\core\exception\InvalidPropertyValue;
 use go\core\util\Crypt;
 use go\modules\community\marketplaceserver\lib\KeyPair;
 
@@ -65,6 +66,65 @@ class Settings extends core\Settings
             return 1;
         }
         return min($days, 30);
+    }
+
+    /**
+     * Reverse proxies allowed to set X-Forwarded-For: IPs or CIDR ranges, comma or
+     * newline separated. Admin-editable; used together with $config['trustedProxies'].
+     * Empty by default, so a forged X-Forwarded-For can't mint a fresh IP per request
+     * and defeat the per-IP rate limit (see {@see \go\modules\community\marketplaceserver\lib\ClientIp}).
+     *
+     * @var string
+     */
+    public $trustedProxies = '';
+
+    /**
+     * Sets the trusted proxies; refuses the whole value when an entry is not an IP
+     * address or a CIDR range.
+     *
+     * @param string|null $value
+     * @throws InvalidPropertyValue
+     */
+    public function setTrustedProxies(?string $value): void
+    {
+        $value = trim((string) $value);
+        foreach (self::splitList($value) as $entry) {
+            if (!self::isIpOrRange($entry)) {
+                throw new InvalidPropertyValue('settings.trustedProxies', static::class);
+            }
+        }
+        $this->trustedProxies = $value;
+    }
+
+    /**
+     * The trusted proxies as a list of IPs and CIDR ranges.
+     *
+     * @return array<int,string>
+     */
+    public function getTrustedProxies(): array
+    {
+        return self::splitList((string) $this->trustedProxies);
+    }
+
+    /**
+     * @return array<int,string> the non-empty entries of a comma, space or newline separated list
+     */
+    private static function splitList(string $value): array
+    {
+        return array_values(array_filter(preg_split('/[\s,]+/', $value) ?: [], 'strlen'));
+    }
+
+    /**
+     * Whether $entry is an IP address or a CIDR range ("10.0.0.0/8", "2001:db8::/32").
+     */
+    private static function isIpOrRange(string $entry): bool
+    {
+        [$ip, $bits] = array_pad(explode('/', $entry, 2), 2, null);
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+        $maxBits = str_contains($ip, ':') ? 128 : 32;
+        return $bits === null || (ctype_digit($bits) && (int) $bits <= $maxBits);
     }
 
     /**
