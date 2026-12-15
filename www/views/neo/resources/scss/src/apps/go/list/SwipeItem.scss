@@ -1,0 +1,69 @@
+@use "../../../../go/go";
+
+// GO.list.SwipeItem: a row edge to edge, the front slides over the action panels (GO.list.plugin.SwipeActions)
+.go-swipe-item {
+    border-bottom: 1px solid var(--fg-line);
+    box-sizing   : border-box;
+    height       : 100%;
+    overflow     : hidden;
+    position     : relative;
+}
+
+.neo-list-item:has(> .go-swipe-item),
+.neo-list-item.go-swipe-item {
+    padding: 0;
+}
+
+.go-swipe-front {
+    background: var(--bg-low);
+    box-sizing: border-box;
+    inset     : 0;
+    padding   : go.dp(6) go.dp(16);
+    position  : absolute;
+}
+
+// the selection tint (translucent) once, on the opaque front instead of the hidden row
+.neo-selected .go-swipe-front,
+.go-swipe-item.neo-selected .go-swipe-front {
+    background: linear-gradient(var(--bg-selected), var(--bg-selected)), var(--bg-low);
+}
+
+.neo-list-item.neo-selected:has(> .go-swipe-item),
+.neo-list-item.neo-selected.go-swipe-item {
+    background: none;
+}
+
+.go-swipe-panel {
+    display : flex;
+    overflow: hidden;
+    position: absolute;
+    top     : 0;
+    bottom  : 0;
+    width   : 0;
+}
+
+.go-swipe-leading {
+    left: 0;
+}
+
+// index 0 at the edge on both sides
+.go-swipe-trailing {
+    flex-direction: row-reverse;
+    right         : 0;
+}
+
+.go-swipe-action {
+    align-items    : center;
+    background     : #757575;
+    box-sizing     : border-box;
+    color          : #fff;
+    cursor         : pointer;
+    display        : flex;
+    flex           : none;
+    flex-direction : column;
+    font-size      : go.dp(12);
+    gap            : go.dp(2);
+    justify-content: center;
+    overflow       : hidden;
+    white-space    : nowrap;
+}

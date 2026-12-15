@@ -128,6 +128,7 @@ across core, amd and sf (the import paths already switched).
 | Empty state ("select an item") | – | GO.neo (`GO.component.EmptyState`: icon + text, icon from `moduleName` in ModuleRegistry; GO.detail.Panel shows it with nothing selected (`emptyIcon`, `emptyText`); other detail panes give it `cls: go-selection-empty` and toggle `go-has-selection`) |
 | Avatar | – | GO.neo (`Format.mjs`: `avatarVdom()` for VDOM, `avatarHtml()` for HTML: photo `blobId` (thumbnail `size`), else `icon` or initials, on `color` or the name colour; see Avatars below) |
 | ToolTip | tooltip/Base | neo; markup inside a component's `html` (a renderer string, a detail table): GO.neo `htmlTooltips(component)` (`src/tooltip.mjs`, main thread addon `WS/HtmlTooltip`): an element with `data-tooltip` shows that text, `data-tooltip-html` that HTML (innerHTML: escape what goes in, the attribute decodes once). neo's `data-neo-tooltip` reaches only vdom nodes: its delegated mouseenter (`Neo.manager.DomEvent.verifyMouseEnterLeave()`) looks the target up in the component's vdom, and a node of an html string has no id, so the addon follows `mouseover` on the main thread instead. Only descendants of a registered component show one: HTML a user wrote (a mail) may carry the attributes; the addon keeps the element, not its id, and refuses an id two elements carry, so copied ids give nothing. Its bubble (`.go-html-tooltip`, `go/shared/_components.scss`) takes neo's tooltip colours and grows with its text; it shows after 200 ms (at once within 300 ms of the last one), below the element or above it without room, and hides on leaving, a mousedown, Escape and a scroll of a container of the element (not any scroll: an overflowing toolbar scrolls on its own); tests `tests/htmlTooltipComponentMenu.test.mjs` |
+| Swipe actions on a list row (no GOUI / ExtJS counterpart) | list/plugin/SwipeActions (one trailing action) | GO.neo (`GO.list.plugin.SwipeActions` + row base `GO.list.SwipeItem` on a `Neo.list.Buffered`; see Swipe actions below; demo `#dev/mobilelist`) |
 | Device checks (ExtJS `GO.util.isMobileOrTablet()`, `isMobileScreenSize()`) | – | GO.neo (`src/util/device.mjs`: `isMobile()` = `Neo.config.hasTouchEvents`, `await isPhone(windowId)` = window at most `PHONE_WIDTH` (576 px, ModulePanel's one-panel breakpoint) wide; for behaviour only, a layout change is a container query) |
 | Sortable, DraggableComponent | draggable/DragZone, DropZone | GO.neo (`enableDragDrop()` with `position: 'between'` (or `'both'`), `horizontal`, `dropIndex()`; `accept: {dragSelector: dropSelector}` for rows of different kinds and `dropInGroups()` for grouped lists (custom field sets and their fields); module sorting, custom fields admin, notes onto note books, Dev demo DragAndDrop. neo's `draggable/*/SortZone` (list, tree, container) is pointer based and sorts one component's own items, so it doesn't fit tables with kinds of rows) |
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
@@ -2970,3 +2971,25 @@ setEntity() throws or rejects is hidden (both logged), and neither stops the oth
   `.go-boot`), `.go-loading` cards (Viewport, MainView) and every neo load mask (`isLoading`, store masks) show the
   same GO ring with "Loading...". Don't style a mask's spinner per component: the theme replaces neo's
   `loadingSpinnerCls` node with the ring.
+
+## Swipe actions on a list (2026-12-15)
+
+`GO.list.plugin.SwipeActions` (`src/list/plugin/SwipeActions.mjs`) on a `Neo.list.Buffered` whose `itemConfig`
+is a `GO.list.SwipeItem` subclass (`src/list/SwipeItem.mjs`, fill `paintFront(front, record)`). Demo and
+reference: `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the debugger on).
+
+- `leading` / `trailing` actions `{text, icon, color, handler, confirmText, fullSwipe}`, index 0 at the screen
+  edge. `confirmText`: first tap widens the button, second runs it (delete). `fullSwipe` only for undoable
+  actions (archive): past `fullSwipeRatio` of the width the edge action is armed and runs on release.
+  A handler that returns `{message, undo}` gets a Toast with Undo.
+- Release snaps open at half the panel or on an outward flick (> 0.3 px/ms), else closed; a pan on the open
+  row moves it from where it is; a tap elsewhere closes. While a row is open, a tap does not fire `itemClick`
+  and does not select (the plugin wraps the list's `onItemClick()` and `getInteractiveItemIndex()`).
+- It extends neo's `Neo.list.plugin.SwipeActions` (one trailing action, auto-commit) only for its row binding
+  checks (`getBinding()`, `getBoundRecord()`): an action never runs on a recycled row that shows another record.
+- Plugin `ntype`s must start with `plugin-` (`getPlugin()` prefixes the name): `plugin-go-list-swipe-actions`.
+- The gesture dies when the touched DOM node is replaced: `SwipeItem` keeps stable vdom (buttons built once
+  per action list, then only styles and texts change); a `paintFront()` must not use `html`.
+- Touch only; test with trusted touch events (Playwright + CDP `Input.dispatchTouchEvent`, `hasTouch`), a real
+  phone or DevTools device mode + reload. Re-measure row positions before each tap: the demo's log grows and
+  pushes the list down.
