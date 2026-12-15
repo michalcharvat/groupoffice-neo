@@ -176,6 +176,26 @@ describe('GO.form.CodeField', () => {
         assert.equal(addon.options.lineNumbers, true)
     });
 
+    it('editorHeight \'auto\' grows with the text, not with fit', async () => {
+        let sent;
+        const create = addon.createInstance;
+        addon.createInstance = async args => { sent = args; return create(args) };
+
+        const field = await mounted({value: 'x', mode: 'md', editorHeight: 'auto'});
+
+        assert.equal(sent.autoHeight, true);
+        assert.equal(field.boxNode.cn[0].style.height, 'auto');
+
+        field.editorHeight = 200;
+        assert.equal(addon.options.autoHeight, false);
+        assert.equal(field.boxNode.cn[0].style.height, '200px');
+
+        field.editorHeight = 'auto';
+        field.fit = true;
+        assert.equal(addon.options.autoHeight, false);
+        assert.equal(field.boxNode.cn[0].style.height, '100%')
+    });
+
     it('font sets the holder\'s inline style', async () => {
         const field = await mounted({value: 'x', mode: 'md', font: {family: 'inherit', size: 14}});
 

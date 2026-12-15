@@ -7,7 +7,7 @@ import {escapeHtml} from '../../Format.mjs';
 /**
  * @summary Dev tab: GO.form.CodeField (CodeMirror 5, a textarea when it does not load):
  * value, dirty state, JSON validation, read only, mode; a prose editor (no line numbers, wrapping, the UI font,
- * insertText()).
+ * insertText()); an HTML editor that grows with its text (`editorHeight: 'auto'`).
  * @class GO.dev.demo.CodeField
  * @extends Neo.container.Base
  */
@@ -64,6 +64,15 @@ class CodeFieldDemo extends Container {
                 {module: Button, text: 'Insert #reference', handler: () => me.getReference('prose').insertText('#Note/1 ')},
                 {module: Button, text: 'Line numbers',      handler: () => me.getReference('prose').lineNumbers = !me.getReference('prose').lineNumbers}
             ]
+        }, {
+            module      : CodeField,
+            reference   : 'html',
+            name        : 'body',
+            labelText   : 'HTML (grows with the text)',
+            mode        : 'html',
+            editorHeight: 'auto',
+            flex        : 'none',
+            value       : '<div>\n    <p>Fold, matching tags, the active line</p>\n</div>'
         }, {
             ntype    : 'component',
             reference: 'output',

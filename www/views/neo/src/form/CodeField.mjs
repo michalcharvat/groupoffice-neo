@@ -21,6 +21,8 @@ const ADDON = 'WS/CodeMirror';
  * cursor (a picked reference). A module sheet can also restyle the editor: the core font rule has no weight
  * (`.my-editor .go-codefield-editor {font-family: inherit}` wins).
  *
+ * `editorHeight: 'auto'` makes the editor grow with its text (classic editor without a height).
+ *
  * `fit: true` makes the field fill its parent's height (classic layout 'fit', e.g. an editor tab or
  * GO.TextWindow); the parent must give it one (a flex column, or a fixed height).
  *
@@ -40,7 +42,7 @@ class CodeField extends Field {
          */
         mode_: 'json',
         /**
-         * Height of the editor, px or a CSS length (neo's own height is the whole field's)
+         * Height of the editor, px or a CSS length (neo's own height is the whole field's); 'auto' grows with the text
          * @member {Number|String} editorHeight_=300
          * @reactive
          */
@@ -159,10 +161,11 @@ class CodeField extends Field {
      */
     createControl() {
         let me     = this,
-            height = me.fit ? '100%' : typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight,
+            height = me.fit ? '100%' : me.autoHeight ? 'auto' : typeof me.editorHeight === 'number' ? me.editorHeight + 'px' : me.editorHeight,
             style  = {height, ...me.fontStyle()};
 
         if (me.fallback) {
+            // shortcut: with editorHeight 'auto' the textarea keeps its default rows (resizable), grows only by hand
             return [{
                 tag       : 'textarea',
                 id        : me.id + '__input',
@@ -175,6 +178,14 @@ class CodeField extends Field {
         }
 
         return [{id: me.id + '__editor', cls: ['go-codefield-editor'], style}]
+    }
+
+    /**
+     * @summary The editor grows with its text: `editorHeight: 'auto'` without `fit`.
+     * @returns {Boolean}
+     */
+    get autoHeight() {
+        return !this.fit && this.editorHeight === 'auto'
     }
 
     /**
@@ -197,7 +208,7 @@ class CodeField extends Field {
     editorOptions() {
         const me = this;
 
-        return {lineNumbers: !!me.lineNumbers, lineWrapping: !!me.lineWrapping, autoCloseBrackets: !!me.autoCloseBrackets}
+        return {lineNumbers: !!me.lineNumbers, lineWrapping: !!me.lineWrapping, autoCloseBrackets: !!me.autoCloseBrackets, autoHeight: me.autoHeight}
     }
 
     /**
@@ -283,7 +294,10 @@ class CodeField extends Field {
      * @param {Number|String} oldValue
      */
     afterSetEditorHeight(value, oldValue) {
-        oldValue !== undefined && this.renderControl()
+        if (oldValue !== undefined) {
+            this.renderControl();
+            this.setEditorOption('autoHeight', this.autoHeight)
+        }
     }
 
     /**
@@ -293,7 +307,11 @@ class CodeField extends Field {
      */
     afterSetFit(value, oldValue) {
         this.toggleCls('go-codefield-fit', !!value);
-        oldValue !== undefined && this.renderControl()
+
+        if (oldValue !== undefined) {
+            this.renderControl();
+            this.setEditorOption('autoHeight', this.autoHeight)
+        }
     }
 
     /**
