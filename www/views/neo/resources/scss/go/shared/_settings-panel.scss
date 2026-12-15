@@ -43,12 +43,17 @@
 
     // GO.systemsettings.EntityListPanel (and the custom fields / default permissions cards): a card that is a list
     // shows it edge to edge like the Users and Groups grids: intro and toolbar padded as the Users toolbar, the
-    // table without a frame of its own
+    // table without a frame of its own. A tree list (GO.tree.TreePanel, amd equipment groups, catalog categories)
+    // is shown the same way: its rows pad themselves as grid cells do
     .go-entity-list-panel {
         overflow-y: auto;
         padding   : 0;
 
-        > :not(.go-actiontable) {
+        > .go-tree {
+            border-top: 1px solid var(--fg-outline);
+        }
+
+        > :not(.go-actiontable, .go-tree) {
             padding-inline: 1.6rem;
         }
 
@@ -81,8 +86,8 @@
     }
 
     // a tab that is only a list (sf/invoices, amd/resthours: the list in a tab page, flex 'none') fills the tab;
-    // !important beats neo's inline flex
-    .neo-tab-body-container > * > .go-entity-list-panel:only-child {
+    // !important beats neo's inline flex. Not a tree list: it keeps flex 1 and scrolls inside the tab (lookups)
+    .neo-tab-body-container > * > .go-entity-list-panel:only-child:not(:has(> .go-tree)) {
         flex: 1 0 auto !important;
     }
 
