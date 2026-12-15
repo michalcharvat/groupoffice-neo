@@ -86,7 +86,7 @@ class ClientIpTest extends TestCase
 		$settings->setValues(['trustedProxies' => "10.0.0.1,\n2001:db8::/32, 192.168.0.0/16"]);
 		$this->assertSame(['10.0.0.1', '2001:db8::/32', '192.168.0.0/16'], $settings->trustedProxyList());
 
-		foreach (['proxy.example.com', '10.0.0.0/33', '10.0.0.0/x', '2001:db8::/129'] as $invalid) {
+		foreach (['proxy.example.com', '10.0.0.0/33', '10.0.0.0/x', '10.0.0.0/8/1', '2001:db8::/129', '::ffff:192.0.2.0/120'] as $invalid) {
 			try {
 				$settings->setValues(['trustedProxies' => '10.0.0.1, ' . $invalid]);
 				$this->fail($invalid . ' accepted');

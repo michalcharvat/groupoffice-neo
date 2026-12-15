@@ -5,6 +5,7 @@ namespace go\modules\community\marketplaceserver\model;
 use go\core;
 use go\core\exception\InvalidPropertyValue;
 use go\core\util\Crypt;
+use go\core\util\IpAddress;
 use go\modules\community\marketplaceserver\lib\KeyPair;
 
 class Settings extends core\Settings
@@ -107,13 +108,14 @@ class Settings extends core\Settings
     }
 
     /**
-     * The trusted proxies as a list of IPs and CIDR ranges.
+     * The trusted proxies as a list of IPs and CIDR ranges. An invalid entry stored
+     * before the setter validated (a value from an older version) is left out.
      *
      * @return array<int,string>
      */
     public function trustedProxyList(): array
     {
-        return self::splitList((string) $this->trustedProxies);
+        return array_values(array_filter(self::splitList((string) $this->trustedProxies), [self::class, 'isIpOrRange']));
     }
 
     /**
@@ -125,16 +127,15 @@ class Settings extends core\Settings
     }
 
     /**
-     * Whether $entry is an IP address or a CIDR range ("10.0.0.0/8", "2001:db8::/32").
+     * Whether $entry is an IP address or a CIDR range ("10.0.0.0/8", "2001:db8::/32")
+     * that {@see IpAddress::matches()} can match: its own address must be in it, which
+     * also refuses a prefix longer than the address (an IPv4-mapped "::ffff:192.0.2.0/120"
+     * is matched as IPv4).
      */
     private static function isIpOrRange(string $entry): bool
     {
-        [$ip, $bits] = array_pad(explode('/', $entry, 2), 2, null);
-        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-            return false;
-        }
-        $maxBits = str_contains($ip, ':') ? 128 : 32;
-        return $bits === null || (ctype_digit($bits) && (int) $bits <= $maxBits);
+        $ip = explode('/', $entry, 2)[0];
+        return filter_var($ip, FILTER_VALIDATE_IP) !== false && IpAddress::matches($ip, $entry);
     }
 
     /**
