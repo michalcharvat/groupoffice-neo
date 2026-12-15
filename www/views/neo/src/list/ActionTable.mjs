@@ -154,7 +154,6 @@ class ActionTable extends Container {
         super.onConstructed();
         this.bindStore();
         this.loadRows();
-        this.showSort();
         this.fire('gridChange', {grid: this.grid})
     }
 
@@ -180,7 +179,6 @@ class ActionTable extends Container {
         me.add(me.gridConfig());
         me.bindStore();
         me.loadRows();
-        me.showSort();
 
         if (query) {
             Object.assign(me.grid.store, query);
@@ -471,7 +469,9 @@ class ActionTable extends Container {
         me.jmapStore && (grid.store.isLoaded = false);
         // render() and vdom() read the caller's records: equal store rows render them again too
         grid.refreshRows();
-        grid.fitToRows(Math.max(rows.length, 1))
+        grid.fitToRows(Math.max(rows.length, 1));
+        // the store load resets the headers' sort state: the next header click must start from the shown arrow
+        me.showSort()
     }
 
     /**

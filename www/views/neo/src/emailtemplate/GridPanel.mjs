@@ -58,6 +58,9 @@ class GridPanel extends Container {
     /** search text */
     searchText = ''
 
+    /** counter of load(): an older answer (another sort or search) must not replace a newer one */
+    loadCounter = 0
+
     construct(config) {
         super.construct(config);
 
@@ -88,9 +91,10 @@ class GridPanel extends Container {
             module   : ActionTable,
             reference: 'table',
             flex     : 'none',
+            sort     : [{property: 'name', isAscending: true}],
             columns  : [
-                {text: t('Name'), field: 'name', flex: true},
-                {text: t('Language'), field: 'language'}
+                {text: t('Name'), field: 'name', flex: true, sortable: true},
+                {text: t('Language'), field: 'language', sortable: true}
             ],
             actions  : [
                 {action: 'edit', icon: 'edit', tooltip: t('Edit')},
@@ -99,7 +103,8 @@ class GridPanel extends Container {
             ],
             listeners: {
                 action        : ({action, record}) => me.onAction(action, record),
-                rowDoubleClick: ({record}) => me.edit(record.id)
+                rowDoubleClick: ({record}) => me.edit(record.id),
+                sort          : () => me.load()
             }
         }]
     }
@@ -145,7 +150,9 @@ class GridPanel extends Container {
     }
 
     async load() {
-        let me = this;
+        const me      = this,
+              counter = ++me.loadCounter,
+              current = () => !me.isDestroyed && counter === me.loadCounter;
 
         if (!me.templateModule) {
             return
@@ -154,14 +161,14 @@ class GridPanel extends Container {
         try {
             const {list} = await client.queryGet(me.entity, {
                 filter    : me.getFilter(),
-                sort      : [{property: 'name', isAscending: true}],
+                sort      : me.getReference('table').sort,
                 // the permission check reads moduleId (else "must not be accessed before initialization")
                 properties: ['id', 'name', 'language', 'moduleId']
             });
 
-            me.isDestroyed || (me.getReference('table').records = list)
+            current() && (me.getReference('table').records = list)
         } catch (e) {
-            me.isDestroyed || notifyError(me, e)
+            current() && notifyError(me, e)
         }
     }
 
