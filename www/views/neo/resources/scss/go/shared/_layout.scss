@@ -78,6 +78,26 @@
         }
     }
 
+    // below a header (an empty week under its day heads): placed and sized like the grid's empty text
+    // (GridPanel.scss .go-grid-empty: icon dp(20) below the header, text dp(84))
+    .go-empty-state.go-empty-state-top {
+        gap            : go.dp(16);
+        justify-content: flex-start;
+        padding        : go.dp(20) go.dp(16);
+
+        .go-icon {
+            font-size  : go.dp(48);
+            line-height: go.dp(48);
+        }
+
+        p {
+            color      : inherit;
+            font-size  : go.sp(14);
+            line-height: go.dp(24);
+            margin     : 0;
+        }
+    }
+
     // GOUI .card: a white block on the mid background (detail panels, dashboards)
     .go-card {
         background-color: var(--bg-lowest);

@@ -56,6 +56,12 @@
     }
 }
 
+// GOUI .goui-toolbar.table-aligned (center list toolbars of notes, tasks, ...): a trailing icon-only button
+// (the ⋮ of GO.grid.ListToolbar) sits dp(4) from the edge, in line with the row menus of the grid below
+.neo-theme-go .go-module-panel .go-center .go-mstb-host > .neo-toolbar:first-child:has(> .neo-button.no-text:last-child) {
+    padding-right: go.dp(4);
+}
+
 // GOUI fieldset in the west panel (filters, e.g. history): GOUI's fieldset pads dp(16) on every
 // side, GO's go-fieldset (built for dialogs and settings cards, which pad themselves) only
 // below. Low specificity: a module can still set its own.

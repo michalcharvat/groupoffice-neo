@@ -8,6 +8,8 @@ setup({appConfig: {name: 'test'}});
 
 const {default: ModulePanel} = await import('../src/modules/ModulePanel.mjs');
 const {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
+const {default: Toolbar} = await import('../node_modules/neo.mjs/src/toolbar/Base.mjs');
+const {default: Button} = await import('../src/button/Button.mjs');
 
 /**
  * A stand-in for a module panel whose east panel holds a detail showing `shown`
@@ -293,5 +295,37 @@ describe('GO.modules.ModulePanel withModuleTitle()', () => {
 
         assert.equal(withTitle(noList), noList);
         assert.deepEqual(ModulePanel.prototype.withModuleTitle.call({}, {tbarStart: []}), {tbarStart: []});
+    });
+});
+
+describe('GO.modules.ModulePanel withWestTitle()', () => {
+    const withWest = config => ModulePanel.prototype.withWestTitle.call({moduleName: 'testwest'}, config),
+          hide     = {module: Button, cls: ['small', 'go-hide-west']};
+
+    before(() => ModuleRegistry.register({name: 'testwest', title: 'West module'}));
+    after(() => ModuleRegistry.unregister('testwest'));
+
+    it('puts the module title in front of a west toolbar that only has the close sidebar button', () => {
+        const list   = {ntype: 'component'},
+              bar    = {module: Toolbar, items: ['->', hide]},
+              result = withWest({ntype: 'container', items: [bar, list]});
+
+        // the module's own config stays as it was
+        assert.deepEqual(bar, {module: Toolbar, items: ['->', hide]});
+
+        assert.deepEqual(result.items[0].cls, ['go-west-title']);
+        assert.deepEqual(result.items[0].items[0], {ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], text: 'West module'});
+        assert.deepEqual(result.items[0].items.slice(1), ['->', hide]);
+        assert.equal(result.items[1], list);
+    });
+
+    it('leaves a west with a title, without the close button or starting with another component as it is', () => {
+        const titled  = {items: [{module: Toolbar, items: [{tag: 'h4', text: 'Folders'}, '->', hide]}]},
+              table   = {items: [{module: Toolbar, items: [{ntype: 'go-table-title', title: 'Mine'}, hide]}]},
+              noHide  = {items: [{module: Toolbar, items: ['->']}]},
+              menu    = {items: [{ntype: 'component'}]};
+
+        [titled, table, noHide, menu].forEach(config => assert.equal(withWest(config), config));
+        assert.equal(ModulePanel.prototype.withWestTitle.call({}, noHide), noHide);
     });
 });

@@ -2,6 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
+import TableTitle from '../component/TableTitle.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
 import {replaceRoute} from '../history.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
@@ -39,7 +40,8 @@ import {t} from '../Translate.mjs';
  * to the module root and a phone that shows the detail shows the list.
  *
  * A center GO.grid.EntityList (a config with `tbarStart`) gets the module's title (ModuleRegistry `title`) as its
- * `moduleTitle`: the list shows it when its toolbar has no title of its own, see withModuleTitle().
+ * `moduleTitle`: the list shows it when its toolbar has no title of its own, see withModuleTitle(). The west
+ * panel's top toolbar gets it too when it has none, see withWestTitle().
  */
 class ModulePanel extends Container {
     static config = {
@@ -383,6 +385,34 @@ class ModulePanel extends Container {
     }
 
     /**
+     * @summary Gives the west panel the module's title (classic west panel header) when its first item is a
+     * toolbar with hideWestButton() and no title (a TableTitle, a heading tag or go-toolbar-title / go-toolbar-heading).
+     *
+     * A module whose west starts with something else (a menu component, westTitleBar()) keeps it.
+     * @param {Object} config the createWest() config
+     * @returns {Object}
+     * @protected
+     */
+    withWestTitle(config) {
+        const title = this.moduleName && ModuleRegistry.get(this.moduleName)?.title,
+              bar   = config?.items?.[0],
+              cls   = item => [].concat(item?.cls || []);
+
+        if (!title || bar?.module !== Toolbar || !bar.items?.some(item => cls(item).includes('go-hide-west')) ||
+            bar.items.some(item => item?.module === TableTitle || item?.ntype === 'go-table-title' || /^h[1-6]$/.test(item?.tag || '') || cls(item).some(c => c === 'go-toolbar-title' || c === 'go-toolbar-heading'))) {
+            return config
+        }
+
+        const titled = {
+            ...bar,
+            cls  : [...cls(bar), 'go-west-title'],
+            items: [{ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], text: title}, ...bar.items]
+        };
+
+        return {...config, items: [titled, ...config.items.slice(1)]}
+    }
+
+    /**
      * @summary Builds west, splitter, center, splitter and east from the create*() configs and the regions.
      *
      * The region classes (go-west, go-center, go-east) are added to the constructed panels, so the class
@@ -412,7 +442,7 @@ class ModulePanel extends Container {
         }
 
         const items = [
-            west && [{...panel(me.createWest(), west), reference: 'west'}, 'west'],
+            west && [{...panel(me.withWestTitle(me.createWest()), west), reference: 'west'}, 'west'],
             west && [{module: Splitter, reference: 'westSplitter', stateId: me.stateName && `${me.stateName}-west-splitter`}],
             [centerItem, 'center'],
             east && [{
