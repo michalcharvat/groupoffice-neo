@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 2026-12-15
+- GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily seat-release cron is registered with the module id as a string, as the 26 core expects
+- GroupOffice 26 (neo): a customer can read their own customer, entitlement and API token rows again: the owner check compared the integer userId with the user id that GO 26 returns as a string, so it always failed
+- The integration scripts in tests/integration refuse to run outside the CLI (they act as the administrator and the folder is reachable over the web), and e2e.php no longer deletes a customer of user 1 that existed before the run
+- The custom JMAP methods document their permission (@apiPermission) and the read-only ones are marked @apiReadOnly
+
 ## 2026-09-21
 - Stripe: a LOST dispute (`charge.dispute.closed`, status `lost`) now revokes the entitlement — Stripe never fires `charge.refunded` for a chargeback, so the money was gone while access stayed; logged as its own `chargeback` activity type, not as a refund
 - Stripe: pin the API version on outgoing calls; a webhook arriving while no signing secret is configured is logged as a configuration problem instead of being indistinguishable from a forged signature

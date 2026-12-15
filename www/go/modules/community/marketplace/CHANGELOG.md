@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 2026-12-15
+- GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily license-refresh cron is registered with the module id as a string, as the 26 core expects. The e2e harness (tests/e2e) runs from a git worktree: it mounts the main checkout's vendor and the amd installer (MP_VENDOR, MP_INSTALLER)
+- The custom JMAP methods of Repository document their permission (@apiPermission) and the read-only ones are marked @apiReadOnly
+
 ## 2026-09-21
 - SECURITY: repository rows are manager-gated in queries too — the permission override had no matching `applyAclToQuery`, so `query` handed every repository's id, name and URL to a user who only had the module (the token, signing key and license never leaked: they have no getter)
 - The settings panel hides what the server would refuse: a non-admin with the module's manage right saw Add repository, Update all, Edit, Delete, Refresh licenses and Download, and got a 403 from every one of them. It already fetched `permissionLevel` and never used it
