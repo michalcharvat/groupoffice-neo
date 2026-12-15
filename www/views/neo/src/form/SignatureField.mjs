@@ -154,6 +154,11 @@ class SignatureField extends Field {
      */
     #padMaxWidth = null
     /**
+     * The caller's style.maxWidth before a size replaced it
+     * @member {String|null} #callerMaxWidth=null
+     */
+    #callerMaxWidth = null
+    /**
      * Increased on every mount / unmount: a late createInstance of an old mount is dropped
      * @member {Number} #generation=0
      */
@@ -259,9 +264,12 @@ class SignatureField extends Field {
 
         // the CSS default is 350 × 150; a size keeps its aspect ratio on a narrower screen. null removes a style
         // (Neo: a deleted key comes back from wrapperStyle)
-        // only the max width this method set is taken back: a caller's own style.maxWidth stays
-        if (size || (me.#padMaxWidth && style.maxWidth === me.#padMaxWidth)) {
-            style.maxWidth = size ? size.width + 'px' : null
+        // a caller's own style.maxWidth stays without a size and comes back when the size is removed
+        if (size) {
+            me.#padMaxWidth || (me.#callerMaxWidth = style.maxWidth ?? null);
+            style.maxWidth = size.width + 'px'
+        } else if (me.#padMaxWidth && style.maxWidth === me.#padMaxWidth) {
+            style.maxWidth = me.#callerMaxWidth
         }
         me.#padMaxWidth = size ? style.maxWidth : null;
         me.areaNode.style = {

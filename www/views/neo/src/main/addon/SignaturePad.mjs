@@ -183,7 +183,8 @@ class SignaturePad extends Base {
         pad.clear();
         data.length ? pad.fromData(data) : this.drawImage(item);
         // the PNG of a sized pad is the canvas fitted into the fixed size: export it again at every size change
-        resized && data.length && this.sendValue(id)
+        (resized || item.sendOnResize) && data.length && this.sendValue(id);
+        item.sendOnResize = false
     }
 
     /**
@@ -280,13 +281,21 @@ class SignaturePad extends Base {
         const item = this.map[id];
 
         if (item) {
-            const resized = item.imageWidth !== imageWidth || item.imageHeight !== imageHeight;
+            const {pad} = item,
+                  resized = item.imageWidth !== imageWidth || item.imageHeight !== imageHeight;
 
-            item.pad.penColor = penColor || this.defaultPenColor;
-            item.imageWidth   = imageWidth;
-            item.imageHeight  = imageHeight;
-            // the field's PNG is exported again at the new size
-            resized && !item.pad.isEmpty() && this.sendValue(id)
+            // a pad not measured yet holds its strokes in PNG px (setValue()): they follow the new PNG size
+            if (resized && !item.width && item.imageWidth && imageWidth && !pad.isEmpty()) {
+                pad.fromData(scaleStrokes(pad.toData(), imageWidth / item.imageWidth, imageHeight / item.imageHeight))
+            }
+
+            pad.penColor     = penColor || this.defaultPenColor;
+            item.imageWidth  = imageWidth;
+            item.imageHeight = imageHeight;
+            // the field's PNG is exported again at the new size (an unmeasured pad: at its first resize)
+            if (resized && !pad.isEmpty()) {
+                item.width ? this.sendValue(id) : item.sendOnResize = true
+            }
         }
     }
 

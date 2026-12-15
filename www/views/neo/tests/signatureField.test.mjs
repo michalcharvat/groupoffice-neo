@@ -15,11 +15,11 @@ const PNG    = 'data:image/png;base64,iVBORw0KGgo=',
       tick   = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('signature helpers', () => {
-    it('scaleStrokes scales x and y on their own, line widths with x', () => {
+    it('scaleStrokes scales x and y on their own, line widths and times with x', () => {
         const [stroke] = scaleStrokes([{penColor: 'black', dotSize: 2, minWidth: 1, maxWidth: 3,
             points: [{x: 10, y: 20, time: 1, pressure: .5}]}], 2, .5);
 
-        assert.deepEqual(stroke, {penColor: 'black', dotSize: 4, minWidth: 2, maxWidth: 6, points: [{x: 20, y: 10, time: 1, pressure: .5}]});
+        assert.deepEqual(stroke, {penColor: 'black', dotSize: 4, minWidth: 2, maxWidth: 6, points: [{x: 20, y: 10, time: 2, pressure: .5}]});
         // a pad's own default widths (undefined) stay
         assert.equal(scaleStrokes([{points: []}], 2, 2)[0].minWidth, undefined)
     });
@@ -187,6 +187,11 @@ describe('GO.form.SignatureField', () => {
     it("without a size the caller's own max width stays", async () => {
         const field = await mounted({style: {maxWidth: '250px'}});
 
+        assert.equal(field.style.maxWidth, '250px');
+        field.padWidth  = 600;
+        field.padHeight = 200;
+        assert.equal(field.style.maxWidth, '600px');
+        field.padHeight = null;
         assert.equal(field.style.maxWidth, '250px')
     });
 
