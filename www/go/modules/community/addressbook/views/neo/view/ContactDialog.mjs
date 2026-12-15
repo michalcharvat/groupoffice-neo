@@ -1,6 +1,6 @@
-import OrganizationChips from '../form/OrganizationChips.mjs';
+import OrganizationChips, {findOrCreateOrganization} from '../form/OrganizationChips.mjs';
 import TextArea       from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import BoolCheckBox   from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateField      from '../../../../../../../views/neo/src/form/DateField.mjs';
 import LanguageCombo  from '../../../../../../../views/neo/src/form/LanguageCombo.mjs';
@@ -65,7 +65,7 @@ class ContactDialog extends Dialog {
             items    : [
                 fieldset(t('Information'), [
                     // ExtJS ICDCombo: the schemes of the first address's country
-                    select('icd', t('ICD'), [], {reference: 'icdField', editable: true}),
+                    select('icd', t('ICD'), [], {reference: 'icdField', editable: true, selectOnFocus: true}),
                     text('registrationNumber', t('Registration number')),
                     text('debtorNumber', t('Customer number')),
                     text('buyerReference', t('Buyer reference'), {maxLength: 100}),
@@ -180,7 +180,7 @@ class ContactDialog extends Dialog {
                 reference       : 'organizationsField',
                 flex            : 'none',
                 // Enter: an existing organization or a new one (ExtJS Chips allowNew)
-                textInputToValue: text => this.findOrCreateOrganization(text)
+                textInputToValue: text => findOrCreateOrganization(text, this.getReference('addressBookField').getSubmitValue(), this)
             }, {
                 module   : AddressBookCombo,
                 reference: 'addressBookField',
@@ -276,39 +276,6 @@ class ContactDialog extends Dialog {
     showNameParts(show) {
         // before formReady it is not known yet whether this is a person
         this.getReference('nameParts').hidden = !show || !this.typeKnown || this.isOrganization
-    }
-
-    /**
-     * @summary Organizations chips: the typed name is an existing organization of a readable address book or becomes
-     * a new one in the contact's address book (ExtJS Chips allowNew)
-     * @param {String} name
-     * @returns {Promise<String|null>} organization id
-     */
-    async findOrCreateOrganization(name) {
-        name = String(name || '').trim();
-
-        if (!name) {
-            return null
-        }
-
-        const {list} = await client.queryGet('Contact', {
-            filter    : {isOrganization: true, name, permissionLevel: LEVEL_READ},
-            sort      : [{property: 'name', isAscending: true}],
-            limit     : 10,
-            properties: ['id', 'name', 'addressBookId']
-        });
-
-        // the name filter matches whole names: anything else is a new organization
-        const match = list.find(c => c.name.toLowerCase() === name.toLowerCase());
-
-        if (match) {
-            return match.id
-        }
-
-        const addressBookId = this.getReference('addressBookField').getSubmitValue(),
-              response      = await client.set('Contact', {create: {org: {name, isOrganization: true, addressBookId}}});
-
-        return response.created?.org?.id || null
     }
 
     /**

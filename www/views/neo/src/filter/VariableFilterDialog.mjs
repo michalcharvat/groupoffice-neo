@@ -34,6 +34,7 @@ class VariableFilterDialog extends FilterDialog {
     createGeneralItems() {
         return [{
             module       : ComboBox,
+            selectOnFocus: true,
             reference    : 'name',
             labelText    : t('Filter'),
             labelPosition: 'inline',

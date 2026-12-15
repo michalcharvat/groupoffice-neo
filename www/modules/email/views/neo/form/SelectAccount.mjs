@@ -19,6 +19,7 @@ class SelectAccount extends ComboBox {
          * @protected
          */
         className    : 'GO.email.form.SelectAccount',
+        selectOnFocus: true,
         url          : 'email/account/store',
         name         : 'account_id',
         labelText    : t('E-mail Account'),

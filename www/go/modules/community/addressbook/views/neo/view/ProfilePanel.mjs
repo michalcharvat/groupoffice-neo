@@ -1,4 +1,5 @@
-import OrganizationChips from '../form/OrganizationChips.mjs';
+import OrganizationChips, {findOrCreateOrganization} from '../form/OrganizationChips.mjs';
+import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
 import Container  from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import {fieldset} from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import FormFieldSet from '../../../../../../../views/neo/src/customfields/FormFieldSet.mjs';
@@ -33,8 +34,13 @@ class ProfilePanel extends Container {
                 select('profile.gender', t('Gender'), [[null, t('Unknown')], ['M', t('Male')], ['F', t('Female')],
                     ['N', t('Non-binary')], ['P', t("Won't say")]]),
                 {
-                    module: OrganizationChips,
-                    name  : 'profile.organizationIds'
+                    module          : OrganizationChips,
+                    name            : 'profile.organizationIds',
+                    // ExtJS OrganizationCombo newAddressBookId: a typed organization goes to the user address book
+                    textInputToValue(text) {
+                        return findOrCreateOrganization(text,
+                            async () => (await ModuleRegistry.getSettings('core', 'core'))?.userAddressBookId ?? null, this)
+                    }
                 }
             ]),
             fieldset(t('Communication'), [...phoneList('profile.'), ...addressList('profile.')]),

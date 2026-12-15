@@ -9,6 +9,7 @@ import {t}          from '../Translate.mjs';
 class AccountCombo extends ComboBox {
     static config = {
         className    : 'GO.smtp.AccountCombo',
+        selectOnFocus: true,
         entity       : 'SmtpAccount',
         name         : 'smtpAccountId',
         labelPosition: 'inline',

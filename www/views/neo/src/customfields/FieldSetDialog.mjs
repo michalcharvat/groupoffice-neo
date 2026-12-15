@@ -87,6 +87,7 @@ class FieldSetDialog extends Dialog {
             note(t('Show this fieldset collapsed when all of its field have the initial value')),
             {
                 module         : ComboBox,
+                selectOnFocus  : true,
                 reference      : 'parentFieldSet',
                 name           : 'parentFieldSetId',
                 entity         : 'FieldSet',

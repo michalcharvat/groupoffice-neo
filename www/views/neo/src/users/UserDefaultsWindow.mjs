@@ -34,7 +34,7 @@ class UserDefaultsPanel extends SettingsPanel {
             layout: 'base',
             items : [
                 fieldset(t('Regional'), [
-                    selectField('defaultTimezone', t('Timezone'), timeZones().map(zone => [zone, zone]), {editable: true}),
+                    selectField('defaultTimezone', t('Timezone'), timeZones().map(zone => [zone, zone]), {editable: true, selectOnFocus: true}),
                     selectField('defaultDateFormat', t('Date format'), DATE_FORMATS()),
                     selectField('defaultTimeFormat', t('Time format'), [['G:i', t('24 hour format')], ['g:i a', t('12 hour format')]]),
                     checkField('defaultShortDateInList', t('Use short format for date and time in lists')),

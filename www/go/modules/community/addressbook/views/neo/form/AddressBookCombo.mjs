@@ -21,6 +21,7 @@ class AddressBookCombo extends ComboBox {
          * @protected
          */
         className    : 'GO.addressbook.form.AddressBookCombo',
+        selectOnFocus: true,
         entity       : 'AddressBook',
         name         : 'addressBookId',
         labelText    : t('Address book'),

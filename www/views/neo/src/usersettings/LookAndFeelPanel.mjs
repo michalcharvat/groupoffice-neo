@@ -167,7 +167,7 @@ class LookAndFeelPanel extends Container {
                 items : [
                     fieldset(t('Regional'), [
                         {module: LanguageCombo},
-                        select('timezone', t('Timezone'), zones.map(zone => [zone, zone]), {editable: true}),
+                        select('timezone', t('Timezone'), zones.map(zone => [zone, zone]), {editable: true, selectOnFocus: true}),
                         select('dateFormat', t('Date format'), DATE_FORMATS()),
                         select('timeFormat', t('Time format'), [['G:i', t('24 hour format')], ['g:i a', t('12 hour format')]]),
                         check('shortDateInList', t('Use short format for date and time in lists')),

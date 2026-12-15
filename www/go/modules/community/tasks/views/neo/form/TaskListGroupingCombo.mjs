@@ -25,7 +25,9 @@ class TaskListGroupingCombo extends ComboBox {
         labelPosition: 'inline',
         displayField : 'name',
         properties   : ['id', 'name'],
-        jmapSort     : [{property: 'name', isAscending: true}]
+        jmapSort     : [{property: 'name', isAscending: true}],
+        // classic allowNew: a typed name becomes a grouping (the server's default role is list, as this dialog's)
+        allowNew     : true
     }
 }
 

@@ -9,6 +9,7 @@ import {t}          from '../Translate.mjs';
 class GroupCombo extends ComboBox {
     static config = {
         className   : 'GO.groups.GroupCombo',
+        selectOnFocus: true,
         entity      : 'Group',
         name        : 'groupId',
         displayField: 'name',
