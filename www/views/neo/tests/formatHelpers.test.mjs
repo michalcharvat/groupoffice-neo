@@ -181,7 +181,7 @@ describe('GO.grid.DateColumn / NumberColumn / ValutaColumn', () => {
         ], {autoExpandColumn: false});
 
         assert.deepEqual([date.width, date.cellAlign, short.width, num.cellAlign, own.width, own.cellAlign],
-            [168, 'right', 128, 'right', 90, 'left'])
+            [190, 'right', 128, 'right', 90, 'left'])
     })
 });
 

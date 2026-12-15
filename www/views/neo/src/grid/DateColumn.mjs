@@ -29,13 +29,13 @@ class DateColumn extends Column {
 
     /**
      * @summary Header defaults GO.grid.GridPanel.visibleColumns() puts under the config (ExtJS sets them in the
-     * constructor): right aligned, 128px for a date or short date-time, 168px for a full one.
+     * constructor): right aligned, 128dp for a date or short date-time, 190dp for a full one (GOUI DateColumn, DateTimeColumn).
      * @param {Object} config
      * @returns {Object}
      */
     static columnDefaults(config) {
         const short = config.shortDate ?? userFormat.shortDateInList;
-        return {cellAlign: 'right', width: config.dateOnly || short ? 128 : 168}
+        return {cellAlign: 'right', width: config.dateOnly || short ? 128 : 190}
     }
 
     /**

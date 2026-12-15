@@ -63,6 +63,15 @@ class CheckColumn extends Column {
     static selectionDefaults = {dataField: 'goCheckSelection', sortable: false, hideable: false, text: ''}
 
     /**
+     * @summary Header defaults GO.grid.GridPanel.visibleColumns() puts under the config: the 60dp width, scaled by
+     * the density there like a configured one (the class config's width would stay px).
+     * @returns {Object}
+     */
+    static columnDefaults() {
+        return {width: 60}
+    }
+
+    /**
      * Store and selection model the header box follows, and their listeners
      * @member {Object|null} headerBinding=null
      */

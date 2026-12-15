@@ -106,6 +106,26 @@ describe('GO.grid.GridPanel list wiring', () => {
             assert.deepEqual([fit.id.flex, fit.type.flex], [160, 100])
         });
 
+        it('configured widths are dp, a resized width is px', () => {
+            const columns = cols();
+
+            columns[0].minWidth = 100;
+            columns[2].resized  = true;
+            const c = byField(Grid.visibleColumns(columns, {dp: .5}));
+            assert.deepEqual([c.id.width, c.id.minWidth, c.type.width, c.type.minWidth, c.rowMenu.width], [80, 50, 50, 50, 48]);
+            assert.equal(byField(Grid.visibleColumns(cols(), {forceFit: true, dp: .5})).id.flex, 80)
+        });
+
+        it('a header width equal to the scaled config width is no drag, the dp number in px is one', () => {
+            const grid = {dp: .864, allColumns: [{dataField: 'id', width: 100}], touchedColumns: new Set(), saved: 0,
+                saveColumnStateSoon() {this.saved++}};
+
+            proto.onColumnResize.call(grid, {dataField: 'id'}, 86);
+            assert.deepEqual([grid.allColumns[0].resized, grid.saved], [undefined, 0]);
+            proto.onColumnResize.call(grid, {dataField: 'id'}, 100);
+            assert.deepEqual([grid.allColumns[0].resized, grid.allColumns[0].width, grid.saved], [true, 100, 1])
+        });
+
         it('an all-locked grid keeps its last visible column', async () => {
             const grid = {
                 allColumns    : [{dataField: 'a', hideable: true, hidden: false, locked: 'start'}],
