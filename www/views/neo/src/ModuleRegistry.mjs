@@ -46,6 +46,10 @@ import client from './jmap/Client.mjs';
  *     // optional: custom field types shown in forms, details, grids and filters (registerType(),
  *     // src/customfields/types.mjs), loaded with the field definitions (customFields.load())
  *     customFieldTypes: () => import('./customfields/types.mjs'),
+ *     // optional: filter definitions the module adds to another module's entity, offered in its filter panel,
+ *     // filter dialog and "name:value" search (src/filter/filterTypes.mjs moduleFilters(); classic: pushing to
+ *     // go.Modules.getConfig(...).entities[].filters). The server must know the filter (defineFilters()).
+ *     entityFilters: {Contact: () => [{name: 'isCustomer', type: 'select', multiple: false, title: 'Customer', options: []}]},
  *     // optional: title (translated in the module's language file) and Material icon of the module's
  *     // linkable entities (src/links/linkTypes.mjs, ExtJS Module.js `links`); "Entity,filter" for a
  *     // Search filter of it. They are offered in the "Has links to..." filter and the link type checks.

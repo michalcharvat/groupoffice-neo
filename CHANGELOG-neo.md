@@ -2,6 +2,7 @@
 
 Changes of the neo-ui branch (new web client and the core work it needs). Changes that come from GroupOffice master are in CHANGELOG.md.
 
+- Core: in the new web client modules can add filters to another module's items (filter panel, saved filter conditions and the name: value search), as in the classic client; used by the invoices module for the Customer, Vendor and Fuel station contact filters
 - OTP: in the new web client the enforced two-factor setup no longer fails at login (an error in the browser console on every login)
 - Core: in the new web client a combo box can create an entry from the typed text ("Create new: …"), search only from a minimum number of typed characters, and fields can select their text on focus, as in the classic client
 - Core: in the new web client the installation's product name ($config['product_name']) replaces GroupOffice in the About menu and dialog and other untranslated texts, like the classic client

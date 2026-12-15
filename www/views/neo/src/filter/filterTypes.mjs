@@ -15,6 +15,7 @@ import OptionsChips   from '../form/OptionsChips.mjs';
 import PrincipalCombo from '../PrincipalCombo.mjs';
 import SelectField    from '../form/SelectField.mjs';
 import {linkFilterEntities} from '../links/linkTypes.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -645,6 +646,54 @@ export async function customFieldFilters(entity) {
 }
 
 /**
+ * Filter definitions other modules add to an entity: the `entityFilters` of the modules the user has access
+ * to (ModuleRegistry, classic: a module pushing to go.Modules.getConfig(...).entities[].filters), e.g. sf/invoices
+ * `entityFilters: {Contact: () => [{name: 'isCustomer', type: 'select', ...}]}`. A failing module adds nothing.
+ * @param {String} entity e.g. "Contact"
+ * @returns {Promise<Object[]>}
+ */
+export async function moduleFilters(entity) {
+    const lists = await Promise.all(ModuleRegistry.getConfigs('entityFilters').filter(c => c[entity]).map(async c => {
+        try {
+            return [].concat(await c[entity]() || [])
+        } catch (e) {
+            console.error(`entityFilters ${entity}`, e);
+            return []
+        }
+    }));
+
+    return lists.flat()
+}
+
+/**
+ * The filter definitions of an entity beyond `known` (those of its own module): other modules' (moduleFilters()),
+ * then its custom fields' (customFieldFilters()). A name already there is skipped (case insensitive): the host's own
+ * and the first module's definition win. Failing custom fields leave the module filters and return their error.
+ * @param {String} entity e.g. "Contact"
+ * @param {Object[]} [known] definitions the caller already has
+ * @returns {Promise<{filters: Object[], error: (Error|undefined)}>}
+ */
+export async function extraFilters(entity, known = []) {
+    const names   = new Set(known.map(f => f.name.toLowerCase())),
+          filters = [],
+          add     = defs => defs.forEach(f => {
+              const name = f.name.toLowerCase();
+
+              names.has(name) || (names.add(name), filters.push(f))
+          });
+
+    add(await moduleFilters(entity));
+
+    try {
+        add(await customFieldFilters(entity))
+    } catch (error) {
+        return {filters, error}
+    }
+
+    return {filters, error: undefined}
+}
+
+/**
  * Splits at a separator outside double quotes (GO String.splitCSV())
  * @param {String} string
  * @param {String} separator
@@ -761,8 +810,8 @@ export function parseQuery(input, filters) {
 
 /**
  * parseQuery() as values for JmapStore.setFilter(): `text` for a plain search, `search`
- * for a "name:value" query, the other one cleared. With an entity its custom fields
- * can be searched too (loaded only for a query with a colon).
+ * for a "name:value" query, the other one cleared. With an entity its custom fields and
+ * the filters other modules add to it can be searched too (loaded only for a query with a colon).
  *
  *     store.setFilter(await searchFilter(text, FILTERS, 'Note'))
  *
@@ -775,13 +824,11 @@ export async function searchFilter(input, filters, entity=null) {
     let defs = filters;
 
     if (entity && String(input ?? '').includes(':')) {
-        try {
-            const known = new Set(filters.map(f => f.name.toLowerCase()));
-            defs = [...filters, ...(await customFieldFilters(entity)).filter(f => !known.has(f.name.toLowerCase()))]
-        } catch (e) {
-            // the module's own filters still work
-            console.error(e)
-        }
+        const {filters: extra, error} = await extraFilters(entity, filters);
+
+        // without the custom fields the module's own and the other modules' filters still work
+        error && console.error(error);
+        defs = [...filters, ...extra]
     }
 
     const filter = parseQuery(input, defs);

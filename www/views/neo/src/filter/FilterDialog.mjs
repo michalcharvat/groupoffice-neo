@@ -9,7 +9,7 @@ import client        from '../jmap/Client.mjs';
 import SharePanel    from '../permissions/SharePanel.mjs';
 import Window        from '../Window.mjs';
 import FieldSet      from './FieldSet.mjs';
-import {customFieldFilters} from './filterTypes.mjs';
+import {extraFilters} from './filterTypes.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -158,21 +158,17 @@ class FilterDialog extends Window {
     }
 
     /**
-     * @summary Adds the custom field filters of the entity, then the conditions.
+     * @summary Adds the filters other modules add to the entity and its custom field filters, then the conditions.
      * @protected
      */
     async loadConditions() {
         let me = this;
 
-        try {
-            const custom = await customFieldFilters(me.entity),
-                  known  = new Set(me.filters.map(f => f.name.toLowerCase()));
+        const {filters, error} = await extraFilters(me.entity, me.filters);
 
-            me.filters = [...me.filters, ...custom.filter(f => !known.has(f.name.toLowerCase()))]
-        } catch (e) {
-            // without the custom fields their conditions are kept unchanged
-            me.isDestroyed || me.showError(e.message)
-        }
+        me.filters = [...me.filters, ...filters];
+        // without the custom fields their conditions are kept unchanged
+        error && !me.isDestroyed && me.showError(error.message);
 
         if (!me.isDestroyed) {
             me.getReference('generalTab').add({
