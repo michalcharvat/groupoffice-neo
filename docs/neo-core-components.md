@@ -2333,6 +2333,16 @@ ExtJS `go.grid.EditorGridPanel`, `go.form.GridField`, `go.data.Store.save()` and
   `data/destroyEntities.mjs` (destroyEntities' wording, `displayField`, default `name`). Open dialogs close with
   the field. `sortable: true`: `enableDragDrop` rows `between`, the grid gets `useInternalId: false` so
   `data-record-id` is the row key; `moveRow(key, targetKey, position)` reorders as a user change.
+- Row search (2026-12-15, sf/bitwarden CollectionGrid; ExtJS tbsearch with `store.filterBy` on local rows):
+  `searchFields: ['name']` (rowDialog) puts a `GO.toolbar.SearchButton` (reference `search`) before Add, also as
+  `search` into `toolbarItems({add, search})`. `searchRows(text)` sets a `filterBy` store filter (contains, case
+  ignored; `fields` = searchFields with `reapplyOnRecordChange`, so an edited row, or one named by a later read,
+  shows or hides again) next to the store's other filters, which stay. Everything that is the value or finds a row
+  reads the unfiltered rows: `getRecords()` / `getRecord(key)` (`allItems` of the store), used by
+  `getSubmitValue()`, `moveRow()` (re-applies the search after `setDataAndFireLoad()`), the dialog's `onSubmit`,
+  `deleteRow()`, `isEmptyAndRequired()`; modules use them, not `store.items`. Add (`addRow()`) and a new value
+  clear the search (`SearchButton.clearSearch()`, no event; it also stops a search still being typed): neo filters
+  out an added row that does not match.
 - Add and remove policies, hooks (2026-12-07; instead of finding Add by its icon or the bin column by its
   shape): `mayAdd` (reactive, default true) hides Add, or disables it with `addDenied: 'disable'`; `addText` labels
   it. `mayRemove`: `false` (no bin column, the row ⋮ Delete disabled; fixed rows) or `(row, record) => Boolean`

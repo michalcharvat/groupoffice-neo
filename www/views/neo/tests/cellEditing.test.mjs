@@ -738,6 +738,157 @@ describe('GO.form.GridField add and remove policies, toolbar and row menu hooks'
         field.reset([{name: 'a'}]);
         assert.deepEqual(field.rowMenuItemsOf(field.getGrid().store.items[0]).map(item => item.text || 'sep'), ['Edit', 'sep', 'Delete']);
         assert.equal(field.getReference('toolbar').items.at(-1).reference, 'addButton');
+        assert.equal(field.getReference('search'), null, 'no search without searchFields');
         field.destroy()
+    });
+
+    describe('searchFields', () => {
+        const names = field => field.getGrid().store.items.map(record => record.name),
+              create = config => Neo.create(GridField, {appName: 'test', columns, rowDialog: () => null, searchFields: ['name'], ...config});
+
+        it('puts the search before Add, also into toolbarItems', () => {
+            const field = create();
+
+            assert.deepEqual(field.getReference('toolbar').items.slice(-2).map(item => item.reference), ['search', 'addButton']);
+            field.destroy();
+
+            const custom = create({toolbarItems: ({add, search}) => [search, '->', add]});
+
+            assert.equal(custom.getReference('toolbar').items[0].reference, 'search');
+            custom.destroy()
+        });
+
+        it('shows the matching rows (case ignored); the value, getRecords() and getRecord() keep all rows', () => {
+            const field = create();
+
+            field.reset([{name: 'Alpha'}, {name: 'beta'}, {name: 'alphabet'}]);
+            const hiddenKey = field.getGrid().store.items[1].goRowKey;
+
+            field.getReference('search').fire('search', {text: 'ALPHA'});
+            assert.deepEqual(names(field), ['Alpha', 'alphabet']);
+            assert.deepEqual(field.getSubmitValue().map(row => row.name), ['Alpha', 'beta', 'alphabet']);
+            assert.equal(field.getRecords().length, 3);
+            assert.equal(field.getRecord(hiddenKey).name, 'beta');
+            assert.equal(field.isDirty, false, 'a search is no change');
+
+            field.searchRows('');
+            assert.deepEqual(names(field), ['Alpha', 'beta', 'alphabet']);
+            field.destroy()
+        });
+
+        it('a dialog of a row hidden meanwhile still updates it; Delete removes a row while others are hidden', async () => {
+            let submit;
+            const field = create({rowDialog: config => (submit = config.onSubmit, null)});
+
+            field.reset([{name: 'one'}, {name: 'two'}]);
+            field.openRowDialog(field.getGrid().store.items[1]);
+            field.searchRows('one');
+            submit({name: 'TWO'});
+            assert.deepEqual(field.getSubmitValue().map(row => row.name), ['one', 'TWO']);
+
+            field.removeRow(field.getGrid().store.items[0]);
+            assert.deepEqual(field.getSubmitValue().map(row => row.name), ['TWO']);
+            assert.equal(field.isDirty, true);
+            field.destroy()
+        });
+
+        it('Add and a new value clear the search: the new rows show', () => {
+            const field = create();
+
+            field.reset([{name: 'one'}, {name: 'two'}]);
+            field.searchRows('one');
+            field.addRow({name: 'three'});
+            assert.deepEqual(names(field), ['one', 'two', 'three']);
+            assert.deepEqual(field.getSubmitValue().map(row => row.name), ['one', 'two', 'three']);
+            field.searchRows('one');
+
+            field.getReference('search').lastText = 'one';
+            field.reset([{name: 'x'}, {name: 'y'}]);
+            assert.deepEqual(names(field), ['x', 'y']);
+            assert.equal(field.searchText, '');
+            assert.equal(field.getReference('search').value, '');
+            field.destroy()
+        });
+
+        it('an edited row shows or hides by its new values', () => {
+            let submit;
+            const field = create({rowDialog: config => (submit = config.onSubmit, null)});
+
+            field.reset([{name: 'Alpha'}, {name: 'Gamma'}]);
+            field.searchRows('alpha');
+            field.openRowDialog(field.getGrid().store.items[0]);
+            submit({name: 'Beta'});
+            assert.deepEqual(names(field), []);
+
+            field.openRowDialog(field.getRecords()[1]);
+            submit({name: 'alphabet'});
+            assert.deepEqual(names(field), ['alphabet']);
+            field.destroy()
+        });
+
+        it('keeps the other filters of the store; a new value drops only the search', () => {
+            const field = create(),
+                  store = () => field.getGrid().store;
+
+            field.reset([{name: 'a1'}, {name: 'a2'}, {name: 'b'}]);
+            store().filters = [{filterBy: ({item}) => item.name === 'a2'}];
+            field.searchRows('a');
+            assert.deepEqual(names(field), ['a1']);
+            field.searchRows('');
+            assert.deepEqual(names(field), ['a1', 'b']);
+            field.searchRows('b');
+            field.reset([{name: 'a1'}, {name: 'a2'}, {name: 'c'}]);
+            assert.deepEqual(names(field), ['a1', 'c']);
+            field.destroy()
+        });
+
+        it('keeps a property filter of the store (no filterBy) on the first search', () => {
+            const field = create();
+
+            field.reset([{name: 'a1'}, {name: 'a2'}, {name: 'b'}]);
+            field.getGrid().store.filters = [{property: 'name', operator: '!==', value: 'a2'}];
+            field.searchRows('a');
+            assert.deepEqual(names(field), ['a1']);
+            field.searchRows('');
+            assert.deepEqual(names(field), ['a1', 'b']);
+            field.destroy()
+        });
+
+        it('a new value stops a search still being typed', async () => {
+            const field  = create(),
+                  button = field.getReference('search');
+
+            field.reset([{name: 'Beta'}]);
+            button.open();
+            button.onSearchChange('Beta');
+            field.reset([{name: 'Gamma'}]);
+            await new Promise(resolve => setTimeout(resolve, 400));
+            assert.deepEqual(names(field), ['Gamma']);
+            assert.equal(button.value, '');
+            field.destroy()
+        });
+
+        it('isEmptyAndRequired counts the hidden rows', () => {
+            const field = create({required: true});
+
+            field.reset([{name: 'one'}]);
+            field.searchRows('zzz');
+            assert.equal(field.getGrid().store.count, 0);
+            assert.equal(field.isEmptyAndRequired(), false);
+            field.destroy()
+        });
+
+        it('a moved row keeps the hidden rows and the search', () => {
+            const field = create({sortable: true});
+
+            field.reset([{name: 'a1'}, {name: 'b'}, {name: 'a2'}]);
+            field.searchRows('a');
+            const [a1, a2] = field.getGrid().store.items;
+
+            field.moveRow(a1.goRowKey, a2.goRowKey, 'after');
+            assert.deepEqual(field.getSubmitValue().map(row => row.name), ['b', 'a2', 'a1']);
+            assert.deepEqual(names(field), ['a2', 'a1']);
+            field.destroy()
+        });
     });
 });
