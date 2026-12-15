@@ -10,6 +10,8 @@ const {default: LookupListPanel, lookupFilter, mayEditLookup, mayDeleteLookup} =
       {default: LookupSettingsDialog} = await import('../src/systemsettings/LookupSettingsDialog.mjs'),
       {default: LookupSettingsPanel}  = await import('../src/systemsettings/LookupSettingsPanel.mjs'),
       {default: ModuleRegistry}       = await import('../src/ModuleRegistry.mjs'),
+      {default: SettingsCards}        = await import('../src/tab/SettingsCards.mjs'),
+      {default: TabContainer}         = await import('../node_modules/neo.mjs/src/tab/Container.mjs'),
       {default: client}               = await import('../src/jmap/Client.mjs');
 
 const proto = LookupListPanel.prototype;
@@ -129,7 +131,7 @@ describe('GO.systemsettings.LookupSettingsPanel', () => {
               [a, b] = tabs.items;
 
         assert.equal(tabs.tabBarPosition, 'top');
-        assert.deepEqual(tabs.cls, []);
+        assert.equal(tabs.module, TabContainer);
         assert.equal(a.header.text, 'A');
         assert.deepEqual(a.items[0], {module: LookupListPanel, reference: 'lookup-a', flex: 1, entity: 'X', dialogTitle: 'D'});
         assert.equal(b.items[0].module, 'Custom');
@@ -137,7 +139,7 @@ describe('GO.systemsettings.LookupSettingsPanel', () => {
         fake.tabBarPosition = 'left';
         fake.lookups[1].toolbarTitle = 'Own';
         withoutSuper('construct', () => panelProto.construct.call(fake, {}));
-        assert.deepEqual(fake.items[0].cls, ['go-settings-cards']);
+        assert.equal(fake.items[0].module, SettingsCards);
         // left tabs: the tab name titles the list's toolbar, unless the definition sets its own
         assert.equal(fake.items[0].items[0].items[0].toolbarTitle, 'A');
         assert.equal(fake.items[0].items[1].items[0].toolbarTitle, 'Own');

@@ -1217,6 +1217,18 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
 - The plain title is `title` at the first update (`plainTitle`); a subclass that changes `title` itself should not
   also use `titleField`.
 
+## Settings card list: GO.tab.SettingsCards (2026-12-15)
+
+`src/tab/SettingsCards.mjs`: the left card list of System settings, My account (`cardsConfig: {module:
+SettingsCards}`) and a left-tab `LookupSettingsPanel`, cls `go-settings-cards` (`shared/_settings-cards.scss`).
+On a phone (max-width 576px) one page at a time: the list full width; a tap (`onTabButtonClick()`) or
+`showCardAt(index)` sets `cardShown` and shows the card with a back button (`chevron_left`, a persistent header
+action) and the card's name in the tab bar; the dialog's Save/Cancel bar stays below both. Wider screens ignore
+`cardShown`. `markInvalid(indexes)` puts an error dot after the names of invalid cards: System settings validates
+every card on Save and marks each invalid one; GO.form.Dialog `focusFirstInvalid()` marks the card of the first
+invalid field. Set `activeIndex` directly to switch a card without opening its page on a phone. Modules need
+nothing: their cards are cards of these dialogs. Browser spec: `e2e/settingsCardsPhone.spec.mjs`.
+
 ## Module settings dialog with lookup lists (2026-11-28)
 
 The classic amd `SettingsDialog` + `SettingsGridTrait` (one tab per Status / Type / Category / Unit grid,
@@ -1224,7 +1236,7 @@ each with its own small dialog) is four core classes in `src/systemsettings/`, m
 
 - `LookupSettingsPanel` (2026-11-29): the tabs, one per definition in `lookups`; a `change` of one list
   reloads the others (they may show names from it), `load()` loads all. `tabBarPosition` `'top'`
-  (default, a System settings card) or `'left'` (styled as the System settings card list, `go-settings-cards`).
+  (default, a System settings card) or `'left'` (a `GO.tab.SettingsCards`, the System settings card list).
 - `LookupSettingsDialog`: a `GO.Window` with a `LookupSettingsPanel` (left tabs) and only Close,
   because every lookup dialog saves right away. Config `lookups`.
 - `LookupListPanel` (an `EntityListPanel` with `searchable: true`): the toolbar search button (tbsearch) through the filters (`searchFilters`,

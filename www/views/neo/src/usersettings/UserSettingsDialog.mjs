@@ -1,5 +1,6 @@
 import Dialog        from '../form/Dialog.mjs';
 import HeaderButton      from '../tab/HeaderButton.mjs';
+import SettingsCards     from '../tab/SettingsCards.mjs';
 import PasswordPrompt    from '../PasswordPrompt.mjs';
 import client, {USER_PROPERTIES} from '../jmap/Client.mjs';
 import ModuleRegistry    from '../ModuleRegistry.mjs';
@@ -48,7 +49,7 @@ class UserSettingsDialog extends Dialog {
         title        : t('My account'),
         closeOnSave  : false,
         generalHeader: {text: t('Account'), iconCls: 'fa fa-circle-user'},
-        cardsConfig  : {tabBarPosition: 'left', cls: ['go-form-cards', 'go-settings-cards']},
+        cardsConfig  : {module: SettingsCards, cls: ['go-form-cards', 'go-settings-cards']},
         wrapperStyle : {
             height: '80vh',
             width : 'min(1000px, 100vw)'
@@ -173,7 +174,9 @@ class UserSettingsDialog extends Dialog {
 
         // never save a password that was not confirmed (the form validation alone let one through)
         if (!me.getReference('accountPanel').passwordsMatch()) {
-            me.cards.activeIndex = 0;
+            // the Account card: marked in the list, on a phone its page
+            me.cards.markInvalid([0]);
+            me.cards.showCardAt(0);
             me.showError(t("The passwords didn't match"));
             await me.form.validate();
             return false
