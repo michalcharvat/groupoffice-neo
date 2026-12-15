@@ -23,8 +23,9 @@ const SECRETS = [['stripeSecretKey', 'stripeSecretConfigured', 'sk_live_…'],
 
 /**
  * @summary The Settings tab (classic SettingsPanel, a go.systemsettings.Panel inside the module, not in System
- * settings): package, supported branches, self-registration, seat release days and payment gateway with the Stripe
- * fields, saved by the tab's own Save. Trusted proxies are $config['trustedProxies'] in config.php. The Stripe secrets are write-only: the server never
+ * settings): package, supported branches, self-registration, seat release days, payment gateway with the Stripe
+ * fields and the trusted proxies (used together with $config['trustedProxies']), saved by the tab's own Save. The
+ * Stripe secrets are write-only: the server never
  * sends them (only `stripeSecretConfigured` / `stripeWebhookConfigured`), so their fields start empty with a
  * "Configured — leave blank to keep" hint, an empty field keeps the stored secret, and a saved one is cleared again.
  * The Stripe fields (with the webhook URL and the events to subscribe) show only while Stripe is the gateway; the
@@ -111,7 +112,11 @@ class SettingsPanel extends SettingsPanelBase {
                         flex     : 'none',
                         cls      : ['go-field-hint']
                     }]
-                }])
+                }]),
+                fieldset(t('Security'), [
+                    textField('trustedProxies', t('Trusted proxy IPs'), none),
+                    hint(t('Reverse proxies allowed to set X-Forwarded-For: IP addresses or ranges (10.0.0.0/8), separated by commas. Proxies in $config[\'trustedProxies\'] in config.php are trusted too. Leave empty unless this server is behind a proxy, otherwise the rate limiter uses the direct connection IP.'))
+                ])
             ]
         }]
     }

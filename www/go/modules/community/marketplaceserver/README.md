@@ -28,6 +28,7 @@ Security notes:
   Existing grants migrate to seat-mode and every customer to 1 seat, so
   licensing is enforced immediately after upgrade.
 - **Rate-limited auth endpoints** cap per IP + per e-mail. Behind a reverse
-  proxy, set *Settings → Security → Trusted proxy IPs* so the real client IP is
-  read from `X-Forwarded-For`; otherwise the direct connection IP is used (a
+  proxy, set *Settings → Security → Trusted proxy IPs* (IPs or CIDR ranges;
+  `$config['trustedProxies']` in config.php is trusted too) so the real client IP
+  is read from `X-Forwarded-For`; otherwise the direct connection IP is used (a
   forged `X-Forwarded-For` is never trusted).

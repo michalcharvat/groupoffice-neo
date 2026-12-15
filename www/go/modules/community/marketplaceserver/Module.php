@@ -975,8 +975,8 @@ class Module extends core\Module
 
         // SECURITY: rate-limit on the transport IP. X-Forwarded-For is
         // attacker-controlled, so it is honoured ONLY when REMOTE_ADDR is a
-        // trusted proxy ($config['trustedProxies']) — otherwise a caller could
-        // forge a fresh IP per request and defeat the per-IP cap. See clientIp().
+        // trusted proxy (module setting or $config['trustedProxies']) — otherwise a
+        // caller could forge a fresh IP per request and defeat the per-IP cap. See clientIp().
         $ip = $this->clientIp();
         $email = trim((string) ($_POST['email'] ?? ''));
         $name = trim((string) ($_POST['name'] ?? ''));
@@ -1369,14 +1369,19 @@ class Module extends core\Module
     }
 
     /**
-     * The client IP to rate-limit on: REMOTE_ADDR, or the client a proxy in
-     * $config['trustedProxies'] forwarded it for (see Request::getRemoteIpAddress()).
+     * The client IP to rate-limit on: REMOTE_ADDR, or the client a trusted proxy
+     * forwarded it for. Trusted are the module's setting and $config['trustedProxies']
+     * together (see {@see lib\ClientIp}).
      *
      * @return string
      */
     private function clientIp(): string
     {
-        return \go\core\http\Request::get()->getRemoteIpAddress() ?? '0.0.0.0';
+        return lib\ClientIp::resolve(
+            (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+            $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null,
+            array_merge(model\Settings::get()->trustedProxyList(), (array) (go()->getConfig()['trustedProxies'] ?? []))
+        );
     }
 
 }

@@ -3,7 +3,9 @@
 namespace go\modules\community\marketplaceserver\model;
 
 use go\core;
+use go\core\exception\InvalidPropertyValue;
 use go\core\util\Crypt;
+use go\core\util\IpAddress;
 use go\modules\community\marketplaceserver\lib\KeyPair;
 
 class Settings extends core\Settings
@@ -65,6 +67,75 @@ class Settings extends core\Settings
             return 1;
         }
         return min($days, 30);
+    }
+
+    /**
+     * Reverse proxies allowed to set X-Forwarded-For: IPs or CIDR ranges, comma or
+     * newline separated. Admin-editable; used together with $config['trustedProxies'].
+     * Empty by default, so a forged X-Forwarded-For can't mint a fresh IP per request
+     * and defeat the per-IP rate limit (see {@see \go\modules\community\marketplaceserver\lib\ClientIp}).
+     *
+     * @var string
+     */
+    protected $trustedProxies = '';
+
+    /**
+     * Sets the trusted proxies; refuses the whole value when an entry is not an IP
+     * address or a CIDR range.
+     *
+     * @param string|null $value
+     * @throws InvalidPropertyValue
+     */
+    public function setTrustedProxies(?string $value): void
+    {
+        $value = trim((string) $value);
+        foreach (self::splitList($value) as $entry) {
+            if (!self::isIpOrRange($entry)) {
+                throw new InvalidPropertyValue('settings.trustedProxies', static::class);
+            }
+        }
+        $this->trustedProxies = $value;
+    }
+
+    /**
+     * The trusted proxies as the admin entered them.
+     *
+     * @return string
+     */
+    public function getTrustedProxies(): string
+    {
+        return (string) $this->trustedProxies;
+    }
+
+    /**
+     * The trusted proxies as a list of IPs and CIDR ranges. An invalid entry stored
+     * before the setter validated (a value from an older version) is left out.
+     *
+     * @return array<int,string>
+     */
+    public function trustedProxyList(): array
+    {
+        return array_values(array_filter(self::splitList((string) $this->trustedProxies), [self::class, 'isIpOrRange']));
+    }
+
+    /**
+     * @return array<int,string> the non-empty entries of a comma, space or newline separated list
+     */
+    private static function splitList(string $value): array
+    {
+        return array_values(array_filter(preg_split('/[\s,]+/', $value) ?: [], fn(string $entry): bool => $entry !== ''));
+    }
+
+    /**
+     * Whether $entry is an IP address or a CIDR range ("10.0.0.0/8", "2001:db8::/32")
+     * that {@see IpAddress::matches()} can match: its own address must be in it, which
+     * also refuses a prefix longer than the address (an IPv4-mapped "::ffff:192.0.2.0/120"
+     * is matched as IPv4).
+     */
+    private static function isIpOrRange(string $entry): bool
+    {
+        $ip = explode('/', $entry, 2)[0];
+        return filter_var($ip, FILTER_VALIDATE_IP) !== false && IpAddress::matches($ip, $entry);
     }
 
     /**
