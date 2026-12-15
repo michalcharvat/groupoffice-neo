@@ -66,7 +66,8 @@ class LogEntryGrid extends GridPanel {
         }]), {
             dataField: 'creator',
             text     : t('User'),
-            ...(forDetail ? {flex: 1} : {width: 200}),
+            // GOUI minWidth 60: the fixed columns would squeeze the flex column past its avatar
+            ...(forDetail ? {flex: 1, minWidth: 60} : {width: 200}),
             sortable : false,
             renderer : ({record}) => creatorHtml(record)
         }, {
@@ -88,7 +89,8 @@ class LogEntryGrid extends GridPanel {
             dataField: 'createdAt',
             text     : t('Date'),
             cellAlign: 'right',
-            width    : forDetail ? 120 : 140,
+            // GOUI DateTimeColumn default width
+            width    : 190,
             renderer : ({value}) => value
                 ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>`
                 : ''
