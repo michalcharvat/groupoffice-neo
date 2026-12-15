@@ -43,14 +43,21 @@ class ProductGrid extends EntityList {
         super.construct({
             ...config,
             toolbar  : {batchEdit: false},
-            tbarStart: TYPE_BUTTONS.map(([reference, type, text]) => ({
-                module      : Button,
-                reference,
-                text        : text(),
-                enableToggle: true,
-                pressed     : type === null,
-                handler     : () => me.setType(type)
-            })),
+            // one segmented group like the client toolbar (classic: toggleGroup)
+            tbarStart: [{
+                ntype : 'container',
+                cls   : ['go-segments'],
+                flex  : 'none',
+                layout: {ntype: 'hbox'},
+                items : TYPE_BUTTONS.map(([reference, type, text]) => ({
+                    module : Button,
+                    cls    : ['go-segment'],
+                    reference,
+                    text   : text(),
+                    pressed: type === null,
+                    handler: () => me.setType(type)
+                }))
+            }],
             grid: {
                 stateId           : 'community-marketplaceserver-product-grid',
                 navigateOnRowClick: false,
