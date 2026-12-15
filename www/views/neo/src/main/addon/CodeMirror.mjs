@@ -4,19 +4,30 @@ import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 
 /**
  * Files of CodeMirror 5 (`codemirror` of views/neo/package.json, the classic sf/codemirror's
- * scripts.txt without folding), relative to the package, in load order
+ * scripts.txt), relative to the package, in load order
  * @type {String[]}
  */
 const SCRIPTS = [
     'lib/codemirror.js',
     'addon/mode/loadmode.js',
     'mode/meta.js',
+    'addon/selection/active-line.js',
     'addon/edit/matchbrackets.js',
-    'addon/edit/closebrackets.js'
+    'addon/edit/closebrackets.js',
+    'addon/edit/closetag.js',
+    'addon/edit/matchtags.js',
+    'addon/fold/foldcode.js',
+    'addon/fold/foldgutter.js',
+    'addon/fold/brace-fold.js',
+    'addon/fold/xml-fold.js',
+    'addon/fold/comment-fold.js'
 ];
 
 /** @type {String[]} */
-const STYLES = ['lib/codemirror.css', 'theme/material-darker.css'];
+const STYLES = ['lib/codemirror.css', 'addon/fold/foldgutter.css', 'theme/material-darker.css'];
+
+/** setOption() names: GO.form.CodeField's configs */
+const OPTIONS = ['lineNumbers', 'lineWrapping', 'autoCloseBrackets', 'autoHeight'];
 
 /** CodeMirror theme of the dark colour scheme (body.dark, src/main/addon/Preferences.mjs) */
 const DARK_THEME = 'material-darker';
@@ -131,6 +142,8 @@ class CodeMirror extends Base {
               info = CM.findModeByName(key) || CM.findModeByExtension(key) || CM.findModeByMIME(key);
 
         editor.setOption('mode', info?.mime || 'text/plain');
+        // closetag throws on "</" in a mode without an XML context (text, php code)
+        editor.setOption('autoCloseTags', ['xml', 'htmlmixed'].includes(info?.mode));
         info?.mode && info.mode !== 'null' && CM.autoLoadMode(editor, info.mode)
     }
 
@@ -146,9 +159,10 @@ class CodeMirror extends Base {
      * @param {Boolean} [data.lineNumbers=true]
      * @param {Boolean} [data.lineWrapping=false]
      * @param {Boolean} [data.autoCloseBrackets=true]
+     * @param {Boolean} [data.autoHeight=false] the editor grows with its text
      * @returns {Promise<Object|false>} {baseline}: the editor's text of the value, false when the field's DOM is missing
      */
-    async createInstance({id, baseUrl, value = '', mode = 'json', readOnly = false, token = null, lineNumbers = true, lineWrapping = false, autoCloseBrackets = true}) {
+    async createInstance({id, baseUrl, value = '', mode = 'json', readOnly = false, token = null, lineNumbers = true, lineWrapping = false, autoCloseBrackets = true, autoHeight = false}) {
         let me = this;
 
         await me.loadLibrary(baseUrl);
@@ -167,22 +181,45 @@ class CodeMirror extends Base {
                   lineWrapping     : !!lineWrapping,
                   matchBrackets    : true,
                   autoCloseBrackets: !!autoCloseBrackets,
+                  // the classic editor's add-ons (sf/codemirror CodeMirrorEditor.js)
+                  styleActiveLine  : true,
+                  matchTags        : {bothTags: true},
+                  foldGutter       : true,
+                  gutters          : ['CodeMirror-foldgutter'],
                   readOnly         : !!readOnly,
                   theme            : me.theme
               }),
               item = me.map[id] = {editor, holder, timer: null, token};
 
-        editor.setSize('100%', '100%');
+        me.setHeight(editor, autoHeight);
         me.applyMode(editor, mode);
         editor.on('change', () => me.scheduleSync(id));
 
-        // created in a hidden card or resized: CodeMirror measures again
-        item.resizeObserver = new ResizeObserver(() => editor.refresh());
+        // created in a hidden card or resized: CodeMirror measures again; not when an auto height grows with the text
+        item.resizeObserver = new ResizeObserver(([entry]) => {
+            const {width} = entry.contentRect;
+
+            if (!(editor.getOption('viewportMargin') === Infinity && width === item.width)) {
+                item.width = width;
+                editor.refresh()
+            }
+        });
         item.resizeObserver.observe(holder);
 
         me.watchTheme();
 
         return {baseline: editor.getValue()}
+    }
+
+    /**
+     * @summary Fills the holder, or grows with the text (the holder's height is auto then).
+     * @param {Object} editor
+     * @param {Boolean} auto
+     */
+    setHeight(editor, auto) {
+        // auto: all lines rendered, so the wrapper takes their height
+        editor.setOption('viewportMargin', auto ? Infinity : 10);
+        editor.setSize('100%', auto ? 'auto' : '100%')
     }
 
     /**
@@ -282,11 +319,17 @@ class CodeMirror extends Base {
      * @summary Sets an editor option of GO.form.CodeField's configs.
      * @param {Object} data
      * @param {String} data.id
-     * @param {String} data.name 'lineNumbers', 'lineWrapping' or 'autoCloseBrackets'
+     * @param {String} data.name 'lineNumbers', 'lineWrapping', 'autoCloseBrackets' or 'autoHeight'
      * @param {Boolean} data.value
      */
     setOption({id, name, value}) {
-        ['lineNumbers', 'lineWrapping', 'autoCloseBrackets'].includes(name) && this.map[id]?.editor.setOption(name, !!value)
+        const editor = this.map[id]?.editor;
+
+        if (!editor || !OPTIONS.includes(name)) {
+            return
+        }
+
+        name === 'autoHeight' ? this.setHeight(editor, !!value) : editor.setOption(name, !!value)
     }
 
     /**
