@@ -27,6 +27,8 @@
 
         &.go-tree-leaf {
             cursor: default;
+            // the empty caret space of a leaf is part of the row: a click there selects it instead of expanding nothing
+            pointer-events: none;
 
             &:hover {
                 background-color: transparent;
