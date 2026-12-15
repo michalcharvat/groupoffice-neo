@@ -15,6 +15,12 @@ Two throwaway Group-Office instances on one compose project:
 ./run.sh down     # remove the containers, the volume and the data dirs
 ```
 
+Both instances serve this checkout's `www/`. A git worktree has no `vendor/`, so
+`lib/env.sh` mounts the main checkout's `www/vendor` (override with `MP_VENDOR`).
+The headless installer comes from the amd package's e2e harness, by default
+`~/Projects/groupoffice26-neo-amd/tests/e2e/container/install.php` (override with
+`MP_INSTALLER`).
+
 ## Why two instances
 
 The unit tests cover the pure rules — token hashing, hostname binding, entry

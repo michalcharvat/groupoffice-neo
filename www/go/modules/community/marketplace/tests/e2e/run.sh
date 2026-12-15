@@ -64,6 +64,8 @@ cmd_up() {
     mkdir -p "$MP_DATA_ROOT"/server/{data,tmp,log} "$MP_DATA_ROOT"/client/{data,tmp,log,modules}
     chmod -R 0777 "$MP_DATA_ROOT"
     # The image is shared by every GO container and built only by go-docker/build-images.sh.
+    [ -f "$MP_VENDOR/autoload.php" ] || die "no vendor at $MP_VENDOR — set MP_VENDOR"
+    [ -f "$MP_INSTALLER" ] || die "no installer at $MP_INSTALLER — set MP_INSTALLER"
     if [ -z "$(docker image ls -q go-php:8.3)" ]; then
         die "image go-php:8.3 is missing — build it once: ~/Projects/go-docker/build-images.sh 8.3"
     fi
@@ -90,8 +92,8 @@ cmd_reset() {
     wait_http "$MP_SERVER_URL"; wait_http "$MP_CLIENT_URL"
 
     # The e2e harness of the amd package owns the headless installer; reuse it
-    # rather than keeping a second copy in sync.
-    local installer=/var/www/html/go/modules/amd/tests/e2e/container/install.php
+    # rather than keeping a second copy in sync (mounted by compose.yaml).
+    local installer=/opt/mp-e2e/install.php
     echo "== installing the vendor (community/marketplaceserver)"
     sphp "$installer" "$MP_SERVER_INTERNAL" community/marketplaceserver
     echo "== installing the customer (community/marketplace)"

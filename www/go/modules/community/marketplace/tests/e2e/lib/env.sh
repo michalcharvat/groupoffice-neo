@@ -2,7 +2,7 @@
 #
 # TWO dedicated Group-Office instances defined by ../compose.yaml, plus their
 # shared MariaDB. They serve this checkout's www/, against their own databases
-# and data dirs — never the dev instance (groupoffice68/db68) and never any
+# and data dirs — never a dev instance (groupoffice26-neo/db26) and never any
 # other harness's instance.
 
 if [ -z "${BASH_SOURCE[0]:-}" ]; then
@@ -38,6 +38,16 @@ export MP_COMPOSE
 # lib -> e2e -> tests -> marketplace -> community -> modules -> go -> www
 export MP_WWW="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../.." && pwd)"
 export MP_DATA_ROOT="$HOME/Projects/docker/mp-e2e"
+# A git worktree has no vendor/ of its own: fall back to the main checkout's.
+if [ -z "${MP_VENDOR:-}" ]; then
+    MP_VENDOR="$MP_WWW/vendor"
+    if [ ! -f "$MP_VENDOR/autoload.php" ]; then
+        MP_VENDOR="$(cd "$(git -C "$MP_WWW" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/www/vendor"
+    fi
+fi
+export MP_VENDOR
+# The headless installer belongs to the amd package's e2e harness (not part of this repo).
+export MP_INSTALLER="${MP_INSTALLER:-$HOME/Projects/groupoffice26-neo-amd/tests/e2e/container/install.php}"
 
 sphp() { docker exec -u www-data "$MP_SERVER" php "$@"; }   # PHP in the vendor instance
 cphp() { docker exec -u www-data "$MP_CLIENT" php "$@"; }   # PHP in the customer instance

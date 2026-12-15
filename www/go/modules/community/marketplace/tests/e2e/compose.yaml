@@ -25,6 +25,8 @@ services:
     container_name: mpserver
     volumes:
       - ${MP_WWW}:/var/www/html
+      - ${MP_VENDOR}:/var/www/html/vendor:ro
+      - ${MP_INSTALLER}:/opt/mp-e2e/install.php:ro
       - ./container/config.server.php:/var/www/html/config.php:ro
       - ./container/vhost.conf:/etc/apache2/sites-enabled/000-default.conf:ro
       - ${HOME}/Projects/go-docker/config/php.dev.ini:/usr/local/etc/php/conf.d/zz-dev.ini:ro
@@ -43,6 +45,8 @@ services:
     container_name: mpclient
     volumes:
       - ${MP_WWW}:/var/www/html
+      - ${MP_VENDOR}:/var/www/html/vendor:ro
+      - ${MP_INSTALLER}:/opt/mp-e2e/install.php:ro
       # The download target, overlaid so an installed package lands in a scratch
       # directory instead of the checkout. Docker creates the destination if it
       # is missing, so starting the pair leaves an empty go/modules/mpe2e in the
