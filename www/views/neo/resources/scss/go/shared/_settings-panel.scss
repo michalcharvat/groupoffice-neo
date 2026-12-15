@@ -60,6 +60,12 @@
 
         > .go-systemsettings-grid-tbar {
             padding-block: .8rem;
+
+            // GO.grid.ListToolbar: a wrapper whose inner toolbar pads itself; padded here too, the search overlay
+            // (covering only the inner toolbar) showed a frame
+            &:not(.neo-toolbar) {
+                padding: 0;
+            }
         }
 
         // the wrapper draws the line (a frame when nested, below); neo's grid has a border of its own
