@@ -198,7 +198,7 @@ neo core (groupoffice26-neo), generic:
 |---|---|
 | Extension point (phase 1, replaced in model v2) | `src/ModuleRegistry.mjs`: a module's `mainArea: () => import(...)` resolves to a subclass of `GO.view.MainView`; `loadMainView()` picks the first one the user has access to, `apps/go/view/Viewport.mjs` builds it. `MainView` hooks: `initModulesArea()` (set up the area below the top bar), `start(current)` (boot), plus the module methods a subclass overrides (`onHashChange`, `openModule`, `quickAdd`, `popOutModule`, `moveModuleToWindow`, `dockModule`, `closeModules`, `removeModules`). The top bar, launcher (`getReference('launcher')`, its `openBeside` event), badges and popout stay in `MainView`. |
 | Window binding | `views/neo/src/windowStorage.mjs` + main-thread addon `src/main/addon/WindowStorage.mjs` (`sessionStorage`) |
-| Drag from the top bar | main-thread addon `src/main/addon/DockDrag.mjs` (native drag and drop of the module tabs, custom DOM events `goDockDragStart` / `goDockDragEnd` / `goDockDrop` to the App worker); loaded by the main area that wants it |
+| Drag from the launcher | main-thread addon `src/main/addon/DockDrag.mjs` (native drag and drop of the launcher tiles; the top-bar module tabs no longer drag (2026-12-15): a click that moved a few pixels became a drag and the tab did not open, so their right click menu has "Add to workspace ▸" (`moduleTabMenuItems`) instead; custom DOM events `goDockDragStart` / `goDockDragEnd` / `goDockDrop` to the App worker); loaded by the main area that wants it |
 | Container queries | `modules/ModulePanel.scss`, calendar and bookmarks follow their panel width |
 
 How it works:
@@ -277,7 +277,7 @@ Deviations from the design above:
   click that focused the panel may set the module's own route (a grid row), and that route wins.
 - Tab groups, splits and tab bodies of the dock get `min-height: 0` / `min-width: 0` (module
   `style.css`): a group that is no split child kept `min-height: auto` and grew to its module's content.
-- A native drag of a top-bar tab sends no mouseleave: the window's shared tooltip is hidden when the drag
+- A native drag (a launcher tile, a top-bar tab before 2026-12-15) sends no mouseleave: the window's shared tooltip is hidden when the drag
   starts and ends (`hideTooltip()`, `src/tooltip.mjs`). A click on a dock header action hides it too, so a
   toggle (maximize ⇄ restore) shows its new text on the next hover; the actions use the core translations
   (`dockActionTooltips`).
@@ -309,7 +309,8 @@ Behaviour:
   nowhere opens there. Otherwise it opens standalone. A panel whose module is live elsewhere in the
   window shows a placeholder: "{module} is open elsewhere in this window." with "Show here" (takes the
   view over; it leaves the other place).
-- Dragging a module's top-bar tab onto a workspace tab (hover 600 ms activates it) or into the shown dock
+- "Add to workspace" ▸ a workspace in the right click menu of a module's top-bar tab (the tabs don't drag since
+  2026-12-15), or dragging a launcher tile onto a workspace (hover 600 ms activates it) or into the shown dock,
   adds it there; its top-bar tab disappears. Dragging a panel's dock tab onto the top bar, "Move out of the
   workspace" in the panel menu (the ⋮ header action or a right click on the panel's tab), makes it
   standalone again. The panel menu also has "Open in new window" (popout) and "Close".

@@ -1788,7 +1788,8 @@ class MainView extends Container {
                 // already in its own window
                 disabled: !!me.openModules[name]?.popup,
                 handler : () => me.popOutModule(name)
-            }] : [], ...me.windowMenuItems(target => me.sendModuleToWindow(name, target), !!me.openModules[name]?.popup), {
+            }] : [], ...me.windowMenuItems(target => me.sendModuleToWindow(name, target), !!me.openModules[name]?.popup),
+            ...me.callExtensions('moduleTabMenuItems', name).flat().filter(Boolean), {
                 text   : t('Close'),
                 icon   : 'close',
                 handler: () => me.closeModule(name)
