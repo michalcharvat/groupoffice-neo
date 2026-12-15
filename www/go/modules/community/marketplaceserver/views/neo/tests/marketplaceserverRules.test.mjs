@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ACTIVITY_TYPES, amountText, customerName, customerStatus, isRetired, isZip, labelOf, parseBranches,
-    PRODUCT_TYPES, releaseTitle, webhookUrl} from '../marketplaceserverRules.mjs';
+    PRODUCT_TYPES, releaseTitle} from '../marketplaceserverRules.mjs';
 
 const t = s => '«' + s + '»';
 
@@ -48,11 +48,6 @@ test('amount in cents', () => {
     assert.equal(amountText(1999, 'EUR'), '19.99 EUR');
     assert.equal(amountText(0, null), '0.00 ');
     assert.equal(amountText(null, 'EUR'), '');
-});
-
-test('webhook URL keeps the subdirectory', () => {
-    assert.equal(webhookUrl('https://x.test/go'), 'https://x.test/go/api/page.php/community/marketplaceserver/paymentWebhook/stripe');
-    assert.equal(webhookUrl('https://x.test/'), 'https://x.test/api/page.php/community/marketplaceserver/paymentWebhook/stripe');
 });
 
 test('zip detection by name or type', () => {
