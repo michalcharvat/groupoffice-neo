@@ -846,6 +846,19 @@ class Dialog extends Window {
         }
 
         const index = cmp ? cardContainer.items.indexOf(cmp) : -1;
+
+        // settings cards (My account): every card with an invalid field is marked in the list, a phone shows the page
+        // of the first
+        if (index > -1 && me.cards.markInvalid) {
+            const fields = (await me.form.getFields()).filter(item => !item.isValid());
+
+            if (me.isDestroyed) {
+                return
+            }
+
+            me.cards.markInvalid([...new Set([index, ...fields.map(item => me.cardIndexOf(item))])].filter(i => i > -1));
+            me.cards.cardShown = true
+        }
         if (index > -1 && me.cards.activeIndex !== index) {
             me.cards.activeIndex = index;
             // a field in a still hidden card cannot take focus; rejects when the window closes meanwhile
@@ -860,6 +873,22 @@ class Dialog extends Window {
         }
 
         field.focus?.(field.getInputElId?.() || field.id)
+    }
+
+    /**
+     * @summary The index of the card that holds a component.
+     * @param {Neo.component.Base} cmp
+     * @returns {Number} -1 when it is in none
+     * @protected
+     */
+    cardIndexOf(cmp) {
+        const cardContainer = this.cards.getCardContainer();
+
+        while (cmp && cmp.parentId !== cardContainer.id) {
+            cmp = Neo.getComponent(cmp.parentId)
+        }
+
+        return cmp ? cardContainer.items.indexOf(cmp) : -1
     }
 
     /**

@@ -1,5 +1,6 @@
 import Container       from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TabContainer    from '../../node_modules/neo.mjs/src/tab/Container.mjs';
+import SettingsCards   from '../tab/SettingsCards.mjs';
 import LookupListPanel from './LookupListPanel.mjs';
 
 /**
@@ -42,10 +43,9 @@ class LookupSettingsPanel extends Container {
         const me = this;
 
         me.items = [{
-            module             : TabContainer,
+            // the left card list of System settings (and its phone pages); top tabs keep neo's look
+            module             : me.tabBarPosition === 'left' ? SettingsCards : TabContainer,
             reference          : 'cards',
-            // the left card list of System settings; top tabs keep neo's look
-            cls                : me.tabBarPosition === 'left' ? ['go-settings-cards'] : [],
             flex               : 1,
             tabBarPosition     : me.tabBarPosition,
             removeInactiveCards: false,

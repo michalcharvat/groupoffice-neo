@@ -72,27 +72,95 @@
     }
 }
 
-// phone: the card list on top, scrolling sideways
+// GO.tab.SettingsCards: a card with a validation error, a dot after its name in the list
+.neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar .neo-tab-header-button.go-invalid::after {
+    background-color: var(--fg-error);
+    border-radius   : 50%;
+    content         : '';
+    flex            : none;
+    height          : .8rem;
+    margin-left     : auto;
+    width           : .8rem;
+}
+
+// the back button of the phone card page (GO.tab.SettingsCards)
+@media (min-width: 577px) {
+    .neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar {
+        > .go-settings-back,
+        > .neo-toolbar-action-spacer {
+            display: none;
+        }
+    }
+}
+
+// phone: one page at a time (GO.tab.SettingsCards cardShown), the dialog's button bar below both. The list: the
+// cards full width; the card page: the back button and the card's name, then the card
 @media (max-width: 576px) {
     .neo-theme-go .go-settings-cards.neo-tab-container {
         flex-direction: column !important;
     }
 
-    .neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar {
-        align-self    : stretch;
+    .neo-theme-go .go-settings-cards.neo-tab-container:not(.go-card-shown) {
+        > .neo-tab-body-container {
+            display: none;
+        }
+
+        > .neo-tab-header-toolbar {
+            border-right: 0;
+            // neo sets flex inline
+            flex        : 1 1 0 !important;
+            // scrolls above the button bar instead of growing under it
+            min-height  : 0;
+            min-width   : 0;
+            width       : auto !important;
+
+            > .go-settings-back,
+            > .neo-toolbar-action-spacer {
+                display: none;
+            }
+
+            // the list shows no selection: a tap opens a card
+            > .neo-tab-header-button.pressed {
+                background-color: transparent;
+            }
+        }
+    }
+
+    .neo-theme-go .go-settings-cards.go-card-shown.neo-tab-container > .neo-tab-header-toolbar {
+        align-items   : center;
         border-bottom : 1px solid var(--fg-outline);
         border-right  : 0;
         flex-direction: row !important;
         flex-shrink   : 0;
         min-width     : 0;
-        overflow-x    : auto;
-        overflow-y    : hidden;
-        padding       : 0;
+        padding       : 0 .4rem;
         width         : auto !important;
-    }
 
-    .neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar .neo-tab-header-button {
-        flex : none;
-        width: auto !important;
+        > .go-settings-back {
+            flex : none;
+            order: -1;
+
+            // neo turns glyphs in a left tab bar sideways
+            .neo-button-glyph {
+                font-size: 2.4rem;
+                transform: none;
+            }
+        }
+
+        > .neo-toolbar-action-spacer,
+        > .neo-tab-header-button:not(.pressed) {
+            display: none;
+        }
+
+        // the card's name, a title, not a tab
+        > .neo-tab-header-button.pressed,
+        > .neo-tab-header-button.pressed:hover {
+            background-color: transparent;
+            font-weight     : 600;
+            min-width       : 0;
+            padding-left    : .4rem;
+            pointer-events  : none;
+            width           : auto !important;
+        }
     }
 }

@@ -1,9 +1,9 @@
 import Button         from '../button/Button.mjs';
 import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
-import TabContainer   from '../../node_modules/neo.mjs/src/tab/Container.mjs';
 import Toolbar        from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import HeaderButton   from '../tab/HeaderButton.mjs';
+import SettingsCards  from '../tab/SettingsCards.mjs';
 import ConfirmDialog  from '../view/ConfirmDialog.mjs';
 import Window         from '../Window.mjs';
 import {notifyError}  from '../Notify.mjs';
@@ -70,14 +70,11 @@ class Dialog extends Window {
         let me = this;
 
         me.items = [{
-            module             : TabContainer,
-            reference          : 'cards',
-            cls                : ['go-settings-cards'],
-            flex               : 1,
-            tabBarPosition     : 'left',
-            removeInactiveCards: false,
-            items              : [],
-            listeners          : {activeIndexChange: () => me.fireCardChange()}
+            module   : SettingsCards,
+            reference: 'cards',
+            flex     : 1,
+            items    : [],
+            listeners: {activeIndexChange: () => me.fireCardChange()}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -103,7 +100,7 @@ class Dialog extends Window {
     }
 
     /**
-     * @returns {Neo.tab.Container}
+     * @returns {GO.tab.SettingsCards}
      */
     get cards() {
         return this.getReference('cards')
@@ -218,7 +215,7 @@ class Dialog extends Window {
             matches.length === 1 && (index = this.itemIds.indexOf(matches[0]))
         }
 
-        index > -1 && (this.cards.activeIndex = index)
+        index > -1 && this.cards.showCardAt(index)
     }
 
     /**
@@ -238,12 +235,20 @@ class Dialog extends Window {
         me.showError('');
 
         try {
-            for (const [index, panel] of panels.entries()) {
-                if (panel.validate && !await panel.validate()) {
-                    me.cards.activeIndex = index;
-                    me.showError(t('You have errors in your form. The invalid fields are marked.'));
-                    return false
-                }
+            // all cards: each invalid one is marked in the card list
+            const valid   = await Promise.all(panels.map(async panel => !panel.validate || await panel.validate())),
+                  invalid = valid.flatMap((ok, index) => ok ? [] : [index]);
+
+            if (me.isDestroyed) {
+                return false
+            }
+
+            me.cards.markInvalid(invalid);
+
+            if (invalid.length) {
+                me.cards.showCardAt(invalid[0]);
+                me.showError(t('You have errors in your form. The invalid fields are marked.'));
+                return false
             }
 
             // one HTTP request: the client batches calls of the same tick
@@ -260,7 +265,11 @@ class Dialog extends Window {
             const failed = results.indexOf(false);
 
             if (failed > -1) {
-                me.cards.activeIndex = panels.indexOf(saving[failed]);
+                const index = panels.indexOf(saving[failed]);
+
+                // a server-side error: the card is marked in the list too
+                me.cards.markInvalid([index]);
+                me.cards.showCardAt(index);
                 return false
             }
 
