@@ -653,7 +653,16 @@ export async function customFieldFilters(entity) {
  * @returns {Promise<Object[]>}
  */
 export async function moduleFilters(entity) {
-    const lists = await Promise.all(ModuleRegistry.getConfigs('entityFilters').filter(c => c[entity]).map(async c => {
+    let configs = [];
+
+    try {
+        configs = ModuleRegistry.getConfigs('entityFilters')
+    } catch (e) {
+        // a module's available() check failing: the host's own filters still load
+        console.error('entityFilters', e)
+    }
+
+    const lists = await Promise.all(configs.filter(c => c[entity]).map(async c => {
         try {
             return [].concat(await c[entity]() || [])
         } catch (e) {
