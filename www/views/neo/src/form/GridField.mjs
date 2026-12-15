@@ -321,8 +321,8 @@ class GridField extends Container {
             return
         }
 
-        // the search's filter only: others of the store stay
-        const others = (store.filters || []).filter(filter => filter.filterBy !== me.searchFilterBy);
+        // the search's filter only: others of the store stay (also those without filterBy, before a first search)
+        const others = (store.filters || []).filter(filter => !me.searchFilterBy || filter.filterBy !== me.searchFilterBy);
 
         // filterBy: true filters the row out
         me.searchFilterBy = query ? ({item}) => !fields.some(name => String(item[name] ?? '').toLowerCase().includes(query)) : null;

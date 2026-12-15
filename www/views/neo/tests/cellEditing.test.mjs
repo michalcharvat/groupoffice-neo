@@ -842,6 +842,18 @@ describe('GO.form.GridField add and remove policies, toolbar and row menu hooks'
             field.destroy()
         });
 
+        it('keeps a property filter of the store (no filterBy) on the first search', () => {
+            const field = create();
+
+            field.reset([{name: 'a1'}, {name: 'a2'}, {name: 'b'}]);
+            field.getGrid().store.filters = [{property: 'name', operator: '!==', value: 'a2'}];
+            field.searchRows('a');
+            assert.deepEqual(names(field), ['a1']);
+            field.searchRows('');
+            assert.deepEqual(names(field), ['a1', 'b']);
+            field.destroy()
+        });
+
         it('a new value stops a search still being typed', async () => {
             const field  = create(),
                   button = field.getReference('search');
