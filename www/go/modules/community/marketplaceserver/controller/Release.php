@@ -67,6 +67,8 @@ class Release extends EntityController
      * `{moduleName}/...` (see the client PackageValidator), so the module's
      * CHANGELOG.md lives at `{moduleName}/CHANGELOG.md`. Manager-only.
      *
+     * @apiPermission The "mayManage" right of the module (administrators always pass).
+     * @apiReadOnly
      * @param array $params ['blobId' => string]
      * @return \ArrayObject ['moduleName' => ?string, 'changelog' => ?string]
      * @throws \go\core\exception\Forbidden

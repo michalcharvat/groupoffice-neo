@@ -69,6 +69,7 @@ class ApiToken extends EntityController
      * hash is stored. (The former self-service `generate` is gone — the server
      * has no customer UI; self-service tokens come from registration.)
      *
+     * @apiPermission The "mayManage" right of the module (administrators always pass).
      * @param array $params ['customerId' => int, 'name' => string]
      * @return \ArrayObject
      * @throws \go\core\exception\Forbidden

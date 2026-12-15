@@ -81,6 +81,7 @@ class Repository extends EntityController
      * Validate a candidate repository: reachable + token valid, and the target
      * package dir is writable. Returns server /info without persisting.
      *
+     * @apiPermission Only administrators.
      * @param array $params {url, token}
      * @return \ArrayObject
      * @throws \Exception
@@ -122,6 +123,7 @@ class Repository extends EntityController
      * dialog can auto-fill it. Same manager-only boundary as validate() — this
      * makes an outbound HTTPS POST with user-chosen data.
      *
+     * @apiPermission Only administrators.
      * @param array $params {url, email, name, password, companyName}
      * @return \ArrayObject
      * @throws \Exception
@@ -157,6 +159,7 @@ class Repository extends EntityController
      * surfaced as {verifyRequired:true} so the dialog can offer "resend" rather
      * than a dead-end error. Other failures carry the server's generic message.
      *
+     * @apiPermission Only administrators.
      * @param array $params {url, email, password}
      * @return \ArrayObject
      * @throws \Exception
@@ -189,6 +192,7 @@ class Repository extends EntityController
      * server never reveals whether the account exists), so this always reports
      * success for any HTTP-level response; only a transport failure propagates.
      *
+     * @apiPermission Only administrators.
      * @param array $params {url, email}
      * @return \ArrayObject
      * @throws \Exception
@@ -215,6 +219,8 @@ class Repository extends EntityController
      * a repository — the client-side "My account" view, fed by the server's
      * token-authenticated /account endpoint.
      *
+     * @apiPermission Read permission on the repository: administrators and users with the "mayManage" right of the module.
+     * @apiReadOnly
      * @param array $params {repositoryId}
      * @return \ArrayObject
      * @throws \Exception
@@ -237,6 +243,7 @@ class Repository extends EntityController
      * redirect URL for the browser to open. Manager-gated via the repository's own
      * permission level (same as catalog/download).
      *
+     * @apiPermission Read permission on the repository: administrators and users with the "mayManage" right of the module.
      * @param array $params {repositoryId, productId}
      * @return \ArrayObject {url}
      * @throws \Exception
@@ -261,6 +268,8 @@ class Repository extends EntityController
     }
 
     /**
+     * @apiPermission Read permission on the repository: administrators and users with the "mayManage" right of the module.
+     * @apiReadOnly
      * @param array $params {repositoryId}
      * @return \ArrayObject
      * @throws \Exception
@@ -309,6 +318,8 @@ class Repository extends EntityController
      * the standard group-permissions dialog after installing it (same as System
      * Settings → Modules). Admin-only, like Module/install itself.
      *
+     * @apiPermission Only administrators.
+     * @apiReadOnly
      * @param array $params {name, package}
      * @return \ArrayObject {moduleId, rights}
      * @throws \Exception
@@ -333,6 +344,7 @@ class Repository extends EntityController
     }
 
     /**
+     * @apiPermission Manage permission on the repository: only administrators.
      * @param array $params {repositoryId, module, version}
      * @return \ArrayObject
      * @throws \Exception
@@ -571,6 +583,7 @@ class Repository extends EntityController
     }
 
     /**
+     * @apiPermission Manage permission on the repository: only administrators.
      * @param array $params {repositoryId}
      * @return \ArrayObject
      * @throws \Exception

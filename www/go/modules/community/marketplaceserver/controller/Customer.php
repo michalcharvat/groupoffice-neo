@@ -67,6 +67,7 @@ class Customer extends EntityController
      * account verified if it never was, so an admin can activate an account
      * whose owner never clicked the e-mail link.
      *
+     * @apiPermission The "mayManage" right of the module (administrators always pass).
      * @param array $params {customerId, enabled}
      * @return ArrayObject
      * @throws \Exception
@@ -111,6 +112,7 @@ class Customer extends EntityController
      * Manager action: re-send the verification e-mail to a customer whose owner
      * never received / lost it.
      *
+     * @apiPermission The "mayManage" right of the module (administrators always pass).
      * @param array $params {customerId}
      * @return ArrayObject
      * @throws \Exception
