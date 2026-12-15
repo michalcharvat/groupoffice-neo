@@ -163,7 +163,8 @@ import {copyOnClick} from '../clipboard.mjs';
  * ⋮), `notifyLoadError` notifies a failed store load, and a store with `scrollLoad` loads more when
  * the body scrolls to its end.
  *
- * Column sizing: the rows always fill the grid's width (the cells carry the background). Without a
+ * Column sizing: a configured `width` / `minWidth` is in dp as in GOUI (width / 10 rem): 190 is 164px in Paper,
+ * 135px in Compact, 190px on a phone; a width the user dragged (state) is px. The rows always fill the grid's width (the cells carry the background). Without a
  * flex column the last visible column with a header text gets `flex: 1` and its width as minWidth;
  * `autoExpandColumn: 'name'` (ExtJS) picks that column instead, `forceFit: true` (ExtJS
  * viewConfig.forceFit) lets every text column flex by its width. Icon columns (no text) keep theirs.
@@ -480,7 +481,7 @@ class GridPanel extends GridContainer {
     static measuredDp = null
 
     /**
-     * px a flex column keeps when custom field columns are added
+     * dp a flex column keeps when custom field columns are added (a minWidth, scaled by visibleColumns())
      * @member {Number} FLEX_MIN_WIDTH
      */
     static FLEX_MIN_WIDTH = 200
@@ -926,7 +927,8 @@ class GridPanel extends GridContainer {
             // a subclass's static autoExpandColumn / forceFit, when the instance config has none
             columns      : GridPanel.visibleColumns(all, {
                 autoExpandColumn: 'autoExpandColumn' in config ? config.autoExpandColumn : this.constructor.config.autoExpandColumn,
-                forceFit        : 'forceFit' in config ? config.forceFit : this.constructor.config.forceFit
+                forceFit        : 'forceFit' in config ? config.forceFit : this.constructor.config.forceFit,
+                dp
             }),
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
         });
@@ -1016,7 +1018,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Measures the density of the window and fits the row height to it
+     * @summary Measures the density of the window and fits the row height and the column widths to it
      * @returns {Promise<void>}
      */
     async measureRowHeight() {
@@ -1029,9 +1031,14 @@ class GridPanel extends GridContainer {
         const dp = await dpPixels(me.windowId);
 
         if (dp > 0 && !me.isDestroyed) {
+            // 8.64 / 10 is not .864 (THEME_DP)
+            const changed = Math.abs(dp - me.dp) > .001;
+
             GridPanel.measuredDp = dp;
             me.dp           = dp;
-            me.setRowHeight(GridPanel.rowHeightFor(me.rowLines, dp))
+            me.setRowHeight(GridPanel.rowHeightFor(me.rowLines, dp));
+            // configured column widths are dp as well
+            changed && me.allColumns && await me.applyColumns()
         }
     }
 
@@ -1889,6 +1896,16 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary px of dp(1) for the widths in the state: the root font as for the config widths (GOUI: rem, also the
+     * mobile density on a phone), the desktop density when the window can't be measured
+     * @param {String} windowId
+     * @returns {Promise<Number>}
+     */
+    static async stateDp(windowId) {
+        return await dpPixels(windowId) || dpSize(windowId)
+    }
+
+    /**
      * @summary Column configs for neo: copies (neo's createColumns() changes them) without our keys,
      * sized so the rows fill the grid's width (see the class comment, "Column sizing"). A column class's static
      * columnDefaults(config) (GO.grid.DateColumn) goes under the config: the header button reads it too.
@@ -1897,12 +1914,18 @@ class GridPanel extends GridContainer {
      * @param {String|Boolean|null} [options.autoExpandColumn] dataField of the column that fills the
      * rest; false: no column fills (a grid created hidden, where a flex column gets no width)
      * @param {Boolean} [options.forceFit] the columns share the width by their widths
+     * @param {Number} [options.dp=1] px of dp(1): configured widths are dp, a resized width is px
      * @returns {Object[]}
      */
-    static visibleColumns(columns, {autoExpandColumn = null, forceFit = false} = {}) {
-        const shown   = columns.filter(column => !column.hidden),
-              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}) =>
-                  ({...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column})),
+    static visibleColumns(columns, {autoExpandColumn = null, forceFit = false, dp = 1} = {}) {
+        const px      = value => value > 0 ? Math.round(value * dp) : value,
+              shown   = columns.filter(column => !column.hidden),
+              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}) => {
+                  const sized = {...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column};
+                  'width' in sized && !resized && (sized.width = px(sized.width));
+                  'minWidth' in sized && (sized.minWidth = px(sized.minWidth));
+                  return sized
+              }),
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it
@@ -1910,7 +1933,7 @@ class GridPanel extends GridContainer {
 
         if (forceFit) {
             // weights by width, also for a configured flex column (flex 1 next to width 100 would be 1:100)
-            center.forEach(column => column.flex = column.width > 0 ? column.width : GridPanel.FLEX_MIN_WIDTH)
+            center.forEach(column => column.flex = column.width > 0 ? column.width : px(GridPanel.FLEX_MIN_WIDTH))
         } else if (autoExpandColumn !== false) {
             const fill = center.find(column => column.dataField === autoExpandColumn) ||
                 (visible.some(column => !column.locked && flexing(column)) ? null : center.at(-1));
@@ -2437,7 +2460,8 @@ class GridPanel extends GridContainer {
 
         width = parseInt(width, 10);
 
-        if (!column || !width || column.width === width) {
+        // a configured width is dp, the button's px (visibleColumns())
+        if (!column || !width || (column.resized ? column.width : Math.round(column.width * (me.dp || 1))) === width) {
             return
         }
 
@@ -2580,7 +2604,7 @@ class GridPanel extends GridContainer {
             return
         }
 
-        const dp = await dpSize(me.windowId);
+        const dp = await GridPanel.stateDp(me.windowId);
 
         if (me.isDestroyed) {
             return
@@ -2725,7 +2749,7 @@ class GridPanel extends GridContainer {
         }
 
         const state   = await getState(me.stateId, me.windowId),
-              dp      = await dpSize(me.windowId),
+              dp      = await GridPanel.stateDp(me.windowId),
               columns = {...state.columns};
 
         if (me.isDestroyed) {
