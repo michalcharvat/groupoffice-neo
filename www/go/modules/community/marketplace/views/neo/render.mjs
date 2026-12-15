@@ -1,4 +1,3 @@
-import {userNow}    from '../../../../../../views/neo/src/DateUtil.mjs';
 import {escapeHtml, formatUserDateTime, statusHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {fmt, translator} from '../../../../../../views/neo/src/Translate.mjs';
 import {compareVersions, isCurrentBranch} from './catalog.mjs';
@@ -74,7 +73,8 @@ export function priceHtml(row) {
  * @returns {String} plain text
  */
 export function dateText(seconds) {
-    return formatUserDateTime(new Date(seconds * 1000), null, 'date')
+    // a number is an instant: shown on the user's day, not the browser's
+    return formatUserDateTime(seconds * 1000, null, 'date')
 }
 
 /**
@@ -89,7 +89,7 @@ export function licenseHtml(row) {
     }
 
     if (row.licenseExpiresAt) {
-        const soon = row.licenseExpiresAt * 1000 - userNow().getTime() < SOON_MS;
+        const soon = row.licenseExpiresAt * 1000 - Date.now() < SOON_MS;   // two instants: no time zone involved
         return statusHtml(t('Expires') + ' ' + dateText(row.licenseExpiresAt), soon ? 'warning' : 'neutral')
     }
 

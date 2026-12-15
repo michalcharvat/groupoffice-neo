@@ -6,7 +6,7 @@ import Button        from '../../../../../../../views/neo/src/button/Button.mjs'
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import '../../../../../../../views/neo/src/PasswordPrompt.mjs';
-import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
+import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 
@@ -67,7 +67,9 @@ class RegisterWindow extends Window {
                     labelText   : t('Password'),
                     autoComplete: 'new-password',
                     required    : true,
-                    minLength   : MIN_PASSWORD,
+                    // the typed length: neo's minLength would count the trimmed value
+                    validator   : field => (field.typedValue ?? field.value ?? '').length >= MIN_PASSWORD
+                        || fmt(t('The password must be at least {n} characters long'), {n: MIN_PASSWORD}),
                     ...inline
                 },
                 {module: TextField, name: 'companyName', reference: 'companyName', labelText: t('Company'), ...inline}
@@ -93,13 +95,18 @@ class RegisterWindow extends Window {
               form = me.getReference('form'),
               ref  = name => me.getReference(name);
 
-        if (me.isLoading || !await form.validate()) {
+        if (me.isLoading) {
+            return
+        }
+
+        me.isLoading = t('Loading…');   // before the first await: a second click must not pass
+
+        if (!await form.validate()) {
+            me.isDestroyed || (me.isLoading = false);
             return
         }
 
         const password = ref('password');
-
-        me.isLoading = t('Please wait...');
 
         try {
             await client.call('MarketplaceRepository/register', {

@@ -62,6 +62,11 @@ test('moduleActions: without manage only buy and changelog stay', () => {
     assert.deepEqual(moduleActions({type: 'collection', state: 'buy'}), ['buy']);
 });
 
+test('moduleActions: no Download without a release for the running branch', () => {
+    assert.deepEqual(moduleActions({moduleName: 'x', state: 'free', release: null}, {canManage: true}), []);
+    assert.deepEqual(moduleActions({moduleName: 'x', state: 'free', release: {version: '1.0.0'}}, {canManage: true}), ['download']);
+});
+
 test('filterRows, updatable, installedModules, readiness', () => {
     const rows = buildRows(response, true);
 

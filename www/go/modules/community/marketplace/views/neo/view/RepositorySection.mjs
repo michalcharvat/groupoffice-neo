@@ -154,12 +154,26 @@ class RepositorySection extends Card {
     }
 
     /**
-     * @summary Takes changed repository data (a rename, a key mismatch) without reloading the catalogue.
+     * @summary Takes a changed repository; a new address or permission level reloads the catalogue, whose rows
+     * and actions depend on both.
      * @param {Object} repo
      */
     updateRepo(repo) {
-        this.repo = repo;
-        this.updateTitle()
+        const me     = this,
+              old    = me.repo,
+              reload = old.url !== repo.url || old.permissionLevel !== repo.permissionLevel;
+
+        me.repo = repo;
+        me.updateTitle();
+
+        if (reload) {
+            const catalog = me.getReference('catalog');
+
+            me.getReference('errorEdit').hidden = !me.canManage();
+            catalog.canManage = me.canManage();
+            catalog.setData({products: []});   // no actions on the old rows meanwhile
+            me.loadCatalog()
+        }
     }
 
     /**
@@ -180,6 +194,7 @@ class RepositorySection extends Card {
             }
 
             me.getReference('catalog').setData(response);
+            me.catalogLoaded = true;
             me.getReference('errorBox').hidden = true;
             me.getReference('catalog').hidden  = false
         } catch (e) {
@@ -187,6 +202,7 @@ class RepositorySection extends Card {
                 return
             }
 
+            me.catalogLoaded = false;
             me.getReference('errorText').text = me.repo.keyMismatch
                 ? t("The repository's signing key changed. Re-confirm it to resume syncing.")
                 : e.message || t("Could not load this repository's catalog.");

@@ -129,4 +129,9 @@ return [
     'The marketplace server returned no license' => 'The marketplace server returned no license',
     'My account' => 'My account',
     'Product' => 'Product',
+    "The password must be at least {n} characters long" => "The password must be at least {n} characters long",
+    "Enter the API token for the new address." => "Enter the API token for the new address.",
+    "Some repositories are still loading. Try again in a moment." => "Some repositories are still loading. Try again in a moment.",
+    "Not included, could not be loaded: {names}." => "Not included, could not be loaded: {names}.",
+    "Open the checkout" => "Open the checkout",
 ];

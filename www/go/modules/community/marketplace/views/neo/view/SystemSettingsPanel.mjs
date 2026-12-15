@@ -182,8 +182,42 @@ class SystemSettingsPanel extends Container {
      * @param {...*} args
      */
     destroy(...args) {
-        this.removeStateListener?.();
+        const me = this;
+
+        me.removeStateListener?.();
+        // sections still loading are not in the container yet: super.destroy() would miss them
+        me.pending.forEach(section => section.destroy());
+        me.pending.clear();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Whether every repository's catalogue has been read; otherwise tells the user. A catalogue that
+     * failed counts as read: its repository is left out and named by failedNote().
+     * @param {String} title of the message
+     * @returns {Boolean}
+     * @protected
+     */
+    checkLoaded(title) {
+        const me = this;
+
+        if (me.pending.size) {
+            ConfirmDialog.alert({appName: me.appName, windowId: me.windowId, title, message: t('Some repositories are still loading. Try again in a moment.')});
+            return false
+        }
+
+        return true
+    }
+
+    /**
+     * @summary The note naming repositories whose catalogue could not be read, or ''.
+     * @returns {String}
+     * @protected
+     */
+    failedNote() {
+        const names = this.sections.filter(s => !s.catalogLoaded).map(s => s.repo.name || s.repo.url);
+
+        return names.length ? ' ' + fmt(t('Not included, could not be loaded: {names}.'), {names: names.join(', ')}) : ''
     }
 
     /**
@@ -409,14 +443,14 @@ class SystemSettingsPanel extends Container {
     async onUpdateAll() {
         const me = this;
 
-        if (me.updating) {
+        if (me.updating || !me.checkLoaded(t('Update all'))) {
             return     // a second run would race on the same module folders
         }
 
         const jobs = me.sections.flatMap(section => section.getUpdatable().map(u => ({section, ...u})));
 
         if (!jobs.length) {
-            ConfirmDialog.alert({appName: me.appName, windowId: me.windowId, title: t('Update all'), message: t('All installed modules are up to date.')});
+            ConfirmDialog.alert({appName: me.appName, windowId: me.windowId, title: t('Update all'), message: t('All installed modules are up to date.') + me.failedNote()});
             return
         }
 
@@ -424,7 +458,7 @@ class SystemSettingsPanel extends Container {
             appName : me.appName,
             windowId: me.windowId,
             title   : t('Update all'),
-            message : fmt(t('Download {n} available updates now?'), {n: jobs.length})
+            message : fmt(t('Download {n} available updates now?'), {n: jobs.length}) + me.failedNote()
         });
 
         if (!yes || me.updating || me.isDestroyed) {
@@ -432,24 +466,23 @@ class SystemSettingsPanel extends Container {
         }
 
         const progress = me.getReference('progress'),
-              affected = new Set();
+              affected = new Set(),
+              warnings = [];
         let failed = 0;
 
         me.updating = true;
 
+        // confirmed: the downloads go on when the settings close meanwhile, as in classic
         try {
             for (const [i, job] of jobs.entries()) {
-                progress.text = fmt(t('Updating {n}…'), {n: `${i + 1}/${jobs.length}`});
+                me.isDestroyed || (progress.text = fmt(t('Updating {n}…'), {n: `${i + 1}/${jobs.length}`}));
 
                 try {
-                    await client.call('MarketplaceRepository/download', {repositoryId: job.section.repo.id, module: job.module, version: job.version});
+                    const response = await client.call('MarketplaceRepository/download', {repositoryId: job.section.repo.id, module: job.module, version: job.version});
+                    response?.warning && warnings.push(response.warning);
                     affected.add(job.section)
                 } catch (e) {
                     failed++
-                }
-
-                if (me.isDestroyed) {
-                    return
                 }
             }
         } finally {
@@ -459,7 +492,12 @@ class SystemSettingsPanel extends Container {
             }
         }
 
+        if (me.isDestroyed) {
+            return
+        }
+
         affected.forEach(section => section.isDestroyed || section.loadCatalog());
+        warnings.forEach(warning => notifyError(me, new Error(warning)));
         notify(me, failed
             ? fmt(t('Updates finished with {n} error(s).'), {n: failed})
             : t('All updates downloaded. Run the upgrade to apply them.'))
@@ -470,9 +508,17 @@ class SystemSettingsPanel extends Container {
      * @protected
      */
     async showUpgradeReadiness() {
-        const me       = this,
-              sections = me.sections,
-              branches = [...new Set(sections.flatMap(s => s.getBranches()))].sort();
+        const me = this;
+
+        if (!me.checkLoaded(t('Upgrade readiness'))) {
+            return
+        }
+
+        const sections = me.sections,
+              branches = [...new Set(sections.flatMap(s => s.getBranches()))].sort(),
+              note     = me.failedNote();
+
+        note && notify(me, note.trim(), {title: t('Upgrade readiness')});
 
         if (!branches.length) {
             ConfirmDialog.alert({

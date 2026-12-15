@@ -94,14 +94,19 @@ class LoginWindow extends Window {
         const me   = this,
               form = me.getReference('form');
 
-        if (me.isLoading || !await form.validate()) {
+        if (me.isLoading) {
+            return
+        }
+
+        me.isLoading = t('Loading…');   // before the first await: a second click must not pass
+
+        if (!await form.validate()) {
+            me.isDestroyed || (me.isLoading = false);
             return
         }
 
         const password = me.getReference('password'),
               params   = {url: me.url, email: me.getReference('email').value, password: password.typedValue ?? password.value};
-
-        me.isLoading = t('Please wait...');
 
         try {
             const response = await client.call('MarketplaceRepository/login', params);
@@ -146,7 +151,7 @@ class LoginWindow extends Window {
             return
         }
 
-        me.isLoading = t('Please wait...');
+        me.isLoading = t('Loading…');
 
         try {
             await client.call('MarketplaceRepository/resendVerification', {url: me.url, email});

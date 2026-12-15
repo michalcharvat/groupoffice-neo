@@ -39,7 +39,7 @@ class CatalogCards extends ModuleTiles {
         const me = this;
 
         me.vdom.cn = me.records.length
-            ? [{cls: ['go-module-tiles-grid'], cn: me.records.map(row => me.createTile(row))}]
+            ? [{cls: ['go-module-tiles-grid'], cn: me.records.map((row, index) => me.createTile(row, index))}]
             : [{cls: ['go-empty'], cn: [{tag: 'h3', text: t('No items to display')}]}];
 
         me.update()
@@ -48,10 +48,11 @@ class CatalogCards extends ModuleTiles {
     /**
      * @summary The tile of one product.
      * @param {Object} row catalogue row (catalog.mjs buildRows())
+     * @param {Number} index position in `records`: ids come from the vendor, so the button's id doesn't use them
      * @returns {Object} vdom
      * @protected
      */
-    createTile(row) {
+    createTile(row, index) {
         const me      = this,
               line    = (label, html) => `<div>${escapeHtml(label)}: ${html}</div>`,
               details = [
@@ -77,11 +78,11 @@ class CatalogCards extends ModuleTiles {
                     {
                         tag          : 'button',
                         type         : 'button',
-                        id           : `${me.id}__menu__${row.id}`,
+                        id           : `${me.id}__menu__${index}`,
                         cls          : ['go-module-tile-button', 'go-module-tile-icon-button'],
                         title        : t('Actions'),
                         'aria-label' : t('Actions'),
-                        'data-key'   : row.id,
+                        'data-key'   : index,
                         'data-action': 'menu',
                         cn           : [{tag: 'span', cls: ['go-icon'], text: 'more_vert'}]
                     }
@@ -97,7 +98,7 @@ class CatalogCards extends ModuleTiles {
      */
     onButtonClick(data) {
         const button = data.path?.find(node => node.data?.action),
-              record = button && this.records.find(row => row.id === button.data.key);
+              record = button && this.records[Number(button.data.key)];
 
         record && this.fire('menu', {record, target: button.id})
     }

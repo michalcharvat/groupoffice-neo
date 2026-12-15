@@ -78,7 +78,8 @@ export function moduleActions(row, {installed = {}, canManage = false} = {}) {
     } else {
         if (row.state === 'buy') {
             acts.push('buy')
-        } else if (row.moduleName && ['update', 'ownedNotDownloaded', 'free', 'installed'].includes(row.state)) {
+        } else if (row.moduleName && row.release && ['update', 'ownedNotDownloaded', 'free', 'installed'].includes(row.state)) {
+            // only with a release for the running branch: the server has nothing else to send
             acts.push('download')
         }
 

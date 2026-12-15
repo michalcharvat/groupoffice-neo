@@ -333,9 +333,10 @@ class CatalogGrid extends Container {
      * @protected
      */
     async downloadCollection(row) {
-        const me     = this,
-              title  = row.title || t('Collection'),
-              failed = [];
+        const me       = this,
+              title    = row.title || t('Collection'),
+              failed   = [],
+              warnings = [];
 
         if (!row.modules.length) {
             return
@@ -343,19 +344,22 @@ class CatalogGrid extends Container {
 
         me.isLoading = fmt(t('Downloading {name}…'), {name: title});
 
+        // confirmed by the click: the downloads go on when the settings close meanwhile, as in classic
         for (const module of row.modules) {
             try {
-                await client.call('MarketplaceRepository/download', {repositoryId: me.repositoryId, module, version: ''})
+                const response = await client.call('MarketplaceRepository/download', {repositoryId: me.repositoryId, module, version: ''});
+                response?.warning && warnings.push(response.warning)
             } catch (e) {
                 failed.push(`${module} — ${e.message || t('Error')}`)
             }
+        }
 
-            if (me.isDestroyed) {
-                return
-            }
+        if (me.isDestroyed) {
+            return
         }
 
         me.isLoading = false;
+        warnings.forEach(warning => notifyError(me, new Error(warning)));
 
         if (failed.length) {
             ConfirmDialog.alert({
@@ -454,7 +458,14 @@ class CatalogGrid extends Container {
         }
 
         openTab(me.windowId, response.url);
-        notify(me, fmt(t('Complete your purchase of {name} in the opened tab, then press Refresh to download it.'), {name: row.title || row.moduleName || ''}))
+        // the tab opens after the answer, past the click: a popup blocker may stop it, so the link stays at hand
+        ConfirmDialog.alert({
+            appName    : me.appName,
+            windowId   : me.windowId,
+            title      : t('Buy'),
+            messageHtml: escapeHtml(fmt(t('Complete your purchase of {name} in the opened tab, then press Refresh to download it.'), {name: row.title || row.moduleName || ''})) +
+                `<br><br><a href="${escapeHtml(response.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('Open the checkout'))}</a>`
+        })
     }
 }
 

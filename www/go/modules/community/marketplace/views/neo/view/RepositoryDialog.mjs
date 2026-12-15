@@ -71,6 +71,7 @@ class RepositoryDialog extends Dialog {
               result = super.onConstructed();
 
         me.form.on('load', ({data}) => {
+            me.loadedUrl = data?.url || null;
             me.getReference('keyMismatch').hidden = !data?.keyMismatch
         });
 
@@ -145,29 +146,43 @@ class RepositoryDialog extends Dialog {
     }
 
     /**
-     * @summary Validates a new repository or a new token with the server first, then saves.
+     * @summary Validates a new repository, a new address or a new token with the server first, then saves.
      * @returns {Promise<Object|false>}
      */
     async submit() {
-        const me    = this,
-              token = me.getReference('token').value || '';
+        const me         = this,
+              tokenField = me.getReference('token'),
+              token      = tokenField.value || '',
+              url        = me.getReference('url').value;
 
         if (me.validating || !me.formReady || me.getReference('saveButton').disabled) {
             return false
         }
 
+        // the stored token belongs to the old address: never let the server send it to a new one
+        if (!me.form.isNew && !token && me.loadedUrl && url !== me.loadedUrl) {
+            tokenField.error = t('Enter the API token for the new address.');
+            me.onInvalid();
+            return false
+        }
+
         if (me.form.isNew || token) {
+            me.validating = true;   // before the first await: a second Save must not pass
+            me.setSaveDisabled(true);
+
             if (!await me.form.validate()) {
-                me.onInvalid();
+                if (!me.isDestroyed) {
+                    me.validating = false;
+                    me.setSaveDisabled(false);
+                    me.onInvalid()
+                }
                 return false
             }
 
-            me.validating = true;
-            me.setSaveDisabled(true);
             me.isLoading = true;
 
             try {
-                const response = await client.call('MarketplaceRepository/validate', {url: me.getReference('url').value, token});
+                const response = await client.call('MarketplaceRepository/validate', {url, token});
 
                 if (me.isDestroyed) {
                     return false
@@ -178,17 +193,36 @@ class RepositoryDialog extends Dialog {
                 me.getReference('name').value = response.name
             } catch (e) {
                 me.isDestroyed || notifyError(me, e.message ? e : new Error(t('Invalid token or unreachable repository.')));
+                me.releaseSubmit();
                 return false
+            }
+
+            me.isLoading = false;
+            me.setSaveDisabled(false);   // super.submit() refuses a disabled Save and disables it again at once
+
+            // still marked as validating while the save runs: a second Save must not validate again
+            try {
+                return await super.submit()
             } finally {
-                if (!me.isDestroyed) {
-                    me.validating = false;
-                    me.isLoading  = false;
-                    me.setSaveDisabled(false)
-                }
+                me.releaseSubmit()
             }
         }
 
         return super.submit()
+    }
+
+    /**
+     * @summary Ends a submit's validation: Save works again.
+     * @protected
+     */
+    releaseSubmit() {
+        const me = this;
+
+        if (!me.isDestroyed) {
+            me.validating = false;
+            me.isLoading  = false;
+            me.setSaveDisabled(false)
+        }
     }
 }
 
