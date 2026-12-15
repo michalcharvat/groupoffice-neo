@@ -13,17 +13,9 @@ $updates["202609211200"][] = "ALTER TABLE `marketplaceserver_reg_attempt` "
     . "ADD KEY `ip` (`ip`,`createdAt`), "
     . "ADD KEY `email` (`email`,`createdAt`)";
 
-// The module's own trustedProxies setting (exact IPs only) is replaced by the
-// core's $config['trustedProxies'] (ranges allowed). config.php can't be written
-// from here, so a value that was set is named for the admin to move.
+// Was: delete the module's trustedProxies setting (replaced by $config['trustedProxies']).
+// That change was never released and is reverted: the setting is admin-editable again,
+// and running the delete would wipe the admin's value on a 6.8 -> neo upgrade. The key
+// stays because dev databases already recorded it as run.
 $updates["202612150300"][] = function () {
-    $moduleId = go()->getDbConnection()->selectSingleValue('id')->from('core_module')
-        ->where(['package' => 'community', 'name' => 'marketplaceserver'])->single();
-    $where = ['moduleId' => $moduleId, 'name' => 'trustedProxies'];
-    $value = trim((string) go()->getDbConnection()->selectSingleValue('value')->from('core_setting')->where($where)->single());
-    if ($value !== '') {
-        echo "marketplaceserver: the trusted proxies setting was removed. Add them to \$config['trustedProxies'] in config.php: "
-            . var_export(array_values(array_filter(array_map('trim', explode(',', $value)))), true) . "\n";
-    }
-    go()->getDbConnection()->delete('core_setting', $where)->execute();
 };
