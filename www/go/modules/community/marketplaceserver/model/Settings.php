@@ -185,6 +185,18 @@ class Settings extends core\Settings
     }
 
     /**
+     * The Stripe webhook endpoint of this installation, read-only for the
+     * settings UI: built from the configured URL, so an install in a
+     * subdirectory is right whatever address the browser uses.
+     *
+     * @return string
+     */
+    public function getWebhookUrl(): string
+    {
+        return rtrim((string) go()->getSettings()->URL, '/') . '/api/page.php/community/marketplaceserver/paymentWebhook/stripe';
+    }
+
+    /**
      * RS256 public key (PEM). Safe to expose (served by /info), but read-only:
      * it must always match the private key, so only {@see ensureKeyPair()} sets
      * it.

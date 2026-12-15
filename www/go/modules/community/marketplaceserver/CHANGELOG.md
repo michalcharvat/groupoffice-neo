@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- Settings: the Stripe webhook URL comes from the server (`webhookUrl`, built from the configured URL, subdirectory included), so the neo Settings tab shows the right address whatever address the browser uses; the tab no longer shows the removed trusted proxies field
 - The integration scripts in tests/integration assert the current behaviour again: /register returns no token and /login issues it after verification, an unverified token gets 403 `verifyRequired`, no subscription wildcard, and releases need a configured branch and a package with the module folder
 - The e-mail verification page and the page after checkout are translatable (their texts were hardcoded English) and escape the translated texts
 - The public endpoints rate-limit on the client IP that the core resolves, using `$config['trustedProxies']` in config.php (IP ranges allowed). The module's own trusted proxies setting (exact IPs only) is removed: when it was set, the upgrade prints its addresses; add them to `$config['trustedProxies']`, or the endpoints rate-limit on the proxy's address

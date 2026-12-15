@@ -5,12 +5,11 @@ import Button        from '../../../../../../../views/neo/src/button/Button.mjs'
 import {escapeHtml}  from '../../../../../../../views/neo/src/Format.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import SelectField   from '../../../../../../../views/neo/src/form/SelectField.mjs';
-import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import SettingsPanelBase from '../../../../../../../views/neo/src/systemsettings/Panel.mjs';
 import {checkField, hint, numberField, textField} from '../../../../../../../views/neo/src/systemsettings/fields.mjs';
 import {t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {STRIPE_EVENTS, webhookUrl} from '../marketplaceserverRules.mjs';
+import {STRIPE_EVENTS} from '../marketplaceserverRules.mjs';
 import BranchChips   from '../form/BranchChips.mjs';
 
 const t = translator('community', 'marketplaceserver');
@@ -24,11 +23,12 @@ const SECRETS = [['stripeSecretKey', 'stripeSecretConfigured', 'sk_live_…'],
 
 /**
  * @summary The Settings tab (classic SettingsPanel, a go.systemsettings.Panel inside the module, not in System
- * settings): package, supported branches, self-registration, seat release days, payment gateway with the Stripe
- * fields and the trusted proxies, saved by the tab's own Save. The Stripe secrets are write-only: the server never
+ * settings): package, supported branches, self-registration, seat release days and payment gateway with the Stripe
+ * fields, saved by the tab's own Save. Trusted proxies are $config['trustedProxies'] in config.php. The Stripe secrets are write-only: the server never
  * sends them (only `stripeSecretConfigured` / `stripeWebhookConfigured`), so their fields start empty with a
  * "Configured — leave blank to keep" hint, an empty field keeps the stored secret, and a saved one is cleared again.
- * The Stripe fields (with the webhook URL and the events to subscribe) show only while Stripe is the gateway.
+ * The Stripe fields (with the webhook URL and the events to subscribe) show only while Stripe is the gateway; the
+ * webhook URL comes from the server (`webhookUrl`, built from the configured URL of the installation).
  * @class GO.marketplaceserver.view.SettingsPanel
  * @extends GO.systemsettings.Panel
  */
@@ -106,20 +106,12 @@ class SettingsPanel extends SettingsPanelBase {
                     hidden   : true,
                     layout   : {ntype: 'vbox', align: 'stretch'},
                     items    : [...SECRETS.map(secret), {
-                        ntype: 'component',
-                        flex : 'none',
-                        cls  : ['go-field-hint'],
-                        // client.baseUrl is the installation path: absolute against this page's origin
-                        html : escapeHtml(t('Set the Stripe webhook endpoint to this URL:')) + '<br><code>' +
-                            escapeHtml(webhookUrl(new URL(client.baseUrl, globalThis.location.href).href)) + '</code><br>' +
-                            escapeHtml(t('Subscribe it to these events:')) + '<br><code>' +
-                            STRIPE_EVENTS.map(escapeHtml).join('<br>') + '</code>'
+                        ntype    : 'component',
+                        reference: 'webhookHint',
+                        flex     : 'none',
+                        cls      : ['go-field-hint']
                     }]
-                }]),
-                fieldset(t('Security'), [
-                    textField('trustedProxies', t('Trusted proxy IPs'), none),
-                    hint(t('Comma-separated reverse-proxy IPs allowed to set X-Forwarded-For. Leave empty unless this server is behind a proxy — otherwise the rate limiter uses the direct connection IP.'))
-                ])
+                }])
             ]
         }]
     }
@@ -151,6 +143,12 @@ class SettingsPanel extends SettingsPanelBase {
         const me = this;
 
         me.syncGatewayFields(settings?.paymentGateway);
+        me.getReference('webhookHint')?.set({
+            html: escapeHtml(t('Set the Stripe webhook endpoint to this URL:')) + '<br><code>' +
+                escapeHtml(settings?.webhookUrl || '') + '</code><br>' +
+                escapeHtml(t('Subscribe it to these events:')) + '<br><code>' +
+                STRIPE_EVENTS.map(escapeHtml).join('<br>') + '</code>'
+        });
         SECRETS.forEach(([name, flag, example]) => {
             const field = me.getReference(name);
             field && (field.placeholderText = settings?.[flag] ? t('Configured — leave blank to keep') : example)
