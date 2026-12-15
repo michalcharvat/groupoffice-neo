@@ -10,6 +10,12 @@ use go\core\model\User;
 use go\modules\community\marketplaceserver\Module;
 use go\modules\community\marketplaceserver\lib\Registrar;
 
+// CLI only: this tree is web-reachable and the script acts as admin (user 1).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require('/var/www/html/vendor/autoload.php');
 if (function_exists('apcu_clear_cache')) { apcu_clear_cache(); }
 App::get();

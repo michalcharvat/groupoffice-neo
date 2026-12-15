@@ -25,6 +25,12 @@ use go\modules\community\marketplace\model as C;
 use go\modules\community\marketplace\lib\LicenseVerifier;
 use go\modules\community\marketplace\lib\MarketplaceLicense;
 
+// CLI only: this tree is web-reachable and the script acts as admin (user 1).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require('/var/www/html/vendor/autoload.php');
 
 // This instance keeps APCu enabled for the CLI SAPI, and GO's APCu cache flush
@@ -136,8 +142,11 @@ try {
 
     // -----------------------------------------------------------------------
     echo "\n== Customer provisioning + CRM Contact link ==\n";
+    // Only clean up a customer this run created: deleting a pre-existing one
+    // would cascade to its real tokens, entitlements and instance logs.
+    $hadCustomer = S\Customer::find(['id'])->where(['userId' => 1])->single() !== null;
     $c1 = S\Customer::findOrCreateForUser(1);
-    if ($c1->id) { $created['customer'][] = $c1->id; }
+    if ($c1->id && !$hadCustomer) { $created['customer'][] = $c1->id; }
     $c2 = S\Customer::findOrCreateForUser(1);
     check('findOrCreateForUser is idempotent (same row)', $c1->id && $c1->id === $c2->id, "$c1->id vs $c2->id");
 

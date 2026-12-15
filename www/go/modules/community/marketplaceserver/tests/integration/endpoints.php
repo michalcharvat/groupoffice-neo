@@ -12,6 +12,12 @@ use go\modules\community\marketplaceserver\model\EmailVerification;
 use go\modules\community\marketplaceserver\lib\TokenAuth;
 use go\modules\community\marketplaceserver\model as S;
 
+// CLI only: this tree is web-reachable and the script acts as admin (user 1).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require('/var/www/html/vendor/autoload.php');
 if (function_exists('apcu_clear_cache')) { apcu_clear_cache(); }
 App::get();
