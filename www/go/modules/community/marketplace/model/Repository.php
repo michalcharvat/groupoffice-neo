@@ -363,15 +363,24 @@ class Repository extends Entity
      */
     public static function applyAclToQuery(Query $query, int $level = Acl::LEVEL_READ, int $userId = null, array $groups = null): Query
     {
+        return self::currentUserSeesAll() ? $query : $query->andWhere('1 = 0');
+    }
+
+    /**
+     * Whether the current user may see every repository: administrators and
+     * users with the module's "mayManage" right. Everyone else sees none.
+     *
+     * @return bool
+     * @throws \Exception
+     */
+    public static function currentUserSeesAll(): bool
+    {
         $state = go()->getAuthState();
         if ($state && $state->isAdmin()) {
-            return $query;
+            return true;
         }
         $module = \go\core\App::get()->getModule('community', 'marketplace');
-        if ($module && !empty($module->getUserRights()->mayManage)) {
-            return $query;
-        }
-        return $query->andWhere('1 = 0');
+        return $module && !empty($module->getUserRights()->mayManage);
     }
 
     /**

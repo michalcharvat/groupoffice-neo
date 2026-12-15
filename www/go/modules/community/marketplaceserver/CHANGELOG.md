@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- SECURITY: JMAP `changes` of customers, API tokens, entitlements, releases and activity follows the same rule as `query`/`get`: a user with the module but without its manage right got the ids of every changed row, not only their own
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily seat-release cron is registered with the module id as a string, as the 26 core expects
 - GroupOffice 26 (neo): a customer can read their own customer, entitlement and API token rows again: the owner check compared the integer userId with the user id that GO 26 returns as a string, so it always failed
 - The integration scripts in tests/integration refuse to run outside the CLI (they act as the administrator and the folder is reachable over the web), and e2e.php no longer deletes a customer of user 1 that existed before the run

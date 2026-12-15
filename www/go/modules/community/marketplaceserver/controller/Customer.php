@@ -6,6 +6,7 @@ use go\core\jmap\EntityController;
 use go\core\jmap\exception\InvalidArguments;
 use go\core\jmap\exception\StateMismatch;
 use go\core\util\ArrayObject;
+use go\modules\community\marketplaceserver\lib\AclChanges;
 use go\modules\community\marketplaceserver\model;
 
 class Customer extends EntityController
@@ -58,7 +59,7 @@ class Customer extends EntityController
      */
     public function changes($params)
     {
-        return $this->defaultChanges($params);
+        return AclChanges::filter($this->defaultChanges($params), model\Customer::class, AclChanges::mayManage());
     }
 
     /**

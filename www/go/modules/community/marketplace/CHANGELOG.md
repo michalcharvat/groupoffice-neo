@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- SECURITY: JMAP `changes` of repositories hands no ids to a user who may not see repositories (only administrators and users with the manage right may), as `query` already did
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily license-refresh cron is registered with the module id as a string, as the 26 core expects. The e2e harness (tests/e2e) runs from a git worktree: it mounts the main checkout's vendor and the amd installer (MP_VENDOR, MP_INSTALLER)
 - The custom JMAP methods of Repository document their permission (@apiPermission) and the read-only ones are marked @apiReadOnly
 - New web client (neo): System settings → Marketplace works there as in the classic client: a section per repository with its catalogue as a table or cards, the filters, Update all, Upgrade readiness, and the repository dialog with account registration and login. A user with only the module's manage right sees the same read-only actions as in the classic client

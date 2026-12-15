@@ -74,7 +74,13 @@ class Repository extends EntityController
      */
     public function changes($params)
     {
-        return $this->defaultChanges($params);
+        $result = $this->defaultChanges($params);
+        // Core reads the change log without applyAclToQuery(): keep the ids
+        // away from users who may not see any repository.
+        if (!model\Repository::currentUserSeesAll()) {
+            $result['changed'] = $result['updated'] = $result['removed'] = $result['destroyed'] = [];
+        }
+        return $result;
     }
 
     /**
