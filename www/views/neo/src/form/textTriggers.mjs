@@ -1,4 +1,5 @@
 import Text    from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
+import Trigger from '../../node_modules/neo.mjs/src/form/field/trigger/Base.mjs';
 import VDomUtil from '../../node_modules/neo.mjs/src/util/VDom.mjs';
 
 /**
@@ -50,4 +51,26 @@ Text.prototype.afterSetTriggers = function(value, oldValue) {
     });
 
     me.update()
+};
+
+/**
+ * @summary A trigger shown again by `set({hidden: false})` reaches the DOM.
+ *
+ * neo 14.1 `set()` shows a component that was hidden by `show()` in place of an update; `Component.show()` works by
+ * `removeDom` and, for a mounted trigger (rooted at `document.body`), updates nothing. A trigger hides by its style or
+ * a class (`afterSetHidden()`: Base `display`, Clear `neo-is-hidden`), so that stayed in its vdom (`needsVdomUpdate`)
+ * until the field rendered again. `trigger.hidden = false` was not affected.
+ */
+Trigger.prototype.show = function() {
+    this.hidden = false;
+    this.update()
+};
+
+/**
+ * @summary Hides by the trigger's style as `hidden: true` does, not by `removeDom` (which the field's mount state
+ * would no longer reach, `Text.afterSetMounted()`); a `timeout` in ms delays it, as `Component.hide()`.
+ * @param {Number} [timeout]
+ */
+Trigger.prototype.hide = function(timeout) {
+    timeout ? this.timeout(timeout).then(() => this.hidden = true) : this.hidden = true
 };

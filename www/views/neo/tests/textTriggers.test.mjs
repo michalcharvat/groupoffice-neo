@@ -83,6 +83,22 @@ describe('GO text field triggers (textTriggers)', () => {
         combo.destroy()
     });
 
+    it('show() / hide() of a trigger set its hidden (its style), as set({hidden}) runs show() on a hidden one', () => {
+        const text = Neo.create(TextField, {triggers: [MicTrigger]}),
+              mic  = text.getTrigger('testMic');
+
+        mic.set({hidden: true});
+        assert.equal(mic.style.display, 'none');
+        assert.equal(mic.vdom.removeDom, undefined);
+        mic.set({hidden: false});
+        assert.equal(mic.hidden, false);
+        assert.equal(mic.style.display, 'inherit');
+        mic.hide();
+        assert.equal(mic.hidden, true);
+        assert.equal(mic.vdom.removeDom, undefined);
+        text.destroy()
+    });
+
     it('leaves the triggers\' vnodes to the render (no updateTriggerVnodes())', async () => {
         const text = Neo.create(TextField, {});
         let called = false;

@@ -118,14 +118,21 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 			expect((await app.getComponent(notesId, ['value'])).value).toContain('line 59');
 
 			// a one line field: the mic beside the combo's own triggers; its own update reaches the DOM (it had the
-			// field's reference vnode before: "createDeltas() must be called for the same node"). Not shown again: in neo
-			// 14.1 a trigger's next own update after a hide stays in its vdom until the field updates, also for a
-			// configured trigger (the combo's arrow), a separate issue.
+			// field's reference vnode before: "createDeltas() must be called for the same node"). Hidden and shown again.
 			const comboId = await component(app, {reference: 'addressBookField'}, {rootId: dialogId});
 			await page.locator(`#${dialogId} .neo-tab-header-button`).first().click();
 			await expect(page.locator(`#${comboId}-trigger-e2eMic`)).toBeVisible();
 			await app.setProperties(`${comboId}-trigger-e2eMic`, {hidden: true});
 			await expect(page.locator(`#${comboId}-trigger-e2eMic`)).toBeHidden();
+			// shown again by set() (neo shows a hidden component by show(), core textTriggers.mjs makes it an update)
+			// and by an assignment, as a module's trigger does
+			await app.setProperties(`${comboId}-trigger-e2eMic`, {hidden: false});
+			await expect(page.locator(`#${comboId}-trigger-e2eMic`)).toBeVisible();
+			const assign = hidden => worker.evaluate(([id, hidden]) => {Neo.getComponent(id).hidden = hidden}, [`${comboId}-trigger-e2eMic`, hidden]);
+			await assign(true);
+			await expect(page.locator(`#${comboId}-trigger-e2eMic`)).toBeHidden();
+			await assign(false);
+			await expect(page.locator(`#${comboId}-trigger-e2eMic`)).toBeVisible();
 
 			await app.callMethod(dialogId, 'close');
 			expect(errors.filter(e => /createDeltas|Maximum call stack/.test(e))).toEqual([])
