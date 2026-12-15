@@ -394,12 +394,8 @@ class Repository extends EntityController
 
         // One download per module at a time: two concurrent runs would race on
         // the backup/rename swap of the same directory.
-        $lockPath = $packageDir . '/.marketplace_' . $module . '.lock';
-        $lock = @fopen($lockPath, 'c');
-        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
-            if ($lock !== false) {
-                fclose($lock);          // the throw is before the try/finally below
-            }
+        $lock = \go\modules\community\marketplace\lib\PackageInstaller::lock($packageDir, $module);
+        if ($lock === null) {
             throw new \Exception(go()->t("This module is already being downloaded. Try again in a moment.", 'community', 'marketplace'));
         }
 
@@ -447,18 +443,7 @@ class Repository extends EntityController
             if ($zip->open($tmpZip->getPath()) !== true) {
                 throw new \Exception('Downloaded file is not a valid ZIP');
             }
-            $names = [];
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = $zip->getNameIndex($i);
-                if ($name === false) {
-                    // An entry whose name cannot be read would reach the validator
-                    // as an empty string and pass every path check unexamined.
-                    $zip->close();
-                    throw new \Exception('Downloaded file has an unreadable ZIP entry');
-                }
-                $names[] = $name;
-            }
-            $err = \go\modules\community\marketplace\lib\PackageValidator::validateEntries($names, $module);
+            $err = \go\modules\community\marketplace\lib\PackageValidator::validateArchive($zip, $module);
             if ($err !== null) {
                 $zip->close();
                 throw new \Exception($err);
@@ -478,29 +463,7 @@ class Repository extends EntityController
             }
             $zip->close();
 
-            $backup = null;
-            if (is_dir($moduleDir)) {
-                $backup = $packageDir . '/.' . $module . '.bak-' . time();
-                if (!rename($moduleDir, $backup)) {
-                    throw new \Exception('Could not back up existing module');
-                }
-            }
-            if (!is_dir($extractDir . '/' . $module)) {
-                // validateEntries() lets through an archive whose only entry is a
-                // FILE named exactly {module}; renaming that over the module dir
-                // would leave a file where GO expects a package folder.
-                throw new \Exception('The package does not contain a "' . $module . '" folder');
-            }
-            if (!rename($extractDir . '/' . $module, $moduleDir)) {
-                // final swap failed. Try to restore the backup; if THAT also
-                // fails the module dir is now missing — surface a distinct,
-                // actionable error naming the surviving backup for manual
-                // recovery (and do NOT let finally remove it).
-                if ($backup && !rename($backup, $moduleDir)) {
-                    throw new \Exception('CRITICAL: module "' . $module . '" directory is missing and automatic restore failed. Recover it manually from: ' . $backup);
-                }
-                throw new \Exception('Could not move new module into place' . ($backup ? ' (previous version restored)' : ''));
-            }
+            $backup = \go\modules\community\marketplace\lib\PackageInstaller::swap($extractDir, $packageDir, $module);
 
             // 5. record downloaded version
             $this->recordDownloaded($repo, $module, $version);
@@ -517,12 +480,7 @@ class Repository extends EntityController
             if ($extractDir !== null) {
                 $this->rrmdir($extractDir);          // no-op if already removed
             }
-            flock($lock, LOCK_UN);
-            fclose($lock);
-            // Unlink last: another worker holding the lock keeps ITS open handle,
-            // so removing the name never breaks a concurrent download — it only
-            // stops one dotfile per module accumulating in the package dir.
-            @unlink($lockPath);
+            \go\modules\community\marketplace\lib\PackageInstaller::unlock($lock);
         }
     }
 

@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- Download: a package without the module folder leaves the installed module in place (it was moved to a backup that was not restored); the lock file stays after a download, so two downloads of one module can no longer run at once; a package that expands to more than 256 MB is refused before extraction; plain http to a public IPv6 address (e.g. `http://[2606:4700::1]`) is refused like any public host (the brackets made it look like a local name). Lock and swap live in lib/PackageInstaller
 - The permission level filter (`permissionLevel`) is honoured: a non-admin with the manage right, who may only read repositories, no longer gets them when write access is asked for
 - SECURITY: JMAP `changes` of repositories hands no ids to a user who may not see repositories (only administrators and users with the manage right may), as `query` already did
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily license-refresh cron is registered with the module id as a string, as the 26 core expects. The e2e harness (tests/e2e) runs from a git worktree: it mounts the main checkout's vendor and the amd installer (MP_VENDOR, MP_INSTALLER)

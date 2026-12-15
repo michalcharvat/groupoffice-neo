@@ -69,4 +69,29 @@ final class PackageValidatorTest extends TestCase
     {
         $this->assertNull(PackageValidator::validateEntries(['chat'], 'chat'));
     }
+
+    /**
+     * A package that expands far beyond its download (a ZIP bomb) is refused
+     * before anything is extracted.
+     */
+    public function testRejectsArchiveThatExpandsTooFar(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'mpzip');
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('chat/Module.php', '<?php');
+        $zip->addFromString('chat/big.bin', str_repeat("\0", 2 * 1024 * 1024));
+        $zip->close();
+        $this->assertLessThan(100 * 1024, filesize($path));
+
+        $zip->open($path);
+        try {
+            $this->assertNull(PackageValidator::validateArchive($zip, 'chat', 4 * 1024 * 1024));
+            $this->assertNotNull(PackageValidator::validateArchive($zip, 'chat', 1024 * 1024));
+            $this->assertNotNull(PackageValidator::validateArchive($zip, 'other'));
+        } finally {
+            $zip->close();
+            unlink($path);
+        }
+    }
 }
