@@ -2,6 +2,7 @@
 
 
 ## 2026-12-15
+- Payment webhook: a database error before the event was applied (reading the settings, the duplicate check) answered 200, so Stripe never delivered the event again and a paid purchase could be lost; it answers 500 now. The webhook logic moved to lib/payment/WebhookHandler
 - The permission level filter (`permissionLevel`) is honoured: a user who may only read their own customer, token, entitlement or a product, or a manager reading the activity log, no longer gets those rows when write access is asked for
 - SECURITY: JMAP `changes` of customers, API tokens, entitlements, releases and activity follows the same rule as `query`/`get`: a user with the module but without its manage right got the ids of every changed row, not only their own
 - GroupOffice 26 (neo): the module installs and runs on the 26 core; the daily seat-release cron is registered with the module id as a string, as the 26 core expects

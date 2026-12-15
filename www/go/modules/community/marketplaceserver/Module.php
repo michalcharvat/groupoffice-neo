@@ -1334,111 +1334,12 @@ class Module extends core\Module
      */
     public function pagePaymentWebhook(string $gatewayId = ''): void
     {
-        $settings = model\Settings::get();
-        $gateway = $gatewayId !== '' ? lib\payment\PaymentGateways::byId($settings, $gatewayId) : null;
-        if (!$gateway) {
-            $this->jsonOut(['error' => 'Unknown gateway'], 404);
-            return;
-        }
-
-        $payload = (string) file_get_contents('php://input');
-        $signature = $this->requestHeader($gateway->signatureHeaderName());
-
-        $event = $gateway->parseWebhook($payload, $signature);
-        if ($event === null) {
-            // Signature did not verify — do NOT reveal why, grant nothing.
-            $this->jsonOut(['error' => 'Invalid signature'], 400);
-            return;
-        }
-
-        $eventId = $event->externalRef !== null && $event->externalRef !== '' ? $event->externalRef : null;
-        $db = go()->getDbConnection();
-        if ($eventId !== null && $db->selectSingleValue('eventId')->from('marketplaceserver_payment_event')
-                ->where(['eventId' => $eventId])->single()) {
-            $this->jsonOut(['received' => true, 'duplicate' => true]);
-            return;
-        }
-
-        $db->beginTransaction();
-        try {
-            switch ($event->type) {
-                case lib\payment\PaymentEvent::PURCHASE_COMPLETED:
-                case lib\payment\PaymentEvent::SUBSCRIPTION_RENEWED:
-                    if ($event->customerId && $event->productId) {
-                        model\Entitlement::grantPaid(
-                            $event->customerId,
-                            $event->productId,
-                            $event->expiresAt,
-                            $event->subscriptionId,
-                            $event->paymentRef
-                        );
-                        model\Activity::record(model\Activity::TYPE_PURCHASE, [
-                            'customerId' => $event->customerId,
-                            'productId' => $event->productId,
-                            'amount' => $event->amount,
-                            'currency' => $event->currency,
-                            'ref' => $event->paymentRef ?: $event->subscriptionId,
-                        ]);
-                    }
-                    break;
-                case lib\payment\PaymentEvent::ACCESS_REVOKED:
-                    // A subscription end revokes by subscription id; a full refund or a
-                    // lost dispute on a one-off purchase revokes by its payment-intent id.
-                    if ($event->paymentRef) {
-                        $enrich = model\Entitlement::find()->where(['stripePaymentIntentId' => $event->paymentRef])->single();
-                        model\Entitlement::revokeByPaymentRef($event->paymentRef);
-                        // A lost chargeback revokes exactly like a refund, but it is not
-                        // one: we did not choose to give the money back. Keep them apart
-                        // in the audit trail.
-                        $revokeType = $event->reason === lib\payment\PaymentEvent::REASON_CHARGEBACK
-                            ? model\Activity::TYPE_CHARGEBACK
-                            : model\Activity::TYPE_REFUND;
-                        model\Activity::record($revokeType, [
-                            'customerId' => $enrich ? (int) $enrich->customerId : null,
-                            'productId' => $enrich ? (int) $enrich->productId : null,
-                            'amount' => $event->amount,
-                            'currency' => $event->currency,
-                            'ref' => $event->paymentRef,
-                        ]);
-                    }
-                    if ($event->subscriptionId) {
-                        $enrich = model\Entitlement::find()->where(['stripeSubscriptionId' => $event->subscriptionId])->single();
-                        model\Entitlement::revokeBySubscription($event->subscriptionId);
-                        model\Activity::record(model\Activity::TYPE_SUBSCRIPTION_CANCELED, [
-                            'customerId' => $enrich ? (int) $enrich->customerId : null,
-                            'productId' => $enrich ? (int) $enrich->productId : null,
-                            'ref' => $event->subscriptionId,
-                        ]);
-                    }
-                    break;
-                // IGNORED → acknowledged, no action.
-            }
-
-            if ($eventId !== null) {
-                // Recorded in the same transaction as its effect: either both
-                // happen or the gateway's retry applies the event again.
-                $db->insert('marketplaceserver_payment_event', [
-                    'eventId' => $eventId,
-                    'gateway' => $gatewayId,
-                    'processedAt' => new \DateTime(),
-                ])->execute();
-            }
-            $db->commit();
-        } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            if ($e instanceof \PDOException && $e->getCode() === '23000') {
-                // A concurrent delivery of the same event got there first.
-                $this->jsonOut(['received' => true, 'duplicate' => true]);
-                return;
-            }
-            \go\core\ErrorHandler::logException($e);
-            $this->jsonOut(['error' => 'Processing failed'], 500);
-            return;
-        }
-
-        $this->jsonOut(['received' => true]);
+        [$status, $body] = lib\payment\WebhookHandler::handle(
+            $gatewayId,
+            (string) file_get_contents('php://input'),
+            fn(string $name) => $this->requestHeader($name)
+        );
+        $this->jsonOut($body, $status);
     }
 
     /**
