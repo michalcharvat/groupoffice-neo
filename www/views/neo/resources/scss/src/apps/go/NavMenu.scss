@@ -1,4 +1,4 @@
-// GO.NavMenu (go.NavMenu): views in the west panel, a coloured icon, the name and a badge (go-list-badge, list/TextList.scss)
+// GO.NavMenu (go.NavMenu): views in the west panel, an optional coloured icon, the name, a badge and a settings gear (go-list-badge, list/TextList.scss)
 .neo-theme-go .go-nav-menu {
     flex: none;
 
@@ -35,5 +35,15 @@
         overflow     : hidden;
         text-overflow: ellipsis;
         white-space  : nowrap;
+    }
+
+    // the quick-settings gear at the far right, after the badge (classic invoices .invoices-view-settings)
+    .go-nav-settings {
+        color    : var(--fg-secondary-text);
+        cursor   : pointer;
+        flex     : none;
+        font-size: 1.8rem;
+
+        &:hover { color: var(--fg-text); }
     }
 }

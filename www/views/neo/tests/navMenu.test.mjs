@@ -17,7 +17,8 @@ describe('GO.NavMenu', () => {
         Neo.getComponent = id => Neo.manager.Component.get(id);
         menu = Neo.create(NavMenu, {appName: 'test', store: {keyProperty: 'id', data: [
             {id: 'all',  name: 'All <b>x</b>', icon: 'select_all', color: 'blue'},
-            {id: 'sent', name: 'Sent', icon: 'send', badge: 3}
+            {id: 'sent', name: 'Sent', icon: 'send', badge: 3},
+            {id: 'inbox', name: 'Inbox', badge: 2, settings: true}
         ]}})
     });
 
@@ -40,5 +41,25 @@ describe('GO.NavMenu', () => {
 
         assert.deepEqual(content[0].cls, ['go-icon', 'go-nav-icon']);
         assert.deepEqual(content[2], {tag: 'span', cls: ['go-list-badge'], text: '3'})
+    });
+
+    it('renders no icon without one, the gear after the badge', () => {
+        const content = menu.createItemContent(menu.store.get('inbox'));
+
+        assert.deepEqual(content.map(part => part.cls.at(-1)), ['go-nav-text', 'go-list-badge', 'go-nav-settings'])
+    });
+
+    it('a click on the gear lands on no item (the selection stays) and fires settingsClick', () => {
+        const item  = {id: menu.getItemId('inbox'), cls: [menu.itemCls]},
+              gear  = {id: 'g', cls: ['go-icon', 'go-nav-settings']},
+              fired = [];
+
+        menu.on('settingsClick', ({id}) => fired.push(id));
+
+        assert.equal(menu.getInteractiveItemIndex([gear, item]), undefined);
+        assert.equal(menu.getInteractiveItemIndex([{id: 't', cls: ['go-nav-text']}, item]), 1);
+
+        menu.onClick({path: [gear, item]});
+        assert.deepEqual(fired, ['inbox'])
     });
 });
