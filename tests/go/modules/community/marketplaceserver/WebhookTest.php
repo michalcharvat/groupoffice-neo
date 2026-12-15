@@ -158,6 +158,46 @@ class WebhookTest extends TestCase
 		$this->assertGreaterThanOrEqual(500, $status);
 	}
 
+	/**
+	 * Stripe does not guarantee the order of events: the refund of a payment
+	 * can arrive before the purchase that it refunds.
+	 */
+	public function testRefundBeforePurchaseLeavesNoEntitlement(): void
+	{
+		[$status] = $this->deliver([
+			'id' => uniqid('evt_'),
+			'type' => 'charge.refunded',
+			'data' => ['object' => ['refunded' => true, 'payment_intent' => 'pi_phpunit', 'amount_refunded' => 1000, 'currency' => 'eur']],
+		]);
+		$this->assertSame(200, $status);
+
+		[$status] = $this->deliver($this->purchase(uniqid('evt_')));
+		$this->assertSame(200, $status);
+
+		$this->assertFalse($this->entitled(), 'a refunded payment licensed the customer');
+	}
+
+	/**
+	 * The activity row is the only trace of a refund that came before its
+	 * purchase, so a refund that cannot be logged must be delivered again.
+	 */
+	public function testRefundThatCannotBeLoggedIsNot2xx(): void
+	{
+		$db = go()->getDbConnection();
+		$db->exec('RENAME TABLE marketplaceserver_activity TO marketplaceserver_activity_away');
+		try {
+			[$status] = $this->deliver([
+				'id' => uniqid('evt_'),
+				'type' => 'charge.refunded',
+				'data' => ['object' => ['refunded' => true, 'payment_intent' => 'pi_phpunit', 'amount_refunded' => 1000, 'currency' => 'eur']],
+			]);
+		} finally {
+			$db->exec('RENAME TABLE marketplaceserver_activity_away TO marketplaceserver_activity');
+		}
+
+		$this->assertGreaterThanOrEqual(500, $status);
+	}
+
 	private function entitled(): bool
 	{
 		$row = model\Entitlement::find()

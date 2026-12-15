@@ -378,6 +378,11 @@ class Entitlement extends Entity
      */
     public static function grantPaid(int $customerId, int $productId, ?int $expiresAt, ?string $subscriptionId = null, ?string $paymentRef = null, string $source = self::SOURCE_STRIPE): void
     {
+        if ($paymentRef !== null && Activity::paymentRevoked($paymentRef)) {
+            // The refund or lost dispute of this payment arrived before its
+            // purchase event (the gateway does not keep the order): never grant it.
+            return;
+        }
         $now = new \DateTime();
         $expires = $expiresAt !== null ? (new \DateTime())->setTimestamp($expiresAt) : null;
         $fields = [

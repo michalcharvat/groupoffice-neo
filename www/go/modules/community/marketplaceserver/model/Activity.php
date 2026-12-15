@@ -127,9 +127,12 @@ class Activity extends Entity
      *
      * @param string $type one of the TYPE_* constants
      * @param array<string, mixed> $fields subset of {@see FIELDS}
+     * @param bool $required throw when the row cannot be written, for a row that
+     *   other code depends on (a refund, see {@see paymentRevoked()})
      * @return void
+     * @throws \Throwable only when $required
      */
-    public static function record(string $type, array $fields = []): void
+    public static function record(string $type, array $fields = [], bool $required = false): void
     {
         try {
             $row = ['type' => $type, 'createdAt' => new \DateTime()];
@@ -140,8 +143,27 @@ class Activity extends Entity
             }
             go()->getDbConnection()->insert('marketplaceserver_activity', $row)->execute();
         } catch (\Throwable $e) {
+            if ($required) {
+                throw $e;
+            }
             \go\core\ErrorHandler::logException($e);
         }
+    }
+
+    /**
+     * Whether a payment was refunded or lost in a dispute. Read from the log
+     * because the refund event carries no customer or product, so it cannot
+     * revoke a grant that its purchase event has not created yet.
+     *
+     * @param string $paymentRef the gateway payment-intent id
+     * @return bool
+     * @throws \Exception
+     */
+    public static function paymentRevoked(string $paymentRef): bool
+    {
+        return (bool) go()->getDbConnection()->selectSingleValue('id')->from('marketplaceserver_activity')
+            ->where(['type' => [self::TYPE_REFUND, self::TYPE_CHARGEBACK], 'ref' => $paymentRef])
+            ->single();
     }
 
     /**

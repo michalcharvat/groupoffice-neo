@@ -46,6 +46,18 @@ final class WebhookHandler
                 return self::out(['received' => true, 'duplicate' => true]);
             }
 
+            // A purchase and the refund of the same payment may arrive at the same
+            // time: one at a time, so the purchase sees a refund that came first.
+            // A database lock, so it also holds across web servers.
+            if ($event->paymentRef) {
+                $lockName = 'marketplaceserver_pay_' . sha1($event->paymentRef);
+                $stmt = $db->getPDO()->prepare('SELECT GET_LOCK(?, 10)');
+                $stmt->execute([$lockName]);
+                if ((int) $stmt->fetchColumn() !== 1) {
+                    $lockName = null;
+                    throw new \Exception('Could not lock payment ' . $event->paymentRef);
+                }
+            }
             $db->beginTransaction();
             switch ($event->type) {
                 case PaymentEvent::PURCHASE_COMPLETED:
@@ -79,13 +91,15 @@ final class WebhookHandler
                         $revokeType = $event->reason === PaymentEvent::REASON_CHARGEBACK
                             ? model\Activity::TYPE_CHARGEBACK
                             : model\Activity::TYPE_REFUND;
+                        // Required: it is the only trace of a refund whose purchase
+                        // event has not arrived yet (Entitlement::grantPaid()).
                         model\Activity::record($revokeType, [
                             'customerId' => $enrich ? (int) $enrich->customerId : null,
                             'productId' => $enrich ? (int) $enrich->productId : null,
                             'amount' => $event->amount,
                             'currency' => $event->currency,
                             'ref' => $event->paymentRef,
-                        ]);
+                        ], true);
                     }
                     if ($event->subscriptionId) {
                         $enrich = model\Entitlement::find()->where(['stripeSubscriptionId' => $event->subscriptionId])->single();
@@ -124,6 +138,14 @@ final class WebhookHandler
             }
             \go\core\ErrorHandler::logException($e);
             return self::out(['error' => 'Processing failed'], 500);
+        } finally {
+            if (isset($lockName)) {
+                try {
+                    $db->getPDO()->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);   // after commit or rollback
+                } catch (\Throwable $e) {
+                    // the lock goes with the connection
+                }
+            }
         }
 
         return self::out(['received' => true]);
