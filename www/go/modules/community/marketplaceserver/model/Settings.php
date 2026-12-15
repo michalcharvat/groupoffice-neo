@@ -68,27 +68,6 @@ class Settings extends core\Settings
     }
 
     /**
-     * Comma-separated proxy IPs allowed to set X-Forwarded-For. Empty by default:
-     * the transport IP (REMOTE_ADDR) is used verbatim for rate-limiting so a
-     * forged XFF can't mint a fresh IP per request and defeat the per-IP cap. Set
-     * this to your reverse proxy's address(es) ONLY when GO sits behind one, so
-     * the real client IP is taken from XFF (see {@see \go\modules\community\marketplaceserver\lib\ClientIp}).
-     *
-     * @var string
-     */
-    public $trustedProxies = '';
-
-    /**
-     * The trusted-proxy list as a trimmed array.
-     *
-     * @return array<int,string>
-     */
-    public function getTrustedProxies(): array
-    {
-        return array_values(array_filter(array_map('trim', explode(',', (string) $this->trustedProxies))));
-    }
-
-    /**
      * The static `X-Marketplace-Client` token baked into the stock `community/marketplace`
      * client build. It is NOT a secret (it ships in every client) — it is only an
      * anti-bot gate so the public register/login/resend endpoints reject requests

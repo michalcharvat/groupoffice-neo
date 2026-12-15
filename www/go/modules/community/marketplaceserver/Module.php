@@ -975,8 +975,8 @@ class Module extends core\Module
 
         // SECURITY: rate-limit on the transport IP. X-Forwarded-For is
         // attacker-controlled, so it is honoured ONLY when REMOTE_ADDR is a
-        // configured trusted proxy (Settings::trustedProxies) — otherwise a caller
-        // could forge a fresh IP per request and defeat the per-IP cap. See ClientIp.
+        // trusted proxy ($config['trustedProxies']) — otherwise a caller could
+        // forge a fresh IP per request and defeat the per-IP cap. See clientIp().
         $ip = $this->clientIp();
         $email = trim((string) ($_POST['email'] ?? ''));
         $name = trim((string) ($_POST['name'] ?? ''));
@@ -1356,19 +1356,14 @@ class Module extends core\Module
     }
 
     /**
-     * The client IP to rate-limit on. Uses REMOTE_ADDR verbatim unless it is a
-     * configured trusted proxy, in which case the real client is taken from
-     * X-Forwarded-For (see {@see \go\modules\community\marketplaceserver\lib\ClientIp}).
+     * The client IP to rate-limit on: REMOTE_ADDR, or the client a proxy in
+     * $config['trustedProxies'] forwarded it for (see Request::getRemoteIpAddress()).
      *
      * @return string
      */
     private function clientIp(): string
     {
-        return lib\ClientIp::resolve(
-            (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
-            $this->requestHeader('X-Forwarded-For'),
-            model\Settings::get()->getTrustedProxies()
-        );
+        return \go\core\http\Request::get()->getRemoteIpAddress() ?? '0.0.0.0';
     }
 
 }
