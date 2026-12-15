@@ -74,6 +74,7 @@ return [
     "Security" => "Security",
     "Trusted proxy IPs" => "Trusted proxy IPs",
     "Comma-separated reverse-proxy IPs allowed to set X-Forwarded-For. Leave empty unless this server is behind a proxy — otherwise the rate limiter uses the direct connection IP." => "Comma-separated reverse-proxy IPs allowed to set X-Forwarded-For. Leave empty unless this server is behind a proxy — otherwise the rate limiter uses the direct connection IP.",
+    "Reverse proxies allowed to set X-Forwarded-For: IP addresses or ranges (10.0.0.0/8), separated by commas. Proxies in \$config['trustedProxies'] in config.php are trusted too. Leave empty unless this server is behind a proxy, otherwise the rate limiter uses the direct connection IP." => "Reverse proxies allowed to set X-Forwarded-For: IP addresses or ranges (10.0.0.0/8), separated by commas. Proxies in \$config['trustedProxies'] in config.php are trusted too. Leave empty unless this server is behind a proxy, otherwise the rate limiter uses the direct connection IP.",
     "Instance binding" => "Instance binding",
     "Seats (customer instance limit)" => "Seats (customer instance limit)",
     "Hostname (pinned to one host)" => "Hostname (pinned to one host)",

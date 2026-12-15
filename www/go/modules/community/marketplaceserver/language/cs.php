@@ -74,6 +74,7 @@ return [
     "Security" => "Zabezpečení",
     "Trusted proxy IPs" => "Důvěryhodné IP proxy",
     "Comma-separated reverse-proxy IPs allowed to set X-Forwarded-For. Leave empty unless this server is behind a proxy — otherwise the rate limiter uses the direct connection IP." => "IP adresy reverzní proxy (oddělené čárkou), které smějí nastavovat X-Forwarded-For. Ponechte prázdné, pokud tento server není za proxy — jinak omezovač používá IP přímého spojení.",
+    "Reverse proxies allowed to set X-Forwarded-For: IP addresses or ranges (10.0.0.0/8), separated by commas. Proxies in \$config['trustedProxies'] in config.php are trusted too. Leave empty unless this server is behind a proxy, otherwise the rate limiter uses the direct connection IP." => "Reverzní proxy, které smějí nastavovat X-Forwarded-For: IP adresy nebo rozsahy (10.0.0.0/8) oddělené čárkou. Proxy z \$config['trustedProxies'] v config.php jsou důvěryhodné také. Ponechte prázdné, pokud tento server není za proxy, jinak omezovač používá IP přímého spojení.",
     "Instance binding" => "Vázání na instanci",
     "Seats (customer instance limit)" => "Seaty (limit instancí zákazníka)",
     "Hostname (pinned to one host)" => "Hostname (připnuto na jeden host)",
