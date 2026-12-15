@@ -128,4 +128,5 @@ return [
     'The previous version could not be removed completely. Delete %s by hand.' => 'The previous version could not be removed completely. Delete %s by hand.',
     'The marketplace server returned no license' => 'The marketplace server returned no license',
     'My account' => 'My account',
+    'Product' => 'Product',
 ];
