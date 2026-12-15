@@ -135,8 +135,12 @@ describe('GO.systemsettings.LookupSettingsPanel', () => {
         assert.equal(b.items[0].module, 'Custom');
 
         fake.tabBarPosition = 'left';
+        fake.lookups[1].toolbarTitle = 'Own';
         withoutSuper('construct', () => panelProto.construct.call(fake, {}));
         assert.deepEqual(fake.items[0].cls, ['go-settings-cards']);
+        // left tabs: the tab name titles the list's toolbar, unless the definition sets its own
+        assert.equal(fake.items[0].items[0].items[0].toolbarTitle, 'A');
+        assert.equal(fake.items[0].items[1].items[0].toolbarTitle, 'Own');
     });
 
     it('loads every list and reloads the others on a change', async () => {

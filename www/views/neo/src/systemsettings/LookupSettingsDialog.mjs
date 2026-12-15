@@ -1,6 +1,7 @@
 import Toolbar         from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../button/Button.mjs';
 import Window          from '../Window.mjs';
+import ModuleRegistry  from '../ModuleRegistry.mjs';
 import {t}             from '../Translate.mjs';
 import LookupSettingsPanel from './LookupSettingsPanel.mjs';
 
@@ -10,7 +11,10 @@ import LookupSettingsPanel from './LookupSettingsPanel.mjs';
  * per lookup definition (see LookupSettingsPanel). The lookup dialogs save right away, so the
  * dialog has only Close.
  *
- *     Neo.create(LookupSettingsDialog, {appName, windowId, title: t('Settings'), lookups: [{
+ * `moduleName` (the registry name, e.g. a ModulePanel's moduleName) puts the module's title before the title
+ * ("DMS: Settings"), so the dialog says which module it belongs to.
+ *
+ *     Neo.create(LookupSettingsDialog, {appName, windowId, moduleName: 'crew', title: t('Settings'), lookups: [{
  *         itemId: 'currency', tab: t('Currency'), entity: 'AmdCrewCurrency', dialogTitle: t('Currency'),
  *         properties: ['id', 'name', 'permissionLevel'], columns: [...], fields: () => [...]
  *     }]});
@@ -33,17 +37,26 @@ class LookupSettingsDialog extends Window {
          * The lookup definitions, in tab order (see above)
          * @member {Object[]} lookups=[]
          */
-        lookups: []
+        lookups: [],
+        /**
+         * Registry name of the module whose title goes before the title (see above)
+         * @member {String|null} moduleName=null
+         */
+        moduleName: null
     }
 
     /**
-     * @summary The tabs and the Close button.
+     * @summary The module title before the title, the tabs and the Close button.
      * @param {Object} config
      */
     construct(config) {
         super.construct(config);
 
-        const me = this;
+        const me     = this,
+              module = me.moduleName && ModuleRegistry.get(me.moduleName);
+
+        // after super: a subclass's own title (static config) is set by now
+        module?.title && (me.title = `${module.title}: ${me.title}`);
 
         me.items = [{
             module        : LookupSettingsPanel,

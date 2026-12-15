@@ -9,7 +9,7 @@ import LookupListPanel from './LookupListPanel.mjs';
  * reloads the others (they may show names from it).
  *
  * A lookup definition is the config of its LookupListPanel plus:
- * - itemId, tab: tab id and title
+ * - itemId, tab: tab id and title; with left tabs also the list's toolbarTitle unless the definition sets one
  * - panel: a LookupListPanel subclass (or any panel with load()) to use instead
  *
  *     {module: LookupSettingsPanel, lookups: [{itemId: 'service', tab: t('Services'), entity: 'PortService', ...}]}
@@ -54,7 +54,10 @@ class LookupSettingsPanel extends Container {
                 cls   : ['go-settings-card'],
                 header: {text: tab},
                 layout: {ntype: 'vbox', align: 'stretch'},
-                items : [{module: panel || LookupListPanel, reference: 'lookup-' + itemId, flex: 1, ...lookup}]
+                // left tabs (the dialog): the tab's name at the left of the list's toolbar says which list it is; top
+                // tabs already show it right above. A lookup may set its own
+                items : [{module: panel || LookupListPanel, reference: 'lookup-' + itemId, flex: 1,
+                    ...me.tabBarPosition === 'left' ? {toolbarTitle: tab} : {}, ...lookup}]
             }))
         }]
     }
