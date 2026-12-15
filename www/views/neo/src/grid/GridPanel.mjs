@@ -1,5 +1,6 @@
 import GridContainer from '../../node_modules/neo.mjs/src/grid/Container.mjs';
 import Button        from '../button/Button.mjs';
+import Body          from './Body.mjs';
 import GridTrait     from './GridTrait.mjs';
 import HeaderButton  from './HeaderButton.mjs';
 import MenuList      from '../menu/List.mjs';
@@ -916,6 +917,8 @@ class GridPanel extends GridContainer {
             // group headers make the first row of a group taller
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
+            // keeps scroll position and selection over a refresh load
+            body         : {module: Body, ...config.body},
             ...(config.multiSelect ? {view: {...GridPanel.toViewConfig(config.view), selectionModel: {module: RowSelectionModel}}} : {}),
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
