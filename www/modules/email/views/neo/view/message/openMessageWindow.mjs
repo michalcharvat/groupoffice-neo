@@ -26,8 +26,8 @@ class MessageDialog extends Window {
             layout: 'fit'
         },
         /**
-         * EmailMain to keep up to date (it marks the message as read and refreshes after changes)
-         * @member {GO.email.EmailMain|null} host=null
+         * Main to keep up to date (it marks the message as read and refreshes after changes)
+         * @member {GO.email.view.Main|null} host=null
          */
         host: null
     }
@@ -64,7 +64,7 @@ class MessageDialog extends Window {
 Neo.setupClass(MessageDialog);
 
 /**
- * @param {Object} cfg appName, windowId, accountId, mailbox, uid; optional host (EmailMain)
+ * @param {Object} cfg appName, windowId, accountId, mailbox, uid; optional host (Main)
  *                     and options (email/message/view flags, e.g. {no_max_body_size: true})
  * @returns {GO.email.message.MessageDialog}
  */

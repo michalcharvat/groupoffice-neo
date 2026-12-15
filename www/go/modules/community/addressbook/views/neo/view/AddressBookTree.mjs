@@ -66,7 +66,7 @@ class AddressBookTree extends TreePanel {
                 entity  : 'AddressBook',
                 data    : ab,
                 check   : me.checkedIds?.has(String(ab.id)) || false,
-                // contacts can't be moved into it (AddressBookMain onTreeDrop())
+                // contacts can't be moved into it (Main onTreeDrop())
                 cls     : ab.permissionLevel < LEVEL_WRITE ? ['go-no-drop'] : undefined,
                 // without groups a leaf
                 children: ab.groups?.length ? undefined : []

@@ -53,9 +53,9 @@ function decodeRecord(data) {
  * device's details from Z-Push in the east (zpushadmin/device/display), edit (may connect,
  * comment) and resync (zpushadmin/admin/resyncDevice).
  */
-class DevicesMain extends Container {
+class Main extends Container {
     static config = {
-        className : 'GO.zpushadmin.view.DevicesMain',
+        className : 'GO.zpushadmin.view.Main',
         baseCls   : ['go-zpushadmin', 'neo-container'],
         layout    : {ntype: 'hbox', align: 'stretch'},
         /**
@@ -405,4 +405,4 @@ class DevicesMain extends Container {
     }
 }
 
-export default Neo.setupClass(DevicesMain);
+export default Neo.setupClass(Main);

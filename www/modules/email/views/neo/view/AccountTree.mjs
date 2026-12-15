@@ -421,7 +421,7 @@ class AccountTree extends TreePanel {
 
     /**
      * Tree's item (with the node's cls) plus the drag and drop classes
-     * (EmailMain.enableMessageDragDrop())
+     * (Main.enableMessageDragDrop())
      */
     createItem(record, ...args) {
         const item = super.createItem(record, ...args),

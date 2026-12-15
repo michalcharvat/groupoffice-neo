@@ -80,9 +80,9 @@ const VIEW_BUTTONS = () => [
  * Routes (below "#calendar/"): month|list|week|day|year/<Y-m-d>, days|weeks|split-<n>/<Y-m-d>,
  * event/<id>.
  */
-class CalendarMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.calendar.CalendarMain',
+        className: 'GO.calendar.view.Main',
         cls      : ['go-calendar'],
         stateName: 'calendar',
         // west | splitter | center, no east panel
@@ -94,7 +94,7 @@ class CalendarMain extends ModulePanel {
         moduleName: null
     }
 
-    /** @member {Set<GO.calendar.CalendarMain>} instances open calendar views (windows) */
+    /** @member {Set<GO.calendar.view.Main>} instances open calendar views (windows) */
     static instances = new Set()
 
     /** @member {Date} date the shown date */
@@ -404,7 +404,7 @@ class CalendarMain extends ModulePanel {
 
         // one calendar view per window: the last opened one shows the item dialogs
         me.itemUi = CalendarItem.ui = me.createUi();
-        CalendarMain.instances.add(me);
+        Main.instances.add(me);
 
         adapter.windowId = me.windowId;
         adapter.onLoad   = () => me.isDestroyed || me.view?.refresh();
@@ -421,8 +421,8 @@ class CalendarMain extends ModulePanel {
         me.removeDataListener?.();
         me.removeInviteListener?.();
         // the item dialogs must not open through a destroyed view: another open one takes over
-        CalendarMain.instances.delete(me);
-        CalendarItem.ui === me.itemUi && (CalendarItem.ui = [...CalendarMain.instances].pop()?.itemUi || null);
+        Main.instances.delete(me);
+        CalendarItem.ui === me.itemUi && (CalendarItem.ui = [...Main.instances].pop()?.itemUi || null);
         me._adapter?.destroy();
         clearTimeout(me.saveVisibleTimer);
         super.destroy(...args)
@@ -1567,4 +1567,4 @@ class CalendarMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(CalendarMain);
+export default Neo.setupClass(Main);

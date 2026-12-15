@@ -14,9 +14,9 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 | `data.mjs` | `Index.ts` stores | user (`calendarPreferences`, time zone, first weekday, e-mail aliases), module rights (session capability), subscribed calendars (+ owner principals), categories, views, resource groups; reloads on push, fires `change` |
 | `util/date.mjs` | `DateTime`, `DateInterval` | local "wall time" dates, ISO durations (`addDuration`, `diffDuration`), ISO weeks, user time zone conversion (`toUserTime`) |
 | `util/Recurrence.mjs` | core `Recurrence` (ical.js) | own RRULE expander: daily/weekly/monthly/yearly, interval, count, until, byDay (nth), byMonthDay, byMonth, byYearDay, byWeekNo, bySetPosition |
-| `CalendarItem.mjs` | `CalendarItem.ts` | view model: expand recurrences/overrides, permissions (`mayChange`, `mayMove`, `calendarPrincipal`), save/patch (this / this and future / all), schedule question, delete, RSVP, cut/copy/paste. Dialogs via `CalendarItem.ui` (set by CalendarMain) |
+| `CalendarItem.mjs` | `CalendarItem.ts` | view model: expand recurrences/overrides, permissions (`mayChange`, `mayMove`, `calendarPrincipal`), save/patch (this / this and future / all), schedule question, delete, RSVP, cut/copy/paste. Dialogs via `CalendarItem.ui` (set by Main) |
 | `CalendarAdapter.mjs` | `CalendarAdapter.ts` + `Main.registerProviders()` | providers event, holiday, task, birthday; tasks/birthdays open through the other module's route |
-| `view/CalendarMain.mjs` | `Main.ts`, `CalendarList.ts` | layout, toolbar, routes, sidebar (MiniCalendar, views, calendars, other, categories, filters), dialog openers |
+| `view/Main.mjs` | `Main.ts`, `CalendarList.ts` | layout, toolbar, routes, sidebar (MiniCalendar, views, calendars, other, categories, filters), dialog openers |
 | `view/CalendarView.mjs` | `CalendarView.ts` | base of the views: event vdom, selection, context menus, day drag (month, all day row) |
 | `view/WeekView.mjs`, `MonthView`, `YearView`, `SplitView`, `ListView` | same names | the views |
 | `view/EventDialog.mjs`, `EventDetail.mjs`, `EventDetailDialog.mjs`, `ExceptionsDialog.mjs` | `EventWindow`, `EventDetail` | editor and detail |
@@ -43,6 +43,6 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 - **Not ported**: e-mail iTIP buttons and `go.openIcs` (ExtJS e-mail module), alert
   panel buttons.
 - **Swipe**: neo sends touch coordinates only with `touchmove` (`deltaX`/`deltaY` since the
-  previous move), so `CalendarMain` sums them between `touchstart` and `touchend`.
+  previous move), so `Main` sums them between `touchstart` and `touchend`.
 - Test user: no calendar admin rights, so categories / views / resources dialogs were
   only checked to open; the server refuses categories without `mayChangeCategories`.

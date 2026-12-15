@@ -12,5 +12,5 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-bell',
     icon      : 'notifications_active',
     capability: 'go:legacy:reminders',
-    mainView  : () => import('./view/RemindersMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

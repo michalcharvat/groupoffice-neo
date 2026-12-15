@@ -1334,8 +1334,8 @@ Not migrated yet (own copies of the row menu / delete question, follow-up cards)
 - `SystemSettingsCronGrid` (legacy `core/cron/store` delete_keys, not Entity/set: keeps its own `remove()`).
 - community/maildomains `DomainGridCard` (edit goes to its owner through an `edit` event, title
   from `recordTitle()`): `entityActions` without `dialog` plus `rowMenuItems` firing `edit`.
-- community/multi_instance `InstancesMain`: delete now through `destroyEntities()`; no row menu.
-- files `FilesMain`, zpushadmin `DevicesMain` (legacy controllers, not Entity/set), calendar
+- community/multi_instance `GO.multi_instance.view.Main`: delete now through `destroyEntities()`; no row menu.
+- files `GO.files.view.Main`, zpushadmin `GO.zpushadmin.view.Main` (legacy controllers, not Entity/set), calendar
   `ResourcesDialog`/`SubscribeDialog`/`CheckRows`, addressbook `AddressBookTree`, email
   `AccountTree`, site `SiteTree`, `CheckList`, `EntityDialog`: menus of lists/trees, not
   entity grids; leave them.
@@ -1455,10 +1455,10 @@ items: [{
   permissions), `SystemSettingsGroupGrid` (Add, Group defaults; gained ⋮ Delete and the multi select toolbar).
 
 Own copies of the same toolbar (not a straight replacement, follow-up cards): community/notes
-`NotesMain`, tasks `TasksMain`, addressbook `AddressBookMain` (own delete that clears the detail,
-table title, west button), maildomains `DomainGridCard`, multi_instance `InstancesMain`,
-bookmarks `BookmarksMain`, history `HistoryMain`, zpushadmin `DevicesMain`, files `FilesMain`,
-email `EmailMain`, `GO.emailtemplate.GridPanel` (ActionTable), dev demos `MultiSelect`/`GridExport`.
+`GO.notes.view.Main`, tasks `GO.tasks.view.Main`, addressbook `GO.addressbook.view.Main` (own delete that clears the detail,
+table title, west button), maildomains `DomainGridCard`, multi_instance `GO.multi_instance.view.Main`,
+bookmarks `GO.bookmarks.view.Main`, history `GO.history.view.Main`, zpushadmin `GO.zpushadmin.view.Main`, files `GO.files.view.Main`,
+email `GO.email.view.Main`, `GO.emailtemplate.GridPanel` (ActionTable), dev demos `MultiSelect`/`GridExport`.
 amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd neo b346f57d9).
 `entityList.mjs` still holds the row click `navigate`, scroll loading and the load error notify,
 which are core Grid options now (section above): a crew follow-up drops them; `showAddFor()` and
@@ -1615,7 +1615,7 @@ class NoteDetail extends Panel {
   `.go-detail-card`, so module details with their own scroller (amd/crew) get it too. Floats as in
   classic (rows of mixed heights line up the same); narrow screens keep the % widths, as classic
   does. Dev demo `#dev/detailgrid` (`src/dev/demo/DetailGrid.mjs`).
-- On it: community notes `NoteDetail` (NotesMain deep links use `load(id)`), tasks `TaskDetail`.
+- On it: community notes `NoteDetail` (GO.notes.view.Main deep links use `load(id)`), tasks `TaskDetail`.
   Not yet, each a follow-up: addressbook `ContactDetail` (own ⋮ with Star, files toolbar button via `FilesPanel.openFolder()`, address book name
   loaded before rendering, action date field), calendar `EventDetail` (an event occurrence, not a
   record by id: RSVP toolbar, organizer/calendar/alert fields in the toolbar, no ⋮ Delete),
@@ -1862,7 +1862,7 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
 
 - A local store without a model whose `id` values are strings ('create', 'update', …) gets
   generated ids (-1, -2, …) and a CheckList on it crashes with `isRecord` of undefined. Give
-  such stores a model with `{name: 'id', type: 'String'}` (see `HistoryMain.mjs`).
+  such stores a model with `{name: 'id', type: 'String'}` (see `community/history/views/neo/view/Main.mjs`).
 - A `change` listener on a checkbox that hides or shows a sibling also runs while the form
   loads and can drop the checkbox's tick. Listen to `userChange` and sync once in the load
   hook (calendar `PreferencesPanel.mjs`).

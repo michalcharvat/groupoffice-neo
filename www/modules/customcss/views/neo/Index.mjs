@@ -11,5 +11,5 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-paintbrush',
     capability: 'go:legacy:customcss',
     icon      : 'format_paint',
-    mainView  : () => import('./view/CustomCssMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

@@ -6,7 +6,7 @@ import {toTreeNode}  from '../util.mjs';
  * @summary The files folder tree (ExtJS GO.files.TreePanel; with `showFiles` GO.files.TreeFilePanel): nodes of the
  * legacy tree controller (files/folder/tree), loaded on demand.
  *
- *     {module: TreePanel, reference: 'tree'}                                  // FilesMain west
+ *     {module: TreePanel, reference: 'tree'}                                  // Main west
  *     {module: TreePanel, showFiles: true, rootFolderId: 12}                  // SelectFilesDialog: checkable files
  *     {module: TreePanel, hideTrash: true}                                    // SelectFolderDialog
  *

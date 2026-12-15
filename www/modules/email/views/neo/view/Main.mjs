@@ -45,9 +45,9 @@ const SEARCH_TYPES = [
  *
  * Routes (below "#email/"): "<accountId>/<mailbox>[/<uid>]", the mailbox URI encoded.
  */
-class EmailMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.email.EmailMain',
+        className: 'GO.email.view.Main',
         cls      : ['go-email'],
         stateName: 'email',
         /**
@@ -1995,4 +1995,4 @@ class EmailMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(EmailMain);
+export default Neo.setupClass(Main);

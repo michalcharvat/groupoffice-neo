@@ -17,7 +17,7 @@ class Router extends Page {
     pageItems() {
         return [
             p(t('The shell owns the URL hash. For "#<module>/<path>" it opens the tab of the module and calls route(path) on its main view, also when the hash changes later. The module parses the path itself, e.g. the notes module opens "#notes/note/5":')),
-            code(`class NotesMain extends MainThreeColumnPanel {
+            code(`class Main extends MainThreeColumnPanel {
     /**
      * Called by the shell for "#notes/<path>"
      * @param {String} path

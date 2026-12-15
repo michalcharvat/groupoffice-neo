@@ -26,7 +26,7 @@ ModuleRegistry.register({
     // Material icon in the header's main menu
     icon      : 'bookmarks',
     quickAdd  : {text: t('Bookmark'), icon: 'bookmark_add'},
-    mainView  : () => import('./view/BookmarksMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     // ExtJS Module.js initModule(): a bookmark that "behaves as a module" gets its own
     // module tab with the page in an iframe
     onLogin   : registerBookmarkModules

@@ -61,9 +61,9 @@ function fileSize(bytes) {
  * Toolbar filters (disabled, trials), search, add; the selected instances can be edited,
  * logged in to as administrator, (de)activated, deleted or e-mailed.
  */
-class InstancesMain extends Container {
+class Main extends Container {
     static config = {
-        className : 'GO.multi_instance.view.InstancesMain',
+        className : 'GO.multi_instance.view.Main',
         baseCls   : ['go-multi-instance', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -356,4 +356,4 @@ class InstancesMain extends Container {
     }
 }
 
-export default Neo.setupClass(InstancesMain);
+export default Neo.setupClass(Main);

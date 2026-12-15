@@ -10,9 +10,9 @@ const t = translator('community', 'dokuwiki');
  * Dokuwiki module (dokuwiki MainPanel): the configured wiki in an iframe, "Refresh" loads
  * its start page again
  */
-class DokuwikiMain extends Container {
+class Main extends Container {
     static config = {
-        className : 'GO.dokuwiki.view.DokuwikiMain',
+        className : 'GO.dokuwiki.view.Main',
         baseCls   : ['go-dokuwiki', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -97,4 +97,4 @@ class DokuwikiMain extends Container {
     }
 }
 
-export default Neo.setupClass(DokuwikiMain);
+export default Neo.setupClass(Main);

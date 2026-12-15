@@ -23,9 +23,9 @@ const STATE_ID = 'bookmarks-main';
  * a category filter and search; below it the bookmarks per category. A bookmark
  * that doesn't open in a new tab is shown here in an iframe (ExtJS: a GO tab).
  */
-class BookmarksMain extends Container {
+class Main extends Container {
     static config = {
-        className: 'GO.bookmarks.BookmarksMain',
+        className: 'GO.bookmarks.view.Main',
         baseCls  : ['go-bookmarks', 'neo-container'],
         layout   : {ntype: 'card', activeIndex: 0, removeInactiveCards: false},
         /**
@@ -334,4 +334,4 @@ class BookmarksMain extends Container {
     }
 }
 
-export default Neo.setupClass(BookmarksMain);
+export default Neo.setupClass(Main);

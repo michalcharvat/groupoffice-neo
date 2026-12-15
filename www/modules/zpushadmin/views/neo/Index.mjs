@@ -11,5 +11,5 @@ ModuleRegistry.register({
     iconCls   : 'fa fa-mobile-screen',
     capability: 'go:legacy:zpushadmin',
     icon      : 'phonelink_setup',
-    mainView  : () => import('./view/DevicesMain.mjs')
+    mainView  : () => import('./view/Main.mjs')
 });

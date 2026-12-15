@@ -34,7 +34,7 @@ Styles: `www/views/neo/resources/scss/src/apps/go/email/<path of the className>.
 | `checker.mjs` | the mail check (singleton): `email/account/checkUnseen` every `checker_interval` also while the module is closed, the module badge (`badge: {count: () => checker.count()}` in `Index.mjs`), the "New email" notification (notification area + desktop + `message-new-email` sound, only with `emailSettings.notify_new_email`, muted by `mute_new_mail_sound`), `check()`, `onStatus(fn)`, `setUnseen(accountId, mailbox, n)` | badge card |
 | `api.mjs` | the legacy routes as functions (tree, checkUnseen, saveTreeState, saveSort, messageStore, setFlag, moveToAccount, moveToSpam, moveToInbox, labels, folder create/rename/delete/truncate/markAsRead/move), `serverNodeId()`, `nodeUnseen()` | 1, others add routes |
 | `data/MessageStore.mjs` | `GO.email.data.MessageStore`: neo Store over `email/message/store`, infinite scroll (`loadMore()`), `setParams()`, `load({keepCount, extra})`, `response` | 1 |
-| `view/EmailMain.mjs` | `GO.email.EmailMain` (MainThreeColumnPanel): tree / grid / message view, actions, search, routes, folder counts from `checker.onStatus()` | 1 |
+| `view/Main.mjs` | `GO.email.view.Main` (MainThreeColumnPanel): tree / grid / message view, actions, search, routes, folder counts from `checker.onStatus()` | 1 |
 | `view/AccountTree.mjs` | `GO.email.AccountTree` (GO.tree.TreePanel): accounts, folders, counts, row menu, `emailTreeSections`; opening an account again loads its folders again (`Tree.reloadNode()`), so folders created elsewhere show (only subscribed ones: `ImapMailbox::isVisible()`); the mail check doesn't reload the tree (an IMAP LIST per account each time; 26.x neither), Refresh does | 1 |
 | `view/FolderPickerDialog.mjs` | `FolderPickerDialog.ask({accountId, allowRoot, exclude})` → `{accountId, mailbox}` | 1 (card 2 may reuse for "Move/Copy email to…") |
 | `view/PromptDialog.mjs` | `PromptDialog.ask({title, labelText, value})` → text or null | 1 |
@@ -66,8 +66,8 @@ Other modules (each registers in its own `views/neo/Index.mjs`):
 
 - **`MessagePanel`**: `load({accountId, mailbox, uid})` → Promise of the `email/message/view`
   response (null when a newer load replaced it), `reset()`, `message` ({accountId, mailbox, uid} shown),
-  reference `toolbar` (EmailMain inserts the phone's close button at 0), events
-  `load {message}` (EmailMain marks the message as read unless `message.seen` or
+  reference `toolbar` (GO.email.view.Main inserts the phone's close button at 0), events
+  `load {message}` (GO.email.view.Main marks the message as read unless `message.seen` or
   `message.do_not_mark_as_read`) and `loadError {error}`.
 - **`openMessageWindow(cfg)`**: returns the dialog; its reference `messagePanel` fires `load`.
 - **`compose(cfg)`** (`view/composer/compose.mjs`, the docblock lists every key):
@@ -77,7 +77,7 @@ Other modules (each registers in its own `views/neo/Index.mjs`):
   …) or ExtJS style `task` (reply | reply_all | forward | opendraft | template) + `uid`, `mailbox`,
   `template_id`, `contact_id` / `company_id` (template tags), `addEmailAsAttachmentList` (forward
   as attachment), `blobs` (attach JMAP blobs), `links: [{entity, entityId}]`, `isHtml`, `afterLoad(composer)`.
-  EmailMain calls it for the compose button, the header "+" (quickAdd), reply/forward and a double
+  GO.email.view.Main calls it for the compose button, the header "+" (quickAdd), reply/forward and a double
   click in drafts / sent items (`loadUrl: 'email/message/openDraft'`).
 - **`showComposer`** registration key: `ModuleRegistry.getConfigs('showComposer')[0](cfg)` imports
   compose.mjs and calls `compose(cfg)`. Other modules call core `showComposer(cfg)` from
@@ -86,7 +86,7 @@ Other modules (each registers in its own `views/neo/Index.mjs`):
   `Neo.Main.windowOpen` (a hidden iframe is blocked by GO's CSP, `location` fires `beforeunload`).
   It also takes `to` / `name` (string or array of addresses) like ExtJS `go.showComposer`.
 - **`accountActions`**: every function takes the component that opens the dialog
-  (`owner`, for appName/windowId) and resolves `true` when something was saved; EmailMain then
+  (`owner`, for appName/windowId) and resolves `true` when something was saved; GO.email.view.Main then
   reloads the tree. `openAccountDialog(owner, accountId?)` (no id: new account),
   `openAccountsDialog(owner)`, `openFoldersDialog(owner, accountId)` (subscriptions),
   `openImapAclDialog(owner, accountId, mailbox)` (shown only when the INBOX node has
@@ -114,12 +114,12 @@ failure should not break the e-mail client.
 
 | Key | Host | Used by |
 |---|---|---|
-| `emailTreeSections` | `AccountTree` / `EmailMain` | emailfavorites |
+| `emailTreeSections` | `AccountTree` / `GO.email.view.Main` | emailfavorites |
 | `emailMessagePanelPlugins` | `MessagePanel` | smime, calendar (ITIP) |
 | `openIcs` | `message/attachments.mjs` (click on an .ics attachment) | calendar |
 | `emailComposerPlugins` | `ComposerWindow` | smime |
 | `emailAccountDialogCards` | `AccountDialog` | sieve (2 cards), smime, oauth2client |
-| `emailMenuItems` | `EmailMain` ⋮ menu without a selection | smime ("Public SMIME certificates") |
+| `emailMenuItems` | `GO.email.view.Main` ⋮ menu without a selection | smime ("Public SMIME certificates") |
 | `showComposer` | Index.mjs of the e-mail module | core `src/Mail.mjs` |
 | `portlets` | start page (`modules/summary/views/neo`) | e-mail (`portlet-email`) |
 
@@ -160,7 +160,7 @@ updates every node of that folder, section nodes included. Folder nodes (`folder
 and `data` (the `email/account/tree` node: `permission_level`, `noselect`, `noinferiors`, …).
 A section node with `accountId` + `mailbox` is also a drop target for dragged messages.
 
-### Drag and drop (`EmailMain.enableMessageDragDrop()`)
+### Drag and drop (`GO.email.view.Main.enableMessageDragDrop()`)
 
 ExtJS ddGroup `EmailDD`, here `enableDragDrop()` (`views/neo/src/component/dragDrop.mjs`) with
 group `email`. `AccountTree.dragDropCls()` marks the rows: `go-email-drag` on accounts and on folders
@@ -348,8 +348,8 @@ ExtJS files: `EmailClient.js` (module panel, store, toolbar, checker), `Accounts
   "You have %d unread email(s)" and the module tab badge. neo: `checker.mjs` checks from login on
   (first `Badges` count, then every `checker_interval` through `badges.refresh('email')`, and after a
   push reconnect only when the last check is older than the interval — the push connection
-  reconnects regularly), sets the badge to `total_unseen` and tells the open EmailMain
-  (`onStatus()`: folder counts, grid reload). EmailMain passes the counts it learns (read, flags,
+  reconnects regularly), sets the badge to `total_unseen` and tells the open GO.email.view.Main
+  (`onStatus()`: folder counts, grid reload). GO.email.view.Main passes the counts it learns (read, flags,
   folder load) to `checker.setUnseen()`, so the badge follows without another IMAP check. The
   notification follows ExtJS `countEmailShown`: on `has_new` (or the first check) when the total
   went up, with a new id each time (the notification center notifies once per id).

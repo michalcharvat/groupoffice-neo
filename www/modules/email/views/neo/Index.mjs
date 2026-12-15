@@ -22,9 +22,9 @@ ModuleRegistry.register({
     // GO.checker email/account/checkUnseen + GO.mainLayout.setNotification())
     badge     : {count: () => checker.count()},
     // one view per window (docs/neo-workspace.md, Phase 3 part 3): MessagePanel.getHost() falls back to the
-    // first EmailMain of the window
+    // first Main of the window
     singleInstance: true,
-    mainView  : () => import('./view/EmailMain.mjs'),
+    mainView  : () => import('./view/Main.mjs'),
     /**
      * Opens the composer (ExtJS go.showComposer / GO.email.showComposer), for core
      * src/Mail.mjs and other modules: ModuleRegistry.getConfigs('showComposer')[0](cfg).

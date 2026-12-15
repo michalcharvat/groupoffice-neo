@@ -17,9 +17,9 @@ const t = translator('legacy', 'customcss');
  * "Select file" picks a file of public/customcss with the files module's picker
  * (ModuleRegistry selectFile) and inserts its download URL into the CSS at the cursor.
  */
-class CustomCssMain extends FormContainer {
+class Main extends FormContainer {
     static config = {
-        className : 'GO.customcss.view.CustomCssMain',
+        className : 'GO.customcss.view.Main',
         baseCls   : ['go-customcss', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -182,4 +182,4 @@ class CustomCssMain extends FormContainer {
     }
 }
 
-export default Neo.setupClass(CustomCssMain);
+export default Neo.setupClass(Main);

@@ -219,7 +219,7 @@ class EmailPortlet extends Container {
     }
 
     /**
-     * Marks the opened message as read like the e-mail client does (EmailMain), unless the
+     * Marks the opened message as read like the e-mail client does (Main), unless the
      * account keeps messages unread (do_not_mark_as_read)
      * @param {Object} folder
      * @param {Object} message the portlet's record

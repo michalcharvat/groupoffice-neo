@@ -104,6 +104,11 @@ detail, settings panel, pickers), then assemble the pages from them; no page con
 another page configures again. The reference is notes: `www/go/modules/community/notes/views/neo/PORTING.md`
 (the 6.8 → 26 → neo component map). The rule below is one consequence of it.
 
+A module's main view is `view/Main.mjs`, class `GO.<module>.view.Main` (2026-12-15), the same name in every
+stack: classic `MainPanel.js` → GOUI `Main.ts` → neo `Main.mjs`. The namespace makes it unique; don't add the
+module name (`NotesMain`). Its theme file follows the className: `resources/scss/src/apps/go/<module>/view/Main.scss`.
+`stateName` / `stateId` keep their values (saved user state). Exception: summary's `StartPage`.
+
 ## A picker of a module entity is a module component (2026-12-07)
 
 A picker of a module's own entity (its books, lists, categories) is a class in the module's

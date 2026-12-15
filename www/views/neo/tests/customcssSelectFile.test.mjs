@@ -8,11 +8,11 @@ setup({appConfig: {name: 'test'}});
 
 const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
-      {default: CustomCssMain}  = await import('../../../modules/customcss/views/neo/view/CustomCssMain.mjs');
+      {default: CustomCssMain}  = await import('../../../modules/customcss/views/neo/view/Main.mjs');
 
 // customcss "Select file" (ExtJS GO.files.createSelectFileBrowser()): the files module's picker at the customcss
 // folder, the download URL inserted at the cursor of the CSS
-describe('GO.customcss.view.CustomCssMain Select file', () => {
+describe('GO.customcss.view.Main Select file', () => {
     const legacy        = client.legacy,
           getAttributes = Neo.main.DomAccess.getAttributes;
     let picked, pickConfig, selection;

@@ -64,9 +64,9 @@ const TASK_FILTERS = [
  * @summary Tasks main panel: schedule, assignment, lists and categories | task grid | task
  * detail, like the GOUI tasks module (go/modules/community/tasks/views/goui/script/Main.ts)
  */
-class TasksMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.tasks.TasksMain',
+        className: 'GO.tasks.view.Main',
         cls      : ['go-tasks'],
         // GOUI's id: the panel widths are shared with the GOUI tasks module
         stateName: 'tasks',
@@ -1341,4 +1341,4 @@ class TasksMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(TasksMain);
+export default Neo.setupClass(Main);

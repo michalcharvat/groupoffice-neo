@@ -327,12 +327,12 @@ const skip       = /^GO\.(main\.addon|dev)\./,
           'GO.smime.CertificateDetailWindow'  : ['go-smime-bar'],
           // the container a MultiSelectToolbar covers (documented in MultiSelectToolbar.mjs):
           // only meaningful next to that toolbar, which loads the sheet
-          'GO.addressbook.view.AddressBookMain': ['go-mstb-host'],
+          'GO.addressbook.view.Main': ['go-mstb-host'],
           'GO.maildomains.view.DomainGridCard' : ['go-mstb-host'],
-          'GO.notes.view.NotesMain'            : ['go-mstb-host'],
-          'GO.tasks.TasksMain'                 : ['go-mstb-host'],
-          'GO.files.view.FilesMain'            : ['go-mstb-host'],
-          'GO.email.EmailMain'                 : ['go-mstb-host'],
+          'GO.notes.view.Main'            : ['go-mstb-host'],
+          'GO.tasks.view.Main'                 : ['go-mstb-host'],
+          'GO.files.view.Main'            : ['go-mstb-host'],
+          'GO.email.view.Main'                 : ['go-mstb-host'],
           'GO.grid.ListToolbar'                : ['go-mstb-host'],
           // messageHtml.mjs: 'go-email' is the class prefix it builds names from ('go-email-...')
           'GO.email.message.MessagePanel'      : ['go-email']

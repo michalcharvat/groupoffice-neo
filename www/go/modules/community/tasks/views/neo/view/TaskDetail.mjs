@@ -128,12 +128,12 @@ class TaskDetail extends Panel {
 
         me.renderTask();
 
-        // shown outside TasksMain (GO.links.LinkDetailWindow) the name caches may still be empty
+        // shown outside Main (GO.links.LinkDetailWindow) the name caches may still be empty
         task && fetchTaskNames([task]).then(loaded => loaded && !me.isDestroyed && me.record === task && me.renderTask()).catch(() => {})
     }
 
     /**
-     * @summary Renders the card again (names loaded later, see TasksMain.loadNames())
+     * @summary Renders the card again (names loaded later, see Main.loadNames())
      */
     renderTask() {
         let me   = this,

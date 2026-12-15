@@ -7,13 +7,13 @@ it has no GOUI client.
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `scripts.txt`, `EmailClient.js` (`GO.moduleManager.addModule`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `EmailClient.js` | `view/EmailMain.mjs` `GO.email.EmailMain` (`GO.modules.ModulePanel`) | route `#email` |
-| `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | EmailMain center |
-| `AccountsTree.js` | `view/AccountTree.mjs` `GO.email.AccountTree` | EmailMain west |
-| `MessageContextMenu.js` (incl. "Copy email to...", forward one or more as attachment, "Add senders to" To/CC/BCC, labels only with `permittedFlags`) | `EmailMain.showMessageMenu()`, MessagePanel ⋮ | EmailMain grid, toolbar, MessagePanel |
-| `AccountContextMenu.js`, `MailboxContextMenu.js` | `EmailMain.getAccountMenu()`, `getFolderMenu()` | EmailMain tree |
-| `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | EmailMain east, MessageDialog |
-| `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | EmailMain, EmailPortlet, MessagePanel |
+| `EmailClient.js` | `view/Main.mjs` `GO.email.view.Main` (`GO.modules.ModulePanel`) | route `#email` |
+| `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | Main center |
+| `AccountsTree.js` | `view/AccountTree.mjs` `GO.email.AccountTree` | Main west |
+| `MessageContextMenu.js` (incl. "Copy email to...", forward one or more as attachment, "Add senders to" To/CC/BCC, labels only with `permittedFlags`) | `Main.showMessageMenu()`, MessagePanel ⋮ | Main grid, toolbar, MessagePanel |
+| `AccountContextMenu.js`, `MailboxContextMenu.js` | `Main.getAccountMenu()`, `getFolderMenu()` | Main tree |
+| `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | Main east, MessageDialog |
+| `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | Main, EmailPortlet, MessagePanel |
 | `LinkedMessagePanel.js` (a saved `LinkedEmail` by id) | — | gap: belongs to the savemailas module (`LinkedEmail`, capability go:legacy:savemailas), which has no neo UI yet |
 | `LinkedMessagePanel.setMessage(data)` (message data another module already has) | `MessagePanel#setMessage()`, `openMessageDataWindow()` in `view/message/openMessageWindow.mjs`: read only like an attached message, reload shows the same data | amd/invoices IncomingDocumentDetail (to adopt) |
 | `AddressContextMenu.js` | `view/message/addressMenu.mjs` | MessagePanel |
@@ -22,9 +22,9 @@ it has no GOUI client.
 | `EmailComposer.js` | `view/composer/ComposerWindow.mjs`, `compose.mjs`, `composerUtil.mjs`, `ComposerAttachmentsField.mjs`, `CloseDialog.mjs` | `showComposer` (`Index.mjs`, ModuleRegistry) |
 | `RecipientCombo.js` | core `src/form/RecipientCombo.mjs` (also used outside e-mail) | ComposerWindow To/CC/BCC |
 | `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | — | gap: the ComposerWindow template menu lists every template without a search field |
-| `SearchDialog.js` | `view/SearchDialog.mjs` | EmailMain search options |
-| `CopyMailToDialog.js` (copy to a folder of any account, "Copy email to...") | `view/account/accountActions.mjs` `openCopyMailToDialog()`; `view/FolderPickerDialog.mjs` is the move picker of one account | EmailMain and MessagePanel message menus |
-| `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | EmailMain west "Accounts" |
+| `SearchDialog.js` | `view/SearchDialog.mjs` | Main search options |
+| `CopyMailToDialog.js` (copy to a folder of any account, "Copy email to...") | `view/account/accountActions.mjs` `openCopyMailToDialog()`; `view/FolderPickerDialog.mjs` is the move picker of one account | Main and MessagePanel message menus |
+| `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | Main west "Accounts" |
 | `AccountDialog.js` | `view/account/AccountDialog.mjs` (sieve port and TLS: the sieve module's neo `Index.mjs`) | AccountsDialog, tree menu |
 | `AliasesDialog.js`, `AliasesGrid.js`, `FilterGrid.js`, `LabelsGrid.js` | `view/account/RecordsPanel.mjs` (a card of AccountDialog per list) | AccountDialog |
 | `AliasDialog.js` | `view/account/AliasDialog.mjs` | AccountDialog aliases |
@@ -51,12 +51,12 @@ it has no GOUI client.
 ## Decisions
 
 - **One component per source component, not one class per menu.** The ExtJS context menus are built by their only
-  host (EmailMain for messages, accounts and folders) as `GO.menu.List` items; no other page builds them again.
+  host (Main for messages, accounts and folders) as `GO.menu.List` items; no other page builds them again.
 - **MessagesGrid owns its columns and store.** The renderers, the two-line row and the MessageStore moved from
-  EmailMain into `MessagesGrid`; EmailMain still loads it (folder, search, unified inbox) and renames the
+  Main into `MessagesGrid`; Main still loads it (folder, search, unified inbox) and renames the
   "Message" header to "To" in Sent and Drafts (`setColumnText()`). GridPanel reads the store, `multiSelect` and
   `rowLines` only from the instance config, so MessagesGrid passes them in `construct()`.
-- **Two-line rows fixed.** EmailMain set `rowHeight: 52`, which GridPanel resets to one line (35px) once it
+- **Two-line rows fixed.** Main set `rowHeight: 52`, which GridPanel resets to one line (35px) once it
   has measured the theme, so sender and subject were squeezed into one row height. MessagesGrid sets
   `rowLines: 2` (two text lines, as ExtJS) instead: a deliberate change back to the classic row height.
 - **Contact pickers through the address book.** "Add to existing contact" uses `ContactCombo` with

@@ -1796,7 +1796,7 @@ function convertModulePanel(ctx, name, members) {
 function convertRegister(ctx, call) {
     const [pkg, name, cfg] = call.arguments,
           entries = [['package', q(pkg.value)], ['name', q(name.value)], ['capability', q(`go:${pkg.value}:${name.value}`)],
-                     ['mainView', `() => import('./view/${name.value[0].toUpperCase() + name.value.slice(1)}Main.mjs')`]],
+                     ['mainView', `() => import('./view/Main.mjs')`]],
           todos   = [];
 
     for (const p of props(cfg)) {
@@ -1940,7 +1940,7 @@ export function convertSource(src, module, file = '') {
                   // spreads too: no rule takes them, so they end as TODOs
                   members = e.right.arguments[1].properties;
             kind = R.BASES[base] ?? 'unknown';
-            classes.push(kind === 'modulepanel' && name === 'MainPanel' ? ctx.module.name[0].toUpperCase() + ctx.module.name.slice(1) + 'Main' : name);
+            classes.push(kind === 'modulepanel' && name === 'MainPanel' ? 'Main' : name);
 
             switch (kind) {
                 case 'dialog': body.push(convertDialog(ctx, name, members), setup(name)); break;
@@ -1953,8 +1953,8 @@ export function convertSource(src, module, file = '') {
                 case 'navgrid':   body.push(convertNavGrid(ctx, name, members), setup(name)); break;
                 case 'formgroup': body.push(convertFormGroupClass(ctx, name, members), setup(name)); break;
                 case 'modulepanel': {
-                    // MainPanel.js is written as view/<Module>Main.mjs (outPath()), the mainView Index.mjs imports
-                    const main = name === 'MainPanel' ? ctx.module.name[0].toUpperCase() + ctx.module.name.slice(1) + 'Main' : name;
+                    // MainPanel.js is written as view/Main.mjs (outPath()), the mainView Index.mjs imports, like GOUI Main.ts
+                    const main = name === 'MainPanel' ? 'Main' : name;
                     body.push(convertModulePanel(ctx, main, members), setup(main));
                     break
                 }
@@ -2084,13 +2084,13 @@ export function convertModule(moduleDir, pkg = 'amd') {
 
 /**
  * @summary Output path of a converted classic file, relative to views/neo: Module.js → Index.mjs,
- * MainPanel.js → view/<Module>Main.mjs (the mainView Index.mjs registers).
+ * MainPanel.js → view/Main.mjs (the mainView Index.mjs registers, like GOUI Main.ts).
  * @param {String} file classic path below views/extjs3
  * @param {String} module module name
  * @returns {String}
  */
 export const outPath = (file, module) => basename(file) === 'Module.js' ? 'Index.mjs'
-    : basename(file) === 'MainPanel.js' ? `view/${module[0].toUpperCase() + module.slice(1)}Main.mjs`
+    : basename(file) === 'MainPanel.js' ? 'view/Main.mjs'
     : 'view/' + file.replace(/\.js$/, '.mjs');
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

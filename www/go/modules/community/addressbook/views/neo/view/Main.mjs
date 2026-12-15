@@ -88,9 +88,9 @@ const CONTACT_FILTERS = [
  * @summary Address book main panel: views, address books with groups and saved filters | contacts
  * grid | contact detail. ExtJS MainPanel in the GOUI module layout.
  */
-class AddressBookMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.addressbook.view.AddressBookMain',
+        className: 'GO.addressbook.view.Main',
         cls      : ['go-addressbook'],
         stateName: 'addressbook',
         /**
@@ -1365,4 +1365,4 @@ class AddressBookMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(AddressBookMain);
+export default Neo.setupClass(Main);

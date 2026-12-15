@@ -25,9 +25,9 @@ const ACTIONS = [
  * actions and entity types; center: LogEntry grid, a click on "Changes" shows them.
  * Two columns, no detail panel.
  */
-class HistoryMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className : 'GO.history.view.HistoryMain',
+        className : 'GO.history.view.Main',
         cls       : ['go-history'],
         stateName : 'history',
         // two columns: west | center, no detail panel
@@ -171,4 +171,4 @@ class HistoryMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(HistoryMain);
+export default Neo.setupClass(Main);

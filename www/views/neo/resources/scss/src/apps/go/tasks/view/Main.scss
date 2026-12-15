@@ -1,6 +1,6 @@
-@use "../../../../go/go";
+@use "../../../../../go/go";
 
-// GO.tasks.TasksMain: west filters, task grid cells; the status chips, progress bar
+// GO.tasks.view.Main: west filters, task grid cells; the status chips, progress bar
 // and categories are shared with GO.tasks.TaskDetail (only shown inside this view)
 .neo-theme-go .go-tasks {
     .go-tasks-assigned {

@@ -96,7 +96,7 @@ export async function nodes(tree) {
 }
 
 /**
- * @param {Object} emailMain GO.email.EmailMain
+ * @param {Object} emailMain GO.email.view.Main
  * @returns {Object|null} its AccountTree
  */
 const treeOf = emailMain => !emailMain.isDestroyed && emailMain.getReference('tree') || null;

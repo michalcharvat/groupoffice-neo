@@ -2,7 +2,7 @@ import {LEVEL_WRITE} from '../../../../../../views/neo/src/Acl.mjs';
 import {addDays, parseYmd, toYmd} from '../../../../../../views/neo/src/DateUtil.mjs';
 
 /**
- * Groupings of the tasks board (TasksMain, GO.board.Board): the columns, the columns of a task and the JMAP patch
+ * Groupings of the tasks board (Main, GO.board.Board): the columns, the columns of a task and the JMAP patch
  * of a drop. No neo imports, so mocha tests it directly (www/views/neo/tests/tasksBoard.test.mjs).
  *
  * Every function takes a context: {t, today, firstWeekday, lists, categories, users}
@@ -35,7 +35,7 @@ const PROGRESS = [
 const color = value => /^[0-9a-f]{6}$/i.test(value || '') ? '#' + value : null;
 
 /**
- * GO priority: 1-4 high, 6-9 low, anything else normal (ExtJS TaskGrid, TasksMain.iconsHtml())
+ * GO priority: 1-4 high, 6-9 low, anything else normal (ExtJS TaskGrid, Main.iconsHtml())
  * @param {Number|null} priority
  * @returns {String} 'high', 'normal' or 'low'
  */

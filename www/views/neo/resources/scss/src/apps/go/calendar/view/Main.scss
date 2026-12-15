@@ -1,8 +1,8 @@
-@use "../../../../go/go";
-@use "cal" as *;
-@use "item";
+@use "../../../../../go/go";
+@use "../cal" as *;
+@use "../item";
 
-// GO.calendar.CalendarMain: sidebar | toolbar + views
+// GO.calendar.view.Main: sidebar | toolbar + views
 .neo-theme-go .go-calendar {
     .go-cal-west {
         background-color: var(--bg-low);

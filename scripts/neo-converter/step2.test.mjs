@@ -208,13 +208,13 @@ test('detail templates: htmlEncode goes, nl2br → {html}, go.util.Format.dateTi
 
 test('measure: the held-out mapping goes by name only', () => {
     const dir = mkdtempSync(join(tmpdir(), 'neo-conv-'));
-    for (const f of ['Index.mjs', 'fields.mjs', 'view/DemoMain.mjs', 'view/ThingDialog.mjs', 'view/ThingGrid.mjs', 'model/Thing.mjs']) {
+    for (const f of ['Index.mjs', 'fields.mjs', 'view/Main.mjs', 'view/ThingDialog.mjs', 'view/ThingGrid.mjs', 'model/Thing.mjs']) {
         mkdirSync(join(dir, f, '..'), {recursive: true});
         writeFileSync(join(dir, f), '')
     }
     assert.deepEqual(autoMapping(dir, ['Module.js', 'MainPanel.js', 'ThingDialog.js', 'ThingGrid.js', 'ThingCombo.js', 'OtherDialog.js']), {
         'Module.js'     : ['Index.mjs'],
-        'MainPanel.js'  : ['view/DemoMain.mjs'],
+        'MainPanel.js'  : ['view/Main.mjs'],
         'ThingDialog.js': ['view/ThingDialog.mjs'],
         'ThingGrid.js'  : ['view/ThingGrid.mjs', 'model/Thing.mjs'],
         'ThingCombo.js' : ['fields.mjs']

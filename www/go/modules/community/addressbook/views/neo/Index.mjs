@@ -33,7 +33,7 @@ ModuleRegistry.register({
     routes    : {Contact: id => 'contact/' + id},
     // the user's address book settings first: the grid's name column and sort follow sortBy
     mainView  : async () => {
-        const [view, {settings}] = await Promise.all([import('./view/AddressBookMain.mjs'), import('./util.mjs')]);
+        const [view, {settings}] = await Promise.all([import('./view/Main.mjs'), import('./util.mjs')]);
 
         await settings.load().catch(e => console.error('addressBookSettings', e));
         return view

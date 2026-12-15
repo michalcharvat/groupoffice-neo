@@ -60,9 +60,9 @@ const clipboard = {mode: null, typeIds: []};
  *
  * Routes: "#files/folder/<id>", "#files/file/<id>" (the file's folder, file selected).
  */
-class FilesMain extends ModulePanel {
+class Main extends ModulePanel {
     static config = {
-        className: 'GO.files.view.FilesMain',
+        className: 'GO.files.view.Main',
         cls      : ['go-files'],
         stateName: 'files',
         /**
@@ -1538,4 +1538,4 @@ class FilesMain extends ModulePanel {
     }
 }
 
-export default Neo.setupClass(FilesMain);
+export default Neo.setupClass(Main);

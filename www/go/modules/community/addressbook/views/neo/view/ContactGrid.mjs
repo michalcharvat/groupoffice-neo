@@ -22,7 +22,7 @@ export const CONTACT_PROPERTIES = ['id', 'name', 'firstName', 'middleName', 'las
 const principalNames    = new Map(),
       organizationNames = new Map();
 
-/** Address book names by id; AddressBookMain adds the books of its tree */
+/** Address book names by id; Main adds the books of its tree */
 export const addressBookNames = new Map();
 
 const esc = escapeHtml;

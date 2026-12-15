@@ -27,20 +27,20 @@ import * as messageApi from './messageApi.mjs';
  * (ExtJS GO.email.MessagePanel, the message toolbar of EmailClient.js, MessageContextMenu,
  * AttachmentContextMenu, AllAttachmentContextMenu, AddressContextMenu).
  *
- * API (kept from card 1's stub, EmailMain relies on it):
+ * API (kept from card 1's stub, Main relies on it):
  * - load({accountId, mailbox, uid}, options) → Promise of the email/message/view response (null
  *   when another load() replaced it); options are the route's flags (unblock, filterXSS,
  *   no_max_body_size, plaintext, password) and stay for reload()
  * - loadAttached(parent, attachment): a message attached to another one (.eml, read only)
  * - setMessage(data): message data the caller already has (read only), see openMessageDataWindow()
  * - reset() empties the panel
- * - reference 'toolbar': the host may insert buttons (EmailMain adds the phone's close button at 0)
- * - events: load {message} (the response; EmailMain marks the message as read), loadError {error},
+ * - reference 'toolbar': the host may insert buttons (Main adds the phone's close button at 0)
+ * - events: load {message} (the response; Main marks the message as read), loadError {error},
  *   change {action, message, uid?} after the message was changed, moved or deleted from the view
  *
- * In EmailMain the actions on the message (delete, move, flags, labels, spam) go through
- * EmailMain's own methods, so the grid and the folder counts follow. In a window the panel
- * calls the legacy routes itself and asks EmailMain of the window to refresh.
+ * In Main the actions on the message (delete, move, flags, labels, spam) go through
+ * Main's own methods, so the grid and the folder counts follow. In a window the panel
+ * calls the legacy routes itself and asks Main of the window to refresh.
  *
  * Extension point `emailMessagePanelPlugins` (ModuleRegistry.getConfigs()), see
  * docs/neo-email-module.md: a module registers
@@ -70,8 +70,8 @@ class MessagePanel extends Container {
          */
         canPopout: true,
         /**
-         * EmailMain to keep up to date when the panel is not inside it (a window)
-         * @member {GO.email.EmailMain|null} host=null
+         * Main to keep up to date when the panel is not inside it (a window)
+         * @member {GO.email.view.Main|null} host=null
          */
         host: null,
         items    : [{
@@ -212,7 +212,7 @@ class MessagePanel extends Container {
         const me  = this,
               key = JSON.stringify([Number(accountId), mailbox, Number(uid), options]);
 
-        // the same request again (EmailMain shows the selected row on a click too): one request
+        // the same request again (Main shows the selected row on a click too): one request
         if (key === me.loadKey && me.loadPromise) {
             return me.loadPromise
         }
@@ -704,8 +704,8 @@ class MessagePanel extends Container {
     // ------------------------------------------------------------------ actions
 
     /**
-     * EmailMain that shows this panel, or the one of the window
-     * @returns {GO.email.EmailMain|null}
+     * Main that shows this panel, or the one of the window
+     * @returns {GO.email.view.Main|null}
      */
     getHost() {
         const me = this;
@@ -714,27 +714,27 @@ class MessagePanel extends Container {
             return me.host
         }
 
-        return me.up({className: 'GO.email.EmailMain'})
-            || Neo.manager.Component.find('className', 'GO.email.EmailMain').find(c => c.windowId === me.windowId && !c.isDestroyed)
+        return me.up({className: 'GO.email.view.Main'})
+            || Neo.manager.Component.find('className', 'GO.email.view.Main').find(c => c.windowId === me.windowId && !c.isDestroyed)
             || null
     }
 
     /**
-     * EmailMain when this panel is its east panel and shows a message of the open folder: then
+     * Main when this panel is its east panel and shows a message of the open folder: then
      * the actions go through it
-     * @returns {GO.email.EmailMain|null}
+     * @returns {GO.email.view.Main|null}
      */
     getFolderHost() {
         const me   = this,
-              host = me.up({className: 'GO.email.EmailMain'});
+              host = me.up({className: 'GO.email.view.Main'});
 
         return host && me.message && !me.message.attachment && host.accountId === me.message.accountId && host.mailbox === me.message.mailbox
             ? host : null
     }
 
     /**
-     * The message as an EmailMain grid record (or one with the same fields)
-     * @param {GO.email.EmailMain|null} host
+     * The message as an e-mail main view grid record (or one with the same fields)
+     * @param {GO.email.view.Main|null} host
      * @returns {Object}
      */
     getRecord(host=this.getFolderHost()) {
@@ -752,8 +752,8 @@ class MessagePanel extends Container {
     }
 
     /**
-     * After an action that changed the message outside EmailMain: tell the listeners, refresh
-     * the grid and folder counts of the window's EmailMain
+     * After an action that changed the message outside Main: tell the listeners, refresh
+     * the grid and folder counts of the window's Main
      * @param {String} action
      * @param {Object} [extra]
      * @protected
@@ -861,7 +861,7 @@ class MessagePanel extends Container {
 
         const {accountId, mailbox, uid} = me.message;
 
-        // without a trash folder (or in it) the message is gone for good: ask like EmailMain
+        // without a trash folder (or in it) the message is gone for good: ask like Main
         const response = await api.messageStore({account_id: accountId, mailbox, limit: 1});
 
         if (response.deleteConfirm && !await ConfirmDialog.ask({
@@ -1115,7 +1115,7 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
     }
 
     /**
-     * Labels of the account for the menu (EmailMain caches them for the open account)
+     * Labels of the account for the menu (Main caches them for the open account)
      * @returns {Promise<Object[]>}
      * @protected
      */
@@ -1225,7 +1225,7 @@ ${body}<script>window.onload = () => window.print()</script></body></html>`,
             const host   = me.getHost(),
                   dialog = openMessageWindow({appName: me.appName, windowId: me.windowId, ...me.message, host});
 
-            // EmailMain marks a message opened in a window as read too
+            // Main marks a message opened in a window as read too
             host?.trackDialog?.(dialog);
             host && dialog.getReference('messagePanel').on('load', ({message}) => host.isDestroyed || host.onMessageLoaded?.(message))
         }
