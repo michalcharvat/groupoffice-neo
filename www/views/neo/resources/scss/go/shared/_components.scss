@@ -237,6 +237,31 @@
         }
     }
 
+    // a pressed round button (enableToggle, or `pressed` set by the module: muted, camera off, sharing): the glyph
+    // in the selected tint as go-toggle, the button itself stays transparent
+    .neo-button.go-round-button.pressed {
+        background-color: transparent;
+
+        .neo-button-glyph, &:hover .neo-button-glyph {
+            background-color: var(--bg-selected);
+            color           : var(--fg-main);
+        }
+    }
+
+    // buttons or chips that keep their width and wrap, dp(8) apart both ways (classic aiemail preset chips); a
+    // container with `layout: null`, as fieldRow()
+    .go-button-row {
+        align-items: center;
+        display    : flex;
+        flex-wrap  : wrap;
+        gap        : go.dp(8);
+
+        > * {
+            flex  : none;
+            margin: 0;
+        }
+    }
+
     // a text item between toolbar buttons (ExtJS tbtext)
     .go-toolbar-text {
         color      : var(--fg-secondary-text);

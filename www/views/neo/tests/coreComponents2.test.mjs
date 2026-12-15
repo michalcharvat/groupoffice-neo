@@ -163,6 +163,19 @@ describe('core components from the module style audits, batch 2', () => {
         assert.equal(group.getSubmitValue().length, 3)
     });
 
+    it('FormGroup.row(): a wrapping, centred hbox FormContainer with the gap class; layout merges in', () => {
+        const row = FormGroup.row([{module: TextField, name: 'name'}], {cls: ['x'], layout: {align: 'start'}, flex: 'none'});
+
+        assert.equal(row.module, FormContainer);
+        assert.deepEqual(row.layout, {ntype: 'hbox', align: 'start', wrap: 'wrap'});
+        assert.deepEqual(row.cls, ['go-arrayfield-fields', 'x']);
+        assert.equal(row.flex, 'none');
+
+        const group = create(FormGroup, {name: 'rows', buildField: () => FormGroup.row([{module: TextField, name: 'name'}])});
+        group.applyValue([{name: 'a'}], true);
+        assert.deepEqual(group.getSubmitValue(), [{name: 'a'}])
+    });
+
     it('CheckboxGroup / RadioGroup columns: equal grid columns; plain checkboxes keep their box', () => {
         const checks = create(CheckboxGroup, {name: 'a', columns: 3, plain: true, options: [{value: 1, label: 'One'}]}),
               group  = checks.getReference('group');

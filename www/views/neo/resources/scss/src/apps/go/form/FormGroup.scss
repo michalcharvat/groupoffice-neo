@@ -24,3 +24,8 @@
         border-top: 1px solid var(--fg-line);
     }
 }
+
+// FormGroup.row(): the fields of a row dp(8) apart, wrapping when they no longer fit (their own min width)
+.neo-theme-go .go-arrayfield-fields {
+    column-gap: go.dp(8);
+}
