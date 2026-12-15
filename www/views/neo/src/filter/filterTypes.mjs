@@ -653,16 +653,7 @@ export async function customFieldFilters(entity) {
  * @returns {Promise<Object[]>}
  */
 export async function moduleFilters(entity) {
-    let configs = [];
-
-    try {
-        configs = ModuleRegistry.getConfigs('entityFilters')
-    } catch (e) {
-        // a module's available() check failing: the host's own filters still load
-        console.error('entityFilters', e)
-    }
-
-    const lists = await Promise.all(configs.filter(c => c[entity]).map(async c => {
+    const lists = await Promise.all(ModuleRegistry.getConfigs('entityFilters').filter(c => c[entity]).map(async c => {
         try {
             return [].concat(await c[entity]() || [])
         } catch (e) {
@@ -671,7 +662,8 @@ export async function moduleFilters(entity) {
         }
     }));
 
-    return lists.flat()
+    // a definition without a name would break extraFilters() and the name:value search
+    return lists.flat().filter(f => f?.name)
 }
 
 /**

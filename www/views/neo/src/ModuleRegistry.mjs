@@ -415,10 +415,16 @@ class ModuleRegistry {
 
     /**
      * @param {Object} module a registered module
-     * @returns {Boolean} the user has its capability and its available() check passes
+     * @returns {Boolean} the user has its capability and its available() check passes; a throwing check counts as
+     * not available, so one broken module does not empty getConfigs() for the others
      */
     #isAccessible(module) {
-        return (!module.capability || client.hasCapability(module.capability)) && (!module.available || module.available())
+        try {
+            return (!module.capability || client.hasCapability(module.capability)) && (!module.available || module.available())
+        } catch (e) {
+            console.error(`available() of ${module.name}`, e);
+            return false
+        }
     }
 }
 

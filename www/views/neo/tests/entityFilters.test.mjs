@@ -22,17 +22,21 @@ describe('entityFilters: filters other modules add to an entity', () => {
         ModuleRegistry.register({package: 'eftest', name: 'sync', entityFilters: {Contact: () => [flag('isCustomer'), flag('isVendor')]}});
         ModuleRegistry.register({package: 'eftest', name: 'async', entityFilters: {Contact: async () => flag('isFuelStation'), Task: () => [flag('isLate')]}});
         ModuleRegistry.register({package: 'eftest', name: 'broken', entityFilters: {Contact: () => {throw new Error('broken')}}});
+        // an unrelated module whose available() check throws: the others' filters still load
+        ModuleRegistry.register({package: 'eftest', name: 'throwing', available: () => {throw new Error('available')}, entityFilters: {Contact: () => [flag('isThrowing')]}});
+        ModuleRegistry.register({package: 'eftest', name: 'invalid', entityFilters: {Contact: () => [null, {title: 'no name'}]}});
         ModuleRegistry.register({package: 'eftest', name: 'hidden', available: () => false, entityFilters: {Contact: () => [flag('isHidden')]}})
     });
 
     after(() => {
         console.error = consoleError;
-        ['sync', 'async', 'broken', 'hidden'].forEach(name => ModuleRegistry.unregister(name))
+        ['sync', 'async', 'broken', 'hidden', 'throwing', 'invalid'].forEach(name => ModuleRegistry.unregister(name))
     });
 
     it('collects the definitions of the accessible modules for the entity; a failing module adds nothing', async () => {
         assert.deepEqual((await moduleFilters('Contact')).map(f => f.name), ['isCustomer', 'isVendor', 'isFuelStation']);
-        assert.equal(errors.length, 1);
+        // the throwing filter provider and the throwing available() check
+        assert.equal(errors.length, 2);
         assert.deepEqual((await moduleFilters('Task')).map(f => f.name), ['isLate']);
         assert.deepEqual(await moduleFilters('Note'), [])
     });
