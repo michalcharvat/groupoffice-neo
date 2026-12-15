@@ -680,7 +680,7 @@ class JmapStore extends Store {
         let me         = this,
             changes    = me.changeCount,
             scrollLoad = me.scrollLoad,
-            pageSize   = scrollLoad && opts.keepCount && me.pageSize ? Math.max(me.pageSize, me.toRecords ? me.entityCount : me.count) : me.pageSize,
+            pageSize   = scrollLoad && opts.keepCount && me.pageSize ? Math.max(me.pageSize, me.loadedCount()) : me.pageSize,
             position   = pageSize && !scrollLoad ? (me.currentPage - 1) * pageSize : 0,
             generation = me.loadGeneration = (me.loadGeneration || 0) + 1,
             // owner of isLoading: a loadMore() started by the load event takes it over
@@ -751,11 +751,15 @@ class JmapStore extends Store {
                 }
             }
 
+            // a refresh of the query on screen keeps the grid's position; a push that won over a filter change does not
+            const refresh = !!opts.keepCount && queryKey !== null && queryKey === me.loadedQueryKey && position === me.loadedPosition;
+
             me.dropChanges();
             me.relationData   = data;
             me.loadedQueryKey = queryKey;
+            me.loadedPosition = position;
             // fires the load event, also for an empty list or records equal to the old ones
-            setDataAndFireLoad(me, records);
+            setDataAndFireLoad(me, records, {}, refresh);
             // a push that came while the first load ran
             replay = me.pushPending && !me.isDestroyed && me.pushReload();
             // entities without rows: the grid asks for more only on new rows. The replay may bring rows this
