@@ -74,6 +74,11 @@
     display: none;
 }
 
+// room between the menu button and a toolbar title next to it (not before action buttons: Files, Site)
+.go-module-panel .neo-button.go-show-west:has(+ .go-table-title, + .go-toolbar-title) {
+    margin-inline-end: go.dp(8);
+}
+
 @container (width > 576px) {
     .go-module-panel .go-for-small-device {
         display: none !important;
