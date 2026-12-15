@@ -306,6 +306,10 @@ class Repository extends Entity
         if ($this->isNew() || $this->isModified(['url', 'token'])) {
             if (empty($this->token)) {
                 $this->setValidationError('token', ErrorCode::REQUIRED, go()->t("Enter the API token", 'community', 'marketplace'));
+            } elseif (!$this->isNew() && $this->isModified(['url']) && !$this->isModified(['token'])) {
+                // pinServer() sends the stored token to the URL: an account of one
+                // server must not be handed to another address.
+                $this->setValidationError('token', ErrorCode::REQUIRED, go()->t("Enter the API token for the new address", 'community', 'marketplace'));
             } else {
                 try {
                     $this->pinServer();
