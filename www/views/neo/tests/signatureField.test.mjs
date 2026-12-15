@@ -38,7 +38,7 @@ function fakeAddon() {
     const calls = [],
           rec   = name => async args => {calls.push([name, args]); return true};
 
-    return {calls, createInstance: rec('createInstance'), setValue: rec('setValue'), setReadOnly: rec('setReadOnly'), clear: rec('clear'), destroyInstance: rec('destroyInstance')}
+    return {calls, createInstance: rec('createInstance'), setValue: rec('setValue'), setReadOnly: rec('setReadOnly'), clear: rec('clear'), destroyInstance: rec('destroyInstance'), setOptions: rec('setOptions')}
 }
 
 describe('GO.form.SignatureField', () => {
@@ -149,6 +149,68 @@ describe('GO.form.SignatureField', () => {
         await tick();
 
         assert.equal(addon.calls.some(([n]) => n === 'createInstance'), false)
+    });
+
+    it('without a size or pen colour the pad keeps its defaults', async () => {
+        const field = await mounted({}),
+              args  = addon.calls[0][1];
+
+        assert.equal(args.penColor, null);
+        assert.equal(args.imageWidth, null);
+        assert.equal(args.imageHeight, null);
+        assert.equal(field.style.maxWidth ?? null, null);
+        assert.deepEqual(field.areaNode.style, {})
+    });
+
+    it('a size shapes the pad and fixes the PNG size, with the pen colour and the background', async () => {
+        const field = await mounted({padWidth: 600, padHeight: 200, penColor: '#1a237e', padBackground: '#fff'}),
+              args  = addon.calls[0][1];
+
+        assert.equal(args.penColor, '#1a237e');
+        assert.equal(args.imageWidth, 600);
+        assert.equal(args.imageHeight, 200);
+        assert.equal(field.style.maxWidth, '600px');
+        assert.equal(field.vdom.style.maxWidth, '600px');
+        assert.deepEqual(field.areaNode.style, {aspectRatio: '600 / 200', height: 'auto', backgroundColor: '#fff'})
+    });
+
+    it('one side alone sets no size', async () => {
+        const field = await mounted({padWidth: 600}),
+              args  = addon.calls[0][1];
+
+        assert.equal(args.imageWidth, null);
+        assert.equal(field.style.maxWidth ?? null, null)
+    });
+
+    it('changing the colour or the size reaches the pad; removing the size restores the default', async () => {
+        const field = await mounted({padWidth: 600, padHeight: 200});
+
+        addon.calls.length = 0;
+        field.penColor = 'red';
+        assert.deepEqual(addon.calls.at(-1), ['setOptions', {id: field.id, penColor: 'red', imageWidth: 600, imageHeight: 200, windowId: 1}]);
+
+        field.padHeight = null;
+        assert.deepEqual(addon.calls.at(-1), ['setOptions', {id: field.id, penColor: 'red', imageWidth: null, imageHeight: null, windowId: 1}]);
+        assert.equal(field.style.maxWidth, null);
+        assert.equal(field.vdom.style.maxWidth ?? null, null);
+        assert.deepEqual(field.areaNode.style, {})
+    });
+
+    it('options changed while the pad is being created are sent after it', async () => {
+        let release;
+        const createInstance = addon.createInstance;
+        addon.createInstance = args => new Promise(resolve => release = () => resolve(createInstance(args)));
+
+        const field = create({});
+        field.mounted = true;
+        await tick();
+        field.penColor = 'green';
+        assert.equal(addon.calls.some(([n]) => n === 'setOptions'), false);
+        release();
+        await tick();
+
+        assert.equal(addon.calls[0][1].penColor, null);
+        assert.deepEqual(addon.calls.at(-1), ['setOptions', {id: field.id, penColor: 'green', imageWidth: null, imageHeight: null, windowId: 1}])
     });
 
     it('unmount removes the pad of this mount only', async () => {

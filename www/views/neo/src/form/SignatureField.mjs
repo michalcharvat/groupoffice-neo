@@ -61,7 +61,13 @@ export function signatureHtml(value) {
  * without it, as pms's signature dialog, GO.form.SignatureDialog). "Clear" removes the
  * signature: a cleared stored signature is saved as null.
  *
+ * By default the pad is 350 × 150 CSS px and the PNG is that size × the device pixel ratio. With `padWidth`
+ * and `padHeight` the pad keeps their aspect ratio, is at most `padWidth` CSS px wide and the PNG has exactly
+ * that pixel size on every screen (a server can cap it). `penColor` and `padBackground` (CSS only, not in the
+ * PNG) give an ink look, e.g. dark ink on white paper also in the dark theme.
+ *
  *     {module: SignatureField, name: 'formBuilder.formData.sig', labelText: t('Signature'), required: true}
+ *     {module: SignatureField, padWidth: 600, padHeight: 200, penColor: '#1a237e', padBackground: '#fff'}
  *
  * @class GO.form.SignatureField
  * @extends Neo.form.field.Base
@@ -88,6 +94,30 @@ class SignatureField extends Field {
          * @reactive
          */
         masked_: true,
+        /**
+         * Ink colour of new strokes (a CSS colour), null for the pad's default
+         * @member {String|null} penColor_=null
+         * @reactive
+         */
+        penColor_: null,
+        /**
+         * With padHeight: the largest width of the pad in CSS px and the exact width of the PNG in px
+         * @member {Number|null} padWidth_=null
+         * @reactive
+         */
+        padWidth_: null,
+        /**
+         * With padWidth: the pad's aspect ratio and the exact height of the PNG in px
+         * @member {Number|null} padHeight_=null
+         * @reactive
+         */
+        padHeight_: null,
+        /**
+         * Background of the drawing area (a CSS colour); shown only, the PNG stays transparent
+         * @member {String|null} padBackground_=null
+         * @reactive
+         */
+        padBackground_: null,
         /**
          * {image, data} or null
          * @member {Object|null} value=null
@@ -159,6 +189,32 @@ class SignatureField extends Field {
     get maskNode()    {return this.vdom.cn[0].cn[1].cn[1]}
 
     /**
+     * @summary The vdom node of the drawing area (canvas and mask).
+     * @returns {Object}
+     */
+    get areaNode()    {return this.vdom.cn[0].cn[1]}
+
+    /**
+     * @summary The exact PNG size {width, height} when padWidth and padHeight are both set, else null.
+     * @returns {Object|null}
+     */
+    get imageSize() {
+        const {padWidth: width, padHeight: height} = this;
+
+        return width > 0 && height > 0 ? {width, height} : null
+    }
+
+    /**
+     * @summary The pad options the addon needs: pen colour and PNG size.
+     * @returns {Object}
+     */
+    get padOptions() {
+        const size = this.imageSize;
+
+        return {penColor: this.penColor || null, imageWidth: size?.width || null, imageHeight: size?.height || null}
+    }
+
+    /**
      * @summary The vdom node of the Mask / Clear buttons.
      * @returns {Object}
      */
@@ -184,7 +240,76 @@ class SignatureField extends Field {
             scope          : me
         });
 
-        me.toggleCls('go-masked', me.masked)
+        me.toggleCls('go-masked', me.masked);
+        me.updatePadStyle()
+    }
+
+    /**
+     * @summary Sizes the pad and paints its background from padWidth, padHeight and padBackground.
+     */
+    updatePadStyle() {
+        let me    = this,
+            size  = me.imageSize,
+            style = me.style;
+
+        // the CSS default is 350 × 150; a size keeps its aspect ratio on a narrower screen. null removes a style
+        // (Neo: a deleted key comes back from wrapperStyle)
+        style.maxWidth = size ? size.width + 'px' : null;
+        me.areaNode.style = {
+            ...(size ? {aspectRatio: size.width + ' / ' + size.height, height: 'auto'} : {}),
+            ...(me.padBackground ? {backgroundColor: me.padBackground} : {})
+        };
+        me.style = style;
+        me.update()
+    }
+
+    /**
+     * @summary Sends the pen colour and the PNG size to a pad that exists.
+     */
+    updatePadOptions() {
+        let me       = this,
+            windowId = me.#padWindowId;
+
+        windowId && me.addon.setOptions({id: me.id, ...me.padOptions, windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary New strokes in this colour.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetPenColor(value, oldValue) {
+        oldValue !== undefined && this.updatePadOptions()
+    }
+
+    /**
+     * @summary Resizes the pad, changes the PNG size.
+     * @param {Number|null} value
+     * @param {Number|null} oldValue
+     */
+    afterSetPadWidth(value, oldValue) {
+        if (oldValue !== undefined) {
+            this.updatePadStyle();
+            this.updatePadOptions()
+        }
+    }
+
+    /**
+     * @summary Resizes the pad, changes the PNG size.
+     * @param {Number|null} value
+     * @param {Number|null} oldValue
+     */
+    afterSetPadHeight(value, oldValue) {
+        this.afterSetPadWidth(value, oldValue)
+    }
+
+    /**
+     * @summary Paints the drawing area.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetPadBackground(value, oldValue) {
+        oldValue !== undefined && this.updatePadStyle()
     }
 
     /**
@@ -292,7 +417,8 @@ class SignatureField extends Field {
             }
 
             const sent         = me.value,
-                  sentReadOnly = me.readOnly;
+                  sentReadOnly = me.readOnly,
+                  sentOptions  = JSON.stringify(me.padOptions);
 
             const created = await me.addon.createInstance({
                 id        : me.id,
@@ -300,6 +426,7 @@ class SignatureField extends Field {
                 readOnly  : sentReadOnly,
                 value     : sent || null,
                 image     : signatureImage(sent),
+                ...me.padOptions,
                 token     : generation,
                 windowId
             });
@@ -309,7 +436,8 @@ class SignatureField extends Field {
                 me.#padToken    = generation;
                 // set while the pad was being created
                 me.value !== sent && me.addon.setValue({id: me.id, value: me.value || null, image: signatureImage(me.value), windowId}).catch(() => {});
-                me.readOnly !== sentReadOnly && me.addon.setReadOnly({id: me.id, readOnly: me.readOnly, windowId}).catch(() => {})
+                me.readOnly !== sentReadOnly && me.addon.setReadOnly({id: me.id, readOnly: me.readOnly, windowId}).catch(() => {});
+                JSON.stringify(me.padOptions) !== sentOptions && me.updatePadOptions()
             } else {
                 me.addon.destroyInstance({id: me.id, token: generation, windowId}).catch(() => {})
             }

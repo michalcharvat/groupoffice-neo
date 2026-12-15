@@ -25,11 +25,18 @@ class SignaturePad extends Base {
                 'clear',
                 'createInstance',
                 'destroyInstance',
+                'setOptions',
                 'setReadOnly',
                 'setValue'
             ]
         }
     }
+
+    /**
+     * Ink of a pad created without a pen colour
+     * @member {String} defaultPenColor='rgb(66, 133, 244)'
+     */
+    defaultPenColor = 'rgb(66, 133, 244)'
 
     /**
      * field id → {pad, canvas, observer, width}
@@ -81,11 +88,13 @@ class SignaturePad extends Base {
      * @param {Object|null} [data.value] {image, data}
      * @param {String|null} [data.image] the PNG data URL of a signature without strokes
      * @param {Boolean} [data.readOnly]
-     * @param {String} [data.penColor]
+     * @param {String|null} [data.penColor] null for the default ink
+     * @param {Number|null} [data.imageWidth] with imageHeight: the PNG is exported at exactly this size
+     * @param {Number|null} [data.imageHeight]
      * @param {Number|null} [data.token] the field's mount: destroyInstance() of an older mount leaves this one
      * @returns {Promise<Boolean>} false when the field's DOM is missing
      */
-    async createInstance({id, libraryUrl, value = null, image = null, readOnly = false, penColor = 'rgb(66, 133, 244)', token = null}) {
+    async createInstance({id, libraryUrl, value = null, image = null, readOnly = false, penColor = null, imageWidth = null, imageHeight = null, token = null}) {
         let me = this;
 
         const Pad = await me.loadLibrary(libraryUrl);
@@ -104,8 +113,8 @@ class SignaturePad extends Base {
             return false
         }
 
-        const pad  = new Pad(canvas, {backgroundColor: 'rgba(255, 255, 255, 0)', penColor}),
-              item = me.map[id] = {pad, canvas, width: 0, height: 0, observer: null, image: null, token, readOnly, onDown: null};
+        const pad  = new Pad(canvas, {backgroundColor: 'rgba(255, 255, 255, 0)', penColor: penColor || me.defaultPenColor}),
+              item = me.map[id] = {pad, canvas, width: 0, height: 0, observer: null, image: null, token, readOnly, onDown: null, imageWidth, imageHeight};
 
         // a stored signature without strokes is only a picture: drawing starts a new signature. Cleared
         // before the pad sees the press (capture): pad.clear() inside beginStroke resets the pointer the
@@ -151,7 +160,17 @@ class SignaturePad extends Base {
         }
 
         const ratio = Math.max(globalThis.devicePixelRatio || 1, 1),
-              data  = pad.toData();
+              sized = !!item.imageWidth && !!item.width,
+              scale = sized ? width / item.width : 1,
+              by    = value => typeof value === 'number' ? value * scale : value;
+        let   data  = pad.toData();
+
+        // a fixed size keeps its aspect ratio: on a narrower or wider pad (rotated phone) the strokes follow,
+        // with their line widths
+        if (scale !== 1 && data.length) {
+            data = data.map(stroke => ({...stroke, dotSize: by(stroke.dotSize), minWidth: by(stroke.minWidth),
+                maxWidth: by(stroke.maxWidth), points: stroke.points.map(p => ({...p, x: p.x * scale, y: p.y * scale}))}))
+        }
 
         item.width    = width;
         item.height   = height;
@@ -159,7 +178,9 @@ class SignaturePad extends Base {
         canvas.height = height * ratio;
         canvas.getContext('2d').scale(ratio, ratio);
         pad.clear();
-        data.length ? pad.fromData(data) : this.drawImage(item)
+        data.length ? pad.fromData(data) : this.drawImage(item);
+        // the PNG of a sized pad is the canvas fitted into the fixed size: export it again at every size change
+        sized && data.length && this.sendValue(id)
     }
 
     /**
@@ -204,8 +225,55 @@ class SignaturePad extends Base {
             path : DomEvents.getPathFromElement(root).map(el => DomEvents.getTargetData(el)),
             type : 'signatureChange',
             token: item.token,
-            value: pad.isEmpty() ? null : {image: pad.toDataURL('image/png'), data: pad.toData()}
+            value: pad.isEmpty() ? null : {image: this.toPng(item), data: pad.toData()}
         })
+    }
+
+    /**
+     * @summary The PNG data URL of the pad: the canvas as it is (CSS size × device pixel ratio), or scaled to
+     * exactly imageWidth × imageHeight px, the drawing centred without distortion.
+     * @param {Object} item
+     * @returns {String}
+     */
+    toPng(item) {
+        const {canvas, imageWidth: width, imageHeight: height} = item;
+
+        if (!(width > 0 && height > 0) || !canvas.width || !canvas.height) {
+            return item.pad.toDataURL('image/png')
+        }
+
+        const out   = document.createElement('canvas'),
+              scale = Math.min(width / canvas.width, height / canvas.height),
+              w     = canvas.width  * scale,
+              h     = canvas.height * scale,
+              ctx   = (out.width = width, out.height = height, out.getContext('2d'));
+
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(canvas, (width - w) / 2, (height - h) / 2, w, h);
+
+        return out.toDataURL('image/png')
+    }
+
+    /**
+     * @summary Changes the ink of new strokes and the size of the PNG.
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String|null} [data.penColor] null for the default ink
+     * @param {Number|null} [data.imageWidth]
+     * @param {Number|null} [data.imageHeight]
+     */
+    setOptions({id, penColor = null, imageWidth = null, imageHeight = null}) {
+        const item = this.map[id];
+
+        if (item) {
+            const resized = item.imageWidth !== imageWidth || item.imageHeight !== imageHeight;
+
+            item.pad.penColor = penColor || this.defaultPenColor;
+            item.imageWidth   = imageWidth;
+            item.imageHeight  = imageHeight;
+            // the field's PNG is exported again at the new size
+            resized && !item.pad.isEmpty() && this.sendValue(id)
+        }
     }
 
     /**
