@@ -550,6 +550,10 @@ class declares (NoteDetail's `go-notes-detail`) stays; before, the item config's
 (`{west: {width: 274, minWidth: 274}, center: {width: 0}, east: false}`) and History use it; `panels` still
 finds the regions of a subclass that builds its own five items.
 
+A module whose center is a wide grid (many columns, classic center flex + east 400, e.g. sf/drivelog trips) sets
+`regions: {center: {width: 0}, east: {width: 400}}`: the default 500dp center (it can shrink to 300dp) shows only a few columns. The
+default stays the GOUI layout (center 500, east flexes) for list-and-detail modules like notes.
+
 `showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
 (`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
 in the classic detail toolbar. A separate east toolbar `['->', showCenterButton()]` (crew) is

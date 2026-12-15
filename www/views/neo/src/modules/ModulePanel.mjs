@@ -70,6 +70,10 @@ class ModulePanel extends Container {
          *
          *     regions: {west: {width: 274, minWidth: 274}, center: {width: 0}, east: false}
          *
+         * A wide grid (classic: center flexes, east detail 400 wide, e.g. sf/drivelog trips) flexes the center instead:
+         *
+         *     regions: {center: {width: 0}, east: {width: 400}}
+         *
          * @member {Object|null} regions=null
          */
         regions: null
