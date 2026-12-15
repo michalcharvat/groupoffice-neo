@@ -47,15 +47,19 @@
         }
     }
 
+    /* neo's ghost button :active sets border and background-color from these variables !important: a 1px
+       border made every header icon, tab and count jump on a click, so no border at all (the 3px the
+       pressed underline needs is padding) */
     .go-topbar .neo-button {
+        --neo-button-background-color-active: transparent;
+        --neo-button-border-active          : none;
         background-color: transparent;
         border          : none;
-        border-bottom   : 3px solid transparent;
         border-radius   : 0;
         color           : rgba(255, 255, 255, .5);
         height          : 6.4rem;
         margin          : 0;
-        padding         : 0 1.2rem;
+        padding         : 0 1.2rem 3px;
     }
 
     .go-topbar .neo-button .neo-button-glyph,
@@ -115,7 +119,7 @@
     /* below GO's medium breakpoint narrower tabs: room for the titles */
     @media (max-width: 1199px) {
         .go-topbar .neo-button.go-module-button {
-            padding: 0 .6rem;
+            padding: 0 .6rem 3px;
         }
     }
 
@@ -131,7 +135,6 @@
         /* neo's .neo-button:hover border (a teal frame) loads after this file */
         background-color: transparent;
         border          : none;
-        border-bottom   : 3px solid transparent;
         color           : #fff;
         outline         : none;
     }
@@ -144,6 +147,7 @@
     /* GO #secondary-menu: white Material icons, dp(40) round hover */
     /* round for an icon, a pill for a wider button (count, the workspace switcher): 50% made those an ellipse */
     .go-topbar.neo-toolbar .neo-button.go-header-button {
+        --neo-button-background-color-active: rgba(255, 255, 255, .2);
         border       : none;
         border-radius: 999px;
         color        : #fff;
@@ -174,6 +178,7 @@
     /* user menu: GO .user-img .avatar, dp(40) circle with a white border */
     .go-topbar.neo-toolbar .neo-button.go-header-avatar,
     .go-topbar.neo-toolbar .neo-button.go-header-avatar:hover {
+        --neo-button-border-active: 1px solid #fff;
         border       : 1px solid #fff;
         border-radius: 50%;
         height       : 4rem;

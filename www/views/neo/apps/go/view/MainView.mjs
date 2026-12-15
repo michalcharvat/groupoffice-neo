@@ -474,7 +474,8 @@ class MainView extends Container {
             cls    : ['go-header-avatar'],
             flex   : 'none',
             text   : initials(userName),
-            style  : {backgroundColor: avatarColor(userName)},
+            // neo's ghost :active paints --neo-button-background-color-active !important over the inline colour
+            style  : {backgroundColor: avatarColor(userName), '--neo-button-background-color-active': avatarColor(userName)},
             menu   : {align: RIGHT, items: [{
                 text    : userName,
                 icon    : 'account_circle',
