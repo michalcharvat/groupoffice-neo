@@ -21,7 +21,7 @@ it has no GOUI client.
 | `UnknownRecipientsDialog.js` | `view/message/UnknownRecipientsDialog.mjs` (contact: addressbook `ContactCombo`, book: `AddressBookCombo`) | ComposerWindow after send |
 | `EmailComposer.js` | `view/composer/ComposerWindow.mjs`, `compose.mjs`, `composerUtil.mjs`, `ComposerAttachmentsField.mjs`, `CloseDialog.mjs` | `showComposer` (`Index.mjs`, ModuleRegistry) |
 | `RecipientCombo.js` | core `src/form/RecipientCombo.mjs` (also used outside e-mail) | ComposerWindow To/CC/BCC |
-| `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | — | gap: the ComposerWindow template menu lists every template without a search field |
+| `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | `view/composer/TemplatePickerDialog.mjs` `GO.email.composer.TemplatePickerDialog` (all templates, filtered locally by name and group) | ComposerWindow template button above 10 templates |
 | `SearchDialog.js` | `view/SearchDialog.mjs` | Main search options |
 | `CopyMailToDialog.js` (copy to a folder of any account, "Copy email to...") | `view/account/accountActions.mjs` `openCopyMailToDialog()`; `view/FolderPickerDialog.mjs` is the move picker of one account | Main and MessagePanel message menus |
 | `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | Main west "Accounts" |

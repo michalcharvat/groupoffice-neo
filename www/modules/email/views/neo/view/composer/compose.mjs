@@ -59,7 +59,7 @@ export async function compose(cfg = {}) {
 
         [aliases, templates, settings] = await Promise.all([
             client.legacy('email/alias/store', {limit: 0}).then(r => r.results || []),
-            client.legacy('email/template/emailSelection', accountId ? {account_id: accountId} : {}).then(r => r.results || []).catch(e => {
+            client.legacy('email/template/emailSelection', {limit: 0, ...accountId ? {account_id: accountId} : {}}).then(r => r.results || []).catch(e => {
                 console.warn('email templates not loaded', e);
                 return []
             }),
