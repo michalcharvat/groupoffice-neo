@@ -14,6 +14,7 @@ import SearchField   from '../../../src/search/SearchField.mjs';
 import ModuleRegistry, {folderOf} from '../../../src/ModuleRegistry.mjs';
 import {maySeeSystemSettings} from '../../../src/systemsettings/cards.mjs';
 import badges         from '../../../src/Badges.mjs';
+import BottomNavigationBar from '../../../src/navigation/BottomNavigationBar.mjs';
 import activityWatcher    from '../../../src/alerts/ActivityWatcher.mjs';
 import alerts             from '../../../src/alerts/Alerts.mjs';
 import notificationCenter from '../../../src/alerts/NotificationCenter.mjs';
@@ -50,6 +51,9 @@ const LOADING_GRACE = 5000;
  * @returns {String}
  */
 const htmlToText = html => decodeEntities(String(html).replace(/<[^>]*>/g, ''));
+
+// phone bottom navigation bar (<= 576px): these modules, the ones the user may open, then "Menu" (openMainMenu())
+const PHONE_NAV = ['addressbook', 'email', 'notes', 'tasks'];
 
 // the main views of the App worker's windows, in the order they opened (moving a module to another window)
 const mainViews = new Set();
@@ -271,6 +275,35 @@ class MainView extends Container {
      * @member {String|null} hashSeen=null
      */
     hashSeen = null
+
+    /**
+     * Shown module (its card in 'modules'), null none
+     * @member {String|null} #activeModule=null
+     */
+    #activeModule = null
+
+    /**
+     * Module names of the phone bottom navigation bar items, before its "Menu" item
+     * @member {String[]} phoneNavModules=[]
+     */
+    phoneNavModules = []
+
+    /**
+     * @returns {String|null} the module shown in the main area, null none
+     */
+    get activeModule() {
+        return this.#activeModule
+    }
+
+    /**
+     * @summary Marks the module on the phone bottom navigation bar too (-1: none of its modules).
+     * @param {String|null} value
+     */
+    set activeModule(value) {
+        this.#activeModule = value;
+        const bar = this.getReference('bottomNav');
+        bar && (bar.activeIndex = this.phoneNavModules.indexOf(value))
+    }
     /**
      * "systemsettings/<card>" hashes the System settings dialog set, not yet come back to routeHash()
      * @member {String[]} ownSettingsHashes=[]
@@ -513,6 +546,25 @@ class MainView extends Container {
                 handler: () => me.logout()
             }]}
         }]);
+
+        // phone (<= 576px, MainView.scss): the module switch under the thumb; the top bar's main menu button hides there
+        const navModules = PHONE_NAV.map(name => shown.find(m => m.name === name)).filter(Boolean);
+
+        me.phoneNavModules = navModules.map(m => m.name);
+        me.add({
+            module     : BottomNavigationBar,
+            reference  : 'bottomNav',
+            activeIndex: -1,
+            items      : [...navModules.map(m => ({
+                icon : m.iconUrl || moduleIconUrl(m.package, folderOf(m)),
+                text : htmlToText(m.title),
+                badge: badges.text(m.name) || null,
+                ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {}
+            })), {icon: 'apps', text: t('Menu'), cls: ['go-bottom-nav-item', 'go-bottom-nav-menu'],
+                reference: 'bottomNavMenu'}],
+            listeners  : {select: ({index, item}) => index < me.phoneNavModules.length ?
+                me.showStandalone(me.phoneNavModules[index]) : me.openMainMenu({anchor: item})}
+        });
 
         // right click on a module tab: close it, the others or all
         Neo.main.DomEvents.registerPreventDefaultTargets({
@@ -1114,11 +1166,12 @@ class MainView extends Container {
 
     /**
      * @summary Header main menu button: the app launcher, or a list (My account → Look & feel).
-     * @param {Object} [data] the button's click: detail 0 is a click by the keyboard (Enter, Space)
+     * @param {Object} [data] the button's click: detail 0 is a click by the keyboard (Enter, Space); `anchor` the
+     *     component that opened it instead of the top bar button (phone bottom bar "Menu")
      */
     async openMainMenu(data) {
         let me       = this,
-            button   = me.getReference('mainMenuButton'),
+            button   = data?.anchor || me.getReference('mainMenuButton'),
             launcher = me.getReference('launcher'),
             apps     = ModuleRegistry.getShown();
 
@@ -2003,6 +2056,9 @@ class MainView extends Container {
         }
 
         tab && tab.badgeText !== text && (tab.badgeText = text);
+
+        const navIndex = me.phoneNavModules.indexOf(name);
+        navIndex > -1 && (me.getReference('bottomNav').items[navIndex].badge = text);
         // every extension: one may show the module without a view of it yet (a workspace panel not shown)
         me.callExtensions('onBadge', name, text);
         me.updateMainMenuDot();
@@ -2031,7 +2087,10 @@ class MainView extends Container {
         const show = ModuleRegistry.getShown().some(m => badges.get(m.name) && !me.claimsOf(m.name).length &&
             !me.callExtensions('showsBadge', m.name).some(Boolean) && me.getReference('module-' + m.name)?.hidden !== false);
 
-        button.toggleCls('go-badge-dot', show)
+        button.toggleCls('go-badge-dot', show);
+        // phone: a module without a bottom bar item has a count
+        me.getReference('bottomNavMenu')?.toggleCls('go-badge-dot',
+            ModuleRegistry.getShown().some(m => badges.get(m.name) && !me.phoneNavModules.includes(m.name)))
     }
 
     /**
