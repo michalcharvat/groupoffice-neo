@@ -1,20 +1,19 @@
 @use "../../../../go/go";
-@use "cal" as *;
 
-// GO.calendar.MiniCalendar: GOUI datepicker in the sidebar (goui _datepicker.scss: dp(34) round day
+// GO.component.DatePicker: GOUI datepicker (goui _datepicker.scss: dp(34) round day
 // buttons with a dp(2) margin, today outlined, the selected range filled in the main colour)
-.neo-theme-go .go-cal-mini {
+.neo-theme-go .go-datepicker {
     margin    : 0 auto;
     padding   : 0 go.dp(8) go.dp(8);
     user-select: none;
     width     : go.dp(274);
 
-    .go-cal-mini-header {
+    .go-datepicker-header {
         align-items: center;
         display    : flex;
     }
 
-    .go-cal-mini-nav {
+    .go-datepicker-nav {
         background   : none;
         border       : 0;
         border-radius: 999px;
@@ -29,7 +28,7 @@
         }
     }
 
-    .go-cal-mini-title {
+    .go-datepicker-title {
         flex       : 1;
         font-family: inherit;
         font-size  : go.sp(16);
@@ -44,7 +43,7 @@
     }
 
     th {
-        color         : $colorTextSecondary;
+        color         : var(--fg-secondary-text);
         font-size     : .8em;
         font-weight   : normal;
         height        : go.dp(34);
@@ -66,7 +65,7 @@
             border-color: var(--fg-main);
         }
 
-        &.go-cal-mini-day:not(.selected):hover {
+        &.go-datepicker-day:not(.selected):hover {
             background-color: var(--bg-hover);
         }
 

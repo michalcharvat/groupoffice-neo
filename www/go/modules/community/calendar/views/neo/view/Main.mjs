@@ -34,7 +34,7 @@ import EventDetail   from './EventDetail.mjs';
 import EventDetailDialog from './EventDetailDialog.mjs';
 import EventDialog   from './EventDialog.mjs';
 import ExceptionsDialog from './ExceptionsDialog.mjs';
-import MiniCalendar  from './MiniCalendar.mjs';
+import DatePicker    from '../../../../../../../views/neo/src/component/DatePicker.mjs';
 import ChoiceDialog  from './ChoiceDialog.mjs';
 import ListView      from './ListView.mjs';
 import MonthView     from './MonthView.mjs';
@@ -132,9 +132,10 @@ class Main extends ModulePanel {
             cls   : ['go-scroll', 'go-cal-west'],
             layout: {ntype: 'vbox', align: 'stretch'},
             items : [{
-                module   : MiniCalendar,
-                reference: 'picker',
-                flex     : 'none',
+                module           : DatePicker,
+                reference        : 'picker',
+                enableRangeSelect: true,
+                flex             : 'none',
                 listeners: {
                     select     : ({date}) => me.onPickerSelect(date),
                     selectRange: ({start, end}) => me.onPickerRange(start, end)

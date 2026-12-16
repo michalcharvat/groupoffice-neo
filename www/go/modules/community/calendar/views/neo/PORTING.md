@@ -14,7 +14,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/Main.mjs` west (core `GO.list.CheckList`) | Main |
 | — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/Main.mjs` west (core `GO.list.CheckList`), providers in `CalendarAdapter.mjs` | Main |
 | `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/Main.mjs` west (core `GO.list.CheckList`) | Main |
-| `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | Main west |
+| `Calendar.js` `datePicker` | `Main.ts` `datepicker` | core `GO.component.DatePicker` with `enableRangeSelect` | Main west |
 | `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts` (with `CalendarDayItem`: a `CalendarItem` with lane fields; neo sets them on `CalendarItem.mjs` in `WeekView` calculateOverlap()), `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | Main center |
 | `ContextMenu.js`, `TaskContextMenu.js` | `CalendarView.ts` menus | `view/CalendarView.mjs` context menus | the views |
 | `EventTemplate.js`, `Calendar.js` `formatQtip()` | `CalendarView.ts` tooltip | `view/CalendarView.mjs` tooltip, `CalendarItem.mjs` | the views |
