@@ -143,6 +143,8 @@ class AutocompleteField extends Field {
     menu = null
     /** the text the open suggestions were fetched for */
     menuText = null
+    /** timeStamp of the Escape keydown that closed the suggestions (ownsEscapeKey()) */
+    escapeTimeStamp = null
     /** the value whose text the input shows, so setting it again keeps what was typed */
     shownValue = undefined
 
@@ -364,11 +366,21 @@ class AutocompleteField extends Field {
     }
 
     /**
+     * @summary Escape that closes the suggestions does not close the dialog as well (GO.Window onEscape()). The
+     * field's keydown and the dialog's may come in either order: the closing key is remembered by its timeStamp.
+     * @param {Object} [data] neo keydown event
+     * @returns {Boolean}
+     */
+    ownsEscapeKey(data) {
+        return this.menuOpen() || (data?.timeStamp != null && data.timeStamp === this.escapeTimeStamp)
+    }
+
+    /**
      * @summary Enter picks the first suggestion (free text: keeps the text), Escape closes them, ArrowDown moves
      * into them (opening them first).
      * @param {Object} data neo keydown event
      */
-    onKeyDown({key}) {
+    onKeyDown({key, timeStamp}) {
         let me = this;
 
         if (me.readOnly || me.disabled) {
@@ -384,6 +396,7 @@ class AutocompleteField extends Field {
             clearTimeout(me.bufferTimer);
             me.pickFirst()
         } else if (key === 'Escape') {
+            me.escapeTimeStamp = me.menuOpen() ? timeStamp ?? null : null;
             clearTimeout(me.bufferTimer);
             me.queryGeneration++;
             me.closeMenu()

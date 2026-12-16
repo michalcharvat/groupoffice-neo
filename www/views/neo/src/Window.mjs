@@ -537,7 +537,8 @@ class Window extends BaseDialog {
     }
 
     /**
-     * Escape in or for this dialog. neo 14 cancels a header move or a resize on Escape: that
+     * @summary Escape in or for this dialog closes it, unless it cancelled a drag or a field used it (ownsEscapeKey()).
+     * neo 14 cancels a header move or a resize on Escape: that
      * Escape must not close the dialog as well. Its keydown and the drag:cancel reach the worker
      * in either order: while dragging the cancel is still to come; after the cancel the keydown
      * carries the timeStamp of the cancelling key.
@@ -553,6 +554,11 @@ class Window extends BaseDialog {
 
         if (data?.timeStamp != null && data.timeStamp === me.cancelEscapeTimeStamp) {
             me.cancelEscapeTimeStamp = null;
+            return
+        }
+
+        // a field that used this Escape itself (an open suggestion list: ownsEscapeKey()) keeps the dialog open
+        if (data?.path?.some(({id}) => id && Neo.getComponent(id)?.ownsEscapeKey?.(data))) {
             return
         }
 
