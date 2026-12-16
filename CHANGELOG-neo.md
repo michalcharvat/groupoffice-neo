@@ -1,3 +1,4 @@
+- Address book: in the new web client the contact list on a phone shows a letter above the first contact of each letter when it is sorted by name
 - Calendar: in the new web client the List view is a schedule: an endless list of the days with appointments under month headers, opening at the chosen day; it loads earlier and later months while you scroll, shows time, title, location and calendar colour per appointment, and on a phone a tap opens the appointment, a swipe right edits and a swipe left deletes it
 - E-mail: in the new web client on a phone the toolbar above the message list no longer shows Delete (swipe a message left to delete it) and shows the search options only while a search is open or has a query
 - E-mail: in the new web client on a phone a swipe right on a message reveals Reply and Forward, a swipe left reveals Mark as read or Mark as unread (greyed out without permission on the account) before Delete

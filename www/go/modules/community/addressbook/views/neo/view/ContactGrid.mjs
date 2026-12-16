@@ -54,17 +54,30 @@ export function contactTile(contact) {
 }
 
 /**
+ * @summary The index letter of a contact (the index column, the phone list's sections): the first letter of the name,
+ * or of the last name when the user sorts names by last name (not for an organization); null when the store is not
+ * sorted by a name, so no letters show.
+ * @param {Object} contact
+ * @param {Neo.data.Store} store
+ * @returns {String|null}
+ */
+export function contactSection(contact, store) {
+    const property = store?.sorters?.[0]?.property;
+
+    if (property && !['name', 'firstName', 'lastName'].includes(property)) {
+        return null
+    }
+
+    return indexChar(contact.isOrganization || settings.sortBy !== 'lastName' ? contact.name : contact.lastName)
+}
+
+/**
  * @summary ExtJS ContactGrid columns. Visible: the index letter, the avatar (when `name` is enabled) and `enabledColumns` (keys as ExtJS:
  * name, organizations, addressbook, lastContactAt, emailAddresses …); the others are in the column menu.
  * @param {String[]} enabledColumns
  * @returns {Object[]}
  */
 function createColumns(enabledColumns) {
-    const sortedByName = store => {
-        const property = store.sorters?.[0]?.property;
-        return !property || ['name', 'firstName', 'lastName'].includes(property)
-    };
-
     const columns = [{
         // letter of the alphabet when it changes (ExtJS index column)
         dataField: 'indexChar',
@@ -74,15 +87,10 @@ function createColumns(enabledColumns) {
         width    : 48,
         sortable : false,
         renderer : ({record, rowIndex, store}) => {
-            if (!sortedByName(store)) {
-                return ''
-            }
-
-            const key  = c => c.isOrganization || settings.sortBy !== 'lastName' ? c.name : c.lastName,
-                  char = indexChar(key(record)),
+            const char = contactSection(record, store),
                   prev = rowIndex > 0 ? store.getAt(rowIndex - 1) : null;
 
-            return char && (!prev || indexChar(key(prev)) !== char) ? `<span class="go-addressbook-index">${esc(char)}</span>` : ''
+            return char && (!prev || contactSection(prev, store) !== char) ? `<span class="go-addressbook-index">${esc(char)}</span>` : ''
         }
     }, {
         dataField: 'photoBlobId',
