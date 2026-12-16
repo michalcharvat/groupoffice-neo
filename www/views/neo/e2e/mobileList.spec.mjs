@@ -39,7 +39,9 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 
 	await app.setRoute('dev/mobilelist', windowId);
 
-	const listId = await component(app, {ntype: 'go-phone-list'}),
+	// the demo's own list: another module's phone list may stay mounted in an inactive card
+	const demoId = await component(app, {className: 'GO.dev.demo.MobileList'}),
+		  listId = await component(app, {ntype: 'go-phone-list'}, {rootId: demoId}),
 		  list   = page.locator('#' + listId),
 		  tile   = list.locator('.go-list-tile').first(),
 		  state  = () => app.getComponent(listId, ['store.count', 'store.totalCount', 'selectionModel.items']);
@@ -63,8 +65,14 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 
 	// both sides open, a tap on the open row closes it and selects nothing
 	for (const [dx, action] of [[120, 'Flag'], [-200, 'Delete']]) {
-		await swipe(page, tile, dx);
-		await expect(tile.locator('.go-swipe-action', {hasText: action})).toBeVisible();
+		// a CDP touch swipe now and then opens nothing (about 1 in 25, Chrome may take it for a tap): swipe again
+		await expect(async () => {
+			await swipe(page, tile, dx);
+			await page.waitForTimeout(300);
+			await expect(tile.locator('.go-swipe-action', {hasText: action})).toBeVisible({timeout: 500})
+		}).toPass();
+		// what the tap selects counts: a synthetic swipe that opened nothing may have selected as a click
+		await app.callMethod(listId, 'selectionModel.deselectAll');
 		await tile.locator('.go-list-tile-title').tap();
 		await expect(tile.locator('.go-swipe-action', {hasText: action})).toBeHidden();
 		await page.waitForTimeout(300);

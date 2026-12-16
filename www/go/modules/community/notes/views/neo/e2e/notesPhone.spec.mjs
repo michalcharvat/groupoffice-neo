@@ -113,10 +113,11 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 		  selection = async () => (await app.getComponent(listId, ['selectionModel.items']))['selectionModel.items'];
 
 	await expect(tile.locator('.go-list-tile-body')).toBeVisible();
-	await app.callMethod(listId, 'selectionModel.deselectAll');
-	await until(async () => !(await selection()).length, 'no row selected');
 	await swipe(page, tile, -200);
 	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible();
+	// what the tap selects counts: a synthetic swipe may now and then select as a click
+	await app.callMethod(listId, 'selectionModel.deselectAll');
+	await until(async () => !(await selection()).length, 'no row selected');
 	await tile.locator('.go-list-tile-title').tap();
 	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeHidden();
 	await page.waitForTimeout(300);
