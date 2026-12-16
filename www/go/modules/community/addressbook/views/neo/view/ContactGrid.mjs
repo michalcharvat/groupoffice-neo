@@ -47,7 +47,7 @@ export function contactTile(contact) {
     const organizations = (contact.organizationIds || []).map(id => organizationNames.get(String(id))).filter(Boolean).join(', ');
 
     return {
-        leading : {name: contact.name, blobId: contact.photoBlobId, color: contact.color, icon: contact.isOrganization ? 'business' : null},
+        leading : {name: contact.name, blobId: contact.photoBlobId, color: contact.color, icon: contact.isOrganization ? 'business' : null, square: !!contact.isOrganization},
         title   : renderName(contact),
         subtitle: organizations || contact.emailAddresses?.[0]?.email || ''
     }

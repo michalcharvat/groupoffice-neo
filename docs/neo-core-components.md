@@ -3204,7 +3204,8 @@ leftward swipe in `#dev/mobilelist`; spec `e2e/mobileList.spec.mjs`.
 A grid shows a `GO.list.PhoneList` (`src/list/PhoneList.mjs`, a `Neo.list.Buffered`) instead of its header and rows
 while its window is at most `PHONE_WIDTH` (576px) wide. Default (2026-12-16) for every grid with `navigateOnRowClick`
 that is not `autoHeight` (so every `EntityList` center grid, not link cards); others opt in with `phoneList: {...}` or
-`true`, `phoneList: false` keeps the table. Own tile: notes (`view/Main.mjs`); demo `#dev/mobilelist` (contacts with
+`true`, `phoneList: false` keeps the table. Own tile: notes (`view/Main.mjs`), address book (`contactTile()`, swipe
+Call/Edit and Delete; Call goes through `phoneClick()` with `getTileId(record)` as the menu target); demo `#dev/mobilelist` (contacts with
 avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
 
 - Without `tile` the row comes from the grid's columns (`columnTile()`, `src/list/columnTile.mjs`, read on every
@@ -3231,7 +3232,9 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
 ```
 
 - Rows are `GO.list.ListTile` (`src/list/ListTile.mjs`, a `GO.list.SwipeItem`): `leading` an avatar
-  `{name, blobId, color, icon}` (as `avatarVdom()`) or an icon name; title + `trailing` (short date) on line 1,
+  `{name, blobId, color, icon, square}` (as `avatarVdom()`; `square: true` adds `go-avatar-square` to the photo and the
+  initials/icon avatar: a slightly rounded square, `--neo-radius-small`, for organizations in the address book tile;
+  only the phone list, the grid and the detail stay round) or an icon name; title + `trailing` (short date) on line 1,
   `subtitle` (with `subtitleIcon`), `body` only with `lines: 3`; one line each with an ellipsis. Empty slots get
   `removeDom`; the nodes are built once, so a swipe survives recycling. Escape hatch: `itemConfig: {module: MyTile}`
   with a ListTile subclass that overrides `paintFront()`.
