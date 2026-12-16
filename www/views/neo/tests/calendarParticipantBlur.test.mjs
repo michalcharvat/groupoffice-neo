@@ -57,3 +57,40 @@ describe('calendar ParticipantField', () => {
         assert.ok(field.getReference('input').error)
     })
 });
+
+const {default: AttachmentsField} = await import('../../../go/modules/community/calendar/views/neo/view/field/AttachmentsField.mjs');
+
+describe('calendar ParticipantField and AttachmentsField values', () => {
+    it('a participant change does not change a value read before (the form\'s original values)', () => {
+        const field = Neo.create(ParticipantField, {appName: 'test'});
+
+        field.value = {'5': {name: 'Jane', email: 'jane@example.com', roles: {attendee: true}}};
+        const before = field.getSubmitValue();
+        field.toggleOptional('5');
+        assert.equal(before['5'].roles.optional, undefined);
+        assert.equal(field.participants['5'].roles.optional, true);
+        field.destroy()
+    });
+
+    it('flush() adds a typed address at once, also with the focus still in the field', async () => {
+        const field = Neo.create(ParticipantField, {appName: 'test'});
+
+        field.containsFocus = true;
+        field.getReference('input').inputText = 'jane@example.com';
+        await field.flush();
+        assert.ok(field.participants['jane@example.com']);
+        field.destroy()
+    });
+
+    it('links keep their other properties; a changed blob drops the old size and type', () => {
+        const links = {a: {blobId: 'b1', title: 'x.pdf', size: 10, contentType: 'application/pdf', rel: 'enclosure'}},
+              list  = AttachmentsField.toList(links);
+
+        assert.deepEqual(AttachmentsField.toMap(list), links);
+
+        list[0].blobId = 'b2';
+        list[0].name   = 'x.docx';
+        assert.deepEqual(AttachmentsField.toMap(list), {a: {blobId: 'b2', title: 'x.docx', rel: 'enclosure'}});
+        assert.equal(AttachmentsField.toMap([]), null)
+    })
+});

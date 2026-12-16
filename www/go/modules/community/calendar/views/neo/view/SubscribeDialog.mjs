@@ -89,8 +89,8 @@ class SubscribeDialog extends Window {
 
         try {
             await client.set('Calendar', {update: {[c.id]: {isSubscribed: true}}});
-            // isSubscribed is a per-user property: no Calendar push, reload by hand
-            me.isDestroyed || me.getReference('grid').store.load().catch(() => {})
+            // isSubscribed is a per-user property: no Calendar push; only that row leaves, the pages loaded stay
+            me.isDestroyed || me.getReference('grid').store.remove(c)
         } catch (e) {
             notifyError(me, e)
         }

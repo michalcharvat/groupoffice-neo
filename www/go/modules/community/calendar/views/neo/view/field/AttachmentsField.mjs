@@ -23,12 +23,47 @@ class AttachmentsField extends CoreAttachmentsField {
      * @returns {Object[]}
      */
     beforeSetValue(value) {
-        const list = Array.isArray(value) ? value : Object.entries(value || {}).map(([key, link]) => ({
-            key, blobId: link.blobId, name: link.title, size: link.size, type: link.contentType
-        }));
+        const list = Array.isArray(value) ? value : AttachmentsField.toList(value);
 
         // a counter: several blobs are added in the same millisecond
         return super.beforeSetValue(list.map(a => a.key ? a : {...a, key: 'n' + Date.now() + '-' + (++nextKey)}))
+    }
+
+    /**
+     * @summary The links map as the list, each item with the link it came from (its other properties, e.g. rel).
+     * @param {Object|null} links
+     * @returns {Object[]}
+     */
+    static toList(links) {
+        return Object.entries(links || {}).map(([key, link]) => ({
+            key, link, blobId: link.blobId, name: link.title, size: link.size, type: link.contentType, sizeOf: link.blobId
+        }))
+    }
+
+    /**
+     * @summary The list as the links map: a link keeps its other properties; size and type only while they are
+     * those of its blob ("Open with" saves another blob).
+     * @param {Object[]} list
+     * @returns {Object|null} null for none
+     */
+    static toMap(list) {
+        return list?.length ? Object.fromEntries(list.map(a => {
+            const link = {...a.link, blobId: a.blobId, title: a.name};
+
+            delete link.size;
+            delete link.contentType;
+            a.sizeOf === a.blobId && Object.assign(link, {size: a.size, contentType: a.type});
+            return [a.key, link]
+        })) : null
+    }
+
+    /**
+     * @summary Whether the links differ from the loaded ones (the original value is the map).
+     * @returns {Boolean}
+     */
+    get isDirty() {
+        const orig = this.originalConfig.value;
+        return JSON.stringify(this.getSubmitValue()) !== JSON.stringify(Array.isArray(orig) ? AttachmentsField.toMap(orig) : orig || null)
     }
 
     /**
@@ -37,7 +72,7 @@ class AttachmentsField extends CoreAttachmentsField {
      * @returns {Object}
      */
     blobToItem(blob) {
-        return {...super.blobToItem(blob), size: blob.size, type: blob.type}
+        return {...super.blobToItem(blob), size: blob.size, type: blob.type, sizeOf: blob.blobId}
     }
 
     /**
@@ -45,9 +80,7 @@ class AttachmentsField extends CoreAttachmentsField {
      * @returns {Object|null} the links map, null for none
      */
     getSubmitValue() {
-        const value = this.value || [];
-
-        return value.length ? Object.fromEntries(value.map(a => [a.key, {blobId: a.blobId, title: a.name, size: a.size, contentType: a.type}])) : null
+        return AttachmentsField.toMap(this.value)
     }
 }
 

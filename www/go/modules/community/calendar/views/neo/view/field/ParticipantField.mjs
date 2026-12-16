@@ -127,6 +127,15 @@ class ParticipantField extends GridField {
     }
 
     /**
+     * @summary Adds a typed address now: a Save right after typing (GO.form.Dialog flushFields()) does not wait for
+     * the focus leave.
+     * @returns {Promise<void>}
+     */
+    async flush() {
+        this.addTypedText(true)
+    }
+
+    /**
      * @summary A picked principal (or typed address) joins; the input empties.
      * @param {Object} principal
      */
@@ -148,14 +157,15 @@ class ParticipantField extends GridField {
 
     /**
      * @summary Adds the typed e-mail address and clears the input, unless the focus is back in the field or in its
-     * suggestions.
+     * suggestions (unless `force`).
+     * @param {Boolean} [force=false]
      */
-    addTypedText() {
+    addTypedText(force = false) {
         let me    = this,
             input = me.getReference('input'),
             text  = input?.inputText.trim();
 
-        if (!text || me.isDestroyed || me.containsFocus || input.menu?.containsFocus) {
+        if (!text || me.isDestroyed || (!force && (me.containsFocus || input.menu?.containsFocus))) {
             return
         }
 
@@ -204,7 +214,8 @@ class ParticipantField extends GridField {
      */
     getSubmitValue() {
         const rows = super.getSubmitValue();
-        return rows.length ? Object.fromEntries(rows.map(row => [row.id, row.participant])) : null
+        // copies: a change of a participant must not change the form's original values
+        return rows.length ? Object.fromEntries(rows.map(row => [row.id, Neo.clone(row.participant, true)])) : null
     }
 
     /**

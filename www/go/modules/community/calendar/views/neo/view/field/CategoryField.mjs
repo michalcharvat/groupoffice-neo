@@ -50,6 +50,25 @@ class CategoryField extends Chips {
      * @param {String|null} oldValue
      */
     afterSetCalendarId(value, oldValue) {
+        this.refreshOptions(value)
+    }
+
+    /**
+     * @summary The categories as they are now (another session may have added or deleted one).
+     * @param {String} text
+     * @param {Number} limit
+     * @returns {Promise<Object[]>}
+     */
+    query(text, limit) {
+        this.refreshOptions(this.calendarId);
+        return super.query(text, limit)
+    }
+
+    /**
+     * @summary Options of every category, enabled those of the calendar (and global ones).
+     * @param {String|null} value calendar id
+     */
+    refreshOptions(value) {
         this.options = calendarData.categories.map(c => ({
             id     : String(c.id),
             name   : c.name,

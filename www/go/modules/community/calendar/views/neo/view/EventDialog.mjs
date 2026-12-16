@@ -609,6 +609,7 @@ class EventDialog extends Dialog {
     }
 
     /**
+     * @summary Saves the event (a new one, or its changes) after the fields finished their values.
      * @returns {Promise<false>}
      * @protected
      */
@@ -622,8 +623,11 @@ class EventDialog extends Dialog {
             return false
         }
 
-        if (!await form.validate()) {
-            me.focusFirstInvalid();
+        // uploads still running, a typed participant address
+        await me.flushFields();
+
+        if (me.isDestroyed || !await form.validate()) {
+            me.isDestroyed || me.focusFirstInvalid();
             return false
         }
 
