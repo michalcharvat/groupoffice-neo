@@ -1,4 +1,4 @@
-import {cleanUp, component, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
+import {cleanUp, component, expect, jmap, login, openModule, records, stopPush, test, until} from 'go-neo-e2e';
 
 // Notes on a phone: the grid shows GO.list.PhoneList (GO.grid.GridPanel phoneList) with GO.list.ListTile rows; real
 // touch input (hasTouch, CDP Input.dispatchTouchEvent), since GO.list.plugin.SwipeActions ignores the mouse.
@@ -133,4 +133,57 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 
 	await until(async () => !(await jmap(page, [['Note/query', {filter: {text: name}}, 'q']]))[0][1].ids.length, 'the swiped note deleted');
 	await expect(grid.locator('.go-list-tile', {hasText: name})).toHaveCount(0)
+});
+
+// NEO_SCREENSHOTS=<folder> saves the pulled list with its ring.
+test('notes on a phone: a pull down shows a note whose push was missed', async ({browser, neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	// no push connection (a phone asleep): the note made below only reaches the list through the pull's state check
+	await stopPush(browser, page);
+
+	const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]);
+
+	await jmap(page, [['Note/set', {create: {a: {name: name + ' a', noteBookId: bookId, content: '<p>a</p>'}}}, 's']]);
+	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
+	await app.callMethod(viewId, 'onSearch', [name]);
+	await until(async () => (await records(app, gridId)).some(r => r.name === name + ' a'), 'the first note in the store');
+
+	const grid      = page.locator('#' + gridId),
+		  list      = grid.locator('> .go-phone-list'),
+		  indicator = grid.locator('> .go-phone-pull');
+
+	await expect(list.locator('.go-list-tile', {hasText: name + ' a'})).toBeVisible();
+	await expect(indicator).toBeHidden();
+
+	await jmap(page, [['Note/set', {create: {b: {name: name + ' b', noteBookId: bookId, content: '<p>b</p>'}}}, 's']]);
+	await page.waitForTimeout(1500);
+	await expect(list.locator('.go-list-tile', {hasText: name + ' b'}), 'no push, no reload').toHaveCount(0);
+
+	// a touch pull down from the top of the list
+	const box   = await list.boundingBox(),
+		  cdp   = await page.context().newCDPSession(page),
+		  x     = box.x + box.width / 2,
+		  y0    = box.y + 20,
+		  touch = (type, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+
+	await touch('touchStart', y0);
+
+	for (let step = 1; step <= 12; step++) {
+		await touch('touchMove', y0 + step * 12);
+		await page.waitForTimeout(16)
+	}
+
+	await expect(indicator, 'the ring follows the pull').toBeVisible();
+	process.env.NEO_SCREENSHOTS && await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notes-phone-pull.png`});
+	await touch('touchEnd', y0 + 144);
+	await cdp.detach();
+
+	await expect(list.locator('.go-list-tile', {hasText: name + ' b'})).toBeVisible();
+	await expect(indicator, 'the ring goes once the reload is done').toBeHidden()
 });

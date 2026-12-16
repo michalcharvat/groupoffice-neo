@@ -684,10 +684,43 @@ class Client {
             return
         }
 
-        const states  = JSON.parse(data),
-              changed = [];
+        this.#applyStates(JSON.parse(data))
+    }
 
-        // only push events move known states (see #baseState()); a type never fetched yet
+    /**
+     * @summary Asks the server for the current state of entity types (`<Entity>/get {ids: []}`) and fires
+     * 'stateChange' as a push would for those that moved: the stores showing them reload. For a pull to refresh,
+     * where the push connection may have missed a change (phone asleep, connection lost).
+     * @param {String[]} entities
+     * @returns {Promise<String[]>} the entity types that changed; rejects when no type could be read
+     */
+    async checkState(entities) {
+        const before  = entities.map(entity => this.#states[entity]),
+              // allSettled: a type the user may not read must not hide the change of another
+              results = await Promise.allSettled(entities.map(entity => this.call(entity + '/get', {ids: []}))),
+              states  = {};
+
+        // offline: the pull failed, it did not find the list up to date
+        if (results.length && results.every(({status}) => status === 'rejected')) {
+            throw results[0].reason
+        }
+
+        // a push that moved a type meanwhile is newer than this answer
+        results.forEach(({value}, i) => value?.state !== undefined && this.#states[entities[i]] === before[i] &&
+            (states[entities[i]] = value.state));
+
+        return this.#applyStates(states)
+    }
+
+    /**
+     * @summary Moves the known states to the server's and fires 'stateChange' for the types that changed.
+     * @param {Object} states entity type => state
+     * @returns {String[]} the changed types
+     */
+    #applyStates(states) {
+        const changed = [];
+
+        // only pushes and checks move known states (see #baseState()); a type never fetched yet
         // has no store to reload
         Object.entries(states).forEach(([entity, state]) => {
             if (!(entity in this.#states)) {
@@ -698,7 +731,8 @@ class Client {
             }
         });
 
-        changed.length && this.fire('stateChange', {changed, states})
+        changed.length && this.fire('stateChange', {changed, states});
+        return changed
     }
 
     /**

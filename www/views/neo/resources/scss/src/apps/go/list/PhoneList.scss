@@ -1,8 +1,8 @@
 @use "../../../../go/go";
 
 // GO.list.PhoneList: a GO.grid.GridPanel with phoneList shows it instead of its header and rows in a phone-wide window
-.go-grid:not(.go-grid-phone) > .go-phone-list,
-.go-grid.go-grid-phone > :not(.go-phone-list) {
+.go-grid:not(.go-grid-phone) > :is(.go-phone-list, .go-phone-pull),
+.go-grid.go-grid-phone > :not(.go-phone-list, .go-phone-pull) {
     display: none !important;
 }
 
@@ -25,5 +25,46 @@
 
     &[data-empty-icon]::after {
         top: go.dp(84);
+    }
+}
+
+// GO.list.PhoneList pull to refresh: the GO loading ring (go/shared/_loading.scss) on a raised disc, lowered by the
+// pull (--go-pull) and turned with it (--go-pull-turn); it spins while the refresh runs
+.go-grid.go-grid-phone {
+    position: relative;
+
+    > .go-phone-pull {
+        align-items     : center;
+        background-color: var(--bg-highest);
+        border-radius   : 50%;
+        box-shadow      : 0 1px 3px rgba(0, 0, 0, .3);
+        display         : flex;
+        height          : go.dp(40);
+        justify-content : center;
+        left            : 50%;
+        pointer-events  : none;
+        position        : absolute;
+        top             : go.dp(-44);
+        transform       : translate(-50%, var(--go-pull, 0px));
+        width           : go.dp(40);
+        z-index         : 2;
+
+        &::before {
+            border          : 3px solid var(--fg-line);
+            border-radius   : 50%;
+            border-top-color: var(--fg-main);
+            content         : '';
+            height          : go.dp(18);
+            transform       : rotate(var(--go-pull-turn, 0deg));
+            width           : go.dp(18);
+        }
+
+        &.go-phone-pull-refreshing::before {
+            animation: go-loading-spin .8s linear infinite;
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
+        }
     }
 }

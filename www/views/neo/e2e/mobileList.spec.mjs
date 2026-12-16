@@ -1,7 +1,8 @@
 import {component, credentials, expect, login, test, until} from './neuralLink.mjs';
 
 // GO.list.PhoneList on its dev demo (#dev/mobilelist, contacts) at phone width with real touch: avatar on/off, 2/3
-// lines, swipe actions on both sides, a tap on an open row closes it and selects nothing, scrolling loads more rows.
+// lines, swipe actions on both sides, a tap on an open row closes it and selects nothing, scrolling loads more rows,
+// a scrolled list still swipes.
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
@@ -85,5 +86,19 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 	if (total > count) {
 		await list.evaluate(el => el.scrollTop = el.scrollHeight);
 		await until(async () => (await state())['store.count'] > count, 'more contacts loaded')
+	}
+
+	// a scrolled list still swipes: its own pans (PullToRefresh first) start only at the top, the parent takes the rest
+	// (when the address book fills more than the screen)
+	await list.evaluate(el => el.scrollTop = Math.min(300, el.scrollHeight - el.clientHeight));
+
+	if (await list.evaluate(el => el.scrollTop) > 0) {
+		const scrolled = list.locator('.go-list-tile').nth(5);
+
+		await expect(async () => {
+			await swipe(page, scrolled, -200);
+			await page.waitForTimeout(300);
+			await expect(scrolled.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible({timeout: 500})
+		}).toPass()
 	}
 });

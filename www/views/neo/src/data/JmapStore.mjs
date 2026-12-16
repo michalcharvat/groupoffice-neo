@@ -184,6 +184,8 @@ class JmapStore extends Store {
             watch = [...new Set([...me.watch || [me.entity], ...relations.stores(me.entity, me.relations)])];
 
         client.watch(watch);
+        // the types whose change reloads this store (GO.list.PhoneList's pull to refresh checks them)
+        me.watchedTypes = watch;
 
         me.on('recordChange', me.onTrackedRecordChange, me);
 
@@ -193,7 +195,8 @@ class JmapStore extends Store {
             }
 
             if (me.isLoaded) {
-                me.pushReload()
+                // a pull to refresh waits for it
+                me.pushLoad = me.pushReload()
             } else if (me.isLoading) {
                 // the first load may have queried before this change: load() reloads once after it
                 me.pushPending = true
@@ -737,6 +740,7 @@ class JmapStore extends Store {
             me.entityCount = (ids || list).length;
             me.isLoading   = false;
             me.isLoaded    = true;
+            me.loadFailed  = false;
             replacing      = true;
             // the server's records replace the edited ones (not on neo's load event: sorting and adding fire it too).
             // neo ignores data equal to the last data it got, edited records or not: empty the store first, as
@@ -774,6 +778,7 @@ class JmapStore extends Store {
             replacing && (me.loadedQueryKey = null);
 
             if (generation === me.loadGeneration && !me.isDestroyed) {
+                me.loadFailed = true;
                 me.fire('loadError', {error: e});
 
                 // a push came while the first load ran: try once more, pushes are ignored until a load succeeds
