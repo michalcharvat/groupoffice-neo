@@ -82,8 +82,11 @@
         top             : go.dp(6);
     }
 
-    &:hover > .neo-button-glyph {
-        background-color: var(--bg-hover);
+    // a touch keeps :hover after the tap (sticky hover)
+    @media (hover: hover) and (pointer: fine) {
+        &:hover > .neo-button-glyph {
+            background-color: var(--bg-hover);
+        }
     }
 
     &.go-active {
