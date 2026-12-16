@@ -1,4 +1,5 @@
 import HtmlEditor                       from './HtmlEditor.mjs';
+import UploadButton                     from '../component/UploadButton.mjs';
 import client                          from '../jmap/Client.mjs';
 import uploader, {Uploader}            from '../jmap/Uploader.mjs';
 import {addImageSize, markdownToHtml}  from '../Markdown.mjs';
@@ -67,7 +68,8 @@ class MarkdownField extends HtmlEditor {
         _vdom:
         {cn: [
             {cls: ['go-htmleditor-label'], removeDom: true},
-            {cls: ['go-htmleditor-toolbar'], role: 'toolbar', cn: []},
+            // the toolbar component (GO.form.HtmlEditor construct())
+            {},
             {tag: 'textarea', cls: ['go-markdownfield-editor'], readonly: true, spellcheck: 'true'},
             {cls: ['go-markdownfield-preview', 'go-markdown'], removeDom: true},
             {cls: ['go-markdownfield-status']}
@@ -79,12 +81,14 @@ class MarkdownField extends HtmlEditor {
     get commands()  {return COMMANDS}
 
     get labelNode()   {return this.vdom.cn[0]}
-    get toolbarNode() {return this.vdom.cn[1]}
     get linkBarNode() {return null}
     get editorNode()  {return this.vdom.cn[2]}
     get previewNode() {return this.vdom.cn[3]}
     get statusNode()  {return this.vdom.cn[4]}
 
+    /**
+     * @summary Builds the child components and listens to their events.
+     */
     construct(config) {
         super.construct(config);
 
@@ -92,11 +96,7 @@ class MarkdownField extends HtmlEditor {
 
         me.setStatus();
 
-        me.addDomListeners([
-            {markdownFiles: me.onMarkdownFiles, scope: me},
-            {change: me.onFileInputChange, delegate: '.go-markdownfield-file', scope: me},
-            {click : me.onPreviewClick,    delegate: '.go-markdownfield-previewbtn', scope: me}
-        ])
+        me.addDomListeners([{markdownFiles: me.onMarkdownFiles, scope: me}])
     }
 
     getEditorLabels() {
@@ -104,51 +104,35 @@ class MarkdownField extends HtmlEditor {
     }
 
     /**
-     * @summary Renders the toolbar buttons of the Markdown commands.
+     * @summary All commands of `toolbar`: the image button is always there (no imageUpload or attach as in GO.form.HtmlEditor).
+     * @returns {String[]}
      */
-    renderToolbar() {
+    getToolbarCommands() {
+        return this.toolbar
+    }
+
+    /**
+     * @summary The toolbar item of a Markdown command: the image button uploads the chosen images, the
+     * preview button shows whether the preview is on.
+     * @param {String} cmd
+     * @returns {Object} item config
+     * @protected
+     */
+    createToolbarItem(cmd) {
         let me = this;
 
-        me.toolbarNode.cn = me.toolbar.map(cmd => {
-            if (cmd === '-') {
-                return {cls: ['go-htmleditor-separator']}
-            }
+        if (cmd === 'image') {
+            const text = t(COMMANDS.image.title);
 
-            const {icon, title} = COMMANDS[cmd],
-                  text          = t(title),
-                  iconNode      = {tag: 'span', cls: ['go-icon'], 'aria-hidden': 'true', text: icon};
+            return {module: UploadButton, ui: 'ghost', icon: COMMANDS.image.icon, buttonText: '', tooltip: text,
+                accept: 'image/*', cls: ['go-htmleditor-btn'], disabled: me.preview, listeners: {files: ({files}) => me.uploadImages(files)}}
+        }
 
-            if (cmd === 'image') {
-                // the label opens the file chooser of its input; the worker uploads the files
-                return {
-                    tag  : 'label',
-                    cls  : ['go-htmleditor-btn', 'go-markdownfield-upload'],
-                    title: text,
-                    cn   : [iconNode, {tag: 'input', type: 'file', accept: 'image/*', multiple: true,
-                        cls: ['go-markdownfield-file'], 'aria-label': text}]
-                }
-            }
+        const item = super.createToolbarItem(cmd);
 
-            const button = {
-                tag         : 'button',
-                type        : 'button',
-                cls         : ['go-htmleditor-btn'],
-                title       : text,
-                'aria-label': text,
-                'data-cmd'  : cmd,
-                cn          : [iconNode]
-            };
-
-            if (cmd === 'preview') {
-                button.cls = [...button.cls, 'go-markdownfield-previewbtn'];
-                button['aria-pressed'] = String(me.preview)
-            }
-
-            return button
-        });
-
-        me.updateDepth = -1;
-        me.update()
+        // the commands wait while the preview shows
+        return cmd === 'preview' ? {...item, id: me.id + '__preview', cls: [...item.cls, 'go-markdownfield-previewbtn'],
+            pressed: me.preview, handler: () => me.onPreviewClick()} : item.module ? {...item, disabled: me.preview} : item
     }
 
     afterSetPlaceholder(value, oldValue) {
@@ -181,7 +165,7 @@ class MarkdownField extends HtmlEditor {
     }
 
     /**
-     * Toggles the preview: the textarea stays in the DOM (hidden by CSS), the addon holds it
+     * @summary Toggles the preview: the textarea stays in the DOM (hidden by CSS), the addon holds it
      */
     afterSetPreview(value, oldValue) {
         let me = this;
@@ -192,7 +176,10 @@ class MarkdownField extends HtmlEditor {
 
         me.renderPreview();
         me.toggleCls('go-preview', value);
-        me.renderToolbar();
+        // the preview button shows its state; the commands wait until the editor is back
+        me.toolbarComponent.items.forEach(item => {
+            item.id === me.id + '__preview' ? (item.pressed = value) : item instanceof Neo.button.Base && (item.disabled = value)
+        });
 
         value || me.focus()
     }
@@ -222,10 +209,6 @@ class MarkdownField extends HtmlEditor {
 
         me.statusNode.text = text ?? t('Attach files by dropping or pasting them');
         me.update()
-    }
-
-    onFileInputChange({files}) {
-        files?.length && this.uploadImages([...files])
     }
 
     onMarkdownFiles(data) {

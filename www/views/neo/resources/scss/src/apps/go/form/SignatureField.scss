@@ -57,28 +57,10 @@
         display: flex;
     }
 
+    // a toolbar of GO.button.Button (ui 'secondary': classic toolbar x-btn, outlined)
     .go-signaturefield-toolbar {
-        display        : flex;
-        gap            : .4rem;
-        justify-content: flex-end;
-    }
-
-    // classic toolbar x-btn: outlined, bold (the core button tokens, ui 'secondary')
-    .go-signaturefield-btn {
-        background    : var(--neo-button-secondary-background-color);
-        border        : var(--neo-button-secondary-border);
-        border-radius : var(--neo-button-border-radius);
-        color         : var(--fg-text);
-        cursor        : pointer;
-        font-family   : var(--neo-button-text-font-family);
-        font-size     : var(--neo-button-text-font-size);
-        font-weight   : var(--neo-button-text-font-weight);
-        line-height   : var(--neo-button-text-line-height);
-        padding       : .5rem 1.2rem;
-
-        &:hover {
-            background-color: var(--neo-button-secondary-background-color-hover);
-        }
+        gap    : .4rem;
+        padding: 0;
     }
 
     &.go-readonly .go-signaturefield-toolbar,

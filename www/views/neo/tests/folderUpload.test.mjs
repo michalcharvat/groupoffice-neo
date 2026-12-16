@@ -135,8 +135,8 @@ describe('folder upload', () => {
         const button = Neo.create(UploadButton, {directory: true}),
               plain  = Neo.create(UploadButton, {});
 
-        assert.equal(button.vdom.cn[0].webkitdirectory, true);
-        assert.equal(plain.vdom.cn[0].webkitdirectory, undefined);
+        assert.equal(button.inputNode.webkitdirectory, true);
+        assert.equal(plain.inputNode.webkitdirectory, undefined);
         assert.equal(Neo.create(UploadButton, {buttonText: '', tooltip: 'Upload folder'}).vdom['aria-label'], 'Upload folder', 'icon-only: named by its tooltip');
         button.destroy();
         plain.destroy()
@@ -165,7 +165,7 @@ describe('folder upload', () => {
         tool.destroy()
     });
 
-    it('UploadButton is a keyboard button and empties its input after each choice', async () => {
+    it('UploadButton is a GO.button.Button whose click opens the chooser, and empties its input after each choice', async () => {
         const main  = Neo.Main,
               calls = [],
               button = Neo.create(UploadButton, {});
@@ -179,8 +179,9 @@ describe('folder upload', () => {
             const id    = button.getInputId(),
                   fired = [];
 
-            assert.equal(button.vdom.role, 'button');
-            assert.equal(button.vdom.tabIndex, 0, 'Tab reaches it');
+            assert.equal(button.vdom.tag, 'button', 'a native button: Tab, Enter and Space');
+            assert.equal(button.inputNode.id, id);
+            assert.equal(button.inputNode.tabIndex, -1);
 
             button.on('files', ({files}) => fired.push(files.length));
             await button.onInputChange({files: [{name: 'a.json'}]});
@@ -189,19 +190,14 @@ describe('folder upload', () => {
             assert.deepEqual(fired, [1, 1]);
             assert.deepEqual(calls, [], 'no round trip after a choice: the addon empties the input');
 
-            button.onKeyDown({key: 'Enter'});
-            button.onKeyDown({key: ' '});
-            button.onKeyDown({key: 'a'});
+            button.onClick({detail: 0, target: {id: button.id}});
+            // the input's own click (from the addon or a <label for>) bubbles up: no second chooser
+            button.onClick({detail: 0, target: {id}});
             await new Promise(r => setTimeout(r));
-            assert.deepEqual(calls, [['open', id], ['open', id]]);
+            assert.deepEqual(calls, [['open', id]]);
 
-            calls.length    = 0;
             button.disabled = true;
-            button.onKeyDown({key: 'Enter'});
-            await new Promise(r => setTimeout(r));
-            assert.deepEqual(calls, [], 'disabled: no chooser');
-            assert.equal(button.vdom.tabIndex, -1, 'disabled: out of the Tab order');
-            assert.equal(button.vdom['aria-disabled'], true, 'disabled: announced as unavailable')
+            assert.equal(button.inputNode.disabled, true, 'disabled: a <label for> cannot open it either')
         } finally {
             Neo.Main = main;
             delete Neo.ns('GO.main.addon').FileChooser;
@@ -290,35 +286,23 @@ describe('folder upload', () => {
         assert.equal(input.files.length, 1)
     });
 
-    it('UploadButton drops its Space registration on unmount and destroy, in the window it was made in', () => {
-        const main   = Neo.main.DomEvents,
-              Main   = Neo.Main,
+    it('UploadButton loads WS/FileChooser in the window it mounts in', () => {
+        const Main   = Neo.Main,
               calls  = [],
               button = Neo.create(UploadButton, {windowId: 1});
 
-        Neo.Main = {importAddon: async ({windowId}) => calls.push(['importAddon', windowId])};
-
-        Neo.main.DomEvents = {
-            registerPreventDefaultKeys  : ({id, keys, windowId}) => calls.push(['register', id, windowId, keys]),
-            unregisterPreventDefaultKeys: ({id, windowId}) => calls.push(['unregister', id, windowId])
-        };
+        Neo.Main = {importAddon: async ({name, windowId}) => calls.push([name, windowId])};
 
         try {
-            const {id} = button;
-
-            button.mounted = true;
-            button.windowId = 2; // moved while mounted: the unmount drops the registration of window 1
-            button.mounted = false;
-            button.mounted = true;
+            button.mounted  = true;
+            button.windowId = 2;
+            button.mounted  = false;
+            button.mounted  = true;
             button.destroy();
 
-            assert.deepEqual(calls, [
-                ['register', id, 1, [' ']], ['importAddon', 1], ['unregister', id, 1],
-                ['register', id, 2, [' ']], ['importAddon', 2], ['unregister', id, 2]
-            ])
+            assert.deepEqual(calls, [['WS/FileChooser', 1], ['WS/FileChooser', 2]])
         } finally {
-            Neo.Main           = Main;
-            Neo.main.DomEvents = main
+            Neo.Main = Main
         }
     });
 

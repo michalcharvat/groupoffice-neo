@@ -9,28 +9,26 @@
         font-size: 1.6rem;
         margin   : go.dp(24) 0 go.dp(8);
 
-        // the whole heading toggles its package's tiles
-        button {
-            align-items  : center;
-            background   : none;
+        // the whole heading toggles its package's tiles (a GO.button.Button)
+        .neo-button {
+            --neo-button-height: auto;
             border       : 0;
             border-radius: go.dp(8);
             color        : inherit;
-            cursor       : pointer;
-            display      : flex;
             font         : inherit;
             gap          : go.dp(4);
             margin-left  : go.dp(-4);
             padding      : go.dp(2) go.dp(8) go.dp(2) go.dp(4);
 
-            &:hover {
-                background-color: var(--bg-hover);
+            .neo-button-text {
+                font: inherit;
             }
         }
     }
 
     .go-module-tiles-count {
         color      : var(--fg-secondary-text);
+        margin-left: go.dp(4);
         font-size  : 1.2rem;
         font-weight: normal;
     }
@@ -50,6 +48,14 @@
         gap             : go.dp(8);
         padding         : go.dp(16);
         position        : relative;
+    }
+
+    // status, icon, name and description above the buttons
+    .go-module-tile-body {
+        display       : flex;
+        flex          : 1;
+        flex-direction: column;
+        gap           : go.dp(8);
     }
 
     // the status chip and the temporary neo chip, top right
@@ -114,56 +120,10 @@
         overflow          : hidden;
     }
 
+    // a toolbar of GO.button.Button: enable / disable (filled when installed, ExtJS cls "primary"),
+    // permissions and delete
     .go-module-tile-buttons {
-        align-items: center;
-        display    : flex;
-        gap        : go.dp(4);
-    }
-
-    .go-module-tile-spacer {
-        flex: 1;
-    }
-
-    .go-module-tile-button {
-        background   : none;
-        border       : 1px solid var(--fg-outline);
-        border-radius: go.dp(8); // as the tile, not a pill
-        color        : var(--fg-text);
-        cursor       : pointer;
-        font         : inherit;
-        height       : go.dp(32);
-        padding      : 0 go.dp(12);
-
-        &:hover:not(:disabled) {
-            background-color: var(--bg-hover);
-        }
-
-        &:disabled {
-            cursor : default;
-            opacity: .4;
-        }
-    }
-
-    // installed: enable / disable is the tile's main action (ExtJS cls "primary")
-    .go-module-tile-primary {
-        background-color: var(--c-primary);
-        border-color    : var(--c-primary);
-        color           : #fff;
-
-        &:hover:not(:disabled) {
-            background-color: var(--c-primary);
-            filter          : brightness(1.1);
-        }
-    }
-
-    .go-module-tile-icon-button {
-        border : 0;
+        gap    : go.dp(4);
         padding: 0;
-        width  : go.dp(32);
-
-        .go-icon {
-            font-family: 'Material Symbols Rounded';
-            font-size  : go.dp(20);
-        }
     }
 }

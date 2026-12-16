@@ -14,7 +14,7 @@ describe('ModuleTiles', () => {
     before(() => tiles = Neo.create(ModuleTiles, {appName: 'test', windowId: 1}));
     after(() => tiles.destroy());
 
-    const chips = record => tiles.createTile({name: 'notes', package: 'community', status: 'beta', ...record}).cn[0].cn;
+    const chips = record => tiles.createTile({name: 'notes', package: 'community', status: 'beta', ...record}).items[0].vdom.cn[0].cn;
 
     it('shows a neo chip next to the status chip only for a module with a neo UI', () => {
         const withNeo = chips({neo: true});
@@ -24,5 +24,39 @@ describe('ModuleTiles', () => {
 
         assert.equal(chips({neo: false}).length, 1);
         assert.equal(chips({}).length, 1)
+    });
+
+    it('builds the package headings and tile actions from GO.button.Button, disabled while busy', () => {
+        const Button = Neo.ns('GO.button.Button'),
+              fired  = [],
+              record = {id: 1, name: 'notes', package: 'community', localizedPackage: 'Community', enabled: true};
+
+        tiles.on('action', ({action}) => fired.push(action));
+        tiles.records = [record, {name: 'tasks', package: 'community', localizedPackage: 'Community'}];
+
+        const heading = tiles.items[0].items[0],
+              grid    = tiles.items[1],
+              [toggle, , rights, del] = grid.items[0].items[1].items;
+
+        assert.ok(heading instanceof Button && toggle instanceof Button && rights instanceof Button && del instanceof Button);
+        assert.equal(heading.vdom['aria-expanded'], 'true');
+        assert.equal(toggle.text, 'Disable');
+        assert.equal(toggle.ui, 'primary', 'installed: the filled main action');
+        assert.equal(grid.items[1].items[1].items[0].text, 'Install');
+        assert.equal(grid.items[1].items[1].items[2].disabled, true, 'not installed: no permissions');
+
+        toggle.callHandler({});
+        del.callHandler({});
+        assert.deepEqual(fired, ['toggle', 'delete']);
+
+        tiles.busy = ['community/notes'];
+        assert.ok(toggle.disabled && rights.disabled && del.disabled);
+        tiles.busy = [];
+        assert.ok(!toggle.disabled && !rights.disabled);
+
+        heading.callHandler({});
+        assert.equal(grid.hidden, true, 'the heading collapses its package');
+        assert.equal(heading.vdom['aria-expanded'], 'false');
+        assert.ok(tiles.collapsedPackages.has('Community'))
     })
 });

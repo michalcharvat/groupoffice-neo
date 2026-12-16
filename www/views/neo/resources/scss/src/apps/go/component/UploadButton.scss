@@ -1,16 +1,4 @@
-// GO.component.UploadButton
-.neo-theme-go {
-    .go-upload-button {
-        cursor: pointer;
-
-        &.neo-disabled {
-            cursor        : default;
-            opacity       : .5;
-            pointer-events: none;
-        }
-    }
-
-    .go-upload-input {
-        display: none;
-    }
+// GO.component.UploadButton: a GO.button.Button with a hidden file input
+.neo-theme-go .go-upload-input {
+    display: none;
 }
