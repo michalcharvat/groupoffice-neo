@@ -3099,6 +3099,11 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
 - Notes: subtitle = the first 100 characters of the content, encrypted content (`isLocked()`) shows a lock and
   "Content is encrypted"; the notebook as third line only with more than one notebook checked; Delete (confirm on
   the button, no dialog) and More (Edit / Delete menu at the row) on a leftward swipe.
+- Selection model `GO.list.ListModel` (`beforeSetSelectionModel()`, as `GO.list.TextList`): neo 14.2 selects by the
+  item selector, so with neo's own model a tap on an open swipe row selected it; SwipeActions makes
+  `getInteractiveItemIndex()` skip the open row and GO.list.ListModel honours it (`tests/phoneList.test.mjs`).
+  Specs: `notesPhone.spec.mjs` (also the tap on an open row) and `e2e/mobileList.spec.mjs` (demo: avatar, 2/3 lines,
+  both swipe sides, scroll loading).
 
 ## Touch scrollbars (2026-12-16)
 
