@@ -11,3 +11,10 @@
         background-color: var(--bg-selected);
     }
 }
+
+// narrow (phone or a narrow workspace panel): no delete in the toolbar above the list, the list's swipe action deletes
+@container (max-width: 576px) {
+    .neo-theme-go .go-email .neo-button.go-email-delete {
+        display: none;
+    }
+}

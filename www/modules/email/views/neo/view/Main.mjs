@@ -11,6 +11,7 @@ import MenuList      from '../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
+import {watchPhone}  from '../../../../../views/neo/src/util/device.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -177,7 +178,10 @@ class Main extends ModulePanel {
                     }, {
                         module   : SearchButton,
                         reference: 'searchButton',
-                        listeners: {search: ({text}) => this.onSearch(text)}
+                        listeners: {
+                            search: ({text}) => this.onSearch(text),
+                            toggle: ({open}) => this.syncSearchOptions(open)
+                        }
                     }, {
                         module   : Button,
                         icon     : 'tune',
@@ -188,6 +192,7 @@ class Main extends ModulePanel {
                         module   : Button,
                         icon     : 'delete',
                         reference: 'deleteButton',
+                        cls      : ['go-email-delete'], // hidden on phones: delete is the list's swipe action (Main.scss)
                         tooltip  : coreT('Delete'),
                         disabled : true,
                         handler  : () => this.deleteMessages(this.getSelected())
@@ -296,6 +301,7 @@ class Main extends ModulePanel {
         let me = this;
 
         me.removeCheckListener?.();
+        me.stopWatchPhone?.();
         super.destroy(...args)
     }
 
@@ -326,6 +332,11 @@ class Main extends ModulePanel {
             load      : () => me.onTreeLoad(),
             expand    : ({node}) => me.syncTreeSelection(node)
         });
+        me.stopWatchPhone = watchPhone(me, phone => {
+            me.phone = phone;
+            me.syncSearchOptions()
+        });
+
         tree.on('loadError', ({error}) => me.showError(error));
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
@@ -587,7 +598,8 @@ class Main extends ModulePanel {
         }
 
         Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
-        store.baseParams = params
+        store.baseParams = params;
+        me.syncSearchOptions()
     }
 
     onSearch(text) {
@@ -597,6 +609,19 @@ class Main extends ModulePanel {
         me.advancedSearch = null;
         me.applySearchParams();
         me.reload()
+    }
+
+    /**
+     * @summary On phones the search options button shows only while a search is open or filters the list (also an
+     * advanced search, its menu resets it); wider
+     * windows always show it (the options are picked before searching there)
+     * @param {Boolean} [open] whether the search overlay is open; leave it out to keep the last state
+     */
+    syncSearchOptions(open = this.searchOpen) {
+        let me = this;
+
+        me.searchOpen = !!open;
+        me.getReference('searchOptionsButton').hidden = !!me.phone && !me.searchOpen && !me.searchText && !me.advancedSearch
     }
 
     /**
