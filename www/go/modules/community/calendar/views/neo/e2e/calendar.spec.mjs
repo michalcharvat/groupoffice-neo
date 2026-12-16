@@ -75,7 +75,12 @@ test('calendar: the event dialog picks from the calendars the user may add to, a
 		await until(async () => {
 			const {hidden, value, 'store.items': items} = await app.getComponent(fieldId, ['hidden', 'value', 'store.items']);
 			return !hidden && value?.id === calendarId && writable.every(id => items?.some(i => i.id === id))
-		}, 'the event\'s calendar in the list view\'s detail')
+		}, 'the event\'s calendar in the list view\'s detail');
+
+		// the schedule list keeps the item menu of the other views on the right button
+		await page.locator('.go-cal-schedule .go-list-tile', {hasText: title}).first().click({button: 'right'});
+		await expect(page.getByText('Download ICS')).toBeVisible();
+		await page.keyboard.press('Escape')
 	} finally {
 		await destroy(page, {CalendarEvent: [eventId]})
 	}

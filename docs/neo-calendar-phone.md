@@ -89,3 +89,42 @@ For card `neo-calendar-touch-drag-drop-and-resize`:
   `DateSelector` (first weekday of the user), a picked day goes there in the current view.
 - **+ button** (`go-cal-fab`, round, bottom right) while the toolbar's "New event" is hidden (`go-cal-for-phone`,
   calendar at most 1000px wide): a new event on the selected day (`Main.date`) at the current hour.
+
+## Schedule view (card 2, 2026-12-16)
+
+The List view (`view/ListView.mjs`, route `calendar/list/<date>`) is an endless agenda, phone and desktop alike
+(on desktop the event detail stays next to it).
+
+- **Day list, reusable** (month agenda card): `util/schedule.mjs` `groupByDay(items, start, end)` (an item on every
+  day it overlaps, a zero-length one on its start day; per day the items that fill the day first, then by start and
+  title) and `scheduleRows(days, {start, end, today, months})` (a header per month of the range, also an empty one,
+  a row per item of a day with `first` on the day's first, `empty` row for today without items; ids
+  `m<YYYY-MM>` / `<YYYY-MM-DD>#<n>`, stable across reloads). `timeLabel(item, day)`: All day / start - end / only the
+  start on a longer item's first day, only the end on its last. `view/DayList.mjs` (a `GO.list.PhoneList` with its
+  own store, `GO.calendar.ScheduleTile` rows: day badge, colour bar) shows them: `setRows(rows)`, `selectItem` on a
+  tap, Edit on a rightward swipe, Delete on a leftward one (disabled as in the item's context menu), headers and the
+  empty row take no tap or swipe; `reload()` is the pull's hook. For the month agenda: `months: false`.
+- **Paging**: a month per page, `loadPage()` runs every enabled adapter provider's `load()` a day wider on both
+  ends and its own `items()` over that list (`p.items.call({...p, list}, start, end)`), so expansion, the personal
+  calendar order and `showDeclined` stay the provider's. Each page shows only its own days, so a multi-day item or
+  an endless series that every page returns never shows twice: **no dedupe by key needed**. `goto(date)` loads the
+  month before, of and after the day, then more months after it until 20 rows follow the day (else the browser caps
+  the scroll and the day cannot reach the top), then scrolls the day (a 1st: its month header) to the top. Rows
+  within 5 of the mounted edge load the next month (`onCreateItems()`), not while `goto()` positions.
+- **Scroll anchoring**: `Neo.list.Buffered` keeps the first visible record on a store change, but not from
+  `scrollTop` 0; `showPages()` does it then. A jump (`scrollToPx(top, true)`) waits for the rows' update before it
+  syncs the DOM, and for 500ms undoes scroll events that report another place: emptying or shrinking the rows makes
+  the browser report a clamped scroll late, after the jump, which put the list back (flaky before, 4 of 10 runs).
+- **Reloads**: own `stateChange` listener (types of the enabled providers with `watch`, which `loadPage()` also
+  `client.watch()`es) and Main's `refresh()` (filters, preferences, an adapter reload) reload all loaded months; calls
+  during a reload share one queued reload after it. A month that was loading while a reload was asked (`extend()`,
+  `goto()`) loads again. `destroy()` drops answers still on their way. The ListView no longer calls `adapter.goto()`.
+- **Desktop**: right button = the item menu of the other views (`CalendarView.showItemMenu()` called on the list),
+  double click opens, Delete deletes the tapped item. A day without items from it to the end of its month scrolls
+  to its month header.
+- **Tap**: `Main.onListSelect()` shows the item in the side detail when it is shown (its DOM width), else in
+  `EventDetailDialog` (tasks and birthdays open their module; linked-calendar items have a no-op `open()`). The period swipe of Main skips the list (its rows
+  swipe). The pull ring is `listPull` in the list card (`go-phone-pull-host`, `list/PhoneList.scss`).
+- **Limits**: pull to refresh is wired but rarely reachable: the list loads the month above before the top, so it
+  seldom stands at `scrollTop` 0. The period title does not follow the scrolled month. A zero-length event exactly
+  at midnight of the 1st is dropped by `CalendarItem.expand()`'s clip (`end > from`), as in the other views.
