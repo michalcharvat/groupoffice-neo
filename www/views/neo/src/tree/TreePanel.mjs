@@ -47,6 +47,7 @@ const copyNodes = children => children.map(child => ({
  * - expanded: load and show the children at once
  * - badge: a count or text at the end of the row (ExtJS "badge red-fill"), hidden at 0;
  *   setBadge(id, badge) changes it
+ * - labelStyle: a style object for the label, e.g. the colours of a select option {color, backgroundColor}
  *
  * Paging (ExtJS FolderTreeLoader position / pageSize): a provider may return
  * {nodes, hasMore, consumed?} instead of the array. With hasMore the level ends in a "Show more..."
@@ -2125,6 +2126,9 @@ class TreePanel extends List {
         return Array.isArray(node.children) && !node.children.length && !this.moreLists.has(node.children)
     }
 
+    /**
+     * @summary The caret, icon, checkbox, label, badge and row menu of a node.
+     */
     createItemContent(record) {
         let me       = this,
             node     = me.getNode(record.id) || {},
@@ -2160,7 +2164,7 @@ class TreePanel extends List {
 
         node.check !== undefined && content.push({tag: 'span', cls: ['go-check', node.check ? 'go-checked' : ''].filter(Boolean), role: 'checkbox', 'aria-checked': String(!!node.check)});
 
-        content.push({tag: 'span', cls: ['go-tree-label'], html: escapeHtml(record.text)});
+        content.push({tag: 'span', cls: ['go-tree-label'], style: node.labelStyle, html: escapeHtml(record.text)});
 
         const badge = me.badgeOf(node);
 
