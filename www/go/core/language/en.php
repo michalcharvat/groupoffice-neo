@@ -580,4 +580,6 @@ If you did not request a new password please delete this mail.',
   'Delete?' => 'Delete?',
   'Navigation' => 'Navigation',
   'Menu' => 'Menu',
+  'Phone bottom bar' => 'Phone bottom bar',
+  'Item {number}' => 'Item {number}',
 );
