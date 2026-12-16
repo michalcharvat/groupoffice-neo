@@ -107,8 +107,23 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
 	await expect(tile.locator('.go-list-tile-body')).toHaveText(book.name);
 
-	// swipe left: Delete asks with a second tap, then the note is gone
+	// a tap on an open swipe row only closes it: it selects nothing (neo 14.2 selects by the item selector,
+	// GO.list.ListModel skips the open row)
+	const listId    = await component(app, {ntype: 'go-phone-list'}, {rootId: gridId}),
+		  selection = async () => (await app.getComponent(listId, ['selectionModel.items']))['selectionModel.items'];
+
 	await expect(tile.locator('.go-list-tile-body')).toBeVisible();
+	await swipe(page, tile, -200);
+	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible();
+	// what the tap selects counts: a synthetic swipe may now and then select as a click
+	await app.callMethod(listId, 'selectionModel.deselectAll');
+	await until(async () => !(await selection()).length, 'no row selected');
+	await tile.locator('.go-list-tile-title').tap();
+	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeHidden();
+	await page.waitForTimeout(300);
+	expect(await selection()).toEqual([]);
+
+	// swipe left: Delete asks with a second tap, then the note is gone
 	await swipe(page, tile, -200);
 	const del = tile.locator('.go-swipe-action', {hasText: 'Delete'});
 	await expect(del).toBeVisible();

@@ -3,6 +3,14 @@
 What happened and why in the neo web client core: incidents, investigations, verdicts.
 Code changes are in CHANGELOG-neo.md; current rules in docs/neo-*.md; open work on the session board.
 
+## 2026-12-16 — Phone list on neo.mjs 14.2: compatibility check
+- **Where:** `src/list/PhoneList.mjs`, card container, notes on a phone, `#dev/mobilelist`
+- **Refs:** [neo-core-components.md: Phone list](neo-core-components.md#phone-list-gogridgridpanel-phonelist-golistlisttile-2026-12-16)
+- **Broken on 14.2:** `selection.ListModel` delegates its click by the item selector, not `getInteractiveItemIndex()`, so a tap on an open swipe row selected the row (closing it was fine). Fixed: PhoneList defaults to `GO.list.ListModel`; unit test and both phone specs fail without it.
+- **Checked, unchanged on 14.2:** `list/Buffered.mjs` (items, mountedRange, createItems event, getSlotId, onStoreRecordChange), `component.parent`, the grid container's `items` / `add()` (ariaWrapper, scrollbars), Viewport `monitorSize` + `resize`, `scrollEdge` (fired by `grid.View`, relayed to the body that GridPanel listens on). The phone code uses no `focus()`, no `body.createViewData()`, no cell `left`, no menu `checked`. Specs `notes.spec.mjs`, `notesPhone.spec.mjs`, `e2e/mobileList.spec.mjs` pass at 390px with touch; scroll loading ran (50 → more of 101 contacts).
+- **Spec flake (not this fix):** a CDP touch swipe (`Input.dispatchTouchEvent`) about 1 in 25 opens nothing, and now and then a row ends up selected around the swipe though no tap-on-open-row selects it (48 traced swipe + tap cycles selected nothing). The specs retry the swipe (`toPass`) and clear the selection right before the tap; still red without GO.list.ListModel. Whether a real finger swipe can select a row this way was not checked on a device.
+- **Not checked:** `e2e/gridHideHeaders.spec.mjs` (failed already on 14.1); deep link highlight on a phone (known, not 14.2).
+
 ## 2026-12-16 — Phone list (GridPanel phoneList, ListTile): neo.mjs internals it relies on
 - **Where:** `src/list/PhoneList.mjs`, `src/list/ListTile.mjs`, `GridPanel.initPhoneList()`, notes
 - **Refs:** [neo-core-components.md: Phone list](neo-core-components.md#phone-list-gogridgridpanel-phonelist-golistlisttile-2026-12-16)
