@@ -49,7 +49,7 @@ function fakeWindow() {
         }
     };
 
-    ['submit', 'apply', 'setSaveDisabled', 'onFormSave', 'afterSave'].forEach(name => win[name] = proto[name]);
+    ['submit', 'apply', 'setSaveDisabled', 'onFormSave', 'afterSave', 'checkPendingExternalChange'].forEach(name => win[name] = proto[name]);
     return win
 }
 

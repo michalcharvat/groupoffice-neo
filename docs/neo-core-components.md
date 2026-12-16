@@ -1142,6 +1142,17 @@ filter itself (`defineFilters()` / a Filters listener). Classic's `boolean` filt
   (2026-12-07, `tests/formFields.test.mjs`).
 - `Chips` `recordDetails` is optional (before 2026-11-28 a field without it never opened its menu).
 
+## JmapStore filter sources: setFilter(source, filter) (2026-12-16)
+
+- `store.setFilter(filter)` merges keys into `jmapFilter` (undefined and '' remove one): two sources of the same key
+  overwrite each other. `store.setFilter('search', filter)` keeps one filter per source (`sourceFilters`), like
+  classic FilterTrait `setFilter(cmpId, filter)`; `getJmapFilter()` ANDs each source as its own group with
+  `jmapFilter`. null, undefined or an empty filter drops the source. A source may be an operator group itself.
+- The `text` of every ANDed source is still merged into one condition (GO's w0, w1 aliases); `scopeKeys` are
+  looked up in the sources too (and in the conditions of a source that is an AND group).
+- Notes, tasks and addressbook put the toolbar search in `'search'` and the custom filters in `'savedFilter'`;
+  west filters stay in `jmapFilter`. Tests: `tests/jmapStoreSourceFilter.test.mjs`.
+
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
 
 `src/data/JsonStore.mjs`, ExtJS `GO.data.JsonStore`: a neo Store that calls `client.legacy(url, params)`
@@ -1251,6 +1262,24 @@ Before, a parent of another vessel could be picked and saved. Tests `tests/jmapC
   ContactDialog set their own titles, which a default would overwrite. Port the classic `titleField` by setting it.
 - The plain title is `title` at the first update (`plainTitle`); a subclass that changes `title` itself should not
   also use `titleField`.
+
+## FormWindow redirectOnSave and loadExternalChanges (2026-12-16)
+
+- `redirectOnSave: true` routes to a created entity after its save (classic `go.form.Dialog` `redirectOnSave`),
+  through `resolveRoute()`, only when a neo module shows the entity (ModuleRegistry `routes`; a `classic/…` route
+  is skipped). Not after an update. Default `false`, unlike classic (`true`): classic turned it off per caller
+  (detail AddButton, combo "+", MainLayout "+"), neo turns it on per caller instead: the module's own "new"
+  (notes and addressbook `Main.openDialog()`, `TaskDialog` by config, off from linkWindow and TaskLinkCard).
+- `loadExternalChanges` (default `true`, as classic): a push of the dialog's entity type gets the open entity
+  (`form.properties`); when its JSON differs from the server's answer of the last load or save
+  (`form.serverJson`, so the push of our own save does nothing; not `modifiedAt`, which has whole seconds) the
+  debounced editors are flushed and an untouched form loads it again with `form.load(id)`. With changes of the user
+  it asks first ("discard your changes and load the changes"). Always a full load, never a per-field merge: dialogs
+  convert data in their `beforeload`/`load` hooks (NoteDialog encryption, TaskDialog alert rows, EventDialog end
+  from duration), which a merge would skip. `form.load(id, entity)` takes the fetched entity (no second request
+  in which typing would be lost). A declined revision asks no more; a push during a save, another check or while
+  the form is filled is checked after it. calendar EventDialog turns it off: a reload would show the series
+  instead of the opened occurrence.
 
 ## Settings card list: GO.tab.SettingsCards (2026-12-15)
 
@@ -1610,6 +1639,8 @@ class NoteDetail extends Panel {
 }
 ```
 
+- A newly shown record (not a reload of the same one; again after the detail emptied) calls `User/setActiveItem`
+  {entity, id, title} once logged in, as classic `go.detail.Panel.load()`: AI assistants know what "this contact" is.
 - Toolbar: `createToolbarItems()` (default `['->']`, items left of Edit), then Edit, add / browse
   link buttons (`hasLinks: false` drops them) and ⋮ from `createMoreMenu()`: Print (the scroller,
   title `getTitle(record)`; grids in it print all their loaded rows as tables, `gridHtml()` in `src/print.mjs`,

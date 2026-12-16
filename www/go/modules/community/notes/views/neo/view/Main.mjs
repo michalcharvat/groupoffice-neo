@@ -625,6 +625,8 @@ class Main extends ModulePanel {
             appName  : me.appName,
             windowId : me.windowId,
             noteId   : note?.id || null,
+            // classic go.form.Dialog: a new note is shown
+            redirectOnSave: true,
             defaultType: me.notesSettings?.defaultType || 'html',
             values   : note
                 ? {name: note.name, noteBookId: note.noteBookId, content: note.content}

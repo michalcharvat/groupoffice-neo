@@ -719,6 +719,7 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary Opens the contact dialog; a new contact is shown after saving (redirectOnSave)
      * @param {Object|null} contact to edit, null for a new one
      * @param {Object} [values] initial values of a new contact
      */
@@ -737,6 +738,8 @@ class Main extends ModulePanel {
                 appName : me.appName,
                 windowId: me.windowId,
                 entityId: contact?.id || null,
+                // classic go.form.Dialog: a new contact is shown
+                redirectOnSave: true,
                 values  : contact ? {} : {addressBookId: me.targetAddressBookId(), ...values}
             })
         } catch (e) {

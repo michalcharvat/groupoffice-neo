@@ -57,7 +57,7 @@ class TaskDialog extends Dialog {
         hasLinks  : true,
         title     : t('Task'),
         /**
-         * Show the task after saving (GOUI); off for a task linked from another item's
+         * Show a created task (core redirectOnSave, on here as in classic); off for a task linked from another item's
          * detail (ExtJS detail/AddButton redirectOnSave = false)
          * @member {Boolean} redirectOnSave=true
          */
@@ -287,9 +287,6 @@ class TaskDialog extends Dialog {
 
         // the comment field has no name: the form neither submits nor resets it, so it still holds the comment here
         me.on('save', ({data}) => !me.getReference('commentSet').hidden && data?.id && me.addComment(data.id));
-
-        // GOUI: after saving, the task is shown
-        me.on('save', ({data}) => me.redirectOnSave && data?.id && Neo.Main.setRoute({value: 'tasks/task/' + data.id, windowId: me.windowId}))
     }
 
     /**
