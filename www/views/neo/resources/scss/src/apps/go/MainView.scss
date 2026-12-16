@@ -222,7 +222,9 @@
             padding: 0 go.dp(4) 0 go.dp(8);
         }
 
+        // the bottom bar's "Menu" opens the launcher there
         .go-topbar .go-brand,
+        .go-topbar .neo-button.go-main-menu-button,
         .go-topbar .neo-button.go-tabs-scroll,
         .go-topbar .neo-button.go-module-button:not(.pressed) {
             display: none;
@@ -252,6 +254,25 @@
             margin: 0;
         }
     }
+}
+
+// phone bottom navigation bar (MainView onConstructed()): only up to GOUI $breakpointSmall
+@media (min-width: 577px) {
+    .neo-theme-go .go-main > .go-bottom-nav {
+        display: none;
+    }
+}
+
+// its "Menu": a module without a bar item has a count (the main menu button's dot)
+.neo-theme-go .go-bottom-nav > .neo-button.go-bottom-nav-menu.go-badge-dot > .neo-button-glyph::after {
+    background-color: var(--c-danger, #c62828);
+    border-radius   : 50%;
+    content         : '';
+    height          : go.dp(8);
+    position        : absolute;
+    right           : calc(50% - #{go.dp(18)});
+    top             : go.dp(8);
+    width           : go.dp(8);
 }
 
 // module counts (src/Badges.mjs): GO .go-tab-notification, a round sp(13) count at the

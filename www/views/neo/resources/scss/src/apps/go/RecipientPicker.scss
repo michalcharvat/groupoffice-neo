@@ -1,8 +1,8 @@
 @use "../../../go/go";
 
-// GO.view.RecipientPicker: groups left of the users grid
+// GO.view.RecipientPicker: groups left of the users grid, address books and filters left of the contacts
 .neo-theme-go .go-recipient-picker {
-    .go-recipient-picker-groups {
+    .go-recipient-picker-groups, .go-recipient-picker-side {
         border-right: 1px solid var(--fg-line);
         overflow-y  : auto;
         width       : go.dp(260);

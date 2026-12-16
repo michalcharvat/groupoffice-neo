@@ -44,11 +44,24 @@ function messageOf(panel) {
 /**
  * Click on an attachment (ExtJS GO.email.openAttachment): an attached e-mail opens in the
  * message window, .ics in the calendar (module config `openIcs`), .vcf is imported into the
- * address book, images open large, PDF, text and media in a new browser tab, other files download
+ * address book, images open large, PDF, text and media in a new browser tab, other files download.
+ * A plugin's `openAttachment` (emailMessagePanelPlugins) that returns true replaces all of this.
  * @param {GO.email.message.MessagePanel} panel
  * @param {Object} attachment
  */
 export async function openAttachment(panel, attachment) {
+    // emailMessagePanelPlugins openAttachment: the first plugin returning true handles it.
+    // Synchronous on purpose: no other message loads meanwhile and the click's user activation (new tab) stays valid
+    for (const plugin of panel.messagePlugins()) {
+        try {
+            if (plugin.openAttachment?.(attachment, panel.messageData, panel) === true) {
+                return
+            }
+        } catch (e) {
+            console.error(`emailMessagePanelPlugins ${plugin.id} openAttachment`, e)
+        }
+    }
+
     const extension = String(attachment.extension || '').toLowerCase();
 
     if (attachment.mime === 'message/rfc822' || attachment.mime === 'application/eml' || extension === 'eml') {

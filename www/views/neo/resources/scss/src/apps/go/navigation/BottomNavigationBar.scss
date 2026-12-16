@@ -1,0 +1,104 @@
+@use "../../../../go/go";
+
+// GO.navigation.BottomNavigationBar (Material navigation bar): items with the icon over the label, the active one's
+// icon on a pill; clear of the home indicator, hidden while the on-screen keyboard is open (WS/VisualViewport)
+.go-bottom-nav {
+    background-color: var(--bg-low);
+    border-top      : 1px solid var(--fg-line);
+    flex            : none;
+    padding-bottom  : env(safe-area-inset-bottom, 0);
+}
+
+.go-keyboard-open .go-bottom-nav {
+    display: none !important;
+}
+
+.go-bottom-nav > .neo-button.go-bottom-nav-item {
+    background-color: transparent;
+    border          : 0;
+    border-radius   : 0;
+    box-shadow      : none;
+    color           : var(--fg-secondary-text);
+    flex-direction  : column;
+    gap             : go.dp(4);
+    height          : go.dp(64);
+    justify-content : center;
+    margin          : 0;
+    min-width       : 0;
+    padding         : 0 go.dp(4);
+    position        : relative;
+
+    > .neo-button-glyph {
+        border-radius  : go.dp(16);
+        color          : inherit;
+        font-size      : go.sp(24);
+        height         : go.dp(32);
+        line-height    : go.dp(32);
+        margin         : 0;
+        text-align     : center;
+        width          : go.dp(64);
+    }
+
+    > .neo-button-glyph.go-bottom-nav-picture {
+        align-items    : center;
+        display        : flex;
+        justify-content: center;
+
+        > img {
+            height    : go.dp(24);
+            object-fit: contain;
+            width     : go.dp(24);
+        }
+    }
+
+    > .neo-button-text {
+        color        : inherit;
+        font-size    : go.sp(12);
+        font-weight  : 500;
+        line-height  : 1.2;
+        margin       : 0;
+        max-width    : 100%;
+        overflow     : hidden;
+        padding      : 0;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
+    }
+
+    // the count at the icon's top right, the module tab badge colours (MainView.scss)
+    > .neo-button-badge {
+        background-color: var(--go-badge-color, var(--c-danger, #c62828));
+        border-radius   : go.dp(8);
+        color           : rgba(255, 255, 255, .87);
+        font-size       : go.sp(11);
+        font-weight     : 600;
+        height          : go.dp(16);
+        left            : calc(50% + #{go.dp(6)});
+        line-height     : go.dp(16);
+        min-width       : go.dp(16);
+        padding         : 0 go.dp(4);
+        position        : absolute;
+        right           : auto;
+        text-align      : center;
+        top             : go.dp(6);
+    }
+
+    // a touch keeps :hover after the tap (sticky hover)
+    @media (hover: hover) and (pointer: fine) {
+        &:hover > .neo-button-glyph {
+            background-color: var(--bg-hover);
+        }
+    }
+
+    &.go-active {
+        color: var(--fg-main);
+
+        > .neo-button-glyph {
+            background-color: var(--bg-selected);
+            color           : var(--c-primary);
+        }
+
+        > .neo-button-text {
+            font-weight: 700;
+        }
+    }
+}

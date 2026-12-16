@@ -16,6 +16,11 @@ import {notifyError}   from '../Notify.mjs';
 import {fmt, t, translator} from '../Translate.mjs';
 import ConfirmDialog   from './ConfirmDialog.mjs';
 import Window          from '../Window.mjs';
+import FilterPanel     from '../filter/FilterPanel.mjs';
+import NavMenu         from '../NavMenu.mjs';
+import AddressBookTree from '../../../../go/modules/community/addressbook/views/neo/view/AddressBookTree.mjs';
+import {CONTACT_FILTERS} from '../../../../go/modules/community/addressbook/views/neo/filters.mjs';
+import {settings as addressBookSettings, t as tAddressBook} from '../../../../go/modules/community/addressbook/views/neo/util.mjs';
 
 /** Titles of the newsletters list tabs come from that module's language file */
 const tNewsletters = translator('business', 'newsletters');
@@ -140,6 +145,9 @@ const SOURCES = {
 /**
  * @summary "Select people" (GOUI RecipientPicker): users, filtered by group, contacts with an
  * e-mail address and, with the newsletters module, the members of contact and user lists.
+ * The contacts tab narrows like the classic SelectDialogPanel: address books and their groups
+ * (addressbook AddressBookTree, starting in the user's last or default address book),
+ * organizations or persons and the saved filters (GO.filter.FilterPanel).
  * "Add selected" and "Add all results" (not on the list tabs) fire `select` and close.
  *
  *     Neo.create(RecipientPicker, {appName, windowId, listeners: {select: ({recipients}) => ...}})
@@ -272,7 +280,16 @@ class RecipientPicker extends Window {
                 listeners: {search: ({text}) => me.getReference('grid-' + key).store.setFilter({text: text || undefined}).catch(() => {})}
             };
 
-        const body = key === 'User' ? {
+        const body = key === 'Contact' ? {
+            ntype : 'container',
+            layout: {ntype: 'hbox', align: 'stretch'},
+            items : [me.createContactSide(), {
+                ntype : 'container',
+                flex  : 1,
+                layout: {ntype: 'vbox', align: 'stretch'},
+                items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
+            }]
+        } : key === 'User' ? {
             ntype : 'container',
             layout: {ntype: 'hbox', align: 'stretch'},
             items : [{
@@ -305,12 +322,142 @@ class RecipientPicker extends Window {
     }
 
     /**
+     * @summary West of the contacts: address books with groups, organization or person, saved filters
+     * (classic SelectDialogPanel side panel)
+     * @returns {Object}
+     */
+    createContactSide() {
+        let me = this;
+
+        return {
+            ntype : 'container',
+            cls   : ['go-recipient-picker-side', 'go-scroll'],
+            flex  : 'none',
+            layout: {ntype: 'vbox', align: 'stretch'},
+            items : [{
+                module: Toolbar,
+                flex  : 'none',
+                items : [{
+                    ntype: 'component',
+                    tag  : 'h4',
+                    cls  : ['go-toolbar-title'],
+                    text : tAddressBook('Address books')
+                }, '->', {
+                    module   : SearchButton,
+                    cls      : ['small'],
+                    listeners: {search: ({text}) => me.getReference('addressBookTree').search(text)}
+                }]
+            }, {
+                module   : AddressBookTree,
+                reference: 'addressBookTree',
+                flex     : 'none',
+                listeners: {
+                    nodeSelect : ({node}) => me.onAddressBookSelect(node),
+                    checkChange: () => me.setAddressBookFilter(me.checkedAddressBookIds()),
+                    load       : () => me.onAddressBookTreeLoad()
+                }
+            }, {
+                module   : NavMenu,
+                reference: 'contactType',
+                flex     : 'none',
+                store    : {
+                    keyProperty: 'id',
+                    model      : {fields: [{name: 'id', type: 'String'}, {name: 'name'}, {name: 'icon'}, {name: 'color'}]},
+                    data       : [
+                        {id: 'all',          name: tAddressBook('All contacts'), icon: 'select_all', color: 'blue'},
+                        {id: 'organization', name: tAddressBook('Organization'), icon: 'business',   color: 'green'},
+                        {id: 'person',       name: tAddressBook('Contact'),      icon: 'person',     color: 'blue'}
+                    ]
+                }
+            }, {
+                module   : FilterPanel,
+                flex     : 'none',
+                entity   : 'Contact',
+                filters  : CONTACT_FILTERS,
+                listeners: {filterChange: ({filter}) => me.setContactFilter({savedFilter: filter})}
+            }]
+        }
+    }
+
+    /**
+     * @param {Object} filter conditions of the contacts grid, undefined removes one
+     */
+    setContactFilter(filter) {
+        this.getReference('grid-Contact')?.store.setFilter(filter).catch(() => {})
+    }
+
+    /**
+     * The user's choice of address books (and group); the first is remembered (classic setAddressBookIds())
+     * @param {String[]|undefined} ids undefined for all
+     * @param {String} [groupId]
+     */
+    setAddressBookFilter(ids, groupId) {
+        this.addressBookUserChoice = true;
+        ids && addressBookSettings.rememberLast(ids[0]);
+        this.setContactFilter({addressBookId: ids, groupId})
+    }
+
+    /**
+     * @returns {String[]|undefined} checked address books, undefined for all
+     */
+    checkedAddressBookIds() {
+        const ids = this.getReference('addressBookTree').getCheckedAddressBookIds();
+
+        return ids.length ? ids : undefined
+    }
+
+    /**
+     * A click on an address book shows only that one, on a group that group (classic selectionchange)
+     * @param {Object} node
+     */
+    onAddressBookSelect(node) {
+        const isBook = node.entity === 'AddressBook',
+              bookId = String(isBook ? node.data.id : node.data.addressBookId);
+
+        this.getReference('addressBookTree').setCheckedAddressBooks([bookId]);
+        this.setAddressBookFilter([bookId], isBook ? undefined : String(node.data.id))
+    }
+
+    /**
+     * The first load checks the user's last (startIn "remember") or default address book (classic SelectDialogPanel)
+     * @returns {Promise<void>}
+     */
+    async onAddressBookTreeLoad() {
+        let me = this;
+
+        if (me.addressBookStarted) {
+            return
+        }
+
+        me.addressBookStarted = true;
+
+        const abSettings = await addressBookSettings.load().catch(() => ({})),
+              id         = abSettings.startIn === 'remember' && abSettings.lastAddressBookId > 0 ? abSettings.lastAddressBookId : abSettings.defaultAddressBookId,
+              tree       = me.getReference('addressBookTree');
+
+        // not when the user picked books meanwhile (setAddressBookFilter())
+        if (id && !me.isDestroyed && !me.addressBookUserChoice && tree.getAddressBookNodes().some(node => String(node.data.id) === String(id))) {
+            tree.setCheckedAddressBooks([String(id)]);
+            me.setContactFilter({addressBookId: [String(id)]})
+        }
+    }
+
+    /**
      * @summary Loads the grids and wires their paging, errors and double click.
      */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
+
+        const contactType = me.getReference('contactType');
+
+        contactType?.selectionModel.on('selectionChange', () => {
+            const [item] = contactType.selectionModel.getSelection(),
+                  id     = item ? String(contactType.getItemRecordId(item)) : 'all';
+
+            me.setContactFilter({isOrganization: id === 'all' ? undefined : id === 'organization'})
+        });
 
         me.tabSources.forEach(key => {
             const grid = me.getReference('grid-' + key);

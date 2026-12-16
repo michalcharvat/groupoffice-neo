@@ -8,11 +8,13 @@ import LocalCombo     from '../form/LocalCombo.mjs';
 import LanguageCombo  from '../form/LanguageCombo.mjs';
 import {fieldset}     from '../form/fieldset.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
+import {MAX_PHONE_NAV, cleanPhoneNav, getPhoneNav, setPhoneNav} from '../navigation/phoneNav.mjs';
 import {getMainMenuMode, setMainMenuMode} from '../view/AppLauncher.mjs';
 import ConfirmDialog  from '../view/ConfirmDialog.mjs';
 import {applyTheme, clearState} from '../Preferences.mjs';
+import {decodeEntities} from '../Format.mjs';
 import {resetServerState}       from '../State.mjs';
-import {t} from '../Translate.mjs';
+import {fmt, t} from '../Translate.mjs';
 
 /**
  * Combo over fixed options
@@ -97,6 +99,12 @@ class LookAndFeelPanel extends Container {
     pendingMainMenu = null
 
     /**
+     * The bottom bar modules onLoad() showed: onSave() stores the pickers when they differ
+     * @member {String[]|null} loadedPhoneNav=null
+     */
+    loadedPhoneNav = null
+
+    /**
      * @summary Builds the theme, regional and list settings.
      */
     construct(config) {
@@ -159,7 +167,14 @@ class LookAndFeelPanel extends Container {
                             icon   : 'restart_alt',
                             text   : t('Reset windows and grids'),
                             handler: () => me.resetState()
-                        }])
+                        }]),
+
+                    // not a User property: the logged-in user's phone bottom bar (MainView), "Menu" stays last
+                    fieldset(t('Phone bottom bar'), Array.from({length: MAX_PHONE_NAV}, (_, i) =>
+                        select(null, fmt(t('Item {number}'), {number: i + 1}),
+                            [['', t('None')], ...ModuleRegistry.getShown().map(m => [m.name, decodeEntities(String(m.title).replace(/<[^>]*>/g, ''))])], {
+                                reference: 'phoneNav-' + i
+                            })), {hidden: !me.livePreview})
                 ]
             }, {
                 ntype : 'container',
@@ -199,7 +214,14 @@ class LookAndFeelPanel extends Container {
         if (me.livePreview) {
             const mode = await getMainMenuMode(me.windowId);
 
-            me.isDestroyed || (me.getReference('mainMenu').value = mode)
+            me.isDestroyed || (me.getReference('mainMenu').value = mode);
+
+            const names = await getPhoneNav(me.windowId);
+
+            if (!me.isDestroyed) {
+                me.phoneNavFields().forEach((field, i) => field.value = names[i] || '');
+                me.loadedPhoneNav = me.phoneNavValue()
+            }
         }
     }
 
@@ -215,6 +237,29 @@ class LookAndFeelPanel extends Container {
             me.pendingMainMenu = null;
             await setMainMenuMode(mode, me.windowId)
         }
+
+        const phoneNav = me.loadedPhoneNav && me.phoneNavValue();
+
+        if (phoneNav && phoneNav.join() !== me.loadedPhoneNav.join()) {
+            me.loadedPhoneNav = phoneNav;
+            await setPhoneNav(phoneNav, me.windowId)
+        }
+    }
+
+    /**
+     * @returns {String[]} the picked bottom bar modules, in order (cleanPhoneNav())
+     * @protected
+     */
+    phoneNavValue() {
+        return cleanPhoneNav(this.phoneNavFields().map(field => field.value?.id))
+    }
+
+    /**
+     * @returns {Neo.form.field.ComboBox[]} the bottom bar's module pickers, in order
+     * @protected
+     */
+    phoneNavFields() {
+        return Array.from({length: MAX_PHONE_NAV}, (_, i) => this.getReference('phoneNav-' + i))
     }
 
     /**

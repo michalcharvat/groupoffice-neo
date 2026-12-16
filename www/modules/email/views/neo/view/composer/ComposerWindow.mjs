@@ -18,6 +18,7 @@ import TextField        from '../../../../../../views/neo/node_modules/neo.mjs/s
 import Toolbar          from '../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t, unescapeHtml} from '../../util.mjs';
 import CloseDialog      from './CloseDialog.mjs';
+import TemplatePickerDialog from './TemplatePickerDialog.mjs';
 import ComposerAttachmentsField from './ComposerAttachmentsField.mjs';
 import {absoluteLegacyUrls, addSignature, attachmentsParam, formatRecipients, loadedAttachments, swapSignature, toRecipients} from './composerUtil.mjs';
 
@@ -1086,6 +1087,12 @@ class ComposerWindow extends Window {
      * @summary Templates by group, and the default template choice (ExtJS templatesMenu).
      */
     showTemplatesMenu() {
+        // many templates: a searchable list (ExtJS TemplateSelectionDialog above 10)
+        if (this.templates.filter(tpl => tpl.template_id !== 0).length > 10) {
+            TemplatePickerDialog.open({appName: this.appName, windowId: this.windowId, composer: this});
+            return
+        }
+
         let me      = this,
             current = String(me.templateId ?? 0),
             items   = [],
@@ -1136,15 +1143,17 @@ class ComposerWindow extends Window {
      * Stores the current template as the user's or the account's default
      * (email/template/emailSelection default_template_id)
      * @param {String} type 'default' or 'default_for_account'
+     * @param {Number|String} [templateId] the template to store, default the current one
      */
-    async setDefaultTemplate(type) {
+    async setDefaultTemplate(type, templateId = this.templateId ?? 0) {
         let me = this;
 
         try {
             const response = await client.legacy('email/template/emailSelection', {
                 type,
+                limit              : 0,
                 account_id         : me.accountId,
-                default_template_id: me.templateId ?? 0
+                default_template_id: templateId
             });
 
             if (me.isDestroyed) {
@@ -1156,7 +1165,7 @@ class ComposerWindow extends Window {
             // aliases of this account (or all, for the user's default) use it from now on
             me.aliases.forEach(alias => {
                 if (type === 'default' || String(alias.account_id) === String(me.accountId)) {
-                    alias.template_id = me.templateId
+                    alias.template_id = templateId
                 }
             });
 

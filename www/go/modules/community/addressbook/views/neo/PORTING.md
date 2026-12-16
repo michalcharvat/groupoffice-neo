@@ -15,7 +15,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `SystemSettingsPanel.js` `autoLinkAddressBookIds` (`go.form.Chips` over `AddressBook`) | `form/AddressBookChips.mjs` `GO.addressbook.form.AddressBookChips` (`GO.form.Chips`) | SystemSettingsPanel |
 | `AddressBookCombo.js` (`AddresBookCombo`, typo of the same class) | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
 | — (classic modules configured a `go.form.ComboBox` over `AddressBookGroup` inline, e.g. sf/smartemailing) | `form/GroupCombo.mjs` `GO.addressbook.form.GroupCombo` (`GO.form.ComboBox`, `addressBookId`, `setAddressBookId()`) | sf/smartemailing ListMappingDialog (follow-up card) |
-| `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | Main west |
+| `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | Main west, core RecipientPicker |
 | `ContactDetail.js` | `view/ContactDetail.mjs` | Main east |
 | `ContactDialog.js` | `view/ContactDialog.mjs` | Main, ContactCombo "+", linkWindow |
 | `NameField.js`, `EmailAddressesField.js`, `PhoneNumbersField.js`, `AddressesField.js`, `DatesField.js`, `UrlsField.js` | `view/fields.mjs` (field builders) | ContactDialog, ProfilePanel |
@@ -32,7 +32,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `Utils.js` | `util.mjs` | |
 | `Module.js` `links` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Contact / Organization |
 | store `fields` | `model/Contact.mjs` | ContactGrid |
-| `SelectDialogPanel.js` (the contacts tab of `go.util.SelectDialog`) | core `src/view/RecipientPicker.mjs` lists the contacts; gap: no narrowing by address book, group or saved filter (ExtJS tree and filters beside the grid) | e-mail composer, other recipient pickers |
+| `SelectDialogPanel.js` (the contacts tab of `go.util.SelectDialog`) | core `src/view/RecipientPicker.mjs` contacts tab (`createContactSide()`): `view/AddressBookTree.mjs` (start in the last or default address book, a group narrows to its members), core `NavMenu` organization / contact, core `GO.filter.FilterPanel` with `filters.mjs` `CONTACT_FILTERS` (shared with Main) | e-mail composer (`RecipientCombo`), calendar ParticipantField |
 
 ## Decisions
 
