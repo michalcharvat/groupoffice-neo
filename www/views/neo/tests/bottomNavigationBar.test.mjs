@@ -75,6 +75,17 @@ describe('GO.navigation.BottomNavigationBar', () => {
         bar.destroy()
     });
 
+    it('turns an activeIndex past the items into -1', () => {
+        const bar = create({activeIndex: 2});
+        bar.removeAt(2);
+        assert.equal(bar.activeIndex, -1);
+        bar.add({icon: 'x', text: 'New'});
+        assert.deepEqual(bar.items.map(i => i.active), [false, false, false]);
+        bar.activeIndex = 7;
+        assert.equal(bar.activeIndex, -1);
+        bar.destroy()
+    });
+
     it('replaces the items wholesale and keeps the mark on activeIndex', () => {
         const bar = create({activeIndex: 1}), old = bar.items[0];
         bar.items = [{icon: 'a', text: 'X'}, {icon: 'b', text: 'Y'}, {icon: 'c', text: 'Z'}, {icon: 'd', text: 'W'}];

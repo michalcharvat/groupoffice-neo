@@ -7,7 +7,9 @@ import {t}       from '../Translate.mjs';
  * count badge), the active one highlighted.
  *
  * Flutter's BottomNavigationBar (GOUI and ExtJS have none). It only shows and reports: a tap fires `select`
- * {index, item} and the owner of the bar decides what opens and sets `activeIndex` (Flutter `currentIndex`).
+ * {index, item} and the owner of the bar decides what opens and sets `activeIndex` (Flutter `currentIndex`). The
+ * index stays on its position when items change (a new `items` array included): the owner sets it again then, and
+ * an index past the items becomes -1 (nothing marked).
  *
  *     {
  *         module     : BottomNavigationBar,
@@ -26,6 +28,8 @@ import {t}       from '../Translate.mjs';
 class BottomNavigationBar extends Container {
     /** afterSetItems() is replacing the items (removeAll() sets `items` too) */
     #replacing = false
+    /** item changes running: neo's insert() of an array inserts each item through insert() again */
+    #changing = 0
 
     static config = {
         /**
@@ -43,7 +47,8 @@ class BottomNavigationBar extends Container {
         itemDefaults: {module: Item, flex: 1},
         layout: {ntype: 'hbox', align: 'stretch'},
         /**
-         * Index of the item shown as active (Flutter `currentIndex`), -1 none
+         * Index of the item shown as active (Flutter `currentIndex`), -1 none. An index, not an item: after changing
+         * the items the owner sets it again; one past the items becomes -1.
          * @member {Number} activeIndex_=0
          * @reactive
          */
@@ -119,9 +124,7 @@ class BottomNavigationBar extends Container {
      * @returns {Neo.component.Base|Neo.component.Base[]}
      */
     insert(...args) {
-        const result = super.insert(...args);
-        this.syncActive();
-        return result
+        return this.changeItems(() => super.insert(...args))
     }
 
     /**
@@ -149,9 +152,7 @@ class BottomNavigationBar extends Container {
      * @returns {Neo.component.Base|null}
      */
     removeAt(...args) {
-        const result = super.removeAt(...args);
-        this.syncActive();
-        return result
+        return this.changeItems(() => super.removeAt(...args))
     }
 
     /**
@@ -160,16 +161,47 @@ class BottomNavigationBar extends Container {
      * @param {Number|String} item2id
      */
     switchItems(item1id, item2id) {
-        super.switchItems(item1id, item2id);
-        this.syncActive()
+        this.changeItems(() => super.switchItems(item1id, item2id))
     }
 
     /**
-     * @summary Sets `active` on the item at `activeIndex` only.
+     * @summary Runs an item change and marks the active item once the outermost change is done.
+     * @param {Function} fn
+     * @returns {*} what fn returns
+     * @protected
+     */
+    changeItems(fn) {
+        let me = this;
+
+        me.#changing++;
+
+        try {
+            return fn()
+        } finally {
+            --me.#changing === 0 && !me.#replacing && me.syncActive()
+        }
+    }
+
+    /**
+     * @summary Sets `active` on the item at `activeIndex` only; an index past the items becomes -1, so an item
+     * inserted there later is not active by accident.
      * @protected
      */
     syncActive() {
-        Array.isArray(this.items) && this.items.forEach((item, index) => item.active !== undefined && (item.active = index === this.activeIndex))
+        let me      = this,
+            {items} = me;
+
+        // before construction `items` holds configs
+        if (!Array.isArray(items) || !items.every(item => Neo.typeOf(item) === 'NeoInstance')) {
+            return
+        }
+
+        if (me.activeIndex >= items.length || me.activeIndex < -1) {
+            me.activeIndex = -1; // runs syncActive() again
+            return
+        }
+
+        items.forEach((item, index) => item.active !== undefined && (item.active = index === me.activeIndex))
     }
 }
 
