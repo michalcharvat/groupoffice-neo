@@ -195,7 +195,10 @@ emailMessagePanelPlugins: {
         menuItems   : [/* items of the "more" menu */]
     }),
     // optional: extra items of an attachment's menu (smime "Add to SMIME certificates")
-    attachmentMenuItems: (attachment, message, panel) => []
+    attachmentMenuItems: (attachment, message, panel) => [],
+    // optional, synchronous: click on an attachment (and its menu's "Open"); return true when
+    // the plugin handled it, anything else (also a Promise) keeps core's behaviour
+    openAttachment: (attachment, message, panel) => false
 }
 ```
 
@@ -203,6 +206,16 @@ emailMessagePanelPlugins: {
 (`panel.message` = `{accountId, mailbox, uid}`, `panel.reload(extra)` reloads it, also an attached message; `load()` needs `{accountId, mailbox, uid}`). Users: calendar (`itip`:
 `view/ItipPanel.mjs` as a part with Accept / Maybe / Decline / Import), smime (password before view,
 `SmimeBar` part with verify and certificate details, decrypt).
+
+`openAttachment` runs before core's own handling in `attachments.mjs` `openAttachment()`, plugins
+in registration order; the first one that returns `true` wins, a plugin that throws is logged and
+skipped. It must decide synchronously and start any request after returning `true`: an `await`
+before core's fallback would let another message load in between and would lose the click's user
+activation (core's new tab for a PDF gets blocked). In an attached-message window `message` is the
+`email/message/messageAttachment` response and `panel.message.attachment` is set: part numbers
+belong to the attached e-mail, not to `panel.message.uid`, so skip that case (core does the same for
+`.ics` and `.vcf`) unless the plugin can address the attached e-mail's parts. Classic counterpart: an `Ext.override`
+of `MessagePanel.openAttachment` (amd winmail runs its extract on `winmail.dat`).
 
 ### `openIcs`
 
