@@ -47,10 +47,12 @@ class ListTile extends SwipeItem {
     }
 
     /**
-     * @summary Paints the front again, e.g. after the list's `lines` or the names its `tile` reads changed.
+     * @summary Paints the front (and an open row's actions) again, e.g. after the list's `lines` or the names its `tile` reads changed.
      */
     repaint() {
         this.paintFront(this.vdom.cn[2], this.record);
+        // an open row's actions may read the record too (text / icon functions)
+        this.swipe && this.paintSwipe();
         this.isConstructed && this.update()
     }
 

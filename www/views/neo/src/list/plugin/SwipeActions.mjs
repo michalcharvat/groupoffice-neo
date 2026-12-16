@@ -19,6 +19,8 @@ import {t}             from '../../Translate.mjs';
  * - A row the owner's isRecordDisabled(record) disables (GO.list.PhoneList) does not swipe at all.
  * - `disabled: true` or `disabled: record => Boolean`: the button shows dimmed, a tap or full swipe does nothing
  *   (e.g. Edit on a record the user may only read).
+ * - `text` and `icon` may be `record => String` too (e.g. Mark as read / unread by the record); a row without a
+ *   record (recycled) shows none.
  *
  * Releasing snaps the panel open when at least half is revealed or the finger flicks outward,
  * else closed. A pan on the open row moves it from where it is (back closes it), a tap anywhere
@@ -167,6 +169,18 @@ class SwipeActions extends NeoSwipeActions {
     static isDisabled(action, record) {
         // a predicate without a record (recycled row, removed record) counts as disabled
         return !!(typeof action?.disabled === 'function' ? !record || action.disabled(record) : action?.disabled)
+    }
+
+    /**
+     * @param {Object} action
+     * @param {String} name 'text' or 'icon'
+     * @param {Object|null} record
+     * @returns {String} the action's text or icon for the record; '' for a function without a record
+     */
+    static valueOf(action, name, record) {
+        const value = action?.[name];
+
+        return (typeof value === 'function' ? record ? value(record) : '' : value) || ''
     }
 
     /**
@@ -369,13 +383,16 @@ class SwipeActions extends NeoSwipeActions {
 
         me.#committed.add(binding);
 
+        // the label before the handler changes the record (Mark as read → unread)
+        const text = SwipeActions.valueOf(action, 'text', record);
+
         const run = () => {
             const receipt = action.handler?.({action, key: binding.store.getKey(record), record, store: binding.store});
 
             typeof receipt?.undo === 'function' && ToastManager.createToast({
                 action  : {text: t('Undo'), handler: receipt.undo},
                 appName : me.owner.appName,
-                msg     : receipt.message || action.text,
+                msg     : receipt.message || text,
                 position: 'bc',
                 windowId: me.owner.windowId
             })
