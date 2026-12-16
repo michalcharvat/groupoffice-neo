@@ -77,6 +77,49 @@ async function swipe(page, locator, dx) {
 test.describe('email on a phone', () => {
 	test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
+	// the toolbar above the list: no Delete (the swipe action deletes), search options only while searching, no overflow
+	test('email on a phone: the slim toolbar above the message list', async ({neuralLink, page}) => {
+		await login(page);
+
+		const app      = await neuralLink.connectToApp('go'),
+			  viewId   = await openModule(app, 'email'),
+			  ref      = async reference => page.locator('#' + await component(app, {reference}, {rootId: viewId})),
+			  toolbar  = (await ref('tableTitle')).locator('xpath=ancestor::*[contains(@class,"neo-toolbar")][1]'),
+			  options  = await ref('searchOptionsButton'),
+			  search   = await ref('searchButton'),
+			  overflow = () => toolbar.evaluate(el => el.scrollWidth - el.clientWidth);
+
+		await app.callMethod(viewId, 'activatePanel', ['center']);
+		await expect(await ref('composeButton')).toBeVisible();
+		await expect(await ref('deleteButton')).toBeHidden();
+		await expect(options).toBeHidden();
+		expect(await overflow()).toBeLessThanOrEqual(0);
+		// NEO_SCREENSHOTS=<folder> saves the toolbar
+		process.env.NEO_SCREENSHOTS && await toolbar.screenshot({path: `${process.env.NEO_SCREENSHOTS}/email-phone-toolbar.png`});
+
+		// open: the options button is shown (under the search overlay); a query keeps it after closing, clearing hides it
+		await search.click();
+		const field = toolbar.locator('.go-toolbar-overlay input');
+		await expect(field).toBeVisible();
+		await expect(options).toHaveCount(1); // in the DOM again (neo removes a hidden component)
+		await field.fill('e2e-toolbar');
+		await field.press('Enter');
+		await toolbar.locator('.go-toolbar-overlay .neo-button').first().click();
+		await expect(options).toBeVisible();
+		expect(await overflow()).toBeLessThanOrEqual(0);
+
+		await search.click();
+		await field.fill('');
+		await field.press('Enter');
+		await toolbar.locator('.go-toolbar-overlay .neo-button').first().click();
+		await expect(options).toBeHidden();
+
+		// a wider window shows both again
+		await page.setViewportSize({width: 1280, height: 844});
+		await expect(options).toBeVisible();
+		await expect(await ref('deleteButton')).toBeVisible()
+	});
+
 	// The message is sent to the user's own address and swiped in the INBOX. GreenMail keeps mail in memory only,
 	// so nothing is cleaned up.
 	test('email on a phone: swipe right replies and forwards, swipe left marks read / unread', async ({browser, neuralLink, page}) => {
