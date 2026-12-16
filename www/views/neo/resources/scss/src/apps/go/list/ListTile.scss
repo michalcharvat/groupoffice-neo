@@ -1,0 +1,82 @@
+@use "../../../../go/go";
+
+// GO.list.ListTile (Material list tile): leading avatar or icon, then title + trailing, subtitle and body, one line each
+.go-list-tile .go-swipe-front {
+    align-items: center;
+    display    : flex;
+    gap        : go.dp(16);
+    padding    : 0 go.dp(16);
+}
+
+.go-list-tile-leading {
+    align-items    : center;
+    display        : flex;
+    flex           : none;
+    justify-content: center;
+    width          : go.dp(40);
+
+    > .go-avatar {
+        font-size  : go.sp(16);
+        height     : go.dp(40);
+        line-height: go.dp(40);
+        object-fit : cover;
+        width      : go.dp(40);
+    }
+
+    > .go-icon {
+        color: var(--fg-secondary-text);
+    }
+}
+
+.go-list-tile-text {
+    display        : flex;
+    flex           : 1;
+    flex-direction : column;
+    justify-content: center;
+    min-width      : 0;
+}
+
+.go-list-tile-line,
+.go-list-tile-subtitle {
+    align-items: baseline;
+    display    : flex;
+    gap        : go.dp(8);
+    min-width  : 0;
+}
+
+.go-list-tile-title,
+.go-list-tile-subtitle > span,
+.go-list-tile-body {
+    min-width    : 0;
+    overflow     : hidden;
+    text-overflow: ellipsis;
+    white-space  : nowrap;
+}
+
+.go-list-tile-title {
+    color      : var(--fg-text);
+    flex       : 1;
+    font-size  : go.sp(16);
+    line-height: go.dp(24);
+}
+
+.go-list-tile-trailing {
+    color      : var(--fg-secondary-text);
+    flex       : none;
+    font-size  : go.sp(12);
+    white-space: nowrap;
+}
+
+.go-list-tile-subtitle,
+.go-list-tile-body {
+    color      : var(--fg-secondary-text);
+    font-size  : go.sp(14);
+    line-height: go.dp(20);
+}
+
+.go-list-tile-subtitle > .go-icon {
+    align-self : center;
+    flex       : none;
+    font-size  : go.sp(16);
+    margin-right: go.dp(-4);
+}

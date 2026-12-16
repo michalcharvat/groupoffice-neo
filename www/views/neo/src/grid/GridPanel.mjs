@@ -17,6 +17,8 @@ import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {selectRow}   from './selectRow.mjs';
 import CheckColumn   from './CheckColumn.mjs';
+import PhoneList     from '../list/PhoneList.mjs';
+import {watchPhone}  from '../util/device.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
 import DateColumn, {NumberColumn, ValutaColumn} from './DateColumn.mjs';
@@ -139,6 +141,23 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  * From code: openDialog({entityId} | {values}), deleteRecords(records) (fires `deleted` {entity, ids, next}), and
  * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
+ *
+ * Phone list: with `phoneList` the grid shows a GO.list.PhoneList of GO.list.ListTile rows instead of its header and
+ * rows while its window is at most PHONE_WIDTH (576px, util/device.mjs) wide: the same store, the selection (a tap
+ * selects the row and fires `navigate` as a row click does), scroll loading (also for `showMore`) and the empty
+ * state. `tile` maps a record to its row, `leading` / `trailing` are GO.list.plugin.SwipeActions, `lines` (2 or 3,
+ * one height for all rows) can change later through getPhoneList():
+ *
+ *     phoneList: {
+ *         lines   : 2,
+ *         tile    : (record, list) => ({title: record.name, subtitle: record.email, trailing: shortDate(record.modifiedAt),
+ *                                       leading: {name: record.name, blobId: record.photoBlobId}}),
+ *         trailing: [{text: t('Delete'), icon: 'delete', color: 'var(--c-danger)', confirmText: t('Delete?'),
+ *                     handler: ({record}) => grid.deleteRecords([record])}]
+ *     }
+ *     grid.getPhoneList()?.set({lines: 3});
+ *
+ * A module that paints its own rows passes `itemConfig: {module: MyTile}` (a ListTile subclass overriding paintFront()).
  *
  * Row classes (ExtJS viewConfig.getRowClass): `rowCls: (record, rowIndex) => String|String[]` adds
  * classes to the record's row in every body, the locked ones and the row ⋮ one included, and is
@@ -397,7 +416,12 @@ class GridPanel extends GridContainer {
          * (record) => Boolean: a disabled row, greyed out, clicks on it ignored
          * @member {Function|null} rowDisabled=null
          */
-        rowDisabled: null
+        rowDisabled: null,
+        /**
+         * GO.list.PhoneList config {tile, lines, leading, trailing}: shown instead of the rows in a phone-wide window
+         * @member {Object|null} phoneList=null
+         */
+        phoneList: null
     }
 
     /**
@@ -687,6 +711,11 @@ class GridPanel extends GridContainer {
 
         // a store set later; the first one is bound in onConstructed()
         me.traitListeners && me.bindTraitStore(value);
+        if (me.phoneListView) {
+            me.phoneListView.store = value || null;
+            // an empty store brings no load: the rows of the old one go now
+            me.phoneListView.createItems()
+        }
         // the toolbar title counts the new store
         me.tableTitle && !me.tableTitle.isDestroyed && (me.tableTitle.store = value || null);
 
@@ -951,6 +980,7 @@ class GridPanel extends GridContainer {
 
         menu && !menu.isDestroyed && (menu.hidden = true);
         this.removeThemeListener?.();
+        this.stopWatchPhone?.();
         clearTimeout(this.columnOrderTimer);
         this.destroyGridTrait();
         this.tableTitle && !this.tableTitle.isDestroyed && (this.tableTitle.store = null);
@@ -1036,6 +1066,7 @@ class GridPanel extends GridContainer {
 
             GridPanel.measuredDp = dp;
             me.dp           = dp;
+            me.phoneListView && (me.phoneListView.dp = dp);
             me.setRowHeight(GridPanel.rowHeightFor(me.rowLines, dp));
             // configured column widths are dp as well
             changed && me.allColumns && await me.applyColumns()
@@ -2017,6 +2048,8 @@ class GridPanel extends GridContainer {
             {keydown: me.onGroupHeaderEvent, delegate: '.go-grid-group-collapsible', scope: me}
         ]);
 
+        me.phoneList && me.initPhoneList();
+
         me.navigateOnRowClick && me.on('rowClick', me.onNavigateRowClick, me);
         me.navigateOnRowClick && me.addCls('go-grid-navigate');
         me.addDomListeners({click: me.onRowActionEvent, delegate: '.go-row-action', scope: me});
@@ -2820,6 +2853,37 @@ class GridPanel extends GridContainer {
               column = button && me.allColumns.find(c => c.dataField === button.data?.action);
 
         record && !me.rowDisabled?.(record) && column?.goActionHandler?.(record, me, button.id)
+    }
+
+    /**
+     * @summary Adds the GO.list.PhoneList of `phoneList` and switches to it in a phone-wide window.
+     * @protected
+     */
+    initPhoneList() {
+        const me = this;
+
+        me.phoneListView = me.add({module: PhoneList, ...me.phoneList, dp: me.dp, store: me.store});
+        me.stopWatchPhone = watchPhone(me, phone => me.setPhone(phone))
+    }
+
+    /**
+     * @summary The GO.list.PhoneList of `phoneList`, null without one.
+     * @returns {GO.list.PhoneList|null}
+     */
+    getPhoneList() {
+        return this.phoneListView || null
+    }
+
+    /**
+     * @summary Shows the phone list instead of the header and rows (CSS go-grid-phone), with the grid's selection.
+     * @param {Boolean} phone
+     */
+    setPhone(phone) {
+        const me = this;
+
+        me.isPhone = phone;
+        me.toggleCls('go-grid-phone', phone);
+        phone && me.phoneListView?.showSelected(me.getSelectedRecords()[0] || null)
     }
 
     /**
