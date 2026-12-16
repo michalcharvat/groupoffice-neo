@@ -9,5 +9,4 @@ return array (
 		'Default editor for new notes' => 'Default editor for new notes',
 		'1 note' => '1 note',
 		'{count} notes' => '{count} notes',
-		'Access denied' => 'Access denied',
 );
