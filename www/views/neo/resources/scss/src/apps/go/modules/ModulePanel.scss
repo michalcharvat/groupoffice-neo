@@ -39,11 +39,12 @@
 // (classic: the west panel header and the center grid toolbar): westTitleBar() or a module's own
 // first west toolbar, and the center toolbar (also the one in a go-mstb-host with the
 // MultiSelectToolbar). Fixed, not min-height: a bar with taller content (a wrapped subtitle)
-// would push its edge down again.
+// would push its edge down again. Not the tab strip of a tab container as the center (crew): it keeps
+// its own tab height.
 .neo-theme-go .go-module-panel {
     > .go-west > .neo-toolbar:first-child,
     > .go-west > :first-child > .neo-toolbar:first-child,
-    > .go-center > .neo-toolbar:first-child,
+    > .go-center > .neo-toolbar:first-child:not(.neo-tab-header-toolbar),
     > .go-center > .go-mstb-host > .neo-toolbar:first-child {
         // a toolbar button (dp(48)) and the toolbar padding; max-height and min-height: a toolbar in a
         // go-mstb-host flexes (inline style) and would grow to its content (the border)
