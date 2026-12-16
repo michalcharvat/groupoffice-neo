@@ -18,6 +18,7 @@ import {destroyEntities} from '../data/destroyEntities.mjs';
 import {selectRow}   from './selectRow.mjs';
 import CheckColumn   from './CheckColumn.mjs';
 import PhoneList     from '../list/PhoneList.mjs';
+import {columnTile}  from '../list/columnTile.mjs';
 import {watchPhone}  from '../util/device.mjs';
 import Column        from './Column.mjs';
 import TreeColumn    from './TreeColumn.mjs';
@@ -145,7 +146,7 @@ import {copyOnClick} from '../clipboard.mjs';
  * From code: openDialog({entityId} | {values}), deleteRecords(records) (fires `deleted` {entity, ids, next}), and
  * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
  *
- * Phone list: with `phoneList` the grid shows a GO.list.PhoneList of GO.list.ListTile rows instead of its header and
+ * Phone list: a grid with `navigateOnRowClick` (an EntityList grid) and not `autoHeight`, or with `phoneList`, shows a GO.list.PhoneList of GO.list.ListTile rows instead of its header and
  * rows while its window is at most PHONE_WIDTH (576px, util/device.mjs) wide: the same store, the selection (a tap
  * selects the row and fires `navigate` as a row click does), scroll loading (also for `showMore`) and the empty
  * state. `tile` maps a record to its row, `leading` / `trailing` are GO.list.plugin.SwipeActions, `lines` (2 or 3,
@@ -159,6 +160,9 @@ import {copyOnClick} from '../clipboard.mjs';
  *                     handler: ({record}) => grid.deleteRecords([record])}]
  *     }
  *     grid.getPhoneList()?.set({lines: 3});
+ *
+ * Without `tile` the row comes from the columns (columnTile(): title and subtitle the first two text columns, trailing a
+ * date column, leading an avatar column); `phoneList: false` keeps the table.
  *
  * A module that paints its own rows passes `itemConfig: {module: MyTile}` (a ListTile subclass overriding paintFront()).
  *
@@ -422,8 +426,9 @@ class GridPanel extends GridContainer {
          */
         rowDisabled: null,
         /**
-         * GO.list.PhoneList config {tile, lines, leading, trailing}: shown instead of the rows in a phone-wide window
-         * @member {Object|null} phoneList=null
+         * GO.list.PhoneList config {tile, lines, leading, trailing}: shown instead of the rows in a phone-wide window.
+         * null: on (tile from the columns) for a grid with navigateOnRowClick that is not autoHeight; false: off
+         * @member {Object|Boolean|null} phoneList=null
          */
         phoneList: null
     }
@@ -1953,7 +1958,9 @@ class GridPanel extends GridContainer {
      * @summary Renders every row again, e.g. after names in renderers were loaded
      */
     refreshRows() {
-        this.view?.createViewData(false, true)
+        this.view?.createViewData(false, true);
+        // a tile made from the columns reads the same names
+        this.phoneListView?.refreshTiles()
     }
 
     /**
@@ -2090,7 +2097,7 @@ class GridPanel extends GridContainer {
             {keydown: me.onGroupHeaderEvent, delegate: '.go-grid-group-collapsible', scope: me}
         ]);
 
-        me.phoneList && me.initPhoneList();
+        (me.phoneList ?? (me.navigateOnRowClick && !me.autoHeight)) && me.initPhoneList();
 
         me.navigateOnRowClick && me.on('rowClick', me.onNavigateRowClick, me);
         me.navigateOnRowClick && me.addCls('go-grid-navigate');
@@ -2377,7 +2384,8 @@ class GridPanel extends GridContainer {
         await me.timeout(60);
 
         !me.isDestroyed && me.decorateHeader();
-
+        // a tile made from the columns follows hidden and moved columns
+        !me.isDestroyed && me.phoneListView?.refreshTiles()
     }
 
     /**
@@ -2922,7 +2930,8 @@ class GridPanel extends GridContainer {
     initPhoneList() {
         const me = this;
 
-        me.phoneListView = me.add({module: PhoneList, ...me.phoneList, dp: me.dp, store: me.store});
+        me.phoneListView = me.add({module: PhoneList, tile: record => columnTile(me.allColumns, record, {gridContainer: me, store: me.store}),
+            ...(me.phoneList === true ? null : me.phoneList), dp: me.dp, store: me.store});
         // outside the list: its rows replace the list's own nodes
         me.phoneListView.pullIndicator = me.add({ntype: 'component', cls: ['go-phone-pull'], hidden: true});
         me.stopWatchPhone = watchPhone(me, phone => me.setPhone(phone))
