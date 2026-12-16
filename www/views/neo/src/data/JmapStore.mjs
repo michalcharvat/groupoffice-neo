@@ -350,32 +350,63 @@ class JmapStore extends Store {
     }
 
     /**
-     * Merge filter conditions and reload from page 1
-     * @param {Object} filter
+     * Filters of named sources (setFilter(source, filter)), ANDed with jmapFilter and each other
+     * @member {Object} sourceFilters={}
      */
-    setFilter(filter) {
+    sourceFilters = {}
+
+    /**
+     * @summary Sets a filter and reloads from page 1.
+     *
+     * - `setFilter(filter)`: merges the conditions into jmapFilter (a key set to undefined or '' is removed).
+     * - `setFilter(source, filter)`: replaces the filter of one source (classic FilterTrait setFilter(cmpId, filter)),
+     *   ANDed with jmapFilter and the other sources, so a search box, a west filter and a custom filter that use
+     *   the same key do not overwrite each other. null, undefined or an empty filter removes the source.
+     *
+     *     store.setFilter('search', {text: 'foo'});
+     *     store.setFilter('west', {categoryId: 3});   // AND
+     *     store.setFilter('search', null);             // drops the search
+     *
+     * @param {String|Object} source name of the source, or the filter (merged into jmapFilter)
+     * @param {Object|null} [filter] the source's filter: conditions, or an operator group
+     * @returns {Promise}
+     */
+    setFilter(source, filter) {
         let me = this;
 
-        me.jmapFilter = {...me.jmapFilter, ...filter};
+        if (typeof source === 'string') {
+            const clean = JmapStore.cleanFilter(filter);
 
-        Object.keys(me.jmapFilter).forEach(key => {
-            if (me.jmapFilter[key] === undefined || me.jmapFilter[key] === '') {
-                delete me.jmapFilter[key]
-            }
-        });
+            me.sourceFilters = {...me.sourceFilters};
+
+            Object.keys(clean).length ? me.sourceFilters[source] = clean : delete me.sourceFilters[source]
+        } else {
+            me.jmapFilter = JmapStore.cleanFilter({...me.jmapFilter, ...source})
+        }
 
         me._currentPage = 1; // silent, load() follows
         return me.load()
     }
 
     /**
-     * The filter for Entity/query. Conditions that are operator groups themselves
+     * @summary A filter without its empty conditions
+     * @param {Object|null} [filter]
+     * @returns {Object} the filter without the keys set to undefined or ''
+     */
+    static cleanFilter(filter) {
+        return Object.fromEntries(Object.entries(filter || {}).filter(([, value]) => value !== undefined && value !== ''))
+    }
+
+    /**
+     * @summary The filter for Entity/query. Conditions that are operator groups themselves
      * (e.g. {savedFilter: {operator: 'AND', conditions: [...]}}) are ANDed with the rest.
      *
      * GO's `text` filter joins the search words as w0, w1, … per condition, so two
      * `text` conditions in one query fail ("Not unique table/alias 'w0'"), e.g. the
      * search box plus a saved filter with a query. Every `text` that is ANDed anyway
      * is merged into one: GO matches all words of a text, so the result is the same.
+     *
+     * The filters of named sources (setFilter(source, filter)) are ANDed as groups of their own.
      * @returns {Object}
      */
     getJmapFilter() {
@@ -383,12 +414,18 @@ class JmapStore extends Store {
             groups = [],
             texts  = [];
 
-        Object.entries(this.jmapFilter).forEach(([key, value]) => {
-            if (value && typeof value === 'object' && !Array.isArray(value) && value.operator) {
-                groups.push(value)
-            } else {
-                flat[key] = value
+        const isGroup = value => value && typeof value === 'object' && !Array.isArray(value) && value.operator;
+
+        [this.jmapFilter, ...Object.values(this.sourceFilters)].forEach((filter, i) => {
+            if (isGroup(filter)) {
+                groups.push(filter);
+                return
             }
+
+            const own = i ? {} : flat;
+
+            Object.entries(filter).forEach(([key, value]) => isGroup(value) ? groups.push(value) : own[key] = value);
+            i && Object.keys(own).length && groups.push({operator: 'AND', conditions: [own]})
         });
 
         groups = groups.map(group => JmapStore.extractAndTexts(group, texts)).filter(group => !JmapStore.isEmptyCondition(group));
@@ -476,14 +513,16 @@ class JmapStore extends Store {
      * @returns {Boolean}
      */
     hasScope() {
-        const filter = this.jmapFilter || {};
+        // a source that is an AND group (also nested) scopes by its conditions
+        const ands    = filter => filter?.operator === 'AND' ? (filter.conditions || []).flatMap(ands) : [filter || {}],
+              filters = [this.jmapFilter || {}, ...Object.values(this.sourceFilters).flatMap(ands)];
 
         // as PHP's empty() of the server filters: 0, '0' and [] are no scope either
-        return !this.scopeKeys?.length || this.scopeKeys.some(key => {
+        return !this.scopeKeys?.length || this.scopeKeys.some(key => filters.some(filter => {
             const value = filter[key];
 
             return !(Array.isArray(value) ? value.length === 0 : [undefined, null, '', 0, '0', false].includes(value))
-        })
+        }))
     }
 
     /**

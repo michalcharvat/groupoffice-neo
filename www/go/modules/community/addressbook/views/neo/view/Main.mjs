@@ -510,12 +510,16 @@ class Main extends ModulePanel {
         }).catch(() => {})
     }
 
+    /**
+     * @summary Checked saved filters (FilterPanel), ANDed with the address book and search filters
+     * @param {Object|undefined} filter
+     */
     onSavedFilterChange(filter) {
-        this.getReference('grid').store.setFilter({savedFilter: filter}).catch(() => {})
+        this.getReference('grid').store.setFilter('savedFilter', filter).catch(() => {})
     }
 
     /**
-     * Toolbar search, also with GO's "name:value" syntax (parseQuery())
+     * @summary Toolbar search, also with GO's "name:value" syntax (parseQuery())
      * @param {String} text
      */
     async onSearch(text) {
@@ -523,7 +527,7 @@ class Main extends ModulePanel {
               filter = await searchFilter(text, CONTACT_FILTERS, 'Contact');
 
         // a newer search may have finished first
-        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter(filter).catch(() => {})
+        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
     /**
@@ -658,7 +662,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * @summary Opens the contact dialog; a new contact is selected once the grid loads it.
+     * @summary Opens the contact dialog; a new contact is shown after saving (redirectOnSave) and selected once the grid loads it.
      * @param {Object|null} contact to edit, null for a new one
      * @param {Object} [values] initial values of a new contact
      */
@@ -677,6 +681,8 @@ class Main extends ModulePanel {
                 appName : me.appName,
                 windowId: me.windowId,
                 entityId: contact?.id || null,
+                // classic go.form.Dialog: a new contact is shown
+                redirectOnSave: true,
                 values  : contact ? {} : {addressBookId: me.targetAddressBookId(), ...values}
             })
         } catch (e) {

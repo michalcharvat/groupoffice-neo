@@ -462,15 +462,15 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Checked saved filters (FilterPanel), ANDed with the note book and search filters
+     * @summary Checked saved filters (FilterPanel), ANDed with the note book and search filters
      * @param {Object|undefined} filter
      */
     onSavedFilterChange(filter) {
-        this.getReference('grid').store.setFilter({savedFilter: filter}).catch(() => {})
+        this.getReference('grid').store.setFilter('savedFilter', filter).catch(() => {})
     }
 
     /**
-     * Toolbar search, also with GO's "name:value" syntax (parseQuery())
+     * @summary Toolbar search, also with GO's "name:value" syntax (parseQuery())
      * @param {String} text
      */
     async onSearch(text) {
@@ -478,7 +478,7 @@ class Main extends ModulePanel {
               filter = await searchFilter(text, NOTE_FILTERS, 'Note');
 
         // a newer search may have finished first
-        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter(filter).catch(() => {})
+        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
     /**
@@ -544,6 +544,8 @@ class Main extends ModulePanel {
             appName  : me.appName,
             windowId : me.windowId,
             noteId   : note?.id || null,
+            // classic go.form.Dialog: a new note is shown
+            redirectOnSave: true,
             defaultType: me.notesSettings?.defaultType || 'html',
             values   : note
                 ? {name: note.name, noteBookId: note.noteBookId, content: note.content}

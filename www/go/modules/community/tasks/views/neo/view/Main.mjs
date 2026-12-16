@@ -801,14 +801,18 @@ class Main extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Checked saved filters (FilterPanel), ANDed with the list and search filters
+     * @param {Object|undefined} filter
+     */
     onSavedFilterChange(filter) {
-        this.getReference('grid').store.setFilter({savedFilter: filter}).catch(() => {})
+        this.getReference('grid').store.setFilter('savedFilter', filter).catch(() => {})
     }
 
     // --- center ---
 
     /**
-     * Toolbar search, also with GO's "name:value" syntax (parseQuery())
+     * @summary Toolbar search, also with GO's "name:value" syntax (parseQuery())
      * @param {String} text
      */
     async onSearch(text) {
@@ -816,7 +820,7 @@ class Main extends ModulePanel {
               filter = await searchFilter(text, TASK_FILTERS, 'Task');
 
         // a newer search may have finished first
-        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter(filter).catch(() => {})
+        gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
     /**

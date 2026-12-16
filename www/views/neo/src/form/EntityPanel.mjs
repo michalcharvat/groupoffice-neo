@@ -61,6 +61,13 @@ class EntityPanel extends FormContainer {
     originalValues = {}
 
     /**
+     * The entity as the server sent it at the last load() or save, as JSON: whether a push changed it
+     * (GO.form.Dialog loadExternalChanges); its load hooks may change the object itself
+     * @member {String|null} serverJson=null
+     */
+    serverJson = null
+
+    /**
      * {load, save} of modules (formExtensions.mjs): load(data) is awaited before the values are set
      * (create, load and after a save), save(event) before `beforesave`
      * @member {Object[]} extensions=[]
@@ -88,23 +95,25 @@ class EntityPanel extends FormContainer {
     }
 
     /**
-     * Loads an entity into the form
+     * @summary Loads an entity into the form
      * @param {String|Number} id
+     * @param {Object} [entity] the entity, already fetched with `properties` (GO.form.Dialog loadExternalChanges)
      * @returns {Promise<Object|null>} the entity, null on failure (loaderror fired)
      */
-    async load(id) {
+    async load(id, entity = null) {
         let me = this;
 
         me.isLoading = t('Loading...');
 
         try {
-            const [entity] = await client.get(me.entity, [String(id)], me.properties || undefined);
+            entity ??= (await client.get(me.entity, [String(id)], me.properties || undefined))[0];
 
             if (!entity) {
                 throw new Error(t('Not found'))
             }
 
-            me.currentId = entity.id;
+            me.currentId  = entity.id;
+            me.serverJson = JSON.stringify(entity);
             me.fire('beforeload', {data: entity});
             await me.applyData(entity);
             me.fire('load', {data: entity});
@@ -370,7 +379,8 @@ class EntityPanel extends FormContainer {
                 return entity
             }
 
-            me.currentId = id;
+            me.currentId  = id;
+            me.serverJson = entity ? JSON.stringify(entity) : null;
             await me.applyData(entity || {...me.entityData, ...event.data, id});
             me.fire('save', {data: me.entityData, isNew, created});
 

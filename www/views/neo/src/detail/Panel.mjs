@@ -524,6 +524,21 @@ class Panel extends Container {
             more.menuList && (more.menuList.hidden = true)
         }
 
+        // classic go.detail.Panel: the item the user has open, for AI assistants (not again on a reload of the same one;
+        // after the detail emptied, showing it again reports it again: another panel may have reported its item meanwhile)
+        record || (me.activeItemKey = null);
+
+        if (record && id && client.user && key(record) !== me.activeItemKey) {
+            const itemKey = me.activeItemKey = key(record);
+
+            client.call('User/setActiveItem', {entity, id, title: String(record.name || record.title || record.subject || '')})
+                .catch(e => {
+                    // the next showing of this item tries again
+                    me.activeItemKey === itemKey && (me.activeItemKey = null);
+                    console.warn('User/setActiveItem', e)
+                })
+        }
+
         me.record = record;
 
         me.getReference('notFound').hidden = !notFound;

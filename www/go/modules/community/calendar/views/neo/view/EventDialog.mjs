@@ -38,6 +38,8 @@ class EventDialog extends Dialog {
         cls       : ['go-cal-event-dialog'],
         entityName: 'CalendarEvent',
         hasLinks  : true,
+        // a reload would show the series instead of the opened occurrence (onLoaded() applies it on opening only)
+        loadExternalChanges: false,
         title     : t('Event'),
         wrapperStyle: {height: '85vh', width: '620px'},
         /**

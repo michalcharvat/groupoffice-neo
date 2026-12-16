@@ -63,6 +63,7 @@ describe('GO.detail.Panel', () => {
     afterEach(() => {
         client.get        = get;
         client.call       = call;
+        client.user       = null;
         ConfirmDialog.ask = ask;
     });
 
@@ -305,13 +306,52 @@ describe('GO.detail.Panel', () => {
         assert.equal(panel.fired[1].data.record.id, 3);
     });
 
-    it('deleteRecord() confirms, destroys and empties the detail', async () => {
+    it('showRecord() reports a newly shown item once (User/setActiveItem), not again on a reload', async () => {
+        const calls = [];
+        client.call = async (method, params) => (calls.push({method, params}), {success: true});
+        client.user = {id: 1};
+
+        const panel = fakePanel();
+
+        panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+        panel.setRecord({id: 9, name: 'First, reloaded', permissionLevel: 50});
+        panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
+        // emptied, then the same item again: another panel may have reported its item meanwhile
+        panel.setRecord(null);
+        panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
+
+        assert.deepEqual(calls, [
+            {method: 'User/setActiveItem', params: {entity: 'Note', id: '9', title: 'First'}},
+            {method: 'User/setActiveItem', params: {entity: 'Note', id: '10', title: 'Second'}},
+            {method: 'User/setActiveItem', params: {entity: 'Note', id: '10', title: 'Second'}}
+        ]);
+    });
+
+    it('showRecord() reports the item again after a failed report', async () => {
+        let calls = 0;
+        client.call = async () => { calls++; throw new Error('offline') };
+        client.user = {id: 1};
+
+        const panel = fakePanel(), warn = console.warn;
+        console.warn = () => {};
+
+        try {
+            panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+            await new Promise(r => setTimeout(r, 0));
+            panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+            assert.equal(calls, 2);
+        } finally {
+            console.warn = warn
+        }
+    });
+
+        it('deleteRecord() confirms, destroys and empties the detail', async () => {
         const destroyed = [];
         let answer = false;
 
         ConfirmDialog.ask = async () => answer;
         client.call       = async (method, {destroy}) => {
-            destroyed.push({entity: method.replace('/set', ''), destroy});
+            method.endsWith('/set') && destroyed.push({entity: method.replace('/set', ''), destroy});
             return {destroyed: destroy}
         };
 

@@ -17,11 +17,15 @@ import {submitOnEnter} from './submitOnEnter.mjs';
 import {createLinks}  from '../links/links.mjs';
 import {t}            from '../Translate.mjs';
 import {LEVEL_MANAGE} from '../Acl.mjs';
+import client         from '../jmap/Client.mjs';
+import {resolveRoute} from '../links/linkTypes.mjs';
 
 /**
  * @summary Dialog that creates or edits one JMAP entity (GOUI FormWindow).
  *
- * Named after ExtJS go.form.Dialog; it works like GOUI FormWindow: cards via addCard(), the form is a GO.form.EntityPanel, and it never redirects after save.
+ * Named after ExtJS go.form.Dialog; it works like GOUI FormWindow: cards via addCard(), the form is a GO.form.EntityPanel.
+ * As classic: `redirectOnSave` routes to a created entity (off by default here: only the module's own "new" turns
+ * it on, not link or combo creation), `loadExternalChanges` follows changes others make to the open entity.
  *
  *     class NoteDialog extends Dialog {
  *         static config = {className: 'GO.notes.view.NoteDialog', entityName: 'Note', title: t('Note')}
@@ -127,7 +131,19 @@ class Dialog extends Window {
          * (go.form.Dialog titleField). null: the title stays as it is.
          * @member {String|null} titleField=null
          */
-        titleField: null
+        titleField: null,
+        /**
+         * After creating: route to the new entity when a neo module shows it (classic go.form.Dialog redirectOnSave).
+         * Off by default: the module's own "new" button turns it on, link and combo creation leave it off.
+         * @member {Boolean} redirectOnSave=false
+         */
+        redirectOnSave: false,
+        /**
+         * A change by someone else (push) of the open entity loads it again; when the user changed fields it asks
+         * first (classic go.form.EntityPanel loadExternalChanges)
+         * @member {Boolean} loadExternalChanges=true
+         */
+        loadExternalChanges: true
     }
 
     /**
@@ -527,6 +543,11 @@ class Dialog extends Window {
 
         me.form.extensions = createFormExtensions(ModuleRegistry.getConfigs('onFormWindow'), me);
 
+        if (me.loadExternalChanges && me.entityName) {
+            client.watch([me.entityName]);
+            me.removeStateListener = client.on('stateChange', ({changed}) => changed?.includes(me.entityName) && me.onExternalChange())
+        }
+
         const customFieldsPromise = me.addCustomFields();
         me.updateCardMenu();
 
@@ -554,7 +575,9 @@ class Dialog extends Window {
                 me.formReady = true;
                 me.setSaveDisabled(false);
                 me.onReady();
-                me.fire('formReady', {currentId: me.form.currentId})
+                me.fire('formReady', {currentId: me.form.currentId});
+                // a push while the form was filled
+                me.checkPendingExternalChange()
             }
         })();
     }
@@ -709,7 +732,8 @@ class Dialog extends Window {
         } finally {
             if (!me.isDestroyed) {
                 me.isLoading = false;
-                me.setSaveDisabled(false)
+                me.setSaveDisabled(false);
+                me.checkPendingExternalChange()
             }
         }
     }
@@ -764,7 +788,7 @@ class Dialog extends Window {
     }
 
     /**
-     * Saved: creates the collected links, fires `save`, closes. A failed link keeps
+     * @summary Saved: creates the collected links, fires `save`, closes. A failed link keeps
      * the window open with the failed targets; the next save creates them.
      * @param {Object} data {data, isNew}
      * @returns {Promise<void>}
@@ -786,7 +810,114 @@ class Dialog extends Window {
         }
 
         me.fire('save', data);
+        data.isNew && me.redirectOnSave && id && me.redirectTo(id);
         me.closeOnSave && linked && me.close()
+    }
+
+    /**
+     * @summary Routes to a created entity (redirectOnSave), only to a neo module: no switch to the classic client
+     * @param {String|Number} id
+     * @protected
+     */
+    redirectTo(id) {
+        const route = resolveRoute(this.entityName, id);
+
+        route && !route.startsWith('classic/') && Neo.Main.setRoute({value: route, windowId: this.windowId})
+    }
+
+    /**
+     * @summary Push of the entity type: when the open entity changed (not by our own save, whose result the form
+     * already holds) an untouched form loads it again; with changes of the user it asks first (classic
+     * go.form.EntityPanel onChanges). A full form.load(): the load hooks of the dialog (decryption, alert rows, end
+     * of an event) run as on opening.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onExternalChange() {
+        let me   = this,
+            form = me.form,
+            id   = form?.currentId;
+
+        if (me.isDestroyed || !id) {
+            return
+        }
+
+        // one check at a time, none while the form is filled or saved: a push meanwhile checks again after it
+        if (me.externalCheck || me.isLoading || !me.formReady) {
+            me.externalPending = true;
+            return
+        }
+
+        me.externalCheck = true;
+
+        try {
+            const [entity] = await client.get(me.entityName, [String(id)], form.properties || undefined);
+
+            // a save started meanwhile: its end checks again
+            me.isLoading && (me.externalPending = true);
+
+            if (!entity || me.isDestroyed || form.currentId !== id || me.isLoading || JSON.stringify(entity) === form.serverJson) {
+                return
+            }
+
+            // rich text editors report typing debounced
+            await me.flushFields();
+
+            if (me.isDestroyed || form.currentId !== id || me.isLoading) {
+                me.isLoading && (me.externalPending = true);
+                return
+            }
+
+            if (await me.isModified()) {
+                const load = await ConfirmDialog.ask({
+                    appName : me.appName,
+                    windowId: me.windowId,
+                    title   : t('Warning'),
+                    message : t('The entity has been modified by someone else. Do you want to discard your changes and load the changes in this form?')
+                });
+
+                if (me.isDestroyed || form.currentId !== id) {
+                    return
+                }
+
+                if (!load || me.isLoading) {
+                    // declined: this revision asks no more (the user's save overwrites it)
+                    !load && (form.serverJson = JSON.stringify(entity));
+                    me.isLoading && (me.externalPending = true);
+                    return
+                }
+            }
+
+            // the fetched entity: no second request in which typing would be lost without the question
+            await form.load(id, entity)
+        } catch (e) {
+            console.warn('loadExternalChanges', e)
+        } finally {
+            me.externalCheck = false;
+            me.checkPendingExternalChange()
+        }
+    }
+
+    /**
+     * @summary Runs the check of a push that came during another check or a save
+     * @protected
+     */
+    checkPendingExternalChange() {
+        let me = this;
+
+        if (me.externalPending && !me.isDestroyed && !me.isLoading && !me.externalCheck) {
+            me.externalPending = false;
+            me.onExternalChange()
+        }
+    }
+
+    /**
+     * @summary Stops following pushes (loadExternalChanges)
+     * @param {...*} args
+     */
+    destroy(...args) {
+        this.removeStateListener?.();
+        super.destroy(...args)
     }
 
     /**
