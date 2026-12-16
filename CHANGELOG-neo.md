@@ -1,3 +1,53 @@
+- Files: in the new web client files and folders can be compressed into a zip, archives decompressed and a selection downloaded as one zip; the New menu creates files from templates and module managers can manage the templates there; the start page offers the portlets Files modified in the past 7 days, Expired files and Show folder, as in the classic client
+- neo: On a phone a bar at the bottom switches between modules (address book, e-mail, notes, tasks by default) and opens the menu, under the thumb; users choose and order its modules in My account → Look & feel
+- neo: In the bottom bar on a phone the whole tile of the open module is highlighted, not just its icon
+- Core: in the new web client a module's table can appear as a list on a phone (a picture or initials, title, second line, date, an optional third line) with swipe actions on the rows; used by Notes
+- Notes: in the new web client a phone shows the notes as a list (name, the start of the text, the date; the notebook with more notebooks checked) instead of the table; swipe a note left to delete it or open its menu. Encrypted notes show a lock instead of their text
+- neo: On a phone or tablet the scrollbar of a list is narrow instead of a wide bar over the end of the rows, and the scrollbars of details, editors and text fields are as wide as it
+- neo: A field in a toolbar (a filter of a list, a date range) no longer makes the toolbar taller than one with buttons only
+- neo: A click on the empty space before an item in a tree (Chat channels and direct messages, address books) opens the item; it did nothing before
+- neo: A tree in a settings dialog (Equipment groups, Catalog product categories) is shown edge to edge like the other lists, without the padding of a form page
+- Core: in the new web client System settings, My account and module settings dialogs with lookup lists on a phone show the list of settings first, then one settings page at a time with a back button; a page with errors is marked in the list
+- neo: Every module shows its name on top of the left panel (modules whose left panel had only the close sidebar button: Ares, Cache Flow, Drive log, Invoices, Licenses and others)
+- neo: The ⋮ (More options) button of a module list sits at the right edge of the toolbar, in line with the row menus, as in GroupOffice 26
+- neo: An empty timetable week shows the empty state icon and text like an empty list
+- neo: A click on a module tab in the top bar always opens the module (a click that moved a few pixels started a drag), and the tabs show the normal pointer; with Workspaces a module is added to a workspace from the tab's right-click menu, "Add to workspace"
+- neo: Clicking an icon, the notifications, a module tab or the avatar in the top bar no longer makes it jump or change colour while pressed
+- neo: Module Settings dialogs with lookup lists show the list name at the left of its toolbar; a module can put its name in the dialog title ("DMS: Settings")
+- neo: The search field of a list in System settings covers the whole list toolbar again, without a frame around it
+- History (neo): In the History card of an item the user avatar and the date are no longer clipped
+- neo: Back buttons (search bar, Create links, phone detail) show a chevron instead of an arrow, the narrow sidebar close button a right chevron; the toolbar search field shows "Search..."
+- Core: in the new web client segmented toggle buttons (System settings → Modules, permissions, Marketplace) have the normal button corner radius instead of a pill shape, as in the classic client; the Marketplace server product filter (All / Modules / Collections) is one segmented group
+- Core: in the new web client a list that refreshes (a document marked as read, a change by another user) keeps its scroll position and the selected row instead of jumping back to the first row
+- Marketplace: security and reliability fixes in the marketplace client and server: JMAP changes and the permission level filter follow the module's access rules, the Stripe webhook no longer loses or wrongly grants payments (database errors answer 500, a refund that arrives first wins, duplicate deliveries are recognised), downloads keep the installed module when a package is broken and refuse oversized packages, a repository URL change needs the API token again, and the server takes the client IP from $config['trustedProxies'] (its own trusted proxies setting is removed)
+- Marketplace server: the Settings tab has the Trusted proxy IPs field again; it accepts IP ranges (10.0.0.0/8), refuses invalid entries, and the proxies in $config['trustedProxies'] in config.php are trusted too
+- Marketplace server: in the new web client the module has its own UI (products, releases, customers, entitlements, activity and settings) for module managers
+- Marketplace: System settings → Marketplace works in the new web client (repositories, catalogue, downloads, updates, upgrade readiness)
+- Marketplace: the community marketplace (client) and marketplaceserver modules are part of GroupOffice neo; the backend runs on the 26 core (the screens follow in the new web client)
+- neo: The lists in System settings and My account (API keys, OAuth2 clients, IMAP and LDAP servers, app passwords, module lookups) show changes made by another administrator or in another window without reopening the card
+- neo: Lists in System settings share one toolbar as in the GO 26 client: the section title in the list's toolbar, a plain + Add button (Groups no longer has a large Add button), larger section titles, and E-mail templates span the full width of the card
+- neo: System settings, the login form, the authenticator step, Forgot password and password recovery show a loading mask while they load or wait for the server, as in the GO 26 client
+- neo: The row ⋮ column of grids has no divider line before it, as in the GO 26 client
+- History (neo): Filtering by user works again; the user picker lists avatar and name side by side and an empty picker keeps its normal text indent
+- neo: The ⋮ and action buttons of rows show only on the row under the mouse, the selected or the focused row in every list (grids, trees, side bar lists such as note books and calendars), and always on a touch screen; trees and calendar lists no longer hide them on touch screens, and the calendar list has the same ⋮ as the other lists
+- neo: When the session expires, the mail check, badges, reminders and alerts stop and the login screen shows once, instead of "Access denied" errors from the e-mail check in the console; they start again after the login
+- neo: Logout drops the route of the last module, so the next login opens the start module #38481
+- Calendar (neo): The categories in the side bar can be collapsed, and stay so #38482
+- Security: The neo HTML editor also removes SVG, MathML, template, raw-text and custom elements from the HTML it loads, like a quoted e-mail, so no part of it can run code: an SVG animation could turn a link into a javascript: URL after the editor checked it
+- neo: Module tabs in the top bar no longer have a close button: a right click, or a long press on a touch screen, opens the tab's menu (Close, Close others, Close all) at the pointer
+- Address book (neo): Organizations in read-only address books are found when typed, birthdays list persons only, buyer reference in the Business tab and detail, Delete with a group selected asks "Remove from group" or "Delete", the profile card has the name parts and the Contact custom fields, a missing default address book is reported, notes have links and "More", Import and Export follow the selected address book, hideable index and icon columns, the birthday avatar shows the photo and automatic e-mail linking picks address books from a list
+- neo: Lists no longer fail now and then with "The filter 'companyid' is not supported" (certificate categories, Tours and other modules) after the Form builder was opened: its company filter no longer leaks into the lists of other modules
+- neo: A long title in a toolbar ends in an ellipsis, as in the GO 26 client; the buttons next to it keep their size instead of being squeezed over each other
+- neo: Field labels in dialogs stay readable once a field has a value: they float onto the border at the GO 26 size instead of a tiny 70 % of the field text
+- neo: Permissions panels (sharing an address book, note book, calendar and other items, and My account > Visible to) are a grid with a search button as in the GO 26 client: a check box grants access, the level is picked in its column, and Groups are listed first
+- neo: Chip fields (categories, users, groups, links and other lists) show their chips below the field with a delete button that is easy to tap, as in the GO 26 client, and their menu no longer lists what is already chosen; e-mail recipients stay inside the field
+- neo: Grids show their number of items under the toolbar title, as in the GO 26 client, also when there are none; a list without a title shows the module name there
+- neo: The Add button of System settings > Users, custom field sets, Mail domains, calendar Resources and the Link browser has the look of the GO 26 main button
+- Comments: The neo web client shows comments like the 26 client: a date header per day, the author's photo (a click opens their contact), your own comments on the right, a tooltip with who wrote and edited a comment, and the e-mail status of support ticket comments
+- Bookmarks: In the neo web client a user with delete permission on a bookmark category may rename it, as in the 26 client; sharing and deleting it still need manage permission
+- DAV client: In the neo web client "Remove from sync" takes effect when the account is saved, a running sync can't be started twice, and the Delete key deletes the selected account
+- API Keys: The neo web client sorts the API keys by name or creation date
+- Core: in the new web client the west panel has a title bar with the close sidebar button that lines up with the center toolbar in every module
 # GroupOffice neo changelog
 
 Changes of the neo-ui branch (new web client and the core work it needs). Changes that come from GroupOffice master are in CHANGELOG.md.
