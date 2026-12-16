@@ -65,7 +65,9 @@ class RssFeedGrid extends GridPanel {
                 dataField: 'author',
                 text     : coreT('Author'),
                 width    : 100,
-                hidden   : true
+                hidden   : true,
+                // a cell is innerHTML, the author comes from the feed
+                renderer : ({value}) => value ? escapeHtml(value) : ''
             }, {
                 dataField: 'date',
                 text     : coreT('Date'),
