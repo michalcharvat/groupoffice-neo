@@ -23,5 +23,6 @@ return array (
 	'All files' => "All files",
 	'No archive was built' => 'No archive was built',
 	'Choose a file to upload' => 'Choose a file to upload',
-	'Choose a folder in the settings' => 'Choose a folder in the settings'
+	'Choose a folder in the settings' => 'Choose a folder in the settings',
+	'Thumbnails' => 'Thumbnails'
 );

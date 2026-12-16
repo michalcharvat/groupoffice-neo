@@ -8,7 +8,8 @@ setup({appConfig: {name: 'test'}});
 
 const base = '../../../modules/files/views/neo/',
       {default: client}       = await import('../src/jmap/Client.mjs'),
-      {default: TreePanel}    = await import(base + 'view/TreePanel.mjs');
+      {default: TreePanel}    = await import(base + 'view/TreePanel.mjs'),
+      {default: ThumbsPanel}  = await import(base + 'view/ThumbsPanel.mjs');
 
 describe('files module components', () => {
     const legacy = client.legacy;
@@ -42,5 +43,31 @@ describe('files module components', () => {
         assert.equal(calls.pop().params.expand_folder_id, '42', 'a deep link expands the folder');
         await load({expandFolderId: '42'}, {id: '7'});
         assert.equal(calls.pop().params.expand_folder_id, undefined)
+    });
+
+    it('ThumbsPanel: click selects one tile, ctrl toggles, shift selects the range from the last click', () => {
+        const Model   = Neo.ns('GO.files.view.ThumbsSelectionModel'),
+              items   = ['a', 'b', 'c', 'd'].map(id => ({type_id: id})),
+              store   = {items, get: id => items.find(r => r.type_id === id), indexOf: r => items.indexOf(r)};
+        let selected  = [];
+        const model   = {
+                  anchor: null,
+                  view  : {store, getItemRecordId: id => id, getSelectedRecords: () => selected},
+                  setRecords: records => {selected = records}
+              },
+              click   = (id, keys={}) => Model.prototype.onListClick.call(model, {currentTarget: id, ...keys}),
+              ids     = () => selected.map(r => r.type_id);
+
+        assert.equal(ThumbsPanel.prototype.className, 'GO.files.view.ThumbsPanel');
+        click('b');
+        assert.deepEqual(ids(), ['b']);
+        click('d', {ctrlKey: true});
+        assert.deepEqual(ids(), ['b', 'd']);
+        click('b', {metaKey: true});
+        assert.deepEqual(ids(), ['d'], 'ctrl / cmd + click on a selected tile deselects it');
+        click('a', {shiftKey: true});
+        assert.deepEqual(ids(), ['a', 'b'], 'the range from the tile clicked last (b)');
+        click('c');
+        assert.deepEqual(ids(), ['c'])
     });
 });
