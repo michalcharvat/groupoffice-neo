@@ -1,0 +1,91 @@
+# neo calendar on phones (2026-12-16)
+
+Card chain for a phone calendar in the spirit of Syncfusion Flutter SfCalendar, built on the existing views of
+`www/go/modules/community/calendar/views/neo/view` (no rewrite). Module notes: the module's `views/neo/README.md`.
+One phone spec for all cards of the chain: `views/neo/e2e/calendarPhone.spec.mjs` (390px wide); each card extends it.
+
+## Recurrence: how the views get occurrences (checked 2026-12-16)
+
+- **Server**: `CalendarEvent/query` with the filter `{after: 'Y-m-d', before: 'Y-m-d'}` returns the **master events**
+  (never single occurrences) whose span overlaps the range: `before` → `firstOccurrence < before`, `after` →
+  `lastOccurrence > after OR lastOccurrence IS NULL` (`CalendarEvent::defineFilters()`). `firstOccurrence` /
+  `lastOccurrence` are kept by `updateOccurrenceSpan()`: `until` + duration for an `until` rule, the end of the last
+  occurrence for a `count` rule (iterated up to `MAX_RECUR`, 2058-01-01), NULL for an endless rule, and overrides moved before the start or after the end of the series widen the span.
+  So an endless series comes back for every range after its start. No limit is sent (`limit` 0 = all) and
+  `Entity/get` of the ids has no cap.
+- **Client expansion**: `CalendarAdapter`'s `event` provider loads the list for one period, its `items(start, end)`
+  runs `CalendarItem.expand(event, from, until)` per event. `expand()` uses the module's own RRULE expander
+  (`util/Recurrence.mjs`, `loop(from, to)` walks from DTSTART each time; daily for 10 years is ~3650 steps, a
+  `MAX_PERIODS` of 50000 periods ends it).
+  - **Overrides** (`recurrenceOverrides`): `excluded` ones are skipped; a moved/changed one is an item at its own
+    `start` (it shows in a range even when its original recurrence id is outside it); the expander skips
+    recurrence ids that have an override.
+  - **Multi-day** events: the loop starts `1 + span days` before `from`, so an occurrence that began before the
+    range and still runs is included; every item is clipped by `item.end > from && item.start < until`.
+  - **All-day** (`showWithoutTime`): no zone conversion. **Timed** events with a `timeZone` are converted to the
+    user's zone in the `CalendarItem` constructor (`toUserTime`); `expand()` works with a day of margin on both
+    ends because the conversion can move an occurrence across the range edge. That margin is client side only:
+    the range sent to the server is `ymd(start)` / `ymd(end)` without one, so a helper that queries a page should
+    widen its query by a day on both ends itself (the clip in `expand()` drops what falls outside).
+  - Recurrence ids always carry a time (`ymdhis`), also for all-day events (GO convention).
+- **Range**: any range works; nothing is tied to the shown view. But the adapter holds **one list for one period**
+  (`load(start, end)` replaces `provider.list`, a newer load drops an older answer by `generation`, a
+  `CalendarEvent` push reloads that one period).
+
+### What the schedule view (endless list) and the month agenda need
+
+**Works without a server change; needs a store helper.** Page by page loading of occurrences:
+
+1. Per page `[start, end)`: `provider.load(start, end)` (or the same `CalendarEvent/query` filter incl. the
+   adapter's `filter`: calendars, categories, saved filter) and `CalendarItem.expand(e, start, end)` for each event.
+   Don't call `adapter.goto()`: it replaces the shown view's period.
+2. **Dedupe by `item.key`** (`<eventId>/<recurrenceId>` or `<eventId>`): an endless series comes back in every page
+   and a multi-day occurrence crossing a page boundary is yielded by both pages.
+3. **Push**: listen for `CalendarEvent` changes (as the adapter does) and reload the loaded pages; the adapter's
+   reload only covers its own period.
+4. The other providers (holidays, tasks, birthdays) have the same `load(start, end)` / `items(start, end)` pair
+   and can be paged the same way, but **not deduped by `key`**: tasks all have `key: '-'`, holidays and birthdays
+   `''`; give them an identity per provider (task id, holiday date + title, contact id) first; the `personalCalendarId` ordering and `showDeclined` filter of the event
+   provider's `items()` must be kept (copy or factor it out of `items()`).
+5. A page per month (the ListView's current period) keeps the server answers small; each page query returns all
+   endless series again, which is fine (they are few, expansion is client side).
+
+The month agenda reads the shown month's items from the adapter (MonthView already loads the month) and needs no
+paging; it only needs the day list of the schedule card.
+
+## Touch drag and resize, "+N more" (checked 2026-12-16)
+
+For card `neo-calendar-touch-drag-drop-and-resize`:
+
+- `CalendarView` handles drag, resize and drag-to-create with **mouse events only**: `mousedown` / `mousemove`
+  (`local: true`) / `mouseup` DOM listeners (`CalendarView.construct()`, `onDragDown/Move/Up`). There are no
+  touch or pointer listeners in `CalendarView`, `WeekView` or `MonthView`. On a touch screen the browser sends
+  only the compat `mousedown` + `mouseup` after a tap (no `mousemove` while the finger moves), so **touch drag,
+  resize and drag-create do not work today**; a tap acts as a click.
+- The period swipe (`Main.onSwipeStart/Move/End`) listens to `touchstart` / `touchmove` / `touchend` on the cards
+  container without `preventDefault()`, so native vertical scrolling stays; a long-press move must cancel the swipe
+  (e.g. set `Main.swipe.cancelled`) and stop the native scroll while dragging.
+- MonthView has "+N more" (`MonthView` `showMore` cell, `.more` row `data-action="dayClick"`): a full cell shows
+  `t('+ {n} more')`, a tap opens the day view.
+
+## Gestures and navigation (card 1, 2026-12-16)
+
+- **Swipe** left/right on the views goes to the next/previous period (existing `Main.onSwipe*`, 50px, mostly
+  horizontal, a second finger cancels). The new period slides in from the side of the swipe: `go-cal-slide-next` /
+  `go-cal-slide-prev` on the cards container, a CSS animation (`view/Main.scss`), removed after 300ms. Raw touch
+  events, no neo `pan:start` listeners (no neo pan policy; see "Phone list" in `docs/neo-core-components.md` if a
+  later card adds pan listeners). The cards container has `touch-action: pan-y pinch-zoom`: vertical scrolling stays
+  native, a horizontal pan is never the browser's. Without it Chrome now and then took the pan, sent
+  `touchcancel` and no more `touchmove` / `touchend`; `touchcancel` now resets the swipe.
+- **Lost touches**: when a view redraws the node under the finger (its events arrive, a push reload), the following
+  `touchmove` / `touchend` go to a detached node and never reach neo's listeners. A swipe started then is lost; the
+  left-over state expires after 1s (`swipe.at`), so it does not cancel the next swipe as a "second finger".
+  Limits of the time window (neo sends no finger count): a second finger after more than 1s starts a fresh swipe,
+  and a swipe within 1s of a lost one is taken as a pinch. Two swipes in the same direction within 300ms
+  animate once. The
+  touch drag card meets the same: start a drag only on a node that stays, or redraw nothing while a touch is down.
+  The phone spec waits until the month view stops changing before it swipes.
+- **Period title** (`go-cal-period-title`) is a button: a tap opens a `GO.menu.ComponentMenu` with neo's
+  `DateSelector` (first weekday of the user), a picked day goes there in the current view.
+- **+ button** (`go-cal-fab`, round, bottom right) while the toolbar's "New event" is hidden (`go-cal-for-phone`,
+  calendar at most 1000px wide): a new event on the selected day (`Main.date`) at the current hour.
