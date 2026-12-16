@@ -123,13 +123,14 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await page.waitForTimeout(300);
 	expect(await selection()).toEqual([]);
 
-	// swipe left: Delete asks with a second tap, then the note is gone
+	// swipe left: Delete asks in the dialog the grid uses, then the note is gone
 	await swipe(page, tile, -200);
 	const del = tile.locator('.go-swipe-action', {hasText: 'Delete'});
 	await expect(del).toBeVisible();
 	await del.tap();
-	await expect(tile.locator('.go-swipe-action-text', {hasText: 'Delete?'})).toBeVisible();
-	await tile.locator('.go-swipe-action', {hasText: 'Delete?'}).tap();
+	const dialog = page.locator('.go-confirm-dialog');
+	await expect(dialog).toContainText(`Are you sure you want to delete '${name}`);
+	await dialog.getByRole('button', {name: 'Yes'}).tap();
 
 	await until(async () => !(await jmap(page, [['Note/query', {filter: {text: name}}, 'q']]))[0][1].ids.length, 'the swiped note deleted');
 	await expect(grid.locator('.go-list-tile', {hasText: name})).toHaveCount(0)
@@ -245,9 +246,10 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 		await readTile.locator('.go-list-tile-title').tap();
 		await expect(readEdit).toBeHidden();
 
-		// no More on the trailing side any more: Delete only
+		// no More on the trailing side any more: Delete only, dimmed without delete access
 		await swipeOpen(readTile, -200, 'Delete');
 		await expect(readTile.locator('.go-swipe-action', {hasText: 'More'})).toHaveCount(0);
+		await expect(readTile.locator('.go-swipe-action', {hasText: 'Delete'})).toHaveClass(/go-disabled/);
 		await readTile.locator('.go-list-tile-title').tap();
 
 		// write access: Edit opens the note's dialog
