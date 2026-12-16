@@ -122,7 +122,7 @@ test('comments: a comment linked to a note opens in a link detail window', async
 	const app      = await neuralLink.connectToApp('go'),
 		  detailId = await openDetail(app, 'notes/note/' + noteId);
 
-	await page.locator(`#${detailId} .go-link`).filter({hasText: 'linked comment'}).first().click();
+	await page.locator(`#${detailId} .go-link-detail [role=row]`).filter({hasText: 'linked comment'}).first().click();
 
 	const commentDetailId = await component(app, {className: 'GO.comments.CommentDetail'});
 
