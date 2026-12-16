@@ -1,15 +1,8 @@
-import Container from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import Toolbar   from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import EmptyState from '../../../../../views/neo/src/component/EmptyState.mjs';
-import Button    from '../../../../../views/neo/src/button/Button.mjs';
-import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
-import CommentsPanel   from '../../../../../views/neo/src/detail/CommentsPanel.mjs';
-import HistoryPanel    from '../../../../../views/neo/src/detail/HistoryPanel.mjs';
-import DetailFieldsets from '../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
-import AddLinkButton    from '../../../../../views/neo/src/links/AddLinkButton.mjs';
-import LinkBrowseButton from '../../../../../views/neo/src/links/LinkBrowserButton.mjs';
-import LinkCards        from '../../../../../views/neo/src/links/LinkCards.mjs';
-import client    from '../../../../../views/neo/src/jmap/Client.mjs';
+import Button       from '../../../../../views/neo/src/button/Button.mjs';
+import {cellsHtml} from '../../../../../views/neo/src/detail/cells.mjs';
+import Panel        from '../../../../../views/neo/src/detail/Panel.mjs';
+import PropertyList from '../../../../../views/neo/src/detail/PropertyList.mjs';
+import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import {decodeEntities as decode, fileIcon, isFolder} from '../util.mjs';
@@ -17,112 +10,25 @@ import {decodeEntities as decode, fileIcon, isFolder} from '../util.mjs';
 const t = translator('legacy', 'files');
 
 /**
- * East panel of the file browser: the selected file (ExtJS GO.files.FilePanel,
+ * @summary East panel of the file browser on GO.detail.Panel: the selected file (ExtJS GO.files.FilePanel,
  * `files/file/display`) or folder (GO.files.FolderPanel, `files/folder/display`).
  *
- * Below the properties the detail cards of GO.DisplayPanel, for the legacy entities
- * `File` and `Folder`: custom fields (values from the display response, the entities
- * have no JMAP get), comments, links and history. Virtual folders of the tree (shared,
- * address book roots: no numeric id) get none of them.
+ * Below the properties the cards of GO.DisplayPanel, for the legacy entities `File` and `Folder`: custom fields
+ * (values from the display response, the entities have no JMAP get), comments, links and history. Virtual folders
+ * of the tree (shared, address book roots: no numeric id) get none of them.
  *
- * Events: action {action, record} for the toolbar buttons (download, open, properties, more).
+ * The host shows a grid record with setRecord(record); the display response completes it. Edit opens the
+ * properties, ⋮ shows the host's item menu (`menuItems`).
+ *
+ * Events: action {action, record, data} for Open, Download and Edit (action 'properties').
+ * @class GO.files.view.FileDetail
+ * @extends GO.detail.Panel
  */
-class FileDetail extends Container {
+class FileDetail extends Panel {
     static config = {
         className: 'GO.files.view.FileDetail',
-        cls      : ['go-files-detail'],
-        layout   : {ntype: 'vbox', align: 'stretch'},
-        items    : [{
-            module   : Toolbar,
-            cls      : ['go-border-bottom'],
-            flex     : 'none',
-            reference: 'toolbar',
-            items    : ['->', {
-                module   : Button,
-                icon     : 'open_in_new',
-                reference: 'openButton',
-                tooltip  : t('Open'),
-                hidden   : true,
-                handler  : 'up.onOpen'
-            }, {
-                module   : Button,
-                icon     : 'download',
-                reference: 'downloadButton',
-                tooltip  : t('Download'),
-                hidden   : true,
-                handler  : 'up.onDownload'
-            }, {
-                module   : Button,
-                icon     : 'edit',
-                reference: 'propertiesButton',
-                tooltip  : t('Properties'),
-                disabled : true,
-                handler  : 'up.onProperties'
-            }, {
-                module   : AddLinkButton,
-                reference: 'addLinkButton'
-            }, {
-                module   : LinkBrowseButton,
-                reference: 'linkBrowseButton'
-            }, {
-                module   : Button,
-                icon     : 'more_vert',
-                reference: 'moreButton',
-                tooltip  : t('More'),
-                disabled : true,
-                handler  : 'up.onMore'
-            }]
-        }, {
-            module    : EmptyState,
-            cls       : ['go-selection-empty'],
-            flex      : 1,
-            moduleName: 'files'
-        }, {
-            ntype    : 'container',
-            cls      : ['go-detail-scroller'],
-            flex     : 1,
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            items    : [{
-                // the first card of the detail, like the other modules' (GOUI DetailPanel)
-                ntype    : 'container',
-                reference: 'card',
-                cls      : ['go-files-detail-card', 'go-card'],
-                flex     : 'none',
-                layout   : {ntype: 'vbox', align: 'stretch'},
-                items    : [{
-                    ntype    : 'component',
-                    reference: 'head',
-                    cls      : ['go-files-detail-head'],
-                    flex     : 'none',
-                    html     : ''
-                }, {
-                    module   : DescriptionList,
-                    reference: 'list',
-                    cls      : ['go-files-detail-list'],
-                    flex     : 'none'
-                }]
-            }, {
-                // a card per custom field set with values
-                module   : DetailFieldsets,
-                reference: 'customFields',
-                flex     : 'none'
-            }, {
-                module   : CommentsPanel,
-                reference: 'comments',
-                flex     : 'none',
-                hidden   : true
-            }, {
-                // shows itself when the item has links
-                module   : LinkCards,
-                reference: 'links',
-                flex     : 'none'
-            }, {
-                module   : HistoryPanel,
-                reference: 'history',
-                flex     : 'none',
-                hidden   : true
-            }]
-        }]
+        baseCls  : ['go-files-detail', 'go-detail-panel', 'neo-container'],
+        cards    : ['customFields', 'comments', 'links', 'history']
     }
 
     /**
@@ -135,14 +41,51 @@ class FileDetail extends Container {
      * @member {Object|null} fileData=null
      */
     fileData = null
+    /**
+     * Items of ⋮ for the grid record, set by the host: (record, target DOM id) => Object[]
+     * @member {Function|null} menuItems=null
+     */
+    menuItems = null
 
     /**
+     * @summary Open and Download left of Edit.
+     * @returns {Array}
+     */
+    createToolbarItems() {
+        let me = this;
+
+        return ['->', {
+            module   : Button,
+            icon     : 'open_in_new',
+            reference: 'openButton',
+            tooltip  : t('Open'),
+            hidden   : true,
+            handler  : () => me.fireAction('open')
+        }, {
+            module   : Button,
+            icon     : 'download',
+            reference: 'downloadButton',
+            tooltip  : t('Download'),
+            hidden   : true,
+            handler  : () => me.fireAction('download')
+        }]
+    }
+
+    /**
+     * @summary The card of the file or folder.
+     * @returns {Object[]}
+     */
+    createBody() {
+        return [{module: PropertyList, reference: 'card', header: false}]
+    }
+
+    /**
+     * @summary Shows a grid record at once, then completed by the display response.
      * @param {Object|null} record a list record of the grid
      * @returns {Promise<void>}
      */
     async setRecord(record) {
-        let me         = this,
-            generation = me.generation = (me.generation || 0) + 1;
+        let me = this;
 
         me.fileRecord = record;
         me.fileData   = null;
@@ -150,63 +93,64 @@ class FileDetail extends Container {
         // a grid record keeps its fields in getters, which a spread does not copy
         const plain = record?.isRecord ? record.toJSON() : record;
 
-        me.setCards(plain);
+        // what the list knows, until the server answers
+        super.setRecord(plain ? {...plain, size: isFolder(plain) ? null : plain.size} : null);
 
         if (!record) {
-            me.render(null);
             return
         }
 
-        // what the list knows, until the server answers
-        me.render({...plain, size: isFolder(plain) ? null : plain.size});
+        const generation = me.loadGeneration;
 
         try {
             const {data} = await client.legacy(isFolder(record) ? 'files/folder/display' : 'files/file/display', {id: record.id});
 
-            if (!me.isDestroyed && generation === me.generation) {
+            if (!me.isDestroyed && generation === me.loadGeneration) {
                 me.fileData = data;
-                me.render({...plain, ...data});
-                me.getReference('customFields').setEntity(...me.entityOf(plain), data)
+                super.setRecord({...plain, ...data})
             }
         } catch (e) {
-            !me.isDestroyed && generation === me.generation && me.render({...plain, error: e.message})
+            !me.isDestroyed && generation === me.loadGeneration && super.setRecord({...plain, error: e.message})
         }
     }
 
     /**
-     * @param {Object|null} record plain list record
-     * @returns {Array} [entity, entityId] of the legacy entity, [null, null] for nothing
-     *     or a virtual folder
+     * @summary The legacy entity of the record for the links and the cards.
+     * @param {Object} record plain list record
+     * @returns {String|null} the legacy entity, null for a virtual folder
      */
-    entityOf(record) {
-        return record && /^\d+$/.test(String(record.id)) ? [isFolder(record) ? 'Folder' : 'File', String(record.id)] : [null, null]
+    getEntityName(record) {
+        return /^\d+$/.test(String(record.id)) ? (isFolder(record) ? 'Folder' : 'File') : null
     }
 
     /**
-     * Points the toolbar link buttons and the cards to the record. Cards of the same
-     * item keep their content while it reloads.
-     * @param {Object|null} record plain list record
-     * @protected
+     * @summary The custom field values come with the display response; none until it answers.
+     * @param {Object} record
+     * @returns {Object}
      */
-    setCards(record) {
-        let me                 = this,
-            [entity, entityId] = me.entityOf(record),
-            same               = card => card.current?.entity === entity && card.current?.entityId === entityId;
+    getCustomFieldValues(record) {
+        return record.customFields ? record : {customFields: {}}
+    }
 
-        me.getReference('addLinkButton').setEntity(entity, entityId, record);
+    /**
+     * @summary Properties of a file or a real folder.
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    canEdit(record) {
+        return !!this.getEntityName(record)
+    }
 
-        same({current: me.getReference('linkBrowseButton').target}) || me.getReference('linkBrowseButton').setEntity(entity, entityId);
-        same(me.getReference('links')) || me.getReference('links').setEntity(entity, entityId, record);
+    /**
+     * @summary The host's item menu for ⋮.
+     * @param {Object} record
+     * @param {Object[]} items
+     * @returns {Object[]} the host's item menu
+     */
+    loadMoreMenu(record, items) {
+        let me = this;
 
-        // the custom field values come with the display response
-        same(me.getReference('customFields')) || me.getReference('customFields').setEntity(null, null);
-
-        ['comments', 'history'].forEach(ref => {
-            const card = me.getReference(ref);
-
-            card.hidden = !entity;
-            same(card) || card.setEntity(entity, entityId, record)
-        })
+        return me.menuItems && me.fileRecord ? me.menuItems(me.fileRecord, me.getReference('moreButton').id) : items
     }
 
     /**
@@ -217,24 +161,19 @@ class FileDetail extends Container {
     }
 
     /**
-     * @summary Shows the file or folder, null: the empty state.
+     * @summary Shows the file or folder, null: empties the card.
      * @param {Object|null} data
-     * @protected
      */
-    render(data) {
+    renderRecord(data) {
         let me     = this,
-            folder = data && isFolder(data);
+            folder = data && isFolder(data),
+            card   = me.getReference('card');
 
-        me.getReference('openButton').hidden       = !data || folder;
-        me.getReference('downloadButton').hidden   = !data || folder;
-        me.getReference('propertiesButton').disabled = !data || (folder && !/^\d+$/.test(String(data.id)));
-        me.getReference('moreButton').disabled     = !data;
-
-        me.toggleCls('go-has-selection', !!data);
+        me.getReference('openButton').hidden     = !data || folder;
+        me.getReference('downloadButton').hidden = !data || folder;
 
         if (!data) {
-            me.getReference('head').html = '';
-            me.getReference('list').records = [];
+            card.setHtml('');
             return
         }
 
@@ -242,12 +181,9 @@ class FileDetail extends Container {
             ? `<img class="go-files-thumb" src="${escapeHtml(data.thumbnail_url)}" alt="">`
             : `<i class="go-icon go-files-detail-icon">${fileIcon(data)}</i>`;
 
-        me.getReference('head').html = `${thumb}<h3>${escapeHtml(data.name)}</h3>` +
-            (data.error ? `<p class="go-form-error">${escapeHtml(data.error)}</p>` : '');
-
         const locked = data.locked_user_name || (data.locked_user_id > 0 ? t('Yes') : '');
 
-        me.getReference('list').records = folder ? [
+        const lines = folder ? [
             [t('Location'), decode(data.path)],
             [t('URL'), data.url ? {html: `<a href="${escapeHtml(data.url)}" target="_blank" rel="noopener">${escapeHtml(data.url)}</a>`} : ''],
             [t('Type'), data.type],
@@ -268,19 +204,24 @@ class FileDetail extends Container {
             [t('Locked by'), locked],
             [t('Content expires at'), data.content_expire_date],
             [t('Download link'), data.download_link ? {html: `<a href="${escapeHtml(data.download_link)}" target="_blank" rel="noopener">${escapeHtml(data.download_link)}</a>`} : '']
-        ]
+        ];
+
+        // the preview over the name, as before (no small avatar: thumbnails are pictures of the file)
+        card.setHtml(`<div class="go-files-detail-head s12">${thumb}<h3>${escapeHtml(data.name)}</h3>` +
+            (data.error ? `<p class="go-form-error">${escapeHtml(data.error)}</p>` : '') + '</div>' +
+            cellsHtml(lines.filter(([, value]) => value !== null && value !== undefined && value !== '')
+                .map(([label, value]) => ['s12 pad', label, value])))
     }
 
     fireAction(action) {
         this.fileRecord && this.fire('action', {action, record: this.fileRecord, data: this.fileData})
     }
 
-    onOpen()       {this.fireAction('open')}
-    onDownload()   {this.fireAction('download')}
-    onProperties() {this.fireAction('properties')}
-
-    onMore(data) {
-        this.fileRecord && this.fire('action', {action: 'more', record: this.fileRecord, data: this.fileData, target: data.component.id})
+    /**
+     * @summary Edit: the properties dialog.
+     */
+    onEdit() {
+        this.fireAction('properties')
     }
 }
 
