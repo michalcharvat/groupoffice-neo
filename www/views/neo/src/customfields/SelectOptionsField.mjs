@@ -1,20 +1,25 @@
 import Field       from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import Toolbar     from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button      from '../button/Button.mjs';
 import {t}         from '../Translate.mjs';
+import TreePanel   from '../tree/TreePanel.mjs';
 import OptionDialog from './type/OptionDialog.mjs';
 
 let keySeed = 0;
 
 /**
- * The options of a Select or MultiSelect custom field as one form field
+ * @summary The options of a Select or MultiSelect custom field as one form field
  * (`dataType.options`; go.customfields.type.SelectOptionsTree, MultiSelectDialog's FormGroup).
  *
- * Select (default): a tree. Each option has a checkbox (enabled: unchecked options stay
- * on the records but can't be chosen), edit (text, colours, render mode), add child,
- * move up / down and delete. MultiSelect (`flat: true`): a list of texts.
+ * Select (default): a GO.tree.TreePanel. Each option has a checkbox (enabled: unchecked options stay
+ * on the records but can't be chosen); drag and drop moves an option before, after or into another
+ * (classic enableDD). The toolbar below adds an option or a child of the selected one, and edits
+ * (text, colours, render mode, also by a double click), moves up / down or deletes the selected one.
+ * MultiSelect (`flat: true`): a list of texts, no children and no checkboxes.
  *
  * The value is the API's: [{id, text, enabled, foregroundColor, backgroundColor,
  * renderMode, children}] or flat [{id, text, sortOrder}]. A new option has id null.
- * The whole list is this field's vdom (fields inside would end up in the form values).
+ * The tree and the toolbar are child components of this field, not form fields.
  */
 class SelectOptionsField extends Field {
     static config = {
@@ -30,34 +35,115 @@ class SelectOptionsField extends Field {
          * @member {Object[]|null} value=null
          */
         value: null,
-        _vdom:
-        {cn: [
-            {cls: ['go-cf-selectoptions-list'], role: 'tree', cn: []},
-            {cls: ['go-cf-selectoptions-tbar'], cn: [
-                {tag: 'button', type: 'button', cls: ['neo-button', 'go-cf-selectoptions-add', 'go-cf-action'], 'data-action': 'add', cn: [
-                    {tag: 'span', cls: ['go-icon'], text: 'add'},
-                    {tag: 'span', cls: ['go-cf-selectoptions-add-text']}
-                ]}
-            ]}
-        ]}
+        // the tree and the toolbar (construct())
+        _vdom: {cn: [{}, {}]}
     }
 
-    get listNode() {return this.vdom.cn[0]}
+    /**
+     * The options, a child component
+     * @member {GO.tree.TreePanel|null} tree=null
+     */
+    tree = null
 
+    /**
+     * Add, edit, move and delete, a child component
+     * @member {Neo.toolbar.Base|null} toolbar=null
+     */
+    toolbar = null
+
+    /**
+     * Keys of the options the user collapsed: they stay collapsed when the value changes
+     * @member {Set<String>} collapsedKeys
+     */
+    collapsedKeys = new Set()
+
+    /**
+     * @summary Builds the child components and listens to their events.
+     */
     construct(config) {
         super.construct(config);
 
-        let me = this;
+        let me = this,
+            {appName, windowId} = me,
+            button = (action, icon, text, config) => ({
+                module : Button,
+                id     : me.id + '__' + action,
+                icon,
+                tooltip: text,
+                vdom   : {'aria-label': text},
+                handler: () => me.runAction(action),
+                ...config
+            });
 
-        me.vdom.cn[1].cn[0].cn[1].text = t('Add option');
-        me.vdom.cn[1].cn[0].title      = t('Add option');
+        me.tree = Neo.create(TreePanel, {
+            appName,
+            windowId,
+            parentId    : me.id,
+            cls         : ['go-cf-selectoptions-list'],
+            autoLoad    : false,
+            dragNodes   : true,
+            dropBetween : true,
+            dropOn      : !me.flat,
+            nodeProvider: node => node ? [] : me.toNodes(me.value || []),
+            listeners   : {
+                checkChange    : ({node, checked}) => me.onCheckChange(node, checked),
+                drop           : data => me.onDrop(data),
+                selectionChange: () => me.syncButtons(),
+                collapse       : ({node}) => me.collapsedKeys.add(node.id),
+                expand         : ({node}) => me.collapsedKeys.delete(node.id),
+                load           : () => me.syncButtons()
+            }
+        });
+        me.tree.addDomListeners({dblclick: me.onDoubleClick, scope: me});
 
-        me.addDomListeners([
-            {click   : me.onClick,       delegate: '.go-cf-action', scope: me},
-            {dblclick: me.onDoubleClick, delegate: '.go-cf-selectoptions-row', scope: me}
-        ]);
+        me.toolbar = Neo.create(Toolbar, {
+            appName,
+            windowId,
+            parentId: me.id,
+            cls     : ['go-cf-selectoptions-tbar'],
+            items   : [
+                button('add', 'add', t('Add option'), {text: t('Add option'), tooltip: null, vdom: {}}),
+                '->',
+                ...me.flat ? [] : [button('child', 'subdirectory_arrow_right', t('Add child option'))],
+                button('edit',   'edit',           t('Edit')),
+                button('up',     'arrow_upward',   t('Move up')),
+                button('down',   'arrow_downward', t('Move down')),
+                button('delete', 'delete',         t('Delete'))
+            ]
+        });
 
+        me.vdom.cn = [me.tree.createVdomReference(), me.toolbar.createVdomReference()];
+        me.update();
         me.renderList()
+    }
+
+    /**
+     * @summary Moves the child components to the new window.
+     */
+    afterSetWindowId(value, oldValue) {
+        super.afterSetWindowId(value, oldValue);
+
+        if (value) {
+            this.tree    && (this.tree.windowId = value);
+            this.toolbar && (this.toolbar.windowId = value)
+        }
+    }
+
+    /**
+     * @summary Disables the child components with the field.
+     */
+    afterSetDisabled(value, oldValue) {
+        super.afterSetDisabled(value, oldValue);
+        this.toolbar && this.syncButtons()
+    }
+
+    /**
+     * @summary Destroys the child components with the field.
+     */
+    destroy(...args) {
+        this.tree?.destroy();
+        this.toolbar?.destroy();
+        super.destroy(...args)
     }
 
     /**
@@ -143,74 +229,105 @@ class SelectOptionsField extends Field {
     }
 
     /**
+     * @summary Shows the value in the tree (expanded nodes and the selection stay).
      * @protected
      */
     renderList() {
-        let me   = this,
-            rows = [];
-
-        const walk = (options, depth) => options.forEach((o, index) => {
-            rows.push(me.createRow(o, depth, index === 0, index === options.length - 1));
-            o.children?.length && walk(o.children, depth + 1)
-        });
-
-        walk(me.value || [], 0);
-
-        me.listNode.cn = rows.length ? rows : [{cls: ['go-empty'], text: t('No items to display')}];
-        me.update()
+        this.tree?.reload()
     }
 
     /**
-     * @param {Object} option
-     * @param {Number} depth
-     * @param {Boolean} first
-     * @param {Boolean} last
-     * @returns {Object} vdom
+     * @summary The options as tree nodes.
+     * @param {Object[]} options
+     * @returns {Object[]} tree nodes, all levels: id = the option's key
      * @protected
      */
-    createRow(option, depth, first, last) {
-        let me      = this,
-            key     = String(option.key),
-            enabled = option.enabled !== false,
-            button  = (action, icon, tooltip, disabled) => ({
-                tag          : 'button',
-                type         : 'button',
-                cls          : ['neo-button', 'go-icon-button', 'go-cf-action'],
-                title        : tooltip,
-                'aria-label' : tooltip,
-                disabled     : disabled || null,
-                'data-action': action,
-                'data-key'   : key,
-                cn           : [{tag: 'span', cls: ['go-icon'], text: icon}]
-            }),
-            style   = {};
+    toNodes(options) {
+        return options.map(option => {
+            const style = {};
 
-        option.foregroundColor && (style.color = '#' + option.foregroundColor);
-        option.backgroundColor && (style.backgroundColor = '#' + option.backgroundColor);
+            option.foregroundColor && (style.color = '#' + option.foregroundColor);
+            option.backgroundColor && (style.backgroundColor = '#' + option.backgroundColor);
 
-        return {
-            cls       : ['go-cf-selectoptions-row', ...enabled ? [] : ['go-disabled']],
-            role      : 'treeitem',
-            'data-key': key,
-            style     : {paddingLeft: (depth * 24 + 8) + 'px'},
-            cn        : [
-                ...me.flat ? [] : [{
-                    tag           : 'span',
-                    cls           : ['go-check', 'go-cf-action', ...enabled ? ['go-checked'] : []],
-                    role          : 'checkbox',
-                    title         : t('Enabled'),
-                    'aria-checked': String(enabled),
-                    'data-action' : 'toggle',
-                    'data-key'    : key
-                }],
-                {tag: 'span', cls: ['go-cf-selectoptions-text'], style, text: option.text || ''},
-                button('edit', 'edit', t('Edit')),
-                ...me.flat ? [] : [button('child', 'subdirectory_arrow_right', t('Add child option'))],
-                button('up', 'arrow_upward', t('Move up'), first),
-                button('down', 'arrow_downward', t('Move down'), last),
-                button('delete', 'delete', t('Delete'))
-            ]
+            return {
+                id        : String(option.key),
+                text      : option.text || '',
+                labelStyle: style,
+                expanded  : !this.collapsedKeys.has(String(option.key)),
+                children  : this.flat ? [] : this.toNodes(option.children || []),
+                // a disabled option: greyed
+                ...this.flat ? {} : {check: option.enabled !== false, muted: option.enabled === false}
+            }
+        })
+    }
+
+    /**
+     * @summary The option of the selected node
+     * @returns {Object|null} find() result
+     * @protected
+     */
+    selected() {
+        const node = this.tree?.getSelectedNodes()[0];
+        return node ? this.find(Number(node.id)) : null
+    }
+
+    /**
+     * @summary Enables the toolbar buttons that apply: those of the selected option need one.
+     * @protected
+     */
+    syncButtons() {
+        let me    = this,
+            found = me.selected(),
+            set   = (action, disabled) => {const button = Neo.getComponent(me.id + '__' + action); button && (button.disabled = disabled)};
+
+        set('add', !!me.disabled);
+        ['child', 'edit', 'delete'].forEach(action => set(action, !!me.disabled || !found));
+        set('up',   !!me.disabled || !found || found.index === 0);
+        set('down', !!me.disabled || !found || found.index === found.siblings.length - 1)
+    }
+
+    /**
+     * @summary A checkbox: the option is enabled or not.
+     * @param {Object} node
+     * @param {Boolean} checked
+     * @protected
+     */
+    onCheckChange(node, checked) {
+        const found = this.find(Number(node.id));
+        found && !this.disabled && this.changeOption(found, o => o.enabled = checked)
+    }
+
+    /**
+     * @summary A dragged option goes before, after or into another, or to the end of the top level.
+     * @param {Object} data drop event: {dragNode, node, position}
+     * @protected
+     */
+    onDrop({dragNode, node, position}) {
+        let me = this;
+
+        if (!dragNode || me.disabled) {
+            return
         }
+
+        me.change(list => {
+            const dragged = SelectOptionsField.findIn(list, Number(dragNode.id));
+
+            if (!dragged) {
+                return
+            }
+
+            dragged.siblings.splice(dragged.index, 1);
+
+            const target = node && SelectOptionsField.findIn(list, Number(node.id));
+
+            if (!target) {
+                list.push(dragged.option)
+            } else if (position === 'on') {
+                (target.option.children ||= []).push(dragged.option)
+            } else {
+                target.siblings.splice(target.index + (position === 'after' ? 1 : 0), 0, dragged.option)
+            }
+        })
     }
 
     /**
@@ -228,12 +345,16 @@ class SelectOptionsField extends Field {
         me.fireUserChangeEvent(me.value, oldValue)
     }
 
-    async onClick(data) {
-        let me   = this,
-            node = data.path?.find(n => n.data?.action),
-            {action, key} = node?.data || {};
+    /**
+     * @summary Runs a toolbar action: add, or child, edit, up, down, delete on the selected option.
+     * @param {String} action
+     * @param {Object} [found] the option, default: the selected one
+     * @returns {Promise<void>}
+     */
+    async runAction(action, found = this.selected()) {
+        let me = this;
 
-        if (!action || me.disabled) {
+        if (me.disabled) {
             return
         }
 
@@ -243,16 +364,11 @@ class SelectOptionsField extends Field {
             return
         }
 
-        const found = me.find(Number(key));
-
         if (!found) {
             return
         }
 
         switch (action) {
-            case 'toggle':
-                me.changeOption(found, o => o.enabled = o.enabled === false);
-                break;
             case 'edit': {
                 const option = await me.editOption(found.option);
                 option && me.changeOption(found, o => Object.assign(o, option, {enabled: true}));
@@ -278,10 +394,15 @@ class SelectOptionsField extends Field {
         }
     }
 
+    /**
+     * @summary A double click on an option edits it.
+     * @param {Object} data dblclick event
+     */
     onDoubleClick(data) {
-        const node = data.path?.find(n => n.data?.key && !n.data?.action);
+        const node  = this.tree.nodeFromPath(data.path || []),
+              found = node && this.find(Number(node.id));
 
-        node && !data.path.some(n => n.data?.action) && this.onClick({path: [{data: {action: 'edit', key: node.data.key}}]})
+        found && this.runAction('edit', found)
     }
 
     /**

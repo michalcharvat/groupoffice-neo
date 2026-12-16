@@ -2,12 +2,13 @@ import TextField from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import client    from '../jmap/Client.mjs';
 import {escapeHtml} from '../Format.mjs';
-import {notifyError} from '../Notify.mjs';
 import {t} from '../Translate.mjs';
 import Window    from '../Window.mjs';
 import AddLinkButton from './AddLinkButton.mjs';
 import EntityGrid, {matchesEntities} from './EntityGrid.mjs';
 import {loadLinks, onLinkListClick, renderLinks} from './links.mjs';
+import {detailViewLoader} from './LinkDetailWindow.mjs';
+import {resolveRoute} from './linkTypes.mjs';
 
 /**
  * @summary All links of an entity (GOUI LinkBrowser, ExtJS go.links.LinkBrowser): grouped by type, filtered
@@ -122,17 +123,11 @@ class LinkBrowser extends Window {
         me.getReference('searchField').on('change', () => me.renderList());
 
         me.getReference('list').addDomListeners({
-            click: ({path}) => {
+            click: ({path}) => onLinkListClick(me, me.shown, path, {
+                onChange: () => me.isDestroyed || me.reload(),
                 // the dialog is modal: close it when the item opens in its module
-                if (!path.some(node => node.cls?.includes('go-link-unlink') || node.cls?.includes('go-link-edit'))) {
-                    const row = path.find(node => node.cls?.includes('go-link'));
-                    row && !row.cls.includes('go-link-static') && me.timeout(0).then(() => me.close())
-                }
-
-                onLinkListClick(me, me.shown, path)
-                    .then(deleted => deleted && !me.isDestroyed && me.reload())
-                    .catch(e => notifyError(me, e))
-            },
+                onOpen  : ({link}) => (resolveRoute(link.toEntity, link.toId) || detailViewLoader(link.toEntity)) && me.timeout(0).then(() => me.close())
+            }),
             scope: me
         });
 
@@ -174,7 +169,7 @@ class LinkBrowser extends Window {
             (!text || [to?.name, to?.description, link.description].some(v => v && String(v).toLowerCase().includes(text))));
 
         me.getReference('list').html = me.shown.length
-            ? renderLinks(me.shown, {edit: true})
+            ? renderLinks(me.shown, {id: me.id, edit: true})
             : `<div class="go-empty">${escapeHtml(t('No items found'))}</div>`
     }
 }

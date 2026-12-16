@@ -13,7 +13,8 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
       {customFieldFilter}       = await import('../src/filter/filterTypes.mjs'),
       {matchesEntities}         = await import('../src/links/EntityGrid.mjs'),
       {detailViewLoader}        = await import('../src/links/LinkDetailWindow.mjs'),
-      {createLinks, renderLinks} = await import('../src/links/links.mjs');
+      {createLinks, renderLinks, onLinkListClick} = await import('../src/links/links.mjs');
+const {default: MenuList} = await import('../src/menu/List.mjs');
 
 describe('links: types, detail views, create and render', () => {
     let user, session, call;
@@ -115,10 +116,31 @@ describe('links: types, detail views, create and render', () => {
         assert.equal('description' in sent[1].link0, false)
     });
 
-    it('renderLinks() adds the edit button only on request', () => {
-        const items = [{link: {id: 1, toEntity: 'Note', toId: 3, createdAt: '2026-01-01T00:00:00Z'}, to: {name: 'A'}}];
+    it('renderLinks() gives each row a "more" button; its menu has Edit link only on request', () => {
+        const items = [{link: {id: 1, toEntity: 'Note', toId: 3, createdAt: '2026-01-01T00:00:00Z'}, to: {name: 'A'}}],
+              html  = renderLinks(items, {id: 'card'});
 
-        assert.equal(renderLinks(items).includes('go-link-edit'), false);
-        assert.equal(renderLinks(items, {edit: true}).includes('go-link-edit'), true)
+        assert.ok(html.includes('<button type="button" class="go-icon go-link-more" id="card__more-0"'));
+        assert.ok(html.includes('aria-label="More options"'));
+
+        const showAt = MenuList.showAt,
+              menus  = [];
+
+        MenuList.showAt = config => {menus.push(config); return {}};
+
+        try {
+            const owner = {appName: 'test', windowId: 1},
+                  path  = edit => [{id: 'card__more-0', cls: ['go-icon', 'go-link-more'], data: {edit: String(edit), unlink: 'true'}},
+                      {cls: ['go-link'], data: {index: '0'}}];
+
+            onLinkListClick(owner, items, path(false));
+            onLinkListClick(owner, items, path(true));
+
+            assert.equal(menus[0].target, 'card__more-0');
+            assert.deepEqual(menus[0].items.map(item => item.text), ['Open', 'Unlink']);
+            assert.deepEqual(menus[1].items.map(item => item.text), ['Open', 'Edit link', 'Unlink'])
+        } finally {
+            MenuList.showAt = showAt
+        }
     })
 });

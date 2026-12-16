@@ -1,19 +1,22 @@
-import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
+import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button    from '../button/Button.mjs';
 import client    from '../jmap/Client.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
- * Module tiles of System settings → Modules (go.modules.SystemSettingsModuleGrid.draw()):
+ * @summary Module tiles of System settings → Modules (go.modules.SystemSettingsModuleGrid.draw()):
  * per package a collapsible heading and a tile per module with status, icon, name, description and
  * the buttons install / enable / disable, permissions and delete.
  *
- * Records are rows of the legacy modules/module/store. Fires `action` {action, record}
- * with action 'toggle', 'rights' or 'delete'.
+ * The package headings and the tile buttons are GO.button.Button. Records are rows of the legacy
+ * modules/module/store. Fires `action` {action, record} with action 'toggle', 'rights' or 'delete'.
  */
-class ModuleTiles extends Component {
+class ModuleTiles extends Container {
     static config = {
         className: 'GO.systemsettings.ModuleTiles',
-        baseCls  : ['go-module-tiles'],
+        baseCls  : ['go-module-tiles', 'neo-container'],
+        layout   : null,
         /**
          * @member {Object[]} records_=[]
          */
@@ -22,8 +25,7 @@ class ModuleTiles extends Component {
          * Module names with a running request: their buttons are disabled
          * @member {String[]} busy_=[]
          */
-        busy_: [],
-        _vdom: {cn: []}
+        busy_: []
     }
 
     /**
@@ -32,22 +34,34 @@ class ModuleTiles extends Component {
      */
     collapsedPackages = new Set()
 
+    /**
+     * The record and button ids of each tile, by ModuleTiles.key(): {record, ids: {toggle, rights, delete}}
+     * @member {Map<String, Object>} tileButtons
+     */
+    tileButtons = new Map()
+
+    /** numbers the ids of the tile buttons */
+    #buttonCount = 0
+
+    /**
+     * @summary Rebuilds the tiles.
+     */
+    afterSetRecords() {
+        this.isConstructed && this.render_()
+    }
+
+    /**
+     * @summary Disables the buttons of busy modules.
+     */
+    afterSetBusy() {
+        this.isConstructed && this.syncButtons()
+    }
+
+    /**
+     * @summary Builds the child components and listens to their events.
+     */
     construct(config) {
         super.construct(config);
-
-        let me = this;
-
-        me.addDomListeners([
-            {click: me.onButtonClick,  delegate: '.go-module-tile-button',   scope: me},
-            {click: me.onPackageClick, delegate: '.go-module-tiles-package', scope: me}
-        ])
-    }
-
-    afterSetRecords() {
-        this.render_()
-    }
-
-    afterSetBusy() {
         this.render_()
     }
 
@@ -69,7 +83,7 @@ class ModuleTiles extends Component {
     }
 
     /**
-     * Rebuilds the tiles (render() is taken by Component)
+     * @summary Rebuilds the tiles (render() is taken by Component)
      * @protected
      */
     render_() {
@@ -82,103 +96,134 @@ class ModuleTiles extends Component {
             packages.get(name).push(record)
         });
 
-        me.vdom.cn = packages.size ? [...packages].flatMap(([name, records]) => {
+        me.tileButtons.clear();
+        me.removeAll();
+
+        me.add(packages.size ? [...packages].flatMap(([name, records]) => {
             const collapsed = me.collapsedPackages.has(name);
 
-            return [
-                {tag: 'h3', cls: ['go-module-tiles-package'], 'data-package': name, cn: [{
-                    tag: 'button', type: 'button', 'aria-expanded': String(!collapsed), cn: [
-                        {tag: 'span', cls: ['go-icon'], 'aria-hidden': 'true', text: collapsed ? 'chevron_right' : 'expand_more'},
-                        {tag: 'span', text: name},
-                        {tag: 'span', cls: ['go-module-tiles-count'], text: String(records.length)}
-                    ]
-                }]},
-                {cls: ['go-module-tiles-grid'], removeDom: collapsed, cn: records.map(record => me.createTile(record))}
-            ]
-        }) : [{cls: ['go-empty'], cn: [
-            {tag: 'h3', text: t('No modules available')},
-            {tag: 'small', text: t('Check your installation folder and try running a database check')}
-        ]}];
+            return [{
+                // a heading with one button: the button toggles its package's tiles
+                ntype : 'container',
+                tag   : 'h3',
+                cls   : ['go-module-tiles-package'],
+                layout: null,
+                items: [{
+                    module : Button,
+                    icon   : collapsed ? 'chevron_right' : 'expand_more',
+                    text   : [{vtype: 'text', text: name}, {tag: 'span', cls: ['go-module-tiles-count'], text: String(records.length)}],
+                    vdom   : {'aria-expanded': String(!collapsed)},
+                    handler() {me.togglePackage(name, this)}
+                }]
+            }, {
+                ntype : 'container',
+                cls   : ['go-module-tiles-grid'],
+                layout: null,
+                hidden: collapsed,
+                items : records.map(record => me.createTile(record))
+            }]
+        }) : [{
+            ntype: 'component',
+            cls  : ['go-empty'],
+            vdom : {cn: [
+                {tag: 'h3', text: t('No modules available')},
+                {tag: 'small', text: t('Check your installation folder and try running a database check')}
+            ]}
+        }]);
 
-        me.update()
+        me.syncButtons()
     }
 
     /**
+     * @summary A tile: status, icon, name, description and a toolbar with its buttons.
      * @param {Object} record
-     * @returns {Object} vdom
+     * @returns {Object} container config
      * @protected
      */
     createTile(record) {
         let me        = this,
             key       = ModuleTiles.key(record),
             installed = record.id != null,
-            busy      = me.busy.includes(key) || null,
             icon      = ModuleTiles.iconUrl(record),
-            tooltip   = String(record.description || '') + (record.author ? `\n\n${t('Author')}: ${record.author}` : '');
+            tooltip   = String(record.description || '') + (record.author ? `\n\n${t('Author')}: ${record.author}` : ''),
+            ids       = {},
+            button    = (action, config) => ({
+                module : Button,
+                id     : ids[action] = `${me.id}__${action}__${++me.#buttonCount}`,
+                handler: () => me.fire('action', {action, record}),
+                ...config
+            });
+
+        me.tileButtons.set(key, {record, ids});
 
         return {
-            cls  : ['go-module-tile', ...record.enabled ? ['go-module-tile-enabled'] : []],
-            title: tooltip,
-            cn   : [
-                {cls: ['go-module-tile-chips'], cn: [
-                    {cls: ['go-module-tile-status', 'go-module-status-' + String(record.status || '').replace(/[^a-z]/gi, '')], text: t(record.status || '')},
-                    // shortcut: temporary migration marker, remove when all shipped modules have a neo UI
-                    // (the vdom of tagHtml(); 'neo' is a product name, not translated)
-                    ...record.neo ? [{tag: 'span', cls: ['go-tag', 'go-module-tile-neo'], text: 'neo'}] : []
+            ntype : 'container',
+            cls   : ['go-module-tile', ...record.enabled ? ['go-module-tile-enabled'] : []],
+            layout: null,
+            vdom  : {title: tooltip},
+            items : [{
+                ntype: 'component',
+                vdom : {cn: [
+                    {cls: ['go-module-tile-chips'], cn: [
+                        {cls: ['go-module-tile-status', 'go-module-status-' + String(record.status || '').replace(/[^a-z]/gi, '')], text: t(record.status || '')},
+                        // shortcut: temporary migration marker, remove when all shipped modules have a neo UI
+                        // (the vdom of tagHtml(); 'neo' is a product name, not translated)
+                        ...record.neo ? [{tag: 'span', cls: ['go-tag', 'go-module-tile-neo'], text: 'neo'}] : []
+                    ]},
+                    {cls: ['go-module-tile-icon'], style: {backgroundImage: `url("${icon}")`}},
+                    {cls: ['go-module-tile-name'], text: record.localizedName || record.name},
+                    {cls: ['go-module-tile-description'], text: record.description || ''}
                 ]},
-                {cls: ['go-module-tile-icon'], style: {backgroundImage: `url("${icon}")`}},
-                {cls: ['go-module-tile-name'], text: record.localizedName || record.name},
-                {cls: ['go-module-tile-description'], text: record.description || ''},
-                {cls: ['go-module-tile-buttons'], cn: [
-                    me.createButton(key, 'toggle', null, record.enabled ? t('Disable') : installed ? t('Enable') : t('Install'),
-                        busy || record.not_installable || null, ['go-module-tile-toggle', ...installed ? ['go-module-tile-primary'] : []]),
-                    {flex: 1, cls: ['go-module-tile-spacer']},
-                    me.createButton(key, 'rights', 'share',  t('Permissions'), busy || !installed || null),
-                    me.createButton(key, 'delete', 'delete', t('Delete'),      busy || !installed || null)
-                ]}
-            ]
+                cls  : ['go-module-tile-body']
+            }, {
+                module: Toolbar,
+                cls   : ['go-module-tile-buttons'],
+                items : [
+                    button('toggle', {
+                        text: record.enabled ? t('Disable') : installed ? t('Enable') : t('Install'),
+                        ui  : installed ? 'primary' : 'secondary'
+                    }),
+                    '->',
+                    button('rights', {icon: 'share',  tooltip: t('Permissions'), vdom: {'aria-label': t('Permissions')}}),
+                    button('delete', {icon: 'delete', tooltip: t('Delete'),      vdom: {'aria-label': t('Delete')}})
+                ]
+            }]
         }
     }
 
     /**
-     * @param {String} key
-     * @param {String} action
-     * @param {String|null} icon Material icon, null: text button
-     * @param {String} text
-     * @param {Boolean|null} disabled
-     * @param {String[]} [cls]
-     * @returns {Object} vdom
+     * @summary Disables the buttons of busy modules, of modules that cannot be installed and of modules
+     * not installed (permissions, delete).
      * @protected
      */
-    createButton(key, action, icon, text, disabled, cls = []) {
-        return {
-            tag          : 'button',
-            type         : 'button',
-            cls          : ['go-module-tile-button', ...icon ? ['go-module-tile-icon-button'] : [], ...cls],
-            disabled,
-            title        : icon ? text : null,
-            'aria-label' : text,
-            'data-key'   : key,
-            'data-action': action,
-            cn           : [icon ? {tag: 'span', cls: ['go-icon'], text: icon} : {tag: 'span', text}]
-        }
+    syncButtons() {
+        this.tileButtons.forEach(({record, ids}, key) => {
+            const busy      = this.busy.includes(key),
+                  installed = record.id != null,
+                  disable   = (action, value) => {const button = Neo.getComponent(ids[action]); button && (button.disabled = value)};
+
+            disable('toggle', busy || !!record.not_installable);
+            disable('rights', busy || !installed);
+            disable('delete', busy || !installed)
+        })
     }
 
-    onPackageClick(data) {
-        const name = data.path?.find(node => node.data?.package != null)?.data.package;
+    /**
+     * @summary Shows or hides the tiles of a package, and keeps it collapsed across reloads.
+     * @param {String} name
+     * @param {GO.button.Button} button
+     * @protected
+     */
+    togglePackage(name, button) {
+        let set       = this.collapsedPackages,
+            collapsed = !set.has(name),
+            grid      = this.items[this.items.indexOf(Neo.getComponent(button.parentId)) + 1];
 
-        if (name != null) {
-            let set = this.collapsedPackages;
-            set.has(name) ? set.delete(name) : set.add(name);
-            this.render_()
-        }
-    }
-
-    onButtonClick(data) {
-        const dataset = data.path?.find(node => node.data?.action)?.data,
-              record  = dataset && this.records.find(r => ModuleTiles.key(r) === dataset.key);
-
-        record && this.fire('action', {action: dataset.action, record})
+        collapsed ? set.add(name) : set.delete(name);
+        grid.hidden = collapsed;
+        button.icon = collapsed ? 'chevron_right' : 'expand_more';
+        button.vdom['aria-expanded'] = String(!collapsed);
+        button.update()
     }
 }
 

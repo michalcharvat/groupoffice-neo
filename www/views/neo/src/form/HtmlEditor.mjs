@@ -1,4 +1,8 @@
 import Field                from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import Toolbar              from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button               from '../button/Button.mjs';
+import {openInput}          from '../component/FileInput.mjs';
+import UploadButton         from '../component/UploadButton.mjs';
 import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
@@ -161,7 +165,8 @@ class HtmlEditor extends Field {
         _vdom:
         {cn: [
             {cls: ['go-htmleditor-label'], removeDom: true},
-            {cls: ['go-htmleditor-toolbar'], role: 'toolbar', cn: []},
+            // the toolbar component (construct())
+            {},
             {cls: ['go-htmleditor-linkbar']},
             {cls: ['go-htmleditor-editor'], contenteditable: 'false', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true'}
         ]}
@@ -223,13 +228,19 @@ class HtmlEditor extends Field {
     get addon() {return Neo.ns('GO.main.addon.HtmlEditor')}
 
     /**
-     * Window of the main thread editor, null while there is none
+     * @summary Window of the main thread editor, null while there is none
      * @returns {String|null}
      */
     get editorWindowId() {return this.#editorWindowId}
 
+    /**
+     * The formatting toolbar (neo Toolbar of GO.button.Button, arrow keys move between them), a child
+     * component of this field. Its buttons carry `data-cmd`: the addon runs the command of a click.
+     * @member {Neo.toolbar.Base|null} toolbarComponent=null
+     */
+    toolbarComponent = null
+
     get labelNode()   {return this.vdom.cn[0]}
-    get toolbarNode() {return this.vdom.cn[1]}
     get linkBarNode() {return this.vdom.cn[2]}
     get editorNode()  {return this.vdom.cn[3]}
 
@@ -242,11 +253,19 @@ class HtmlEditor extends Field {
 
         let me = this;
 
-        me.toolbarNode.id = me.id + '__toolbar';
+        me.toolbarComponent = Neo.create(Toolbar, {
+            appName           : me.appName,
+            windowId          : me.windowId,
+            parentId          : me.id,
+            id                : me.id + '__toolbar',
+            cls               : ['go-htmleditor-toolbar'],
+            keyboardNavigation: true,
+            vdom              : {'aria-label': t('Formatting')}
+        });
+        me.vdom.cn[1] = me.toolbarComponent.createVdomReference();
         // subclasses without a link bar return null
         me.linkBarNode && (me.linkBarNode.id = me.id + '__linkbar');
         me.editorNode.id  = me.id + '__editor';
-        me.toolbarNode['aria-label'] = t('Formatting');
         me.renderToolbar();
         me.compact && me.addCls('go-compact');
 
@@ -257,7 +276,6 @@ class HtmlEditor extends Field {
             htmlSubmit   : me.onHtmlSubmit,
             scope        : me
         });
-        me.addDomListeners({click: me.onStyleClick, delegate: '.go-htmleditor-style', scope: me})
     }
 
     /**
@@ -343,57 +361,81 @@ class HtmlEditor extends Field {
     }
 
     /**
-     * @summary Renders the toolbar buttons of the editor commands.
+     * @summary Fills the toolbar with a button per editor command.
      */
     renderToolbar() {
+        let me       = this,
+            toolbar  = me.toolbarComponent,
+            commands = me.getToolbarCommands();
+
+        toolbar.removeAll();
+        toolbar.add(commands.map(cmd => me.createToolbarItem(cmd)));
+
+        // colour: its input after the button's own nodes
+        commands.filter(cmd => me.commands[cmd]?.color).forEach(cmd => {
+            const button = Neo.getComponent(me.id + '__' + cmd);
+
+            button.vdom.cn.push({tag: 'input', type: 'color', id: button.id + '__input', value: me.commands[cmd].color,
+                tabIndex: -1, 'data-cmd': cmd, 'aria-label': t(me.commands[cmd].title)});
+            button.update()
+        })
+    }
+
+    /**
+     * @summary The toolbar item of a command: a separator, or a GO.button.Button with `data-cmd`.
+     * @param {String} cmd a command, '-' for a separator
+     * @returns {Object} item config
+     * @protected
+     */
+    createToolbarItem(cmd) {
         let me = this;
 
-        me.toolbarNode.cn = me.getToolbarCommands().map(cmd => {
-            if (cmd === '-') {
-                return {cls: ['go-htmleditor-separator']}
+        if (cmd === '-') {
+            return {ntype: 'component', cls: ['go-htmleditor-separator']}
+        }
+
+        const {icon, title, color, cls} = me.commands[cmd],
+              text   = t(title),
+              button = {
+                  module : Button,
+                  icon,
+                  tooltip: text,
+                  // a plugin's button gets an id and class to open its menu at
+                  ...cls && {id: me.id + '__' + cmd},
+                  cls    : ['go-htmleditor-btn', ...cls ? [cls] : []],
+                  vdom   : {'aria-label': text, 'data-cmd': cmd}
+              };
+
+        // image: an upload button, the addon inserts the chosen images
+        if (cmd === 'image') {
+            return {...button, module: UploadButton, ui: 'ghost', buttonText: '', accept: 'image/*',
+                cls: [...button.cls, 'go-htmleditor-upload']}
+        }
+
+        // attach: opens the file input it is for
+        if (cmd === 'attach') {
+            return {...button, handler: () => openInput(me, me.attachInputId)}
+        }
+
+        if (cmd === 'style') {
+            return {...button, handler: () => me.onStyleClick()}
+        }
+
+        // colour: opens the native colour picker of its input, which shows the colour below the icon
+        if (color) {
+            const id      = me.id + '__' + cmd,
+                  inputId = id + '__input';
+
+            return {
+                ...button,
+                id,
+                cls    : [...button.cls, 'go-htmleditor-color'],
+                // the input's own click bubbles up to the button: no second picker
+                handler: data => data?.target?.id !== inputId && openInput(me, inputId)
             }
+        }
 
-            const {icon, title, color, cls} = me.commands[cmd],
-                  text                 = t(title),
-                  iconNode             = {tag: 'span', cls: ['go-icon'], 'aria-hidden': 'true', text: icon};
-
-            // image: the label opens the file chooser of its input, the addon inserts the images
-            if (cmd === 'image') {
-                return {
-                    tag  : 'label',
-                    cls  : ['go-htmleditor-btn', 'go-htmleditor-upload'],
-                    title: text,
-                    cn   : [iconNode, {tag: 'input', type: 'file', accept: 'image/*', multiple: true,
-                        cls: ['go-htmleditor-file'], 'aria-label': text}]
-                }
-            }
-
-            // attach: the label opens the file input it is for
-            if (cmd === 'attach') {
-                return {tag: 'label', cls: ['go-htmleditor-btn'], title: text, for: me.attachInputId, cn: [iconNode]}
-            }
-
-            // colour: the label opens the native colour picker of its input
-            return color ? {
-                tag  : 'label',
-                cls  : ['go-htmleditor-btn', 'go-htmleditor-color'],
-                title: text,
-                cn   : [iconNode, {tag: 'input', type: 'color', value: color, 'data-cmd': cmd, 'aria-label': text}]
-            } : {
-                tag         : 'button',
-                type        : 'button',
-                // a plugin's button gets an id and class to open its menu at
-                id          : cls ? me.id + '__' + cmd : undefined,
-                cls         : cls ? ['go-htmleditor-btn', cls] : ['go-htmleditor-btn'],
-                title       : text,
-                'aria-label': text,
-                'data-cmd'  : cmd,
-                cn          : [iconNode]
-            }
-        });
-
-        me.updateDepth = -1;
-        me.update()
+        return button
     }
 
     afterSetLabelText(value, oldValue) {
@@ -471,12 +513,14 @@ class HtmlEditor extends Field {
     }
 
     /**
-     * Moved to another window while mounted (popout)
+     * @summary Moved to another window while mounted (popout)
      */
     afterSetWindowId(value, oldValue) {
         super.afterSetWindowId(value, oldValue);
 
         let me = this;
+
+        value && me.toolbarComponent && (me.toolbarComponent.windowId = value);
 
         // also while an editor is still being created in the old window: it is stale now
         if (oldValue) {
@@ -869,8 +913,12 @@ class HtmlEditor extends Field {
         this.validateCls()
     }
 
+    /**
+     * @summary Destroys the child components with the field.
+     */
     destroy(...args) {
         this.destroyEditor();
+        this.toolbarComponent?.destroy();
         super.destroy(...args)
     }
 }

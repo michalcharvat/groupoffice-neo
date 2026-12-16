@@ -211,8 +211,8 @@ class HtmlEditor extends Base {
                 on(item.editor, 'dragover', e => me.hasImages(e.dataTransfer) && e.preventDefault());
                 on(item.editor, 'drop', e => me.onImageFiles(id, e, e.dataTransfer))
             }
-            // the toolbar's image button: a label around a file input (GO.form.HtmlEditor)
-            on(root, 'change', e => e.target.matches?.('.go-htmleditor-file') && me.onFileInput(id, e.target))
+            // the toolbar's image button: an UploadButton with its file input (GO.form.HtmlEditor)
+            on(root, 'change', e => e.target.matches?.('.go-htmleditor-upload input[type="file"]') && me.onFileInput(id, e.target))
         } else if (pasteImages) {
             on(item.editor, 'paste', e => me.onPasteImages(id, e))
         }
@@ -786,8 +786,8 @@ class HtmlEditor extends Base {
         } else if (cmd === 'code') {
             this.restoreRange(item);
             this.toggleCode(id)
-        } else if (cmd === 'foreColor' || cmd === 'backColor' || cmd === 'emoji' || cmd === 'style') {
-            // the colour input inside the label opens the picker; the worker opens the emoji and style menus
+        } else if (['foreColor', 'backColor', 'emoji', 'style', 'image', 'attach'].includes(cmd)) {
+            // the worker opens the colour picker, the file choosers and the emoji and style menus
             this.saveRange(item)
         } else {
             this.restoreRange(item);

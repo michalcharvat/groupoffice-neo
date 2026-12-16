@@ -2,8 +2,9 @@ import client from '../jmap/Client.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
 import {fmt, t} from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
-import {notify} from '../Notify.mjs';
+import {notify, notifyError} from '../Notify.mjs';
 import EditLinkDialog from './EditLinkDialog.mjs';
+import MenuList from '../menu/List.mjs';
 import {linkGroup, linkType, resolveRoute} from './linkTypes.mjs';
 import LinkDetailWindow, {detailViewLoader} from './LinkDetailWindow.mjs';
 
@@ -178,16 +179,18 @@ export async function lookupPrincipal(owner, id) {
 }
 
 /**
- * Grouped list, one row per link: icon group header, name, description, date, an
- * optional edit button and an unlink button. Rows carry data-index (index in `items`).
+ * Grouped list, one row per link: icon group header, name, description, date and a "more" button
+ * whose menu (onLinkListClick()) opens, edits or unlinks it (ExtJS LinksDetailPanel's menu).
+ * Rows carry data-index (index in `items`).
  * @param {Object[]} items [{link, to}]
  * @param {Object} [options]
- * @param {Boolean} [options.unlink=true] show the unlink button
+ * @param {String} options.id id of the component that shows the list: the ids of the "more" buttons
+ * @param {Boolean} [options.unlink=true] Unlink in the menu
  * @param {Boolean} [options.groups=true] a header per type (false: a card of one type)
- * @param {Boolean} [options.edit=false] show the button that edits the link's description (GO.links.EditLinkDialog)
+ * @param {Boolean} [options.edit=false] Edit link (the link's description, GO.links.EditLinkDialog) in the menu
  * @returns {String} HTML
  */
-export function renderLinks(items, {unlink=true, groups=true, edit=false}={}) {
+export function renderLinks(items, {id, unlink=true, groups=true, edit=false}={}) {
     let html  = '',
         group = null;
 
@@ -210,8 +213,8 @@ export function renderLinks(items, {unlink=true, groups=true, edit=false}={}) {
         html += `<div class="go-link${route ? '' : ' go-link-static'}" data-index="${index}"${route ? '' : ` title="${escapeHtml(t('Open it in the classic UI'))}"`}>
             <div class="go-link-text"><b>${escapeHtml(name)}</b>${desc ? `<small>${escapeHtml(desc)}</small>` : ''}</div>
             <span class="go-link-date" title="${escapeHtml(formatUserDateTime(to?.modifiedAt || link.createdAt))}">${escapeHtml(smartDateTime(to?.modifiedAt || link.createdAt))}</span>
-            ${edit ? `<i class="go-icon go-link-edit" title="${escapeHtml(t('Edit link'))}">edit</i>` : ''}
-            ${unlink ? `<i class="go-icon go-link-unlink" title="${escapeHtml(t('Unlink'))}">link_off</i>` : ''}
+            <button type="button" class="go-icon go-link-more" id="${escapeHtml(id)}__more-${index}" data-edit="${edit}" data-unlink="${unlink}"
+                title="${escapeHtml(t('More options'))}" aria-label="${escapeHtml(t('More options'))}" aria-haspopup="menu">more_vert</button>
         </div>`
     });
 
@@ -221,28 +224,45 @@ export function renderLinks(items, {unlink=true, groups=true, edit=false}={}) {
 }
 
 /**
- * Delegated click on a renderLinks() list: edit or unlink button, or open the row
+ * Delegated click on a renderLinks() list: the "more" button opens its menu (Open, Edit link, Unlink),
+ * a click elsewhere opens the row
  * @param {Neo.component.Base} owner
  * @param {Object[]} items the rendered items
  * @param {Object[]} path neo DOM event path
- * @returns {Promise<Boolean>} true when a link was changed or deleted
+ * @param {Object} [callbacks]
+ * @param {Function} [callbacks.onChange] called once the menu edited or deleted a link
+ * @param {Function} [callbacks.onOpen] called when a link is opened (the row or the menu's Open)
  */
-export async function onLinkListClick(owner, items, path) {
+export function onLinkListClick(owner, items, path, {onChange, onOpen} = {}) {
     const row  = path.find(node => node.cls?.includes('go-link')),
-          item = row && items[Number(row.data?.index)];
+          item = row && items[Number(row.data?.index)],
+          more = path.find(node => node.cls?.includes('go-link-more')),
+          open = () => {openLink(owner, item); onOpen?.(item)},
+          // a failure is shown, a change reloads the list
+          run  = fn => Promise.resolve(fn()).then(changed => changed && onChange?.(), e => notifyError(owner, e));
 
     if (!item) {
-        return false
+        return
     }
 
-    if (path.some(node => node.cls?.includes('go-link-edit'))) {
-        return EditLinkDialog.edit(owner, item.link)
+    if (!more) {
+        open();
+        return
     }
 
-    if (path.some(node => node.cls?.includes('go-link-unlink'))) {
-        return confirmUnlink(owner, item)
-    }
+    const menu = MenuList.showAt({
+        appName : owner.appName,
+        windowId: owner.windowId,
+        target  : more.id,
+        items   : [
+            {text: t('Open'), icon: 'open_in_new', handler: open},
+            ...more.data?.edit === 'true' ? [{text: t('Edit link'), icon: 'edit', handler: () => run(() => EditLinkDialog.edit(owner, item.link))}] : [],
+            ...more.data?.unlink === 'true' ? [{text: t('Unlink'), icon: 'link_off', handler: () => run(() => confirmUnlink(owner, item))}] : []
+        ]
+    });
 
-    openLink(owner, item);
-    return false
+    // Escape hands the focus back to the row's button (neo looks for a component, the button is a node of the list)
+    menu.getFocusReturnTarget = () => ({
+        focus: (data = {}) => owner.focus({...(Neo.isObject(data) ? data : {}), children: false, id: more.id})
+    })
 }
