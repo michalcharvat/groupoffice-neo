@@ -1,3 +1,5 @@
+- Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete (tap again to confirm); the More swipe action has been removed
+- Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out
 - Files: in the new web client files and folders can be compressed into a zip, archives decompressed and a selection downloaded as one zip; the New menu creates files from templates and module managers can manage the templates there; the start page offers the portlets Files modified in the past 7 days, Expired files and Show folder, as in the classic client
 - neo: On a phone a bar at the bottom switches between modules (address book, e-mail, notes, tasks by default) and opens the menu, under the thumb; users choose and order its modules in My account → Look & feel
 - neo: In the bottom bar on a phone the whole tile of the open module is highlighted, not just its icon
