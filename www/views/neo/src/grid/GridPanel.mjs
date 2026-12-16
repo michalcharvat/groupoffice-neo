@@ -947,8 +947,9 @@ class GridPanel extends GridContainer {
             // group headers make the first row of a group taller
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
-            // keeps scroll position and selection over a refresh load
-            view         : {module: View, ...GridPanel.toViewConfig(config.view), ...(config.multiSelect ? {selectionModel: {module: RowSelectionModel}} : {})},
+            // GO.grid.View keeps scroll position and selection over a refresh load, unless the grid (or its class) names a view
+            view         : {...(GridPanel.toViewConfig(config.view)?.module || GridPanel.toViewConfig(this.constructor.config.view)?.module ? {} : {module: View}),
+                ...GridPanel.toViewConfig(config.view), ...(config.multiSelect ? {selectionModel: {module: RowSelectionModel}} : {})},
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
             ...(showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
@@ -1885,7 +1886,7 @@ class GridPanel extends GridContainer {
         field = field || null;
 
         // content-sized rows: the row geometry may still be loading, onRowGeometryChange() lays the groups out then
-        if (field === me.groupBy || !me.view?.contentSizedRows) {
+        if (field === me.groupBy || !(me.view?.contentSizedRows || me.view?.rowGeometry)) {
             return
         }
 
@@ -1932,7 +1933,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Renders every row again, e.g. after names in renderers were loaded
+     * @summary Renders every row again, e.g. after names in renderers were loaded
      */
     refreshRows() {
         this.view?.createViewData(false, true)
@@ -2169,7 +2170,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * Loads the names that the visible user, group and contact columns show, then renders
+     * @summary Loads the names that the visible user, group and contact columns show, then renders
      * the rows again
      * @protected
      */

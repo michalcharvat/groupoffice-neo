@@ -1149,7 +1149,7 @@ and reads `results` / `total` (`root`, `totalProperty`). Use it for every list o
 | Member | |
 |---|---|
 | `url`, `baseParams` | route and the parameters of every request; `setFilter(params)` merges (undefined, null, '' remove) and loads from the start |
-| `pageSize` (50), `scrollLoad` (true) | `load()` fetches the first page, `loadMore()` the next (GO.grid.GridPanel calls it at the end of the scroll); `load({keepCount})` reloads what is loaded; on a JmapStore of the same query and page that is a refresh (`store.keepPosition` during the load event): `GO.grid.Body` keeps the scroll position and gives the selected rows their new row ids (no `selectionChange`), any other load scrolls to the top (neo's grid.Body does on every load); JsonStore never marks one (email reuses `keepCount` for new searches); tests `tests/gridKeepPosition.test.mjs`; `pageSize: 0` loads everything (`limit: 0`) |
+| `pageSize` (50), `scrollLoad` (true) | `load()` fetches the first page, `loadMore()` the next (GO.grid.GridPanel calls it at the end of the scroll); `load({keepCount})` reloads what is loaded; on a JmapStore of the same query and page that is a refresh (`store.keepPosition` during the load event): `GO.grid.View` keeps the scroll position and gives the selected rows their new row ids (no `selectionChange`), any other load scrolls to the top (neo's grid.View does on every load); JsonStore never marks one (email reuses `keepCount` for new searches); tests `tests/gridKeepPosition.test.mjs`; `pageSize: 0` loads everything (`limit: 0`) |
 | `sortMap`, `defaultSort` | header sort → `sort` / `dir`; `remoteSort: false` sorts on the client and sends `defaultSort` only |
 | `meta`, event `meta` | the answer without its rows (permission_level, feedback, …), before `load` |
 | `deleteRecords(keys, {deleteParam, params})` | `delete_keys` (JSON) with the reload, as `GO.grid.GridPanel.deleteSelected()`; `deleteSuccess: false` throws `deleteFeedback` |
@@ -2310,8 +2310,8 @@ arrow keys rest on one row, and the select-all API (`selectAllRecords()`, `clear
   into the stored state instead of saving the defaults over it. A restore whose `stateId` changed while it read
   the storage applies nothing; `switchState()` returns to the configured sort and groupBy (`defaultSort`,
   `defaultGroupBy`) when the new state has none.
-- A header drag (neo SortZone) moves neo's columns silently; GridPanel hooks `refreshRegionColumns()` (called after
-  the move) to take the order into `allColumns` and the state. Without it a later hide/show reset the order.
+- A header drag (neo SortZone) moves neo's columns silently through `columns.moveHeaders()`; GridPanel wraps it
+  (non-enumerable, the collection is serialized) and `onColumnsMoved()` takes the order into `allColumns` and the state. Without it a later hide/show reset the order.
 - `enableGrouping` turns on `contentSizedRows` at construction (group bands need it); `setGroupBy(field|null)`
   puts the group sorter first. A group picked from the header menu renders with that column's renderer; dotted
   fields (`customFields.x`) are read by path (`GridPanel.fieldValue()`); icon columns (no text) and columns with

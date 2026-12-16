@@ -737,7 +737,7 @@ class HtmlEditor extends Field {
     }
 
     /**
-     * Focuses the editor
+     * @summary Focuses the editor
      * @param {Object|String} [data={}] neo's focus() options: only restoreFrom is used, the id of a departing
      *     component handing the focus back (revertFocusOnDeparture()): focus the editor only if the focus got lost meanwhile
      */

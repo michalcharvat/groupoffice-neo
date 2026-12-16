@@ -175,6 +175,10 @@ class CategoriesDialog extends Window {
         }
     }
 
+    /**
+     * @summary Loads the names of the categories' owners, then renders the rows again
+     * @returns {Promise<void>}
+     */
     async loadOwnerNames() {
         let me      = this,
             grid    = me.getReference('grid'),

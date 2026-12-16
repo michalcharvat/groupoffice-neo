@@ -7,7 +7,8 @@ import NeoView from '../../node_modules/neo.mjs/src/grid/View.mjs';
  *
  * neo scrolls every load to the top, and the selection holds row ids (neo-record-N with useInternalId)
  * that a load gives each row anew. Any other load (a filter, sort or folder change) still starts at the top.
- * neo 14.2 moved the store binding from grid.Body to grid.View, so this lives here.
+ * @class GO.grid.View
+ * @extends Neo.grid.View
  */
 class View extends NeoView {
     static config = {
@@ -22,6 +23,7 @@ class View extends NeoView {
     rowKeys = null
 
     /**
+     * @summary Also follows the store's beforeLoad, for the row keys of a refresh load.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
      * @protected
@@ -48,6 +50,7 @@ class View extends NeoView {
     }
 
     /**
+     * @summary A refresh load keeps the selection and does not scroll to the top.
      * @param {Object} data
      * @protected
      */

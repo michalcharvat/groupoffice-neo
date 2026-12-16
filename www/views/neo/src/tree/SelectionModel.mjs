@@ -9,7 +9,7 @@ import ListModel from '../list/ListModel.mjs';
  * (`dragging`) the selection is locked: select and deselect calls do nothing, so the drop gets
  * the nodes the drag started with.
  * @class GO.tree.SelectionModel
- * @extends Neo.selection.ListModel
+ * @extends GO.list.ListModel
  */
 class SelectionModel extends ListModel {
     static config = {

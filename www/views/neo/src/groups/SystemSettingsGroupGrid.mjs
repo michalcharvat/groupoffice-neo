@@ -142,7 +142,7 @@ class SystemSettingsGroupGrid extends Container {
     }
 
     /**
-     * Member names of the loaded groups, then the rows render again
+     * @summary Member names of the loaded groups, then the rows render again
      * @protected
      */
     async loadNames() {

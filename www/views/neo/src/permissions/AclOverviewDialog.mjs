@@ -198,7 +198,7 @@ class AclOverviewDialog extends Window {
     }
 
     /**
-     * Enabled modules for the module filter (ExtJS: the Module entity store)
+     * @summary Enabled modules for the module filter (ExtJS: the Module entity store)
      */
     async loadModules() {
         let me = this;

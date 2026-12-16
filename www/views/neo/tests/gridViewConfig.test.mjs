@@ -41,7 +41,28 @@ describe('GO.grid.GridPanel viewConfig (neo 14.1: view)', () => {
     });
 
     it('uses GO.grid.View (keeps the scroll position over a refresh load) unless the grid names its own', () => {
-        assert.equal(passed({}).view.module, GoView)
+        assert.equal(passed({}).view.module, GoView);
+        assert.equal(passed({view: MyView}).view.module, MyView);
+        assert.equal(passed({view: {module: MyView}, multiSelect: true}).view.module, MyView)
+    });
+
+    it('leaves the view module of a subclass\'s static view to neo\'s deep merge', () => {
+        class SubGrid extends GridPanel {
+            static config = {className: 'Test.grid.SubGrid', view: {module: MyView}}
+        }
+        Neo.setupClass(SubGrid);
+
+        const original = GridContainer.prototype.construct;
+        let result;
+
+        GridContainer.prototype.construct = c => {result = c};
+        try {
+            SubGrid.prototype.construct.call(Object.create(SubGrid.prototype), {columns: []})
+        } finally {
+            GridContainer.prototype.construct = original
+        }
+
+        assert.equal(result.view.module, undefined, 'no GO.grid.View over the class view')
     });
 
     it('keeps a view class given as shorthand, with multiSelect and viewConfig', () => {
