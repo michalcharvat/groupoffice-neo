@@ -1,4 +1,3 @@
-import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
 import {toYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -100,22 +99,6 @@ class TasksPortlet extends TaskGrid {
         let me = this;
 
         await fetchTaskNames(me.store.items) && !me.isDestroyed && me.refreshRows()
-    }
-
-    /**
-     * @summary The check column: completed ↔ needs action (classic checkColumn change), with write permission.
-     * @param {Object} task
-     */
-    async toggleComplete(task) {
-        if (task.permissionLevel < LEVEL_WRITE) {
-            return
-        }
-
-        try {
-            await client.set('Task', {update: {[task.id]: {progress: task.progress === 'completed' ? 'needs-action' : 'completed'}}})
-        } catch (e) {
-            this.isDestroyed || notifyError(this, e)
-        }
     }
 
     /**

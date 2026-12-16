@@ -1,3 +1,6 @@
+import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import client     from '../../../../../../../views/neo/src/jmap/Client.mjs';
+import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import GridPanel  from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import JmapStore  from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
@@ -60,7 +63,7 @@ export function iconsHtml(task) {
 }
 
 /** GOUI TaskGrid columns; right click on the header shows/hides them */
-const COLUMNS = [{
+export const COLUMNS = [{
     dataField: 'complete',
     text     : '',
     width    : 48,
@@ -181,6 +184,27 @@ const COLUMNS = [{
 }];
 
 /**
+ * @summary The JmapStore config of TaskGrid: tasks of role "list", grouped by list, then by start.
+ * @returns {Object}
+ */
+export function taskStore() {
+    return {
+        module    : JmapStore,
+        entity    : 'Task',
+        model     : TaskModel,
+        pageSize  : PAGE_SIZE,
+        scrollLoad: true,
+        // a list rename or a new category shows in the rows
+        watch     : ['Task', 'TaskList', 'TaskCategory'],
+        // GOUI TaskGrid relations: GO sorts these by name; lists of the same name apart by id (one header each)
+        serverSortProperties: {tasklistId: ['tasklist', 'tasklistId'], responsibleUserId: 'responsible', createdBy: 'creator', modifiedBy: 'modifier'},
+        // GOUI: grouped by list, then by start
+        sorters   : [{property: 'tasklistId', direction: 'ASC'}, {property: 'start', direction: 'ASC'}],
+        jmapFilter: {role: 'list'}
+    }
+}
+
+/**
  * @summary The tasks grid (ExtJS go.modules.community.tasks.TaskGrid, GOUI TaskGrid): a header per list in the list's
  * colour, the complete check, title, icons, dates, responsible, progress, list, categories, a column per custom field;
  * more tasks load on scroll. Names (lists, categories, users) come from the util.mjs caches: the host fills them
@@ -218,22 +242,25 @@ class TaskGrid extends GridPanel {
             // a column per custom field, hidden ones in the column menu
             customFieldsEntity: 'Task',
             multiSelect    : true,
-            store      : {
-                module    : JmapStore,
-                entity    : 'Task',
-                model     : TaskModel,
-                pageSize  : PAGE_SIZE,
-                scrollLoad: true,
-                // a list rename or a new category shows in the rows
-                watch     : ['Task', 'TaskList', 'TaskCategory'],
-                // GOUI TaskGrid relations: GO sorts these by name; lists of the same name apart by id (one header each)
-                serverSortProperties: {tasklistId: ['tasklist', 'tasklistId'], responsibleUserId: 'responsible', createdBy: 'creator', modifiedBy: 'modifier'},
-                // GOUI: grouped by list, then by start
-                sorters   : [{property: 'tasklistId', direction: 'ASC'}, {property: 'start', direction: 'ASC'}],
-                jmapFilter: {role: 'list'}
-            },
+            store          : taskStore(),
             ...config
         })
+    }
+
+    /**
+     * @summary The check column: completed ↔ needs action (classic checkColumn change), with write permission.
+     * @param {Object} task
+     */
+    async toggleComplete(task) {
+        if (task.permissionLevel < LEVEL_WRITE) {
+            return
+        }
+
+        try {
+            await client.set('Task', {update: {[task.id]: {progress: task.progress === 'completed' ? 'needs-action' : 'completed'}}})
+        } catch (e) {
+            this.isDestroyed || notifyError(this, e)
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+- Core: in the new web client the link cards of a detail (Links, linked tasks, appointments) are tables as in GroupOffice 26: 5 items with "Show more...", the count in the title, a click opens the item and ⋮ edits, unlinks or opens it; linked tasks show the task table's columns and the check completes a task
 - Core: in the new web client a new note, contact or task is shown after saving it (as in the classic client), and a form whose item someone else changes meanwhile loads the changes, asking first when you have changed fields
 - Core: in the new web client Escape in a field with open suggestions (location, participants, other autocomplete fields) closes only the suggestions, not the dialog
 - Calendar (neo): the event dialog's location, categories, participants and attachments use the standard fields of the new web client: participants are a table with a ⋮ per row, a typed e-mail address is added when leaving the field, attachments are added with Attach files

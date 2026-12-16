@@ -1,204 +1,134 @@
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
-import Card        from '../../../../../../../views/neo/src/detail/Card.mjs';
-import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
+import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
-import {confirmUnlink, openLink} from '../../../../../../../views/neo/src/links/links.mjs';
-import MenuList    from '../../../../../../../views/neo/src/menu/List.mjs';
-import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
+import LinkGridCard from '../../../../../../../views/neo/src/links/LinkGridCard.mjs';
+import {confirmUnlink, openEntity} from '../../../../../../../views/neo/src/links/links.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {formatTaskDate, taskLists} from '../util.mjs';
+import {fetchTaskNames} from '../util.mjs';
+import TaskGrid, {COLUMNS, taskStore} from './TaskGrid.mjs';
 
 const t = translator('community', 'tasks');
 
-const PROPERTIES = ['id', 'title', 'description', 'due', 'start', 'color', 'tasklistId', 'permissionLevel'];
+// classic TaskGrid defaults (6.8/26 TaskLinkDetail extends it); the list is the group header (hideGroupedColumn)
+const HIDDEN = ['progress', 'tasklistId', 'categories'];
 
 /**
- * "Incomplete tasks" or "Completed tasks" in another item's detail (ExtJS TaskLinkDetail):
- * the tasks linked to the item, grouped by list, with title, description and due date.
- * Hidden while there are none. "Add" creates a new linked task (linkWindow.mjs); a click
- * opens the task, its menu edits, unlinks or opens it.
- * See linkDetailCards.mjs and ModuleRegistry `linkDetailCards`.
+ * @summary "Incomplete tasks" or "Completed tasks" in another item's detail (ExtJS TaskLinkDetail extends TaskGrid):
+ * the tasks linked to the item in the TaskGrid, a header per list, the title over its description. Hidden while there
+ * are none. "Add" creates a new linked task (linkWindow.mjs); a click opens the task, its ⋮ edits, unlinks or opens
+ * it, the check completes it. See linkDetailCards.mjs and ModuleRegistry `linkDetailCards`.
+ * @class GO.tasks.TaskLinkCard
+ * @extends GO.links.LinkGridCard
  */
-class TaskLinkCard extends Card {
+class TaskLinkCard extends LinkGridCard {
     static config = {
+        /**
+         * @member {String} className='GO.tasks.TaskLinkCard'
+         * @protected
+         */
         className: 'GO.tasks.TaskLinkCard',
-        cls      : ['go-link-detail', 'go-tasks-link-card'],
-        hidden   : true,
+        cls      : ['go-link-detail', 'go-link-grid-card', 'go-tasks-link-card'],
         watch    : ['Link', 'Task'],
         /**
          * Completed (true) or incomplete (false) tasks
          * @member {Boolean} complete=false
          */
-        complete : false
+        complete : false,
+        onAdd    : (card, current) => import('../linkWindow.mjs')
+            // the item it was asked for, also when the detail moved on meanwhile
+            .then(({default: openLinkedTask}) => card.isDestroyed || openLinkedTask({appName: card.appName, windowId: card.windowId, ...current}))
     }
 
     /**
-     * Rendered tasks
-     * @member {Object[]} tasks=[]
+     * @summary The TaskGrid with the classic link detail columns, its own column state.
+     * @returns {Object}
      */
-    tasks = []
+    gridConfig() {
+        return {
+            module     : TaskGrid,
+            stateId    : 'tasks-link-grid',
+            hideHeaders: false,
+            // the title over its description
+            rowLines   : 2,
+            columns    : COLUMNS.map(column => {
+                if (column.dataField === 'title') {
+                    return {...column, renderer: ({record}) => TaskLinkCard.titleHtml(record)}
+                }
 
-    async onConstructed() {
-        await super.onConstructed();
-
-        let me = this;
-
-        if (me.isDestroyed) {
-            return
+                return HIDDEN.includes(column.dataField) ? {...column, hidden: true} : column
+            }),
+            // every list the user can read, any role: the generic Links card leaves out all tasks
+            store      : {...taskStore(), jmapFilter: {}}
         }
-
-        me.getReference('list').addDomListeners({click: me.onListClick, scope: me})
-    }
-
-    createTools() {
-        let me = this;
-
-        return [{
-            module : Button,
-            icon   : 'add',
-            tooltip: t('Add'),
-            handler: () => me.addTask().catch(e => notifyError(me, e))
-        }]
-    }
-
-    createBody() {
-        return [{
-            ntype    : 'component',
-            reference: 'list',
-            cls      : ['go-links'],
-            html     : ''
-        }]
-    }
-
-    async loadData(entity, entityId) {
-        const {list} = await client.queryGet('Task', {
-            // every list the user can read, not only the subscribed ones (the filter's default);
-            // any role: the generic Links card leaves out all tasks
-            filter    : {link: {entity, id: entityId}, complete: this.complete, tasklistId: 'any'},
-            // grouped by list (ExtJS GroupingView)
-            sort      : [{property: 'tasklist', isAscending: true}, {property: 'due', isAscending: true}, {property: 'title', isAscending: true}],
-            properties: PROPERTIES
-        });
-
-        await taskLists.fetch(list.map(task => task.tasklistId));
-
-        return list
-    }
-
-    showData(tasks) {
-        let me    = this,
-            html  = '',
-            group = null;
-
-        tasks.forEach((task, index) => {
-            const list  = taskLists.get(task.tasklistId),
-                  title = escapeHtml(task.title || ''),
-                  due   = formatTaskDate(task.due);
-
-            if (String(task.tasklistId) !== group) {
-                group !== null && (html += '</div>');
-                group = String(task.tasklistId);
-                html += `<div class="go-link-group"><h4 class="go-link-group-title"><i class="go-icon">checklist</i>${escapeHtml(list?.name || '')}</h4>`
-            }
-
-            html += `<div class="go-link" data-index="${index}">
-                <div class="go-link-text"><b>${/^[0-9a-f]{6}$/i.test(task.color || '') ? `<span style="color:#${task.color}">${title}</span>` : title}</b>${task.description ? `<small>${escapeHtml(task.description)}</small>` : ''}</div>
-                ${due ? `<span class="go-link-date" title="${escapeHtml(t('Due'))}">${escapeHtml(due)}</span>` : ''}
-                <i class="go-icon go-link-more" id="${me.id}__more-${index}" title="${escapeHtml(t('More options'))}">more_vert</i>
-            </div>`
-        });
-
-        group !== null && (html += '</div>');
-
-        me.tasks  = tasks;
-        me.hidden = !tasks.length;
-        me.getReference('list').html = html
-    }
-
-    clearData() {
-        let me = this;
-
-        me.tasks  = [];
-        me.hidden = true;
-        me.getReference('list').html = ''
-    }
-
-    showError(e) {
-        let me = this;
-
-        me.hidden = false;
-        me.getReference('list').html = `<div class="go-empty">${escapeHtml(e.message || String(e))}</div>`
     }
 
     /**
-     * Row: open the task; its "more" icon: menu with edit, unlink and open (ExtJS initMoreMenu())
-     * @param {Object} data neo DOM event
-     * @protected
+     * @summary ExtJS TaskLinkDetail title renderer: the title in the task's colour over its description.
+     * @param {Object} task
+     * @returns {String} HTML
      */
-    onListClick({path}) {
+    static titleHtml(task) {
+        const title = escapeHtml(task.title || ''),
+              color = /^[0-9a-f]{6}$/i.test(task.color || '') ? ` style="color:#${task.color}"` : '';
+
+        return `<div class="go-avatar-cell-text"><div${color}>${title}</div>${task.description ? `<small>${escapeHtml(task.description)}</small>` : ''}</div>`
+    }
+
+/**
+     * @summary The check column completes or reopens a task.
+     */
+    onConstructed() {
+        const result = super.onConstructed();
+
         let me   = this,
-            row  = path.find(node => node.cls?.includes('go-link')),
-            task = row && me.tasks[Number(row.data?.index)],
-            more = path.find(node => node.cls?.includes('go-link-more'));
+            grid = me.getReference('grid');
 
-        if (!task) {
-            return
-        }
+        grid.on('cellClick', ({dataField, record}) => dataField === 'complete' && record && grid.toggleComplete(record));
 
-        if (!more) {
-            me.openTask(task);
-            return
-        }
+        return result
+    }
 
-        MenuList.showAt({
-            appName : me.appName,
-            windowId: me.windowId,
-            target  : more.id,
-            items   : [{
-                text    : t('Edit'),
-                icon    : 'edit',
-                disabled: (task.permissionLevel || 0) < LEVEL_WRITE,
-                handler : () => me.editTask(task).catch(e => notifyError(me, e))
-            }, {
-                text   : t('Unlink'),
-                icon   : 'link_off',
-                handler: () => me.unlinkTask(task).catch(e => notifyError(me, e))
-            }, {
-                text   : t('Open'),
-                icon   : 'open_in_new',
-                handler: () => me.openTask(task)
-            }]
-        })
+/**
+     * @summary Tasks linked to the shown item, complete or not, of every list the user can read.
+     */
+    linkFilter({entity, entityId}) {
+        return {link: {entity, id: entityId}, complete: this.complete, tasklistId: 'any'}
     }
 
     /**
-     * @param {Object} task
-     * @protected
+     * @summary Rows arrived: names of lists, users and categories, then the rows render again.
      */
-    openTask(task) {
-        openLink(this, {link: {toEntity: 'Task', toId: task.id}})
+    onStoreLoad() {
+        super.onStoreLoad();
+
+        let me   = this,
+            grid = me.getReference('grid');
+
+        fetchTaskNames(grid.store.items).then(loaded => loaded && !me.isDestroyed && grid.refreshRows()).catch(() => {})
+    }
+
+/**
+     * @summary "Edit" needs write permission on the task.
+     */
+    mayEdit(task) {
+        return (task.permissionLevel || 0) >= LEVEL_WRITE
     }
 
     /**
-     * Task dialog; the detail stays (ExtJS: redirectOnSave = false)
+     * @summary Task dialog; the detail stays (ExtJS: redirectOnSave = false)
      * @param {Object} task
-     * @returns {Promise<void>}
-     * @protected
      */
-    async editTask(task) {
+    async editRecord(task) {
         const {default: TaskDialog} = await import('./TaskDialog.mjs');
 
-        Neo.create(TaskDialog, {appName: this.appName, windowId: this.windowId, entityId: task.id, redirectOnSave: false})
+        this.isDestroyed || Neo.create(TaskDialog, {appName: this.appName, windowId: this.windowId, entityId: task.id, redirectOnSave: false})
     }
 
     /**
-     * Asks, then deletes the link between the shown item and the task
+     * @summary Asks, then deletes the link between the shown item and the task
      * @param {Object} task
-     * @returns {Promise<void>}
-     * @protected
      */
-    async unlinkTask(task) {
+    async unlinkRecord(task) {
         let me = this,
             {entity, entityId} = me.current || {};
 
@@ -213,28 +143,15 @@ class TaskLinkCard extends Card {
 
         const link = list.find(l => String(l.toId) === String(task.id));
 
-        if (link && await confirmUnlink(me, {link, to: {name: task.title}})) {
-            me.isDestroyed || me.reload()
-        }
+        // also without a push (SSE down) the row goes
+        link && await confirmUnlink(me, {link, to: {name: task.title}}) && !me.isDestroyed && me.reload()
     }
 
-    /**
-     * New task linked to the shown item (ExtJS "Add": TaskDialog.setLinkEntity())
-     * @returns {Promise<void>}
-     * @protected
+/**
+     * @summary Opens the task in the tasks module.
      */
-    async addTask() {
-        let me      = this,
-            current = me.current;
-
-        if (!current) {
-            return
-        }
-
-        const {default: openLinkedTask} = await import('../linkWindow.mjs');
-
-        // the item it was asked for, also when the detail moved on meanwhile
-        me.isDestroyed || await openLinkedTask({appName: me.appName, windowId: me.windowId, ...current})
+    openRecord(task) {
+        openEntity(this, 'Task', task.id)
     }
 }
 

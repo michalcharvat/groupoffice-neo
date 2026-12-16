@@ -569,16 +569,18 @@ class GridPanel extends GridContainer {
      * @returns {Number} px
      */
     heightForRows(count) {
-        return GridPanel.chromeHeight(this.hideHeaders) + (this.footerToolbar ? this.footerHeight : 0) + count * this.rowHeight + 1
+        return GridPanel.chromeHeight(this.hideHeaders) + (this.footerToolbar && !this.footerToolbar.hidden ? this.footerHeight : 0) + count * this.rowHeight + 1
     }
 
     /**
-     * Sizes the grid to `count` rows (a grid in a detail card; CSS max-height may cap it, then
+     * @summary Sizes the grid to `count` rows (a grid in a detail card; CSS max-height may cap it, then
      * it scrolls). The height follows a later change of the row height (theme, density).
      * @param {Number} count rows
      */
     fitToRows(count) {
         this.fittedRows = count;
+        // a first fit after the load: the showMore footer follows hasMoreRecords() before the height counts it
+        this.updateTraitDisplay?.();
         this.height     = this.heightForRows(count);
         this.updateEmptyState()
     }
@@ -593,7 +595,7 @@ class GridPanel extends GridContainer {
         const me     = this,
               empty  = me.emptyRow && !!me.store?.isLoaded && !me.store.count ? me.rowHeight : 0,
               // whole px: neo writes a fractional number without a unit, which the browser ignores (measured rows are fractional)
-              height = Math.ceil(GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + empty + 1);
+              height = Math.ceil(GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar && !me.footerToolbar.hidden ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + empty + 1);
 
         me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
     }
@@ -877,6 +879,12 @@ class GridPanel extends GridContainer {
               more = me.footerToolbar?.items?.find(item => item.cls?.includes('go-grid-more'));
 
         more && (more.hidden = !me.hasMoreRecords());
+
+        // a grid sized to its rows drops the empty footer (ExtJS showMoreLoader: no bar without more)
+        if (more && (me.autoHeight || me.fittedRows !== null) && me.footerToolbar.hidden !== more.hidden) {
+            me.footerToolbar.hidden = more.hidden;
+            me.fittedRows !== null ? me.fitToRows(me.fittedRows) : me.view?.rowGeometry && me.fitHeight()
+        }
 
         if (me.totalDisplay && !me.tableTitle && me.store?.isLoaded) {
             me.tableTitle = me.findTableTitle();
@@ -2087,8 +2095,9 @@ class GridPanel extends GridContainer {
         me.navigateOnRowClick && me.on('rowClick', me.onNavigateRowClick, me);
         me.navigateOnRowClick && me.addCls('go-grid-navigate');
         me.addDomListeners({click: me.onRowActionEvent, delegate: '.go-row-action', scope: me});
-        // a store without scrollLoad has no more to load (JmapStore.hasMore())
-        me.body?.on('scrollEdge', () => me.store?.scrollLoad && me.store.loadMore?.().catch(() => {}));
+        // a store without scrollLoad has no more to load (JmapStore.hasMore()); an autoHeight grid with showMore
+        // shows its end at once (a link card): it loads more on "Show more..." only, as ExtJS showMoreLoader
+        me.body?.on('scrollEdge', () => !(me.autoHeight && me.showMore) && me.store?.scrollLoad && me.store.loadMore?.().catch(() => {}));
 
         me.decorateHeader();
 
@@ -2954,7 +2963,8 @@ class GridPanel extends GridContainer {
      */
     onNavigateRowClick({data, record}) {
         // the ⋮ icon opens the row menu, an action button or a link does its own thing; the rest of a cell is a row click
-        const onMenu = data?.path?.some(node => node.cls?.includes('go-row-menu') || node.cls?.includes('go-row-action') || node.tagName === 'a');
+        // the check of a check column (a task's "complete") toggles, it doesn't open the row either
+        const onMenu = data?.path?.some(node => node.cls?.includes('go-row-menu') || node.cls?.includes('go-row-action') || node.cls?.includes('go-check') || node.tagName === 'a');
 
         record && !onMenu && !this.rowDisabled?.(record) && !data?.ctrlKey && !data?.metaKey && !data?.shiftKey && this.fire('navigate', {record})
     }
