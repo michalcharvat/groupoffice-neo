@@ -2080,6 +2080,29 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
 - `PrincipalCombo`'s value is the list record (`id`, `name`), without `email`: fetch the
   Principal when you need the address (calendar `EventDetail.onOrganizerChange()`).
 
+## Child components inside a field (2026-12-16)
+
+A form field (neo `form/field/Base`) is no container, but it can still hold real components: create them with
+`parentId: field.id`, the field's `appName` and `windowId`, and put `component.createVdomReference()` in the field's
+vdom (as neo's text field does with its triggers). neo mounts and renders them with the field (the `parentId`);
+the field must hand them a new `windowId` in `afterSetWindowId()` and destroy them in `destroy()`. They are not
+form fields, so they never land in the form values. Used by GO.form.HtmlEditor / MarkdownField (the formatting
+toolbar, `toolbarComponent`), GO.form.SignatureField (Mask / Clear) and GO.customfields.SelectOptionsField
+(a GO.tree.TreePanel and a toolbar).
+
+- The editor toolbars are a neo Toolbar with `keyboardNavigation: true` (arrow keys, one Tab stop). Their buttons
+  carry `data-cmd` in their vdom: the main-thread addons still run the command of a click by delegation on the
+  field's root, and keep the editor's selection on mousedown. A colour button holds its `<input type="color">`
+  (opened through `openInput()`); the image button is a GO.component.UploadButton.
+- GO.component.UploadButton is a GO.button.Button with a hidden file input inside; a click (Enter, Space) opens it
+  through `openInput(owner, inputId)` (`component/FileInput.mjs`, the addon WS/FileChooser). The input's own click
+  bubbles up to the button: the handler ignores a click whose target is the input.
+- GO.menu.List's `upload` items use the small GO.component.FileInput (a hidden input mounted in the body), not an
+  UploadButton: Button imports menu/List, so an UploadButton there is an import cycle (`Cannot access 'Button'
+  before initialization`, depending on which module loads first).
+- A GO.button.Button `handler` is called with the click data and the button as `this`: an arrow function does not
+  get the button (`handler() {fn(this)}`).
+
 ## Gotchas from drag and drop and the small fields (2026-11-19)
 
 - neo's `List` has a `draggable_` config that turns on its own pointer DragZone: a subclass
