@@ -23,7 +23,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.calendar.EventDialog` | Main, linkWindow, `ui.mjs` |
 | `EventDialog.js` (`GO.calendar.SelectCalendar`) | `EventWindow.ts`, `EventDetail.ts` (`select` over `writeableCalendarStore`) | `form/WritableCalendarCombo.mjs` `GO.calendar.form.WritableCalendarCombo` (`GO.form.LocalCombo`) | EventDialog, EventDetail |
 | `SelectCalendar.js` (`Settings.js`) | `PreferencesPanel.ts` (`combobox` over Calendar) | `form/CalendarCombo.mjs` `GO.calendar.form.CalendarCombo` (`GO.form.ComboBox`) | PreferencesPanel, CategoryDialog |
-| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` | Main east, EventDetailDialog |
+| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` (`GO.detail.Panel`, record = the item's data; cards links, comments, custom fields as GOUI; events without a key get no toolbar or cards) | Main east, EventDetailDialog |
 | — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | Main (events the user may not change), `ui.mjs` |
 | `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |

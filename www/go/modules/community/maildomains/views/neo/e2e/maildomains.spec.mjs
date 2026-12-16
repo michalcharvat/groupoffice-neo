@@ -25,7 +25,7 @@ test('maildomains: domain and mailbox dialogs, mailboxes grid and the auto expun
 
 	// the detail shows it (Main selects a new domain)
 	const detailId = await component(app, {reference: 'detail'}, {rootId: viewId});
-	await until(async () => String((await app.getComponent(detailId, ['domain'])).domain?.id) === String(created.id), 'the detail of the new domain');
+	await until(async () => String((await app.getComponent(detailId, ['record'])).record?.id) === String(created.id), 'the detail of the new domain');
 
 	// a mailbox through the MailboxTable card's Add: the dialog starts with the domain's expunge period
 	const cardId = await component(app, {reference: 'mailboxes'}, {rootId: detailId}),

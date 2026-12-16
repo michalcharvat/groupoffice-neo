@@ -1,18 +1,13 @@
-import Container     from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar       from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import DetailFieldsets from '../../../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
-import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
+import Card          from '../../../../../../../views/neo/src/detail/Card.mjs';
+import Panel         from '../../../../../../../views/neo/src/detail/Panel.mjs';
+import PropertyList  from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import {escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import WritableCalendarCombo from '../form/WritableCalendarCombo.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import AddLinkButton from '../../../../../../../views/neo/src/links/AddLinkButton.mjs';
-import LinkBrowseButton from '../../../../../../../views/neo/src/links/LinkBrowserButton.mjs';
-import LinkCards     from '../../../../../../../views/neo/src/links/LinkCards.mjs';
-import {print}       from '../../../../../../../views/neo/src/print.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import CalendarItem, {participantStatusIcon} from '../CalendarItem.mjs';
 import calendarData  from '../data.mjs';
@@ -23,168 +18,165 @@ const t     = translator('community', 'calendar'),
       clone = value => JSON.parse(JSON.stringify(value));
 
 /**
- * An event (GOUI EventDetail): title, calendar, time, recurrence, location, description,
- * participants with their status, attachments; Accept / Maybe / Decline for invitations.
- * Saved right away: the calendar (with mayMove), the user's reminder and, with the module
- * right mayChangeOrganizer, a new organizer. Links, comments and custom fields below.
+ * @summary An event on GO.detail.Panel (GOUI EventDetail): Accept / Maybe / Decline for invitations, title,
+ * calendar, time, recurrence, location, description, participants with their status, attachments; then links,
+ * comments and custom fields as GOUI. Saved right away: the calendar (with mayMove), the user's reminder and, with
+ * the module right mayChangeOrganizer, a new organizer. ⋮: Print, Download ICS, Delete.
  *
- * Events: edit {item}, changed {}
+ * The host shows a CalendarItem with setItem(item); the detail's record is its data. Events without a key (an .ics
+ * attachment, birthdays, holidays) get no toolbar, links or cards; an .ics event gets "Add".
+ *
+ * Events: edit {item, record}, changed {}
+ * @class GO.calendar.EventDetail
+ * @extends GO.detail.Panel
  */
-class EventDetail extends Container {
+class EventDetail extends Panel {
     static config = {
-        className: 'GO.calendar.EventDetail',
-        cls      : ['go-cal-detail'],
-        layout   : {ntype: 'vbox', align: 'stretch'},
-        items    : [{
-            module   : Toolbar,
-            cls      : ['go-border-bottom'],
-            flex     : 'none',
-            reference: 'toolbar',
-            items    : ['->', {
-                module   : Button,
-                icon     : 'edit',
-                reference: 'editButton',
-                tooltip  : t('Edit'),
-                handler  : 'up.onEdit'
-            }, {
-                module   : AddLinkButton,
-                reference: 'addLinkButton'
-            }, {
-                module   : LinkBrowseButton,
-                reference: 'linkBrowseButton'
-            }, {
-                module   : Button,
-                icon     : 'more_vert',
-                reference: 'moreButton',
-                tooltip  : t('More')
-            }]
-        }, {
-            module   : Toolbar,
-            cls      : ['go-cal-status-bar', 'go-border-bottom'],
-            flex     : 'none',
-            reference: 'statusBar',
-            hidden   : true,
-            items    : [
-                {module: Button, reference: 'accepted', text: t('Accept'), handler: 'up.onAccept'},
-                {module: Button, reference: 'tentative', text: t('Maybe'), handler: 'up.onMaybe'},
-                {module: Button, reference: 'declined', text: t('Decline'), handler: 'up.onDecline'}
-            ]
-        }, {
-            // an event that is in no calendar yet, e.g. from an .ics attachment
-            module   : Toolbar,
-            cls      : ['go-cal-status-bar', 'go-border-bottom'],
-            flex     : 'none',
-            reference: 'addBar',
-            hidden   : true,
-            items    : [{module: Button, text: t('Add'), handler: 'up.onAdd'}]
-        }, {
-            module    : EmptyState,
-            cls       : ['go-selection-empty'],
-            flex      : 1,
-            moduleName: 'calendar'
-        }, {
-            ntype    : 'container',
-            cls      : ['go-detail-scroller'],
-            flex     : 1,
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            reference: 'scroller',
-            items    : [{
-                ntype    : 'component',
-                reference: 'body',
-                flex     : 'none',
-                html     : ''
-            }, {
-                ntype    : 'container',
-                reference: 'controls',
-                cls      : ['go-card', 'go-pad', 'go-cal-detail-controls'],
-                flex     : 'none',
-                layout   : {ntype: 'vbox', align: 'stretch'},
-                hidden   : true,
-                items    : [{
-                    module   : WritableCalendarCombo,
-                    reference: 'calendarField',
-                    name     : null,
-                    flex     : 'none',
-                    width    : null,
-                    listeners: {change: 'up.onCalendarChange'}
-                }, {
-                    module       : AlertField,
-                    reference    : 'alertField',
-                    flex         : 'none',
-                    labelPosition: 'inline',
-                    listeners    : {change: 'up.onAlertChange'}
-                }, {
-                    module         : PrincipalCombo,
-                    principalEntity: 'User',
-                    reference      : 'organizerField',
-                    flex           : 'none',
-                    labelText      : t('Change organizer'),
-                    labelPosition  : 'inline',
-                    listeners      : {change: 'up.onOrganizerChange'}
-                }]
-            }, {
-                module   : DetailFieldsets,
-                reference: 'customFields',
-                flex     : 'none'
-            }, {
-                module   : LinkCards,
-                reference: 'links',
-                flex     : 'none'
-            }, {
-                module   : CommentsPanel,
-                reference: 'comments',
-                flex     : 'none',
-                hidden   : true
-            }]
-        }]
+        className : 'GO.calendar.EventDetail',
+        baseCls   : ['go-cal-detail', 'go-detail-panel', 'neo-container'],
+        entityName: 'CalendarEvent',
+        cards     : ['links', 'comments', 'customFields']
     }
 
     /** @member {CalendarItem|null} item */
     item = null
 
+    /**
+     * @summary The participation bar, the add bar, the event and its controls.
+     * @returns {Object[]}
+     */
+    createBody() {
+        let me = this;
+
+        return [{
+            module   : Toolbar,
+            cls      : ['go-cal-status-bar', 'go-border-bottom'],
+            reference: 'statusBar',
+            hidden   : true,
+            items    : [
+                {module: Button, reference: 'accepted', text: t('Accept'), handler: () => me.onAccept()},
+                {module: Button, reference: 'tentative', text: t('Maybe'), handler: () => me.onMaybe()},
+                {module: Button, reference: 'declined', text: t('Decline'), handler: () => me.onDecline()}
+            ]
+        }, {
+            // an event that is in no calendar yet, e.g. from an .ics attachment
+            module   : Toolbar,
+            cls      : ['go-cal-status-bar', 'go-border-bottom'],
+            reference: 'addBar',
+            hidden   : true,
+            items    : [{module: Button, text: t('Add'), handler: () => me.onAdd()}]
+        }, {
+            module   : PropertyList,
+            reference: 'eventCard',
+            cls      : ['go-cal-detail-event'],
+            header   : false
+        }, {
+            module   : Card,
+            reference: 'controls',
+            cls      : ['go-cal-detail-controls'],
+            header   : false,
+            hidden   : true,
+            items    : [{
+                module   : WritableCalendarCombo,
+                reference: 'calendarField',
+                name     : null,
+                width    : null,
+                listeners: {change: () => me.onCalendarChange()}
+            }, {
+                module       : AlertField,
+                reference    : 'alertField',
+                labelPosition: 'inline',
+                listeners    : {change: () => me.onAlertChange()}
+            }, {
+                module         : PrincipalCombo,
+                principalEntity: 'User',
+                reference      : 'organizerField',
+                labelText      : t('Change organizer'),
+                labelPosition  : 'inline',
+                listeners      : {change: () => me.onOrganizerChange()}
+            }]
+        }]
+    }
+
+    /**
+     * @summary GOUI ⋮: Download ICS below Print.
+     * @returns {Object[]}
+     */
+    createMoreMenu() {
+        const items = super.createMoreMenu();
+
+        items.splice(1, 0, {id: 'downloadIcs', text: t('Download ICS'), icon: 'import_export', handler: () => this.item?.downloadIcs()});
+        return items
+    }
+
+    /**
+     * @summary Opens attachments clicked in the body.
+     */
     onConstructed() {
         super.onConstructed();
 
-        let me = this;
-
-        me.getReference('moreButton').menu = [
-            {text: t('Print'), icon: 'print', handler: () => me.onPrint()},
-            {text: t('Download ICS'), icon: 'import_export', handler: () => me.item?.downloadIcs()},
-            {separator: true},
-            {text: t('Delete'), icon: 'delete', handler: () => me.item?.remove()}
-        ];
-
         // attachment buttons in the body
-        me.addDomListeners({click: me.onBodyClick, scope: me});
-
-        me.setItem(null)
+        this.addDomListeners({click: this.onBodyClick, scope: this});
+        // nothing selected: no toolbar (as before)
+        this.renderRecord(null)
     }
 
     /**
      * @summary Shows the item, null: the empty state.
      * @param {CalendarItem|null} item
      */
-    async setItem(item) {
+    setItem(item) {
+        this.item = item;
+        this.setRecord(item ? item.data : null)
+    }
+
+    /**
+     * @summary A saved event of a calendar has links and cards.
+     * @param {Object} record CalendarItem data
+     * @returns {String|null}
+     */
+    getEntityName(record) {
+        const item = this.item;
+        return item && item.key && !item.isNew() && record.id && item.provider === 'event' ? 'CalendarEvent' : null
+    }
+
+    /**
+     * @summary A saved event the user may change.
+     * @returns {Boolean}
+     */
+    canEdit(record) {
+        return !!this.getEntityName(record) && !!this.item.mayChange
+    }
+
+    /**
+     * @summary As GOUI: CalendarItem.remove() asks (and which occurrences).
+     * @returns {Boolean}
+     */
+    canDelete(record) {
+        return !!this.getEntityName(record)
+    }
+
+    /**
+     * @summary Title of a print: the event's title.
+     * @returns {String}
+     */
+    getTitle() {
+        return this.item?.title || t('Event')
+    }
+
+    /**
+     * @summary The toolbar, the bars and the body of the item.
+     * @param {Object|null} data
+     */
+    renderRecord(data) {
         let me   = this,
-            id   = item?.data?.id || null,
-            real = !!(item && item.key && !item.isNew() && id && item.provider === 'event');
+            item = me.item,
+            real = !!(data && me.getEntityName(data));
 
-        me.item = item;
-        me.toggleCls('go-has-selection', !!item);
-
-        me.getReference('toolbar').hidden = !real;
+        me.getReference('toolbar').hidden    = !real;
         // an event from an .ics attachment; birthdays and holidays have no key either
-        me.getReference('addBar').hidden  = !item || !!item.key || item.provider !== 'event';
+        me.getReference('addBar').hidden     = !item || !!item.key || item.provider !== 'event';
         me.getReference('editButton').hidden = !real || !item.mayChange;
-
-        me.getReference('addLinkButton').setEntity(real ? 'CalendarEvent' : null, real ? id : null, real ? item.data : null);
-        me.getReference('linkBrowseButton').setEntity(real ? 'CalendarEvent' : null, real ? id : null);
-        me.getReference('links').setEntity(real ? 'CalendarEvent' : null, real ? id : null, real ? item.data : null);
-        me.getReference('customFields').setEntity(real ? 'CalendarEvent' : null, real ? id : null);
-
-        const comments = me.getReference('comments');
-        comments.hidden = !real;
-        comments.current?.entityId !== id && comments.setEntity(real ? 'CalendarEvent' : null, real ? id : null, real ? item.data : null);
 
         me.renderStatus();
         me.renderControls();
@@ -254,13 +246,16 @@ class EventDetail extends Container {
         })
     }
 
+    /**
+     * @summary The event card: title, calendar, time, recurrence, location, description, participants, attachments, reminder.
+     */
     renderBody() {
         let me   = this,
             item = me.item,
-            body = me.getReference('body');
+            body = me.getReference('eventCard');
 
         if (!item) {
-            body.html = '';
+            body.setHtml('');
             return
         }
 
@@ -320,7 +315,7 @@ class EventDetail extends Container {
                 (item.data.modifiedAt ? `<br>${escapeHtml(t('Modified at'))}: ${escapeHtml(smartDateTime(item.data.modifiedAt))}` : '') + '</p>')
         }
 
-        body.html = `<div class="go-card go-pad">${lines.join('')}</div>`
+        body.setHtml(lines.join(''))
     }
 
     onBodyClick(data) {
@@ -479,8 +474,18 @@ class EventDetail extends Container {
         }
     }
 
+    /**
+     * @summary Fires edit {item, record}: the host opens the editor.
+     */
     onEdit() {
-        this.item && this.fire('edit', {item: this.item})
+        this.item && this.fire('edit', {item: this.item, record: this.record})
+    }
+
+    /**
+     * @summary CalendarItem.remove() confirms and deletes.
+     */
+    onDelete() {
+        this.item?.remove()
     }
 
     updateStatus(status) {
@@ -493,17 +498,10 @@ class EventDetail extends Container {
     }
 
     /**
-     * Prints the event with its cards (GOUI EventDetail print())
-     */
-    onPrint() {
-        this.item && print(this.getReference('scroller'), {title: this.item.title || t('Event')})
-    }
-
-    /**
      * @summary Opens the editor to add the event to a calendar (GOUI EventDetail "Add"), through the 'edit' listeners.
      */
     onAdd() {
-        this.item && this.fire('edit', {item: this.item})
+        this.item && this.fire('edit', {item: this.item, record: this.record})
     }
 
     onAccept()  {this.updateStatus('accepted')}

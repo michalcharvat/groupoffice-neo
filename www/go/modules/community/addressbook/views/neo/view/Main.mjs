@@ -268,10 +268,9 @@ class Main extends ModulePanel {
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
 
-        detail.on({
-            edit: ({contact}) => me.openDialog(contact),
-            more: ({contact, target}) => me.showContactMenu([contact], target)
-        });
+        detail.on('edit', ({record}) => me.openDialog(record));
+        // the detail's ⋮ is the contact menu
+        detail.menuItems = contact => me.contactMenuItems([contact]);
 
         me.initialLoad = me.loadInitial()
     }
@@ -355,7 +354,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Shows a contact that is not in the grid's page. A later selection wins.
+     * @summary Shows a contact that is not in the grid's page. A later selection wins.
      * @param {String} id
      */
     async fetchIntoDetail(id) {
@@ -366,16 +365,19 @@ class Main extends ModulePanel {
             const [contact] = await client.get('Contact', [id], CONTACT_PROPERTIES);
 
             if (!me.isDestroyed && generation === me.detailGeneration) {
-                me.getReference('detail').setContact(contact || null)
+                me.getReference('detail').setRecord(contact || null)
             }
         } catch (e) {
             me.isDestroyed || me.showError(e)
         }
     }
 
+    /**
+     * @summary Shows a contact of the grid in the detail.
+     */
     showInDetail(contact) {
         this.detailGeneration = (this.detailGeneration || 0) + 1;
-        this.getReference('detail').setContact(contact)
+        this.getReference('detail').setRecord(contact)
     }
 
     /**
@@ -574,6 +576,9 @@ class Main extends ModulePanel {
         contact && me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/contact/${contact.id}`, windowId: me.windowId})
     }
 
+    /**
+     * @summary Selects the shown or pending contact again after the grid loaded.
+     */
     onContactsLoad() {
         if (this.isDestroyed || !this.getReference('grid')) {
             return
@@ -582,7 +587,7 @@ class Main extends ModulePanel {
         let me     = this,
             store  = me.getReference('grid').store,
             detail = me.getReference('detail'),
-            id     = me.pendingContactId || detail.contact?.id;
+            id     = me.pendingContactId || detail.record?.id;
 
         me.pendingContactId = null;
 
@@ -775,11 +780,22 @@ class Main extends ModulePanel {
     }
 
     /**
-     * ExtJS ContactContextMenu
+     * @summary ExtJS ContactContextMenu
      * @param {Object[]} records contacts
      * @param {String} target DOM id the menu aligns to
      */
     async showContactMenu(records, target) {
+        const items = await this.contactMenuItems(records);
+
+        items && !this.isDestroyed && MenuList.showAt({appName: this.appName, windowId: this.windowId, target, items})
+    }
+
+    /**
+     * @summary Items of the contact menu (showContactMenu(), the detail's ⋮).
+     * @param {Object[]} records contacts
+     * @returns {Promise<Object[]|null>} null: a newer menu was asked for meanwhile
+     */
+    async contactMenuItems(records) {
         let me       = this,
             single   = records.length === 1 ? records[0] : null,
             starred  = records.every(r => r.starred),
@@ -808,7 +824,7 @@ class Main extends ModulePanel {
         }
 
         if (me.isDestroyed || generation !== me.menuGeneration) {
-            return
+            return null
         }
 
         items.push({
@@ -870,8 +886,8 @@ class Main extends ModulePanel {
         items.push({
             text    : t('Print'),
             icon    : 'print',
-            disabled: !single || String(detail.contact?.id) !== String(single.id),
-            handler : () => detail.print()
+            disabled: !single || String(detail.record?.id) !== String(single.id),
+            handler : () => detail.onPrint()
         });
 
         ModuleRegistry.getConfigs('showComposer').length && items.push({
@@ -891,7 +907,7 @@ class Main extends ModulePanel {
             handler : () => me.deleteContacts(records)
         });
 
-        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
+        return items
     }
 
     /**

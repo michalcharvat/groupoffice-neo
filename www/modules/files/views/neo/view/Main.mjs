@@ -316,6 +316,8 @@ class Main extends ModulePanel {
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on('action', event => me.onDetailAction(event));
+        // the detail's ⋮ is the item menu of its row
+        detail.menuItems = (record, target) => me.itemMenuItems([record], target);
 
         const trashGrid = me.getReference('trashGrid');
         trashGrid.store.on('load', () => me.onTrashLoad());
@@ -570,7 +572,10 @@ class Main extends ModulePanel {
         }
     }
 
-    onDetailAction({action, record, target}) {
+    /**
+     * @summary Runs a toolbar action of the detail (open, download, properties).
+     */
+    onDetailAction({action, record}) {
         let me = this;
 
         switch (action) {
@@ -582,9 +587,6 @@ class Main extends ModulePanel {
                 break
             case 'properties':
                 me.openProperties(record);
-                break
-            case 'more':
-                me.showItemMenu([record], target);
                 break
         }
     }
@@ -1027,6 +1029,18 @@ class Main extends ModulePanel {
      * @param {String} target DOM id to align the menu to
      */
     showItemMenu(records, target) {
+        let me = this;
+
+        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: me.itemMenuItems(records, target)})
+    }
+
+    /**
+     * @summary Items of the menu of rows (showItemMenu(), the detail's ⋮).
+     * @param {Object[]} records rows of the grid
+     * @param {String} target DOM id the menu opens at ("Open with" opens its list there)
+     * @returns {Object[]}
+     */
+    itemMenuItems(records, target) {
         let me     = this,
             single = records.length === 1 ? records[0] : null,
             folder = single && isFolder(single),
@@ -1065,7 +1079,7 @@ class Main extends ModulePanel {
         items.length && items.push({separator: true});
         items.push(...me.editItems(records), ...me.archiveItems(records));
 
-        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
+        return items
     }
 
     /**

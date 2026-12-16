@@ -1,5 +1,13 @@
 - Core: in the new web client the list on a phone marks the row opened by a link and all rows selected before the window got narrow, not just the first; a row the module disables can no longer be selected or swiped
 - Core: in the new web client a list row's text no longer loses the underscores of names like some_file_name, shows typographic entities (&rsquo;, &hellip;, &#x2019;) as characters, and a date in the hour a DST change skips shows its own hour
+- Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time
+- Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete, which asks before deleting as the table does (greyed out without delete access); the More swipe action has been removed
+- Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out
+- Address book (neo): the contact detail is built like the other details: cards that other modules add to contacts (e.g. Ares) show below the custom fields, and ⋮ opens the contact menu
+- Calendar (neo): the event detail is built like the other details; ⋮ prints the event, downloads the ICS file or deletes it
+- Mail domains (neo): the domain detail is built like the other details; ⋮ also prints the domain, and deleting asks with the standard question
+- Files (neo): the file and folder detail is built like the other details; Edit opens the properties and ⋮ shows the same menu as a right click on the item
+- ActiveSync (neo): the device detail is built like the other details; Print moved into the ⋮ menu
 - Core: in the new web client the list on a phone shows each row as a rounded card on a grey background, in light and dark theme; swipe actions open inside the card
 - Files: in the new web client files and folders can be compressed into a zip, archives decompressed and a selection downloaded as one zip; the New menu creates files from templates and module managers can manage the templates there; the start page offers the portlets Files modified in the past 7 days, Expired files and Show folder, as in the classic client
 - neo: On a phone a bar at the bottom switches between modules (address book, e-mail, notes, tasks by default) and opens the menu, under the thumb; users choose and order its modules in My account → Look & feel
