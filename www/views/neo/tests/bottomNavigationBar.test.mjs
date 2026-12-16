@@ -69,6 +69,20 @@ describe('GO.navigation.BottomNavigationBar', () => {
         bar.moveTo(1, 2);
         assert.deepEqual(active(), [false, true, false]);
         assert.equal(bar.items[1].text, 'Notes');
+        bar.switchItems(0, 1);
+        assert.deepEqual(bar.items.map(i => i.text), ['Notes', 'Dashboard', 'Tasks']);
+        assert.deepEqual(active(), [false, true, false]);
+        bar.destroy()
+    });
+
+    it('replaces the items wholesale and keeps the mark on activeIndex', () => {
+        const bar = create({activeIndex: 1}), old = bar.items[0];
+        bar.items = [{icon: 'a', text: 'X'}, {icon: 'b', text: 'Y'}, {icon: 'c', text: 'Z'}, {icon: 'd', text: 'W'}];
+        assert.ok(old.isDestroyed);
+        assert.ok(bar.items.every(i => i.className === 'GO.navigation.BottomNavigationBarItem'));
+        assert.deepEqual(bar.items.map(i => i.text), ['X', 'Y', 'Z', 'W']);
+        assert.deepEqual(bar.items.map(i => i.active), [false, true, false, false]);
+        assert.equal(bar.vdom.cn.length, 4);
         bar.destroy()
     });
 });

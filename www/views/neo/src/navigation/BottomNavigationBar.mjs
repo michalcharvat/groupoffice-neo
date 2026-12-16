@@ -24,6 +24,9 @@ import {t}       from '../Translate.mjs';
  * @see GO.dev.demo.BottomNavigationBar
  */
 class BottomNavigationBar extends Container {
+    /** afterSetItems() is replacing the items (removeAll() sets `items` too) */
+    #replacing = false
+
     static config = {
         /**
          * @member {String} className='GO.navigation.BottomNavigationBar'
@@ -86,23 +89,37 @@ class BottomNavigationBar extends Container {
     }
 
     /**
+     * @summary A new `items` array after construction (the user's modules changed) replaces the items: neo would
+     * only store the configs, without creating or rendering them.
+     * @param {Object[]} value
+     * @param {Object[]} oldValue
+     */
+    afterSetItems(value, oldValue) {
+        let me = this;
+
+        // insert() and removeAll() set `items` too, with instances only (neo clones the array on every set)
+        if (me.isConstructed && !me.#replacing && Array.isArray(oldValue) && value?.some(item => Neo.typeOf(item) !== 'NeoInstance')) {
+            me.#replacing = true;
+            me._items     = oldValue; // removeAll() destroys the old instances
+
+            try {
+                me.removeAll(true, true);
+                me.add(value || [])
+            } finally {
+                me.#replacing = false
+            }
+
+            me.syncActive()
+        }
+    }
+
+    /**
      * @summary Keeps `activeIndex` on the item at that index after an insert.
      * @param {...*} args
      * @returns {Neo.component.Base|Neo.component.Base[]}
      */
     insert(...args) {
         const result = super.insert(...args);
-        this.syncActive();
-        return result
-    }
-
-    /**
-     * @summary Keeps `activeIndex` on the item at that index after a move.
-     * @param {...*} args
-     * @returns {Neo.component.Base}
-     */
-    moveTo(...args) {
-        const result = super.moveTo(...args);
         this.syncActive();
         return result
     }
@@ -135,6 +152,16 @@ class BottomNavigationBar extends Container {
         const result = super.removeAt(...args);
         this.syncActive();
         return result
+    }
+
+    /**
+     * @summary Keeps `activeIndex` on the item at that index after a swap (moveTo() swaps too).
+     * @param {Number|String} item1id
+     * @param {Number|String} item2id
+     */
+    switchItems(item1id, item2id) {
+        super.switchItems(item1id, item2id);
+        this.syncActive()
     }
 
     /**
