@@ -1,7 +1,7 @@
 import MenuList  from '../../node_modules/neo.mjs/src/menu/List.mjs';
 import MenuModel from '../../node_modules/neo.mjs/src/menu/Model.mjs';
 import MenuStore from '../../node_modules/neo.mjs/src/menu/Store.mjs';
-import UploadButton from '../component/UploadButton.mjs';
+import FileInput from '../component/FileInput.mjs';
 import {copyAndNotify, setCopyValueById} from '../clipboard.mjs';
 import uploader     from '../jmap/Uploader.mjs';
 
@@ -41,14 +41,14 @@ Neo.setupClass(Model);
  * (`{text: t('High'), group: 'priority', checked: priority === 1, handler}`). shortcut: no menuitemcheckbox /
  * aria-checked, neo's menu has no `menu` role to hold them; add both together when the menu gets ARIA roles.
  *
- * An item with `upload` opens the browser's file chooser (UploadButton options `accept`, `multiple`,
+ * An item with `upload` opens the browser's file chooser (GO.component.FileInput options `accept`, `multiple`,
  * `directory`, `autoUpload`); its `handler` gets `{files}` (File objects) once files are chosen, or with
  * `autoUpload` `{blobs}` once they are uploaded, not the record on the click:
  *
  *     {text: 'Upload files', icon: 'upload', upload: {autoUpload: true}, handler: ({blobs}) => ...}
  *     {text: 'Upload folder', upload: {directory: true}, handler: ({files}) => ...}
  *
- * The item is a `<label for>` of a hidden UploadButton the menu mounts in the body, so a click opens the
+ * The item is a `<label for>` of a hidden GO.component.FileInput the menu mounts in the body, so a click opens the
  * chooser with the user's gesture and the input outlives the closing menu; Enter clicks it through the
  * main-thread addon WS/FileChooser (neo's Navigator turns it into a click on the item element).
  *
@@ -107,8 +107,8 @@ class List extends MenuList {
     itemDetails = []
 
     /**
-     * Hidden GO.component.UploadButton per item index of an `upload` item, created on the first render
-     * @member {Array<GO.component.UploadButton|null>} itemUploads=[]
+     * Hidden GO.component.FileInput per item index of an `upload` item, created on the first render
+     * @member {Array<GO.component.FileInput|null>} itemUploads=[]
      */
     itemUploads = []
 
@@ -162,7 +162,7 @@ class List extends MenuList {
     /**
      * @summary The hidden upload button of an `upload` item, mounted in the body on first use.
      * @param {Number} index
-     * @returns {GO.component.UploadButton|null}
+     * @returns {GO.component.FileInput|null}
      */
     getItemUpload(index) {
         let me     = this,
@@ -175,7 +175,7 @@ class List extends MenuList {
         // shortcut: the button stays in the window of the first render, recreate it if menus ever move between windows
         if (!me.itemUploads[index]) {
             const {upload} = config,
-                  button   = Neo.create(UploadButton, {
+                  button   = Neo.create(FileInput, {
                       appName  : me.appName,
                       windowId : me.windowId,
                       cls      : ['go-menu-upload'],
@@ -195,7 +195,7 @@ class List extends MenuList {
 
     /**
      * @summary Calls the item's handler with the chosen files, or with `autoUpload` uploads them first.
-     * @param {GO.component.UploadButton} button
+     * @param {GO.component.FileInput} button
      * @param {Object} config {upload, handler}
      * @param {File[]} files
      * @returns {Promise<void>}
@@ -225,7 +225,7 @@ class List extends MenuList {
     /**
      * @summary The chooser of an upload button closed or its upload ended: a button the menu left behind
      * when it was destroyed or got new items goes once neither is open.
-     * @param {GO.component.UploadButton} button
+     * @param {GO.component.FileInput} button
      * @protected
      */
     onUploadDone(button) {
