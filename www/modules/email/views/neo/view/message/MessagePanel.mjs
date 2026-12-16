@@ -15,7 +15,7 @@ import {enableImageZoom} from '../../../../../../views/neo/src/view/ImageWindow.
 import * as api      from '../../api.mjs';
 import {LEVEL_DELEGATED, t, unescapeHtml} from '../../util.mjs';
 import {openCopyMailToDialog} from '../account/accountActions.mjs';
-import {compose}     from '../composer/compose.mjs';
+import {compose, respond} from '../composer/compose.mjs';
 import FolderPickerDialog from '../FolderPickerDialog.mjs';
 import {showAddressMenu} from './addressMenu.mjs';
 import {allAttachmentsMenuItems, attachmentMenuItems, openAttachment} from './attachments.mjs';
@@ -800,29 +800,26 @@ class MessagePanel extends Container {
      * @param {Boolean} all reply all
      */
     reply(all) {
-        const me = this;
-
-        me.messageData && compose({
-            appName   : me.appName,
-            windowId  : me.windowId,
-            accountId : me.message.accountId,
-            loadUrl   : 'email/message/reply',
-            loadParams: {...me.composerParams(), ...(all ? {replyAll: 1} : {})},
-            links     : me.composerLinks()
-        })
+        this.respond({replyAll: all})
     }
 
     forward() {
+        this.respond({forward: true})
+    }
+
+    /**
+     * @param {Object} options respond() options: forward, replyAll
+     * @protected
+     */
+    respond(options) {
         const me = this;
 
-        me.messageData && compose({
+        me.messageData && respond({
             appName   : me.appName,
             windowId  : me.windowId,
             accountId : me.message.accountId,
-            loadUrl   : 'email/message/forward',
-            loadParams: me.composerParams(),
-            links     : me.composerLinks()
-        })
+            loadParams: me.composerParams()
+        }, {...options, links: me.composerLinks()})
     }
 
     /**

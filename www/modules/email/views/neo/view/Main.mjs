@@ -19,7 +19,7 @@ import checker       from '../checker.mjs';
 import {imapText, LEVEL_DELEGATED, parseRoutePath, routePath, t} from '../util.mjs';
 import * as accountActions from './account/accountActions.mjs';
 import * as accountApi from './account/accountApi.mjs';
-import {compose}     from './composer/compose.mjs';
+import {compose, respond} from './composer/compose.mjs';
 import MessagePanel  from './message/MessagePanel.mjs';
 import {openMessageWindow} from './message/openMessageWindow.mjs';
 import AccountTree   from './AccountTree.mjs';
@@ -250,10 +250,27 @@ class Main extends ModulePanel {
                 module   : MessagesGrid,
                 reference: 'grid',
                 flex     : 1,
-                // a tap selects the message, onSelectionChange() shows it; delete as the grid's Delete key
+                // a tap selects the message, onSelectionChange() shows it; delete as the grid's Delete key.
+                // Reply and Forward carry no links: those come from the loaded message (MessagePanel.composerLinks())
                 phoneList: {
                     tile    : messageTile,
+                    leading : [{
+                        text   : t('Reply'),
+                        icon   : 'reply',
+                        color  : 'var(--c-primary)',
+                        handler: ({record}) => this.respond(record)
+                    }, {
+                        text   : t('Forward'),
+                        icon   : 'forward',
+                        handler: ({record}) => this.respond(record, {forward: true})
+                    }],
                     trailing: [{
+                        text    : record => record.seen ? t('Mark as unread') : t('Mark as read'),
+                        icon    : record => record.seen ? 'mark_email_unread' : 'mark_email_read',
+                        // as the toolbar: read needs delegated, unread create (setSeen())
+                        disabled: record => this.permissionLevel < (record.seen ? LEVEL_CREATE : LEVEL_DELEGATED),
+                        handler : ({record}) => this.setSeen([record], !record.seen)
+                    }, {
                         text    : coreT('Delete'),
                         icon    : 'delete',
                         color   : 'var(--c-danger)',
@@ -881,6 +898,15 @@ class Main extends ModulePanel {
      */
     mayChange() {
         return this.permissionLevel >= LEVEL_CREATE && !this.multipleFolders
+    }
+
+    /**
+     * @summary Replies to or forwards a message of the list in the composer.
+     * @param {Object} record
+     * @param {Object} [options] respond() options: forward, replyAll
+     */
+    respond(record, options) {
+        respond({appName: this.appName, windowId: this.windowId, accountId: record.account_id, mailbox: record.mailbox, uid: record.uid}, options)
     }
 
     /**
