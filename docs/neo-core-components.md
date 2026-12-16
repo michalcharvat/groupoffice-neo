@@ -3029,3 +3029,11 @@ reference: `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the deb
 - Touch only; test with trusted touch events (Playwright + CDP `Input.dispatchTouchEvent`, `hasTouch`), a real
   phone or DevTools device mode + reload. Re-measure row positions before each tap: the demo's log grows and
   pushes the list down.
+
+## Touch scrollbars (2026-12-16)
+
+On a touch device (`body.neo-has-touch`; `neo-theme-go` sits on `<body>` itself, so write `body.neo-theme-go.neo-has-touch`, never `body.neo-has-touch .neo-theme-go`) scrollbars are 16dp with a 4dp transparent thumb border:
+
+- Grid: neo's own `.neo-grid-vertical-scrollbar` (framework 40px grab bar) is overridden in `resources/scss/go/grid/Container.scss`. It overlays the row end, the rows reserve no room for it, so it has `pointer-events: none`: a tap on a row ⋮ reaches the row, the bar only shows the position and the rows scroll by swipe (it cannot be dragged, also with a mouse on a touch laptop).
+- Native scrollers (detail, editors, textareas): rules `:where(body.neo-theme-go.neo-has-touch) ::-webkit-scrollbar` / `::-webkit-scrollbar-thumb` in `resources/scss/go/shared/_layout.scss` (specificity 0-0-1, the `:where()` adds nothing); they set no `display`, so a scroller that hides its bar with `display: none` stays hidden. The thumb colour falls back to `color-mix()` of `--fg-text` at 45% because the grid sheet with `--neo-grid-scrollbar-thumb-color` loads per component.
+- `scrollbar-width: thin` or `none` makes Chrome ignore `::-webkit-scrollbar` (`auto` keeps it): the tab header bar (`go/tab/Container.scss`, `thin`) stays thin on touch. Don't set it on a scroller that should get this look. Not covered: Firefox (no `::-webkit-scrollbar`), iOS Safari native bars (may stay overlay), the FilePreview iframe.
