@@ -2207,7 +2207,7 @@ import LeafletMap from '<relative>/views/neo/src/map/Map.mjs';
            {name: 'Sea marks', url: '…/{z}/{x}/{y}.png', overlay: true, visible: true}],
  markers: [{id: 5, lat: 52.1, lng: 4.3, title: 'Vessel', tooltipHtml: escapeHtml(name), color: '#cb2b3e'}],
  cluster: true, mousePosition: true, measure: true,          // the defaults
- weather: null, drawExport: false,                           // off by default, see below
+ weather: null, dayNight: false, drawExport: false,          // off by default, see below
  listeners: {markerClick: ({id, marker}) => …, mapReady: …, loadError: ({error}) => …}}
 
 map.markers   = list;              // draws them again
@@ -2237,7 +2237,7 @@ map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
 - Longitudes are any finite number: beyond ±180 they stay as given, Leaflet draws them on the neighbouring world copy,
   so an unwrapped track over the antimeridian stays one short line (iot rule: never wrap back to ±180). Latitude
   stays within ±90.
-- Changing `layers`, `cluster`, `measure`, `mousePosition`, `weather` (a new list) or `drawExport` creates the map again; `markers`, `lines`, `center` and `zoom`
+- Changing `layers`, `cluster`, `measure`, `mousePosition`, `weather` (a new list), `dayNight` or `drawExport` creates the map again; `markers`, `lines`, `center` and `zoom`
   only update it (changes made while Leaflet still loads are sent once the map exists). `center` / `zoom` follow the user's panning (the addon's `leafletMove`), so a map taken out of the
   DOM (neo removes hidden cards) is created again where the user left it. A ResizeObserver redraws on show and resize.
 - Libraries: `leaflet` 1.9.4 and `leaflet.markercluster` 1.5.3 are pinned in `views/neo/package.json` (kept by
@@ -2271,7 +2271,13 @@ map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
   the canvas unreadable; GO's own tile proxy is same origin), cluster bubbles too (HTML). `exportBox()` gives the
   pixel box (`tests/mapOptions.test.mjs`). Classic exported the whole visible map after `fitBounds`; neo crops to the
   rectangle.
-- Not in the base (amd/leaflet plugins, with their first users): Day Light layer, AIS track symbols, GRIB, GPS
+- `dayNight: true` (classic sf/leaflet's `L.DayLightLayer`, 2026-12-16): a "Day and night" overlay in the layer
+  control, off until the user switches it on: the night side of the earth as a black polygon at half opacity (no
+  outline, not clickable), over three world copies (-360…360) and closed over the pole in night. `nightPolygon(time)` in
+  `mapOptions.mjs` computes it (classic's low precision sun position, same output; `tests/mapOptions.test.mjs`); the
+  addon draws it again on switching on and every minute while it shows. No server or third party is asked. Generic, so
+  in core (owner rule 2026-11-27); RainViewer "Satellite" stays out (RainViewer serves no satellite frames).
+- Not in the base (amd/leaflet plugins, with their first users): AIS track symbols, GRIB, GPS
   jamming, FreieTonne, popups with HTML templates.
 
 ## GridTrait: shared grid and list behaviour (2026-11-29)

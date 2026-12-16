@@ -214,3 +214,46 @@ export function pinSvg(color) {
         `<path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="${fill}" stroke="rgba(0,0,0,.35)"/>` +
         '<circle cx="12.5" cy="12.5" r="4.5" fill="#fff"/></svg>'
 }
+
+/**
+ * @summary The night side of the earth at a time, as a polygon for Leaflet (classic sf/leaflet's L.DayLightLayer,
+ * low precision sun position: http://en.wikipedia.org/wiki/Position_of_the_Sun). The terminator runs over three
+ * worlds (-360…360) so the neighbouring world copies are dark too, closed over the pole that is in night.
+ * @param {Number|Date} [time=Date.now()]
+ * @param {Number} [resolution=2] points per degree of longitude
+ * @returns {Number[][]} [[lat, lng], …]
+ */
+export function nightPolygon(time = Date.now(), resolution = 2) {
+    const D2R = Math.PI / 180,
+          R2D = 180 / Math.PI,
+          // days since J2000.0 (Julian date - 2451545), UNIX epoch based, no leap seconds
+          n   = Number(time) / 86400000 + 2440587.5 - 2451545.0,
+          // Greenwich mean sidereal time in hours
+          gst = (18.697374558 + 24.06570982441908 * n) % 24,
+          // the sun's mean longitude and mean anomaly, its ecliptic longitude
+          L   = (280.460 + 0.9856474 * n) % 360,
+          g   = (357.528 + 0.9856003 * n) % 360,
+          lambda = L + 1.915 * Math.sin(g * D2R) + 0.02 * Math.sin(2 * g * D2R),
+          // obliquity of the ecliptic (short term expression)
+          T   = n / 36525,
+          eps = 23.43929111 - T * (46.836769 / 3600 - T * (0.0001831 / 3600 + T * (0.00200340 / 3600 -
+                T * (0.576e-6 / 3600 - T * 4.34e-8 / 3600)))),
+          // the sun's declination and right ascension (in the quadrant of lambda)
+          delta = Math.asin(Math.sin(eps * D2R) * Math.sin(lambda * D2R)) * R2D;
+
+    let alpha = Math.atan(Math.cos(eps * D2R) * Math.tan(lambda * D2R)) * R2D;
+    alpha += Math.floor(lambda / 90) * 90 - Math.floor(alpha / 90) * 90;
+
+    const pole   = delta < 0 ? 90 : -90,
+          points = [[pole, -360]];
+
+    for (let i = 0; i <= 720 * resolution; i++) {
+        const lng = -360 + i / resolution,
+              ha  = (gst + lng / 15) * 15 - alpha;
+
+        points.push([Math.atan(-Math.cos(ha * D2R) / Math.tan(delta * D2R)) * R2D, lng])
+    }
+
+    points.push([pole, 360]);
+    return points
+}
