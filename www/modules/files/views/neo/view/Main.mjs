@@ -66,6 +66,9 @@ const clipboard = {mode: null, typeIds: []};
  * of the grid are keyed by type_id ("d:<id>" folder, "f:<id>" file).
  *
  * Routes: "#files/folder/<id>", "#files/file/<id>" (the file's folder, file selected).
+ *
+ * With `rootFolderId` (FileBrowserWindow, ExtJS FileBrowser.setRootID()) the tree starts at that folder, there are
+ * no favorites and "up" stops there; without `moduleName` it never changes the page route.
  */
 class Main extends ModulePanel {
     static config = {
@@ -76,7 +79,12 @@ class Main extends ModulePanel {
          * Route prefix, set by the shell (GO.view.MainView)
          * @member {String|null} moduleName=null
          */
-        moduleName: null
+        moduleName: null,
+        /**
+         * Folder the browser cannot leave upwards (an entity's folder), null for the user's roots
+         * @member {Number|String|null} rootFolderId=null
+         */
+        rootFolderId: null
     }
 
     /**
@@ -100,6 +108,11 @@ class Main extends ModulePanel {
      */
     newMenuRequest = 0
     /**
+     * Counts setRoot() calls: an older one whose tree answers late does not open its folder
+     * @member {Number} rootRequest=0
+     */
+    rootRequest = 0
+    /**
      * @summary The west panel of the module: toolbar and folder tree.
      */
     createWest() {
@@ -112,10 +125,11 @@ class Main extends ModulePanel {
                 flex  : 1,
                 layout: {ntype: 'vbox', align: 'stretch'},
                 items : [{
-                    module   : TreePanel,
-                    reference: 'tree',
-                    flex     : 'none'
-                }, {
+                    module      : TreePanel,
+                    reference   : 'tree',
+                    rootFolderId: this.rootFolderId,
+                    flex        : 'none'
+                }, ...this.rootFolderId ? [] : [{
                     // heading of the favorites, hidden while there are none
                     module   : Toolbar,
                     flex     : 'none',
@@ -131,7 +145,7 @@ class Main extends ModulePanel {
                     module   : BookmarksGrid,
                     reference: 'favorites',
                     flex     : 'none'
-                }]
+                }]]
             }, {
                 ntype    : 'component',
                 reference: 'quota',
@@ -331,13 +345,37 @@ class Main extends ModulePanel {
 
         me.initContextMenus();
         me.initDragDrop();
-        me.initFavorites();
+        me.rootFolderId || me.initFavorites();
         me.buildNewMenu();
 
         // the home folder, like ExtJS (folder_id '' lists it)
         // no route: a deep link (route()) waits for it and must not be replaced by the home folder
         // a route waits for the root folder (routeReady)
-        me.routeReady = me.initialLoad = me.openFolder('', {setRoute: false})
+        me.routeReady = me.initialLoad = me.openFolder(me.rootFolderId ?? '', {setRoute: false})
+    }
+
+    /**
+     * @summary Roots the browser at another folder (a reused FileBrowserWindow) and opens `folderId` below it.
+     * @param {Number|String} rootFolderId
+     * @param {Number|String} [folderId=rootFolderId]
+     * @returns {Promise<void>}
+     */
+    async setRoot(rootFolderId, folderId=rootFolderId) {
+        let me      = this,
+            tree    = me.getReference('tree'),
+            request = ++me.rootRequest;
+
+        me.rootFolderId   = tree.rootFolderId = rootFolderId;
+        tree.expandFolderId = String(folderId);
+
+        try {
+            await tree.reload()
+        } finally {
+            tree.expandFolderId = null
+        }
+
+        // a newer setRoot() owns the browser now
+        me.isDestroyed || request !== me.rootRequest || await me.openFolder(folderId, {setRoute: false})
     }
 
     /**
@@ -442,7 +480,7 @@ class Main extends ModulePanel {
         });
 
         // ExtJS: no "up" at the top of the tree or above a share
-        const topLevel = me.getReference('tree').roots.some(r => r.id === String(me.folderId));
+        const topLevel = me.getReference('tree').roots.some(r => r.id === String(me.folderId)) || String(me.folderId) === String(me.rootFolderId);
         me.getReference('upButton').disabled = !meta.parent_id || topLevel || !/^\d+$/.test(String(me.folderId)) || !!store.query;
 
         me.updateQuota(meta);
@@ -950,11 +988,11 @@ class Main extends ModulePanel {
                 icon    : 'content_paste',
                 disabled: !clipboard.typeIds.length,
                 handler : () => me.paste(node.id)
-            }, {
+            }, ...me.rootFolderId ? [] : [{
                 text   : t('Add to favorites'),
                 icon   : 'star',
                 handler: () => me.getReference('favorites').add(node.id)
-            }, {
+            }], {
                 text   : t('Properties'),
                 icon   : 'info',
                 handler: () => me.openProperties(record)
@@ -1058,8 +1096,8 @@ class Main extends ModulePanel {
                            ? {text: t('Unlock'), icon: 'lock_open', disabled: !single.unlock_allowed, handler: () => me.setLocked(single, false)}
                            : {text: t('Lock'), icon: 'lock', handler: () => me.setLocked(single, true)});
         } else if (folder) {
-            items.push({text: t('Open'), icon: 'folder_open', handler: () => me.openFolder(single.id)},
-                       {text: t('Add to favorites'), icon: 'star', handler: () => me.getReference('favorites').add(single.id)});
+            items.push({text: t('Open'), icon: 'folder_open', handler: () => me.openFolder(single.id)});
+            me.rootFolderId || items.push({text: t('Add to favorites'), icon: 'star', handler: () => me.getReference('favorites').add(single.id)});
 
             clipboard.typeIds.length && items.push({text: t('Paste'), icon: 'content_paste', handler: () => me.paste(single.id)})
         }

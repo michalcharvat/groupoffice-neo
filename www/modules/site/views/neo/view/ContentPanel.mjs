@@ -501,14 +501,18 @@ class ContentPanel extends Container {
     }
 
     /**
-     * Opens the site's folder in the Files module (ExtJS FileBrowserButton)
+     * Opens the site's folder in a file browser window (ExtJS FileBrowserButton, ModuleRegistry `openFolder`)
      */
     async browseFiles() {
         let me = this;
 
         try {
             const folderId = me.current && await me.siteFolderId();
-            folderId && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: me.windowId})
+            const open = ModuleRegistry.getConfigs('openFolder')[0];
+
+            folderId && (open
+                ? await open({appName: me.appName, windowId: me.windowId, rootId: folderId})
+                : Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: me.windowId}))
         } catch (e) {
             notifyError(me, e)
         }
