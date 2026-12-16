@@ -22,6 +22,9 @@ describe('GO.navigation.BottomNavigationBar', () => {
         assert.deepEqual(bar.items.map(i => i.active), [true, false, false]);
         assert.equal(bar.items[1].vdom['aria-current'], undefined);
         assert.equal(bar.vdom.tag, 'nav');
+        assert.equal(bar.vdom['aria-label'], 'Navigation');
+        bar.ariaLabel = 'Apps';
+        assert.equal(bar.vdom['aria-label'], 'Apps');
         bar.destroy()
     });
 

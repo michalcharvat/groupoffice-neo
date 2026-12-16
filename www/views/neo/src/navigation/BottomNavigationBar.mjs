@@ -1,5 +1,6 @@
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Item      from './BottomNavigationBarItem.mjs';
+import {t}       from '../Translate.mjs';
 
 /**
  * @summary Phone navigation bar at the bottom: a row of GO.navigation.BottomNavigationBarItem (icon over label,
@@ -44,6 +45,12 @@ class BottomNavigationBar extends Container {
          * @reactive
          */
         activeIndex_: 0,
+        /**
+         * Accessible name of the `<nav>` landmark
+         * @member {String|null} ariaLabel_=null
+         * @reactive
+         */
+        ariaLabel_: null,
         _vdom: {tag: 'nav', cn: []}
     }
 
@@ -54,6 +61,15 @@ class BottomNavigationBar extends Container {
      */
     afterSetActiveIndex(value, oldValue) {
         this.syncActive()
+    }
+
+    /**
+     * @summary Names the `<nav>` landmark, "Navigation" by default.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetAriaLabel(value, oldValue) {
+        this.changeVdomRootKey('aria-label', value || t('Navigation'))
     }
 
     /**
@@ -105,6 +121,8 @@ class BottomNavigationBar extends Container {
      */
     onConstructed() {
         super.onConstructed();
+        // the default label: afterSetAriaLabel() does not run for the null default
+        this.ariaLabel || this.afterSetAriaLabel(null);
         this.syncActive()
     }
 
