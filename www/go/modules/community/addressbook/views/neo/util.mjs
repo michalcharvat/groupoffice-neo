@@ -43,6 +43,19 @@ export const settings = {
 
     get sortBy() {
         return this.value?.sortBy || 'name'
+    },
+
+    /**
+     * startIn "remember": the address book shown now is the next start (Main, core RecipientPicker)
+     * @param {String|Number} id
+     */
+    rememberLast(id) {
+        const abSettings = this.value;
+
+        if (abSettings?.startIn === 'remember' && String(abSettings.lastAddressBookId) !== String(id)) {
+            abSettings.lastAddressBookId = Number(id);
+            client.set('User', {update: {[client.user.id]: {addressBookSettings: {lastAddressBookId: Number(id)}}}}).catch(() => {})
+        }
     }
 };
 
