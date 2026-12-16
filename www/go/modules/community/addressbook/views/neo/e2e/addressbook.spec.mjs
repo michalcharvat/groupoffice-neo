@@ -129,6 +129,57 @@ test.describe('addressbook on a phone', () => {
 		await cdp.detach()
 	}
 
+	test('addressbook on a phone: a letter header above the first contact of each letter, none when sorted by another column', async ({neuralLink, page}) => {
+		await login(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'addressbook'),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]);
+
+		// sorted by name; the last names start with the same letter, so the letters hold for either "sort names by"
+		// (organizations sort by name)
+		const [[, {created}]] = await jmap(page, [['Contact/set', {create: {
+			a: {firstName: 'Alpha', lastName: 'Alpha ' + lastName, addressBookId},
+			b: {firstName: 'Anna', lastName: 'Anna ' + lastName, addressBookId},
+			c: {firstName: 'Bravo', lastName: 'Bravo ' + lastName, addressBookId},
+			d: {name: 'Charlie ' + lastName, isOrganization: true, addressBookId}
+		}}, 's']]);
+
+		try {
+			await app.callMethod(viewId, 'onSearch', [lastName]);
+			await until(async () => (await records(app, gridId)).filter(r => r.name?.includes(lastName)).length === 4, 'the four contacts in the grid');
+
+			const grid    = page.locator('#' + gridId),
+				  headers = grid.locator('.go-phone-list-section-start'),
+				  letters = async () => headers.evaluateAll(nodes => nodes.map(node => node.dataset.section));
+
+			await expect(grid).toHaveClass(/go-grid-phone/);
+			await expect.poll(letters).toEqual(['A', 'B', 'C']);
+			await expect(headers.first()).toContainText('Alpha');
+
+			// the header band sits above the card: the row is taller than a row without one
+			const plain = grid.locator('.go-phone-list .neo-list-item:not(.go-phone-list-section-start)', {hasText: 'Anna'}),
+				  [withHeader, without] = [await headers.first().boundingBox(), await plain.boundingBox()];
+
+			expect(withHeader.height).toBeGreaterThan(without.height + 20);
+
+			// another sort column: no headers
+			await app.callMethod(gridId, 'store.sort', [{property: 'createdAt', direction: 'DESC'}]);
+			await expect(headers).toHaveCount(0);
+
+			// back to the name: the letters again
+			await app.callMethod(gridId, 'store.sort', [{property: 'name', direction: 'ASC'}]);
+			await expect.poll(letters).toEqual(['A', 'B', 'C'])
+		} finally {
+			// the clean-up after each test matches last names starting with lastName
+			await jmap(page, [['Contact/set', {destroy: Object.values(created).map(contact => contact.id)}, 's']])
+		}
+	});
+
 	test('addressbook on a phone: square organization avatar, swipe Call / Edit / Delete', async ({baseURL, neuralLink, page}) => {
 		const admin = await apiSession(baseURL, credentials('admin_'));
 

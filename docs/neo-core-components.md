@@ -3225,6 +3225,7 @@ avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
 ```js
 phoneList: {
     lines   : 2,                                   // 2 or 3: one row height for all (dp(56) / dp(72))
+    section : (record, list) => 'A',               // optional: a header above each new section, null = none
     tile    : (record, list) => ({title, subtitle, subtitleIcon, body, trailing, leading}),
     leading : [...], trailing: [...]               // GO.list.plugin.SwipeActions actions
 }
@@ -3282,6 +3283,22 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   next to the list, not in the list: Buffered rebuilds the list's vdom children. Specs: `notesPhone.spec.mjs` (push
   stopped with `stopPush(browser, page)` from `e2e/neuralLink.mjs`, a note made by API shows after the pull),
   `tests/clientCheckState.test.mjs`.
+- Sections (2026-12-16): `phoneList.section: (record, list) => String|null` puts a header (the string) above every row
+  whose section differs from the previous record's (`sectionHeaders()`); null / '' shows none, so a list not sorted
+  by the key returns null. Generic: letters, dates, states. `Neo.list.Buffered` knows one `itemHeight` and recycles
+  rows, so headers are not extra store records: the first row of a section is a taller `li` (`createPooledItem()`:
+  height + `headerHeight` (dp(32)), the band as inline `padding-top`, the text from `data-section` painted by
+  `.go-phone-list-section-start::before` in `PhoneList.scss`); the tile below keeps the card height, its swipe and
+  tap. Buffered's index × itemHeight math is replaced by `rowOffset()` (headers above a row, binary search over the
+  sorted header indexes): `rowTop()` / `rowAt()`, `createSpacer()`, `captureScrollAnchor()`,
+  `restoreScrollAnchor()`, `getMaxScrollTop()`, `scrollToIndex()`, `calculateMountedRange()` (hands the parent the
+  scrollTop of the same row without headers). An upgrade of neo that changes those methods must be checked here.
+  `updateSections()` reads all sections again on a load (also the sort reload), a filter, a record change (a changed
+  header rebuilds the rows), a store change, `refreshTiles()` and construction. No sticky header of the current
+  section (Buffered rebuilds the list's vdom children, so an extra child would need its own overlay item in the
+  grid). Address book: `contactSection(contact, store)` (`ContactGrid.mjs`) = the index column's letter (name, or
+  last name when sorted by last name, not for organizations), null unless sorted by a name; used by the column and
+  the phone list. Tests `tests/phoneList.test.mjs`; spec `addressbook/views/neo/e2e` (390px).
 - neo 14.2 gives a DOM node one pan policy, that of its first `pan:start` listener, and only one component claims a
   touch's pan. PullToRefresh (pans only at the scroll start, `atScrollStart`) therefore comes before SwipeActions,
   and the swipe's pan listeners are added to the list's parent too (`addParentSwipe()`): on a scrolled list the

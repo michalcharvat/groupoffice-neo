@@ -100,4 +100,29 @@
     .go-swipe-item.neo-selected .go-swipe-front {
         background: linear-gradient(var(--bg-selected), var(--bg-selected)), var(--bg-bright);
     }
+
+    // the first row of a section: PhoneList.createPooledItem() makes it taller by the header band (inline padding),
+    // the card stays below it
+    .go-phone-list-section-start {
+        box-sizing: border-box;
+        position  : relative;
+
+        &::before {
+            box-sizing : border-box;
+            color      : var(--fg-secondary-text);
+            content    : attr(data-section);
+            font-size  : go.dp(14);
+            font-weight: 500;
+            height     : var(--go-section-height);
+            left       : 0;
+            line-height: var(--go-section-height);
+            overflow   : hidden;
+            padding    : 0 $side + go.dp(4);
+            position   : absolute;
+            right      : 0;
+            text-overflow: ellipsis;
+            top        : 0;
+            white-space: nowrap;
+        }
+    }
 }
