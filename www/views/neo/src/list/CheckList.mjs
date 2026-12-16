@@ -1,11 +1,11 @@
 import ListModel from './ListModel.mjs';
-import {escapeHtml} from '../Format.mjs';
+import {escapeHtml, isLightColor} from '../Format.mjs';
 import TextList    from './TextList.mjs';
 import MenuList    from '../menu/List.mjs';
 import {t} from '../Translate.mjs';
 
 /**
- * GOUI table with a checkbox select column, a name and a row menu column, without
+ * @summary GOUI table with a checkbox select column, a name and a row menu column, without
  * headers and row lines (e.g. the notebooks in the notes module's west panel).
  * Clicking a row toggles it.
  *
@@ -13,6 +13,22 @@ import {t} from '../Translate.mjs';
  *
  * `secondaryField` shows a second value in secondary text after the name (classic second column), e.g.
  * `{displayField: 'name', secondaryField: 'isoName'}`.
+ *
+ * GOUI checkbox({color}) rows, e.g. the calendars: `colorField` colours each box (hex without '#', a white tick,
+ * black on a light colour), `iconField` shows a Material icon after the name (a webcal calendar's 'web').
+ * `checkOnClick: false`: only the check box checks; a click on the rest of the row fires neo's `itemClick
+ * {record}` alone, and `activeId` highlights one row apart from the checks (the calendar new events go to):
+ *
+ *     {module: CheckList, colorField: 'color', checkOnClick: false, rowMenu,
+ *      listeners: {selectionChange: ..., itemClick: ({record}) => list.activeId = record.id}}
+ *
+ * `leadIcon` shows that icon in place of every check box: a list of rows to open, with `activeId` the open one
+ * (the calendar's saved views); `checkOnClick: false` with it, so a click checks nothing.
+ *
+ * A list over rows the owner keeps (store `data`) sets the checks with `setCheckedIds(ids)` after the data and
+ * listens to `check {record, checked}`, which fires only for a row the user checked or unchecked.
+ * @class GO.list.CheckList
+ * @extends GO.list.TextList
  */
 class CheckList extends TextList {
     static config = {
@@ -29,6 +45,33 @@ class CheckList extends TextList {
          * @member {String|null} secondaryField=null
          */
         secondaryField: null,
+        /**
+         * Field with the hex colour (without '#') of a row's check box, null for the theme's
+         * @member {String|null} colorField=null
+         */
+        colorField: null,
+        /**
+         * Field with a Material icon shown after the name, null for none
+         * @member {String|null} iconField=null
+         */
+        iconField: null,
+        /**
+         * Material icon in place of every check box, null for check boxes
+         * @member {String|null} leadIcon=null
+         */
+        leadIcon: null,
+        /**
+         * False: only a click on the check box checks the row
+         * @member {Boolean} checkOnClick_=true
+         * @reactive
+         */
+        checkOnClick_: true,
+        /**
+         * Id of the row highlighted apart from the checks (go-active), null for none
+         * @member {String|null} activeId_=null
+         * @reactive
+         */
+        activeId_: null,
         selectionModel: {
             module       : ListModel,
             singleSelect : false,
@@ -37,21 +80,29 @@ class CheckList extends TextList {
     }
 
     /**
-     * @summary A check box, the item's HTML (TextList: itemRenderer or the escaped text), the secondary value and the row menu.
+     * @summary A check box (or the lead icon), the item's HTML (TextList: itemRenderer or the escaped text), the
+     * icon, the secondary value and the row menu.
      * @param {Object} record
      * @returns {Object[]}
      */
     createItemContent(record) {
-        let secondary = this.secondaryField && record[this.secondaryField],
+        let me        = this,
+            secondary = me.secondaryField && record[me.secondaryField],
+            color     = me.colorField && record[me.colorField],
+            icon      = me.iconField && record[me.iconField],
             content   = [
-                {tag: 'span', cls: ['go-check'], 'aria-hidden': true},
+                me.leadIcon ? {tag: 'i', cls: ['go-icon', 'go-check-list-lead'], text: me.leadIcon}
+                    : {tag: 'span', cls: ['go-check', ...color ? ['go-check-color', ...isLightColor(color) ? ['go-dark-tick'] : []] : []],
+                        style: color ? {color: '#' + color} : undefined, 'aria-hidden': true},
                 {tag: 'span', cls: ['go-check-list-text'], html: super.createItemContent(record)}
             ];
+
+        icon && content.push({tag: 'i', cls: ['go-icon', 'go-check-list-icon'], text: icon});
 
         (secondary || secondary === 0) && content.push(
             {tag: 'span', cls: ['go-check-list-secondary'], html: escapeHtml(String(secondary))});
 
-        if (this.rowMenu) {
+        if (me.rowMenu) {
             content.push({tag: 'i', cls: ['go-icon', 'go-row-menu'], text: 'more_vert', title: t('More options')})
         }
 
@@ -59,16 +110,55 @@ class CheckList extends TextList {
     }
 
     /**
-     * Clicks on the row menu icon do not toggle the row
+     * @summary Marks the `activeId` row.
+     * @param {Object} record
+     * @param {Number} index
+     * @param {Number} poolIndex
+     * @returns {Object|null}
+     */
+    createItem(record, index, poolIndex=index) {
+        const item = super.createItem(record, index, poolIndex);
+
+        item && this.activeId !== null && String(this.getRecordId(record)) === String(this.activeId) && item.cls.push('go-active');
+
+        return item
+    }
+
+    /**
+     * @summary A checked row is highlighted only while a click on it checks it (go-check-box-only).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetCheckOnClick(value, oldValue) {
+        this.toggleCls('go-check-box-only', !value)
+    }
+
+    /**
+     * @summary Highlights the new active row.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetActiveId(value, oldValue) {
+        oldValue !== undefined && this.store?.getCount?.() && this.createItems()
+    }
+
+    /**
+     * @summary Clicks on the row menu icon do not toggle the row, with `checkOnClick: false` only a click on the box does.
+     * @param {Object[]} path
+     * @returns {Number|undefined}
      */
     getInteractiveItemIndex(path) {
-        if (path.some(node => node.cls?.includes('go-row-menu'))) {
+        if (path.some(node => node.cls?.includes('go-row-menu')) || (!this.checkOnClick && !path.some(node => node.cls?.includes('go-check')))) {
             return undefined
         }
 
         return super.getInteractiveItemIndex(path)
     }
 
+    /**
+     * @summary Opens the row menu from its icon, else neo's click (itemClick).
+     * @param {Object} data
+     */
     onClick(data) {
         let me   = this,
             icon = data.path.find(node => node.cls?.includes('go-row-menu'));
@@ -88,7 +178,63 @@ class CheckList extends TextList {
             return
         }
 
+        // checkOnClick false: a click on the box only checks, the row's own click (itemClick) is the rest of it
+        if (!me.checkOnClick && data.path.some(node => node.cls?.includes('go-check'))) {
+            return
+        }
+
         super.onClick(data)
+    }
+
+    /**
+     * @summary Fires `check` for the rows the user checked or unchecked.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        this.selectionModel.on('selectionChange', data => this.onCheckChange(data))
+    }
+
+    /**
+     * @summary Turns a selection change the user made into `check {record, checked}` per row that changed.
+     * @protected
+     */
+    onCheckChange() {
+        let me     = this,
+            before = me.lastCheckedIds || new Set(),
+            now    = new Set(me.getCheckedIds());
+
+        me.lastCheckedIds = now;
+
+        if (me.settingChecks) {
+            return
+        }
+
+        me.store.items.forEach(record => {
+            const id = String(me.getRecordId(record));
+            before.has(id) !== now.has(id) && me.fire('check', {record, checked: now.has(id)})
+        })
+    }
+
+    /**
+     * @summary Checks these rows and unchecks the others, without `check` events.
+     * @param {Array<String|Number>} ids record ids
+     */
+    setCheckedIds(ids) {
+        let me      = this,
+            model   = me.selectionModel,
+            wanted  = new Set(ids.map(String)),
+            records = me.store.items.filter(record => wanted.has(String(me.getRecordId(record))));
+
+        me.settingChecks = true;
+
+        try {
+            model.deselectAll?.();
+            records.length && model.select(records)
+        } finally {
+            me.settingChecks  = false;
+            me.lastCheckedIds = new Set(me.getCheckedIds())
+        }
     }
 
     /**

@@ -1,4 +1,6 @@
-import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
+import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
+import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import CalendarItem from '../CalendarItem.mjs';
@@ -26,65 +28,80 @@ class InvitationsDialog extends Window {
         events: []
     }
 
+    /**
+     * @summary The scrolling list of the invitations.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
-        let me = this;
-
-        me.items = [{
-            module      : Component,
-            reference   : 'list',
-            cls         : ['go-cal-invitations'],
-            flex        : 1,
-            vdom        : {tag: 'ul', cn: []},
-            domListeners: [{click: me.onAnswer, delegate: '[data-status]', scope: me}]
+        this.items = [{
+            module   : Container,
+            reference: 'list',
+            cls      : ['go-cal-invitations'],
+            flex     : 1,
+            layout   : {ntype: 'vbox', align: 'stretch'},
+            items    : []
         }]
     }
 
+    /**
+     * @summary Lists the invitations once constructed.
+     */
     onConstructed() {
         super.onConstructed();
         this.renderList()
     }
 
     /**
-     * @summary Renders one row per open invitation: title, owner, date span, recurrence and the answer buttons.
+     * @summary One row per open invitation: title, owner, date span, recurrence and the answer buttons.
      */
     renderList() {
-        const list = this.getReference('list');
+        let me   = this,
+            list = me.getReference('list');
 
-        list.vdom.cn = this.events.map(e => {
+        list.removeAll();
+        list.add(me.events.map(e => {
             const item  = new CalendarItem({key: String(e.id), data: e}),
                   owner = item.owner;
 
-            return {tag: 'li', 'data-eid': String(e.id), cn: [
-                {cn: [
-                    {tag: 'i', style: {color: '#' + item.color}, text: '●'},
-                    {tag: 'strong', text: ' ' + item.title},
-                    {tag: 'br'},
-                    {tag: 'small', text: owner?.name || owner?.email || t('Unknown owner')}
-                ]},
-                {tag: 'h3', text: item.compactDate},
-                item.isRecurring && e.recurrenceRule ? {tag: 'small', text: RecurrenceField.toText(e.recurrenceRule, item.start)} : null,
-                {cls: ['go-cal-invitation-buttons'], cn: [
-                    ['accepted', t('Accept')], ['tentative', t('Maybe')], ['declined', t('Decline')]
-                ].map(([status, text]) => ({tag: 'button', type: 'button', cls: ['neo-button', 'neo-button-secondary'], 'data-status': status, text}))}
-            ].filter(Boolean)}
-        });
-
-        list.update()
+            return {
+                ntype: 'container',
+                cls  : ['go-cal-invitation'],
+                flex : 'none',
+                items: [{
+                    ntype: 'component',
+                    vdom : {cn: [
+                        {cn: [
+                            {tag: 'i', style: {color: '#' + item.color}, text: '●'},
+                            {tag: 'strong', text: ' ' + item.title},
+                            {tag: 'br'},
+                            {tag: 'small', text: owner?.name || owner?.email || t('Unknown owner')}
+                        ]},
+                        {tag: 'h3', text: item.compactDate},
+                        item.isRecurring && e.recurrenceRule ? {tag: 'small', text: RecurrenceField.toText(e.recurrenceRule, item.start)} : null
+                    ].filter(Boolean)}
+                }, {
+                    module: Toolbar,
+                    items : [['accepted', t('Accept')], ['tentative', t('Maybe')], ['declined', t('Decline')]].map(([status, text]) => ({
+                        module : Button,
+                        ui     : 'secondary',
+                        text,
+                        handler: () => me.onAnswer(e, status)
+                    }))
+                }]
+            }
+        }))
     }
 
-    async onAnswer(data) {
-        let me     = this,
-            status = data.path.find(n => n.data?.status)?.data.status,
-            id     = data.path.find(n => n.data?.eid)?.data.eid,
-            event  = me.events.find(e => String(e.id) === id);
-
-        if (!event || !status) {
-            return
-        }
-
-        const item = new CalendarItem({key: String(event.id), data: event});
+    /**
+     * @summary Answers an invitation; the last one closes the dialog.
+     * @param {Object} event the CalendarEvent
+     * @param {String} status accepted, tentative or declined
+     */
+    async onAnswer(event, status) {
+        let me   = this,
+            item = new CalendarItem({key: String(event.id), data: event});
 
         try {
             await item.updateParticipation(status, () => {

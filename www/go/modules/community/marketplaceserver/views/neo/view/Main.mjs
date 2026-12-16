@@ -97,13 +97,6 @@ class Main extends Container {
             })
         }
     }
-
-    /**
-     * @summary No deep links: the shell shows the view for any `#marketplaceserver` route.
-     * @param {String} path
-     */
-    route(path) {
-    }
 }
 
 export default Neo.setupClass(Main);

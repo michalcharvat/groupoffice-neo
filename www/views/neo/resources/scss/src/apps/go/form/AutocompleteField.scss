@@ -10,6 +10,17 @@
         min-width: 0;
     }
 
+    // multiline: a textarea as tall as its lines (GOUI LocationField)
+    textarea.go-autocomplete-input {
+        background: transparent;
+        border    : 0;
+        color     : inherit;
+        font      : inherit;
+        outline   : none;
+        overflow-y: hidden;
+        resize    : none;
+    }
+
     .go-field-trigger {
         background   : transparent;
         border       : 0;

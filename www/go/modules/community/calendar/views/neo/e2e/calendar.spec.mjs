@@ -234,8 +234,8 @@ test('calendar: the birthday calendar system setting hides the Birthdays calenda
 
 		const listId = await component(app, {reference: 'providerList'}, {rootId: viewId});
 
-		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.length > 0, 'the provider rows');
-		expect((await app.getComponent(listId, ['rows'])).rows.map(r => r.id)).not.toContain('birthday');
+		await until(async () => await app.callMethod(listId, 'store.getCount') > 0, 'the provider rows');
+		expect(await app.callMethod(listId, 'store.has', ['birthday'])).toBe(false);
 
 		const settingsId = await openSystemSettings(app, 'community-calendar');
 
@@ -262,7 +262,7 @@ test('calendar: the sidebar lists a global category', async ({neuralLink, page})
 	try {
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId});
 
-		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId),
+		await until(async () => app.callMethod(listId, 'store.has', [categoryId]),
 			'the global category in the sidebar (pushed change)');
 	} finally {
 		await destroy(page, {CalendarCategory: [categoryId]})
@@ -285,15 +285,16 @@ test('calendar: hiding the selected calendar moves the target of new events to a
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'calendarList'}, {rootId: viewId}),
-			  row    = async () => (await app.getComponent(listId, ['rows'])).rows?.find(r => r.id === calendarId);
+			  checked  = async () => (await app.callMethod(listId, 'getCheckedIds') || []).includes(calendarId),
+			  selected = async () => (await app.getComponent(listId, ['activeId'])).activeId === calendarId;
 
-		await until(async () => (await row())?.checked, 'the new calendar, shown');
+		await until(checked, 'the new calendar, shown');
 
 		await app.callMethod(viewId, 'selectCalendar', [calendarId]);
-		await until(async () => (await row()).selected, 'the new calendar selected');
+		await until(selected, 'the new calendar selected');
 
 		await app.callMethod(viewId, 'setCalendarVisible', [calendarId, false]);
-		await until(async () => !(await row()).selected, 'the hidden calendar no longer selected');
+		await until(async () => !(await selected()), 'the hidden calendar no longer selected');
 	} finally {
 		await destroy(page, {Calendar: [calendarId]})
 	}
@@ -321,8 +322,8 @@ test('calendar: a new event in a resource calendar books the resource', async ({
 			  viewId = await openModule(app, 'calendar');
 
 		await app.callMethod(viewId, 'initialLoad.then');
-		await until(async () => (await app.getComponent(await component(app, {reference: 'calendarList'}, {rootId: viewId}), ['rows'])).rows
-			?.some(r => r.id === resourceId), 'the resource among the subscribed calendars');
+		await until(async () => app.callMethod(await component(app, {reference: 'calendarList'}, {rootId: viewId}), 'store.has', [resourceId]),
+			'the resource among the subscribed calendars');
 
 		await app.callMethod(viewId, 'onNew');
 
@@ -530,14 +531,13 @@ test('calendar: the resources dialog searches the resources of a group', async (
 		await app.callMethod(viewId, 'openResourcesDialog');
 
 		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
-			  count    = async () => (await app.getComponent(dialogId, ['resources.length']))['resources.length'];
+			  gridId   = await component(app, {reference: 'resourceGrid'}, {rootId: dialogId}),
+			  count    = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
-		await app.setProperties(dialogId, {groupId: String(groupId)});
-		await app.callMethod(dialogId, 'loadResources');
+		await app.callMethod(dialogId, 'selectGroup', [String(groupId)]);
 		await until(async () => await count() === 2, 'both resources');
 
-		await app.setProperties(dialogId, {search: 'beamer'});
-		await app.callMethod(dialogId, 'loadResources');
+		await app.callMethod(dialogId, 'loadResources', ['beamer']);
 		await until(async () => await count() === 1, 'the found resource');
 
 		await app.callMethod(dialogId, 'close')
@@ -618,12 +618,16 @@ test('calendar: the subscribe dialog loads the next page as its list scrolls to 
 		await app.callMethod(viewId, 'openSubscribeDialog');
 
 		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
-			  loaded   = async () => (await app.getComponent(dialogId, ['calendars.length']))['calendars.length'];
+			  gridId   = await component(app, {reference: 'grid'}, {rootId: dialogId}),
+			  loaded   = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
-		await app.callMethod(dialogId, 'load', [prefix]);
+		await app.callMethod(gridId, 'store.setFilter', [{text: prefix}]);
 		await until(async () => await loaded() === 50, 'the first page');
 
-		await page.locator('.go-cal-subscribe-list').evaluate(n => n.scrollTop = n.scrollHeight);
+		// the grid's own scroller, whichever element neo made scrollable
+		await page.locator('.go-cal-subscribe-dialog').evaluate(root => root.querySelectorAll('*').forEach(n => {
+			n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY.match(/auto|scroll/) && (n.scrollTop = n.scrollHeight)
+		}));
 		await until(async () => await loaded() === 55, 'the next page after scrolling');
 
 		await app.callMethod(dialogId, 'close')
@@ -675,12 +679,15 @@ test('calendar: picking a suggested participant after typing the whole e-mail ke
 
 	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
 		  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId}),
-		  input    = page.locator(`#${fieldId} .go-cal-suggest-input`);
+		  input    = page.locator(`#${fieldId} .go-autocomplete-input`);
 
+	// the loaded dialog focuses its title: typing before that would end up there
+	await until(async () => (await app.getComponent(dialogId, ['loaded'])).loaded, 'the loaded dialog');
+	await app.callMethod(dialogId, 'loaded.then');
 	await input.click();
 	await input.pressSequentially(user.email, {delay: 20});
 
-	const suggestion = page.locator(`#${fieldId} .go-cal-suggestions li`).first();
+	const suggestion = page.locator('.go-autocomplete-menu .neo-list-item').first();
 
 	await suggestion.waitFor();
 	await suggestion.click();
@@ -714,7 +721,7 @@ test('calendar: hiding a calendar stops the filter on its selected category', as
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
-			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+			  listed = async () => !!(await app.callMethod(listId, 'store.has', [categoryId]));
 
 		await until(listed, 'the calendar\'s category in the sidebar');
 		await app.callMethod(viewId, 'setCategoryFilter', [categoryId, true]);
@@ -755,7 +762,7 @@ test('calendar: a saved view shows the categories of its unsubscribed calendar',
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
-			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+			  listed = async () => !!(await app.callMethod(listId, 'store.has', [categoryId]));
 
 		expect(await listed()).toBe(false);
 		await until(async () => {

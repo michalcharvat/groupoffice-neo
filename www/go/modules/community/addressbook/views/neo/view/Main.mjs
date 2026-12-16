@@ -47,11 +47,6 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Contact to select once the grid has loaded (deep link or after create)
-     * @member {String|null} pendingContactId=null
-     */
-    pendingContactId = null
-    /**
      * Address book a new contact goes to (ExtJS addAddressBookId)
      * @member {String|null} addAddressBookId=null
      */
@@ -264,7 +259,7 @@ class Main extends ModulePanel {
         Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-addressbook-main-grid'], windowId: me.windowId});
         grid.addDomListeners({contextmenu: me.onGridContextMenu, scope: me});
 
-        store.on('load', me.onContactsLoad, me);
+        store.on('load', me.selectPendingRecord, me);
 
         detail.getReference('toolbar').insert(0, me.showCenterButton());
 
@@ -324,33 +319,6 @@ class Main extends ModulePanel {
               record = list.store.get(id);
 
         record && list.selectionModel.select(record)
-    }
-
-    /**
-     * Called by the shell for "#addressbook/<path>", e.g. "#addressbook/contact/5"
-     * @param {String} path
-     */
-    route(path) {
-        const match = path.match(/^contact\/(\d+)$/);
-
-        match && this.showContact(match[1])
-    }
-
-    async showContact(id) {
-        let me     = this,
-            record = me.getReference('grid').store.get(id);
-
-        me.activatePanel('east');
-
-        if (record) {
-            me.pendingContactId = null;
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record);
-            return
-        }
-
-        me.pendingContactId = id;
-        me.fetchIntoDetail(id)
     }
 
     /**
@@ -562,6 +530,10 @@ class Main extends ModulePanel {
         gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
+    /**
+     * @summary A contact picked in the grid: shown in the detail, its route in the address.
+     * @param {Object} data
+     */
     onContactSelectionChange({records}) {
         // a contact menu still loading belongs to the old selection
         this.menuGeneration = (this.menuGeneration || 0) + 1;
@@ -573,40 +545,11 @@ class Main extends ModulePanel {
         let me      = this,
             contact = records[0] || null;
 
-        contact && (me.pendingContactId = null);
+        contact && (me.pendingRecordId = null);
         contact && me.activatePanel('east');
         me.showInDetail(contact);
 
-        contact && me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/contact/${contact.id}`, windowId: me.windowId})
-    }
-
-    /**
-     * @summary Selects the shown or pending contact again after the grid loaded.
-     */
-    onContactsLoad() {
-        if (this.isDestroyed || !this.getReference('grid')) {
-            return
-        }
-
-        let me     = this,
-            store  = me.getReference('grid').store,
-            detail = me.getReference('detail'),
-            id     = me.pendingContactId || detail.record?.id;
-
-        me.pendingContactId = null;
-
-        if (!id) {
-            return
-        }
-
-        const record = store.get(id);
-
-        if (record) {
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record)
-        } else {
-            me.fetchIntoDetail(id)
-        }
+        contact && me.setRecordRoute(contact.id)
     }
 
     // ----- address books and groups -----
@@ -719,7 +662,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * @summary Opens the contact dialog; a new contact is shown after saving (redirectOnSave)
+     * @summary Opens the contact dialog; a new contact is shown after saving (redirectOnSave) and selected once the grid loads it.
      * @param {Object|null} contact to edit, null for a new one
      * @param {Object} [values] initial values of a new contact
      */
@@ -754,7 +697,7 @@ class Main extends ModulePanel {
                 return
             }
 
-            isNew && (me.pendingContactId = String(data.id));
+            isNew && (me.pendingRecordId = String(data.id));
             me.getReference('grid').store.load().catch(() => {})
         })
     }
@@ -1242,6 +1185,9 @@ class Main extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Merges the selected contacts into the first one and shows the result.
+     */
     async mergeSelected() {
         let me  = this,
             ids = me.getReference('grid').getSelectedRecords().map(r => r.id);
@@ -1258,7 +1204,7 @@ class Main extends ModulePanel {
             const result = await client.call('Contact/merge', {ids});
 
             me.getReference('grid').view.selectionModel.clear();
-            me.pendingContactId = String(result.id);
+            me.pendingRecordId = String(result.id);
             await me.getReference('grid').store.load();
             me.openDialog({id: result.id})
         } catch (e) {

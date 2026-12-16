@@ -329,3 +329,134 @@ describe('GO.modules.ModulePanel withWestTitle()', () => {
         assert.equal(ModulePanel.prototype.withWestTitle.call({}, noHide), noHide);
     });
 });
+
+describe('GO.modules.ModulePanel route()', () => {
+    const proto = ModulePanel.prototype;
+
+    before(() => ModuleRegistry.register({name: 'testroute', routes: {Item: id => 'item/' + id, Other: id => 'x/' + id + '/view'}}));
+    after(() => ModuleRegistry.unregister('testroute'));
+
+    /**
+     * A module panel stand-in: an empty grid, a detail that records load() and the base routing methods
+     */
+    function fakeRouted(extra = {}) {
+        const detail = {requestedId: null, loads: [], load(id) {this.requestedId = String(id); this.loads.push(id)}},
+              grid   = {store: {get: () => null, on: () => {}}},
+              panel  = {
+                  moduleName: 'testroute', routeGrid: 'grid', routeDetail: 'detail', pendingRecordId: null,
+                  routeReady: null, routeSeq: 0, pathRoutes: null, activated: [], unknown: [], detail, grid,
+                  getReference: name => ({grid, detail})[name],
+                  activatePanel(name) {this.activated.push(name)},
+                  ...extra
+              };
+
+        ['route', 'parseRecordRoute', 'recordRoute', 'showRecord', 'watchRouteGrid', 'fetchIntoDetail', 'showInDetail']
+            .forEach(name => panel[name] ??= proto[name]);
+        panel.onUnknownRoute ??= function(path) {this.unknown.push(path)};
+        return panel
+    }
+
+    it('shows a record of the registry routes: east panel, pending id, detail loads it', async () => {
+        const panel = fakeRouted();
+
+        await panel.route('item/5');
+        assert.deepEqual(panel.activated, ['east']);
+        assert.equal(panel.pendingRecordId, '5');
+        assert.deepEqual(panel.detail.loads, ['5']);
+
+        // the same id again does not load twice
+        await panel.route('item/5');
+        assert.deepEqual(panel.detail.loads, ['5'])
+    });
+
+    it('matches a route with text after the id and passes the entity', async () => {
+        const shown = [],
+              panel = fakeRouted({showRecord: (id, entity) => shown.push([id, entity])});
+
+        await panel.route('x/7/view');
+        assert.deepEqual(shown, [['7', 'Other']])
+    });
+
+    it('sends an unknown path and the root to onUnknownRoute()', async () => {
+        const panel = fakeRouted();
+
+        await panel.route('item/abc');
+        await panel.route('');
+        await panel.route(undefined);
+        assert.deepEqual(panel.unknown, ['item/abc', '', '']);
+        assert.deepEqual(panel.detail.loads, [])
+    });
+
+    it('tries pathRoutes first, by method name or function', async () => {
+        const calls = [],
+              panel = fakeRouted({
+                  pathRoutes: {'^item/(\\d+)$': 'byName', '^settings$': () => calls.push('settings')},
+                  byName(match) {calls.push(['byName', match[1]])}
+              });
+
+        await panel.route('item/3');
+        await panel.route('settings');
+        assert.deepEqual(calls, [['byName', '3'], 'settings']);
+        assert.deepEqual(panel.detail.loads, [])
+    });
+
+    it('waits for routeReady, also when it fails, and stops when the view is gone', async () => {
+        let resolve;
+        const panel = fakeRouted({routeReady: new Promise(r => resolve = r)}),
+              done  = panel.route('item/9');
+
+        await Promise.resolve();
+        assert.deepEqual(panel.detail.loads, []);
+        resolve();
+        await done;
+        assert.deepEqual(panel.detail.loads, ['9']);
+
+        const failed = fakeRouted({routeReady: Promise.reject(new Error('load failed'))});
+        await failed.route('item/4');
+        assert.deepEqual(failed.detail.loads, ['4']);
+
+        const gone = fakeRouted({routeReady: Promise.resolve(), isDestroyed: true});
+        await gone.route('item/4');
+        assert.deepEqual(gone.detail.loads, []);
+
+        const destroyed = fakeRouted({isDestroyed: true});
+        await destroyed.route('item/4');
+        assert.deepEqual(destroyed.detail.loads, [])
+    });
+
+    it('runs only the last of the routes that waited for routeReady', async () => {
+        let resolve;
+        const panel = fakeRouted({routeReady: new Promise(r => resolve = r)}),
+              first = panel.route('item/1'),
+              last  = panel.route('item/2');
+
+        resolve();
+        await Promise.all([first, last]);
+        assert.deepEqual(panel.detail.loads, ['2'])
+    });
+
+    it('keeps a pending record pending through a load without it', async () => {
+        let onLoad;
+        const rows  = new Map(),
+              panel = fakeRouted();
+
+        panel.grid.store = {get: id => rows.get(String(id)) || null, on: (event, fn) => onLoad = fn};
+        panel.selected = [];
+        panel.selectPendingRecord = function() {this.selected.push(this.pendingRecordId); this.pendingRecordId = null};
+
+        await panel.route('item/8');
+        onLoad();
+        assert.equal(panel.pendingRecordId, '8');
+        rows.set('8', {id: '8'});
+        onLoad();
+        assert.deepEqual(panel.selected, ['8'])
+    });
+
+    it('builds the route of a record from the registry', () => {
+        const panel = fakeRouted();
+
+        assert.equal(panel.recordRoute(5), 'testroute/item/5');
+        assert.equal(panel.recordRoute(5, 'Other'), 'testroute/x/5/view');
+        assert.equal(panel.recordRoute(5, 'Missing'), null)
+    });
+});

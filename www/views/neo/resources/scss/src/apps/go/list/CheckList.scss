@@ -45,6 +45,49 @@
     }
 }
 
+// colorField: GOUI checkbox({color}), the box in the colour, white tick (black on a light colour)
+.neo-theme-go .go-check-list {
+    .go-check-color {
+        border-color: currentColor;
+        border-width: 2px;
+    }
+
+    .neo-selected > .go-check-color {
+        background-color: currentColor;
+
+        &::before {
+            background-color: #fff; // dark-ok: tick on the record's own colour
+        }
+
+        &.go-dark-tick::before {
+            background-color: #000;
+        }
+    }
+
+    .go-check-list-icon {
+        color    : var(--fg-secondary-text);
+        flex     : none;
+        font-size: go.dp(16);
+    }
+
+    .go-check-list-lead {
+        color    : var(--fg-secondary-text);
+        flex     : none;
+        font-size: go.dp(20);
+        width    : go.dp(20);
+    }
+
+    // checkOnClick false: the checks are the boxes, activeId is the highlighted row
+    &.go-check-box-only .neo-list-item.neo-selected:not(.go-active, :hover) {
+        background-color: transparent;
+        color           : inherit;
+    }
+
+    .neo-list-item.go-active {
+        background-color: var(--bg-selected-inactive);
+    }
+}
+
 // GO.NavGrid singleSelect: no checks, the selected row is highlighted (list theme)
 .go-nav-single .go-check-list .go-check {
     display: none;

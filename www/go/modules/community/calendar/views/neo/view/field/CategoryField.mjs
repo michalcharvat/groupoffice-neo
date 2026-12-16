@@ -1,70 +1,80 @@
+import Chips        from '../../../../../../../../views/neo/src/form/Chips.mjs';
 import {translator} from '../../../../../../../../views/neo/src/Translate.mjs';
 import calendarData from '../../data.mjs';
-import SuggestField from './SuggestField.mjs';
 
 const t = translator('core', 'core');
 
 /**
- * Categories of an event (GOUI autocompletechips over CalendarCategory): coloured chips,
- * suggestions of the categories for the event's calendar (global ones and its own).
+ * @summary Categories of an event (GOUI autocompletechips over CalendarCategory) on core GO.form.Chips: coloured
+ * chips; offered are the categories for the event's calendar (global ones and its own) from the shared calendar data.
  *
  * Value: array of category ids.
+ * @class GO.calendar.field.CategoryField
+ * @extends GO.form.Chips
  */
-class CategoryField extends SuggestField {
+class CategoryField extends Chips {
     static config = {
-        className: 'GO.calendar.field.CategoryField',
-        baseCls  : ['go-field', 'go-cal-suggest', 'go-cal-categories'],
-        name     : 'categoryIds',
-        /** @member {String|null} calendarId_ categories of this calendar (and global ones) */
+        className : 'GO.calendar.field.CategoryField',
+        name      : 'categoryIds',
+        colorField: 'color',
+        /**
+         * Categories of this calendar (and global ones) are offered
+         * @member {String|null} calendarId_=null
+         * @reactive
+         */
         calendarId_: null
     }
 
+    /**
+     * @summary The label and the categories offered.
+     * @param {Object} config
+     */
     construct(config) {
         config.labelText ??= t('Categories');
         super.construct(config);
-        this.addDomListeners({click: this.onChipRemove, delegate: '.go-cal-chip-remove', scope: this})
+        this.afterSetCalendarId(this.calendarId)
     }
 
+    /**
+     * @summary Ids as strings, as the calendar data has them.
+     * @param {Array|null} value
+     * @returns {String[]}
+     */
     beforeSetValue(value) {
-        return Array.isArray(value) ? value.map(String) : []
+        return super.beforeSetValue(Array.isArray(value) ? value.map(String) : [])
     }
 
-    available() {
-        const ids = this.value || [];
-
-        return calendarData.categories.filter(c => !ids.includes(c.id) && (!c.calendarId || !this.calendarId || String(c.calendarId) === String(this.calendarId)))
+    /**
+     * @summary Every category, so each chip has its name and colour; only those of the calendar are offered.
+     * @param {String|null} value
+     * @param {String|null} oldValue
+     */
+    afterSetCalendarId(value, oldValue) {
+        this.refreshOptions(value)
     }
 
-    createValueNodes() {
-        return (this.value || []).map(id => {
-            const cat = calendarData.getCategory(id);
-
-            return {tag: 'span', cls: ['go-cal-chip'], style: cat?.color ? {color: '#' + cat.color} : {}, cn: [
-                {tag: 'span', text: cat?.name ?? '???'},
-                this.readOnly ? null : {tag: 'i', cls: ['go-icon', 'go-cal-chip-remove'], 'data-cat': id, text: 'close'}
-            ].filter(Boolean)}
-        })
+    /**
+     * @summary The categories as they are now (another session may have added or deleted one).
+     * @param {String} text
+     * @param {Number} limit
+     * @returns {Promise<Object[]>}
+     */
+    query(text, limit) {
+        this.refreshOptions(this.calendarId);
+        return super.query(text, limit)
     }
 
-    async suggest(text) {
-        const q = text.toLowerCase();
-
-        return this.available().filter(c => c.name.toLowerCase().includes(q)).map(c => ({text: c.name, icon: 'label', color: c.color, data: c}))
-    }
-
-    onPick(item) {
-        this.userChange([...(this.value || []), item.data.id])
-    }
-
-    onFreeText(text) {
-        const cat = this.available().find(c => c.name.toLowerCase() === text.toLowerCase());
-        cat && this.onPick({data: cat});
-        return !!cat
-    }
-
-    onChipRemove(data) {
-        const id = data.path.find(n => n.data?.cat)?.data.cat;
-        id && this.userChange((this.value || []).filter(v => v !== id))
+    /**
+     * @summary Options of every category, enabled those of the calendar (and global ones).
+     * @param {String|null} value calendar id
+     */
+    refreshOptions(value) {
+        this.options = calendarData.categories.map(c => ({
+            id     : String(c.id),
+            name   : c.name,
+            color  : c.color,
+            enabled: !c.calendarId || !value || String(c.calendarId) === String(value)
+        }))
     }
 }
 

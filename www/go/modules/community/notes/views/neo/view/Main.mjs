@@ -6,7 +6,6 @@ import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButt
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
-import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -61,11 +60,6 @@ class Main extends ModulePanel {
         moduleName: null
     }
 
-    /**
-     * Note to select once the grid has loaded (deep link or after create)
-     * @member {String|null} pendingNoteId=null
-     */
-    pendingNoteId = null
     /**
      * All note books, also while the sidebar list is filtered by its search (the add button and the default book of a new note)
      * @member {Object[]} noteBooks=[]
@@ -281,7 +275,8 @@ class Main extends ModulePanel {
                 me.openDialog(record)
             }
         });
-        noteStore.on('load', me.onNotesLoad, me);
+        // a deep link's or a new note's row, else keeps the detail in step
+        noteStore.on('load', me.selectPendingRecord, me);
         me.getReference('tableTitle').store = noteStore;
 
         // GOUI createEast(): back to the grid on a phone
@@ -339,58 +334,9 @@ class Main extends ModulePanel {
         }
     }
 
-    /**
-     * Called by the shell for "#notes/<path>", e.g. "#notes/note/5"
-     * @param {String} path
-     */
-    route(path) {
-        const match = path.match(/^note\/(\d+)$/);
-
-        if (match) {
-            this.showNote(match[1])
-        }
-    }
-
-    async showNote(id) {
-        let me     = this,
-            record = me.getReference('grid').store.get(id);
-
-        me.activatePanel('east');
-
-        if (record) {
-            me.pendingNoteId = null;
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record);
-            return
-        }
-
-        // not loaded (yet) or not on the current page: onNotesLoad() selects it when it shows up
-        me.pendingNoteId = id;
-        me.fetchIntoDetail(id)
-    }
-
-    /**
-     * @summary Shows a note that is not in the grid's page ("Not found" when it is gone).
-     * A later selection wins (GO.detail.Panel load()); a note loaded by id already follows pushes itself.
-     * @param {String} id
-     */
-    fetchIntoDetail(id) {
-        const detail = this.getReference('detail');
-
-        detail.requestedId === String(id) || detail.load(id)
-    }
-
     getNoteBookName(id) {
         // the sidebar list may be filtered by its search: noteBooks holds them all
         return this.getReference('noteBookList').store.get(id)?.name || this.noteBooks.find(b => String(b.id) === String(id))?.name || ''
-    }
-
-    /**
-     * @summary Shows a note (null: none) in the detail.
-     */
-    showInDetail(note) {
-        // also cancels a pending fetchIntoDetail()
-        this.getReference('detail').setRecord(note)
     }
 
     /**
@@ -535,6 +481,10 @@ class Main extends ModulePanel {
         gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
+    /**
+     * @summary A note picked in the grid: shown in the detail, its route in the address.
+     * @param {Object} data
+     */
     onNoteSelectionChange({records}) {
         // more rows selected: the detail keeps its note, MultiSelectToolbar has the actions
         if (records.length > 1) {
@@ -545,44 +495,13 @@ class Main extends ModulePanel {
             note = records[0] || null;
 
         // the user picked another note: forget an older deep link waiting for its page
-        note && (me.pendingNoteId = null);
+        note && (me.pendingRecordId = null);
         // GOUI showNote(): a phone shows the detail
         note && me.activatePanel('east');
         me.showInDetail(note);
 
-        // deep link; route() → showNote() selects without firing selectionChange again
-        note && me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/note/${note.id}`, windowId: me.windowId})
-    }
-
-    /**
-     * @summary Selects the note asked for by a deep link once it is loaded, keeps the detail in step.
-     */
-    onNotesLoad() {
-        // a load can finish after the view (e.g. of a closed window) is gone
-        if (this.isDestroyed || !this.getReference('grid')) {
-            return
-        }
-
-        let me     = this,
-            store  = me.getReference('grid').store,
-            detail = me.getReference('detail'),
-            id     = me.pendingNoteId || detail.record?.id;
-
-        me.pendingNoteId = null;
-
-        if (!id) {
-            return
-        }
-
-        const record = store.get(id);
-
-        if (record) {
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record)
-        } else {
-            // the note is gone (deleted elsewhere) or filtered out
-            me.fetchIntoDetail(id)
-        }
+        // deep link; route() → showRecord() selects without firing selectionChange again
+        note && me.setRecordRoute(note.id)
     }
 
     async onNew() {
@@ -644,7 +563,7 @@ class Main extends ModulePanel {
                 return
             }
 
-            me.pendingNoteId = id;
+            me.pendingRecordId = id;
             me.getReference('grid').store.load().catch(() => {}) // loadError shows it
         })
     }

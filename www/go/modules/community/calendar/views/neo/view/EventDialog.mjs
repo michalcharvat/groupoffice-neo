@@ -1,13 +1,11 @@
 import TextArea      from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
-import UploadButton  from '../../../../../../../views/neo/src/component/UploadButton.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import DateTimeField from '../../../../../../../views/neo/src/form/DateTimeField.mjs';
 import WritableCalendarCombo from '../form/WritableCalendarCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import uploader      from '../../../../../../../views/neo/src/jmap/Uploader.mjs';
 import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
@@ -213,11 +211,7 @@ class EventDialog extends Dialog {
             reference: 'attachmentsField',
             labelText: t('Attachments'),
             flex     : 'none'
-        }, row([{
-            module    : UploadButton,
-            buttonText: t('Attach files'),
-            listeners : {files: ({files}) => me.attachFiles(files)}
-        }])]
+        }]
     }
 
     /**
@@ -254,7 +248,8 @@ class EventDialog extends Dialog {
 
         await me.readyPromise;
 
-        !me.isDestroyed && me.onLoaded()
+        // tests wait for it: onLoaded() ends by focusing the title
+        me.isDestroyed || (me.loaded = me.onLoaded())
     }
 
     /**
@@ -541,32 +536,13 @@ class EventDialog extends Dialog {
                   desc     = (await me.form.getFields()).find(f => f.name === 'description'),
                   line     = '--------------------------------';
 
+            // the field shows the new value's text itself
             location.userChange(url);
-            location.inputText = url;
-            location.renderControl();
 
             // GOUI: the blank lines only after existing text
             desc && (desc.value = (desc.value ? desc.value + '\n\n' : '') + `${line}\n${service.joinText?.() || ''}:\n\n${url}\n${line}\n\n`)
         } catch (e) {
             this.item.ui.error(e)
-        }
-    }
-
-    async attachFiles(files) {
-        let me    = this,
-            field = me.getReference('attachmentsField');
-
-        me.isLoading = t('Uploading...');
-
-        try {
-            // failed uploads are reported, the others are added
-            const blobs = await uploader.uploadMany(files, {component: me});
-
-            me.isDestroyed || blobs.forEach(blob => field.addBlob(blob))
-        } catch (e) {
-            this.item.ui.error(e)
-        } finally {
-            me.isDestroyed || (me.isLoading = false)
         }
     }
 
@@ -635,6 +611,7 @@ class EventDialog extends Dialog {
     }
 
     /**
+     * @summary Saves the event (a new one, or its changes) after the fields finished their values.
      * @returns {Promise<false>}
      * @protected
      */
@@ -648,8 +625,11 @@ class EventDialog extends Dialog {
             return false
         }
 
-        if (!await form.validate()) {
-            me.focusFirstInvalid();
+        // uploads still running, a typed participant address
+        await me.flushFields();
+
+        if (me.isDestroyed || !await form.validate()) {
+            me.isDestroyed || me.focusFirstInvalid();
             return false
         }
 

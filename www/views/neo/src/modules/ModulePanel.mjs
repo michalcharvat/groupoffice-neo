@@ -4,6 +4,7 @@ import Button    from '../button/Button.mjs';
 import Splitter  from '../component/Splitter.mjs';
 import TableTitle from '../component/TableTitle.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
+import {selectRow} from '../grid/selectRow.mjs';
 import {replaceRoute} from '../history.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import {t} from '../Translate.mjs';
@@ -42,6 +43,11 @@ import {t} from '../Translate.mjs';
  * A center GO.grid.EntityList (a config with `tbarStart`) gets the module's title (ModuleRegistry `title`) as its
  * `moduleTitle`: the list shows it when its toolbar has no title of its own, see withModuleTitle(). The west
  * panel's top toolbar gets it too when it has none, see withWestTitle().
+ *
+ * Routing: the shell calls route(path) for "#<module>/<path>". The base class does it for every module (no route()
+ * override): `pathRoutes` first, then the module's ModuleRegistry `routes` (entity → path) show the record with
+ * showRecord() (east panel, the row selected in the `grid` reference once loaded, else detail.load(id)), anything
+ * else goes to onUnknownRoute(). See docs/neo-core-components.md "Routing".
  */
 class ModulePanel extends Container {
     static config = {
@@ -78,7 +84,27 @@ class ModulePanel extends Container {
          *
          * @member {Object|null} regions=null
          */
-        regions: null
+        regions: null,
+        /**
+         * Paths that are no entity route, as {pattern: handler}, tried before the ModuleRegistry `routes`: the pattern
+         * is a RegExp source matched against the whole path, the handler a method name or a function called with the
+         * match (handler(match), match[1] the first group)
+         *
+         *     pathRoutes: {'^notebook/(\\d+)$': 'showNoteBook', '^settings$': 'openSettings'}
+         *
+         * @member {Object|null} pathRoutes=null
+         */
+        pathRoutes: null,
+        /**
+         * Reference of the center grid showRecord() selects the record in
+         * @member {String} routeGrid='grid'
+         */
+        routeGrid: 'grid',
+        /**
+         * Reference of the east GO.detail.Panel showRecord() shows the record in
+         * @member {String} routeDetail='detail'
+         */
+        routeDetail: 'detail'
     }
 
     /**
@@ -86,6 +112,219 @@ class ModulePanel extends Container {
      * @member {Boolean} isModulePanel=true
      */
     isModulePanel = true
+
+    /**
+     * Id of a record a route asked for that is not in the grid yet: selected when it shows up (selectPendingRecord())
+     * @member {String|null} pendingRecordId=null
+     */
+    pendingRecordId = null
+
+    /**
+     * A promise route() waits for before it handles a path, e.g. the first load of what the routes need
+     * (files: the root folder, calendar: the calendars); null: routes run at once
+     * @member {Promise|null} routeReady=null
+     */
+    routeReady = null
+
+    /**
+     * Number of route() calls so far: a route that waited for `routeReady` runs only when no later one was asked
+     * @member {Number} routeSeq=0
+     */
+    routeSeq = 0
+
+    /**
+     * @summary Shows "#<module>/<path>": a `pathRoutes` match, else a record of the module's ModuleRegistry `routes`
+     * (showRecord()), else onUnknownRoute(). Waits for `routeReady` first.
+     * @param {String} path the hash after "<module>/", '' for the module root
+     * @returns {Promise<void>}
+     */
+    async route(path) {
+        const me  = this,
+              seq = ++me.routeSeq;
+
+        path = path || '';
+
+        if (me.routeReady) {
+            // a failed first load shows its own error; the route still runs
+            await Promise.resolve(me.routeReady).catch(() => {})
+        }
+
+        // a later route asked meanwhile wins (both waited for routeReady)
+        if (me.isDestroyed || seq !== me.routeSeq) {
+            return
+        }
+
+        for (const [pattern, handler] of Object.entries(me.pathRoutes || {})) {
+            const match = path.match(new RegExp(pattern));
+
+            if (match) {
+                return (typeof handler === 'function' ? handler : me[handler]).call(me, match)
+            }
+        }
+
+        const record = me.parseRecordRoute(path);
+
+        return record ? me.showRecord(record.id, record.entity) : me.onUnknownRoute(path)
+    }
+
+    /**
+     * @summary The entity and id of a record path, read from the module's ModuleRegistry `routes`
+     * ({Note: id => 'note/' + id} matches "note/5"); null for any other path.
+     * @param {String} path
+     * @returns {{entity: String, id: String}|null}
+     */
+    parseRecordRoute(path) {
+        const routes = (this.moduleName && ModuleRegistry.get(this.moduleName)?.routes) || {},
+              escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        for (const [entity, toPath] of Object.entries(routes)) {
+            const [before, after = null] = String(toPath('\u0000')).split('\u0000');
+
+            // a route that drops the id has no record to show
+            if (after === null) {
+                continue
+            }
+
+            const match = path.match(new RegExp(`^${escape(before)}(\\d+)${escape(after)}$`));
+
+            if (match) {
+                return {entity, id: match[1]}
+            }
+        }
+
+        return null
+    }
+
+    /**
+     * @summary The route of a record of this module ("notes/note/5"), from its ModuleRegistry `routes`.
+     * @param {String|Number} id
+     * @param {String} [entity] the first entity of `routes` when left out
+     * @returns {String|null} null when the module has no route for it
+     */
+    recordRoute(id, entity) {
+        const routes = (this.moduleName && ModuleRegistry.get(this.moduleName)?.routes) || {},
+              toPath = routes[entity ?? Object.keys(routes)[0]];
+
+        return toPath ? `${this.moduleName}/${toPath(id)}` : null
+    }
+
+    /**
+     * @summary Puts the route of a record in the address (a selection in the grid), see recordRoute().
+     * @param {String|Number} id
+     * @param {String} [entity]
+     */
+    setRecordRoute(id, entity) {
+        const value = this.recordRoute(id, entity);
+
+        value && Neo.Main.setRoute({value, windowId: this.windowId})
+    }
+
+    /**
+     * @summary Shows a record a route asked for: the east panel (a phone shows it), the row selected and shown when
+     * the grid has it, else selected once a load brings it (selectPendingRecord()) while the detail loads it by id
+     * ("Not found" when it is gone).
+     *
+     * Override it for a record that is no row of `routeGrid` (files: a folder, calendar: an event).
+     * @param {String} id
+     * @param {String} entity
+     */
+    showRecord(id, entity) {
+        const me   = this,
+              grid = me.getReference(me.routeGrid),
+              record = grid?.store?.get(id);
+
+        me.activatePanel('east');
+
+        if (record) {
+            me.pendingRecordId = null;
+            selectRow(grid, id);
+            me.showInDetail(record);
+            return
+        }
+
+        me.pendingRecordId = String(id);
+        me.watchRouteGrid(grid);
+        me.fetchIntoDetail(id)
+    }
+
+    /**
+     * @summary Selects the pending record once a load of the grid brings it, see showRecord(); registered on the
+     * first pending record, a module's own load handler that calls selectPendingRecord() runs first. A load without
+     * the record keeps it pending.
+     * @param {Object} grid
+     * @protected
+     */
+    watchRouteGrid(grid) {
+        const me = this;
+
+        if (grid?.store && me.routeGridStore !== grid.store) {
+            me.routeGridStore = grid.store;
+            // a page without it keeps it pending
+            grid.store.on('load', () => me.pendingRecordId && grid.store.get(me.pendingRecordId) && me.selectPendingRecord(), me)
+        }
+    }
+
+    /**
+     * @summary After a load of the grid: selects the pending record (a route, a new record) or keeps the shown one
+     * selected; a record not (or no longer) in the rows is loaded by id ("Not found" when it is gone).
+     *
+     * Call it from the grid store's `load` handler of a module that keeps its detail in step with reloads.
+     */
+    selectPendingRecord() {
+        const me     = this,
+              grid   = me.getReference(me.routeGrid),
+              detail = me.getReference(me.routeDetail);
+
+        // a load can finish after the view (e.g. of a closed window) is gone
+        if (me.isDestroyed || !grid) {
+            return
+        }
+
+        const id = me.pendingRecordId || detail?.record?.id;
+
+        me.pendingRecordId = null;
+
+        if (!id) {
+            return
+        }
+
+        const record = grid.store.get(id);
+
+        if (record) {
+            selectRow(grid, id);
+            me.showInDetail(record)
+        } else {
+            // deleted elsewhere or filtered out
+            me.fetchIntoDetail(id)
+        }
+    }
+
+    /**
+     * @summary Shows a record of the grid (null: none) in the detail.
+     * @param {Object|null} record
+     */
+    showInDetail(record) {
+        // also cancels a pending fetchIntoDetail()
+        this.getReference(this.routeDetail)?.setRecord(record)
+    }
+
+    /**
+     * @summary Loads a record that is not in the grid's rows into the detail ("Not found" when it is gone); a later
+     * selection wins (GO.detail.Panel load()).
+     * @param {String|Number} id
+     */
+    fetchIntoDetail(id) {
+        const detail = this.getReference(this.routeDetail);
+
+        detail && detail.requestedId !== String(id) && detail.load(id)
+    }
+
+    /**
+     * @summary A path no pathRoutes nor ModuleRegistry `routes` match, '' for the module root: nothing by default.
+     * @param {String} path
+     */
+    onUnknownRoute(path) {
+    }
 
     /**
      * @returns {Object}

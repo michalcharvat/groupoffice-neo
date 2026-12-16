@@ -1,6 +1,8 @@
-import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import SearchButton from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
+import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
+import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import GridPanel    from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -27,17 +29,10 @@ class SubscribeDialog extends Window {
         containerConfig: {layout: {ntype: 'vbox', align: 'stretch'}}
     }
 
-    /** @member {Object[]} calendars */
-    calendars = []
-    /** @member {String} search */
-    search = ''
-    /** @member {Number} total calendars found by the search */
-    total = 0
-    /** @member {Boolean} loading a page is on its way */
-    loading = false
-    /** @member {Number} generation of the running search, a later one drops the pages of an earlier one */
-    generation = 0
-
+    /**
+     * @summary The search and the grid of the calendars, 50 at a time as it scrolls (GOUI store.addScrollLoader()).
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -46,148 +41,74 @@ class SubscribeDialog extends Window {
         me.items = [{
             module: Toolbar,
             flex  : 'none',
-            items : ['->', {module: SearchButton, listeners: {search: ({text}) => me.load(text)}}]
+            items : ['->', {
+                module   : SearchButton,
+                listeners: {search: ({text}) => me.getReference('grid').store.setFilter({text: text || undefined}).catch(e => notifyError(me, e))}
+            }]
         }, {
-            module      : Component,
-            reference   : 'list',
-            cls         : ['go-cal-subscribe-list'],
-            flex        : 1,
-            vdom        : {tag: 'ul', cn: []},
-            domListeners: [
-                {click: me.onSubscribe, delegate: '.go-cal-subscribe-btn', scope: me},
-                {click: me.onMenu,      delegate: '.go-row-menu', scope: me},
-                {scroll: me.onListScroll, scope: me}
-            ]
+            module         : GridPanel,
+            reference      : 'grid',
+            flex           : 1,
+            notifyLoadError: true,
+            store          : {
+                module    : JmapStore,
+                entity    : 'Calendar',
+                model     : {fields: ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights'].map(name => ({name}))},
+                // permissionLevel 5: also calendars of which the user may only see the free / busy information
+                jmapFilter: {isSubscribed: false, permissionLevel: 5},
+                jmapSort  : [{property: 'name', isAscending: true}],
+                properties: ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights'],
+                pageSize  : 50,
+                scrollLoad: true
+            },
+            columns: [{
+                dataField: 'color', text: '', menuText: t('Color'), width: 48, sortable: false,
+                renderer : ({record}) => `<i class="go-icon" style="color:#${escapeHtml(record.color || '356772')}">${record.groupId ? 'meeting_room' : 'event'}</i>`
+            }, {
+                dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)
+            },
+            GridPanel.actionColumn({dataField: 'subscribe', buttonText: t('Subscribe'), handler: record => me.subscribe(record)}),
+            GridPanel.actionColumn({dataField: 'menu', icon: 'more_vert', title: t('More options'), handler: (record, grid, buttonId) => me.showMenu(record, buttonId)})]
         }]
     }
 
+    /**
+     * @summary Loads the first page.
+     */
     onConstructed() {
         super.onConstructed();
-        this.load('')
+        this.getReference('grid').store.load().catch(() => {})
     }
 
     /**
-     * @summary Searches from the start: the first page of the calendars the user is not subscribed to.
-     * @param {String} text
+     * @summary Subscribes to a calendar; it leaves the list.
+     * @param {Object} c record of the calendar
      */
-    load(text) {
+    async subscribe(c) {
         let me = this;
-
-        me.search     = text || '';
-        me.calendars  = [];
-        me.total      = 0;
-        me.generation++;
-        me.loading    = false;
-
-        return me.loadPage()
-    }
-
-    /**
-     * @summary The next page, as the list scrolls to its end (GOUI store.addScrollLoader()).
-     */
-    async loadPage() {
-        let me         = this,
-            generation = me.generation;
-
-        me.loading = true;
-
-        try {
-            const {list, total} = await client.queryGet('Calendar', {
-                // permissionLevel 5: also calendars of which the user may only see the free / busy information
-                filter        : {isSubscribed: false, permissionLevel: 5, ...(me.search ? {text: me.search} : {})},
-                sort          : [{property: 'name', isAscending: true}],
-                position      : me.calendars.length,
-                limit         : 50,
-                properties    : ['id', 'name', 'color', 'groupId', 'davaccountId', 'myRights']
-            });
-
-            if (me.isDestroyed || generation !== me.generation) {
-                return
-            }
-
-            me.calendars = [...me.calendars, ...list];
-            me.total     = total ?? me.calendars.length;
-            me.renderList()
-        } catch (e) {
-            notifyError(me, e)
-        } finally {
-            generation === me.generation && (me.loading = false)
-        }
-    }
-
-    async onListScroll(data) {
-        let me   = this,
-            list = me.getReference('list');
-
-        if (me.loading || me.calendars.length >= me.total || data.target?.id !== list.id) {
-            return
-        }
-
-        const {clientHeight, scrollHeight} = await Neo.main.DomAccess.getScrollingDimensions({id: list.id, windowId: me.windowId});
-
-        if (!me.loading && data.scrollTop + clientHeight >= scrollHeight - 60) {
-            me.loadPage()
-        }
-    }
-
-    renderList() {
-        const list = this.getReference('list');
-
-        list.vdom.cn = this.calendars.map(c => ({tag: 'li', 'data-cid': String(c.id), cn: [
-            {tag: 'i', cls: ['go-icon'], style: {color: '#' + (c.color || '356772')}, text: c.groupId ? 'meeting_room' : 'event'},
-            {tag: 'span', cls: ['go-cal-subscribe-name'], text: c.name},
-            {tag: 'button', type: 'button', cls: ['go-cal-subscribe-btn', 'neo-button', 'neo-button-primary'], text: t('Subscribe')},
-            {tag: 'i', id: `${this.id}__m_${c.id}`, cls: ['go-icon', 'go-row-menu'], text: 'more_vert'}
-        ]}));
-
-        list.update()
-    }
-
-    calendarOf(data) {
-        const id = data.path.find(n => n.data?.cid)?.data.cid;
-        return this.calendars.find(c => String(c.id) === id)
-    }
-
-    async onSubscribe(data) {
-        let me = this,
-            c  = me.calendarOf(data);
-
-        if (!c) {
-            return
-        }
-
-        const generation = me.generation;
 
         try {
             await client.set('Calendar', {update: {[c.id]: {isSubscribed: true}}});
-
-            // another search started meanwhile: its list does not hold this calendar's place
-            if (me.isDestroyed || generation !== me.generation) {
-                return
-            }
-
-            me.calendars = me.calendars.filter(x => x !== c);
-            // no longer in the search: the next page starts one earlier
-            me.total--;
-            me.renderList()
+            // isSubscribed is a per-user property: no Calendar push; only that row leaves, the pages loaded stay
+            me.isDestroyed || me.getReference('grid').store.remove(c)
         } catch (e) {
             notifyError(me, e)
         }
     }
 
-    onMenu(data) {
+    /**
+     * @summary Permissions, delete and export of a calendar.
+     * @param {Object} c record of the calendar
+     * @param {String} target DOM id of the ⋮ button
+     */
+    showMenu(c, target) {
         let me     = this,
-            c      = me.calendarOf(data),
             rights = calendarData.rights;
-
-        if (!c) {
-            return
-        }
 
         MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
-            target  : `${me.id}__m_${c.id}`,
+            target,
             items   : [
                 {text: t('Permissions') + '…', icon: 'share', disabled: !c.myRights?.mayReadItems || !!c.davaccountId || (c.groupId && !rights.mayChangeResources), handler: () => me.fire('edit', {calendar: c})},
                 {text: t('Delete') + '…', icon: 'delete', disabled: !c.myRights?.mayAdmin || !!c.davaccountId || !rights.mayChangeCalendars, handler: () => me.fire('delete', {calendar: c})},

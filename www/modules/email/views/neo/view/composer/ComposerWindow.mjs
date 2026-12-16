@@ -37,9 +37,6 @@ const DEFAULT_SEND_PARAMS = {
     forward_mailbox: ''
 };
 
-const check = on => on ? 'check_box' : 'check_box_outline_blank',
-      radio = on => on ? 'radio_button_checked' : 'radio_button_unchecked';
-
 /**
  * @summary The e-mail composer (ExtJS GO.email.EmailComposer): a non-modal window with From (alias),
  * To / CC / BCC, subject, HTML or text body and attachments. Sends and saves drafts with the
@@ -1061,7 +1058,7 @@ class ComposerWindow extends Window {
     }
 
     /**
-     * Menu "Add recipients": show From, CC, BCC (ExtJS showMenu)
+     * @summary Menu "Add recipients": show From, CC, BCC (ExtJS showMenu)
      */
     showFieldsMenu() {
         let me     = this,
@@ -1076,9 +1073,9 @@ class ComposerWindow extends Window {
             windowId: me.windowId,
             target  : me.getReference('fieldsButton').id,
             items   : [
-                {text: t('From field'), icon: check(!me.getReference('fromField').hidden), handler: () => toggle('from')},
-                {text: t('CC field'),   icon: check(!me.getReference('ccField').hidden),   handler: () => toggle('cc')},
-                {text: t('BCC field'),  icon: check(!me.getReference('bccField').hidden),  handler: () => toggle('bcc')}
+                {text: t('From field'), checked: !me.getReference('fromField').hidden, handler: () => toggle('from')},
+                {text: t('CC field'),   checked: !me.getReference('ccField').hidden,   handler: () => toggle('cc')},
+                {text: t('BCC field'),  checked: !me.getReference('bccField').hidden,  handler: () => toggle('bcc')}
             ]
         })
     }
@@ -1113,7 +1110,8 @@ class ComposerWindow extends Window {
             items.push({
                 // the name comes HTML encoded; vdom text: neo escapes it
                 text   : unescapeHtml(tpl.name),
-                icon   : radio(String(tpl.template_id) === current),
+                group  : 'template',
+                checked: String(tpl.template_id) === current,
                 handler: () => me.pickTemplate(tpl.template_id)
             })
         });
@@ -1176,7 +1174,7 @@ class ComposerWindow extends Window {
     }
 
     /**
-     * Read notification, priority, HTML markup and the plugins' options (ExtJS optionsMenu)
+     * @summary Read notification, priority, HTML markup and the plugins' options (ExtJS optionsMenu)
      */
     showOptionsMenu() {
         let me       = this,
@@ -1184,15 +1182,15 @@ class ComposerWindow extends Window {
             set      = (key, value) => () => me.sendParams[key] = value;
 
         const items = [
-            {text: t('Request read notification'), icon: check(!!Number(me.sendParams.notification)),
+            {text: t('Request read notification'), checked: !!Number(me.sendParams.notification),
                 handler: set('notification', Number(me.sendParams.notification) ? 0 : 1)},
             {separator: true},
             {text: t('Priority'), icon: 'priority_high', disabled: true},
-            {text: t('High'),   icon: radio(priority === '1'), handler: set('priority', 1)},
-            {text: t('Normal'), icon: radio(priority === '3'), handler: set('priority', 3)},
-            {text: t('Low'),    icon: radio(priority === '5'), handler: set('priority', 5)},
+            {text: t('High'),   group: 'priority', checked: priority === '1', handler: set('priority', 1)},
+            {text: t('Normal'), group: 'priority', checked: priority === '3', handler: set('priority', 3)},
+            {text: t('Low'),    group: 'priority', checked: priority === '5', handler: set('priority', 5)},
             {separator: true},
-            {text: t('Use HTML markup'), icon: check(me.isHtml), handler: () => me.toggleHtml()}
+            {text: t('Use HTML markup'), checked: me.isHtml, handler: () => me.toggleHtml()}
         ];
 
         me.composerPlugins.forEach(plugin => {

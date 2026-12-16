@@ -48,6 +48,11 @@ const SEARCH_TYPES = [
 class Main extends ModulePanel {
     static config = {
         className: 'GO.email.view.Main',
+        /**
+         * "#email/<account>[/<mailbox>[/<uid>]]" (parseRoutePath()); "#email" and other paths: onUnknownRoute()
+         * @member {Object} pathRoutes
+         */
+        pathRoutes: {'^\\d+(?:/|$)': 'routeMailbox'},
         cls      : ['go-email'],
         stateName: 'email',
         /**
@@ -348,16 +353,23 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Called by the shell for "#email/<path>"
-     * @param {String} path
+     * @summary "#email": the folder that is open, else the first INBOX once the tree is there.
      */
-    route(path) {
+    onUnknownRoute() {
+        this.accountId || this.openDefaultFolder()
+    }
+
+    /**
+     * @summary "#email/<account>[/<mailbox>[/<uid>]]": opens the folder (the account's INBOX without a mailbox) and
+     * shows the message, see `pathRoutes`.
+     * @param {String[]} match match.input is the path
+     */
+    routeMailbox(match) {
         let me     = this,
-            target = parseRoutePath(path);
+            target = parseRoutePath(match.input);
 
         if (!target) {
-            // "#email": the folder that is open, else the first INBOX once the tree is there
-            me.accountId || me.openDefaultFolder();
+            me.onUnknownRoute();
             return
         }
 
@@ -565,7 +577,6 @@ class Main extends ModulePanel {
 
         let me      = this,
             allUids = me.getReference('grid').store.meta?.allUids || [],
-            check   = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
             pick  = (key, value) => {
                 me[key] = value;
                 key === 'searchType' && setState('email-search', {searchType: value}, me.windowId).catch(() => {});
@@ -582,10 +593,10 @@ class Main extends ModulePanel {
             windowId: me.windowId,
             target  : me.getReference('searchOptionsButton').id,
             items   : [
-                ...SEARCH_TYPES.map(([type, text]) => ({text: text(), icon: check(me.searchType === type), handler: () => pick('searchType', type)})),
+                ...SEARCH_TYPES.map(([type, text]) => ({text: text(), group: 'searchType', checked: me.searchType === type, handler: () => pick('searchType', type)})),
                 {separator: true},
-                {text: t('Current folder'), icon: check(me.searchIn === 'current'), handler: () => pick('searchIn', 'current')},
-                {text: t('All folders'),    icon: check(me.searchIn === 'all'),     handler: () => pick('searchIn', 'all')},
+                {text: t('Current folder'), group: 'searchIn', checked: me.searchIn === 'current', handler: () => pick('searchIn', 'current')},
+                {text: t('All folders'),    group: 'searchIn', checked: me.searchIn === 'all',     handler: () => pick('searchIn', 'all')},
                 {separator: true},
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
                 ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),

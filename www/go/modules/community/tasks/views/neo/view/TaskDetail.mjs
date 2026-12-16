@@ -3,6 +3,7 @@ import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Panel       from '../../../../../../../views/neo/src/detail/Panel.mjs';
+import PropertyList from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import RecurrenceField  from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
@@ -50,33 +51,17 @@ class TaskDetail extends Panel {
      */
     createBody() {
         return [{
-            ntype    : 'container',
-            cls      : ['go-card', 'go-tasks-card'],
+            // GOUI TaskDetail: title and status chip over the fields
+            module   : PropertyList,
+            cls      : ['go-tasks-card'],
             reference: 'card',
-            hidden   : true,
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            items    : [{
-                module: Toolbar,
-                flex  : 'none',
-                items : [{
-                    ntype    : 'component',
-                    tag      : 'h3',
-                    reference: 'title',
-                    flex     : 1,
-                    text     : ''
-                }, {
-                    // GOUI: the status chip opens a menu that sets the progress
-                    module   : Button,
-                    reference: 'progressButton',
-                    // the status is printed (renderTask() sets the cls)
-                    cls      : ['go-tasks-status', 'go-print-show'],
-                    text     : ''
-                }]
-            }, {
-                ntype    : 'component',
-                reference: 'body',
-                flex     : 'none',
-                html     : ''
+            tools    : [{
+                // GOUI: the status chip opens a menu that sets the progress
+                module   : Button,
+                reference: 'progressButton',
+                // the status is printed (renderTask() sets the cls)
+                cls      : ['go-tasks-status', 'go-print-show'],
+                text     : ''
             }]
         }]
     }
@@ -124,7 +109,6 @@ class TaskDetail extends Panel {
         me.getReference('assignMeButton').hidden   = !task || !!task.responsibleUserId || level < LEVEL_WRITE;
         me.getReference('progressButton').disabled = !task || level < LEVEL_WRITE;
         me.getReference('bottomBar').hidden        = !task || level < LEVEL_WRITE;
-        me.getReference('card').hidden             = !task;
 
         me.renderTask();
 
@@ -138,37 +122,36 @@ class TaskDetail extends Panel {
     renderTask() {
         let me   = this,
             task = me.record,
-            body = me.getReference('body');
+            card = me.getReference('card');
 
         if (!task) {
-            me.getReference('title').text = '';
-            body.html = '';
+            card.setLines(null);
             return
         }
 
-        const progressButton = me.getReference('progressButton');
+        const progressButton = me.getReference('progressButton'),
+              responsible = principalHtml(principals.get(task.responsibleUserId)),
+              names = (task.categories || []).map(id => categories.get(id)?.name).filter(Boolean),
+              text  = value => value ? {html: escapeHtml(value).replace(/\n/g, '<br>')} : '';
 
-        me.getReference('title').text = task.title || '';
+        card.title          = task.title || '';
         progressButton.text = t(PROGRESS[task.progress] || task.progress || '');
         progressButton.cls  = ['go-tasks-status', 'go-tasks-status-' + task.progress, 'go-print-show'];
 
-        const field = (label, value) => value ? `<div class="go-tasks-field"><label>${escapeHtml(label)}</label><div>${value}</div></div>` : '',
-              names = (task.categories || []).map(id => categories.get(id)?.name).filter(Boolean),
-              text  = value => value ? escapeHtml(value).replace(/\n/g, '<br>') : '';
-
-        body.html = `
-            <div class="go-tasks-fields">
-                ${field(t('Start at'), escapeHtml(formatTaskDate(task.start)))}
-                ${field(t('Due at'), escapeHtml(formatTaskDate(task.due)))}
-                ${field(t('List'), escapeHtml(taskLists.get(task.tasklistId)?.name || ''))}
-                ${field(t('Responsible'), principalHtml(principals.get(task.responsibleUserId)))}
-                ${field(t('Estimated duration'), escapeHtml(formatDuration(task.estimatedDuration)))}
-                ${field(t('Recurrence'), task.recurrenceRule ? escapeHtml(RecurrenceField.toText(task.recurrenceRule, toDate(task.start) || userNow())) : '')}
-            </div>
-            ${field(t('Percent complete'), progressBarHtml(task.percentComplete) + `<span>${task.percentComplete || 0}%</span>`)}
-            ${field(t('Description'), text(task.description))}
-            ${field(t('Location'), text(task.location))}
-            ${field(t('Categories'), names.map(name => `<span class="go-tasks-category">${escapeHtml(name)}</span>`).join(''))}`
+        card.setLines([
+            [t('Start at'), formatTaskDate(task.start)],
+            [t('Due at'), formatTaskDate(task.due)],
+            [t('List'), taskLists.get(task.tasklistId)?.name],
+            [t('Responsible'), responsible && {html: responsible}],
+            [t('Estimated duration'), formatDuration(task.estimatedDuration)],
+            [t('Recurrence'), task.recurrenceRule ? RecurrenceField.toText(task.recurrenceRule, toDate(task.start) || userNow()) : ''],
+            [t('Percent complete'), {html: progressBarHtml(task.percentComplete) + `<span>${task.percentComplete || 0}%</span>`}],
+            [t('Description'), text(task.description)],
+            [t('Location'), text(task.location)],
+            [t('Categories'), names.length ? {html: names.map(name => `<span class="go-tasks-category">${escapeHtml(name)}</span>`).join('')} : '']
+        ]);
+        // the title row stays while the task has no fields
+        card.hidden = false
     }
 
     /**

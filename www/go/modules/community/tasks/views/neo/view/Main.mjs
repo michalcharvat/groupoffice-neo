@@ -11,10 +11,8 @@ import Board         from '../../../../../../../views/neo/src/board/Board.mjs';
 import BatchEditButton from '../../../../../../../views/neo/src/grid/BatchEditButton.mjs';
 import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSelectToolbar.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
-import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -67,6 +65,11 @@ const TASK_FILTERS = [
 class Main extends ModulePanel {
     static config = {
         className: 'GO.tasks.view.Main',
+        /**
+         * The classic client's "#tasks/5" (docs/neo-switch.md, D5); "#tasks/task/5" is the ModuleRegistry route
+         * @member {Object} pathRoutes
+         */
+        pathRoutes: {'^(\\d+)$': function([, id]) {return this.showRecord(id, 'Task')}},
         cls      : ['go-tasks'],
         // GOUI's id: the panel widths are shared with the GOUI tasks module
         stateName: 'tasks',
@@ -77,11 +80,6 @@ class Main extends ModulePanel {
         moduleName: null
     }
 
-    /**
-     * Task to select once the grid has loaded (deep link or after create)
-     * @member {String|null} pendingTaskId=null
-     */
-    pendingTaskId = null
     /**
      * The user's tasksSettings
      * @member {Object|null} tasksSettings=null
@@ -302,13 +300,16 @@ class Main extends ModulePanel {
                 // GO.grid.GridPanel: `navigate` on a row click
                 navigateOnRowClick: true
             }, {
-                ntype    : 'component',
+                module   : Toolbar,
                 reference: 'boardHint',
                 flex     : 'none',
                 hidden   : true,
                 cls      : ['go-tasks-board-hint'],
-                html     : `${escapeHtml(t('Closed tasks of the last 14 days'))} <a class="go-tasks-show-all">${escapeHtml(t('Show all'))}</a>`,
-                domListeners: {click: {fn: () => this.showAllClosed(), delegate: '.go-tasks-show-all'}}
+                items    : [{ntype: 'component', text: t('Closed tasks of the last 14 days')}, {
+                    module : Button,
+                    text   : t('Show all'),
+                    handler: () => this.showAllClosed()
+                }]
             }, {
                 module   : Board,
                 reference: 'board',
@@ -472,34 +473,6 @@ class Main extends ModulePanel {
 
         me.restoring = false;
         me.reloadTasks()
-    }
-
-    /**
-     * Called by the shell for "#tasks/<path>", e.g. "#tasks/task/5"; the classic client's
-     * "#tasks/5" too (docs/neo-switch.md, D5)
-     * @param {String} path
-     */
-    route(path) {
-        const match = path.match(/^(?:task\/)?(\d+)$/);
-
-        match && this.showTask(match[1])
-    }
-
-    async showTask(id) {
-        let me     = this,
-            record = me.getReference('grid').store.get(id);
-
-        me.activatePanel('east');
-
-        if (record) {
-            me.pendingTaskId = null;
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record);
-            return
-        }
-
-        me.pendingTaskId = id;
-        me.fetchIntoDetail(id)
     }
 
     /**
@@ -850,6 +823,10 @@ class Main extends ModulePanel {
         gen !== this.searchGen || this.isDestroyed || this.getReference('grid').store.setFilter('search', filter).catch(() => {})
     }
 
+    /**
+     * @summary A task picked in the grid: shown in the detail, its route in the address.
+     * @param {Object} data
+     */
     onTaskSelectionChange({records}) {
         // more rows selected: the detail keeps its task, MultiSelectToolbar has the actions
         if (records.length > 1) {
@@ -859,11 +836,11 @@ class Main extends ModulePanel {
         let me   = this,
             task = records[0] || null;
 
-        task && (me.pendingTaskId = null);
+        task && (me.pendingRecordId = null);
         task && me.activatePanel('east');
         me.showInDetail(task);
 
-        task && me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/task/${task.id}`, windowId: me.windowId})
+        task && me.setRecordRoute(task.id)
     }
 
     /**
@@ -899,27 +876,8 @@ class Main extends ModulePanel {
             return
         }
 
-        let me     = this,
-            store  = me.getReference('grid').store,
-            detail = me.getReference('detail'),
-            id     = me.pendingTaskId || detail.record?.id;
-
-        me.refreshBoard();
-        me.pendingTaskId = null;
-
-        if (!id) {
-            return
-        }
-
-        const record = store.get(id);
-
-        if (record) {
-            selectRow(me.getReference('grid'), id);
-            me.showInDetail(record)
-        } else {
-            // deleted elsewhere or filtered out
-            me.fetchIntoDetail(id)
-        }
+        this.refreshBoard();
+        this.selectPendingRecord()
     }
 
     /**
@@ -953,6 +911,7 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary Opens the task dialog; a saved task is selected once the grid loads it.
      * @param {String|null} id task to edit, null for a new one
      */
     openDialog(id) {
@@ -982,7 +941,7 @@ class Main extends ModulePanel {
                 return
             }
 
-            me.pendingTaskId = data.id;
+            me.pendingRecordId = data.id;
             me.reloadTasks()
         })
     }

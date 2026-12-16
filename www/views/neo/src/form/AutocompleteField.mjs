@@ -29,6 +29,15 @@ const BUFFER = 300;
  *     {module: AutocompleteField, name: 'origin', forceSelection: false, displayField: 'text', valueProperty: 'text',
  *      fetch: async text => (await places()).filter(p => p.toLowerCase().includes(text.toLowerCase())).map(text => ({text}))}
  *
+ * GOUI LocationField: `multiline: true` types into a textarea as tall as its lines (Enter adds a line while no
+ * suggestions show), `menuItem(record)` gives a suggestion's `detail` / `icon` besides its text, and `buttons`
+ * are icon buttons after the input, each shown while its `hidden(value)` is not true (read when the box renders: a value set
+ * or picked, not every typed key):
+ *
+ *     {module: AutocompleteField, name: 'location', forceSelection: false, multiline: true, displayField: 'address',
+ *      valueProperty: 'address', fetch, menuItem: r => ({text: r.name, detail: r.address}),
+ *      buttons: [{icon: 'open_in_browser', title: t('Open'), hidden: v => !/^https?:\/\//.test(v || ''), handler: v => open(v)}]}
+ *
  * Keyboard: ArrowDown moves the focus into the suggestions (opening them first), where the arrow keys and Enter
  * pick one and Escape goes back to the input.
  *
@@ -104,7 +113,22 @@ class AutocompleteField extends Field {
          * Most characters the input takes (input maxlength), null: no limit
          * @member {Number|null} maxLength=null
          */
-        maxLength: null
+        maxLength: null,
+        /**
+         * A textarea as tall as its lines instead of an input
+         * @member {Boolean} multiline=false
+         */
+        multiline: false,
+        /**
+         * More of a suggestion's menu item than its text: record => {text, detail, icon, iconColor}, null for none
+         * @member {Function|null} menuItem=null
+         */
+        menuItem: null,
+        /**
+         * Icon buttons after the input: [{icon, title, handler: value => …, hidden: value => Boolean}]
+         * @member {Object[]} buttons=[]
+         */
+        buttons: []
     }
 
     /** Text in the input */
@@ -119,9 +143,15 @@ class AutocompleteField extends Field {
     menu = null
     /** the text the open suggestions were fetched for */
     menuText = null
+    /** timeStamp of the Escape keydown that closed the suggestions (ownsEscapeKey()) */
+    escapeTimeStamp = null
     /** the value whose text the input shows, so setting it again keeps what was typed */
     shownValue = undefined
 
+    /**
+     * @summary Wires the input, the ▾ and the `buttons`, and shows the text of the value.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
@@ -130,7 +160,8 @@ class AutocompleteField extends Field {
         me.addDomListeners([
             {input  : me.onInput,   delegate: '.go-autocomplete-input', scope: me},
             {keydown: me.onKeyDown, delegate: '.go-autocomplete-input', scope: me},
-            {click  : me.onTriggerClick, delegate: '.go-field-trigger', scope: me}
+            {click  : me.onTriggerClick, delegate: '.go-field-trigger', scope: me},
+            {click  : me.onButtonClick, delegate: '.go-autocomplete-button', scope: me}
         ]);
 
         me.showValueText()
@@ -213,21 +244,33 @@ class AutocompleteField extends Field {
         this.renderControl()
     }
 
+    /**
+     * @summary The input (a textarea with `multiline`), the `buttons` and the ▾.
+     * @returns {Object[]} vdom
+     */
     createControl() {
         let me       = this,
             editable = !me.readOnly && !me.disabled;
 
         return [{
-            tag         : 'input',
+            tag         : me.multiline ? 'textarea' : 'input',
             id          : me.id + '__input',
-            type        : 'text',
+            type        : me.multiline ? null : 'text',
+            rows        : me.multiline ? (me.inputText.match(/\n/g) || []).length + 1 : null,
             cls         : ['go-field-input', 'go-autocomplete-input'],
             autocomplete: 'off',
             placeholder : me.placeholder,
             value       : me.inputText,
             maxLength   : me.maxLength ?? null,
             ...me.inputFlags()
-        }, editable && {
+        }, ...me.buttons.map((button, i) => !button.hidden?.(me.value) && {
+            tag         : 'button',
+            type        : 'button',
+            cls         : ['go-field-trigger', 'go-autocomplete-button'],
+            title       : button.title || null,
+            'data-index': String(i),
+            cn          : [{tag: 'i', cls: ['go-icon'], text: button.icon}]
+        }), editable && {
             tag  : 'button',
             type : 'button',
             cls  : ['go-field-trigger'],
@@ -286,6 +329,12 @@ class AutocompleteField extends Field {
         // keep the vdom and vnode in sync, or setting the picked text later is no change
         me.syncInputValue(me.boxNode.cn[0], me.inputText);
 
+        // multiline: as many rows as lines
+        if (me.multiline) {
+            const rows = (me.inputText.match(/\n/g) || []).length + 1;
+            rows !== me.boxNode.cn[0].rows && (me.boxNode.cn[0].rows = rows) && me.update()
+        }
+
         // typing makes pending suggestions, picks and value texts outdated
         clearTimeout(me.bufferTimer);
         me.queryGeneration++;
@@ -317,11 +366,21 @@ class AutocompleteField extends Field {
     }
 
     /**
+     * @summary Escape that closes the suggestions does not close the dialog as well (GO.Window onEscape()). The
+     * field's keydown and the dialog's may come in either order: the closing key is remembered by its timeStamp.
+     * @param {Object} [data] neo keydown event
+     * @returns {Boolean}
+     */
+    ownsEscapeKey(data) {
+        return this.menuOpen() || (data?.timeStamp != null && data.timeStamp === this.escapeTimeStamp)
+    }
+
+    /**
      * @summary Enter picks the first suggestion (free text: keeps the text), Escape closes them, ArrowDown moves
      * into them (opening them first).
      * @param {Object} data neo keydown event
      */
-    onKeyDown({key}) {
+    onKeyDown({key, timeStamp}) {
         let me = this;
 
         if (me.readOnly || me.disabled) {
@@ -337,6 +396,7 @@ class AutocompleteField extends Field {
             clearTimeout(me.bufferTimer);
             me.pickFirst()
         } else if (key === 'Escape') {
+            me.escapeTimeStamp = me.menuOpen() ? timeStamp ?? null : null;
             clearTimeout(me.bufferTimer);
             me.queryGeneration++;
             me.closeMenu()
@@ -372,8 +432,25 @@ class AutocompleteField extends Field {
         }, 200)
     }
 
-    onTriggerClick() {
+    /**
+     * @summary The ▾ button opens or closes the suggestions; a `buttons` button is not it.
+     * @param {Object} data neo click event
+     */
+    onTriggerClick(data) {
+        if (data?.path?.some(node => node.cls?.includes('go-autocomplete-button'))) {
+            return
+        }
+
         this.menuOpen() ? this.closeMenu() : this.showMenu(true)
+    }
+
+    /**
+     * @summary Runs the handler of a `buttons` button with the value.
+     * @param {Object} data neo click event
+     */
+    onButtonClick(data) {
+        const index = data.path.find(node => node.cls?.includes('go-autocomplete-button'))?.data?.index;
+        index !== undefined && this.buttons[Number(index)]?.handler?.(this.value)
     }
 
     /**
@@ -460,6 +537,7 @@ class AutocompleteField extends Field {
             items   : records.length
                 ? records.slice(0, me.limit).map(record => ({
                     text   : String(record[me.displayField] ?? ''),
+                    ...me.menuItem?.(record),
                     handler: () => me.pick(record)
                 }))
                 : [{text: t('No items to display'), disabled: true}]

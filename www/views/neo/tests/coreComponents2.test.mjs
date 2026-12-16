@@ -102,7 +102,11 @@ describe('core components from the module style audits, batch 2', () => {
         assert.equal(column.renderer({record: {paired: true}}), '');
         assert.equal(column.renderer({record: {}, gridContainer: {rowDisabled: () => true}}), '');
         assert.equal(column.renderer({record: {}}), '<button type="button" class="go-row-action" data-action="action" title="Pair &quot;it&quot;" '
-            + 'aria-label="Pair &quot;it&quot;"><i class="go-icon" aria-hidden="true">link</i></button>')
+            + 'aria-label="Pair &quot;it&quot;"><i class="go-icon" aria-hidden="true">link</i></button>');
+
+        // buttonText: an escaped text button that always shows
+        assert.equal(GridPanel.actionColumn({buttonText: 'Sub <s>', handler}).renderer({record: {}}),
+            '<button type="button" class="go-row-action go-row-action-text" data-action="action" title="" aria-label="Sub &lt;s&gt;">Sub &lt;s&gt;</button>')
     });
 
     it('Button enableToggle: starts unpressed with the toggle look, a click flips pressed before the handler', () => {

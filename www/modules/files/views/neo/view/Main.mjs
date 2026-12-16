@@ -333,7 +333,8 @@ class Main extends ModulePanel {
 
         // the home folder, like ExtJS (folder_id '' lists it)
         // no route: a deep link (route()) waits for it and must not be replaced by the home folder
-        me.initialLoad = me.openFolder('', {setRoute: false})
+        // a route waits for the root folder (routeReady)
+        me.routeReady = me.initialLoad = me.openFolder('', {setRoute: false})
     }
 
     /**
@@ -606,32 +607,23 @@ class Main extends ModulePanel {
     }
 
     /**
-     * @summary Called by the shell for "#files/<path>"
-     * @param {String} path
+     * @summary "#files/folder/<id>" opens the folder, "#files/file/<id>" shows the file in its folder (ModuleRegistry
+     * `routes`); route() waits for the root folder first (`routeReady`).
+     * @param {String} id
+     * @param {String} entity 'Folder' or 'File'
      */
-    async route(path) {
-        let me    = this,
-            match = path.match(/^(folder|file)\/(\d+)$/);
+    async showRecord(id, entity) {
+        let me = this;
 
-        if (!match) {
-            return
-        }
-
-        await me.initialLoad;
-
-        if (me.isDestroyed) {
-            return
-        }
-
-        if (match[1] === 'folder') {
-            if (me.folderId !== match[2]) {
-                me.revealFolder(match[2]);
-                await me.openFolder(match[2])
+        if (entity === 'Folder') {
+            if (me.folderId !== id) {
+                me.revealFolder(id);
+                await me.openFolder(id)
             }
             return
         }
 
-        const typeId = 'f:' + match[2],
+        const typeId = 'f:' + id,
               store  = me.getReference('grid').store;
 
         if (store.get(typeId)) {
@@ -643,7 +635,7 @@ class Main extends ModulePanel {
 
         try {
             const navigation = me.navigation,
-                  {data}     = await client.legacy('files/file/display', {id: match[2]});
+                  {data}     = await client.legacy('files/file/display', {id});
 
             if (!me.isDestroyed && data?.folder_id && navigation === me.navigation) {
                 me.revealFolder(String(data.folder_id));
@@ -651,7 +643,7 @@ class Main extends ModulePanel {
 
                 // not on the first page of its folder: show it anyway
                 if (!me.isDestroyed && !store.get(typeId) && String(me.folderId) === String(data.folder_id)) {
-                    me.getReference('detail').setRecord({...data, id: match[2], type_id: typeId});
+                    me.getReference('detail').setRecord({...data, id, type_id: typeId});
                     me.activatePanel('east')
                 }
             }

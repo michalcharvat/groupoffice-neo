@@ -1,9 +1,0 @@
-@use "../../../../../go/go";
-@use "attachment";
-
-// GO.calendar.field.AttachmentsField
-.neo-theme-go .go-cal-attachments .go-field-box {
-    flex-direction: column;
-    align-items   : stretch;
-    min-height    : go.dp(8);
-}

@@ -1,8 +1,7 @@
-import Container       from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar         from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton    from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import Splitter        from '../../../../../views/neo/src/component/Splitter.mjs';
+import ModulePanel     from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import GridPanel       from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import JsonStore       from '../../../../../views/neo/src/data/JsonStore.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
@@ -33,16 +32,12 @@ function status(record) {
  * device's details from Z-Push in the east (GO.zpushadmin.view.DeviceDetail), edit (may connect,
  * comment).
  */
-class Main extends Container {
+class Main extends ModulePanel {
     static config = {
-        className : 'GO.zpushadmin.view.Main',
-        baseCls   : ['go-zpushadmin', 'neo-container'],
-        layout    : {ntype: 'hbox', align: 'stretch'},
-        /**
-         * Route prefix, set by the shell
-         * @member {String|null} moduleName=null
-         */
-        moduleName: null
+        className: 'GO.zpushadmin.view.Main',
+        cls      : ['go-zpushadmin'],
+        stateName: 'zpushadmin',
+        regions  : {west: false, center: {width: 0}, east: {width: 400, minWidth: 200}}
     }
 
     /**
@@ -52,16 +47,14 @@ class Main extends Container {
     query = ''
 
     /**
-     * @summary Builds the toolbar and the device grid.
+     * @summary The toolbar and the device grid.
+     * @returns {Object}
      */
-    construct(config) {
-        super.construct(config);
-
+    createCenter() {
         let me = this;
 
-        me.items = [{
+        return {
             ntype : 'container',
-            flex  : 1,
             layout: {ntype: 'vbox', align: 'stretch'},
             items : [{
                 module: Toolbar,
@@ -116,18 +109,21 @@ class Main extends Container {
                     {dataField: 'comment', text: coreT('Comments'), flex: 1, renderer: text}
                 ]
             }]
-        }, {
-            module : Splitter,
-            stateId: 'zpushadmin-east-splitter'
-        }, {
+        }
+    }
+
+    /**
+     * @summary The selected device's details.
+     * @returns {Object}
+     */
+    createEast() {
+        let me = this;
+
+        return {
             module   : DeviceDetail,
             reference: 'detail',
-            cls      : ['go-zpa-detail'],
-            flex     : 'none',
-            width    : '40rem',
-            minWidth : '20rem',
             listeners: {edit: ({record}) => me.edit(record.id)}
-        }]
+        }
     }
 
     /**
@@ -142,6 +138,8 @@ class Main extends Container {
         grid.view.selectionModel.on('selectionChange', () => me.onSelectionChange());
         grid.on('rowDoubleClick', ({record}) => record && me.edit(record.id));
         grid.store.on('load', () => me.onSelectionChange());
+        // phone: back from the device to the list
+        me.getReference('detail').getReference('toolbar').insert(0, me.showCenterButton());
 
         me.load()
     }
@@ -181,7 +179,8 @@ class Main extends Container {
         const id     = selected.length === 1 ? String(selected[0].id) : null,
               detail = me.getReference('detail');
 
-        id !== detail.requestedId && detail.load(id)
+        id !== detail.requestedId && detail.load(id);
+        id && me.activatePanel('east')
     }
 
     /**

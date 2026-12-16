@@ -277,11 +277,6 @@ class StartPage extends Container {
             me.columns.flatMap(col => col.items).filter(p => p.portlet.id === 'portlet-announcements').forEach(p => p.view?.refresh())
         })
     }
-
-    /**
-     * @summary Shell routing: "#summary" has no sub routes.
-     */
-    route() {}
 }
 
 export default Neo.setupClass(StartPage);
