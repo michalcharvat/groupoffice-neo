@@ -1,4 +1,5 @@
-import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
+import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import Button    from '../button/Button.mjs';
 import client    from '../jmap/Client.mjs';
 import {t}       from '../Translate.mjs';
 
@@ -7,14 +8,16 @@ import {t}       from '../Translate.mjs';
  * maintenance scripts that each open in a new browser tab and print their output there.
  * The controller actions check for an administrator themselves.
  *
+ * Each tool is a GO.button.Button with a `url` (a link to a new tab), in a list under the title.
+ *
  * Not ported: "Clear calendar holiday cache" (calendar/calendar/truncateHolidays). It needs
  * the legacy calendar module, which 26.x no longer registers, so the ExtJS card never shows it.
  */
-class SystemSettingsTools extends Component {
+class SystemSettingsTools extends Container {
     static config = {
         className: 'GO.tools.SystemSettingsTools',
-        baseCls  : ['go-systemsettings-panel', 'go-systemsettings-tools'],
-        _vdom    : {cn: []}
+        baseCls  : ['go-systemsettings-panel', 'go-systemsettings-tools', 'neo-container'],
+        layout   : null
     }
 
     /**
@@ -37,20 +40,16 @@ class SystemSettingsTools extends Component {
     }
 
     /**
-     * @summary Builds the list of admin tools.
+     * @summary Builds the title and a link button per admin tool.
+     * @param {Object} config
      */
     construct(config) {
         super.construct(config);
 
-        this.vdom.cn = [
-            {tag: 'h3', cls: ['go-tools-title'], text: t('Admin tools')},
-            {tag: 'ul', cls: ['go-tools-list'], cn: SystemSettingsTools.tools().map(([name, href]) => ({
-                tag: 'li',
-                cn : [{tag: 'a', cls: ['go-tools-link'], href, target: '_blank', rel: 'noopener', text: name}]
-            }))}
-        ];
-
-        this.update()
+        this.add([
+            {ntype: 'component', tag: 'h3', cls: ['go-tools-title'], text: t('Admin tools')},
+            ...SystemSettingsTools.tools().map(([text, url]) => ({module: Button, cls: ['go-tools-link'], text, url}))
+        ])
     }
 }
 

@@ -1,23 +1,22 @@
-// GO.tools.SystemSettingsTools: links to the maintenance scripts
+// GO.tools.SystemSettingsTools: link buttons to the maintenance scripts, as a list
 .neo-theme-go .go-systemsettings-tools {
     .go-tools-title {
         margin: 0 0 .8rem;
     }
 
-    .go-tools-list {
-        list-style: none;
-        margin    : 0;
-        padding   : 0;
+    .neo-button.go-tools-link {
+        --neo-button-height: auto;
+        border-bottom   : 1px solid var(--fg-outline);
+        border-radius   : 0;
+        display         : flex;
+        justify-content : flex-start;
+        width           : 100%;
+        padding         : 1.2rem .8rem;
+        text-decoration : none;
 
-        > li {
-            border-bottom: 1px solid var(--fg-outline);
+        .neo-button-text {
+            font-weight: normal;
         }
-    }
-
-    .go-tools-link {
-        display        : block;
-        padding        : 1.2rem .8rem;
-        text-decoration: none;
 
         &:hover,
         &:focus-visible {
