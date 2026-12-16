@@ -129,3 +129,78 @@
     text-overflow: ellipsis;
     white-space  : nowrap;
 }
+
+/* thumbnails view (ExtJS GO.files.ThumbsPanel) */
+.go-files .go-files-thumbs {
+    display      : flex;
+    flex-wrap    : wrap;
+    align-content: flex-start;
+    gap          : .8rem;
+    margin       : 0;
+    padding      : .8rem;
+    overflow-y   : auto;
+    list-style   : none;
+}
+
+.go-files .go-files-thumbs > .neo-list-item.go-files-thumb {
+    display       : flex;
+    flex-direction: column;
+    align-items   : center;
+    width         : 12.8rem;
+    padding       : .4rem;
+    border-radius : .4rem;
+    cursor        : default;
+}
+
+.go-files .go-files-thumbs > .go-files-thumb:hover {
+    background: var(--bg-hover);
+}
+
+.go-files .go-files-thumbs > .go-files-thumb.neo-selected {
+    background: var(--bg-selected);
+}
+
+.go-files .go-files-thumbs > .go-list-empty,
+.go-files .go-files-thumbs > .go-list-more {
+    flex: 1 1 100%;
+}
+
+.go-files .go-files-thumb-image {
+    position       : relative;
+    display        : flex;
+    align-items    : center;
+    justify-content: center;
+    width          : 12rem;
+    height         : 9rem;
+}
+
+.go-files .go-files-thumb-image > img {
+    max-width : 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.go-files .go-files-thumb-image > .go-icon {
+    font-size: 6.4rem;
+    color    : var(--fg-secondary-text);
+}
+
+.go-files .go-files-thumb-image > .go-files-thumb-locked {
+    position : absolute;
+    top      : .2rem;
+    right    : .2rem;
+    font-size: 1.8rem;
+    color    : var(--fg-error);
+}
+
+.go-files .go-files-thumb-name {
+    max-width    : 100%;
+    margin-top   : .4rem;
+    overflow     : hidden;
+    white-space  : nowrap;
+    text-overflow: ellipsis;
+}
+
+.go-files .go-files-thumb-name.content-expired {
+    color: var(--hue-red);
+}

@@ -108,7 +108,8 @@ no JMAP backend for files yet.
 | Compress / decompress, "Download selected" as zip (row menu) | done (`Main.archiveItems()`, `GO.WaitDialog`) |
 | New file from a template, "Manage templates" (toolbar "New" menu) | done (`TemplatesWindow`, `TemplateDialog`; the upload is multipart through `client.legacy()` with a `FormData`) |
 | Start page portlets: recent files, expired files, show folder | done (`FileListPortlet` and subclasses, registry `portlets`) |
-| Thumbnails view, keyboard shortcuts Ctrl+C/X/V, create download link / copy direct link (Share menu without e-mail), batch edit, column state per folder | not ported |
+| Thumbnails view (toolbar toggle, per folder `files/folderPreference/submit`; selection, menus, drag onto folder tiles, Delete like the grid) | done (`ThumbsPanel` over the grid's store) |
+| Keyboard shortcuts Ctrl+C/X/V, create download link / copy direct link (Share menu without e-mail), batch edit, column state per folder | not ported |
 
 ### neo gotchas
 
