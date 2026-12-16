@@ -77,7 +77,7 @@ class MapDemo extends Page {
     pageItems() {
         return [
             p('GO.map.Map draws a Leaflet map (views/neo node_modules, no amd/leaflet) in a main thread addon. Core has no default tile layer; this demo loads tiles from openstreetmap.org and sea marks from openseamap.org directly. Click a marker: markerClick comes back to the worker. Pan, switch to another demo and back: the map opens where you left it.'),
-            p('weather: the overlays the module passes (core holds no URL; this demo passes RainViewer and openportguide) go into the layer control; the Radar frames play in the time control bottom left. Nothing is asked before an overlay is on. drawExport: true adds the square button top left: draw a rectangle and that area downloads as map-export.png.'),
+            p('weather: the overlays the module passes (core holds no URL; this demo passes RainViewer and openportguide) go into the layer control; the Radar frames play in the time control bottom left. Nothing is asked before an overlay is on. dayNight: true adds the "Day and night" overlay (the night side, computed in the browser). drawExport: true adds the square button top left: draw a rectangle and that area downloads as map-export.png.'),
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
@@ -105,6 +105,7 @@ class MapDemo extends Page {
                 ],
                 markers  : sampleMarkers(1),
                 weather   : WEATHER,
+                dayNight  : true,
                 drawExport: true,
                 listeners: {markerClick: 'up.onMarkerClick', loadError: 'up.onLoadError'}
             },
@@ -118,6 +119,7 @@ class MapDemo extends Page {
  lines  : [{id: 'track', points: [[lat, lng], …], color: '#ff0000', weight: 2, opacity: .6}],  // lng past ±180 kept
  weather: [{name: t('Radar'), rainviewer: 'radar', url: '…/weather-maps.json', attribution: '…'},
           {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}],  // the module's URLs; off by default
+ dayNight: true,    // "Day and night" overlay, computed in the browser
  drawExport: true,  // rectangle → map-export.png
  listeners: {markerClick: ({id, marker}) => …}}
 

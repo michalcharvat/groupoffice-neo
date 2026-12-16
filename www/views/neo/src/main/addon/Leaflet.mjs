@@ -1,7 +1,7 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
-import {EXPORT_FILE_NAME, exportBox, pinSvg} from '../../map/mapOptions.mjs';
+import {EXPORT_FILE_NAME, exportBox, nightPolygon, pinSvg} from '../../map/mapOptions.mjs';
 
 /**
  * Scripts in load order, relative to views/neo/: Leaflet, markercluster and leaflet-draw from node_modules
@@ -150,12 +150,13 @@ class Leaflet extends Base {
      * @param {Object[]} data.weather normalised weather overlays (normalizeWeather()), absolute URLs; a RainViewer one adds
      * the time control
      * @param {Boolean} data.drawExport draw control whose rectangle exports that part of the map as a PNG
-     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty,
+     * @param {Boolean} data.dayNight the night side as an overlay, off until switched on, redrawn every minute
+     * @param {Object} data.texts translated texts: measure {…L.Measure}, mousePositionEmpty, dayNight,
      * draw {button, start, end, cancel, cancelTitle}
      * @returns {Promise<Boolean>} false when the host is gone or a newer create or a destroy came first
      */
     async create({id, baseUrl, center, zoom, layers = [], layerControl = true, lines = [], markers = [], cluster = true, mousePosition = true, measure = true,
-                  weather = [], drawExport = false, texts = {}}) {
+                  weather = [], drawExport = false, dayNight = false, texts = {}}) {
         let me    = this,
             token = me.tokens[id] = {},
             L, host, map, entry, maxZoom, base = Object.create(null), overlays = Object.create(null);
@@ -174,7 +175,7 @@ class Leaflet extends Base {
         // markercluster needs a finite zoom limit, also on a map without layers
         maxZoom = Math.max(...layers.map(layer => layer.options.maxZoom ?? DEFAULT_MAX_ZOOM), DEFAULT_MAX_ZOOM);
         map     = L.map(host, {zoomControl: true, maxZoom, ...(weather.some(layer => layer.rainviewer) ? me.timeDimensionOptions() : {})});
-        entry   = me.maps[id] = {map, cluster, lineLayer: null, markerLayer: null, observer: null, frame: 0, exporting: false};
+        entry   = me.maps[id] = {map, cluster, lineLayer: null, markerLayer: null, observer: null, frame: 0, exporting: false, nightTimer: 0};
 
         try {
             map.setView(center, zoom);
@@ -194,6 +195,17 @@ class Leaflet extends Base {
                     L.timeDimension.layer.rainviewer(layer.url, {...layer.options, type: layer.rainviewer}) :
                     L.tileLayer(layer.url, layer.options)
             });
+
+            // without the layer control nobody could switch it on
+            if (dayNight && layerControl) {
+                // classic L.DayLightLayer's look: black at half opacity, no outline
+                const night = L.polygon(nightPolygon(), {interactive: false, stroke: false, fillColor: '#000', fillOpacity: .5}),
+                      draw  = () => night.setLatLngs(nightPolygon());
+
+                overlays[escapeHtml(texts.dayNight || '')] = night;
+                night.on('add', draw);
+                entry.nightTimer = setInterval(() => map.hasLayer(night) && draw(), 60000)
+            }
 
             // hideSingleBase: one base layer alone shows no choice, an overlay always can be switched
             if (layerControl && (Object.keys(overlays).length || Object.keys(base).length > 1)) {
@@ -621,6 +633,7 @@ class Leaflet extends Base {
         if (entry) {
             cancelAnimationFrame(entry.frame);
             entry.observer?.disconnect();
+            clearInterval(entry.nightTimer);
             // remove() ends a running pan with a moveend: no view of a map that is going away
             entry.map.off('moveend');
             // the time control's player runs on an interval that remove() does not stop

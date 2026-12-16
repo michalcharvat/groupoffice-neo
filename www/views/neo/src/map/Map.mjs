@@ -31,6 +31,7 @@ import {markerBounds, normalizeLayers, normalizeLines, normalizeMarkers, normali
  *         {name: t('Wind'), url: '…/{z}/{x}/{y}.png', opacity: .3}
  *     ],                  // a `rainviewer` layer (url: its frame list) adds a time control bottom left that plays
  *                         // its frames; nothing loads before the user switches an overlay on
+ *     dayNight  : true,  // "Day and night" overlay in the layer control (the night side, computed here)
  *     drawExport: true   // draw control with a rectangle: the drawn area is shown, its tiles loaded and downloaded
  *                        // as map-export.png (mask while it runs; tiles of a server without CORS are left out)
  *
@@ -58,6 +59,13 @@ class LeafletMap extends Component {
          * @reactive
          */
         cluster_: true,
+        /**
+         * "Day and night" overlay in the layer control (classic sf/leaflet's Day Light layer): the night side of the
+         * earth, off until the user switches it on, redrawn every minute (none with `layerControl: false`). Computed in the browser, nothing goes out
+         * @member {Boolean} dayNight_=false
+         * @reactive
+         */
+        dayNight_: false,
         /**
          * Draw control whose rectangle downloads that part of the map as map-export.png
          * @member {Boolean} drawExport_=false
@@ -230,6 +238,16 @@ class LeafletMap extends Component {
      * @param {Boolean} oldValue
      * @protected
      */
+    afterSetDayNight(value, oldValue) {
+        oldValue !== undefined && this.mounted && this.createMap()
+    }
+
+    /**
+     * @summary Creates the map again with the new setting.
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
     afterSetDrawExport(value, oldValue) {
         oldValue !== undefined && this.mounted && this.createMap()
     }
@@ -384,6 +402,7 @@ class LeafletMap extends Component {
                 mousePosition: me.mousePosition,
                 weather      : normalizeWeather(me.weather).map(layer => ({...layer, url: me.layerUrl(layer.url)})),
                 drawExport   : me.drawExport,
+                dayNight     : me.dayNight,
                 texts        : me.getTexts(),
                 windowId
             })
@@ -462,6 +481,7 @@ class LeafletMap extends Component {
                 cancel     : t('Cancel'),
                 cancelTitle: t('Cancel')
             },
+            dayNight          : t('Day and night'),
             mousePositionEmpty: '',
             measure: {
                 title            : t('Measure'),

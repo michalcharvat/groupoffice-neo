@@ -1,7 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
 // src/map/mapOptions.mjs: the layers, markers and colours GO.map.Map hands to its Leaflet addon
 import assert from 'node:assert/strict';
-import {DEFAULT_COLOR, exportBox, markerBounds, markerColor, normalizeLayers, normalizeLines, normalizeMarkers, normalizeWeather, pinSvg} from '../src/map/mapOptions.mjs';
+import {DEFAULT_COLOR, exportBox, markerBounds, markerColor, normalizeLayers, normalizeLines, normalizeMarkers, normalizeWeather, nightPolygon, pinSvg} from '../src/map/mapOptions.mjs';
 
 describe('mapOptions (GO.map.Map)', () => {
     it('markerColor: hex colours only, as #rrggbb', () => {
@@ -140,5 +140,19 @@ describe('mapOptions (GO.map.Map)', () => {
             [['Radar', 'radar', true, false], ['Wind', null, true, false], ['Odd type', null, true, false]]);
         assert.deepEqual(layers[0].options, {attribution: 'R', maxNativeZoom: 7, opacity: .7});
         assert.deepEqual(normalizeWeather(null), [])
+    });
+
+    it('nightPolygon: the terminator over three worlds, closed over the pole in night (classic L.DayLightLayer)', () => {
+        // June solstice, noon UTC: midnight sun north of the polar circle, so the south pole closes the night
+        const points = nightPolygon(Date.UTC(2026, 5, 21, 12)),
+              at     = lng => points.find(point => point[1] === lng)[0];
+
+        assert.equal(points.length, 720 * 2 + 3);
+        assert.deepEqual([points[0], points.at(-1)], [[-90, -360], [-90, 360]]);
+        // noon at Greenwich: the terminator lies far south there, midnight at 180 near the north polar circle
+        assert.ok(Math.abs(at(0) + 66.6) < .5, at(0));
+        assert.ok(Math.abs(at(180) - 66.6) < .5, at(180));
+        // December: the north pole is in night
+        assert.deepEqual(nightPolygon(Date.UTC(2026, 11, 21), 1)[0], [90, -360])
     });
 });
