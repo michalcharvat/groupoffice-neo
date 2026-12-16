@@ -487,6 +487,25 @@ describe('GO.grid.GridPanel empty state of a fitted grid', () => {
         assert.deepEqual(row.cls, ['go-grid'])
     });
 
+    it('an autoHeight grid acts as a fitted one: the text only with emptyRow, in a row its height keeps', () => {
+        const hidden = fake({fittedRows: null, autoHeight: true});
+        hidden.updateEmptyState();
+        assert.equal(hidden.vdom['data-empty-text'], undefined);
+
+        const row = fake({fittedRows: null, autoHeight: true, emptyRow: true, hideHeaders: false, rowHeight: 35, view: {rowGeometry: {totalHeight: 0}}});
+        row.updateEmptyState();
+        assert.equal(row.vdom['data-empty-text'], 'No subfolders');
+        assert.ok(row.cls.includes('go-grid-empty-row'));
+
+        proto.fitHeight.call(row);
+        assert.equal(row.height, Grid.chromeHeight(false) + 35 + 1, 'one row for the text');
+
+        row.store.count = 2;
+        row.view.rowGeometry.totalHeight = 70.4;
+        proto.fitHeight.call(row);
+        assert.equal(row.height, Math.ceil(Grid.chromeHeight(false) + 70.4 + 1), 'the rows, no extra one, in whole px (neo writes no unit for a fraction)')
+    });
+
     it('a grid that is not fitted keeps its icon and no row class', () => {
         const grid = fake({fittedRows: null, emptyRow: true});
         grid.updateEmptyState();

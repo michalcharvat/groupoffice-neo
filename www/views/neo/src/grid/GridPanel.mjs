@@ -87,10 +87,13 @@ import {copyOnClick} from '../clipboard.mjs';
  * group stay in the store at 0px and take no row of neo's render pool (placeRows()); shortcut:
  * wrapText measuring can give one a height again, a local store filter would avoid it.
  *
- * `autoHeight: true` sizes a grouped grid to what it shows (headers, open rows, summary lines) after
- * every load and toggle, up to `maxAutoHeight` px, then it scrolls (a grid in a detail card):
+ * `autoHeight: true` sizes a grid, grouped or not, to what it shows (headers, open rows, summary lines,
+ * rows neo measured for a `wrapText` column) after every load and toggle, up to `maxAutoHeight` px (or a
+ * CSS max-height), then it scrolls (a grid in a detail card, a start page portlet); with `emptyRow` an
+ * empty grid keeps one row for its emptyText:
  *
  *     {module: GridPanel, groupBy: 'year', collapsibleGroups: true, autoHeight: true, maxAutoHeight: 600}
+ *     {module: GridPanel, autoHeight: true, emptyRow: true, columns: [{dataField: 'text', wrapText: true}]}
  *
  * Summary lines (ExtJS GroupSummary / GridSummary): `groupSummary: true` adds a subtotal line below
  * the last row of each group (while grouped), `gridSummary: true` a total line below the last row.
@@ -337,8 +340,9 @@ class GridPanel extends GridContainer {
          */
         startCollapsed: false,
         /**
-         * A grouped grid (groupBy) takes the height of what it shows: group headers, the rows of open
-         * groups, summary lines; again after a load or a group toggle (a grid in a detail card)
+         * The grid takes the height of what it shows: group headers, the rows of open groups, summary
+         * lines, measured (wrapText) rows; again after a load or a group toggle (a grid in a detail card,
+         * a start page portlet). Grouped or not; with emptyRow an empty grid keeps one row for its emptyText
          * @member {Boolean} autoHeight=false
          */
         autoHeight: false,
@@ -370,7 +374,7 @@ class GridPanel extends GridContainer {
          */
         emptyIcon_: 'article',
         /**
-         * A grid sized by fitToRows() shows its emptyText (no icon) in its one empty row (GridField showEmptyText)
+         * A grid sized by fitToRows() or autoHeight shows its emptyText (no icon) in its one empty row (GridField showEmptyText)
          * @member {Boolean} emptyRow=false
          */
         emptyRow: false,
@@ -581,12 +585,15 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary autoHeight: sizes the grid to its rows as the view's RowGeometry holds them (bands,
-     * 0px rows of collapsed groups, measured wrapText rows), up to maxAutoHeight.
+     * 0px rows of collapsed groups, measured wrapText rows), up to maxAutoHeight; an empty loaded
+     * store with emptyRow keeps one row for the emptyText.
      * @protected
      */
     fitHeight() {
         const me     = this,
-              height = GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + 1;
+              empty  = me.emptyRow && !!me.store?.isLoaded && !me.store.count ? me.rowHeight : 0,
+              // whole px: neo writes a fractional number without a unit, which the browser ignores (measured rows are fractional)
+              height = Math.ceil(GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + empty + 1);
 
         me.height = me.maxAutoHeight ? Math.min(height, me.maxAutoHeight) : height
     }
@@ -659,9 +666,9 @@ class GridPanel extends GridContainer {
         let me      = this,
             {store} = me,
             vdom    = me.vdom,
-            // a fitted grid (detail card) is too low for it, its owner shows its own text
-            fitted  = me.fittedRows !== null,
-            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && (!fitted || me.emptyRow) && !me.autoHeight && !me.emptyLoadFailed && !me.emptyLoading;
+            // a fitted or autoHeight grid (detail card) is too low for it, its owner shows its own text, unless emptyRow
+            fitted  = me.fittedRows !== null || !!me.autoHeight,
+            show    = !!me.emptyText && !!store?.isLoaded && store.count === 0 && (!fitted || me.emptyRow) && !me.emptyLoadFailed && !me.emptyLoading;
 
         if (!vdom || me.isDestroyed) {
             return
@@ -944,8 +951,8 @@ class GridPanel extends GridContainer {
 
         super.construct({
             rowHeight: GridPanel.rowHeightFor(config.rowLines || 1, dp),
-            // group headers make the first row of a group taller
-            ...(config.groupBy ? {contentSizedRows: true} : {}),
+            // group headers make the first row of a group taller; autoHeight sums the row geometry
+            ...(config.groupBy || config.autoHeight ? {contentSizedRows: true} : {}),
             ...config,
             // GO.grid.View keeps scroll position and selection over a refresh load, unless the grid (or its class) names a view
             view         : {...(GridPanel.toViewConfig(config.view)?.module || GridPanel.toViewConfig(this.constructor.config.view)?.module ? {} : {module: View}),
@@ -1120,7 +1127,7 @@ class GridPanel extends GridContainer {
         rowGeometry && Promise.resolve(me.view?.contentSizedRowsReady).then(() => {
             if (!me.isDestroyed && me.view?.rowGeometry === rowGeometry) {
                 // a new geometry knows none of the band heights: set them all
-                me.groupListeners ? me.updateGroups(true) : (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups()
+                me.groupListeners ? me.updateGroups(true) : (me.groupBy || me.enableGrouping || me.hasSummaries() || me.autoHeight) && me.initGroups()
             }
         })
     }
@@ -1144,10 +1151,11 @@ class GridPanel extends GridContainer {
             rowsChange  : update
         };
 
-        me.groupStore = store;
-        store.on(me.groupListeners);
+        me.groupStore = store || null;
+        // no store yet (an autoHeight grid given one later): afterSetStore() binds the listeners
+        store?.on(me.groupListeners);
 
-        (store.count || me.autoHeight) && update()
+        (store?.count || me.autoHeight) && update()
     }
 
     /**
@@ -2090,10 +2098,12 @@ class GridPanel extends GridContainer {
         me.defaultGroupBy = me.groupBy;
 
         // rows that render a group band, a custom field row color or a rowCls
-        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowDisabled || me.hasSummaries());
+        // (autoHeight: the hook refits after neo measured a wrapText row)
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowDisabled || me.hasSummaries() || me.autoHeight);
         me.hookRows && me.hookBodies();
 
-        (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups();
+        // autoHeight follows the store through the group listeners, grouped or not
+        (me.groupBy || me.enableGrouping || me.hasSummaries() || me.autoHeight) && me.initGroups();
 
         // content-sized rows: neo attaches the row geometry after a lazy import, the groups wait for it
         me.view?.on('rowGeometryChange', me.onRowGeometryChange, me);
