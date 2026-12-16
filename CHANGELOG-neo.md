@@ -2,6 +2,7 @@
 
 Changes of the neo-ui branch (new web client and the core work it needs). Changes that come from GroupOffice master are in CHANGELOG.md.
 
+- Notes: in the new web client a phone shows the notes as a list (name, the start of the text, the date; the notebook with more notebooks checked) instead of the table; swipe a note left to delete it or open its menu. Encrypted notes show a lock instead of their text
 - Core: in the new web client modules can add filters to another module's items (filter panel, saved filter conditions and the name: value search), as in the classic client; used by the invoices module for the Customer, Vendor and Fuel station contact filters
 - Core: in the new web client a signature field can draw in a given ink colour on a white pad and save its image at a fixed size on every screen (used by Signatures, where high-resolution screens made the image too large for the server)
 - Core: in the new web client a grid of rows edited in a dialog can offer a search that shows only the matching rows (the saved value keeps all rows)
