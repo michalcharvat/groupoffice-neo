@@ -23,6 +23,13 @@
         padding: 0 1.6rem 1.6rem;
     }
 
+    // a phone: a file preview uses the card's full width (a PDF fits it), no side padding around it
+    @container (max-width: 576px) {
+        .go-detail-card-body:has(> .go-filepreview) {
+            padding-inline: 0;
+        }
+    }
+
     .go-detail-card-buttons {
         gap: .8rem;
 

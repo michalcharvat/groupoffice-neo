@@ -2179,6 +2179,17 @@ preview.on('load', ({numPages, title}) => …);                 // also 'loadErr
   resolution instead of failing blank.
 - Zoom buttons 25 % … 400 % (`ZOOM_STEPS`), the relative scroll position is kept; `pageScale` (1.5) is the pdf.js
   scale at 100 %. An image (`image/*` or an extension) is an `<img>` at zoom × view width.
+- Fit to width (2026-12-16): a PDF opens at the zoom where its first page fits the pages area (`fitZoom()` in
+  `pdfPages.mjs`, whole percents, at most 100 %): the addon's `load({fitScale})` measures the host and returns
+  `{pageWidth, zoom}`, so the pages are drawn once at that zoom. A `resize` dom listener on the pages area fits again
+  (rotation, a dragged splitter) until the user zooms with the buttons (`zoomedByHand`, kept for the viewer's life).
+  Not in `thumbnails` mode. The label shows the real zoom (e.g. 38 %); `nextZoom()` steps from between the steps.
+  The pages area has `scrollbar-gutter: stable`: a scrollbar that comes and goes with the fitted height would
+  otherwise change the width and fit again in a loop. A page list set later is not re-measured (its first page may
+  be wider: shortcut in `fitToWidth()`).
+- The toolbar title shows only the page list or the preview limit: a whole PDF has none, its host already names it
+  (dms card "PDF"). On a phone (`@container` ≤ 576px, the viewer is an inline-size container) the pages area has
+  .4rem padding, and a `GO.detail.Card` body holding a `.go-filepreview` drops its side padding.
 - The source is a same-origin URL (relative ones are resolved against GO's root, not neo's `<base href>`); pdf.js and
   `<img>` send the session cookie.
 - A PDF loads once the viewer is in the DOM; a viewer in a hidden card redraws when it is shown again (neo removes
@@ -3228,6 +3239,7 @@ avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
 ```js
 phoneList: {
     lines   : 2,                                   // 2 or 3: one row height for all (dp(56) / dp(72))
+    section : (record, list) => 'A',               // optional: a header above each new section, null = none
     tile    : (record, list) => ({title, subtitle, subtitleIcon, body, trailing, leading}),
     leading : [...], trailing: [...]               // GO.list.plugin.SwipeActions actions
 }
@@ -3285,6 +3297,22 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   next to the list, not in the list: Buffered rebuilds the list's vdom children. Specs: `notesPhone.spec.mjs` (push
   stopped with `stopPush(browser, page)` from `e2e/neuralLink.mjs`, a note made by API shows after the pull),
   `tests/clientCheckState.test.mjs`.
+- Sections (2026-12-16): `phoneList.section: (record, list) => String|null` puts a header (the string) above every row
+  whose section differs from the previous record's (`sectionHeaders()`); null / '' shows none, so a list not sorted
+  by the key returns null. Generic: letters, dates, states. `Neo.list.Buffered` knows one `itemHeight` and recycles
+  rows, so headers are not extra store records: the first row of a section is a taller `li` (`createPooledItem()`:
+  height + `headerHeight` (dp(32)), the band as inline `padding-top`, the text from `data-section` painted by
+  `.go-phone-list-section-start::before` in `PhoneList.scss`); the tile below keeps the card height, its swipe and
+  tap. Buffered's index × itemHeight math is replaced by `rowOffset()` (headers above a row, binary search over the
+  sorted header indexes): `rowTop()` / `rowAt()`, `createSpacer()`, `captureScrollAnchor()`,
+  `restoreScrollAnchor()`, `getMaxScrollTop()`, `scrollToIndex()`, `calculateMountedRange()` (hands the parent the
+  scrollTop of the same row without headers). An upgrade of neo that changes those methods must be checked here.
+  `updateSections()` reads all sections again on a load (also the sort reload), a filter, a record change (a changed
+  header rebuilds the rows), a store change, `refreshTiles()` and construction. No sticky header of the current
+  section (Buffered rebuilds the list's vdom children, so an extra child would need its own overlay item in the
+  grid). Address book: `contactSection(contact, store)` (`ContactGrid.mjs`) = the index column's letter (name, or
+  last name when sorted by last name, not for organizations), null unless sorted by a name; used by the column and
+  the phone list. Tests `tests/phoneList.test.mjs`; spec `addressbook/views/neo/e2e` (390px).
 - neo 14.2 gives a DOM node one pan policy, that of its first `pan:start` listener, and only one component claims a
   touch's pan. PullToRefresh (pans only at the scroll start, `atScrollStart`) therefore comes before SwipeActions,
   and the swipe's pan listeners are added to the list's parent too (`addParentSwipe()`): on a scrolled list the

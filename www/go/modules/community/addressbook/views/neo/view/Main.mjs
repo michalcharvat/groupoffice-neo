@@ -25,7 +25,7 @@ import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragD
 import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
 import ContactDetail     from './ContactDetail.mjs';
-import ContactGrid, {addressBookNames, CONTACT_PROPERTIES, contactTile} from './ContactGrid.mjs';
+import ContactGrid, {addressBookNames, CONTACT_PROPERTIES, contactSection, contactTile} from './ContactGrid.mjs';
 import GroupDialog       from './GroupDialog.mjs';
 import NavMenu           from '../../../../../../../views/neo/src/NavMenu.mjs';
 import {phoneClick}      from '../../../../../../../views/neo/src/phoneMenu.mjs';
@@ -197,6 +197,8 @@ class Main extends ModulePanel {
                 navigateOnRowClick: true,
                 phoneList         : {
                     tile    : contactTile,
+                    // a letter header above the first contact of each letter, as the index column
+                    section : (record, list) => contactSection(record, list.store),
                     leading : [{
                         text    : t('Call'),
                         icon    : 'call',

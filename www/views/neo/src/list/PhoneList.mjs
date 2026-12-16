@@ -26,6 +26,53 @@ const GAP_DP = 8;
 const CARD_PAD_DP = 16;
 
 /**
+ * Height in dp of a section header above the first row of a section (Material list subheader)
+ * @type {Number}
+ */
+const SECTION_DP = 32;
+
+/**
+ * @summary The section headers of a list: a header (the section string) above every record whose section differs
+ * from the previous record's; a record without a section (null, '') gets none.
+ * @param {Object[]} records in store order
+ * @param {Function} section (record) => String|null
+ * @returns {Map<Number, String>} store index → header text
+ */
+export function sectionHeaders(records, section) {
+    const headers = new Map();
+    let previous  = '';
+
+    records.forEach((record, index) => {
+        const value = section(record) || '';
+
+        value && value !== previous && headers.set(index, value);
+        previous = value
+    });
+
+    return headers
+}
+
+/**
+ * @summary The px offset of a row in a list whose section-start rows are taller by a header.
+ * @param {Number} index store index (the record count gives the total height)
+ * @param {Number[]} starts sorted store indexes that have a header
+ * @param {Number} itemHeight
+ * @param {Number} headerHeight
+ * @returns {Number}
+ */
+export function rowOffset(index, starts, itemHeight, headerHeight) {
+    let low = 0, high = starts.length;
+
+    // the number of headers above the row
+    while (low < high) {
+        const mid = (low + high) >> 1;
+        starts[mid] < index ? low = mid + 1 : high = mid
+    }
+
+    return index * itemHeight + low * headerHeight
+}
+
+/**
  * @summary The phone face of a GO.grid.GridPanel: a Neo.list.Buffered of GO.list.ListTile rows over the grid's
  * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
@@ -37,6 +84,14 @@ const CARD_PAD_DP = 16;
  * A pull down at the top asks the server whether the store's entity types changed (client.checkState()); a change
  * reloads the store as a push does, a store that never loaded or failed loads again. The grid's `go-phone-pull`
  * ring (pullIndicator) follows the finger and spins until that is done.
+ *
+ * Sections: `section: (record, list) => String|null` puts a header (the string) above every row whose section differs
+ * from the previous record's (sectionHeaders()), e.g. the letters of an address book; null or '' (a list not sorted by
+ * the key) shows none. The buffer needs one height per row, so the first row of a section is a taller row: its `li`
+ * gets the header band as padding and paints the text from `data-section` (PhoneList.scss), the tile below it keeps
+ * the card height and its swipe. The buffer's px ↔ index math (index × itemHeight in Neo.list.Buffered) is replaced by
+ * rowOffset() over the header rows. The headers follow a load, a sort, a filter, a record change and refreshTiles().
+ * No sticky header of the current section.
  *
  * Escape hatch: `itemConfig: {module: MyTile}` with a GO.list.ListTile (or GO.list.SwipeItem) subclass whose
  * paintFront() paints its own front.
@@ -92,6 +147,12 @@ class PhoneList extends Buffered {
          */
         leading: [],
         /**
+         * (record, list) => String|null: a header above every row whose section differs from the previous record's;
+         * null or '' shows none (e.g. the list is not sorted by the key)
+         * @member {Function|null} section=null
+         */
+        section: null,
+        /**
          * (record, list) => {title, subtitle, subtitleIcon, body, trailing, leading}, see GO.list.ListTile
          * @member {Function|null} tile=null
          */
@@ -113,6 +174,16 @@ class PhoneList extends Buffered {
      * @member {Object|null} #parentSwipe
      */
     #parentSwipe = null
+    /**
+     * Section headers: store index → text (sectionHeaders())
+     * @member {Map<Number, String>} #headers
+     */
+    #headers = new Map()
+    /**
+     * Sorted store indexes of #headers
+     * @member {Number[]} #starts
+     */
+    #starts = []
 
     /**
      * @summary Puts the swipe actions on the plugin and wires taps and scroll loading.
@@ -147,7 +218,9 @@ class PhoneList extends Buffered {
 
         me.observeConfig(plugin, 'distance', () => me.syncPull());
         me.observeConfig(plugin, 'refreshing', () => me.syncPull());
-        me.observeConfig(me, 'mounted', mounted => mounted && me.addParentSwipe())
+        me.observeConfig(me, 'mounted', mounted => mounted && me.addParentSwipe());
+        // a store loaded before the list was made brings no load
+        me.updateSections() && me.createItems()
     }
 
     /**
@@ -305,6 +378,7 @@ class PhoneList extends Buffered {
             sort        : 'onStoreSort',
             scope       : this
         });
+        this.updateSections();
         super.afterSetStore(value, oldValue)
     }
 
@@ -312,7 +386,15 @@ class PhoneList extends Buffered {
      * @summary Paints every row again: call it when what `tile` reads besides the record changed (names loaded …).
      */
     refreshTiles() {
-        this.items?.forEach(item => item && !item.isDestroyed && item.repaint?.())
+        const me = this;
+
+        me.items?.forEach(item => item && !item.isDestroyed && item.repaint?.());
+
+        // headers above the view moved the rows: keep the first visible record in place
+        if (me.updateSections() && me.isConstructed) {
+            const restored = me.restoreScrollAnchor();
+            me.createItems().then(() => restored && me.syncDomScrollTop())
+        }
     }
 
     /**
@@ -321,8 +403,249 @@ class PhoneList extends Buffered {
      * @protected
      */
     onStoreRecordChange(data) {
-        super.onStoreRecordChange(data);
-        this.items?.find(item => item?.record === data.record)?.repaint?.()
+        const me = this;
+
+        // a renamed record can move a header (its own or the next row's): rows and offsets again
+        if (me.updateSections()) {
+            me.restoreScrollAnchor();
+            me.createItems().then(() => me.syncDomScrollTop())
+        } else {
+            super.onStoreRecordChange(data)
+        }
+
+        me.items?.find(item => item?.record === data.record)?.repaint?.()
+    }
+
+    /**
+     * @summary The headers of the new records before the buffer restores its scroll anchor.
+     * @returns {Promise}
+     * @protected
+     */
+    onStoreLoad() {
+        this.updateSections();
+        return super.onStoreLoad()
+    }
+
+    /**
+     * @summary The headers of the filtered records before the buffer restores its scroll anchor.
+     * @returns {Promise}
+     * @protected
+     */
+    onStoreFilter() {
+        this.updateSections();
+        return super.onStoreFilter()
+    }
+
+    /**
+     * @summary Reads the section of every record again.
+     * @returns {Boolean} whether the headers changed
+     * @protected
+     */
+    updateSections() {
+        const me      = this,
+              store   = me.section ? me.store : null,
+              // getAt(): records with the model's defaults also in a store with lazy records
+              records = Array.from({length: store?.getCount() || 0}, (_, index) => store.getAt(index)),
+              headers = sectionHeaders(records, record => me.section(record, me)),
+              old     = me.#headers;
+
+        if (headers.size === old.size && [...headers].every(([index, text]) => old.get(index) === text)) {
+            return false
+        }
+
+        me.#headers = headers;
+        me.#starts  = [...headers.keys()];
+        return true
+    }
+
+    /**
+     * @summary The header text above a row, null without one.
+     * @param {Number} index store index
+     * @returns {String|null}
+     */
+    getSectionHeader(index) {
+        return this.#headers.get(index) ?? null
+    }
+
+    /**
+     * @summary px of the section header band at the list's density.
+     * @returns {Number}
+     */
+    get headerHeight() {
+        return Math.round(SECTION_DP * this.dp)
+    }
+
+    /**
+     * @summary The px offset of a row (the record count: the height of all rows).
+     * @param {Number} index store index
+     * @returns {Number}
+     * @protected
+     */
+    rowTop(index) {
+        return rowOffset(index, this.#starts, this.itemHeight, this.headerHeight)
+    }
+
+    /**
+     * @summary The store index of the row at a px offset.
+     * @param {Number} top px
+     * @returns {Number}
+     * @protected
+     */
+    rowAt(top) {
+        const me    = this,
+              count = me.store?.getCount() || 0;
+        let low = 0, high = Math.max(0, count - 1);
+
+        while (low < high) {
+            const mid = (low + high + 1) >> 1;
+            me.rowTop(mid) <= top ? low = mid : high = mid - 1
+        }
+
+        return low
+    }
+
+    /**
+     * @summary A section-start row is taller by the header band, which shows its `data-section`.
+     * @param {Object} item {record, logicalIndex, poolIndex}
+     * @returns {Object}
+     * @protected
+     */
+    createPooledItem(item) {
+        const me     = this,
+              vdom   = super.createPooledItem(item),
+              header = me.getSectionHeader(item.logicalIndex);
+
+        if (header) {
+            const height = me.headerHeight;
+
+            vdom.cls   = [...vdom.cls || [], 'go-phone-list-section-start'];
+            vdom.data  = {...vdom.data, section: header};
+            vdom.style = {...vdom.style, height: (me.itemHeight + height) + 'px', paddingTop: height + 'px', '--go-section-height': height + 'px'}
+        }
+
+        return vdom
+    }
+
+    /**
+     * @summary Spacers as tall as the unmounted rows with their headers.
+     * @param {String} edge
+     * @param {Number} height
+     * @returns {Object}
+     * @protected
+     */
+    createSpacer(edge, height) {
+        const me      = this,
+              [start, end] = me.mountedRange;
+
+        return super.createSpacer(edge, edge === 'top' ? me.rowTop(start) : me.rowTop(me.store?.getCount() || 0) - me.rowTop(end))
+    }
+
+    /**
+     * @summary The first visible record and the px into it, with the header rows.
+     * @protected
+     */
+    captureScrollAnchor() {
+        const me = this;
+
+        if (!me.store?.getCount()) {
+            return super.captureScrollAnchor()
+        }
+
+        const index = me.rowAt(me.scrollTop);
+
+        me.anchorRecordId = me.getRecordId(me.store.getAt(index));
+        me.anchorOffset   = me.scrollTop - me.rowTop(index)
+    }
+
+    /**
+     * @summary Neo.list.Buffered's range from the first visible row, found with the header rows.
+     * @param {Number} count
+     * @param {Number} poolSize
+     * @returns {Number[]} [start, endExclusive]
+     * @protected
+     */
+    calculateMountedRange(count, poolSize) {
+        const me = this,
+              scrollTop = me.scrollTop;
+
+        // the parent reads floor(scrollTop / itemHeight): hand it the scrollTop of the same row without headers
+        me.scrollTop = count ? me.rowAt(scrollTop) * me.itemHeight : scrollTop;
+
+        try {
+            return super.calculateMountedRange(count, poolSize)
+        } finally {
+            me.scrollTop = scrollTop
+        }
+    }
+
+    /**
+     * @summary The scroll height of the rows with their headers.
+     * @param {Number} [count]
+     * @returns {Number}
+     * @protected
+     */
+    getMaxScrollTop(count = this.store?.getCount() || 0) {
+        return Math.max(0, this.rowTop(count) - this.viewportHeight)
+    }
+
+    /**
+     * @summary Neo.list.Buffered#scrollToIndex() with the header rows: a row above the view goes to the top, one
+     * below to the bottom.
+     * @param {Number} index
+     * @returns {Boolean}
+     */
+    scrollToIndex(index) {
+        const me    = this,
+              count = me.store?.getCount() || 0;
+
+        if (!Number.isInteger(index) || index < 0 || index >= count) {
+            return false
+        }
+
+        const top    = me.rowTop(index),
+              bottom = me.rowTop(index + 1);
+        let nextTop  = me.scrollTop;
+
+        if (top < me.scrollTop) {
+            nextTop = top
+        } else if (bottom > me.scrollTop + me.viewportHeight) {
+            nextTop = bottom - me.viewportHeight
+        }
+
+        if (nextTop !== me.scrollTop || index < me.mountedRange[0] || index >= me.mountedRange[1]) {
+            me.scrollTop      = Math.min(Math.max(0, nextTop), me.getMaxScrollTop(count));
+            me.vdom.scrollTop = me.scrollTop;
+            me.createItems();
+            me.syncDomScrollTop()
+        }
+
+        return true
+    }
+
+    /**
+     * @summary Neo.list.Buffered#restoreScrollAnchor() with the header rows.
+     * @returns {Boolean} whether the DOM scroll must follow
+     * @protected
+     */
+    restoreScrollAnchor() {
+        const me     = this,
+              oldTop = me.scrollTop;
+
+        if (me.scrollTop <= 0) {
+            me.scrollTop = 0;
+            return oldTop !== 0
+        }
+
+        const record = me.anchorRecordId === null ? null : me.store?.get(me.anchorRecordId),
+              index  = record ? me.store.indexOf(record) : -1;
+
+        // a row that lost its header is shorter: the offset stays inside it
+        me.scrollTop = index > -1
+            ? Math.min(me.rowTop(index) + Math.min(me.anchorOffset, me.rowTop(index + 1) - me.rowTop(index) - 1), me.getMaxScrollTop())
+            : Math.min(me.scrollTop, me.getMaxScrollTop());
+        me.vdom.scrollTop = me.scrollTop;
+
+        return oldTop !== me.scrollTop
     }
 
     /**
