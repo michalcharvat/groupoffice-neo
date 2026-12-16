@@ -26,10 +26,10 @@ import {t}       from '../Translate.mjs';
  * @see GO.dev.demo.BottomNavigationBar
  */
 class BottomNavigationBar extends Container {
-    /** afterSetItems() is replacing the items (removeAll() sets `items` too) */
-    #replacing = false
-    /** item changes running: neo's insert() of an array inserts each item through insert() again */
+    /** item changes running: neo's own item methods set `items` too, and insert() of an array calls insert() per item */
     #changing = 0
+    /** the items exist (onConstructed() created them): before, `items` holds configs */
+    #ready = false
 
     static config = {
         /**
@@ -94,28 +94,38 @@ class BottomNavigationBar extends Container {
     }
 
     /**
-     * @summary A new `items` array after construction (the user's modules changed) replaces the items: neo would
-     * only store the configs, without creating or rendering them.
+     * @summary A new `items` array after construction (the user's modules changed) becomes the items: neo alone would
+     * only store it. Instances in it are kept and moved to their place, configs are created, the other items destroyed.
      * @param {Object[]} value
      * @param {Object[]} oldValue
      */
     afterSetItems(value, oldValue) {
         let me = this;
 
-        // insert() and removeAll() set `items` too, with instances only (neo clones the array on every set)
-        if (me.isConstructed && !me.#replacing && Array.isArray(oldValue) && value?.some(item => Neo.typeOf(item) !== 'NeoInstance')) {
-            me.#replacing = true;
-            me._items     = oldValue; // removeAll() destroys the old instances
-
-            try {
-                me.removeAll(true, true);
-                me.add(value || [])
-            } finally {
-                me.#replacing = false
-            }
-
-            me.syncActive()
+        // neo's own item methods set `items` too: they all run in changeItems()
+        if (!me.#ready || me.#changing || !Array.isArray(oldValue)) {
+            return
         }
+
+        const next = value || [];
+
+        me._items = oldValue; // the items as they are rendered
+
+        me.changeItems(() => {
+            oldValue.filter(item => !next.includes(item)).forEach(item => me.remove(item, true, true));
+
+            next.forEach((item, index) => {
+                const at = me.items.indexOf(item);
+
+                if (at < 0) {
+                    me.insert(index, item)
+                } else if (at !== index) {
+                    me.moveTo(at, index)
+                }
+            })
+        });
+
+        me.update() // the removals were silent
     }
 
     /**
@@ -143,7 +153,24 @@ class BottomNavigationBar extends Container {
         super.onConstructed();
         // the default label: afterSetAriaLabel() does not run for the null default
         this.ariaLabel || this.afterSetAriaLabel(null);
+        this.#ready = true;
         this.syncActive()
+    }
+
+    /**
+     * @summary Marks nothing once all items are gone (`activeIndex` -1).
+     * @param {...*} args
+     */
+    removeAll(...args) {
+        this.changeItems(() => super.removeAll(...args))
+    }
+
+    /**
+     * @summary Marks the item once its replacement is in, not in between (an index past the items becomes -1).
+     * @param {...*} args
+     */
+    replaceAt(...args) {
+        this.changeItems(() => super.replaceAt(...args))
     }
 
     /**
@@ -178,7 +205,7 @@ class BottomNavigationBar extends Container {
         try {
             return fn()
         } finally {
-            --me.#changing === 0 && !me.#replacing && me.syncActive()
+            --me.#changing === 0 && me.syncActive()
         }
     }
 
@@ -191,8 +218,7 @@ class BottomNavigationBar extends Container {
         let me      = this,
             {items} = me;
 
-        // before construction `items` holds configs
-        if (!Array.isArray(items) || !items.every(item => Neo.typeOf(item) === 'NeoInstance')) {
+        if (!me.#ready) {
             return
         }
 
@@ -201,7 +227,8 @@ class BottomNavigationBar extends Container {
             return
         }
 
-        items.forEach((item, index) => item.active !== undefined && (item.active = index === me.activeIndex))
+        // a lazy item (`module: () => import()`) stays a config until it loads
+        items.forEach((item, index) => Neo.typeOf(item) === 'NeoInstance' && item.active !== undefined && (item.active = index === me.activeIndex))
     }
 }
 

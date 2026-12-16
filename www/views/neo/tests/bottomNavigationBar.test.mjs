@@ -96,4 +96,60 @@ describe('GO.navigation.BottomNavigationBar', () => {
         assert.equal(bar.vdom.cn.length, 4);
         bar.destroy()
     });
+    it('an empty items array removes and destroys the items, nothing marked', () => {
+        const bar = create({activeIndex: 1}), old = [...bar.items];
+        bar.items = [];
+        assert.equal(bar.items.length, 0);
+        assert.equal(bar.vdom.cn.length, 0);
+        assert.ok(old.every(i => i.isDestroyed));
+        assert.equal(bar.activeIndex, -1);
+        bar.destroy()
+    });
+
+    it('an items array of instances reorders them, vdom and mark included', () => {
+        const bar = create({activeIndex: 0}), [a, b, c] = bar.items;
+        bar.items = [c, a, b];
+        assert.deepEqual(bar.items, [c, a, b]);
+        assert.deepEqual(bar.vdom.cn.map(n => n.componentId ?? n.id), [c.id, a.id, b.id]);
+        assert.deepEqual(bar.items.map(i => i.active), [true, false, false]);
+        assert.ok(!a.isDestroyed);
+        bar.destroy()
+    });
+
+    it('keeps an instance the new items array reuses, creates the configs, destroys the rest', () => {
+        const bar = create({activeIndex: 1}), [a, b, c] = bar.items;
+        bar.items = [a, {icon: 'x', text: 'New'}];
+        assert.equal(bar.items[0], a);
+        assert.ok(!a.isDestroyed);
+        assert.ok(b.isDestroyed && c.isDestroyed);
+        assert.equal(bar.items[1].text, 'New');
+        assert.deepEqual(bar.items.map(i => i.active), [false, true]);
+        bar.destroy()
+    });
+
+    it('removeAll() then adding marks nothing', () => {
+        const bar = create({activeIndex: 1});
+        bar.removeAll();
+        assert.equal(bar.activeIndex, -1);
+        bar.add([{icon: 'a', text: 'A'}, {icon: 'b', text: 'B'}]);
+        assert.deepEqual(bar.items.map(i => i.active), [false, false]);
+        bar.destroy()
+    });
+
+    it('replaceAt() marks the replacement at activeIndex', () => {
+        const bar = create({activeIndex: 2});
+        bar.replaceAt(2, {icon: 'x', text: 'New'});
+        assert.equal(bar.activeIndex, 2);
+        assert.equal(bar.items[2].text, 'New');
+        assert.equal(bar.items[2].active, true);
+        bar.destroy()
+    });
+    it('inserts a lazy item config into a filled bar without replacing the items', () => {
+        const bar = create({activeIndex: 1}), old = [...bar.items];
+        bar.insert(1, {module: () => import('../src/navigation/BottomNavigationBarItem.mjs'), text: 'Lazy'});
+        assert.equal(bar.items.length, 4);
+        assert.ok(old.every(i => !i.isDestroyed));
+        assert.equal(bar.activeIndex, 1);
+        bar.destroy()
+    });
 });
