@@ -403,7 +403,7 @@ class Client {
     /**
      * @summary Calls a legacy controller action (GO.request in the ExtJS client)
      * @param {String} route e.g. "files/folder/list"
-     * @param {Object} params form parameters
+     * @param {Object|FormData} params form parameters; a FormData is posted as multipart, e.g. with a File for $_FILES
      * @param {Object} [options]
      * @param {String} [options.method='POST'] 'GET' for actions that save on POST and load on GET
      *     (the AbstractModelController update/create forms, e.g. core/cron/update)
@@ -493,15 +493,28 @@ class Client {
         return new Error('Not authenticated')
     }
 
+    /**
+     * @summary Sends a legacy controller request with the session headers.
+     * @param {String} route
+     * @param {Object|FormData} params form parameters, a FormData as multipart
+     * @param {String} [method='POST']
+     * @returns {Promise<Response>}
+     */
     async #legacyFetch(route, params, method='POST') {
         const get      = method === 'GET',
-              response = await fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
+              // a FormData goes as multipart (an upload into $_FILES); fetch sets its Content-Type with the boundary
+              form     = params instanceof FormData,
+              headers  = {...this.#headers(), ...get ? {} : {'Content-Type': 'application/x-www-form-urlencoded'}, 'X-Requested-With': 'XMLHttpRequest'};
+
+        form && delete headers['Content-Type'];
+
+        const response = await fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
             method,
             credentials: 'same-origin',
             // the session needs the CSRF token like JMAP (else Access denied); as an AJAX
             // request GO answers errors with JSON instead of its HTML exception page
-            headers    : {...this.#headers(), ...get ? {} : {'Content-Type': 'application/x-www-form-urlencoded'}, 'X-Requested-With': 'XMLHttpRequest'},
-            ...get ? {} : {body: new URLSearchParams(params)}
+            headers,
+            ...get ? {} : {body: form ? params : new URLSearchParams(params)}
         });
 
         if (response.status === 401) {

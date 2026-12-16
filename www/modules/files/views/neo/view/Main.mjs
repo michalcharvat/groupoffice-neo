@@ -13,9 +13,11 @@ import uploader     from '../../../../../views/neo/src/jmap/Uploader.mjs';
 import MenuList     from '../../../../../views/neo/src/menu/List.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import TextPrompt   from '../../../../../views/neo/src/view/TextPrompt.mjs';
+import WaitDialog   from '../../../../../views/neo/src/WaitDialog.mjs';
+import {download}   from '../../../../../views/neo/src/download.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../views/neo/src/Translate.mjs';
-import {decodeEntities, isFolder, isValidName, splitFileName} from '../util.mjs';
+import {decodeEntities, fileIcon, isFolder, isValidName, splitFileName} from '../util.mjs';
 import FileDetail   from './FileDetail.mjs';
 import OverwriteDialog from '../../../../../views/neo/src/view/OverwriteDialog.mjs';
 import {downloadUrl, openFile, openUrl, openWith, submitFile} from '../fileHandlers.mjs';
@@ -31,6 +33,9 @@ import TrashGrid    from './TrashGrid.mjs';
 import TreePanel    from './TreePanel.mjs';
 
 const t = translator('legacy', 'files');
+
+/** Files that "Decompress" extracts (ExtJS ContextMenu, files/folder/decompress) */
+const ARCHIVE_EXTENSIONS = ['zip', 'tar', 'tgz', 'gz'];
 
 /** ExtJS GO.permissionLevels */
 /**
@@ -87,6 +92,11 @@ class Main extends ModulePanel {
      * @member {Number} navigation=0
      */
     navigation = 0
+    /**
+     * Counts buildNewMenu() calls: an older template list never replaces a newer one
+     * @member {Number} newMenuRequest=0
+     */
+    newMenuRequest = 0
     /**
      * @summary The west panel of the module: toolbar and folder tree.
      */
@@ -195,11 +205,12 @@ class Main extends ModulePanel {
                         hidden   : true,
                         handler  : 'up.onDeleteFromTrash'
                     }, {
+                        // ExtJS "New" menu: folder, the file templates, "Manage templates" (buildNewMenu())
                         module   : SplitButton,
-                        icon     : 'create_new_folder',
+                        icon     : 'add',
                         reference: 'newFolderButton',
-                        tooltip  : t('New folder'),
-                        handler  : 'up.onNewFolder'
+                        tooltip  : t('New'),
+                        menu     : [{text: t('Folder'), icon: 'create_new_folder', handler: () => this.onNewFolder()}]
                     }, {
                         module   : Button,
                         icon     : 'more_vert',
@@ -240,6 +251,9 @@ class Main extends ModulePanel {
         return dialog.registerOwner(this)
     }
 
+    /**
+     * @summary Wires tree, grid, trash, detail, menus, drag and drop, favorites and the "New" menu; lists the home folder.
+     */
     onConstructed() {
         super.onConstructed();
 
@@ -282,6 +296,7 @@ class Main extends ModulePanel {
         me.initContextMenus();
         me.initDragDrop();
         me.initFavorites();
+        me.buildNewMenu();
 
         // the home folder, like ExtJS (folder_id '' lists it)
         // no route: a deep link (route()) waits for it and must not be replaced by the home folder
@@ -846,6 +861,7 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary The menu of grid rows (ExtJS GO.files.FilesContextMenu): open, lock, properties, e-mail, edit, archive items.
      * @param {Object[]} records
      * @param {String} target DOM id to align the menu to
      */
@@ -886,9 +902,147 @@ class Main extends ModulePanel {
         email.length && items.push({separator: true}, ...email);
 
         items.length && items.push({separator: true});
-        items.push(...me.editItems(records));
+        items.push(...me.editItems(records), ...me.archiveItems(records));
 
         MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items})
+    }
+
+    /**
+     * @summary Compress / Decompress and "Download selected" (as one zip) of the rows (ExtJS ContextMenu): an archive
+     * file decompresses, other rows compress into the shown folder; neither in a search (ExtJS "Can't do this when in
+     * search mode") or the trash.
+     * @param {Object[]} records rows of the grid
+     * @returns {Object[]} menu items
+     */
+    archiveItems(records) {
+        let me      = this,
+            single  = records.length === 1 ? records[0] : null,
+            search  = !!me.getReference('grid').store.query,
+            archive = single && !isFolder(single) && ARCHIVE_EXTENSIONS.includes(String(single.extension).toLowerCase());
+
+        if (!records.length || me.folderId === 'trash') {
+            return []
+        }
+
+        return [{separator: true}, archive ? {
+            text    : t('Decompress'),
+            icon    : 'unarchive',
+            disabled: search || me.folderLevel() < LEVEL_WRITE,
+            handler : () => me.decompress(single)
+        } : {
+            text    : t('Compress'),
+            icon    : 'archive',
+            disabled: search || me.folderLevel() < LEVEL_WRITE,
+            handler : () => me.compress(records)
+        }, {
+            // the server zips relative to the first row's folder: rows of several folders (a search) would not fit
+            text    : t('Download selected'),
+            icon    : 'cloud_download',
+            disabled: new Set(records.map(r => String(r.path).replace(/\/[^/]*$/, ''))).size > 1,
+            handler : () => me.downloadSelected(records)
+        }]
+    }
+
+    /**
+     * @summary Asks for a name (ExtJS CompressDialog: "Enter a name").
+     * @param {String} title
+     * @returns {Promise<String|null>} the name without ".zip", null when cancelled
+     */
+    askArchiveName(title) {
+        return TextPrompt.ask({
+            appName  : this.appName,
+            windowId : this.windowId,
+            title,
+            label    : t('Enter a name'),
+            validator: value => isValidName(value) ? null : t('Invalid file or folder name')
+        })
+    }
+
+    /**
+     * @summary Zips the rows into "<name>.zip" in the shown folder (files/folder/compress, write permission on it).
+     * @param {Object[]} records list rows; their `path` as listed, like ExtJS
+     * @returns {Promise<void>}
+     */
+    async compress(records) {
+        let me       = this,
+            folderId = me.folderId,
+            name     = await me.askArchiveName(t('Compress'));
+
+        if (!name || me.isDestroyed) {
+            return
+        }
+
+        await me.runArchiveCall(t('Compress'), () => client.legacy('files/folder/compress', {
+            compress_sources     : JSON.stringify(records.map(r => r.path)),
+            working_folder_id    : folderId,
+            destination_folder_id: folderId,
+            archive_name         : name,
+            utf8                 : '0'
+        }))
+    }
+
+    /**
+     * @summary Extracts an archive into the shown folder (files/folder/decompress: zip, tar, tgz, gz).
+     * @param {Object} record list row of the archive
+     * @returns {Promise<void>}
+     */
+    async decompress(record) {
+        let me = this;
+
+        await me.runArchiveCall(t('Decompress'), () => client.legacy('files/folder/decompress', {
+            decompress_sources: JSON.stringify([record.path]),
+            working_folder_id : me.folderId
+        }))
+    }
+
+    /**
+     * @summary Runs a compress / decompress call in a wait dialog (ExtJS masked the browser) and reloads the folder.
+     * @param {String} title
+     * @param {Function} call returns the request's promise
+     * @returns {Promise<void>}
+     */
+    async runArchiveCall(title, call) {
+        let me = this;
+
+        try {
+            await WaitDialog.run({appName: me.appName, windowId: me.windowId, title, text: t('Processing...'), icon: 'archive', successText: null}, call)
+        } catch (e) {
+            // the wait dialog shows the error
+            return
+        }
+
+        me.isDestroyed || me.refresh()
+    }
+
+    /**
+     * @summary Zips the rows on the server and downloads the zip (files/folder/compressAndDownload; read permission
+     * per row, limit zip_max_file_size).
+     * @param {Object[]} records list rows
+     * @returns {Promise<void>}
+     */
+    async downloadSelected(records) {
+        let me   = this,
+            name = await me.askArchiveName(t('Download selected'));
+
+        if (!name || me.isDestroyed) {
+            return
+        }
+
+        let result;
+
+        try {
+            result = await WaitDialog.run({appName: me.appName, windowId: me.windowId, title: t('Download selected'), text: t('Processing...'), icon: 'cloud_download', successText: null},
+                () => client.legacy('files/folder/compressAndDownload', {sources: JSON.stringify(records.map(r => r.path)), archive_name: name, utf8: '0'}))
+        } catch (e) {
+            return
+        }
+
+        if (!result?.archive) {
+            me.showError(new Error(t('No archive was built')));
+            return
+        }
+
+        download(me.windowId, client.legacyUrl('core/downloadTempFile', {path: result.archive})).catch(e => me.showError(e))
     }
 
     /**
@@ -1239,6 +1393,102 @@ class Main extends ModulePanel {
     async onQuickAdd() {
         await this.initialLoad;
         this.isDestroyed || this.onNewFolder()
+    }
+
+    /**
+     * @summary The toolbar's "New" menu (ExtJS FileBrowser.buildNewMenu()): Folder, a file from each readable
+     * template (files/template/store), "Manage templates" for module managers.
+     * @returns {Promise<void>}
+     */
+    async buildNewMenu() {
+        let me      = this,
+            request = ++me.newMenuRequest,
+            items   = [{text: t('Folder'), icon: 'create_new_folder', handler: () => me.onNewFolder()}],
+            templates = [];
+
+        try {
+            templates = (await client.legacy('files/template/store', {limit: 0})).results || []
+        } catch (e) {
+            // the menu keeps "Folder"
+            console.error('files/template/store', e)
+        }
+
+        // a newer build (after a template change) wins
+        if (me.isDestroyed || request !== me.newMenuRequest) {
+            return
+        }
+
+        templates.length && items.push({separator: true}, ...templates.map(template => ({
+            text   : decodeEntities(template.name),
+            icon   : fileIcon(template),
+            handler: () => me.newFileFromTemplate(template)
+        })));
+
+        ModuleRegistry.isAvailable('legacy', 'files', 'mayManage') && items.push({separator: true}, {
+            text   : t('Manage templates'),
+            icon   : 'filter_none',
+            handler: () => me.openTemplates()
+        });
+
+        me.getReference('newFolderButton').menu = items
+    }
+
+    /**
+     * @summary Opens "Manage templates"; a change rebuilds the "New" menu.
+     */
+    openTemplates() {
+        let me = this;
+
+        import('./TemplatesWindow.mjs').then(({default: TemplatesWindow}) => {
+            if (!me.isDestroyed) {
+                me.trackDialog(Neo.create(TemplatesWindow, {appName: me.appName, windowId: me.windowId}))
+                    .on('change', () => me.isDestroyed || me.buildNewMenu())
+            }
+        }).catch(e => me.showError(e))
+    }
+
+    /**
+     * @summary Asks for a name and creates a file from a template in the shown folder (files/template/createFile),
+     * then opens it like ExtJS.
+     * @param {Object} template store row {id, name, extension}
+     * @returns {Promise<void>}
+     */
+    async newFileFromTemplate(template) {
+        let me       = this,
+            folderId = me.folderId;
+
+        if (!/^\d+$/.test(String(folderId))) {
+            return
+        }
+
+        const filename = await TextPrompt.ask({
+            appName  : me.appName,
+            windowId : me.windowId,
+            title    : t('Enter a name'),
+            label    : t('Please enter a name'),
+            validator: value => isValidName(value) ? null : t('Invalid file or folder name')
+        });
+
+        if (!filename || me.isDestroyed) {
+            return
+        }
+
+        try {
+            const {id} = await client.legacy('files/template/createFile', {template_id: template.id, folder_id: folderId, filename});
+
+            if (me.isDestroyed) {
+                return
+            }
+
+            await me.refresh();
+
+            if (id && !me.isDestroyed) {
+                String(folderId) === String(me.folderId) && selectRow(me.getReference('grid'), 'f:' + id);
+                openFile({id, name: filename + (template.extension ? '.' + template.extension : '')}, me)
+            }
+        } catch (e) {
+            me.showError(e)
+        }
     }
 
     onNewFolder() {
