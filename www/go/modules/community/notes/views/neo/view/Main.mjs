@@ -694,6 +694,12 @@ class Main extends ModulePanel {
     async deleteNote(note, ask = true) {
         let me = this;
 
+        // the swipe action is offered on every note; the More menu and the detail disable it
+        if (note.permissionLevel < LEVEL_DELETE) {
+            me.showError(t('Access denied'));
+            return
+        }
+
         const confirmed = !ask || await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,

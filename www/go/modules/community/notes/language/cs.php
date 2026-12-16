@@ -36,4 +36,5 @@ return array (
   'All notes' => 'Všechny poznámky',
   '1 note' => '1 poznámka',
   '{count} notes' => 'Poznámek: {count}',
+  'Access denied' => 'Přístup odepřen',
 );

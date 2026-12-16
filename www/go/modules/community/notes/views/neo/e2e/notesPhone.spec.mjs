@@ -46,23 +46,36 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await app.callMethod(viewId, 'initialLoad.then');
 
 	// two note books the user can add to: one of theirs plus one made here when there is no second
-	const [[, {list: books}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}}, 'q'],
+	const [[, {list: books}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 40}}, 'q'],
 		['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id', 'name']}, 'g']]).then(r => [r[1]]);
-	let [book, other] = books;
+	// books the user may delete in; made here when there are fewer than two (cleaned up by name)
+	const missing = Math.max(0, 2 - books.length);
 
-	if (!other) {
-		const [[, {created}]] = await jmap(page, [['NoteBook/set', {create: {b: {name: name + ' book'}}}, 's']]);
-		other = {id: created.b.id, name: name + ' book'}
+	if (missing) {
+		const create = Object.fromEntries([...Array(missing).keys()].map(i => ['b' + i, {name: `${name} book ${i}`}])),
+			  [[, {created}]] = await jmap(page, [['NoteBook/set', {create}, 's']]);
+
+		Object.keys(create).forEach(key => books.push({id: created[key].id, name: create[key].name}))
 	}
+
+	const [book] = books;
 
 	await jmap(page, [['Note/set', {create: {
 		a: {name, noteBookId: book.id, content: '<p>Hello <b>phone</b>&nbsp;list</p>'}
 	}}, 's']]);
 
-	// one note book checked: two lines
+	// one note book checked (the note's): two lines
 	const bookListId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
 	await app.callMethod(bookListId, 'store.load');
 	await app.callMethod(viewId, 'onSelectAllNoteBooks', [false]);
+	// like a user: the sidebar, a tap on the note's book, back to the notes
+	await app.callMethod(viewId, 'activatePanel', ['west']);
+	await page.locator('#' + await app.callMethod(bookListId, 'getItemId', [String(book.id)])).tap();
+	await app.callMethod(viewId, 'activatePanel', ['center']);
+	await until(async () => {
+		const {'store.jmapFilter': filter} = await app.getComponent(gridId, ['store.jmapFilter']);
+		return filter?.noteBookId?.length === 1 && String(filter.noteBookId[0]) === String(book.id)
+	}, 'exactly the note\'s note book checked');
 	await app.callMethod(viewId, 'onSearch', [name]);
 	await until(async () => (await records(app, gridId)).some(r => r.name === name), 'the note in the store');
 

@@ -102,6 +102,7 @@ class PhoneList extends Buffered {
     }
 
     /**
+     * @summary Row height for a line count at a density.
      * @param {Number} lines
      * @param {Number} dp
      * @returns {Number} row height px
@@ -124,12 +125,31 @@ class PhoneList extends Buffered {
     }
 
     /**
+     * @summary The rows take the height of the new density (the grid measured its window).
      * @param {Number} value
      * @param {Number} oldValue
      * @protected
      */
     afterSetDp(value, oldValue) {
         oldValue !== undefined && (this.itemHeight = this.heightFor(this.lines, value))
+    }
+
+    /**
+     * @summary Lets go of the old store: neo's list/Base binds the new one but never unbinds the old one, which
+     * (not destroyed here, autoDestroyStore false) would keep rebuilding the list.
+     * @param {Neo.data.Store|null} value
+     * @param {Neo.data.Store|null} oldValue
+     * @protected
+     */
+    afterSetStore(value, oldValue) {
+        oldValue && !oldValue.isDestroyed && oldValue !== value && oldValue.un({
+            filter      : 'onStoreFilter',
+            load        : 'onStoreLoad',
+            recordChange: 'onStoreRecordChange',
+            sort        : 'onStoreSort',
+            scope       : this
+        });
+        super.afterSetStore(value, oldValue)
     }
 
     /**
@@ -172,7 +192,8 @@ class PhoneList extends Buffered {
               store = me.store;
 
         // shortcut: 5 rows before the end, as the demo did; a threshold config when a list needs another
-        store?.scrollLoad && !store.isLoading && me.mountedRange?.[1] >= store.getCount() - 5 && store.loadMore?.().catch(() => {})
+        // the list is only hidden by CSS on a wider window: it must not load pages there
+        me.parent?.isPhone && store?.scrollLoad && !store.isLoading && me.mountedRange?.[1] >= store.getCount() - 5 && store.loadMore?.().catch(() => {})
     }
 
     /**
