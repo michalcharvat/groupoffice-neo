@@ -5,7 +5,7 @@ import CategoryCombo from '../form/CategoryCombo.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {safeUrl, t} from '../util.mjs';
-import LogoField    from './LogoField.mjs';
+import ImageField   from '../../../../../../../views/neo/src/form/ImageField.mjs';
 
 /**
  * @summary Create or edit a bookmark (GOUI BookmarksDialog, ExtJS BookmarksDialog).
@@ -84,8 +84,9 @@ class BookmarkDialog extends Dialog {
             required: true,
             flex    : 'none'
         }, {
-            module   : LogoField,
+            module   : ImageField,
             name     : 'logo',
+            placeholderIcon: 'image',
             reference: 'logoField',
             labelText: t('Logo'),
             flex     : 'none'

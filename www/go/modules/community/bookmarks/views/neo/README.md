@@ -9,7 +9,7 @@ Shell, components and gotchas: `views/neo/README.md`.
 | `view/Main.mjs` | toolbar (add, toggle view, administrate categories, category filter, search) and a card layout: the bookmarks, or one bookmark's page (`BookmarkFrame`) |
 | `view/BookmarksView.mjs` | bookmarks per category as links; "grid" (tiles) or "columns" (GOUI column view), remembered in `state-bookmarks-main` |
 | `view/BookmarkFrame.mjs` | a page in an iframe with "open in new tab"; main view of the `bookmarks-<id>` modules |
-| `view/BookmarkDialog.mjs`, `LogoField.mjs` | bookmark form; a typed URL fetches title, description and favicon (`community/bookmarks/Bookmark/description`) |
+| `view/BookmarkDialog.mjs` | bookmark form; a typed URL fetches title, description and favicon (`community/bookmarks/Bookmark/description`) |
 | `view/CategoriesDialog.mjs`, `CategoryDialog.mjs` | categories grid (owner, add, delete, double click edits) and the category form with permissions |
 | `../../../../../views/neo/resources/scss/src/apps/go/bookmarks/` | styles (theme-go) |
 
