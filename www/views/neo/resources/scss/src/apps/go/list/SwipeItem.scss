@@ -67,3 +67,12 @@
     overflow       : hidden;
     white-space    : nowrap;
 }
+
+// a disabled action (GO.list.plugin.SwipeActions `disabled`): grey, its icon and text dimmed
+.go-swipe-action.go-disabled {
+    cursor: default;
+
+    > * {
+        opacity: .5;
+    }
+}

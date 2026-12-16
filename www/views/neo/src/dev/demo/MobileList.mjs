@@ -1,5 +1,6 @@
 import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Button       from '../../button/Button.mjs';
+import ActionSheet  from '../../list/ActionSheet.mjs';
 import EntityList   from '../../grid/EntityList.mjs';
 import GridPanel    from '../../grid/GridPanel.mjs';
 import {escapeHtml, shortDate} from '../../Format.mjs';
@@ -10,7 +11,7 @@ import {escapeHtml, shortDate} from '../../Format.mjs';
  * Address book style rows: an avatar (photo or initials, an organization's icon), name, e-mail, a third line (the
  * job title) with "3 lines", the modified date. "Avatar" switches the avatar off to prove a plain tile. Swipe
  * actions (touch only): Flag (full swipe) and Read rightward, Archive (full swipe), Delete (confirm first) and More
- * leftward; they only log and show a Toast, no data changes. The log on top shows taps and swipes.
+ * leftward; they only log and show a Toast, no data changes. More opens a GO.list.ActionSheet (Delete disabled). The log on top shows taps and swipes.
  * @class GO.dev.demo.MobileList
  * @extends Neo.container.Base
  */
@@ -68,7 +69,7 @@ class MobileListDemo extends Container {
                     trailing: [
                         {text: 'Archive', icon: 'archive', color: 'var(--c-success)', fullSwipe: true, handler: act('Archive', true)},
                         {text: 'Delete', icon: 'delete', color: 'var(--c-danger)', confirmText: 'Delete?', handler: act('Delete', false)},
-                        {text: 'More', icon: 'more_horiz', handler: act('More', false)}
+                        {text: 'More', icon: 'more_horiz', handler: ({record}) => me.showMore(record)}
                     ]
                 },
                 store    : {
@@ -97,6 +98,21 @@ class MobileListDemo extends Container {
             trailing: shortDate(record.modifiedAt),
             leading : this.avatars ? {name: record.name, blobId: record.photoBlobId, color: record.color, icon: record.isOrganization ? 'business' : null} : null
         }
+    }
+
+    /**
+     * @summary More of a swiped row: a GO.list.ActionSheet whose items only log.
+     * @param {Object} record
+     */
+    showMore(record) {
+        const me = this;
+
+        ActionSheet.show({appName: me.appName, windowId: me.windowId, items: [
+            {text: 'Reply', icon: 'reply', handler: () => me.log(`Reply ${record.id}`)},
+            {text: 'Forward', icon: 'forward', handler: () => me.log(`Forward ${record.id}`)},
+            {separator: true},
+            {text: 'Delete', icon: 'delete', disabled: true, handler: () => me.log('Delete ran: disabled failed')}
+        ]})
     }
 
     log(msg) {

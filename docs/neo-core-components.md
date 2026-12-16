@@ -129,6 +129,7 @@ across core, amd and sf (the import paths already switched).
 | Avatar | – | GO.neo (`Format.mjs`: `avatarVdom()` for VDOM, `avatarHtml()` for HTML: photo `blobId` (thumbnail `size`), else `icon` or initials, on `color` or the name colour; see Avatars below) |
 | ToolTip | tooltip/Base | neo; markup inside a component's `html` (a renderer string, a detail table): GO.neo `htmlTooltips(component)` (`src/tooltip.mjs`, main thread addon `WS/HtmlTooltip`): an element with `data-tooltip` shows that text, `data-tooltip-html` that HTML (innerHTML: escape what goes in, the attribute decodes once). neo's `data-neo-tooltip` reaches only vdom nodes: its delegated mouseenter (`Neo.manager.DomEvent.verifyMouseEnterLeave()`) looks the target up in the component's vdom, and a node of an html string has no id, so the addon follows `mouseover` on the main thread instead. Only descendants of a registered component show one: HTML a user wrote (a mail) may carry the attributes; the addon keeps the element, not its id, and refuses an id two elements carry, so copied ids give nothing. Its bubble (`.go-html-tooltip`, `go/shared/_components.scss`) takes neo's tooltip colours and grows with its text; it shows after 200 ms (at once within 300 ms of the last one), below the element or above it without room, and hides on leaving, a mousedown, Escape and a scroll of a container of the element (not any scroll: an overflowing toolbar scrolls on its own); tests `tests/htmlTooltipComponentMenu.test.mjs` |
 | Swipe actions on a list row (no GOUI / ExtJS counterpart) | list/plugin/SwipeActions (one trailing action) | GO.neo (`GO.list.plugin.SwipeActions` + row base `GO.list.SwipeItem` on a `Neo.list.Buffered`; see Swipe actions below; demo `#dev/mobilelist`) |
+| Phone menu from the bottom edge (GOUI / ExtJS: the context menu at the row) | menu/List (floating) | GO.neo (`GO.list.ActionSheet.show({items})`, `GO.menu.List` items; see Action sheet below; demo `#dev/mobilelist`) |
 | Phone list of a grid (GOUI / ExtJS: the same table, narrower) | list/Buffered | GO.neo (`phoneList` on `GO.grid.GridPanel` / `EntityList` grid: a `GO.list.PhoneList` of `GO.list.ListTile` rows replaces the rows at most 576px wide; see Phone list below; notes, demo `#dev/mobilelist`) |
 | Bottom navigation bar (Flutter `BottomNavigationBar`; GOUI / ExtJS have none) | tab/header/Toolbar + Button (icon over text, but `role="tablist"`/`"tab"` and `aria-selected` belong to a tab container, so not reused) | GO.neo (`GO.navigation.BottomNavigationBar`, a `<nav>` container of `GO.navigation.BottomNavigationBarItem` (a `GO.button.Button` with `iconPosition: 'top'`): item `icon` a Material ligature or a picture URL (contains `/` or `.`, e.g. `moduleIconUrl()`; an `<img>` in the glyph: its `src` attribute is escaped by both vdom renderers, a CSS `url()` in the `style` attribute is not by the string renderer), `text` the label, `badge` a count like the module tab badges (hidden at 0); bar `activeIndex` (Flutter `currentIndex`; an index, not an item: it stays on its position when items change, the owner sets it again after changing them, an index past the items becomes -1 so nothing is marked and a later insert is not active by accident; the item gets `go-active` and `aria-current="page"`), a tap fires `select` {index, item} and leaves `activeIndex` to the owner, who decides what opens; padding `env(safe-area-inset-bottom)` (needs `viewport-fit=cover`); hidden while the on-screen keyboard is open: main-thread addon `WS/VisualViewport` (loaded when the bar mounts) sets `go-keyboard-open` on `<html>` while the visual viewport, times its pinch-zoom `scale`, is under 75% of the window height (removed again when the addon is destroyed); the active mark follows `insert()` / `removeAt()` / `removeAll()` / `replaceAt()` / `switchItems()` (`moveTo()` goes through it; marked once the outermost change is done, so `replaceAt()` keeps the index), and a new `items` array after construction becomes the items (neo alone would only store it): instances in it are kept and moved to their place, configs created, the other items destroyed (`[]` empties the bar); the `<nav>` is named by `ariaLabel` (default `t('Navigation')`); no `viewport-fit=cover` in `Neo.php` yet (it would put the whole app under the notch), so on iOS the browser keeps the bar above the home indicator and the inset is 0; demo `#dev/bottomnavigationbar`, tests `tests/bottomNavigationBar.test.mjs`; MainView's phone bar holds the user's modules from `src/navigation/phoneNav.mjs` (`getPhoneNav()` / `setPhoneNav()`, up to 4, state `neo-phone-nav-<userId>` via `src/State.mjs`, so it follows the user; default address book, e-mail, notes, tasks; picked in My account → Look & feel; modules the user may not open drop out; "Menu" always last), e2e `e2e/phoneNavSettings.spec.mjs`) |
 | Device checks (ExtJS `GO.util.isMobileOrTablet()`, `isMobileScreenSize()`) | – | GO.neo (`src/util/device.mjs`: `isMobile()` = `Neo.config.hasTouchEvents`, `await isPhone(windowId)` = window at most `PHONE_WIDTH` (576 px, ModulePanel's one-panel breakpoint) wide; for behaviour only, a layout change is a container query) |
@@ -3055,10 +3056,12 @@ is a `GO.list.SwipeItem` subclass (`src/list/SwipeItem.mjs`, fill `paintFront(fr
 through `phoneList` (Phone list below); demo `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the
 debugger on).
 
-- `leading` / `trailing` actions `{text, icon, color, handler, confirmText, fullSwipe}`, index 0 at the screen
+- `leading` / `trailing` actions `{text, icon, color, handler, confirmText, fullSwipe, disabled}`, index 0 at the screen
   edge. `confirmText`: first tap widens the button, second runs it (delete). `fullSwipe` only for undoable
   actions (archive): past `fullSwipeRatio` of the width the edge action is armed and runs on release.
-  A handler that returns `{message, undo}` gets a Toast with Undo.
+  A handler that returns `{message, undo}` gets a Toast with Undo. `disabled` (Boolean or `record => Boolean`):
+  the button shows grey and dimmed (`go-disabled`, `aria-disabled`), a tap leaves the row open and runs nothing,
+  a full swipe does not arm. A predicate is never called without a record (that counts as disabled).
 - Release snaps open at half the panel or on an outward flick (> 0.3 px/ms), else closed; a pan on the open
   row moves it from where it is; a tap elsewhere closes. While a row is open, a tap does not fire `itemClick`
   and does not select (the plugin wraps the list's `onItemClick()` and `getInteractiveItemIndex()`).
@@ -3070,6 +3073,21 @@ debugger on).
 - Touch only; test with trusted touch events (Playwright + CDP `Input.dispatchTouchEvent`, `hasTouch`), a real
   phone or DevTools device mode + reload. Re-measure row positions before each tap: the demo's log grows and
   pushes the list down.
+
+## Action sheet: GO.list.ActionSheet (2026-12-16)
+
+A phone's menu (`src/list/ActionSheet.mjs`, `list/ActionSheet.scss`): the items slide up from the bottom edge over a
+dimmed mask; a tap outside, Escape or an item (after its handler) closes it. Items are `GO.menu.List` items, so a
+module swaps `MenuList.showAt({target, items})` for `ActionSheet.show({appName, windowId, items})`. Demo: More on a
+leftward swipe in `#dev/mobilelist`; spec `e2e/mobileList.spec.mjs`.
+
+- It is a floating root `GO.menu.List` (role `menu`, arrow keys, the focus moves in and, as in the menu, back to the
+  opener's component on close) with
+  `position: fixed` along the bottom; the menu's `width: max-content` needs `width: auto` there.
+- The mask is a separate floating component (z-index 1099 under the sheet's 1100) in the body: the menu's outside
+  mousedown closes the sheet and the mask stays 300ms longer, so the closing tap selects nothing under it; after
+  Escape or an item it goes at once (a dialog the handler opens is not under it). A shown floating component keeps
+  its DOM on a plain `destroy()`, and a mount in flight inserts it after `destroy(true)`: `ActionSheet.dropMask()`.
 
 ## Phone list: GO.grid.GridPanel phoneList, GO.list.ListTile (2026-12-16)
 
@@ -3105,7 +3123,8 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   Markdown by regex for the common marks).
 - Notes: subtitle = the first 100 characters of the content, encrypted content (`isLocked()`) shows a lock and
   "Content is encrypted"; the notebook as third line only with more than one notebook checked; Delete (confirm on
-  the button, no dialog) and More (Edit / Delete menu at the row) on a leftward swipe.
+  the button, no dialog) on a leftward swipe, Edit on a rightward one (disabled without write access or for a
+  legacy-encrypted note).
 - Selection model `GO.list.ListModel` (`beforeSetSelectionModel()`, as `GO.list.TextList`): neo 14.2 selects by the
   item selector, so with neo's own model a tap on an open swipe row selected it; SwipeActions makes
   `getInteractiveItemIndex()` skip the open row and GO.list.ListModel honours it (`tests/phoneList.test.mjs`).
