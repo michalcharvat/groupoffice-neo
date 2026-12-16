@@ -117,6 +117,41 @@
                 &::after {
                     bottom: 0;
                 }
+
+                // touch: grips of the selected item, a long press on one resizes (WeekView.dayEventNode())
+                > .go-cal-grip {
+                    display: none;
+
+                    @media (pointer: coarse) {
+                        display     : block;
+                        height      : go.dp(14);
+                        // the middle half: the sides of a short item still move it
+                        left        : 25%;
+                        position    : absolute;
+                        right       : 25%;
+                        touch-action: none;
+
+                        &::after {
+                            background   : #fff;
+                            border-radius: go.dp(2);
+                            content      : '';
+                            height       : go.dp(4);
+                            left         : 50%;
+                            margin-left  : go.dp(-12);
+                            position     : absolute;
+                            top          : go.dp(5);
+                            width        : go.dp(24);
+                        }
+
+                        &.start {
+                            top: 0;
+                        }
+
+                        &.end {
+                            bottom: 0;
+                        }
+                    }
+                }
             }
         }
 

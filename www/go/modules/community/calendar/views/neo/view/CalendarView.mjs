@@ -60,7 +60,14 @@ class CalendarView extends Component {
             {mousedown  : me.onDragDown,        scope: me},
             {mousemove  : {fn: me.onDragMove, scope: me, local: true}},
             {mouseup    : me.onDragUp,          scope: me},
-            {mouseleave : me.onDragLeave,       scope: me}
+            {mouseleave : me.onDragLeave,       scope: me},
+            {touchstart : me.onTouchStart,      scope: me},
+            {touchmove  : me.onTouchMove,       scope: me},
+            // neo's drag sensor on the items (neo-draggable): a long press with a finger, 5px with the mouse
+            {'drag:start' : me.onSensorDragStart,  scope: me},
+            {'drag:move'  : me.onSensorDragMove,   scope: me},
+            {'drag:end'   : me.onSensorDragEnd,    scope: me},
+            {'drag:cancel': me.onSensorDragCancel, scope: me}
         ])
     }
 
@@ -226,9 +233,19 @@ class CalendarView extends Component {
             (!allDay || meta.length) && cn.unshift({tag: 'span', cn: meta})
         }
 
+        let id = `${me.id}__ev_${item.uid}${part ? '_' + part : ''}`;
+
+        // a touch drag keeps the touched node (onSensorDragStart()), wherever the item goes
+        const drag = me.drag;
+
+        if (drag?.nodeId && item === drag.item) {
+            drag.placed ? id === drag.nodeId && (id += '_2') : (id = drag.nodeId);
+            drag.placed = true
+        }
+
         const node = {
             tag       : 'div',
-            id        : `${me.id}__ev_${item.uid}${part ? '_' + part : ''}`,
+            id,
             'data-uid': item.uid,
             cls       : [
                 ...cls,
@@ -237,7 +254,9 @@ class CalendarView extends Component {
                 item.needsAction ? 'undecided' : null,
                 !allDay && item.dayLength > 1 ? 'multiday' : null,
                 item.uid === me.selectedUid || (item.key && item.key === me.selectedKey) ? 'selected' : null,
-                item === me.currentCreation ? 'new' : null
+                item === me.currentCreation ? 'new' : null,
+                // neo's drag sensor: a long press moves it on touch (onSensorDragStart())
+                item.mayChange && item.key ? 'neo-draggable' : null
             ].filter(Boolean),
             style: {color: '#' + item.color, ...style},
             cn
@@ -651,7 +670,7 @@ class CalendarView extends Component {
         me.render()
     }
 
-    onDragUp() {
+    onDragUp(data) {
         let me   = this,
             drag = me.drag;
 
@@ -662,6 +681,7 @@ class CalendarView extends Component {
         me.drag = null;
         me.removeCls('go-cal-dragging');
         me.removeCls('resizing');
+        me.removeCls('go-cal-touch-dragging');
 
         if (drag.moved || drag.type.startsWith('create')) {
             drag.item.save(() => {
@@ -673,8 +693,96 @@ class CalendarView extends Component {
     }
 
     onDragLeave(data) {
-        // capture: only leaving the view itself ends the drag
-        data.target?.id === this.id && this.drag && this.onDragUp(data)
+        // capture: only leaving the view itself ends the drag; the sensor's pointer capture leaves it too
+        data.target?.id === this.id && this.drag && !this.drag.sensor && this.onDragUp(data)
+    }
+
+    /**
+     * @summary Each vdom build places the touch dragged item's kept node anew (eventNode())
+     * @param {...*} args
+     */
+    update(...args) {
+        this.drag && (this.drag.placed = false);
+        return super.update(...args)
+    }
+
+    /**
+     * Pixels the finger moved since it touched down
+     * @member {Number} touchTravel
+     */
+    touchTravel = 0
+
+    onTouchStart() {
+        this.touchTravel = 0
+    }
+
+    /**
+     * @param {Object} data touchmove (neo sends the distance to the previous move)
+     */
+    onTouchMove(data) {
+        this.touchTravel += Math.abs(data.deltaX || 0) + Math.abs(data.deltaY || 0)
+    }
+
+    /**
+     * @summary neo's drag sensor started on an item (neo-draggable): a long press on touch, 5px with the mouse.
+     *
+     * The mouse drag began on mousedown and goes on. A touch sends no mousemove, so a touch drag starts here
+     * (fires `touchDrag`: Main's period swipe stops). From here the sensor holds the pointer and keeps the page
+     * from scrolling: moves and the release come as drag:move / drag:end, wherever the item is drawn.
+     * @param {Object} data drag:start
+     */
+    onSensorDragStart(data) {
+        let me = this;
+
+        if (me.drag) {
+            me.drag.sensor = true;
+            return
+        }
+
+        // the finger already moved: a swipe or a scroll the browser did not take
+        if (me.touchTravel > 8) {
+            return
+        }
+
+        me.onDragDown({...data, button: 0});
+
+        if (me.drag) {
+            // the touch events go to the touched node: removed, they no longer bubble and the page scrolls away
+            me.drag.nodeId = CalendarView.nodeWith(data, 'uid')?.id;
+            me.drag.sensor = true;
+            me.addCls('go-cal-touch-dragging');
+            me.fire('touchDrag')
+        }
+    }
+
+    /**
+     * @param {Object} data drag:move, its targetPath is the path under the pointer
+     */
+    onSensorDragMove(data) {
+        this.drag?.sensor && this.dragMove({...data, path: data.targetPath || data.path})
+    }
+
+    /**
+     * @param {Object} data drag:end
+     */
+    onSensorDragEnd(data) {
+        this.drag?.sensor && this.onDragUp(data)
+    }
+
+    /**
+     * The browser or Escape took the pointer: back to the stored times
+     */
+    onSensorDragCancel() {
+        let me = this;
+
+        if (me.drag?.sensor) {
+            me.drag = null;
+            me.removeCls('go-cal-dragging');
+            me.removeCls('resizing');
+            me.removeCls('go-cal-touch-dragging');
+            me.currentCreation = null;
+            me.refresh()
+        }
     }
 
     showMenu(items, target) {

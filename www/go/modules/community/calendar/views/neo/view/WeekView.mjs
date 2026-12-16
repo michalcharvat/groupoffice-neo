@@ -274,16 +274,17 @@ class WeekView extends CalendarView {
             }
 
             const offset = data.clientY - evNode.rect.y,
+                  handle = CalendarView.dataFromEvent(data, 'resize'),
                   startM = sameDay(item.start, day) ? minuteOfDay(item.start) : 0,
                   endM   = sameDay(item.end, day) ? minuteOfDay(item.end) : 1440;
 
             let type = 'move', anchor = 0;
 
-            // 4 px handles on top and bottom resize
-            if (offset < 4) {
+            // 4 px handles on top and bottom resize; on touch the handles of the selected item (dayEventNode())
+            if (handle === 'start' || (!handle && offset < 4)) {
                 type = 'resize';
                 anchor = endM
-            } else if (offset > evNode.rect.height - 4) {
+            } else if (handle === 'end' || offset > evNode.rect.height - 4) {
                 type = 'resize';
                 anchor = startM
             }
@@ -472,9 +473,8 @@ class WeekView extends CalendarView {
     }
 
     dayEventNode(e, dayStart) {
-        const [backgroundImage, paddingLeft] = CalendarView.stackedCalendars(e);
-
-        return this.eventNode(e, {
+        const [backgroundImage, paddingLeft] = CalendarView.stackedCalendars(e),
+              node = this.eventNode(e, {
             part : ymd(dayStart),
             style: {
                 top   : (100 / 1440 * e.startM) + '%',
@@ -485,7 +485,16 @@ class WeekView extends CalendarView {
                 paddingLeft,
                 borderLeft: '0'
             }
-        })
+        });
+
+        // touch: grips to resize the selected item (shown on coarse pointers only); only within one day, as a resize
+        // keeps both ends on the column's day (dragMove())
+        if (node.cls.includes('selected') && node.cls.includes('neo-draggable') && sameDay(e.start, dayStart) && e.end <= addDays(dayStart, 1)) {
+            node.cn.push({tag: 'b', id: node.id + '__start', cls: ['go-cal-grip', 'start', 'neo-draggable'], 'data-resize': 'start'});
+            node.cn.push({tag: 'b', id: node.id + '__end', cls: ['go-cal-grip', 'end', 'neo-draggable'], 'data-resize': 'end'})
+        }
+
+        return node
     }
 }
 

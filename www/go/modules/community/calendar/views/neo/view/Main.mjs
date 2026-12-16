@@ -456,7 +456,9 @@ class Main extends ModulePanel {
         return {
             dayClick  : ({day}) => this.routeTo('day', day),
             weekClick : ({day}) => this.routeTo('week', day),
-            monthClick: ({day}) => this.routeTo('month', day)
+            monthClick: ({day}) => this.routeTo('month', day),
+            // a long press picked an item up: the finger moves the item, not the period
+            touchDrag : () => this.swipe && (this.swipe.cancelled = true)
         }
     }
 

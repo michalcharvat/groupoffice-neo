@@ -287,3 +287,115 @@ test('calendar on a phone: the month shows dots, a tapped day shows its agenda',
 		await cleanUp(page, 'CalendarEvent', 'title', prefix)
 	}
 });
+
+/**
+ * A touch that holds still, then moves to a point: neo's drag sensor arms on the hold (a long press)
+ * @param {import('@playwright/test').Page} page
+ * @param {{x: Number, y: Number}} from
+ * @param {{x: Number, y: Number}} to
+ * @param {Number} [hold=400] ms before the finger moves; 0 moves at once (a scroll)
+ */
+async function touchDrag(page, from, to, hold = 400) {
+	const cdp   = await page.context().newCDPSession(page),
+		  touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+
+	await touch('touchStart', from.x, from.y);
+	await page.waitForTimeout(hold);
+
+	for (let step = 1; step <= 10; step++) {
+		await touch('touchMove', from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10);
+		await page.waitForTimeout(30)
+	}
+
+	await page.waitForTimeout(100);
+	await touch('touchEnd', to.x, to.y);
+	await cdp.detach()
+}
+
+// Touch drag and resize in the week view: a long press on an item moves it to another time and day, the grips of
+// the selected item resize it, a touch that moves at once scrolls; a recurring item asks this / following / all
+test('calendar on a phone: a long press moves an item, its grips resize it', async ({neuralLink, page}) => {
+	await login(page);
+
+	const prefix = `e2e drag ${Date.now()}`,
+		  [, [, {list: calendars}]] = await jmap(page, [
+			  ['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+			  ['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'myRights', 'isVisible']}, 'g']
+		  ]),
+		  calendarId = String(calendars.find(c => c.myRights?.mayWriteAll && c.isVisible)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	// Wednesday 16 December 10:00-11:00 and a daily series at 8:00 in that week
+	const [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {
+			  s: {calendarId, title: prefix + ' single', start: '2026-12-16T10:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false},
+			  r: {calendarId, title: prefix + ' daily', start: '2026-12-14T08:00:00', duration: 'PT30M', timeZone: null, showWithoutTime: false,
+				  recurrenceRule: {frequency: 'daily', count: 5}}
+		  }}, 's']]),
+		  stored = async () => (await jmap(page, [['CalendarEvent/get', {ids: [created.s.id], properties: ['start', 'duration']}, 'g']]))[0][1].list[0];
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2026-12-14');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const week   = page.locator('.go-cal.week'),
+			  single = week.locator('[data-uid]', {hasText: prefix + ' single'}),
+			  center = async locator => {
+				  const box = await locator.boundingBox();
+				  return {x: box.x + box.width / 2, y: box.y + box.height / 2, box}
+			  };
+
+		await expect(single).toBeVisible();
+		// a touch on a node the view redraws loses its moves: wait until the view stays the same
+		let last = '';
+		await until(async () => {
+			const html = await week.innerHTML(), same = html === last;
+			last = html;
+			await page.waitForTimeout(300);
+			return same
+		}, 'the week view drawn');
+
+		const hour = (await page.locator('.go-cal.week dl dd').first().boundingBox()).height / 24,
+			  day  = (await page.locator('.go-cal.week dl dd').first().boundingBox()).width;
+
+		// a recurring item asks what to change, as with the mouse
+		const d = await center(week.locator('[data-uid]', {hasText: prefix + ' daily'}).nth(2));
+		await touchDrag(page, d, {x: d.x, y: d.y + hour});
+		const choiceId = await component(app, {className: 'GO.calendar.ChoiceDialog'});
+		await app.callMethod(choiceId, 'close');
+
+		// a touch that moves at once scrolls the hours and leaves the item
+		const scroller = week.locator('dl'),
+			  top      = await scroller.evaluate(el => el.scrollTop),
+			  from     = await center(single);
+
+		await touchDrag(page, from, {x: from.x, y: from.y - 150}, 0);
+		await until(async () => await scroller.evaluate(el => el.scrollTop) !== top, 'the hours scrolled');
+		await page.waitForTimeout(500);
+		expect((await stored()).start).toBe('2026-12-16T10:00:00');
+
+		// a long press moves it: a day later, two hours later
+		const at = await center(single);
+		await touchDrag(page, at, {x: at.x + day, y: at.y + 2 * hour});
+		await until(async () => (await stored()).start === '2026-12-17T12:00:00', 'moved to Thursday 12:00');
+		expect((await stored()).duration).toBe('PT1H');
+		// still the same week: no period swipe
+		await expect(week.locator('li[data-date="2026-12-14"]').first()).toBeVisible();
+
+		// a tap selects it, a long press on its lower grip resizes it by an hour
+		await expect(single).toBeVisible();
+		const tap = await center(single);
+		await page.touchscreen.tap(tap.x, tap.y);
+		const grip = single.locator('.go-cal-grip.end');
+		await expect(grip).toBeVisible();
+		const g = await center(grip);
+		await touchDrag(page, g, {x: g.x, y: g.y + hour});
+		await until(async () => (await stored()).duration === 'PT2H', 'resized to two hours');
+		expect((await stored()).start).toBe('2026-12-17T12:00:00');
+
+	} finally {
+		await cleanUp(page, 'CalendarEvent', 'title', prefix)
+	}
+});
