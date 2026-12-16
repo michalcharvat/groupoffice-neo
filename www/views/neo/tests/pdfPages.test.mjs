@@ -2,7 +2,7 @@
 // src/pdf/pdfPages.mjs: which pages GO.pdf.PdfViewer draws, its title, the preview kind of a source and the zoom steps
 import assert from 'node:assert/strict';
 import {
-    MAX_RANGE_PAGES, nextZoom, normalizePages, pagesTitle, pagesToDraw, parsePageRange, previewKind, ZOOM_STEPS
+    MAX_RANGE_PAGES, fitZoom, nextZoom, normalizePages, pagesTitle, pagesToDraw, parsePageRange, previewKind, ZOOM_STEPS
 } from '../src/pdf/pdfPages.mjs';
 
 const t = key => key;
@@ -29,12 +29,12 @@ describe('pdfPages (PDF viewer)', () => {
         assert.deepEqual(pagesToDraw({numPages: 500, pages: [1, 2, 3, 4], maxListedPages: 2}), [1, 2]);
     });
 
-    it('pagesTitle: page list, preview limit, plain PDF', () => {
+    it('pagesTitle: page list, preview limit, empty for a whole PDF', () => {
         assert.equal(pagesTitle({t, numPages: 14, pages: [12, 3, 40]}), 'PDF - pages 12, 3, 40');
         assert.equal(pagesTitle({t, numPages: 14, pages: [1, 2, 3], maxListedPages: 2}), 'PDF - pages 1, 2, …');
         assert.equal(pagesTitle({t, numPages: 14}), 'PDF - preview of the first 10 pages');
-        assert.equal(pagesTitle({t, numPages: 10}), 'PDF');
-        assert.equal(pagesTitle({t, numPages: null}), 'PDF');
+        assert.equal(pagesTitle({t, numPages: 10}), '');
+        assert.equal(pagesTitle({t, numPages: null}), '');
     });
 
     it('previewKind: MIME types and extensions', () => {
@@ -44,6 +44,19 @@ describe('pdfPages (PDF viewer)', () => {
         assert.equal(previewKind('png'), 'image');
         assert.equal(previewKind('docx'), null);
         assert.equal(previewKind(null), null);
+    });
+
+    it('fitZoom: page fits the width, at most 100 %, at least the smallest step', () => {
+        // A4 (595.28 pt) at pageScale 1.5 is 892.92 px; a phone's pages area of 342 px
+        assert.equal(fitZoom(342, 892.92), 0.38);
+        assert.ok(fitZoom(342, 892.92) * 892.92 <= 342);
+        assert.equal(fitZoom(1200, 892.92), 1);
+        assert.equal(fitZoom(1200, 892.92, 1.5), 1.34);
+        assert.equal(fitZoom(100, 892.92), ZOOM_STEPS[0]);
+        assert.equal(fitZoom(0, 892.92), 1);
+        assert.equal(fitZoom(342, null), 1);
+        assert.equal(nextZoom(0.38, 1), 0.5);
+        assert.equal(nextZoom(0.38, -1), 0.25);
     });
 
     it('nextZoom: steps up and down, stops at the ends, snaps from between steps', () => {

@@ -2,7 +2,7 @@ import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
 import {t}       from '../Translate.mjs';
-import {MAX_LISTED_PAGES, PREVIEW_PAGES, ZOOM_STEPS, nextZoom, normalizePages, pagesTitle, previewKind} from './pdfPages.mjs';
+import {MAX_LISTED_PAGES, PREVIEW_PAGES, ZOOM_STEPS, fitZoom, nextZoom, normalizePages, pagesTitle, previewKind} from './pdfPages.mjs';
 
 const ADDON = 'WS/PdfJs',
       // pdf.js comes with the neo client (package.json "dependencies", kept by buildScripts/release.mjs)
@@ -21,6 +21,9 @@ export function goUrl(url) {
 /**
  * Preview of a document: a PDF drawn by pdf.js (main thread addon src/main/addon/PdfJs.mjs) or an image, with zoom
  * buttons and the page title in a toolbar (classic amd/libs PdfViewPanel). Demo: Dev module, "PDF viewer".
+ *
+ * A PDF opens at the zoom where its first page fits the width of the view, at most 100 %, and follows the view's
+ * width (rotation, a resized panel) until the user zooms by hand. The thumbnails grid keeps its zoom.
  *
  * A PDF shows its first `previewPages` pages, or only the pages of `pages` (e.g. the pages of a job's manual),
  * at most `maxListedPages`. Pages are drawn when they scroll near the view. The source is a same-origin URL,
@@ -59,7 +62,8 @@ class PdfViewer extends Container {
          */
         pages_: null,
         /**
-         * Zoom, 1 = 100 % (a PDF at pageScale, an image at the width of the view)
+         * Zoom, 1 = 100 % (a PDF at pageScale, an image at the width of the view); a PDF fits the view's width,
+         * see fitWidth
          * @member {Number} zoom_=1
          * @reactive
          */
@@ -114,6 +118,24 @@ class PdfViewer extends Container {
      * @member {Number} loadToken=0
      */
     loadToken = 0
+
+    /**
+     * Width of the first page at zoom 1 (CSS px), null while no PDF is loaded
+     * @member {Number|null} pageWidth=null
+     */
+    pageWidth = null
+
+    /**
+     * Width of the pages area without its padding (CSS px), from its resize events
+     * @member {Number} pagesWidth=0
+     */
+    pagesWidth = 0
+
+    /**
+     * The user zoomed with the buttons: the zoom no longer follows the view's width
+     * @member {Boolean} zoomedByHand=false
+     */
+    zoomedByHand = false
 
     /**
      * A load is scheduled for the end of this tick (src and type set together load once)
@@ -184,7 +206,48 @@ class PdfViewer extends Container {
      */
     onConstructed() {
         super.onConstructed();
-        this.updateToolbar()
+
+        let me = this;
+
+        me.getReference('pages').addDomListeners([{resize: me.onPagesResize, scope: me}]);
+        me.updateToolbar()
+    }
+
+    /**
+     * @summary Whether the PDF zoom follows the view's width: not for thumbnails, not after the user zoomed.
+     * @returns {Boolean}
+     */
+    get fitWidth() {
+        return !this.thumbnails && !this.zoomedByHand
+    }
+
+    /**
+     * @summary Keeps the PDF fitting the width of the pages area (rotation, a resized panel).
+     * @param {Object} data resize event
+     */
+    onPagesResize(data) {
+        let me    = this,
+            width = data.contentRect?.width || 0;
+
+        // hidden (an image or a message shows): keep the last width
+        if (width > 0) {
+            me.pagesWidth = width;
+            me.fitToWidth()
+        }
+    }
+
+    /**
+     * @summary Zooms the loaded PDF so its first page fits the pages area, at most 100 %.
+     */
+    fitToWidth() {
+        let me = this;
+
+        // shortcut: pageWidth is the first drawn page at load; a page list set later with a wider first page is
+        // not re-measured (mixed page sizes are rare), measure it in the addon's redraw() if that comes up
+
+        if (me.fitWidth && me.loadedSrc && me.pageWidth && me.pagesWidth) {
+            me.zoom = fitZoom(me.pagesWidth, me.pageWidth * me.pageScale)
+        }
     }
 
     /**
@@ -293,6 +356,7 @@ class PdfViewer extends Container {
      * @param {Number} direction 1 = in, -1 = out
      */
     zoomBy(direction) {
+        this.zoomedByHand = true;
         this.zoom = nextZoom(this.zoom, direction)
     }
 
@@ -356,6 +420,8 @@ class PdfViewer extends Container {
 
         if (kind !== 'pdf') {
             me.releasePdf();
+            // an image's 100 % is the view's width already; not the zoom a PDF fitted
+            me.fitWidth && (me.zoom = 1);
             me.setImage(kind === 'image' ? src : null);
             me.updateToolbar();
             return
@@ -371,11 +437,13 @@ class PdfViewer extends Container {
         me.loadedSrc      = null;
         me.loadedWindowId = null;
         me.numPages       = null;
+        me.pageWidth      = null;
         me.updateToolbar();
         me.isLoading = t('Loading PDF, please wait...');
 
         let scale = me.pageScale * me.zoom,
             pages = me.pages,
+            fit   = me.fitWidth,
             result;
 
         try {
@@ -394,6 +462,7 @@ class PdfViewer extends Container {
                 pages,
                 previewPages  : me.previewPages,
                 maxListedPages: me.maxListedPages,
+                fitScale      : fit ? me.pageScale : null,
                 windowId      : me.windowId
             })
         } catch (e) {
@@ -415,6 +484,14 @@ class PdfViewer extends Container {
             return
         }
 
+        me.pageWidth = result.pageWidth || null;
+
+        // the addon drew at the fitted zoom; before loadedSrc is set, so afterSetZoom() does not redraw
+        if (fit && result.zoom) {
+            scale = me.pageScale * result.zoom;
+            me.zoomedByHand || (me.zoom = result.zoom)
+        }
+
         me.loadedSrc      = src;
         me.loadedWindowId = me.windowId;
         me.numPages       = result.numPages;
@@ -424,6 +501,8 @@ class PdfViewer extends Container {
             me.callAddon('redraw', {scale: me.pageScale * me.zoom, pages: me.pages})
         }
         me.updateToolbar();
+        // the area's width changed while it loaded (the addon measured it before)
+        me.fitToWidth();
         me.fire('load', {numPages: me.numPages, title: me.getTitle()})
     }
 
@@ -452,11 +531,13 @@ class PdfViewer extends Container {
 
         me.loadedSrc = null;
         me.numPages  = null;
+        me.pageWidth = null;
         me.isLoading = false
     }
 
     /**
-     * @summary Title of the view: the page list, the preview limit, "PDF", or empty for an image.
+     * @summary Title of the view: the page list or the preview limit; empty for a whole PDF (the host names the
+     * document) and for an image.
      * @returns {String} plain text
      */
     getTitle() {

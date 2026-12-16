@@ -57,7 +57,8 @@ export function pagesToDraw({numPages, pages = null, previewPages = PREVIEW_PAGE
 }
 
 /**
- * @summary The title of the view: the requested pages, the preview limit or plain "PDF".
+ * @summary The title of the view: the requested pages, the preview limit, or empty for a whole PDF (its host already
+ * says what the document is, e.g. a card titled "PDF").
  * The requested pages are listed also when the document lacks them (nothing is drawn for those); a list longer
  * than maxListedPages ends in "…", only that many are drawn.
  * @param {Object} options
@@ -79,7 +80,7 @@ export function pagesTitle({t, numPages, pages = null, previewPages = PREVIEW_PA
         return t('PDF - preview of the first {count} pages').replace('{count}', String(previewPages))
     }
 
-    return 'PDF'
+    return ''
 }
 
 /**
@@ -116,6 +117,22 @@ export function nextZoom(zoom, direction) {
     }
 
     return [...ZOOM_STEPS].reverse().find(step => step < zoom - 1e-9) ?? zoom
+}
+
+/**
+ * @summary The zoom at which a page fits a width, at most `maxZoom` (the viewer's 100 %), at least the smallest step.
+ * Rounded down to a whole percent: the label shows it, and the page is not a fraction of a pixel too wide.
+ * @param {Number} width       available width in CSS px (the pages area without its padding)
+ * @param {Number} pageWidth   width of the page at zoom 1 in CSS px
+ * @param {Number} [maxZoom=1]
+ * @returns {Number} maxZoom when a width is unknown
+ */
+export function fitZoom(width, pageWidth, maxZoom = 1) {
+    if (!(width > 0) || !(pageWidth > 0)) {
+        return maxZoom
+    }
+
+    return Math.max(ZOOM_STEPS[0], Math.min(maxZoom, Math.floor(width / pageWidth * 100) / 100))
 }
 
 /** A page range takes at most this many pages, as amd/dms util/PageRangeParser.php */

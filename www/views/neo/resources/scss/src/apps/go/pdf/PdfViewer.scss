@@ -1,7 +1,9 @@
 // GO.pdf.PdfViewer: toolbar, the pages the main thread addon src/main/addon/PdfJs.mjs places, an image or a message
 
 .go-pdfviewer {
-    min-height: 0;
+    min-height    : 0;
+    // narrow pages padding below, wherever the viewer sits (a card, a window)
+    container-type: inline-size;
 }
 
 .go-pdfviewer-title {
@@ -27,6 +29,15 @@
 
 .go-pdfviewer-pages {
     padding: .8rem;
+    // the fitted width must not change when a scrollbar comes and goes (fit → scrollbar → narrower fit → …)
+    scrollbar-gutter: stable;
+}
+
+// a phone: the page takes the width (it is zoomed to fit), a thin frame stays
+@container (max-width: 576px) {
+    .go-pdfviewer-pages {
+        padding: .4rem;
+    }
 }
 
 // a page placeholder; its size is set by the addon, the canvas fills it
