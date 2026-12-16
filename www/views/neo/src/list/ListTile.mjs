@@ -9,8 +9,8 @@ import {avatarColor, initials, thumbUrl} from '../Format.mjs';
  *
  *     {title, subtitle, subtitleIcon, body, trailing, leading}
  *
- * `leading` is an avatar `{name, blobId, color, icon}` (as Format avatarVdom()) or a material symbol name (String);
- * empty slots are left out. `body` shows only in a list with `lines: 3`. The nodes are built once; a recycled row
+ * `leading` is an avatar `{name, blobId, color, icon, square}` (as Format avatarVdom(); `square: true` gives a
+ * square avatar with slightly rounded corners, e.g. for an organization) or a material symbol name (String); empty slots are left out. `body` shows only in a list with `lines: 3`. The nodes are built once; a recycled row
  * only changes texts and styles (GO.list.SwipeItem: a touch gesture stops when its node leaves the DOM).
  * @class GO.list.ListTile
  * @extends GO.list.SwipeItem
@@ -94,7 +94,8 @@ class ListTile extends SwipeItem {
         const name = String(avatarOf?.name ?? '');
 
         avatar.removeDom = !avatarOf || !!avatarOf.blobId;
-        avatar.cls       = avatarOf?.icon ? ['go-avatar', 'go-icon'] : ['go-avatar'];
+        avatar.cls       = ['go-avatar', ...avatarOf?.icon ? ['go-icon'] : [], ...avatarOf?.square ? ['go-avatar-square'] : []];
+        img.cls          = avatarOf?.square ? ['go-avatar', 'go-avatar-square'] : ['go-avatar'];
         avatar.text      = avatarOf ? avatarOf.icon || initials(name) : '';
         avatar.style     = {backgroundColor: avatarOf ? (avatarOf.color ? '#' + String(avatarOf.color).replace('#', '') : avatarColor(name)) : null};
         img.title = avatar.title = avatarOf ? name : null;
