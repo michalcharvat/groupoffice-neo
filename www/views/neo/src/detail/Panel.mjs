@@ -58,7 +58,7 @@ const CARDS = {
  *     }
  *
  * Subclass hooks: createBody(), createToolbarItems(), createMoreMenu(), loadMoreMenu(), createBottomItems(),
- * renderRecord(record), canEdit(record), canDelete(record), getTitle(record), getDownloadUrl(record), getRoute(record).
+ * fetchRecord(id), getEntityName(record), getCustomFieldValues(record), renderRecord(record), canEdit(record), canDelete(record), getTitle(record), getDownloadUrl(record), getRoute(record).
  * Events: edit {record}, delete {record} (the host confirms and deletes; a detail without a host
  * calls deleteRecord() in onDelete()), deleted {record}.
  * With nothing selected it shows a GO.component.EmptyState of `emptyIcon` and `emptyText`.
@@ -91,8 +91,9 @@ class Panel extends Container {
         /**
          * Standard cards below the body, in this order: 'customFields', 'comments', 'files', 'links', 'history',
          * 'createModify' (created / modified by and at). 'history' is the createModify card for users
-         * without the history module.
-         * @member {String[]} cards=[]
+         * without the history module. An item config in between puts the entity's own card there (classic
+         * ContactDetail: the action date between comments and files); renderRecord() fills it.
+         * @member {Array<String|Object>} cards=[]
          */
         cards: [],
         /**
@@ -166,7 +167,8 @@ class Panel extends Container {
         super.construct(config);
 
         let me    = this,
-            cards = me.cards.map(name => ({...me.getCard(name), reference: name, flex: 'none'}));
+            // an item config: the entity's own card between the standard ones
+            cards = me.cards.map(name => typeof name === 'string' ? {...me.getCard(name), reference: name, flex: 'none'} : {flex: 'none', ...name});
 
         // other modules' cards (ModuleRegistry `detailCards`) below the custom fields, else below the body
         me.entityName && cards.splice(me.cards.indexOf('customFields') + 1, 0,
@@ -437,7 +439,7 @@ class Panel extends Container {
         }
 
         try {
-            const [record] = await client.get(me.entityName, [me.requestedId], me.properties || undefined);
+            const record = await me.fetchRecord(me.requestedId);
 
             record && me.relations?.length && await relations.get(me.entityName, [record], me.relations);
 
@@ -451,6 +453,17 @@ class Panel extends Container {
             !me.isDestroyed && generation === me.loadGeneration && notifyError(me, e);
             return null
         }
+    }
+
+    /**
+     * @summary The record of an id for load(): `entityName`/get with `properties`. Override for a record
+     * from elsewhere (a legacy controller, e.g. GO.zpushadmin.DeviceDetail).
+     * @param {String} id
+     * @returns {Promise<Object|null>} null: not found
+     */
+    async fetchRecord(id) {
+        const [record] = await client.get(this.entityName, [id], this.properties || undefined);
+        return record || null
     }
 
     /**
@@ -498,12 +511,15 @@ class Panel extends Container {
      */
     showRecord(record, notFound = false) {
         let me     = this,
-            id     = record?.id != null ? String(record.id) : null,
-            entity = record ? me.entityName : null,
+            entity = record ? me.getEntityName(record) : null,
+            id     = entity && record.id != null ? String(record.id) : null,
             more   = me.getReference('moreButton');
 
-        // a rebuilt menu holds the items of its record: another record closes it and drops a pending answer
-        if (me.loadMoreMenu !== Panel.prototype.loadMoreMenu && String(me.record?.id ?? '') !== String(id ?? '')) {
+        // a rebuilt menu holds the items of its record: another record (also of another entity with the same id, files'
+        // File and Folder) closes it and drops a pending answer
+        const key = r => r ? (me.getEntityName(r) ?? '') + ':' + r.id : '';
+
+        if (me.loadMoreMenu !== Panel.prototype.loadMoreMenu && key(me.record) !== key(record)) {
             me.moreMenuGeneration = (me.moreMenuGeneration || 0) + 1;
             more.menuList && (more.menuList.hidden = true)
         }
@@ -523,27 +539,33 @@ class Panel extends Container {
         if (me.hasLinks) {
             me.getReference('addLinkButton').setEntity(entity, id, record);
 
-            if (me.getReference('linkBrowseButton').target?.entityId !== id) {
+            const target = me.getReference('linkBrowseButton').target;
+
+            if (target?.entityId !== id || (target?.entity ?? null) !== entity) {
                 me.getReference('linkBrowseButton').setEntity(entity, id)
             }
         }
 
         me.cards.forEach(name => {
+            if (typeof name !== 'string') {
+                return
+            }
+
             const card = me.getReference(name);
 
             if (name === 'customFields' || card instanceof CreateModifyPanel) {
                 // also for the same record: this follows a reload (e.g. after editing)
                 name === 'customFields' && (card.editable = !!record && me.canEdit(record));
-                card.setEntity(entity, id, name === 'customFields' ? null : record);
+                card.setEntity(entity, id, name === 'customFields' ? record && me.getCustomFieldValues(record) : record);
                 return
             }
 
             if (name !== 'links') {
-                card.hidden = !record
+                card.hidden = !entity
             }
 
             // the same record keeps its content while it reloads
-            if (String(card.current?.entityId ?? '') !== String(id ?? '')) {
+            if ((card.current?.entity ?? null) !== entity || String(card.current?.entityId ?? '') !== String(id ?? '')) {
                 card.setEntity(entity, id, record)
             } else if (record && card.current) {
                 card.current.record = record;
@@ -557,6 +579,26 @@ class Panel extends Container {
         me.getReference('moduleCards')?.setEntity(entity, id, record);
 
         me.renderRecord(record)
+    }
+
+    /**
+     * @summary Entity of the record for the links and the cards: `entityName`; null: the record has none (no links,
+     * the cards stay hidden). Override for a detail of several entities (GO.files.view.FileDetail: File or Folder).
+     * @param {Object} record
+     * @returns {String|null}
+     */
+    getEntityName(record) {
+        return this.entityName
+    }
+
+    /**
+     * @summary The record's properties with `customFields` for the custom fields card, null: it gets them itself
+     * (JMAP get). Override for an entity without a JMAP get (a legacy display response).
+     * @param {Object} record
+     * @returns {Object|null}
+     */
+    getCustomFieldValues(record) {
+        return null
     }
 
     /**

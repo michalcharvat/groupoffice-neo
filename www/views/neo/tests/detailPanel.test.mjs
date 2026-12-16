@@ -50,7 +50,7 @@ function fakePanel(config = {}) {
               ...config
           };
 
-    ['load', 'reload', 'setRecord', 'showRecord', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
+    ['load', 'reload', 'fetchRecord', 'getEntityName', 'getCustomFieldValues', 'setRecord', 'showRecord', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
         'createMoreMenu', 'rebuildMoreMenu', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
     return panel
 }
@@ -156,6 +156,47 @@ describe('GO.detail.Panel', () => {
         panel.setRecord({id: 5, permissionLevel: 50, filesFolderId: 12});
         assert.equal(reloads, 1);
         assert.equal(files.current.record.filesFolderId, 12)
+    });
+
+    it('takes the entity per record (getEntityName()): another entity of the same id repoints the cards, none hides them', () => {
+        const panel = fakePanel({
+                  getEntityName       : record => /^\d+$/.test(String(record.id)) ? record.type : null,
+                  getCustomFieldValues: record => record.customFields ? record : {customFields: {}}
+              }),
+              {refs} = panel;
+
+        panel.setRecord({id: 5, type: 'File', customFields: {a: 1}});
+        assert.deepEqual(refs.comments.current, {entity: 'File', entityId: '5', record: panel.record});
+        assert.deepEqual(refs.customFields.current.record, panel.record);
+        assert.deepEqual(refs.linkBrowseButton.target, {entity: 'File', entityId: '5'});
+
+        panel.setRecord({id: 5, type: 'Folder'});
+        assert.equal(refs.comments.current.entity, 'Folder');
+        assert.deepEqual(refs.customFields.current.record, {customFields: {}});
+        assert.deepEqual(refs.linkBrowseButton.target, {entity: 'Folder', entityId: '5'});
+
+        // a virtual folder: shown, but no links and no cards
+        panel.setRecord({id: 'shared', type: 'Folder'});
+        assert.equal(panel.record.id, 'shared');
+        assert.equal(refs.comments.hidden, true);
+        assert.equal(refs.comments.current, null);
+        assert.equal(refs.linkBrowseButton.target, null);
+        assert.equal(panel.cls.has('go-detail-no-record'), false)
+    });
+
+    it('skips an item config in `cards` (the entity own card) when pointing the cards', () => {
+        const panel = fakePanel({cards: ['customFields', {reference: 'own'}, 'comments']});
+
+        panel.setRecord({id: 3, permissionLevel: 50});
+        assert.equal(panel.refs.comments.current.entityId, '3')
+    });
+
+    it('load() gets the record from fetchRecord()', async () => {
+        const panel = fakePanel({entityName: null, fetchRecord: async id => ({id, name: 'Device ' + id})});
+
+        assert.deepEqual(await panel.load(7), {id: '7', name: 'Device 7'});
+        assert.equal(panel.record.name, 'Device 7');
+        assert.equal(panel.refs.comments.current, null)
     });
 
     it('lets a subclass refuse edit', () => {
