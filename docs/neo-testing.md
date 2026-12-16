@@ -87,3 +87,38 @@ pass through it and still read the web config: don't run them in a card containe
 Why: on 2026-11-29 (card L5) tests ran with a config that required the container's `config.php` and
 `bootstrap-none.php`; `SchemaTest::testUninstallDropsOnlyNeoTables` dropped and recreated every `neo_*` table on
 `groupoffice_neo`, and the rows of `neo_tasks_user_settings` and `neo_sf_tours_tour_client` were lost.
+
+# go-cards: one container for all cards (built 2026-12-16, not the default yet)
+
+Replaces one `neo-card-*` container per card (~350 MB each, all on the shared dev DB `groupoffice_neo`). Switching
+workers over (and moving the ports to 8030-8039) is for the owner to schedule when no card runs on the old setup.
+
+- `go-infra` (`~/Projects/go-docker/docker-compose.go-infra.yml`, always up): `go-db` (MariaDB 10.11,
+  127.0.0.1:33100, root password in `~/Projects/docker/go-infra/root.env`), `go-mailpit` (UI/API
+  http://localhost:8025, SMTP `go-mailpit:1025`), `go-greenmail` (`go-greenmail:3025/3143`). Network `go-infra`.
+- `go-cards` (`docker-compose.go-cards.yml`): one Apache (MaxRequestWorkers 24, mem_limit 3g), a vhost per card
+  on 127.0.0.1:8040-8049. `~/.claude/scripts/go-card.sh` (one run at a time, flock):
+  - `template`: dumps `groupoffice_neo` from db26 into `go-db:gocard_template` (mail settings → go-mailpit) and
+    drops its auth tokens, clones its data dir (without log/cache) to `~/Projects/docker/go-cards/_template` (~15 s).
+  - `up <id>`: own database `gocard_<sfx>` + DB user with grants on it and on `groupoffice_phpunit_<sfx>`, data
+    dir cloned with `cp -c` (APFS, no extra space), own PHP session dir, vhost, `core/System/upgrade`; prints URL,
+    PHPUnit, CLI (~25 s). A failed `up` removes the card again.
+  - `rm <id>`: vhost, mounts, both databases, DB user, data dir. `ls`: cards and ports.
+- How one container serves different checkouts: the host repos are mounted at their host paths, and
+  `card-mount` (runs as root in the container, needs CAP_SYS_ADMIN) bind-mounts the card's `www` to
+  `/cards/<id>/www` and its amd/sf, vendor and node_modules (read-only) and `config.php` on top of it. A failed
+  mount unmounts everything again; `down` unmounts lazily and only `rmdir`s, so it can never delete a source. The bind mounts exist only in
+  the container; on the host only empty, gitignored mount points appear. `__DIR__` stays under `/cards/<id>`, so GO
+  finds the card's modules. The entrypoint mounts all cards again after a restart.
+- APCu is shared by all vhosts, but GO prefixes every APCu key with `db_name`, so cards with their own databases
+  don't mix caches.
+- PHPUnit: `docker exec go-cards card-phpunit <id> <path>`, never a plain `phpunit` in the container:
+  `tests/bootstrap.php` hardcodes `/tmp/phpunit` and deletes it on install, so `card-phpunit` gives each run a
+  private mount namespace with the card's `phpunit-tmp` as `/tmp`, then runs PHPUnit as www-data.
+- e2e: wrap runs in `~/.claude/scripts/e2e-slot.sh <cmd>`, at most 3 at a time (`E2E_SLOTS`, flock: a crashed run frees
+  its slot); Chrome is the memory
+  hog, not the cards. Specs that read mail in the shared mailpit must filter by recipient (API search `to:<addr>`).
+- Not moved yet: db26/db68*/dbmcp and the other app instances (they need a restart; 68c/68m/68r wait for the owner),
+  sockudo (rtm in a card still points at localhost:6001), a scheduled GarbageCollection in the dev instances. The
+  gosync e2e stack (`amd/sync/tests/e2e/stack`) never restarts its DBs; it is a throwaway master/replica pair per
+  run and can keep its own.
