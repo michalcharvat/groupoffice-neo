@@ -441,6 +441,58 @@ test('calendar: the first drag in a split view row draws the event in that row\'
 	}
 });
 
+// Mouse drag in the week view: the items are neo-draggable for touch (calendarPhone.spec.mjs), whose sensor takes the
+// pointer after 5px; moving and resizing with the mouse keep working
+test('calendar: the mouse moves and resizes an item in the week view', async ({neuralLink, page}) => {
+	await login(page);
+
+	const calendarId = String((await calendars(page)).find(c => c.myRights?.mayWriteAll && c.isVisible && !c.groupId)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {
+			  e: {calendarId, title: title + ' mouse', start: '2026-12-16T10:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false}
+		  }}, 's']]),
+		  id     = created.e.id,
+		  stored = async () => (await jmap(page, [['CalendarEvent/get', {ids: [id], properties: ['start', 'duration']}, 'g']]))[0][1].list[0];
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2026-12-14');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const item = page.locator('.go-cal.week [data-uid]', {hasText: title + ' mouse'});
+		await item.scrollIntoViewIfNeeded();
+		await page.waitForTimeout(500);
+
+		const hour = (await page.locator('.go-cal.week dl dd').first().boundingBox()).height / 24,
+			  day  = (await page.locator('.go-cal.week dl dd').first().boundingBox()).width,
+			  drag = async (x, y, dx, dy) => {
+				  await page.mouse.move(x, y);
+				  await page.mouse.down();
+				  for (let step = 1; step <= 10; step++) {
+					  await page.mouse.move(x + dx * step / 10, y + dy * step / 10);
+					  await page.waitForTimeout(30)
+				  }
+				  await page.mouse.up()
+			  };
+
+		// move: a day and an hour later
+		let box = await item.boundingBox();
+		await drag(box.x + box.width / 2, box.y + box.height / 2, day, hour);
+		await until(async () => (await stored()).start === '2026-12-17T11:00:00', 'moved to Thursday 11:00');
+
+		// resize by the lower edge: an hour longer, once the item is drawn on Thursday
+		const moved = box.x;
+		await until(async () => (box = await item.boundingBox()).x !== moved, 'drawn on Thursday');
+		await drag(box.x + box.width / 2, box.y + box.height - 2, 0, hour);
+		await until(async () => (await stored()).duration === 'PT2H', 'resized to two hours')
+	} finally {
+		await destroy(page, {CalendarEvent: [id]})
+	}
+});
+
 // GOUI EventWindow.ts: a changed occurrence shows its own values, not the series' (reminders here)
 test('calendar: a changed occurrence opens with its own reminder', async ({neuralLink, page}) => {
 	await login(page, credentials('admin_'));

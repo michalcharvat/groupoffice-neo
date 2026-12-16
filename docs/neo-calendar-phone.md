@@ -57,7 +57,7 @@ paging; it only needs the day list of the schedule card.
 
 For card `neo-calendar-touch-drag-drop-and-resize`:
 
-- `CalendarView` handles drag, resize and drag-to-create with **mouse events only**: `mousedown` / `mousemove`
+- (before card 4) `CalendarView` handles drag, resize and drag-to-create with **mouse events only**: `mousedown` / `mousemove`
   (`local: true`) / `mouseup` DOM listeners (`CalendarView.construct()`, `onDragDown/Move/Up`). There are no
   touch or pointer listeners in `CalendarView`, `WeekView` or `MonthView`. On a touch screen the browser sends
   only the compat `mousedown` + `mouseup` after a tap (no `mousemove` while the finger moves), so **touch drag,
@@ -67,6 +67,39 @@ For card `neo-calendar-touch-drag-drop-and-resize`:
   (e.g. set `Main.swipe.cancelled`) and stop the native scroll while dragging.
 - MonthView has "+N more" (`MonthView` `showMore` cell, `.more` row `data-action="dayClick"`): a full cell shows
   `t('+ {n} more')`, a tap opens the day view.
+
+## Touch drag and resize (card 4, 2026-12-16)
+
+- **neo's drag sensor** (`Neo.main.addon.DragDrop`, `main/draggable/sensor/Pointer.mjs`): every item the user may
+  change carries `neo-draggable` (`CalendarView.eventNode()`). On touch a hold of the sensor's `touchDelay` (200ms,
+  neo's default, global) arms a drag; a finger that moves before it scrolls natively (pan-y) and the browser cancels
+  the claim. Once armed, the sensor's non-passive `touchmove` listener stops the page from scrolling, and pointer
+  capture on `<html>` brings the moves and the release as `drag:move` / `drag:end` (`targetPath` = the nodes under
+  the finger, with rects). `CalendarView.onSensorDragStart()` starts the same `dragDown()` the mouse uses, so
+  move, day move (month, weeks, all day row), resize and the recurring question (this / following / all) are
+  the mouse path's. `drag:cancel` (the browser took the pointer) restores the stored times.
+- **Mouse too**: the sensor also claims a mouse press on an item after 5px. The mouse drag began on `mousedown` and
+  continues; from the sensor's `drag:start` its capture sends the moves as `drag:move` (no more `mousemove` /
+  `mouseup` reach the view) and fires `mouseleave` on the view, which no longer ends a sensor drag
+  (`drag.sensor`). Desktop spec: `calendar.spec.mjs` "the mouse moves and resizes an item".
+- **Keep the touched node**: the touch events go to the node the finger touched down on. When the view removes it
+  (an item moved to another day gets another node id), `touchmove` no longer reaches the sensor's window listener,
+  the page pans and the browser cancels the drag. So during a touch drag the dragged item's first drawn node keeps
+  the touched node's id (`drag.nodeId`, `eventNode()`; `update()` resets `drag.placed` per build) and neo moves
+  that node instead of replacing it.
+- **Resize grips**: the selected item of the week / day view shows `.go-cal-grip` start / end (`neo-draggable`
+  themselves: the sensor's path starts at the claimed node, so a grip without the class never shows up in
+  `drag:start`; stable ids; `touch-action: none`), only for `(pointer: coarse)` and only on an item within one day
+  (a resize keeps both ends on the column's day). The grips take the middle half of the edges, so the sides of a
+  short item still move it. A tap selects, a long press on a grip resizes.
+- **Swipe**: a touch drag fires `touchDrag`, Main cancels its period swipe. A drag:start after the finger already
+  moved more than 8px (`touchTravel`, a horizontal swipe the browser does not take) is ignored.
+- **Limits**: no resize in the month / weeks views (as with the mouse); no autoscroll at the edge of the hours while
+  dragging; a long press without moving does nothing (no context menu); the hold is neo's global 200ms.
+  From the mouse path, so the same with the mouse (Codex review, 2026-12-16): a day move of a multi-day item grabbed on a
+  later day jumps its start to the finger's day (`moveDay`); an adapter reload during a drag gives new items, so
+  the kept node and the preview are lost; Escape during a drag sends `drag:cancel` only to a neo drag zone, and the
+  calendar has none, so the release still saves.
 
 ## Gestures and navigation (card 1, 2026-12-16)
 

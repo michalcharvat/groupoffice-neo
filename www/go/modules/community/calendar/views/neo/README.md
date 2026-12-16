@@ -45,6 +45,8 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
   panel buttons.
 - **Swipe**: neo sends touch coordinates only with `touchmove` (`deltaX`/`deltaY` since the
   previous move), so `Main` sums them between `touchstart` and `touchend`.
+- **Touch drag**: items are `neo-draggable`; neo's drag sensor arms on a long press and sends `drag:*`, which
+  `CalendarView.onSensorDragStart/Move/End/Cancel()` feed into the mouse drag code (`docs/neo-calendar-phone.md`).
 - **Phone**: swipe slide animation, date picker on the period title, floating + button, month with agenda, and the
   recurrence / touch findings for the phone cards: `docs/neo-calendar-phone.md`; spec `e2e/calendarPhone.spec.mjs`.
 - Test user: no calendar admin rights, so categories / views / resources dialogs were
