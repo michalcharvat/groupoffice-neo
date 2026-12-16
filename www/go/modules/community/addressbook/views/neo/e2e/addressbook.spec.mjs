@@ -24,19 +24,19 @@ test('addressbook: create, show, edit and delete a contact through the UI', asyn
 
 	const contact = await until(async () => (await records(app, gridId)).find(r => r.lastName === lastName), 'the new contact in the grid');
 
-	// the detail (GO.addressbook.view.ContactDetail, the contact in `contact`) shows it
-	const detailId = await openDetail(app, 'addressbook/contact/' + contact.id, 'contact');
+	// the detail (GO.addressbook.view.ContactDetail, a GO.detail.Panel) shows it
+	const detailId = await openDetail(app, 'addressbook/contact/' + contact.id);
 
-	expect((await app.getComponent(detailId, ['contact'])).contact).toMatchObject({firstName: 'Neo', lastName});
+	expect((await app.getComponent(detailId, ['record'])).record).toMatchObject({firstName: 'Neo', lastName});
 
 	// edit through the detail's edit button
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 	await saveDialog(app, 'GO.addressbook.view.ContactDialog', {firstName: 'Edited'});
-	await until(async () => (await app.getComponent(detailId, ['contact'])).contact?.firstName === 'Edited', 'the edited name in the detail');
+	await until(async () => (await app.getComponent(detailId, ['record'])).record?.firstName === 'Edited', 'the edited name in the detail');
 
 	// delete like the detail's More > Delete, confirm
 	// callMethod() waits for the method's promise, which waits for the answer: answer first
-	const deleting = app.callMethod(viewId, 'deleteContacts', [[(await app.getComponent(detailId, ['contact'])).contact]]);
+	const deleting = app.callMethod(viewId, 'deleteContacts', [[(await app.getComponent(detailId, ['record'])).record]]);
 
 	await confirm(app);
 	await deleting;
