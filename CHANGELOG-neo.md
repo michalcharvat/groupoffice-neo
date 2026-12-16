@@ -1,3 +1,6 @@
+- Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time
+- Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete, which asks before deleting as the table does (greyed out without delete access); the More swipe action has been removed
+- Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out
 - Address book (neo): the contact detail is built like the other details: cards that other modules add to contacts (e.g. Ares) show below the custom fields, and ⋮ opens the contact menu
 - Calendar (neo): the event detail is built like the other details; ⋮ prints the event, downloads the ICS file or deletes it
 - Mail domains (neo): the domain detail is built like the other details; ⋮ also prints the domain, and deleting asks with the standard question
