@@ -1,6 +1,7 @@
 import {test as base, expect, request} from '@playwright/test';
 import fs                     from 'node:fs';
 import {runDedicatedWorkerNeuralLink} from '../node_modules/neo.mjs/test/playwright/dedicatedWorkerNeuralLink.mjs';
+import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
 
 const CONFIG_START = 'globalThis.Neo = {config: {';
 
@@ -363,6 +364,31 @@ export async function jmap(page, methodCalls) {
 	expect(response.ok() && responses.every(([name]) => name !== 'error'), JSON.stringify(responses)).toBe(true);
 
 	return responses
+}
+
+/**
+ * Stops the app's push connection (GO.jmap.Client SSE), as on a phone asleep: a change on the server then reaches the
+ * stores only by a reload or a pull to refresh's state check (client.checkState()).
+ * @param {import('@playwright/test').Browser} browser the `browser` fixture
+ * @param {import('@playwright/test').Page} page logged in
+ */
+export async function stopPush(browser, page) {
+	const worker = await attachPageSharedAppWorker({browser, page});
+
+	expect(worker, 'the App SharedWorker').toBeTruthy();
+
+	try {
+		// the same module URL as the app's: the running client
+		expect(await worker.evaluate(async () => {
+			const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href);
+
+			client.stopPush();
+			return !!client.user
+		}), 'the running GO.jmap.Client').toBe(true)
+	} finally {
+		// an attached session keeps the worker alive past a navigation (sharedWorkerAppWorker.mjs)
+		await worker.close()
+	}
 }
 
 /**

@@ -2,7 +2,9 @@ import Buffered        from '../../node_modules/neo.mjs/src/list/Buffered.mjs';
 import ClassSystemUtil from '../../node_modules/neo.mjs/src/util/ClassSystem.mjs';
 import ListModel       from './ListModel.mjs';
 import ListTile        from './ListTile.mjs';
+import PullToRefresh   from '../../node_modules/neo.mjs/src/list/plugin/PullToRefresh.mjs';
 import SwipeActions    from './plugin/SwipeActions.mjs';
+import client          from '../jmap/Client.mjs';
 
 /**
  * Row height in dp per `lines` (Material list: two-line dp(56), three-line dp(72))
@@ -12,12 +14,16 @@ const LINE_DP = {2: 56, 3: 72};
 
 /**
  * @summary The phone face of a GO.grid.GridPanel: a Neo.list.Buffered of GO.list.ListTile rows over the grid's
- * store, with GO.list.plugin.SwipeActions. Made by the grid from its `phoneList` config and shown instead of the
+ * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
  *
  * A tap selects the record in the grid (selectionChange) and fires the grid's `navigate` when it navigates on a row
  * click; near the end of the loaded rows a scrollLoad store loads more (also for a grid with `showMore`). The grid's
  * empty state shows over it.
+ *
+ * A pull down at the top asks the server whether the store's entity types changed (client.checkState()); a change
+ * reloads the store as a push does, a store that never loaded or failed loads again. The grid's `go-phone-pull`
+ * ring (pullIndicator) follows the finger and spins until that is done.
  *
  * Escape hatch: `itemConfig: {module: MyTile}` with a GO.list.ListTile (or GO.list.SwipeItem) subclass whose
  * paintFront() paints its own front.
@@ -85,6 +91,17 @@ class PhoneList extends Buffered {
     }
 
     /**
+     * The grid's ring that shows the pull (set by GO.grid.GridPanel)
+     * @member {Neo.component.Base|null} pullIndicator=null
+     */
+    pullIndicator = null
+    /**
+     * {component, listeners} of the swipe's pan listeners on the parent
+     * @member {Object|null} #parentSwipe
+     */
+    #parentSwipe = null
+
+    /**
      * @summary Puts the swipe actions on the plugin and wires taps and scroll loading.
      * @param {Object} config
      */
@@ -94,13 +111,124 @@ class PhoneList extends Buffered {
         super.construct({
             ...config,
             itemHeight: this.heightFor(lines, dp),
-            plugins   : [...config.plugins || [], {module: SwipeActions, leading, trailing}]
+            // neo 14.2 gives a node the pan policy of its first pan:start listener: PullToRefresh's (pans only at
+            // the scroll start) must come first; a scrolled list leaves the swipe to its parent (onConstructed())
+            plugins   : [...config.plugins || [], {module: PullToRefresh}, {module: SwipeActions, leading, trailing}]
         });
 
         const me = this;
 
         me.on('itemClick', me.onTileClick, me);
-        me.on('createItems', me.onCreateItems, me)
+        me.on('createItems', me.onCreateItems, me);
+        me.on('refresh', me.onRefresh, me)
+    }
+
+    /**
+     * @summary The pull indicator follows the plugin's distance and refreshing.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        const me     = this,
+              plugin = me.getPlugin('plugin-list-pull-to-refresh');
+
+        me.observeConfig(plugin, 'distance', () => me.syncPull());
+        me.observeConfig(plugin, 'refreshing', () => me.syncPull());
+        me.observeConfig(me, 'mounted', mounted => mounted && me.addParentSwipe())
+    }
+
+    /**
+     * @summary Gives the swipe's pan listeners to the parent too: the list's own pans (PullToRefresh's policy) start
+     * only at the top, so on a scrolled list the parent takes the pan, and the events go to the same plugin.
+     * @protected
+     */
+    addParentSwipe() {
+        const me     = this,
+              parent = me.parent,
+              swipe  = me.getPlugin('plugin-go-list-swipe-actions');
+
+        if (!parent || !swipe || me.#parentSwipe) return;
+
+        const listeners = [{
+            'pan:start' : {fn: swipe.onPanStart, scope: swipe},
+            'pan:move'  : {fn: swipe.onPanMove, scope: swipe},
+            'pan:end'   : {fn: swipe.onPanEnd, scope: swipe},
+            'pan:cancel': {fn: swipe.onPanCancel, scope: swipe}
+        }];
+
+        parent.addDomListeners(listeners);
+        me.#parentSwipe = {component: parent, listeners}
+    }
+
+    /**
+     * @summary Takes the swipe's pan listeners off a parent that stays.
+     * @param {...*} args
+     */
+    destroy(...args) {
+        const {component, listeners} = this.#parentSwipe || {};
+
+        component && !component.isDestroying && !component.isDestroyed && component.removeDomListeners(listeners);
+        this.#parentSwipe = null;
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary Holds the pull indicator until the store is up to date (PullToRefresh `refresh`).
+     * @param {Object} data
+     * @param {Function} data.waitUntil
+     * @protected
+     */
+    onRefresh({waitUntil}) {
+        const store = this.store;
+
+        store?.watchedTypes && waitUntil(this.refreshStore(store))
+    }
+
+    /**
+     * @summary Loads a store that never loaded or failed; else reloads it when the server's state of its types
+     * moved past the one it knows (a push the phone missed).
+     * @param {GO.data.JmapStore} store
+     * @returns {Promise}
+     * @protected
+     */
+    async refreshStore(store) {
+        if (!store.isLoaded) {
+            return store.load()
+        }
+
+        // loaded before: a reload that keeps unsaved edits (it waits for their save)
+        if (store.loadFailed) {
+            return store.pushReload()
+        }
+
+        await client.checkState(store.watchedTypes);
+
+        // the push reload the check (or a push just before) started, until no newer one replaced it;
+        // none when nothing changed or it waits for a save
+        let load;
+
+        while (load !== store.pushLoad) {
+            load = store.pushLoad;
+            await load
+        }
+    }
+
+    /**
+     * @summary Moves and turns the pull indicator with the finger; it spins while refreshing.
+     * @protected
+     */
+    syncPull() {
+        const indicator = this.pullIndicator;
+
+        if (!indicator || indicator.isDestroyed) return;
+
+        const {distance, refreshing, threshold} = this.getPlugin('plugin-list-pull-to-refresh');
+
+        indicator.set({
+            hidden: distance === 0 && !refreshing,
+            style : {'--go-pull': distance + 'px', '--go-pull-turn': Math.round(distance / threshold * 270) + 'deg'}
+        });
+        indicator.toggleCls('go-phone-pull-refreshing', refreshing)
     }
 
     /**

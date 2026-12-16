@@ -3111,6 +3111,21 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   `getInteractiveItemIndex()` skip the open row and GO.list.ListModel honours it (`tests/phoneList.test.mjs`).
   Specs: `notesPhone.spec.mjs` (also the tap on an open row) and `e2e/mobileList.spec.mjs` (demo: avatar, 2/3 lines,
   both swipe sides, scroll loading).
+- Pull to refresh (2026-12-16): neo's `Neo.list.plugin.PullToRefresh` on every phone list. The list's `refresh`
+  handler: a store that never loaded loads, one whose last load failed (`JmapStore#loadFailed`) reloads through
+  `pushReload()` (keeps unsaved edits); else `client.checkState(store.watchedTypes)` sends `<Entity>/get {ids: []}`
+  per type and fires the push's `stateChange` for a moved state (skipping a type a push moved meanwhile; rejects when
+  no type could be read), the store reloads (`pushReload()`) and the pull waits until `store.pushLoad` settles and
+  no newer push reload replaced it. The ring (`go-phone-pull`, the GO loading ring on a raised disc) is an item of the grid
+  next to the list, not in the list: Buffered rebuilds the list's vdom children. Specs: `notesPhone.spec.mjs` (push
+  stopped with `stopPush(browser, page)` from `e2e/neuralLink.mjs`, a note made by API shows after the pull),
+  `tests/clientCheckState.test.mjs`.
+- neo 14.2 gives a DOM node one pan policy, that of its first `pan:start` listener, and only one component claims a
+  touch's pan. PullToRefresh (pans only at the scroll start, `atScrollStart`) therefore comes before SwipeActions,
+  and the swipe's pan listeners are added to the list's parent too (`addParentSwipe()`): on a scrolled list the
+  list does not claim, the parent does and the events reach the same plugin. With SwipeActions first the pull is
+  a native scroll (`pan-y`) and never reaches the plugin; without the parent a scrolled list does not swipe
+  (`mobileList.spec.mjs` checks it).
 
 ## Touch scrollbars (2026-12-16)
 

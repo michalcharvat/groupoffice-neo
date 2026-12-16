@@ -2901,6 +2901,8 @@ class GridPanel extends GridContainer {
         const me = this;
 
         me.phoneListView = me.add({module: PhoneList, ...me.phoneList, dp: me.dp, store: me.store});
+        // outside the list: its rows replace the list's own nodes
+        me.phoneListView.pullIndicator = me.add({ntype: 'component', cls: ['go-phone-pull'], hidden: true});
         me.stopWatchPhone = watchPhone(me, phone => me.setPhone(phone))
     }
 
