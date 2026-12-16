@@ -1,138 +1,90 @@
-import Component    from '../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
-import {escapeHtml} from '../../../../../views/neo/src/Format.mjs';
-import client       from '../../../../../views/neo/src/jmap/Client.mjs';
-import {translator} from '../../../../../views/neo/src/Translate.mjs';
-import {decodeEntities, fileIcon, isFolder} from '../util.mjs';
+import GridPanel    from '../../../../../views/neo/src/grid/GridPanel.mjs';
+import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
+import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
+import {decodeEntities, isFolder} from '../util.mjs';
+import {dateRenderer, nameRenderer} from './FilesGrid.mjs';
 
 const t = translator('legacy', 'files');
 
 /**
- * @summary Base of the files start page portlets: rows of a legacy files list (`go-portlet-list`), grouped by
- * `groupField` when set; a click opens the file or folder in the file browser (ExtJS: double click,
- * `#file/<id>` / `#folder/<id>`). A subclass sets `url` and `params`, or overrides fetchRows().
+ * Columns of the files portlet grids, by dataField: a subclass lists the ones its classic grid had
+ * @member {Object} COLUMNS
+ */
+export const COLUMNS = {
+    // icon and name (classic: the file type icon, the lock)
+    name   : {dataField: 'name', text: coreT('Name'), renderer: nameRenderer},
+    path   : {dataField: 'path', text: t('Path'), renderer: ({record}) => nameRenderer({record: {...record, name: record.path}})},
+    type   : {dataField: 'type', text: coreT('Type'), width: 100, hidden: true, renderer: ({value}) => escapeHtml(decodeEntities(value))},
+    size   : {dataField: 'size', text: coreT('Size'), width: 100, hidden: true, cellAlign: 'right',
+        renderer: ({record, value}) => isFolder(record) || value === '-' ? '' : escapeHtml(fileSize(+value || 0))},
+    mtime  : {dataField: 'mtime', text: coreT('Modified at'), width: 170, renderer: dateRenderer},
+    expires: {dataField: 'content_expire_date', text: t('Content expires at'), width: 130, renderer: dateRenderer}
+};
+
+/** fields of the legacy file lists */
+export const FIELDS = ['type_id', 'id', 'name', 'type', 'size', 'mtime', 'extension', 'path', 'acl_id', 'readonly',
+    'locked_user_id', 'content_expire_date', 'weekday'].map(name => ({name, ...name === 'id' || name === 'type_id' ? {type: 'String'} : {}}));
+
+/**
+ * @summary Base of the files start page portlets (classic GO.files.RecentFilesGrid, PortletExpiredFilesGrid,
+ * PortletFolderBrowserGrid, all GO.grid.GridPanel): a grid of a legacy files list sized to its rows, more rows load on
+ * scroll (classic paging). A double click opens the file or folder in the file browser (classic `#file/<id>` /
+ * `#folder/<id>`). A subclass sets the columns and the store.
  *
  * @class GO.files.view.FileListPortlet
- * @extends Neo.component.Base
+ * @extends GO.grid.GridPanel
  */
-class FileListPortlet extends Component {
+class FileListPortlet extends GridPanel {
     static config = {
         /**
          * @member {String} className='GO.files.view.FileListPortlet'
          * @protected
          */
         className: 'GO.files.view.FileListPortlet',
-        cls      : ['go-portlet-list', 'go-files-portlet'],
-        html     : '',
-        /**
-         * Legacy list route, e.g. 'files/file/recent'
-         * @member {String|null} url=null
-         */
-        url: null,
-        /**
-         * Parameters of the list request
-         * @member {Object} params={}
-         */
-        params: {},
-        /**
-         * Field whose value starts a group heading (e.g. the weekday)
-         * @member {String|null} groupField=null
-         */
-        groupField: null,
-        /**
-         * Field shown at the right of a row
-         * @member {String} metaField='mtime'
-         */
-        metaField: 'mtime'
+        autoExpandColumn: 'name'
     }
 
     /**
-     * Rows shown, by index
-     * @member {Object[]} records=[]
+     * @summary The defaults of the portlet grids: sized to the rows, the empty text in one row.
+     * @param {Object} config
      */
-    records = []
-    /**
-     * Counts refresh() calls: an older answer never replaces a newer one
-     * @member {Number} request=0
-     */
-    request = 0
+    construct(config) {
+        super.construct({
+            cls       : ['go-files-portlet'],
+            autoHeight: true,
+            emptyRow  : true,
+            emptyText : coreT('No items to display'),
+            notifyLoadError: true,
+            ...config
+        })
+    }
 
     /**
-     * @summary Listens to clicks and loads the rows.
+     * @summary Opens a row on a double click, loads.
      */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
-        me.addDomListeners([{click: me.onClick, scope: me}]);
+        me.on('rowDoubleClick', ({record}) => me.openRecord(record));
         me.refresh()
     }
 
     /**
-     * @summary The rows of the list.
-     * @returns {Promise<Object[]>}
-     */
-    async fetchRows() {
-        return (await client.legacy(this.url, this.params)).results || []
-    }
-
-    /**
-     * @summary Loads and shows the rows.
+     * @summary Loads the list again.
      * @returns {Promise<void>}
      */
-    async refresh() {
-        let me      = this,
-            request = ++me.request;
-
-        try {
-            const rows = await me.fetchRows();
-
-            if (!me.isDestroyed && request === me.request) {
-                me.records = rows;
-                me.html    = me.renderRows(rows)
-            }
-        } catch (e) {
-            !me.isDestroyed && request === me.request && (me.html = `<div class="go-empty">${escapeHtml(e.message)}</div>`)
-        }
+    refresh() {
+        return this.store.load().catch(() => {})
     }
 
     /**
-     * @summary HTML of the rows, a group heading where `groupField` changes.
-     * @param {Object[]} rows
-     * @returns {String}
+     * @summary Opens a file or folder in the file browser.
+     * @param {Object|null} record
      */
-    renderRows(rows) {
-        let me    = this,
-            group = null;
-
-        if (!rows.length) {
-            return `<div class="go-empty">${escapeHtml(t('No items to display'))}</div>`
-        }
-
-        return rows.map((row, i) => {
-            const value   = me.groupField && row[me.groupField],
-                  heading = me.groupField && value !== group ? `<div class="go-portlet-group">${escapeHtml(group = value)}</div>` : '',
-                  path    = decodeEntities(row.path || ''),
-                  meta    = row[me.metaField];
-
-            return `${heading}<div class="go-portlet-row" data-index="${i}">
-                <i class="go-icon go-portlet-icon">${fileIcon(row)}</i>
-                <span class="go-portlet-text"><b>${escapeHtml(decodeEntities(row.name || ''))}</b>${path ? `<small>${escapeHtml(path)}</small>` : ''}</span>
-                ${meta ? `<span class="go-portlet-meta">${escapeHtml(meta)}</span>` : ''}
-            </div>`
-        }).join('')
-    }
-
-    /**
-     * @summary Opens the clicked file or folder in the file browser.
-     * @param {Object} data neo DOM event
-     */
-    onClick({path}) {
-        let me     = this,
-            index  = path.find(n => n.cls?.includes('go-portlet-row'))?.data?.index,
-            record = index !== undefined && me.records[Number(index)];
-
-        record && Neo.Main.setRoute({value: `files/${isFolder(record) ? 'folder' : 'file'}/${record.id}`, windowId: me.windowId})
+    openRecord(record) {
+        record && Neo.Main.setRoute({value: `files/${isFolder(record) ? 'folder' : 'file'}/${record.id}`, windowId: this.windowId})
     }
 }
 

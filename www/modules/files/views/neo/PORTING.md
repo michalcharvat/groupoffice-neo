@@ -33,9 +33,9 @@ Feature parity: `docs/neo-files-module.md`.
 | `SelectFile.js`, `FileBrowser.js` `GO.files.createSelectFileBrowser()` (other modules pick one file) | `view/SelectFilesDialog.mjs` with `single: true`, through ModuleRegistry `selectFile` (`{appName, windowId, folderId?, title?}` → `{id, name, path, size, extension}` or null) | customcss "Select file" |
 | `SelectFolder.js` (xtype `selectfolder`, a trigger field opening `SelectFolderDialog`) | `view/SelectFolderDialog.mjs` through ModuleRegistry `selectFolder`: no field of its own, no classic form uses the xtype (grep of www, amd, sf) | the "Show folder" portlet's settings |
 | `CustomField.js` (custom field type "File") | none: classic never registers it (`registerType()` is commented out), so no classic client offers or shows the type either | |
-| `Portlet.js` + `RecentFilesGrid.js` (`portlet-files`) | `view/RecentFilesPortlet.mjs` (`files/file/recent`, grouped by `weekday`) on `view/FileListPortlet.mjs` | `Index.mjs` `portlets` |
-| `PortletExpiredFiles.js` + `PortletExpiredFilesGrid.js` (`portlet-expired-files`, multiple) | `view/ExpiredFilesPortlet.mjs` (`files/file/expiredList`) | `Index.mjs` `portlets` |
-| `PortletFolderBrowser.js` + `FolderbrowserTabPanel.js` + `PortletFolderBrowserGrid.js` (`portlet-folder-browser`, multiple, settings `{folderId, folderPath}`) | `view/FolderBrowserPortlet.mjs` (a tab per subfolder, its contents below); settings through the portlet entry's `editSettings` (`SelectFolderDialog`), title `instanceTitle` | `Index.mjs` `portlets` |
+| `Portlet.js` + `RecentFilesGrid.js` (`portlet-files`) | `view/RecentFilesPortlet.mjs` (`files/file/recent`: path, name, modified at, grouped by `weekday`) on `view/FileListPortlet.mjs` (a `GO.grid.GridPanel` sized to its rows, the 26 columns in `COLUMNS`) | `Index.mjs` `portlets` |
+| `PortletExpiredFiles.js` + `PortletExpiredFilesGrid.js` (`portlet-expired-files`, multiple) | `view/ExpiredFilesPortlet.mjs` (`files/file/expiredList`: name, content expires at; type, size, modified at hidden) | `Index.mjs` `portlets` |
+| `PortletFolderBrowser.js` + `FolderbrowserTabPanel.js` + `PortletFolderBrowserGrid.js` (`portlet-folder-browser`, multiple, settings `{folderId, folderPath}`) | `view/FolderBrowserPortlet.mjs` (a neo `tab/Container`, a tab per subfolder with a `FileListPortlet` grid over `FolderStore`, loaded when shown); settings through the portlet entry's `editSettings` (`SelectFolderDialog`), title `instanceTitle` | `Index.mjs` `portlets` |
 
 ## Decisions
 
@@ -52,6 +52,6 @@ Feature parity: `docs/neo-files-module.md`.
   search mode"), they need write on the shown folder. The "New" button became a menu as in ExtJS (Folder, the
   templates, "Manage templates" for module managers); uploads stay separate toolbar buttons.
 - **Deviations.** A new template has no Permissions tab until it is saved and opened again (ExtJS showed it after
-  Apply). The recent files portlet shows the first 50 rows and "Show folder" one page (`max_rows_list`) of each tab (ExtJS paged both grids). "Download selected" is off for rows of several folders (a search): the server zips relative to the first row's folder, ExtJS built a broken zip there. The portlets open an item
-  on a single click (neo portlet rows), ExtJS on a double click; a folder the "Show folder" portlet can't read shows the
+  Apply). The portlet grids load more rows on scroll instead of ExtJS' paging toolbar; "Show folder" lists the first page (100) of subfolders as tabs. "Download selected" is off for rows of several folders (a search): the server zips relative to the first row's folder, ExtJS built a broken zip there. The portlets open an item
+  on a double click, as ExtJS; a folder the "Show folder" portlet can't read shows the
   error instead of removing the portlet.

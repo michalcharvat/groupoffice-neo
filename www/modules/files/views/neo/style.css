@@ -93,33 +93,10 @@
     padding: .8rem 1.6rem 0;
 }
 
-/* start page "Show folder": a tab per subfolder (ExtJS FolderbrowserTabPanel) */
-.go-files-folder-portlet .go-files-portlet-tabs {
-    display      : flex;
-    flex-wrap    : wrap;
-    gap          : .4rem;
-    padding      : .8rem 1.6rem;
-    border-bottom: 1px solid var(--fg-line);
-}
-
-.go-files-folder-portlet .go-files-portlet-tab {
-    padding      : .4rem 1.2rem;
-    border       : 0;
-    border-radius: 1.6rem;
-    background   : transparent;
-    color        : var(--fg-secondary-text);
-    font         : inherit;
-    cursor       : pointer;
-}
-
-.go-files-folder-portlet .go-files-portlet-tab:hover {
-    background-color: var(--bg-hover);
-}
-
-.go-files-folder-portlet .go-files-portlet-tab.go-active {
-    background-color: var(--bg-selected);
-    color           : inherit;
-    font-weight     : bold;
+/* start page "Show folder" without subfolders: the text in its one tab */
+.go-files-folder-portlet-empty {
+    color  : var(--fg-secondary-text);
+    padding: 1.6rem;
 }
 
 /* template dialog: the chosen file next to the upload button */
