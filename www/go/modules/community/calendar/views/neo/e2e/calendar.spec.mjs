@@ -531,14 +531,13 @@ test('calendar: the resources dialog searches the resources of a group', async (
 		await app.callMethod(viewId, 'openResourcesDialog');
 
 		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
-			  count    = async () => (await app.getComponent(dialogId, ['resources.length']))['resources.length'];
+			  gridId   = await component(app, {reference: 'resourceGrid'}, {rootId: dialogId}),
+			  count    = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
-		await app.setProperties(dialogId, {groupId: String(groupId)});
-		await app.callMethod(dialogId, 'loadResources');
+		await app.callMethod(dialogId, 'selectGroup', [String(groupId)]);
 		await until(async () => await count() === 2, 'both resources');
 
-		await app.setProperties(dialogId, {search: 'beamer'});
-		await app.callMethod(dialogId, 'loadResources');
+		await app.callMethod(dialogId, 'loadResources', ['beamer']);
 		await until(async () => await count() === 1, 'the found resource');
 
 		await app.callMethod(dialogId, 'close')
@@ -619,12 +618,16 @@ test('calendar: the subscribe dialog loads the next page as its list scrolls to 
 		await app.callMethod(viewId, 'openSubscribeDialog');
 
 		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
-			  loaded   = async () => (await app.getComponent(dialogId, ['calendars.length']))['calendars.length'];
+			  gridId   = await component(app, {reference: 'grid'}, {rootId: dialogId}),
+			  loaded   = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
-		await app.callMethod(dialogId, 'load', [prefix]);
+		await app.callMethod(gridId, 'store.setFilter', [{text: prefix}]);
 		await until(async () => await loaded() === 50, 'the first page');
 
-		await page.locator('.go-cal-subscribe-list').evaluate(n => n.scrollTop = n.scrollHeight);
+		// the grid's own scroller, whichever element neo made scrollable
+		await page.locator('.go-cal-subscribe-dialog').evaluate(root => root.querySelectorAll('*').forEach(n => {
+			n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY.match(/auto|scroll/) && (n.scrollTop = n.scrollHeight)
+		}));
 		await until(async () => await loaded() === 55, 'the next page after scrolling');
 
 		await app.callMethod(dialogId, 'close')

@@ -1,8 +1,12 @@
-import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
 import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {LEVEL_MANAGE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import SplitButton  from '../../../../../../../views/neo/src/button/SplitButton.mjs';
+import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
+import {setDataAndFireLoad} from '../../../../../../../views/neo/src/data/setData.mjs';
+import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import GridPanel    from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
+import {selectRow}  from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../views/neo/src/menu/List.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
@@ -18,8 +22,8 @@ const t = translator('community', 'calendar');
 
 /**
  * @summary Manage resources (GOUI ResourcesWindow): resource groups on the left, the resources of
- * the selected group on the right that the user may manage, with search. Adding, deleting and the group
- * menu need the module's mayChangeResources; a click selects a resource, a double click or Edit opens it,
+ * the selected group on the right that the user may manage, with search, both as GOUI tables (GO.grid.GridPanel).
+ * Adding, deleting and the group menu need the module's mayChangeResources; a double click or Edit opens a resource,
  * Delete removes the selected one.
  */
 class ResourcesDialog extends Window {
@@ -36,31 +40,19 @@ class ResourcesDialog extends Window {
 
     /** @member {String|null} groupId selected group */
     groupId = null
-    /** @member {Object[]} resources */
-    resources = []
-    /** @member {String|null} resourceId selected resource */
-    resourceId = null
-    /** @member {String} search text of the resources' search button */
-    search = ''
+    /** @member {String|undefined} search text of the resources' search button */
+    search = undefined
 
+    /**
+     * @summary The group grid on the left, the resource grid of the selected group on the right.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
         let me     = this,
-            change = !!calendarData.rights.mayChangeResources;
-
-        const list = (reference, menuPrefix, onClick, onMenu, extra = []) => ({
-            module      : Component,
-            reference,
-            cls         : ['go-cal-resources-list'],
-            flex        : 1,
-            vdom        : {tag: 'ul', tabIndex: -1, cn: []},
-            domListeners: [
-                {click: onMenu,  delegate: '.go-row-menu', scope: me},
-                {click: onClick, delegate: '.go-cal-res-row', scope: me},
-                ...extra
-            ]
-        });
+            change = !!calendarData.rights.mayChangeResources,
+            name   = {dataField: 'name', text: t('Name'), flex: 1, renderer: ({value}) => escapeHtml(value)};
 
         me.items = [{
             ntype : 'container',
@@ -78,7 +70,15 @@ class ResourcesDialog extends Window {
                     hidden : !change,
                     handler: () => me.openGroup(null)
                 }]
-            }, list('groupList', 'g', me.onGroupClick, me.onGroupMenu)]
+            }, {
+                module     : GridPanel,
+                reference  : 'groupGrid',
+                flex       : 1,
+                hideHeaders: true,
+                store      : {keyProperty: 'id', model: {keyProperty: 'id', fields: ['id', 'name'].map(name => ({name}))}},
+                columns    : [name, GridPanel.actionColumn({icon: 'more_vert', title: t('More options'), hidden: () => !change,
+                    handler: (record, grid, buttonId) => me.showGroupMenu(record, buttonId)})]
+            }]
         }, {
             ntype : 'container',
             cls   : ['go-cal-resources-main'],
@@ -89,7 +89,7 @@ class ResourcesDialog extends Window {
                 flex  : 'none',
                 items : [{ntype: 'component', tag: 'h3', text: t('Resources')}, '->', {
                     module   : SearchButton,
-                    listeners: {search: ({text}) => {me.search = text; me.loadResources()}}
+                    listeners: {search: ({text}) => me.loadResources(text)}
                 }, {
                     module : SplitButton,
                     icon   : 'add',
@@ -97,177 +97,144 @@ class ResourcesDialog extends Window {
                     hidden : !change,
                     handler: () => me.openResource(null)
                 }]
-            }, list('resourceList', 'r', me.onResourceClick, me.onResourceMenu, [
-                {dblclick: me.onResourceDblClick, delegate: '.go-cal-res-row', scope: me},
-                {keydown : me.onResourceKeyDown, scope: me}
-            ])]
+            }, {
+                module         : GridPanel,
+                reference      : 'resourceGrid',
+                flex           : 1,
+                notifyLoadError: true,
+                store          : {
+                    module    : JmapStore,
+                    entity    : 'Calendar',
+                    model     : {fields: ['id', 'name', 'color', 'groupId'].map(name => ({name}))},
+                    jmapSort  : [{property: 'sortOrder', isAscending: true}, {property: 'name', isAscending: true}],
+                    properties: ['id', 'name', 'color', 'groupId']
+                },
+                columns: [{
+                    dataField: 'color', text: '', menuText: t('Color'), width: 48, sortable: false,
+                    renderer : ({value}) => `<i class="go-icon" style="color:#${escapeHtml(value || '69554f')}">square</i>`
+                }, name, GridPanel.actionColumn({icon: 'more_vert', title: t('More options'),
+                    handler: (record, grid, buttonId) => me.showResourceMenu(record, buttonId)})],
+                listeners: {
+                    rowDoubleClick: ({record}) => record && me.openResource(record.id),
+                    // GOUI table 'delete': for those who may change resources
+                    deleteKey     : ({records}) => records[0] && change && me.destroyEntity('Calendar', records[0].id, records[0].name)
+                }
+            }]
         }]
     }
 
+    /**
+     * @summary Loads the groups, selects the first and follows the group selection.
+     */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
-        me.removeListener = calendarData.on('change', ({type}) => {
-            type === 'resourceGroups' && me.renderGroups()
+        me.getReference('groupGrid').view.selectionModel.on('selectionChange', () => {
+            const record = me.getReference('groupGrid').getSelectedRecords()[0];
+            record && String(record.id) !== String(me.groupId) && me.selectGroup(record.id)
         });
 
-        // push: groups and resources changed
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
-            changed.includes('Calendar') && me.loadResources()
+        me.removeListener = calendarData.on('change', ({type}) => {
+            type === 'resourceGroups' && me.renderGroups()
         });
 
         calendarData.loadResourceGroups().then(() => {
             if (me.isDestroyed) {
                 return
             }
-            me.groupId ??= calendarData.resourceGroups[0]?.id || null;
             me.renderGroups();
-            me.loadResources()
+            me.selectGroup(me.groupId ?? calendarData.resourceGroups[0]?.id ?? null)
         }).catch(e => notifyError(me, e))
     }
 
+    /**
+     * @summary Stops following the calendar data.
+     * @param {...*} args
+     */
     destroy(...args) {
         this.removeListener?.();
-        this.removeStateListener?.();
         super.destroy(...args)
     }
 
+    /**
+     * @summary Lists the resource groups, the selected one selected.
+     */
     renderGroups() {
-        const list = this.getReference('groupList');
+        const grid = this.getReference('groupGrid');
 
-        list.vdom.cn = calendarData.resourceGroups.map(g => ({
-            tag: 'li', cls: ['go-cal-res-row', g.id === this.groupId ? 'selected' : null].filter(Boolean), 'data-gid': g.id, cn: [
-                {tag: 'span', cls: ['go-cal-res-name'], text: g.name},
-                {tag: 'i', id: `${this.id}__g_${g.id}`, cls: ['go-icon', 'go-row-menu'], text: 'more_vert', removeDom: !calendarData.rights.mayChangeResources}
-            ]
-        }));
-
-        list.update()
-    }
-
-    async loadResources() {
-        let me         = this,
-            generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
-
-        if (!me.groupId) {
-            me.resources = [];
-            me.renderResources();
-            return
-        }
-
-        try {
-            // GOUI: only the resources the user manages
-            const filter = {isResource: true, groupId: me.groupId, permissionLevel: LEVEL_MANAGE};
-
-            me.search && (filter.text = me.search);
-
-            const {list} = await client.queryGet('Calendar', {filter, sort: [{property: 'sortOrder'}, {property: 'name'}], properties: ['id', 'name', 'color', 'groupId']});
-
-            // a later group or search answered meanwhile
-            if (generation !== me.loadGeneration) {
-                return
-            }
-
-            me.resources = list;
-            me.isDestroyed || me.renderResources()
-        } catch (e) {
-            notifyError(me, e)
-        }
-    }
-
-    renderResources() {
-        const list = this.getReference('resourceList');
-
-        list.vdom.cn = this.resources.map(r => ({
-            tag: 'li', cls: ['go-cal-res-row', String(r.id) === this.resourceId ? 'selected' : null].filter(Boolean), 'data-rid': String(r.id), cn: [
-                {tag: 'span', cls: ['go-cal-res-color'], style: {backgroundColor: '#' + (r.color || '69554f')}},
-                {tag: 'span', cls: ['go-cal-res-name'], text: r.name},
-                {tag: 'i', id: `${this.id}__r_${r.id}`, cls: ['go-icon', 'go-row-menu'], text: 'more_vert'}
-            ]
-        }));
-
-        list.update()
-    }
-
-    static idOf(data, key) {
-        return data.path.find(n => n.data?.[key])?.data[key]
-    }
-
-    onGroupClick(data) {
-        if (data.path.some(n => n.cls?.includes('go-row-menu'))) {
-            return
-        }
-
-        const id = ResourcesDialog.idOf(data, 'gid');
-
-        if (id && id !== this.groupId) {
-            this.groupId    = id;
-            this.resourceId = null;
-            this.renderGroups();
-            this.loadResources()
-        }
-    }
-
-    onResourceClick(data) {
-        if (data.path.some(n => n.cls?.includes('go-row-menu'))) {
-            return
-        }
-
-        const id = ResourcesDialog.idOf(data, 'rid');
-
-        if (id) {
-            this.resourceId = id;
-            this.renderResources()
-        }
-    }
-
-    onResourceDblClick(data) {
-        const id = ResourcesDialog.idOf(data, 'rid');
-        id && this.openResource(id)
+        setDataAndFireLoad(grid.store, calendarData.resourceGroups.map(g => ({id: String(g.id), name: g.name})));
+        this.groupId && selectRow(grid, String(this.groupId))
     }
 
     /**
-     * @summary Delete removes the selected resource (GOUI table 'delete'), for those who may change resources.
+     * @summary Shows the resources of a group.
+     * @param {String|null} id
      */
-    onResourceKeyDown(data) {
-        let me = this,
-            r  = me.resources.find(x => String(x.id) === me.resourceId);
+    selectGroup(id) {
+        let me = this;
 
-        if (data.key === 'Delete' && r && calendarData.rights.mayChangeResources) {
-            me.destroyEntity('Calendar', me.resourceId, r.name)
+        me.groupId = id;
+        id && selectRow(me.getReference('groupGrid'), String(id));
+        me.loadResources()
+    }
+
+    /**
+     * @summary Loads the resources of the selected group the user manages (GOUI), optionally searched.
+     * @param {String} [text=this.search] search text
+     */
+    loadResources(text = this.search) {
+        let me    = this,
+            store = me.getReference('resourceGrid').store;
+
+        me.search = text || undefined;
+
+        if (!me.groupId) {
+            setDataAndFireLoad(store, []);
+            return
         }
+
+        store.setFilter({isResource: true, groupId: me.groupId, permissionLevel: LEVEL_MANAGE, text: me.search}).catch(() => {})
     }
 
-    showMenu(target, items) {
-        MenuList.showAt({appName: this.appName, windowId: this.windowId, target, items})
-    }
+    /**
+     * @summary Edit / Delete of a resource group.
+     * @param {Object} g record of the group
+     * @param {String} target DOM id of the ⋮ button
+     */
+    showGroupMenu(g, target) {
+        let me = this;
 
-    onGroupMenu(data) {
-        let me = this,
-            id = ResourcesDialog.idOf(data, 'gid'),
-            g  = calendarData.resourceGroups.find(x => x.id === id);
-
-        g && calendarData.rights.mayChangeResources && me.showMenu(`${me.id}__g_${id}`, [
-            {text: t('Edit'), icon: 'edit', handler: () => me.openGroup(id)},
+        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: [
+            {text: t('Edit'), icon: 'edit', handler: () => me.openGroup(g.id)},
             {separator: true},
-            {text: t('Delete'), icon: 'delete', handler: () => me.destroyEntity('ResourceGroup', id, g.name, t('Could not delete non-empty resource group'))}
-        ])
+            {text: t('Delete'), icon: 'delete', handler: () => me.destroyEntity('ResourceGroup', g.id, g.name, t('Could not delete non-empty resource group'))}
+        ]})
     }
 
-    onResourceMenu(data) {
-        let me = this,
-            id = ResourcesDialog.idOf(data, 'rid'),
-            r  = me.resources.find(x => String(x.id) === id);
+    /**
+     * @summary Edit / Delete of a resource.
+     * @param {Object} r record of the resource
+     * @param {String} target DOM id of the ⋮ button
+     */
+    showResourceMenu(r, target) {
+        let me = this;
 
-        r && me.showMenu(`${me.id}__r_${id}`, [
-            {text: t('Edit'), icon: 'edit', handler: () => me.openResource(id)},
+        MenuList.showAt({appName: me.appName, windowId: me.windowId, target, items: [
+            {text: t('Edit'), icon: 'edit', handler: () => me.openResource(r.id)},
             {separator: true},
-            {text: t('Delete'), icon: 'delete', disabled: !calendarData.rights.mayChangeResources, handler: () => me.destroyEntity('Calendar', id, r.name)}
-        ])
+            {text: t('Delete'), icon: 'delete', disabled: !calendarData.rights.mayChangeResources, handler: () => me.destroyEntity('Calendar', r.id, r.name)}
+        ]})
     }
 
+    /**
+     * @summary Deletes a resource or group after a confirmation.
+     * @param {String} entity Calendar or ResourceGroup
+     * @param {String} id
+     * @param {String} name shown in the question
+     * @param {String} [failText] message instead of the server's error
+     */
     async destroyEntity(entity, id, name, failText) {
         let me = this;
 
@@ -279,7 +246,10 @@ class ResourcesDialog extends Window {
 
         try {
             await client.set(entity, {destroy: [id]});
-            entity === 'ResourceGroup' && id === me.groupId && (me.groupId = null)
+            if (entity === 'ResourceGroup' && String(id) === String(me.groupId)) {
+                me.groupId = null;
+                me.loadResources()
+            }
         } catch (e) {
             notifyError(me, failText ? new Error(failText) : e)
         }

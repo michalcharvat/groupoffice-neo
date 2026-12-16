@@ -1,5 +1,6 @@
-import Component    from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
-import {formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import GridPanel    from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
+import {setDataAndFireLoad} from '../../../../../../../views/neo/src/data/setData.mjs';
+import {escapeHtml, formatUserDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {parseDate}  from '../util/date.mjs';
@@ -27,47 +28,56 @@ class ExceptionsDialog extends Window {
         overrides: {}
     }
 
+    /**
+     * @summary The grid of the exceptions: when, changed or removed, and an undo button.
+     * @param {Object} config
+     */
     construct(config) {
         super.construct(config);
 
         let me = this;
 
         me.items = [{
-            module   : Component,
-            reference: 'list',
-            cls      : ['go-cal-exceptions'],
+            module   : GridPanel,
+            reference: 'grid',
             flex     : 1,
-            vdom     : {tag: 'ul', cn: []},
-            domListeners: [{click: me.onRemove, delegate: '.go-cal-exception-remove', scope: me}]
+            store    : {
+                keyProperty: 'id',
+                model      : {keyProperty: 'id', fields: ['id', 'when', 'excluded'].map(name => ({name}))}
+            },
+            columns: [
+                {dataField: 'when', text: t('Date'), flex: 1, renderer: ({value}) => escapeHtml(value)},
+                {dataField: 'excluded', text: t('Type'), width: 120, renderer: ({value}) => escapeHtml(t(value ? 'Excluded' : 'Override'))},
+                GridPanel.actionColumn({icon: 'delete', title: t('Delete'), handler: record => me.onRemove(record.id)})
+            ]
         }]
     }
 
+    /**
+     * @summary Lists the exceptions once constructed.
+     */
     onConstructed() {
         super.onConstructed();
         this.renderList()
     }
 
+    /**
+     * @summary Fills the grid from `overrides`.
+     */
     renderList() {
-        const list = this.getReference('list');
-
-        list.vdom.cn = Object.entries(this.overrides).map(([recurrenceId, o]) => ({tag: 'li', cn: [
-            {tag: 'span', cn: [
-                {vtype: 'text', text: formatUserDateTime(parseDate(recurrenceId))},
-                {tag: 'small', text: t(o?.excluded ? 'Excluded' : 'Override')}
-            ]},
-            {tag: 'button', type: 'button', cls: ['go-icon', 'go-cal-exception-remove'], 'data-rid': recurrenceId, title: t('Delete'), text: 'delete'}
-        ]}));
-
-        list.update()
+        setDataAndFireLoad(this.getReference('grid').store, Object.entries(this.overrides).map(([recurrenceId, o]) => ({
+            id      : recurrenceId,
+            when    : formatUserDateTime(parseDate(recurrenceId)),
+            excluded: !!o?.excluded
+        })))
     }
 
-    async onRemove(data) {
-        let me  = this,
-            rid = data.path.find(n => n.data?.rid)?.data.rid;
-
-        if (!rid) {
-            return
-        }
+    /**
+     * @summary Undoes the exception of one occurrence.
+     * @param {String} rid recurrence id
+     */
+    async onRemove(rid) {
+        let me = this;
 
         try {
             await me.item.undoException(rid);

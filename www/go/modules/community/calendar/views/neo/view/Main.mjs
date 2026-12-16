@@ -1391,6 +1391,9 @@ class Main extends ModulePanel {
         this.openEntityDialog(ViewDialog, {entityId: view?.id || null, values: view ? {} : {calendarIds: this.visibleIds()}}, () => calendarData.loadViews())
     }
 
+    /**
+     * @summary The calendars to subscribe to; closing it reloads the user's calendars.
+     */
     openSubscribeDialog() {
         let me     = this,
             dialog = me.trackDialog(Neo.create(SubscribeDialog, me.dialogConfig()));
@@ -1400,7 +1403,7 @@ class Main extends ModulePanel {
 
         dialog.on({
             edit  : ({calendar}) => me.openCalendarDialog(calendar),
-            delete: ({calendar}) => me.deleteCalendar(calendar).then(() => dialog.isDestroyed || dialog.load(dialog.search)),
+            delete: ({calendar}) => me.deleteCalendar(calendar).then(() => dialog.isDestroyed || dialog.getReference('grid').store.load()),
             export: ({calendar}) => me.download('community/calendar/calendar/' + calendar.id)
         })
     }

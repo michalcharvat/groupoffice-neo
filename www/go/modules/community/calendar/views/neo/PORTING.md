@@ -27,7 +27,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | Main (events the user may not change), `ui.mjs` |
 | `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
-| — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` | Main |
+| — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` (core `GO.grid.GridPanel`, actionColumn undo) | Main |
 | `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` | EventDialog |
 | `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` (`OnlineMeetingServices` registry, `OnlineMeetingButton`) | `view/field/LocationField.mjs` (`SuggestField`); online meeting: `view/EventDialog.mjs` button with a module's ModuleRegistry `onlineMeeting` config (replaces the registry) and addOnlineMeeting() | EventDialog |
 | `EventDialog.js` (reminder) | `AlertField.ts` | `view/field/AlertField.mjs`, `alerts.mjs` (notification area) | EventDialog, EventDetail, CalendarDialog |
@@ -35,15 +35,15 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` | EventDialog |
 | — | core `AutocompleteField` | `view/field/SuggestField.mjs` (base of LocationField, CategoryField, ParticipantField) | the fields |
 | `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via Main) |
-| `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` | e-mail message, Main inbox button |
+| `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` (answers are `GO.button.Button`s) | e-mail message, Main inbox button |
 | `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | Main west |
 | — | `PublishField.ts` | `view/field/PublishField.mjs` `GO.calendar.field.PublishField` | CalendarDialog, ResourceDialog |
 | `CategoryDialog.js` | `CategoryWindow.ts` | `view/CategoryDialog.mjs` | Main west |
 | `ViewDialog.js` | `ViewWindow.ts` | `view/ViewDialog.mjs`, `view/field/CalendarIdsField.mjs` | Main west |
-| `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` | Main ⋮ Resources |
+| `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` (two core `GO.grid.GridPanel`s, row ⋮ as actionColumn) | Main ⋮ Resources |
 | `GroupDialog.js` | `ResourcesWindow.ts` `ResourceGroupWindow` | `view/ResourceGroupDialog.mjs` | ResourcesDialog |
 | `CalendarDialog.js` (resource) | `ResourceWindow.ts` | `view/ResourceDialog.mjs` | ResourcesDialog |
-| — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | Main west |
+| — | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` (core `GO.grid.GridPanel` over a scrollLoad JmapStore, actionColumn `buttonText` Subscribe) | Main west |
 | — | `SubscribeWebCalWindow.ts` | `view/WebcalDialog.mjs` | Main west |
 | — | `CalendarSubscribe.ts` | not needed: nothing imports it in 26 (subscribing goes through `SubscribeWindow.ts`, neo `view/SubscribeDialog.mjs`) | |
 | `Calendar.js` `importIcs()` | `CalendarList.importIcs()` | `view/ImportDialog.mjs` | Main calendar menu |
