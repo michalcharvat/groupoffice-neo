@@ -1,5 +1,6 @@
 import Button from '../button/Button.mjs';
 import client from '../jmap/Client.mjs';
+import {escapeHtml} from '../Format.mjs';
 import {showComposer} from '../Mail.mjs';
 import MenuList from '../menu/List.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
@@ -17,6 +18,9 @@ import SelectSearchDialog from './CreateLinkWindow.mjs';
  * - "E-mail", with the e-mail composer and the savemailas module (its LinkedEmail entity
  *   stores the link of a sent e-mail, ExtJS SaveEmailAs.js linkWindow). A contact's
  *   e-mail goes to its first address.
+ * - "E-mail files", after "E-mail" when the record has a files folder property and the files
+ *   module offers its picker (ExtJS GO.email.openFolderTree): files below the entity's folder
+ *   are attached to a new e-mail linked to the entity.
  * - the `linkWindows` modules register in ModuleRegistry (note, task, contact, event…):
  *   their open() shows the module's dialog and links the new item on save.
  *
@@ -66,6 +70,16 @@ class AddLinkButton extends Button {
     }
 
     /**
+     * @param {Object|null} record the entity's data
+     * @returns {Boolean} the record has a files folder (or may get one), the composer and the files picker are
+     *     there; no savemailas needed: the composer links the sent message through its autolink tags
+     */
+    static mayEmailFiles(record) {
+        return ModuleRegistry.getConfigs('showComposer').length > 0 && !!record && ('filesFolderId' in record || 'files_folder_id' in record)
+            && ModuleRegistry.getConfigs('selectFiles').length > 0
+    }
+
+    /**
      * New item types of the modules the user has access to (ModuleRegistry `linkWindows`)
      * @returns {Object[]} {title, icon, open}, sorted by title
      */
@@ -87,6 +101,7 @@ class AddLinkButton extends Button {
 
         const items = [
             ...AddLinkButton.mayEmail() ? [{text: t('E-mail'), icon: 'email', handler: () => me.composeEmail()}] : [],
+            ...AddLinkButton.mayEmailFiles(me.target.record) ? [{text: t('E-mail files'), icon: 'attach_email', handler: () => me.emailFiles()}] : [],
             ...AddLinkButton.getLinkWindows().map(l => ({text: l.title, icon: l.icon || 'add', handler: () => me.openLinkWindow(l)})),
             ...me.getMenuItems?.() || []
         ];
@@ -148,11 +163,84 @@ class AddLinkButton extends Button {
         target && showComposer({
             appName : me.appName,
             windowId: me.windowId,
-            links   : [{entity: target.entity, entityId: target.entityId}],
             ...first ? {to: first, name: target.record.name || ''} : {},
-            // a contact fills the template's contact tags
-            ...target.entity === 'Contact' ? {entity: 'Contact', entityId: target.entityId} : {}
+            ...AddLinkButton.composerLinks(target)
         })
+    }
+
+    /**
+     * @param {Object} target {entity, entityId}
+     * @returns {Object} compose() config: the entity as link; a contact fills the template's contact tags
+     */
+    static composerLinks(target) {
+        return {
+            links: [{entity: target.entity, entityId: target.entityId}],
+            ...target.entity === 'Contact' ? {entity: 'Contact', entityId: target.entityId} : {}
+        }
+    }
+
+    /**
+     * Picks files below the entity's folder and opens the composer with them attached and the
+     * entity linked (ExtJS GO.email.openFolderTree(), files Main.emailFiles()). A missing folder
+     * is created first by files/folder/checkModelFolder, as GO.detail.FilesPanel#openFolder() does.
+     * @returns {Promise<void>}
+     */
+    async emailFiles() {
+        let me     = this,
+            target = me.target,
+            owner  = {appName: me.appName, windowId: me.windowId},
+            open   = ModuleRegistry.getConfigs('showComposer')[0],
+            pick   = ModuleRegistry.getConfigs('selectFiles')[0];
+
+        if (!target || !open || !pick) {
+            return
+        }
+
+        try {
+            let folderId = target.record?.filesFolderId || target.record?.files_folder_id;
+
+            if (!folderId) {
+                ({files_folder_id: folderId} = await client.legacy('files/folder/checkModelFolder', {
+                    mustExist: 1,
+                    model    : target.entity,
+                    id       : target.entityId
+                }));
+                target.record && (target.record.filesFolderId = folderId)
+            }
+
+            // the detail may have closed while the folder was looked up
+            if (me.isDestroyed) {
+                return
+            }
+
+            const files = await pick({...owner, folderId}),
+                  first = target.record?.emailAddresses?.[0]?.email;
+
+            if (!files?.length || me.isDestroyed) {
+                return
+            }
+
+            // the composer itself, not showComposer(): the desktop mail program gets no attachments
+            await open({
+                ...owner,
+                ...first ? {values: {to: [{name: target.record.name || '', email: first}], subject: '', body: ''}} : {},
+                ...AddLinkButton.composerLinks(target),
+                afterLoad: composer => {
+                    const field = composer.getReference('attachmentsField');
+
+                    // raw tree paths: email/message/send decodes tmp_file (html_entity_decode)
+                    field.value = [...field.value || [], ...files.map(f => ({
+                        name             : f.name,
+                        tmp_file         : escapeHtml(f.path),
+                        size             : f.size,
+                        from_file_storage: true,
+                        attachment       : true
+                    }))]
+                }
+            })
+        } catch (e) {
+            notifyError(me, e)
+        }
     }
 
     /**
