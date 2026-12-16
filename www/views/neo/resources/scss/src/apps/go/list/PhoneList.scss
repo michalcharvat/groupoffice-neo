@@ -29,8 +29,10 @@
 }
 
 // GO.list.PhoneList pull to refresh: the GO loading ring (go/shared/_loading.scss) on a raised disc, lowered by the
-// pull (--go-pull) and turned with it (--go-pull-turn); it spins while the refresh runs
-.go-grid.go-grid-phone {
+// pull (--go-pull) and turned with it (--go-pull-turn); it spins while the refresh runs. A list outside a grid puts
+// its ring in a parent with go-phone-pull-host (the calendar's schedule list)
+.go-grid.go-grid-phone,
+.go-phone-pull-host {
     position: relative;
 
     > .go-phone-pull {

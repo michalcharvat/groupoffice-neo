@@ -19,6 +19,7 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 | `view/Main.mjs` | `Main.ts`, `CalendarList.ts` | layout, toolbar, routes, sidebar (core GO.component.DatePicker, views, calendars, other, categories, filters), dialog openers |
 | `view/CalendarView.mjs` | `CalendarView.ts` | base of the views: event vdom, selection, context menus, day drag (month, all day row) |
 | `view/WeekView.mjs`, `MonthView`, `YearView`, `SplitView`, `ListView` | same names | the views |
+| — | — | `view/DayList.mjs`, `ScheduleTile`, `util/schedule.mjs`: the day list of the schedule view (`ListView`, an endless list since 2026-12-16) and the month agenda, see `docs/neo-calendar-phone.md` |
 | `view/EventDialog.mjs`, `EventDetail.mjs`, `EventDetailDialog.mjs`, `ExceptionsDialog.mjs` | `EventWindow`, `EventDetail` | editor and detail |
 | `form/CalendarCombo.mjs`, `form/WritableCalendarCombo.mjs` | `combobox` over Calendar, `select` over `writeableCalendarStore` | calendar pickers (JMAP; the event's calendar from `calendarData`) |
 | `view/field/*` | `AlertField`, `ParticipantField`, `LocationField`, `PublishField`, … | form fields (native select, suggestions, chips, colour, publish switch) |
