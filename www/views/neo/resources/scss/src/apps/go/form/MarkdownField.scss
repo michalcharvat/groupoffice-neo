@@ -29,18 +29,9 @@
     }
 
     // only the preview button works while previewing
-    .go-markdownfield.go-preview .go-htmleditor-btn:not(.go-markdownfield-previewbtn) {
-        opacity       : .38;
-        pointer-events: none;
-    }
-
     .go-markdownfield-previewbtn[aria-pressed="true"] {
         background: var(--bg-mid);
         color     : var(--fg-main);
-    }
-
-    .go-markdownfield-file {
-        display: none;
     }
 
     .go-markdownfield-status {

@@ -1,4 +1,6 @@
-import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import Field   from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import Toolbar from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
+import Button  from '../button/Button.mjs';
 import client from '../jmap/Client.mjs';
 import {escapeHtml} from '../Format.mjs';
 import {t}    from '../Translate.mjs';
@@ -136,10 +138,8 @@ class SignatureField extends Field {
                     {cls: ['go-signaturefield-mask'], cn: [{tag: 'span'}]}
                 ]}
             ]},
-            {cls: ['go-signaturefield-toolbar'], cn: [
-                {tag: 'button', type: 'button', cls: ['go-signaturefield-btn', 'go-signaturefield-btn-mask']},
-                {tag: 'button', type: 'button', cls: ['go-signaturefield-btn', 'go-signaturefield-btn-clear']}
-            ]}
+            // the Mask / Clear toolbar (construct())
+            {}
         ]}
     }
 
@@ -225,10 +225,10 @@ class SignatureField extends Field {
     }
 
     /**
-     * @summary The vdom node of the Mask / Clear buttons.
-     * @returns {Object}
+     * The Mask / Clear buttons, a child component of this field
+     * @member {Neo.toolbar.Base|null} toolbar=null
      */
-    get toolbarNode() {return this.vdom.cn[1]}
+    toolbar = null
 
     /**
      * @summary Ids for the addon, texts, the DOM listeners.
@@ -241,8 +241,25 @@ class SignatureField extends Field {
 
         me.canvasNode.id = me.id + '__canvas';
         me.maskNode.cn[0].text = t('Tap to sign');
-        me.toolbarNode.cn[0].text = t('Mask');
-        me.toolbarNode.cn[1].text = t('Clear');
+        // classic toolbar x-btn: outlined
+        me.toolbar = Neo.create(Toolbar, {
+            appName : me.appName,
+            windowId: me.windowId,
+            parentId: me.id,
+            cls     : ['go-signaturefield-toolbar'],
+            items   : ['->', {
+                module : Button,
+                ui     : 'secondary',
+                text   : t('Mask'),
+                handler: () => me.readOnly || me.disabled || (me.masked = true)
+            }, {
+                module : Button,
+                ui     : 'secondary',
+                text   : t('Clear'),
+                handler: () => me.readOnly || me.disabled || me.clear()
+            }]
+        });
+        me.vdom.cn[1] = me.toolbar.createVdomReference();
 
         me.addDomListeners({
             click          : me.onClick,
@@ -408,6 +425,8 @@ class SignatureField extends Field {
 
         let me = this;
 
+        value && me.toolbar && (me.toolbar.windowId = value);
+
         // also while the pad is still being created there: that create is dropped (generation)
         if (oldValue && value !== oldValue && (me.#padWindowId === oldValue || me.mounted)) {
             me.#generation++;
@@ -479,7 +498,7 @@ class SignatureField extends Field {
     }
 
     /**
-     * @summary The mask uncovers the pad; the buttons mask it again or clear it.
+     * @summary The mask uncovers the pad (the toolbar's buttons mask it again or clear it).
      * @param {Object} data
      */
     onClick(data) {
@@ -492,10 +511,6 @@ class SignatureField extends Field {
 
         if (cls.includes('go-signaturefield-mask') || data.path?.some(node => node.cls?.includes('go-signaturefield-mask'))) {
             me.masked = false
-        } else if (cls.includes('go-signaturefield-btn-mask')) {
-            me.masked = true
-        } else if (cls.includes('go-signaturefield-btn-clear')) {
-            me.clear()
         }
     }
 
@@ -593,6 +608,7 @@ class SignatureField extends Field {
      */
     destroy(...args) {
         this.destroyPad();
+        this.toolbar?.destroy();
         super.destroy(...args)
     }
 }
