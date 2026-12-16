@@ -1,6 +1,8 @@
-import Buffered     from '../../node_modules/neo.mjs/src/list/Buffered.mjs';
-import ListTile     from './ListTile.mjs';
-import SwipeActions from './plugin/SwipeActions.mjs';
+import Buffered        from '../../node_modules/neo.mjs/src/list/Buffered.mjs';
+import ClassSystemUtil from '../../node_modules/neo.mjs/src/util/ClassSystem.mjs';
+import ListModel       from './ListModel.mjs';
+import ListTile        from './ListTile.mjs';
+import SwipeActions    from './plugin/SwipeActions.mjs';
 
 /**
  * Row height in dp per `lines` (Material list: two-line dp(56), three-line dp(72))
@@ -109,6 +111,19 @@ class PhoneList extends Buffered {
      */
     heightFor(lines, dp) {
         return Math.round((LINE_DP[lines] || LINE_DP[2]) * dp)
+    }
+
+    /**
+     * @summary GO.list.ListModel by default: neo 14.2 selects by the item selector, so without it a tap on an open
+     * swipe row (SwipeActions makes getInteractiveItemIndex() skip it) would select the row.
+     * @param {Object|Neo.selection.Model|null} value
+     * @param {Neo.selection.Model|null} oldValue
+     * @returns {Neo.selection.Model|null}
+     * @protected
+     */
+    beforeSetSelectionModel(value, oldValue) {
+        oldValue?.destroy();
+        return ClassSystemUtil.beforeSetInstance(value, ListModel)
     }
 
     /**
