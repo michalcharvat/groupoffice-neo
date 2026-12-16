@@ -1,48 +1,67 @@
-import Component     from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
+import {LEVEL_WRITE}  from '../../../../../../../views/neo/src/Acl.mjs';
 import {toYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
-import {escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {translator}  from '../../../../../../../views/neo/src/Translate.mjs';
 import EntitySelectDialog from '../../../../../../../views/neo/src/form/multiselect/Window.mjs';
+import {fetchTaskNames} from '../util.mjs';
+import TaskGrid      from './TaskGrid.mjs';
 
 const t = translator('community', 'tasks');
 
 /**
- * Start page portlet "Tasks" (views/extjs3/Portlet.js): the incomplete tasks that have
- * started, of the lists chosen with "Settings" (User.taskPortletTaskLists, else the default
- * list). A click opens the task.
+ * @summary Start page portlet "Tasks" (classic go.modules.community.tasks.Portlet, a TaskGrid): the incomplete tasks
+ * that have started, of the lists chosen with "Settings" (User.taskPortletTaskLists, else the default list), in the
+ * task grid with its columns and list headers, sized to its rows. A click opens the task, the check completes it.
+ *
+ * @class GO.tasks.view.TasksPortlet
+ * @extends GO.tasks.view.TaskGrid
  */
-class TasksPortlet extends Component {
+class TasksPortlet extends TaskGrid {
     static config = {
-        className: 'GO.tasks.TasksPortlet',
-        cls      : ['go-portlet-list', 'go-tasks-portlet'],
-        html     : ''
+        /**
+         * @member {String} className='GO.tasks.view.TasksPortlet'
+         * @protected
+         */
+        className: 'GO.tasks.view.TasksPortlet'
     }
 
     /**
-     * @member {Object[]} records=[]
+     * @summary The task grid as the portlet: its own column state, one row selected, sized to its rows.
+     * @param {Object} config
      */
-    records = []
+    construct(config) {
+        super.construct({
+            cls        : ['go-tasks-portlet'],
+            stateId    : 'tasks-portlet',
+            multiSelect: false,
+            autoHeight : true,
+            emptyRow   : true,
+            emptyText  : t('No items to display'),
+            ...config
+        })
+    }
 
+    /**
+     * @summary Wires the click, the check and the names of the rows, then loads.
+     */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
-        me.addDomListeners([{click: me.onClick, scope: me}]);
-        me.removeStateListener = client.on('stateChange', ({changed}) => changed?.includes('Task') && me.refresh());
-        client.watch(['Task']);
+        me.on('rowClick', ({data, record}) => record && data?.path?.every(node => !node.cls?.includes('go-check'))
+            && Neo.Main.setRoute({value: 'tasks/task/' + record.id, windowId: me.windowId}));
+        me.on('cellClick', ({dataField, record}) => dataField === 'complete' && record && me.toggleComplete(record));
+        me.store.on({load: me.loadNames, loadMore: me.loadNames, scope: me});
+        // classic beforeload: "started by today" with the day of this load, also of a push reload the next morning
+        me.store.on('beforeLoad', () => me.store.jmapFilter.start && (me.store.jmapFilter = {...me.store.jmapFilter, start: '<=' + toYmd(userNow())}));
         me.refresh()
     }
 
-    destroy(...args) {
-        this.removeStateListener?.();
-        super.destroy(...args)
-    }
-
     /**
-     * @returns {Promise<String[]>} the chosen lists, else the default one
+     * @summary The chosen lists, else the default one (classic: go.User.taskPortletTaskLists).
+     * @returns {Promise<String[]>}
      */
     async taskLists() {
         const [user] = await client.get('User', [client.user.id], ['id', 'taskPortletTaskLists', 'tasksSettings']),
@@ -51,45 +70,52 @@ class TasksPortlet extends Component {
         return lists.length ? lists.map(String) : [user?.tasksSettings?.defaultTasklistId].filter(Boolean).map(String)
     }
 
+    /**
+     * @summary Loads the incomplete tasks of the lists that have started by today (the user's day).
+     * @returns {Promise<void>}
+     */
     async refresh() {
         let me = this;
 
         try {
             const lists = await me.taskLists();
 
-            const {list} = lists.length ? await client.queryGet('Task', {
-                filter    : {tasklistId: lists, complete: false, start: '<=' + toYmd(userNow())},
-                sort      : [{property: 'start', isAscending: true}],
-                limit     : 50,
-                properties: ['id', 'title', 'start', 'due', 'percentComplete', 'priority']
-            }) : {list: []};
-
             if (me.isDestroyed) {
                 return
             }
 
-            me.records = list;
-
-            me.html = list.length ? list.map((task, i) => {
-                const overdue = task.due && task.due < toYmd(userNow());
-
-                return `<div class="go-portlet-row" data-index="${i}">
-                    <i class="go-icon go-portlet-icon">check_circle</i>
-                    <span class="go-portlet-text"><b>${escapeHtml(task.title)}</b>${task.due ? `<small class="${overdue ? 'go-overdue' : ''}">${escapeHtml(t('Due') + ': ' + smartDateTime(task.due + 'T00:00:00', false))}</small>` : ''}</span>
-                    ${task.percentComplete ? `<span class="go-portlet-meta">${Number(task.percentComplete)}%</span>` : ''}
-                </div>`
-            }).join('') : `<div class="go-empty">${escapeHtml(t('No items to display'))}</div>`
+            // no list: nothing to show (an empty tasklistId filter would list every task)
+            // start: set again by the beforeLoad listener
+            me.store.jmapFilter = {role: 'list', tasklistId: lists.length ? lists : ['0'], complete: false, start: '<=' + toYmd(userNow())};
+            await me.store.load()
         } catch (e) {
-            me.isDestroyed || (me.html = `<div class="go-empty">${escapeHtml(e.message)}</div>`)
+            me.isDestroyed || notifyError(me, e)
         }
     }
 
-    onClick({path}) {
-        let me     = this,
-            index  = path.find(n => n.cls?.includes('go-portlet-row'))?.data?.index,
-            record = index !== undefined && me.records[Number(index)];
+    /**
+     * @summary Names of the lists, users and categories of the rows, then the rows render again.
+     */
+    async loadNames() {
+        let me = this;
 
-        record && Neo.Main.setRoute({value: 'tasks/task/' + record.id, windowId: me.windowId})
+        await fetchTaskNames(me.store.items) && !me.isDestroyed && me.refreshRows()
+    }
+
+    /**
+     * @summary The check column: completed ↔ needs action (classic checkColumn change), with write permission.
+     * @param {Object} task
+     */
+    async toggleComplete(task) {
+        if (task.permissionLevel < LEVEL_WRITE) {
+            return
+        }
+
+        try {
+            await client.set('Task', {update: {[task.id]: {progress: task.progress === 'completed' ? 'needs-action' : 'completed'}}})
+        } catch (e) {
+            this.isDestroyed || notifyError(this, e)
+        }
     }
 
     /**
