@@ -1,4 +1,6 @@
 import List         from '../../node_modules/neo.mjs/src/list/Base.mjs';
+import ClassSystemUtil from '../../node_modules/neo.mjs/src/util/ClassSystem.mjs';
+import ListModel    from './ListModel.mjs';
 import {escapeHtml} from '../Format.mjs';
 import GridTrait    from '../grid/GridTrait.mjs';
 import {t}          from '../Translate.mjs';
@@ -103,6 +105,18 @@ class TextList extends List {
          * @member {String|null} createText_=null
          */
         createText_: null
+    }
+
+    /**
+     * @summary GO.list.ListModel by default: a click inside an item that getInteractiveItemIndex() skips selects nothing
+     * @param {Object|Neo.selection.Model|null} value
+     * @param {Neo.selection.Model|null} oldValue
+     * @returns {Neo.selection.Model|null}
+     * @protected
+     */
+    beforeSetSelectionModel(value, oldValue) {
+        oldValue?.destroy();
+        return ClassSystemUtil.beforeSetInstance(value, ListModel)
     }
 
     /**

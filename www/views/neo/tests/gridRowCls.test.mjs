@@ -15,15 +15,17 @@ const proto = Grid.prototype;
  * @returns {Object}
  */
 function body() {
-    return {
+    const item = {
         items        : [],
         getRowClass  : () => ['neo-grid-row'],
         isEditorEvent: () => false,
         createRowPool: () => null,
-        createViewData(...args) {
-            this.repaints = (this.repaints || 0) + 1
-        }
-    }
+        renderWindow : () => false,
+        // neo 14.2: the view renders the rows of its bodies
+        view         : {createViewData() {item.repaints = (item.repaints || 0) + 1}}
+    };
+
+    return item
 }
 
 describe('GO.grid.GridPanel rowCls', () => {

@@ -1,4 +1,4 @@
-import ListModel from '../../node_modules/neo.mjs/src/selection/ListModel.mjs';
+import ListModel from '../list/ListModel.mjs';
 
 /**
  * @summary Selection model of GO.tree.TreePanel: one node, or with the tree's `multiSelect` several
@@ -9,7 +9,7 @@ import ListModel from '../../node_modules/neo.mjs/src/selection/ListModel.mjs';
  * (`dragging`) the selection is locked: select and deselect calls do nothing, so the drop gets
  * the nodes the drag started with.
  * @class GO.tree.SelectionModel
- * @extends Neo.selection.ListModel
+ * @extends GO.list.ListModel
  */
 class SelectionModel extends ListModel {
     static config = {
@@ -53,7 +53,8 @@ class SelectionModel extends ListModel {
             {view} = me,
             record = view.store.get(view.getItemRecordId(data.currentTarget));
 
-        if (view.disableSelection || !record || me.isLocked()) {
+        // neo 14.2 delegates by the item selector: a caret, check box or row menu click lands here too
+        if (view.disableSelection || !record || me.isLocked() || (data.path && view.getInteractiveItemIndex(data.path) === undefined)) {
             return
         }
 

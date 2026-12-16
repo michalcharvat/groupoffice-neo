@@ -425,7 +425,7 @@ class AutocompleteField extends Field {
     }
 
     /**
-     * The suggestions for the typed text below the box
+     * @summary The suggestions for the typed text below the box
      * @param {Boolean} [all=false] the ▾ button: all suggestions, not only those of the text
      * @param {Boolean} [focus=false] the menu takes the focus (ArrowDown), else typing goes on in the input
      */
@@ -467,7 +467,7 @@ class AutocompleteField extends Field {
 
         // Escape in the menu hands the focus back to the input (neo looks for a component, the input is a node)
         me.menu.getFocusReturnTarget = () => ({
-            focus: (id, children, preventScroll, modality, restoreFrom) => me.focus(me.id + '__input', false, preventScroll, modality, restoreFrom)
+            focus: (data = {}) => me.focus({...(Neo.isObject(data) ? data : {}), children: false, id: me.id + '__input'})
         })
     }
 

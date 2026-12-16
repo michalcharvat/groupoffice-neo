@@ -30,7 +30,7 @@ describe('GO.form.AutocompleteField keyboard, late answers, maxLength', () => {
     function field(config, records = [{text: 'Praha'}, {text: 'Brno'}]) {
         const f = Neo.create(AutocompleteField, {appName: 'test', name: 'origin', displayField: 'text', valueProperty: 'text', forceSelection: false, ...config});
         f.syncInputValue = () => {};
-        f.focus = id => f.focusedId = id;
+        f.focus = data => f.focusedId = Neo.isObject(data) ? data.id : data;
         // the keydowns come from the input
         f.containsFocus = true;
         f.query = async () => records;
@@ -159,7 +159,7 @@ describe('GO.form.AutocompleteField keyboard, late answers, maxLength', () => {
 
         f.onKeyDown({key: 'ArrowDown'});
         await tick();
-        shown[0].getFocusReturnTarget().focus(undefined, false, undefined, 'keyboard', 'menu-1');
+        shown[0].getFocusReturnTarget().focus({modality: 'keyboard', restoreFrom: 'menu-1'});
 
         assert.equal(f.focusedId, f.id + '__input');
         f.destroy()

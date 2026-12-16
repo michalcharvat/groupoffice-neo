@@ -142,7 +142,7 @@ class SystemSettingsGroupGrid extends Container {
     }
 
     /**
-     * Member names of the loaded groups, then the rows render again
+     * @summary Member names of the loaded groups, then the rows render again
      * @protected
      */
     async loadNames() {
@@ -163,7 +163,7 @@ class SystemSettingsGroupGrid extends Container {
             return
         }
 
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
+        !me.isDestroyed && !grid.isDestroyed && grid.view?.createViewData(false, true)
     }
 
     /**

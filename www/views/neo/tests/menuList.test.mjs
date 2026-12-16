@@ -375,3 +375,18 @@ describe('GO.menu.List focus on open', () => {
         assert.deepEqual(calls, [])
     });
 });
+
+describe('GO.menu.List check items', () => {
+    it('shows the check box icon and leaves the state to the handler, not neo 14.2\'s checkable command', () => {
+        const menu = Neo.create(MenuList, {appName: 'test', selectionModel: {module: SelectionModel}, items: [
+            {text: 'Show archived', checked: true, handler: () => {}},
+            {text: 'Show hidden', checked: false}
+        ]});
+
+        assert.deepEqual(menu.itemIcons, ['check_box', 'check_box_outline_blank']);
+        // no boolean checked on the records: neo would toggle it, keep the menu open and add its own tick
+        menu.store.items.forEach(record => assert.notEqual(typeof record.checked, 'boolean'));
+        assert.equal(menu.isCheckableCommand(menu.store.items[0]), false);
+        menu.destroy()
+    })
+});

@@ -71,7 +71,7 @@ describe('sf port gaps: GO.grid.GridPanel groupRenderer records', () => {
             groupStarts: new Set(), sizedRows: new Map(), rowExtras: new Map(), summaryRows: new Map(),
             knownGroups: new Set(), collapsedGroups: new Set(), collapsedStarts: new Set(), hiddenRows: new Set(),
             body : {getRecordId: record => record.id},
-            view : {rowGeometry: {}, bodies: [{createViewData() {grid.renders++}}], setRowHeights() {}},
+            view : {rowGeometry: {}, bodies: [{}], createViewData() {grid.renders++}, setRowHeights() {}},
             store: {items: records, sorters: [{property: 'call'}]},
             renders: 0,
             hasSummaries: proto.hasSummaries,

@@ -146,7 +146,7 @@ class NoteGrid extends GridPanel {
         // unknown or deleted users: don't ask again
         missing.forEach(id => principalNames.has(id) || principalNames.set(id, ''));
 
-        !me.isDestroyed && me.body?.createViewData()
+        !me.isDestroyed && me.view?.createViewData(false, true)
     }
 }
 

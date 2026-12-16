@@ -1,4 +1,4 @@
-import ListModel from '../../node_modules/neo.mjs/src/selection/ListModel.mjs';
+import ListModel from './ListModel.mjs';
 import {escapeHtml} from '../Format.mjs';
 import TextList    from './TextList.mjs';
 import MenuList    from '../menu/List.mjs';

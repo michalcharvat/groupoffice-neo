@@ -175,6 +175,10 @@ class CategoriesDialog extends Window {
         }
     }
 
+    /**
+     * @summary Loads the names of the categories' owners, then renders the rows again
+     * @returns {Promise<void>}
+     */
     async loadOwnerNames() {
         let me      = this,
             grid    = me.getReference('grid'),
@@ -191,7 +195,7 @@ class CategoriesDialog extends Window {
         }
 
         missing.forEach(id => me.ownerNames.has(id) || me.ownerNames.set(id, ''));
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
+        !me.isDestroyed && !grid.isDestroyed && grid.view?.createViewData(false, true)
     }
 }
 

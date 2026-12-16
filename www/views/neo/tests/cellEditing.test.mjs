@@ -447,6 +447,8 @@ describe('GO.grid.CellEditing', () => {
                       session      : {dataField: 'unitId', editor: {validate: () => true, isDirty, getSubmitValue: () => submit, value: {id: submit, name: 'kg'}}},
                       owner        : {fire: (name, event) => fired.push([name, event.oldValue, event.value, event.editorValue.name])},
                       getRecord    : () => record,
+                      // neo 14.2: the write of a commit, null when it took the value
+                      writeEdit    : ({dataField, record, value}) => (record.set({[dataField]: value}), null),
                       setSession(session) {this.session = session},
                       repaint      : () => {},
                       destroyEditor: () => {}

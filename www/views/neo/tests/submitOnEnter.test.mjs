@@ -86,7 +86,7 @@ describe('submitOnEnter', () => {
 
 describe('focusNextOnEnter', () => {
     const make = (id, extra = {}) => ({id, isVisible: true, disabled: false, readOnly: false, focused: null,
-        getInputElId() {return id + '__input'}, focus(target, children) {this.focused = children ? [target, children] : target}, ...extra});
+        getInputElId() {return id + '__input'}, focus(target) {this.focused = target}, ...extra});
 
     const setup = () => {
         const fields = [make('a'), make('b', {readOnly: true}), make('c', {isVisible: false}), make('d'), make('e')],
@@ -108,7 +108,7 @@ describe('focusNextOnEnter', () => {
 
         fields[3].getInputElId = undefined;
         await focusNextOnEnter()({key: 'Enter'}, fields[0]);
-        assert.deepEqual(fields[3].focused, ['d', true]);
+        assert.deepEqual(fields[3].focused, {id: 'd', children: true});
 
         const stray = make('x', {up: () => ({getFields: async () => fields})});
         await focusNextOnEnter({onLast: () => assert.fail('no onLast')})({key: 'Enter'}, stray);

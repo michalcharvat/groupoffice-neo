@@ -146,7 +146,10 @@ class List extends MenuList {
         me.itemCopyValues    = items.map(item => typeof item?.copyValue === 'string' ? item.copyValue : null);
         // neo would call the handler with the record on the click: it runs once files are chosen
         value = value && value.map(item => item?.upload ? {...item, handler: null}
-            : typeof item?.copyValue === 'string' && !item.handler ? {...item, handler: () => me.onCopyItem(item.copyValue)} : item);
+            : typeof item?.copyValue === 'string' && !item.handler ? {...item, handler: () => me.onCopyItem(item.copyValue)} : item)
+            // neo 14.2 would toggle a boolean `checked` itself, keep the menu open and draw its own tick: GO's check
+            // item is the icon above and its handler (the menu closes as before)
+            .map(item => typeof item?.checked === 'boolean' ? (({checked, ...rest}) => rest)(item) : item);
 
         super.afterSetItems(value, oldValue);
         me.mounted && me.registerCopyValues(true)
@@ -433,10 +436,11 @@ class List extends MenuList {
      * @summary A focus on the menu goes to its first item, as in neo: the root is focusable itself and would keep it
      * (neo's submenu preview entered with ArrowRight calls focus(id)). A menu without an enabled item (StoreMenu's
      * "Loading...") keeps it on the root, so Escape still closes it.
-     * @param {String|Number} [id=this.id]
+     * @param {Object|String|Number} [data=this.id] neo's focus options ({id}) or the id
      */
-    focus(id=this.id) {
-        let me = this;
+    focus(data=this.id) {
+        let me = this,
+            id = (Neo.isObject(data) ? data.id : data) ?? me.id;
 
         if (id !== me.id) {
             super.focus(id)
@@ -471,7 +475,7 @@ class List extends MenuList {
             return
         }
 
-        me.containsFocus && me.getFocusReturnTarget()?.focus(undefined, false, undefined, me.returnFocusModality, me.id)
+        me.containsFocus && me.getFocusReturnTarget()?.focus({modality: me.returnFocusModality, restoreFrom: me.id})
     }
 
     /**

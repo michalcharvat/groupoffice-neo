@@ -6,7 +6,7 @@ import client       from './jmap/Client.mjs';
 import {notifyError} from './Notify.mjs';
 import {t}          from './Translate.mjs';
 import CheckList    from './list/CheckList.mjs';
-import ListModel    from '../node_modules/neo.mjs/src/selection/ListModel.mjs';
+import ListModel    from './list/ListModel.mjs';
 
 /**
  * @summary West filter list with a check per row (classic go.NavGrid): select all, heading,

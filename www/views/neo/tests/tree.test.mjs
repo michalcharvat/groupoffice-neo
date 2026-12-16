@@ -548,6 +548,20 @@ describe('GO.tree.TreePanel', () => {
               click = (id, keys = {}) => tree.selectionModel.onListClick({currentTarget: tree.id + '__' + id, ...keys}),
               selected = () => tree.getSelectedNodes().map(node => node.id);
 
+        it('a click on a caret, check box or row menu keeps the selection (neo 14.2 delegates by the item)', async () => {
+            tree = multi();
+            await tree.reload();
+
+            click('a');
+            click('b', {ctrlKey: true});
+            ['go-tree-caret', 'go-check', 'go-row-menu'].forEach(cls => tree.selectionModel.onListClick({
+                currentTarget: tree.id + '__c',
+                path         : [{id: 'x', cls: ['go-icon', cls]}, {id: tree.id + '__c', cls: ['neo-list-item']}]
+            }));
+
+            assert.deepEqual(selected(), ['a', 'b'])
+        });
+
         it('a click selects one node, Ctrl / Cmd toggles, Shift adds', async () => {
             tree = multi();
             await tree.reload();

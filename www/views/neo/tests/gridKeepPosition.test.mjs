@@ -12,7 +12,7 @@ const {default: GridPanel}  = await import('../src/grid/GridPanel.mjs'),
       {default: client}     = await import('../src/jmap/Client.mjs'),
       {setDataAndFireLoad}  = await import('../src/data/setData.mjs');
 
-describe('GO.grid.Body refresh load', () => {
+describe('GO.grid.View refresh load', () => {
     const model   = {fields: [{name: 'id'}, {name: 'name'}]},
           columns = [{dataField: 'name', text: 'Name'}],
           rows    = () => [1, 2, 3].map(id => ({id, name: 'row ' + id}));
@@ -32,11 +32,8 @@ describe('GO.grid.Body refresh load', () => {
         panel = Neo.create(GridPanel, {appName: 'test', columns, store: {module: Store, keyProperty: 'id', model}});
         await new Promise(resolve => setTimeout(resolve, 0));
 
-        const {body} = panel;
-
-        // as rendered: the scroll runs for a mounted body only, after 50 ms
-        body.mounted = true;
-        body.timeout = () => Promise.resolve();
+        // as rendered: the scroll to the top runs for a mounted view only
+        panel.view.mounted = true;
         panel.view.scrollToOffset = () => {scrolls++};
         setDataAndFireLoad(panel.store, rows())
     });
@@ -53,7 +50,7 @@ describe('GO.grid.Body refresh load', () => {
           selectedIds = () => panel.view.selectionModel.selectedRows.map(rowId => panel.view.selectionModel.getRowRecord(rowId)?.id);
 
     it('keeps the scroll position and the selected row over a refresh (keepCount) load', async () => {
-        assert.equal(panel.body.constructor.config.className, 'GO.grid.Body');
+        assert.equal(panel.view.constructor.config.className, 'GO.grid.View');
         select(2);
         await settle();
         scrolls = 0;
@@ -113,6 +110,21 @@ describe('GO.grid.Body refresh load', () => {
         assert.notEqual(sm.anchorId, oldAnchor);
         assert.equal(sm.anchorId, panel.body.getRecordId(panel.store.get(3)));
         assert.deepEqual(selectedIds(), [3])
+    });
+
+    it('a header drag (neo 14.2: columns.moveHeaders()) keeps the new column order', async () => {
+        panel.destroy();
+        panel = Neo.create(GridPanel, {appName: 'test', columns: [...columns, {dataField: 'id', text: 'ID'}], store: {module: Store, keyProperty: 'id', model}});
+        await settle();
+
+        let synced = 0;
+        panel.syncColumnOrder = () => synced++;
+        panel.columns.moveHeaders({fromField: 'id', toField: 'name'});
+
+        assert.deepEqual(panel.columns.items.map(column => column.dataField), ['id', 'name']);
+        assert.ok(panel.columnOrderTimer, 'the order sync is scheduled');
+        await new Promise(resolve => setTimeout(resolve, 150));
+        assert.equal(synced, 1)
     });
 
     it('still scrolls to the top on another load', async () => {

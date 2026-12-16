@@ -121,7 +121,8 @@ describe('GO.grid.GridPanel trait parity', () => {
         const grid = {
             groupBy        : null,
             groupListeners : {},
-            view           : {rowGeometry: {}},
+            // neo 14.2: the row geometry may still be loading, content-sized rows is what counts
+            view           : {contentSizedRows: true, rowGeometry: null},
             store          : {sorters: [{property: 'name', direction: 'DESC'}]},
             saved          : 0,
             syncSortCss    () {},

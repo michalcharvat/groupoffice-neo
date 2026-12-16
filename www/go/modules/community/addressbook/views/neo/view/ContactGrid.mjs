@@ -306,7 +306,7 @@ class ContactGrid extends GridPanel {
             fetch('AddressBook', books, addressBookNames, ['id', 'name'])
         ]);
 
-        !me.isDestroyed && me.body?.createViewData()
+        !me.isDestroyed && me.view?.createViewData(false, true)
     }
 }
 
