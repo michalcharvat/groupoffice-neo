@@ -15,6 +15,7 @@ import ModuleRegistry, {folderOf} from '../../../src/ModuleRegistry.mjs';
 import {maySeeSystemSettings} from '../../../src/systemsettings/cards.mjs';
 import badges         from '../../../src/Badges.mjs';
 import BottomNavigationBar from '../../../src/navigation/BottomNavigationBar.mjs';
+import {getPhoneNav, onPhoneNavChange} from '../../../src/navigation/phoneNav.mjs';
 import activityWatcher    from '../../../src/alerts/ActivityWatcher.mjs';
 import alerts             from '../../../src/alerts/Alerts.mjs';
 import notificationCenter from '../../../src/alerts/NotificationCenter.mjs';
@@ -51,9 +52,6 @@ const LOADING_GRACE = 5000;
  * @returns {String}
  */
 const htmlToText = html => decodeEntities(String(html).replace(/<[^>]*>/g, ''));
-
-// phone bottom navigation bar (<= 576px): these modules, the ones the user may open, then "Menu" (openMainMenu())
-const PHONE_NAV = ['addressbook', 'email', 'notes', 'tasks'];
 
 // the main views of the App worker's windows, in the order they opened (moving a module to another window)
 const mainViews = new Set();
@@ -547,20 +545,13 @@ class MainView extends Container {
             }]}
         }]);
 
-        // phone (<= 576px, MainView.scss): the module switch under the thumb; the top bar's main menu button hides there
-        const navModules = PHONE_NAV.map(name => shown.find(m => m.name === name)).filter(Boolean);
-
-        me.phoneNavModules = navModules.map(m => m.name);
+        // phone (<= 576px, MainView.scss): the module switch under the thumb; the top bar's main menu button hides there.
+        // The user's modules come in setPhoneNavModules() (src/navigation/phoneNav.mjs), "Menu" stays last.
         me.add({
             module     : BottomNavigationBar,
             reference  : 'bottomNav',
             activeIndex: -1,
-            items      : [...navModules.map(m => ({
-                icon : m.iconUrl || moduleIconUrl(m.package, folderOf(m)),
-                text : htmlToText(m.title),
-                badge: badges.text(m.name) || null,
-                ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {}
-            })), {icon: 'apps', text: t('Menu'), cls: ['go-bottom-nav-item', 'go-bottom-nav-menu'],
+            items      : [{icon: 'apps', text: t('Menu'), cls: ['go-bottom-nav-item', 'go-bottom-nav-menu'],
                 reference: 'bottomNavMenu'}],
             listeners  : {select: ({index, item}) => index < me.phoneNavModules.length ?
                 me.showStandalone(me.phoneNavModules[index]) : me.openMainMenu({anchor: item})}
@@ -671,6 +662,12 @@ class MainView extends Container {
 
         // counts on the module tabs and main menu items
         me.removeBadgeListener = badges.onChange(({name}) => me.updateBadge(name));
+        // the phone bottom bar: the user's modules, again when they change them (My account → Look & feel)
+        let phoneNavChanged = false;
+
+        me.removePhoneNavListener = onPhoneNavChange(names => {phoneNavChanged = true; me.setPhoneNavModules(names)});
+        // a change meanwhile is newer than the stored list read here
+        me.windowId && getPhoneNav(me.windowId).then(names => phoneNavChanged || me.setPhoneNavModules(names));
         badges.start();
         me.updateMainMenuDot();
         activityWatcher.register(me.windowId);
@@ -1103,6 +1100,7 @@ class MainView extends Container {
         HashHistory.un('change', this.hashListenerId);
         this.removeNotificationListener?.();
         this.removeBadgeListener?.();
+        this.removePhoneNavListener?.();
         notificationCenter.detach(this.windowId);
         activityWatcher.unregister(this.windowId);
         this.callExtensions('destroy');
@@ -2070,6 +2068,32 @@ class MainView extends Container {
               offset = me.launcherItems?.length ? me.launcherItems.length + 1 : 0;
 
         index > -1 && me.mainMenuList && !me.mainMenuList.isDestroyed && me.mainMenuList.setItemBadge(offset + index, text)
+    }
+
+    /**
+     * @summary Puts these modules on the phone bottom bar, before "Menu": the ones the user may open, in this order.
+     * @param {String[]} names module names
+     */
+    setPhoneNavModules(names) {
+        let me  = this,
+            bar = me.getReference('bottomNav');
+
+        if (me.isDestroyed || !bar) {
+            return
+        }
+
+        const shown   = ModuleRegistry.getShown(),
+              modules = names.map(name => shown.find(m => m.name === name)).filter(Boolean);
+
+        me.phoneNavModules = modules.map(m => m.name);
+        bar.items = [...modules.map(m => ({
+            icon : m.iconUrl || moduleIconUrl(m.package, folderOf(m)),
+            text : htmlToText(m.title),
+            badge: badges.text(m.name) || null,
+            ...badges.color(m.name) ? {style: {'--go-badge-color': badges.color(m.name)}} : {}
+        })), me.getReference('bottomNavMenu')];
+        bar.activeIndex = me.phoneNavModules.indexOf(me.activeModule);
+        me.updateMainMenuDot()
     }
 
     /**
