@@ -128,3 +128,30 @@ The List view (`view/ListView.mjs`, route `calendar/list/<date>`) is an endless 
 - **Limits**: pull to refresh is wired but rarely reachable: the list loads the month above before the top, so it
   seldom stands at `scrollTop` 0. The period title does not follow the scrolled month. A zero-length event exactly
   at midnight of the 1st is dropped by `CalendarItem.expand()`'s clip (`end > from`), as in the other views.
+
+## Month with agenda (card 3, 2026-12-16)
+
+On a phone (`watchPhone()`, at most 576px) the month view is compact, with the selected day's agenda below it.
+The start view (route `#calendar` without a period) is the month there, and the `startView` preference applies only on
+wider screens.
+
+- **Compact**: Main calls `MonthView.setPhone()`, and `render()` makes a month compact on a phone. The "weeks"
+  view shares the MonthView but keeps its lines and shows no agenda. In compact mode week rows are 52px high and draw no lines. Each day shows a
+  dot per item in its colour, at most `dots` (3); the per-day items come from `groupByDay(viewModel, …)`. Week
+  numbers and "+N more" are hidden. The selected day has a ring, and today keeps its filled circle.
+  `calendarDayDecorators` stay small in the cell's top right corner; a second one sits next to the first, and a
+  third would overlap.
+- **Tap a day**: in compact mode `onViewClick()` selects the day anywhere in the cell, including its number, and
+  never opens the day view. `onDragDown()` does nothing, so a tap creates no event. `selectDay` {day} sets
+  `Main.date`, which the + button and the next swipe use. The route stays on the shown date, because a route change
+  would reload the month. A tapped day of the previous or next month fires `monthClick`, which goes to that
+  month, so `forward()` continues from there.
+- **Agenda**: a `GO.calendar.DayList` (`monthAgenda`, cls `go-cal-month-agenda`), created by Main next to the
+  MonthView in a vbox card and passed to it as `agenda`. `render()` fills it with `scheduleRows(groupByDay(viewModel,
+  day, day + 1), {today: day, months: false})`. Passing the selected day as `today` shows "No events" on an empty
+  day. A tap goes to `Main.onListSelect()` (opens `EventDetailDialog`). A swipe on a row edits or deletes it, and
+  `onSwipeStart()` ignores touches on the agenda. A swipe on the grid changes the month.
+- **CSS**: `.go-cal` is `height: 100%`, and the vbox gives the MonthView an inline `flex`, which neo does not update
+  when `flex` changes at runtime. The compact class overrides both with `flex: none !important; height: auto`.
+- **Start view**: `startView()` awaits `isPhone()`. A route that arrives meanwhile (`routeCount`) wins.
+- **Limits**: a day with more than 3 items shows no "more" mark.

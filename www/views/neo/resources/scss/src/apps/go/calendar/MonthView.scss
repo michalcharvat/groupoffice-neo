@@ -166,3 +166,73 @@
         }
     }
 }
+
+// compact (phones, MonthView.compact): short week rows, a dot per item, the selected day ringed; the selected day's
+// agenda (GO.calendar.DayList .go-cal-month-agenda) below
+.go-cal.month.compact {
+    // over the vbox's inline flex and .go-cal's full height: the agenda takes the rest
+    flex  : none !important;
+    height: auto;
+
+    ol {
+        flex  : none;
+        height: go.dp(52);
+
+        > li[data-date] {
+            cursor: pointer;
+
+            > span { // day number, centred
+                float       : none;
+                display     : block;
+                margin-right: 0;
+                text-align  : center;
+            }
+
+            > .go-cal-day-deco { // small, at the top right corner
+                position: absolute;
+                right   : 0;
+                top     : 0;
+
+                > img {
+                    height: go.dp(14);
+                    width : go.dp(14);
+                }
+
+                > i.go-icon {
+                    font-size: go.dp(12);
+                }
+
+                // a second module's decoration next to the first (shortcut: a third overlaps, rare)
+                ~ .go-cal-day-deco {
+                    right: go.dp(16);
+                }
+            }
+
+            &.selected > span > em {
+                border-radius: 999px;
+                box-shadow   : inset 0 0 0 2px $colorPrimary;
+            }
+        }
+    }
+
+    > ul > li {
+        text-align: center;
+    }
+
+    .go-cal-dots {
+        display        : flex;
+        gap            : go.dp(3);
+        justify-content: center;
+        margin-top     : go.dp(2);
+
+        > i {
+            border-radius: 999px;
+            height       : go.dp(6);
+            width        : go.dp(6);
+        }
+    }
+}
+
+.go-cal-month-agenda {
+    border-top: 1px solid $colorBorder;
+}
