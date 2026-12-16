@@ -20,6 +20,21 @@ export const nameRenderer = ({record}) => {
 };
 
 /**
+ * @summary A folder or file as a row of the phone list: its icon, the name (a lock when locked), the size of a file,
+ * the modified date (GO.grid.GridPanel `phoneList.tile`)
+ * @param {Object} record
+ * @returns {Object} GO.list.ListTile slots
+ */
+export const fileTile = record => ({
+    leading     : fileIcon(record),
+    title       : decodeEntities(record.name),
+    subtitle    : isFolder(record) || record.size === '-' ? '' : fileSize(+record.size || 0),
+    subtitleIcon: record.locked_user_id > 0 ? 'lock' : null,
+    // the legacy list sends dates formatted in the user's format
+    trailing    : record.mtime || ''
+});
+
+/**
  * @summary The contents of a folder (ExtJS GO.files.FilesGrid): folders and files of the legacy list
  * (files/folder/list), keyed by type_id; the host sets the store's folder and loads it.
  *

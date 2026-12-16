@@ -25,7 +25,7 @@ import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragD
 import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
 import ContactDetail     from './ContactDetail.mjs';
-import ContactGrid, {addressBookNames, CONTACT_PROPERTIES} from './ContactGrid.mjs';
+import ContactGrid, {addressBookNames, CONTACT_PROPERTIES, contactTile} from './ContactGrid.mjs';
 import GroupDialog       from './GroupDialog.mjs';
 import NavMenu           from '../../../../../../../views/neo/src/NavMenu.mjs';
 import {CONTACT_FILTERS} from '../filters.mjs';
@@ -194,6 +194,7 @@ class Main extends ModulePanel {
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
                 navigateOnRowClick: true,
+                phoneList         : {tile: contactTile},
                 // "N items" under the toolbar title (classic ContactGrid totalDisplay)
                 totalDisplay      : true
             }]

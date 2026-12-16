@@ -1,6 +1,6 @@
 import JmapStore from '../data/JmapStore.mjs';
 import GridPanel from '../grid/GridPanel.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
+import {escapeHtml, formatUserDateTime, shortDate, smartDateTime} from '../Format.mjs';
 import HistoryDetailDialog from './HistoryDetailDialog.mjs';
 import {changesHtml, creatorHtml} from './historyCells.mjs';
 import {t} from '../Translate.mjs';
@@ -110,6 +110,24 @@ class LogEntryGrid extends GridPanel {
     }
 
     /**
+     * @summary An entry as a row of the history module's phone list (`phoneList.tile`): the user's avatar, the
+     * description, action · entity · user, the date.
+     * @param {Object} record
+     * @returns {Object} GO.list.ListTile slots
+     */
+    static phoneTile(record) {
+        const user = record.creator?.name || (record.createdBy ? '' : t('Unknown user'));
+
+        return {
+            leading : {name: user || '?', blobId: record.creator?.avatarId},
+            title   : record.description || '',
+            subtitle: [record.action ? t(record.action.charAt(0).toUpperCase() + record.action.slice(1)) : '',
+                record.entity ? t(record.entity) : '', user].filter(Boolean).join(' · '),
+            trailing: shortDate(record.createdAt)
+        }
+    }
+
+    /**
      * The LogEntry store of the grid
      * @param {Boolean} forDetail
      * @returns {Object}
@@ -152,6 +170,8 @@ class LogEntryGrid extends GridPanel {
         const result = super.onConstructed();
 
         this.on('cellClick', ({dataField, record}) => dataField === 'changes' && record?.changes && this.openChanges(record));
+        // a phone list has no changes cell: a tap on the entry opens them
+        this.on('phoneTap', ({record}) => record?.changes && this.openChanges(record));
         return result
     }
 

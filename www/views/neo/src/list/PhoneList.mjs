@@ -30,8 +30,8 @@ const CARD_PAD_DP = 16;
  * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
  *
- * A tap selects the record in the grid (selectionChange) and fires the grid's `navigate` when it navigates on a row
- * click; near the end of the loaded rows a scrollLoad store loads more (also for a grid with `showMore`). The grid's
+ * A tap selects the record in the grid (selectionChange), then fires the grid's `phoneTap` {record} and, when it
+ * navigates on a row click, `navigate`; near the end of the loaded rows a scrollLoad store loads more (also for a grid with `showMore`). The grid's
  * empty state shows over it.
  *
  * A pull down at the top asks the server whether the store's entity types changed (client.checkState()); a change
@@ -326,7 +326,7 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Selects the tapped record in the grid and navigates as a grid row click does.
+     * @summary Selects the tapped record in the grid, fires its `phoneTap` {record} and navigates as a grid row click does.
      * @param {Object} data itemClick {record}
      * @protected
      */
@@ -335,8 +335,14 @@ class PhoneList extends Buffered {
 
         if (!record || !grid?.selectTraitRecords || this.isRecordDisabled(record)) return;
 
-        // navigate once the row is selected (selectRow() is async), as a grid row click does
-        grid.selectTraitRecords([record], () => grid.isDestroyed || !grid.navigateOnRowClick || grid.fire('navigate', {record}))
+        // once the row is selected (selectRow() is async): `phoneTap` for the module (a tap on the selected row shows
+        // its detail again), `navigate` as a row click does. Not `rowClick`: the grid's selection model toggles on it
+        grid.selectTraitRecords([record], () => {
+            if (!grid.isDestroyed) {
+                grid.fire('phoneTap', {record});
+                grid.navigateOnRowClick && grid.fire('navigate', {record})
+            }
+        })
     }
 
     /**
