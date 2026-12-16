@@ -1,5 +1,5 @@
 /* Start page (legacy summary module), neo.mjs UI (www/modules/summary/views/neo). 1dp = .1rem (GOUI density).
-   The .go-portlet-* list classes are shared by the portlets of other modules (tasks, address book). */
+   A portlet is a neo container/Panel; a body that was a grid in GO 26 is a GO.grid.GridPanel (autoHeight). */
 /* .neo-container (same layer, loaded later) would make it transparent */
 .go-start-page.neo-container {
     background-color: var(--bg-low);
@@ -87,7 +87,25 @@ html.compact .go-start-page .go-portlet {
     overflow-y: auto;
 }
 
-/* rows of the list portlets */
+/* a grid sized to its rows (autoHeight) scrolls its own rows from here, so it loads more on scroll
+   (classic tasks portlet maxHeight dp(600), less the tab bar of the tabbed portlets) */
+.go-portlet .go-portlet-body .go-grid {
+    max-height: 54rem;
+}
+
+/* the tabbed portlets (news, e-mail, folder): the tab bar on the body's white */
+.go-portlet .go-portlet-body .neo-tab-container {
+    background-color: var(--bg-lowest);
+}
+
+.go-rss-portlet-empty,
+.go-email-portlet-empty {
+    color  : var(--fg-secondary-text);
+    padding: 1.6rem;
+}
+
+/* @deprecated rows of HTML list portlets: no core portlet uses them any more (they are grids now), only the amd
+   portlets until they are grids too; delete with them */
 .go-portlet-list .go-portlet-row {
     align-items: center;
     cursor     : pointer;
@@ -152,29 +170,13 @@ html.compact .go-start-page .go-portlet {
     font-size: 3.2rem;
 }
 
-/* announcements */
-.go-announcements-portlet .go-announcement {
-    padding: 1.2rem 1.6rem;
-}
-
-.go-announcements-portlet .go-announcement + .go-announcement {
-    border-top: 1px solid var(--fg-line);
-}
-
+/* announcements and news: the title over the content (classic row body), its pictures fit the row */
 .go-announcements-portlet .go-announcement-title {
-    color      : var(--fg-text);
-    font-size  : 1.6rem;
     font-weight: bold;
 }
 
-.go-announcements-portlet .go-announcement-meta {
-    color    : var(--fg-secondary-text);
-    font-size: 1.2rem;
-    margin   : .2rem 0 .8rem;
-}
-
 .go-announcements-portlet .go-announcement-content img,
-.go-rss-portlet .go-rss-item-text img {
+.go-rss-feed-grid .go-rss-item-text img {
     height   : auto;
     max-width: 100%;
 }
@@ -189,31 +191,10 @@ html.compact .go-start-page .go-portlet {
     min-height: 20rem;
 }
 
-/* news */
-.go-rss-portlet .go-rss-tabs {
-    border-bottom: 1px solid var(--fg-line);
-    flex-wrap    : wrap;
-    padding      : .4rem .8rem;
-}
-
-.go-rss-portlet .go-rss-item {
-    padding: .8rem 1.6rem;
-}
-
-.go-rss-portlet .go-rss-item + .go-rss-item {
-    border-top: 1px solid var(--fg-line);
-}
-
-.go-rss-portlet .go-rss-item-head {
-    align-items    : baseline;
-    display        : flex;
-    gap            : 1.2rem;
-    justify-content: space-between;
-}
-
-.go-rss-portlet .go-rss-item-text {
-    color    : var(--fg-secondary-text);
-    font-size: 1.3rem;
+/* news: the item's text below its title (feeds with "summary") */
+.go-rss-feed-grid .go-rss-item-text {
+    color     : var(--fg-secondary-text);
+    font-size : 1.3rem;
     margin-top: .4rem;
 }
 

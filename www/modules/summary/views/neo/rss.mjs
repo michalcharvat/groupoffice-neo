@@ -53,7 +53,7 @@ function atomLink(xml) {
 
 /**
  * @param {String} xml the feed
- * @returns {{title: String|null, items: Object[]}} items {title, link, date (Date|null), description (HTML)}
+ * @returns {{title: String|null, items: Object[]}} items {title, link, date (Date|null), author, description (HTML)}
  */
 export function parseFeed(xml) {
     xml = String(xml || '');
@@ -69,6 +69,8 @@ export function parseFeed(xml) {
                   title      : child(body, 'title') || '',
                   link       : (isAtom ? atomLink(body) : child(body, 'link')) || null,
                   date       : date && !isNaN(date) ? date : null,
+                  // Atom: <author><name>…</name></author>
+                  author     : (child(body, 'author') || child(body, 'dc:creator') || '').replace(/<[^>]*>/g, ' ').trim(),
                   description: child(body, 'description') || child(body, 'summary') || child(body, 'content') || ''
               }
           });

@@ -1,13 +1,14 @@
-import Container  from '../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
+import Panel      from '../../../../../views/neo/node_modules/neo.mjs/src/container/Panel.mjs';
 import Button     from '../../../../../views/neo/src/button/Button.mjs';
 import {escapeHtml} from '../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t} from '../../../../../views/neo/src/Translate.mjs';
 
 /**
- * @summary One portlet on the start page (GO.summary.Portlet): header, menu and the view of its registry entry.
+ * @summary One portlet on the start page (GO.summary.Portlet, an Ext.Panel in classic): neo's container/Panel with a
+ * top header and the view of its registry entry as the body.
  *
- * A header with the portlet's title (no icon, as the classic portlet; the icon is for the add menu), collapse / settings / close buttons
+ * The header (the Panel's top toolbar) holds the portlet's title (no icon, as the classic portlet; the icon is for the add menu), collapse / settings / close buttons
  * like the classic tools; the header is the drag handle of the start page's columns. The body is the view of the registry entry:
  * {id, title, icon, view: () => import(...), available?, multiple?, settings?, editSettings?, instanceTitle?}
  * - multiple: the type can be on the page several times, each instance with its own id and settings
@@ -23,12 +24,21 @@ import {t} from '../../../../../views/neo/src/Translate.mjs';
  * - refresh(): reload (the start page reloads announcements after a change; no header button, as classic)
  * - openSettings(): settings the view saves itself (header button "Settings", when the entry has no editSettings)
  * - headerButtons(): more header button configs
+ *
+ * A body that was a grid in GO 26 is a GO.grid.GridPanel with `autoHeight` and `emptyRow` (sized to its rows, the
+ * body's max-height lets it scroll).
+ * @class GO.summary.Portlet
+ * @extends Neo.container.Panel
  */
-class Portlet extends Container {
+class Portlet extends Panel {
     static config = {
         className: 'GO.summary.Portlet',
-        baseCls  : ['go-portlet', 'neo-container'],
-        layout   : {ntype: 'vbox', align: 'stretch'},
+        baseCls  : ['go-portlet', 'neo-panel', 'neo-container'],
+        /**
+         * The body (neo Panel's body container): the view goes in here
+         * @member {Object} containerConfig
+         */
+        containerConfig: {reference: 'body', cls: ['go-portlet-body'], layout: 'fit', flex: 'none'},
         /**
          * The registry entry
          * @member {Object|null} portlet=null
@@ -64,47 +74,50 @@ class Portlet extends Container {
     titleRequest = 0
 
     /**
-     * @summary Builds the header with the move / remove menu and the empty body.
+     * @summary The Panel's top header: title, collapse and close (classic tools); the body stays empty until loadView().
      * @param {Object} config
      */
     construct(config) {
-        super.construct(config);
+        let me = this;
 
-        let me = this,
-            {portlet} = me;
+        super.construct({
+            ...config,
+            headers: [{
+                dock     : 'top',
+                reference: 'header',
+                // neo-draggable: the drag handle of the start page's Dashboard columns
+                cls      : ['go-portlet-header', 'neo-draggable', 'neo-panel-header-toolbar', 'neo-toolbar'],
+                items    : me.headerItems()
+            }],
+            items: []
+        })
+    }
 
-        me.items = [{
-            ntype : 'container',
-            // neo-draggable: the drag handle of the start page's Dashboard columns
-            cls   : ['go-portlet-header', 'neo-draggable'],
-            reference: 'header',
-            flex  : 'none',
-            layout: {ntype: 'hbox', align: 'center'},
-            items : [{
-                ntype    : 'component',
-                reference: 'title',
-                flex     : 1,
-                cls      : ['go-portlet-title']
-            }, {
-                // classic Portlet collapsible: true (not stateful)
-                module   : Button,
-                reference: 'collapseButton',
-                icon     : 'expand_less',
-                tooltip  : t('Collapse'),
-                handler  : () => me.toggleCollapsed()
-            }, {
-                // classic tool 'close'
-                module : Button,
-                icon   : 'close',
-                tooltip: t('Close'),
-                handler: () => me.startPage.removePortlet(me)
-            }]
+    /**
+     * @summary Title, collapse and close of the header; loadView() inserts the view's buttons before close.
+     * @returns {Object[]}
+     */
+    headerItems() {
+        let me = this;
+
+        return [{
+            ntype    : 'component',
+            reference: 'title',
+            flex     : 1,
+            cls      : ['go-portlet-title']
         }, {
-            ntype    : 'container',
-            reference: 'body',
-            cls      : ['go-portlet-body'],
-            layout   : 'fit',
-            items    : []
+            // classic Portlet collapsible: true (not stateful)
+            module   : Button,
+            reference: 'collapseButton',
+            icon     : 'expand_less',
+            tooltip  : t('Collapse'),
+            handler  : () => me.toggleCollapsed()
+        }, {
+            // classic tool 'close'
+            module : Button,
+            icon   : 'close',
+            tooltip: t('Close'),
+            handler: () => me.startPage.removePortlet(me)
         }]
     }
 
