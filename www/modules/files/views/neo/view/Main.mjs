@@ -30,7 +30,7 @@ import SelectFilesDialog  from './SelectFilesDialog.mjs';
 import BookmarksGrid from './BookmarksGrid.mjs';
 import ThumbsPanel from './ThumbsPanel.mjs';
 import FolderStore from '../data/FolderStore.mjs';
-import FilesGrid    from './FilesGrid.mjs';
+import FilesGrid, {fileTile} from './FilesGrid.mjs';
 import TrashGrid    from './TrashGrid.mjs';
 import TreePanel    from './TreePanel.mjs';
 
@@ -233,7 +233,8 @@ class Main extends ModulePanel {
                 module   : FilesGrid,
                 reference: 'grid',
                 store    : this.folderStore ??= Neo.create(FolderStore),
-                flex     : 1
+                flex     : 1,
+                phoneList: {tile: fileTile}
             }, {
                 // ExtJS GO.files.ThumbsPanel over the same store
                 module   : ThumbsPanel,
@@ -309,6 +310,8 @@ class Main extends ModulePanel {
             const sm = grid.view.selectionModel;
             record && sm.selectedRows.length === 1 && sm.isSelectedRow(record.type_id) && me.activatePanel('east')
         });
+        // the phone list has no double click: a tap on a folder opens it, on a file shows the file again
+        grid.on('phoneTap', ({record}) => record && (isFolder(record) ? me.openFolder(record.id) : me.activatePanel('east')));
 
         store.on('meta', me.onFolderMeta, me);
         store.on('load', me.onFolderLoad, me);
@@ -525,7 +528,13 @@ class Main extends ModulePanel {
         }
 
         let me     = this,
-            record = records[0] || null;
+            record = records[0] || null,
+            grid   = me.getReference('grid');
+
+        // a folder tapped in the phone list opens (phoneTap) instead of showing its detail
+        if (record && grid.isPhone && !me.thumbsShown && isFolder(record)) {
+            return
+        }
 
         me.getReference('detail').setRecord(record);
         record && me.activatePanel('east');

@@ -38,6 +38,22 @@ const ymdRenderer = ({value}) => {
 const addressPart = part => ({record}) => esc([...new Set((record.addresses || []).map(a => a[part]).filter(Boolean))].join(', '));
 
 /**
+ * @summary A contact as a row of the phone list: the avatar, the name as the user sorts names, the organizations or
+ * else the first e-mail address (GO.grid.GridPanel `phoneList.tile`).
+ * @param {Object} contact
+ * @returns {Object} GO.list.ListTile slots
+ */
+export function contactTile(contact) {
+    const organizations = (contact.organizationIds || []).map(id => organizationNames.get(String(id))).filter(Boolean).join(', ');
+
+    return {
+        leading : {name: contact.name, blobId: contact.photoBlobId, color: contact.color, icon: contact.isOrganization ? 'business' : null},
+        title   : renderName(contact),
+        subtitle: organizations || contact.emailAddresses?.[0]?.email || ''
+    }
+}
+
+/**
  * @summary ExtJS ContactGrid columns. Visible: the index letter, the avatar (when `name` is enabled) and `enabledColumns` (keys as ExtJS:
  * name, organizations, addressbook, lastContactAt, emailAddresses …); the others are in the column menu.
  * @param {String[]} enabledColumns
@@ -306,7 +322,8 @@ class ContactGrid extends GridPanel {
             fetch('AddressBook', books, addressBookNames, ['id', 'name'])
         ]);
 
-        !me.isDestroyed && me.view?.createViewData(false, true)
+        // the rows and the phone tiles (organization names)
+        !me.isDestroyed && me.refreshRows()
     }
 }
 

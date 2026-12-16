@@ -22,9 +22,25 @@ const text = ({value}) => escapeHtml(value ?? '');
  * @returns {String} HTML
  */
 function status(record) {
-    const [cls, label] = record.new ? ['new', t('New')] : record.can_connect ? ['enabled', t('Enabled')] : ['disabled', t('Disabled')];
+    const [cls, label] = statusOf(record);
     return `<span class="go-zpa-status go-zpa-${cls}">${escapeHtml(label)}</span>`
 }
+
+/** [cls, label] of a device's state */
+const statusOf = record => record.new ? ['new', t('New')] : record.can_connect ? ['enabled', t('Enabled')] : ['disabled', t('Disabled')];
+
+/**
+ * @summary A device as a row of the phone list: user, device type · status, last synchronisation attempt
+ * @param {Object} record
+ * @returns {Object} GO.list.ListTile slots
+ */
+const deviceTile = record => ({
+    leading : 'smartphone',
+    title   : record.username || record.device_id,
+    subtitle: [record.device_type, statusOf(record)[1]].filter(Boolean).join(' · '),
+    // the legacy store sends the date formatted in the user's format
+    trailing: record.mtime
+});
 
 /**
  * @summary ActiveSync management (GO.zpushadmin.MainPanel, administrators): the devices that
@@ -86,6 +102,7 @@ class Main extends ModulePanel {
                 flex       : 1,
                 multiSelect: true,
                 stateId    : 'zpushadmin-devices',
+                phoneList  : {tile: deviceTile},
                 store      : {
                     module     : JsonStore,
                     url        : 'zpushadmin/device/store',

@@ -4,7 +4,22 @@ import {attachPageSharedAppWorker, credentials, expect, login, openModule, test,
 // sees, at 390px: the module's GO.list.PhoneList shows, its first tile has a title, a tap opens the record (the hash
 // changes or the detail replaces the list) and the page logs no error. A module without a phone list (no center grid)
 // or without rows is skipped. Failures are soft: the annotations "phone list failed / skipped / passed" (and stdout)
-// list the modules for the follow-up cards. NEO_PHONE_MODULES=notes,tasks limits the run.
+// list the modules for the follow-up cards. NEO_PHONE_MODULES=notes,tasks limits the run (also to a module another
+// one replaces in the menu, community tasks next to amd tasks).
+
+// modules with their own tile (phoneList.tile): the slots their first tile must show besides the title
+const TILE_SLOTS = {
+	addressbook: ['leading'],
+	tasks      : ['leading'],
+	email      : ['leading', 'subtitle', 'trailing'],
+	files      : ['leading', 'trailing'],
+	history    : ['leading', 'subtitle', 'trailing'],
+	maildomains: ['leading'],
+	zpushadmin : ['leading', 'subtitle']
+};
+
+// a log: only an entry with changes opens (their dialog), the first one may have none
+const NO_OPEN = new Set(['history']);
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
@@ -19,9 +34,9 @@ test('phone list: every module with a center grid shows titled tiles that open t
 
 	const worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker'),
 		  only   = process.env.NEO_PHONE_MODULES?.split(','),
-		  names  = (await worker.evaluate(async origin =>
-			  (await import(origin + '/views/neo/src/ModuleRegistry.mjs')).default.getShown().map(m => m.name),
-		  new URL(page.url()).origin)).filter(name => !only || only.includes(name)),
+		  names  = (await worker.evaluate(async ([origin, getter]) =>
+			  (await import(origin + '/views/neo/src/ModuleRegistry.mjs')).default[getter]().map(m => m.name),
+		  [new URL(page.url()).origin, only ? 'getAvailable' : 'getShown'])).filter(name => !only || only.includes(name)),
 		  app    = await neuralLink.connectToApp('go'),
 		  result = {failed: [], skipped: [], passed: []};
 
@@ -75,9 +90,14 @@ test('phone list: every module with a center grid shows titled tiles that open t
 
 			title || failures.push('empty title');
 
-			await tile.tap().catch(e => failures.push('tap: ' + e.message));
+			for (const slot of TILE_SLOTS[name] || []) {
+				await tile.locator('.go-list-tile-' + slot).isVisible() || failures.push('no ' + slot)
+			}
+
+			NO_OPEN.has(name) || await tile.tap().catch(e => failures.push('tap: ' + e.message));
 			// opened: a route to the record, or (a module that shows its detail without one) the detail replaces the list
-			await expect.poll(async () => new URL(page.url()).hash !== hash || !await page.locator('#' + listId).isVisible(), {timeout: 5000}).toBe(true)
+			NO_OPEN.has(name) || await expect.poll(async () => new URL(page.url()).hash !== hash || !await page.locator('#' + listId).isVisible()
+, {timeout: 5000}).toBe(true)
 				.catch(() => failures.push('a tap opens nothing (hash stays ' + hash + ', the list stays)'));
 
 			errors.length && failures.push('errors: ' + [...new Set(errors)].join(' | '));

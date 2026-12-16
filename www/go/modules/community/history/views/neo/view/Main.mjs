@@ -111,7 +111,8 @@ class Main extends ModulePanel {
                 reference: 'grid',
                 flex     : 1,
                 stateId  : 'history-logentry-grid',
-                notifyLoadError: true
+                notifyLoadError: true,
+                phoneList: {tile: LogEntryGrid.phoneTile}
             }]
         }
     }

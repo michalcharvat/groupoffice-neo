@@ -24,7 +24,7 @@ import MessagePanel  from './message/MessagePanel.mjs';
 import {openMessageWindow} from './message/openMessageWindow.mjs';
 import AccountTree   from './AccountTree.mjs';
 import FolderPickerDialog from './FolderPickerDialog.mjs';
-import MessagesGrid  from './MessagesGrid.mjs';
+import MessagesGrid, {messageTile} from './MessagesGrid.mjs';
 import PromptDialog  from './PromptDialog.mjs';
 import SearchDialog  from './SearchDialog.mjs';
 
@@ -249,7 +249,18 @@ class Main extends ModulePanel {
             }, {
                 module   : MessagesGrid,
                 reference: 'grid',
-                flex     : 1
+                flex     : 1,
+                // a tap selects the message, onSelectionChange() shows it; delete as the grid's Delete key
+                phoneList: {
+                    tile    : messageTile,
+                    trailing: [{
+                        text    : coreT('Delete'),
+                        icon    : 'delete',
+                        color   : 'var(--c-danger)',
+                        disabled: () => !this.mayChange(),
+                        handler : ({record}) => this.deleteMessages([record])
+                    }]
+                }
             }]
         }
     }
@@ -311,6 +322,13 @@ class Main extends ModulePanel {
 
             // a click on the shown message again (a phone after "close") shows it
             if (record && !data.ctrlKey && !data.metaKey && !data.shiftKey && sm.selectedRows.length === 1 && sm.isSelectedRow(id)) {
+                me.showMessage(record);
+                me.activatePanel('east')
+            }
+        });
+        // a tap on the selected message of the phone list shows it again (after "close")
+        grid.on('phoneTap', ({record}) => {
+            if (record && grid.view.selectionModel.selectedRows.length === 1) {
                 me.showMessage(record);
                 me.activatePanel('east')
             }
