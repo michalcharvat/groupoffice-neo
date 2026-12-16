@@ -1,4 +1,5 @@
 import ChipsField from './ChipsField.mjs';
+import MenuList   from '../menu/List.mjs';
 import client     from '../jmap/Client.mjs';
 import {parseAddress} from '../Mail.mjs';
 import {t}        from '../Translate.mjs';
@@ -11,8 +12,9 @@ const SUGGEST_DELAY = 250;
 
 /**
  * @summary E-mail recipients as chips (GOUI goui-docs RecipientsField, an AutocompleteChips): typing
- * suggests users and contacts (Principal) with an e-mail address; arrow keys and Enter or a
- * click pick one. Typed addresses ("john@example.com", "John Doe <john@example.com>") become
+ * suggests users and contacts (Principal) with an e-mail address in a GO.menu.List below the box, as
+ * GO.form.AutocompleteField: Enter or Tab picks the first one, ArrowDown moves into the list (arrow keys,
+ * Enter; Escape back to the input), a click picks one. Typed addresses ("john@example.com", "John Doe <john@example.com>") become
  * chips on Enter, "," or ";". The trigger button opens GO.view.RecipientPicker.
  *
  * Value: [{name, email}]. A chip that is no valid address is shown in red and makes the field invalid.
@@ -40,15 +42,15 @@ class RecipientCombo extends ChipsField {
 
     /** suggestions {name, email, entity} shown below the input */
     suggestions = []
-    /** highlighted suggestion */
-    active = -1
+    /** @member {GO.menu.List|null} menu=null the shown suggestions */
+    menu = null
     /** bumped per lookup: only the latest answer shows */
     suggestGeneration = 0
     /** the text the shown suggestions are for: after more typing Enter adds the text instead */
     suggestText = ''
 
     /**
-     * The input is not the last control node: the picker button and the suggestions follow it
+     * @summary The input is not the last control node: the picker button follows it
      * @returns {Object}
      */
     get inputNode() {
@@ -75,8 +77,12 @@ class RecipientCombo extends ChipsField {
         ])
     }
 
+    /**
+     * @summary Stops a pending lookup and closes the suggestions.
+     */
     destroy(...args) {
         clearTimeout(this.suggestTimer);
+        this.closeMenu();
         super.destroy(...args)
     }
 
@@ -130,7 +136,7 @@ class RecipientCombo extends ChipsField {
     }
 
     /**
-     * @summary Renders the chips, the text input and the suggestion list.
+     * @summary Renders the chips, the text input and the picker button.
      */
     createControl() {
         let me       = this,
@@ -152,11 +158,10 @@ class RecipientCombo extends ChipsField {
         const input = control.find(node => node.id === me.id + '__input');
 
         Object.assign(input, {
-            role                   : 'combobox',
-            'aria-autocomplete'    : 'list',
-            'aria-expanded'        : String(me.suggestions.length > 0),
-            'aria-controls'        : me.id + '__suggestions',
-            'aria-activedescendant': me.active > -1 ? me.id + '__suggestion_' + me.active : null
+            role               : 'combobox',
+            'aria-autocomplete': 'list',
+            'aria-expanded'    : String(me.menuOpen()),
+            'aria-controls'    : me.menuOpen() ? me.menu.id : null
         });
 
         if (editable && me.picker) {
@@ -169,41 +174,15 @@ class RecipientCombo extends ChipsField {
             })
         }
 
-        if (me.suggestions.length) {
-            control.push({
-                tag : 'ul',
-                id  : me.id + '__suggestions',
-                cls : ['go-recipients-suggestions'],
-                role: 'listbox',
-                cn  : me.suggestions.map((s, i) => ({
-                    tag            : 'li',
-                    id             : me.id + '__suggestion_' + i,
-                    role           : 'option',
-                    cls            : i === me.active ? ['active'] : [],
-                    'aria-selected': String(i === me.active),
-                    'data-index'   : String(i),
-                    cn             : [
-                        {tag: 'i', cls: ['go-icon'], text: s.entity === 'User' ? 'person' : 'contact_mail'},
-                        {tag: 'span', cn: [{tag: 'b', text: s.name || s.email}, s.name ? {tag: 'small', text: s.email} : null].filter(Boolean)}
-                    ]
-                }))
-            })
-        }
-
         return control
     }
 
+    /**
+     * @summary The picker button opens GO.view.RecipientPicker.
+     */
     onBoxClick(data) {
-        let me = this,
-            li = data.path.find(n => n.id?.startsWith(me.id + '__suggestion_'));
-
         if (data.path.some(node => node.cls?.includes('go-recipients-picker-btn'))) {
-            me.openPicker();
-            return
-        }
-
-        if (li) {
-            me.pick(Number(li.id.slice((me.id + '__suggestion_').length)));
+            this.openPicker();
             return
         }
 
@@ -219,6 +198,9 @@ class RecipientCombo extends ChipsField {
         me.suggestTimer = setTimeout(() => me.loadSuggestions(), SUGGEST_DELAY)
     }
 
+    /**
+     * @summary Keys while suggestions show: ArrowDown, Enter, Tab, Escape.
+     */
     onKeyDown(data) {
         let me    = this,
             count = me.suggestions.length;
@@ -226,15 +208,17 @@ class RecipientCombo extends ChipsField {
         if (count) {
             switch (data.key) {
                 case 'ArrowDown':
-                case 'ArrowUp':
-                    me.active = (me.active + (data.key === 'ArrowDown' ? 1 : -1) + count) % count;
-                    me.renderControl();
+                    // into the list: not mounted yet, it takes the focus as it mounts
+                    if (me.menuOpen()) {
+                        me.menu.mounted ? me.menu.focusOnArrival() : (me.menu.focusOnMount = true)
+                    }
                     return;
                 case 'Enter':
                 case 'Tab':
-                    if (me.active > -1 && me.suggestText === me.inputText.trim()) {
+                    // the list closed by Escape in it: no pick
+                    if (me.menuOpen() && me.suggestText === me.inputText.trim()) {
                         // Tab: the browser moves the focus on (the worker can't prevent it)
-                        me.pick(me.active, data.key === 'Enter');
+                        me.pick(0, data.key === 'Enter');
                         return
                     }
                     break;
@@ -248,35 +232,92 @@ class RecipientCombo extends ChipsField {
     }
 
     /**
-     * @summary Before a save: the highlighted suggestion of the typed text is picked, as on Enter.
+     * @summary Before a save: the first suggestion of the typed text is picked, as on Enter.
      * @returns {Promise<void>}
      */
     flush() {
         let me = this;
 
-        if (me.active > -1 && me.suggestions.length && me.suggestText === me.inputText.trim() && !me.readOnly && !me.disabled) {
-            me.pick(me.active, false)
+        if (me.menuOpen() && me.suggestions.length && me.suggestText === me.inputText.trim() && !me.readOnly && !me.disabled) {
+            me.pick(0, false)
         }
 
         return super.flush()
     }
 
+    /**
+     * @summary Closes the suggestions once the focus left the field and the list.
+     */
     onFocusOut() {
-        // no lookup after leaving; a click on a suggestion comes after the focus left the input
-        clearTimeout(this.suggestTimer);
-        setTimeout(() => this.isDestroyed || this.closeSuggestions(), 200)
+        let me = this;
+
+        // no lookup after leaving; a click on a suggestion comes after the focus left the input; the focus in the list keeps it
+        clearTimeout(me.suggestTimer);
+        setTimeout(() => me.isDestroyed || me.containsFocus || (me.menuOpen() && me.menu.containsFocus) || me.closeSuggestions(), 200)
     }
 
+    /**
+     * @summary Drops the suggestions and a pending lookup.
+     */
     closeSuggestions() {
         let me = this;
 
         me.suggestGeneration++;
 
-        if (me.suggestions.length) {
+        if (me.suggestions.length || me.menuOpen()) {
             me.suggestions = [];
-            me.active = -1;
+            me.closeMenu();
             me.renderControl()
         }
+    }
+
+    /**
+     * @summary Whether the suggestion menu is open.
+     * @returns {Boolean} the suggestions show (a menu destroys itself when it closes)
+     * @protected
+     */
+    menuOpen() {
+        return !!this.menu && !this.menu.isDestroyed
+    }
+
+    /**
+     * @summary Hides the suggestions: the menu destroys itself once unmounted (MenuList.showAt())
+     * @protected
+     */
+    closeMenu() {
+        this.menuOpen() && (this.menu.hidden = true);
+        this.menu = null
+    }
+
+    /**
+     * @summary Shows the suggestions in a GO.menu.List below the box; the input keeps the focus.
+     * @protected
+     */
+    showMenu() {
+        let me = this;
+
+        me.closeMenu();
+
+        me.menu = MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : me.id,
+            align   : {edgeAlign: 't0-b0'},
+            // typing goes on in the input; ArrowDown moves the focus into the list
+            focusOnMount: false,
+            cls     : ['go-menu', 'go-autocomplete-menu', 'go-recipients-menu'],
+            items   : me.suggestions.map((s, index) => ({
+                text   : s.name || s.email,
+                ...s.name && {detail: s.email},
+                icon   : s.entity === 'User' ? 'person' : 'contact_mail',
+                handler: () => me.pick(index)
+            }))
+        });
+
+        // Escape in the menu hands the focus back to the input (neo looks for a component, the input is a node)
+        me.menu.getFocusReturnTarget = () => ({
+            focus: (data = {}) => me.focus({...(Neo.isObject(data) ? data : {}), children: false, id: me.id + '__input'})
+        })
     }
 
     /**
@@ -336,11 +377,12 @@ class RecipientCombo extends ChipsField {
 
         me.suggestText = text;
         me.suggestions = list.filter(s => !chosen.has(RecipientCombo.emailKey(s)));
-        me.active      = me.suggestions.length ? 0 : -1;
+        me.suggestions.length ? me.showMenu() : me.closeMenu();
         me.renderControl()
     }
 
     /**
+     * @summary Adds a suggestion as a recipient and closes the suggestions.
      * @param {Number} index of a suggestion
      * @param {Boolean} [refocus=true] back to the input (not after Tab)
      */
@@ -354,7 +396,7 @@ class RecipientCombo extends ChipsField {
 
         me.inputText   = '';
         me.suggestions = [];
-        me.active      = -1;
+        me.closeMenu();
         me.suggestGeneration++;
         me.addRecipients([{name: s.name, email: s.email}]);
         me.renderControl();

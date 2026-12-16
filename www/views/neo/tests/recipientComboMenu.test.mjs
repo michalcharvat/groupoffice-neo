@@ -1,0 +1,83 @@
+// Run from www/views/neo: ../../node_modules/.bin/mocha tests/
+// GO.form.RecipientCombo: suggestions in a GO.menu.List, keyboard pick
+import assert from 'node:assert/strict';
+import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
+import '../node_modules/neo.mjs/src/Neo.mjs';
+import '../node_modules/neo.mjs/src/core/_export.mjs';
+
+setup({appConfig: {name: 'test'}});
+
+const {default: MenuList}       = await import('../src/menu/List.mjs'),
+      {default: RecipientCombo} = await import('../src/form/RecipientCombo.mjs');
+
+describe('GO.form.RecipientCombo suggestions', () => {
+    let showAt, shown;
+
+    beforeEach(() => {
+        showAt = MenuList.showAt;
+        shown  = [];
+        MenuList.showAt = config => {
+            const menu = {id: 'menu-' + shown.length, config, isDestroyed: false, hidden: false, mounted: true,
+                containsFocus: false, focused: 0, focusOnArrival() {this.focused++}};
+            shown.push(menu);
+            return menu
+        }
+    });
+
+    afterEach(() => MenuList.showAt = showAt);
+
+    function field() {
+        const f = Neo.create(RecipientCombo, {appName: 'test', name: 'to'});
+        f.focus = () => {};
+        f.suggest = async () => [
+            {name: 'Ann', email: 'ann@example.com', entity: 'User'},
+            {name: '', email: 'bob@example.com', entity: 'Contact'}
+        ];
+        return f
+    }
+
+    it('shows them in a menu below the box; ArrowDown moves the focus into it, a click picks one', async () => {
+        const f = field();
+
+        f.inputText = 'a';
+        await f.loadSuggestions();
+
+        assert.equal(shown.length, 1);
+        assert.equal(shown[0].config.target, f.id);
+        assert.equal(shown[0].config.focusOnMount, false, 'typing goes on in the input');
+        assert.deepEqual(shown[0].config.items.map(({text, detail, icon}) => [text, detail, icon]),
+            [['Ann', 'ann@example.com', 'person'], ['bob@example.com', undefined, 'contact_mail']]);
+        assert.equal(f.inputNode['aria-expanded'], 'true');
+        assert.equal(f.inputNode['aria-controls'], 'menu-0');
+
+        f.onKeyDown({key: 'ArrowDown'});
+        assert.equal(shown[0].focused, 1);
+
+        shown[0].config.items[1].handler();
+        assert.deepEqual(f.value, [{name: '', email: 'bob@example.com'}]);
+        assert.equal(shown[0].hidden, true, 'a pick closes the menu');
+        assert.equal(f.inputNode['aria-expanded'], 'false');
+        f.destroy()
+    });
+
+    it('Enter picks the first suggestion of the typed text, Escape closes them', async () => {
+        const f = field();
+
+        f.inputText = 'a';
+        await f.loadSuggestions();
+        f.onKeyDown({key: 'Escape'});
+        assert.equal(shown[0].hidden, true);
+
+        // Escape in the list itself closes (destroys) it: Tab then picks nothing
+        await f.loadSuggestions();
+        shown[1].isDestroyed = true;
+        f.onKeyDown({key: 'Tab'});
+        assert.ok(!(f.value || []).some(v => v.email === 'ann@example.com'), 'not the dismissed suggestion');
+        f.inputText = 'a';
+
+        await f.loadSuggestions();
+        f.onKeyDown({key: 'Enter'});
+        assert.ok(f.value.some(v => v.email === 'ann@example.com'), 'Enter picked the first suggestion');
+        f.destroy()
+    })
+});
