@@ -154,12 +154,16 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  *     phoneList: {
  *         lines   : 2,
+ *         section : (record, list) => record.name?.[0] || null,
  *         tile    : (record, list) => ({title: record.name, subtitle: record.email, trailing: shortDate(record.modifiedAt),
  *                                       leading: {name: record.name, blobId: record.photoBlobId}}),
  *         trailing: [{text: t('Delete'), icon: 'delete', color: 'var(--c-danger)', confirmText: t('Delete?'),
  *                     handler: ({record}) => grid.deleteRecords([record])}]
  *     }
  *     grid.getPhoneList()?.set({lines: 3});
+ *
+ * `section` (optional) puts a header above every row whose section differs from the previous record's, null for
+ * none (e.g. not sorted by the key); see GO.list.PhoneList.
  *
  * Without `tile` the row comes from the columns (columnTile(): title and subtitle the first two text columns, trailing a
  * date column, leading an avatar column); `phoneList: false` keeps the table.
@@ -426,7 +430,7 @@ class GridPanel extends GridContainer {
          */
         rowDisabled: null,
         /**
-         * GO.list.PhoneList config {tile, lines, leading, trailing}: shown instead of the rows in a phone-wide window.
+         * GO.list.PhoneList config {tile, section, lines, leading, trailing}: shown instead of the rows in a phone-wide window.
          * null: on (tile from the columns) for a grid with navigateOnRowClick that is not autoHeight; false: off
          * @member {Object|Boolean|null} phoneList=null
          */

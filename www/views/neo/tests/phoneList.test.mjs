@@ -6,7 +6,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {default: PhoneList} = await import('../src/list/PhoneList.mjs');
+const {default: PhoneList, rowOffset, sectionHeaders} = await import('../src/list/PhoneList.mjs');
 const {default: ListModel} = await import('../src/list/ListModel.mjs');
 
 describe('GO.list.PhoneList on neo 14.2', () => {
@@ -65,4 +65,59 @@ describe('GO.list.PhoneList on neo 14.2', () => {
 
         list.destroy()
     })
+
+    describe('sections', () => {
+        const letter = record => record.name?.[0] || null;
+
+        it('sectionHeaders(): a header where the section differs from the previous record\'s', () => {
+            const names = ['Anna', 'Adam', 'Bob', '', 'Bert', 'Carl', null, 'Cleo'].map(name => ({name}));
+
+            assert.deepEqual([...sectionHeaders(names, letter)], [[0, 'A'], [2, 'B'], [4, 'B'], [5, 'C'], [7, 'C']],
+                'after a record without a section the same section gets a header again');
+            assert.equal(sectionHeaders(names, () => null).size, 0, 'null: no headers (not sorted by the key)');
+            assert.equal(sectionHeaders([], letter).size, 0);
+        });
+
+        it('rowOffset(): the rows above plus their headers', () => {
+            assert.equal(rowOffset(0, [0, 2], 50, 20), 0, 'the header of row 0 is part of row 0');
+            assert.equal(rowOffset(1, [0, 2], 50, 20), 70);
+            assert.equal(rowOffset(2, [0, 2], 50, 20), 120);
+            assert.equal(rowOffset(3, [0, 2], 50, 20), 190);
+            assert.equal(rowOffset(3, [], 50, 20), 150);
+        });
+
+        it('a section-start row is taller and the buffer counts the headers', () => {
+            const list = Neo.create(PhoneList, {
+                      appName: 'test',
+                      section: letter,
+                      store  : {keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]},
+                          data: ['Anna', 'Adam', 'Bob', 'Bert', 'Carl'].map((name, id) => ({id, name}))}
+                  }),
+                  h = list.itemHeight,
+                  H = list.headerHeight;
+
+            assert.equal(list.getSectionHeader(0), 'A');
+            assert.equal(list.getSectionHeader(1), null);
+            assert.equal(list.getMaxScrollTop() + list.viewportHeight, 5 * h + 3 * H);
+            assert.equal(list.rowAt(h + H - 1), 0);
+            assert.equal(list.rowAt(h + H), 1);
+            assert.equal(list.rowAt(2 * h + 2 * H), 2);
+
+            const vdom = list.createPooledItem({record: list.store.getAt(2), logicalIndex: 2, poolIndex: 0});
+
+            assert.equal(vdom.data.section, 'B');
+            assert.equal(vdom.style.height, (h + H) + 'px');
+            assert.ok(!list.createPooledItem({record: list.store.getAt(1), logicalIndex: 1, poolIndex: 0}).data.section);
+
+            // a rename moves the header; a section returning null takes them all away
+            list.store.get(1).name = 'Zed';
+            assert.equal(list.getSectionHeader(1), 'Z');
+            list.section = () => null;
+            list.refreshTiles();
+            assert.equal(list.getSectionHeader(0), null);
+            assert.equal(list.getMaxScrollTop() + list.viewportHeight, Math.max(5 * h, list.viewportHeight));
+
+            list.destroy()
+        });
+    });
 });
