@@ -56,6 +56,23 @@ describe('GO.form.AutocompleteField keyboard, late answers, maxLength', () => {
         f.destroy()
     });
 
+    it('Escape that closes the suggestions is the field\'s: the dialog stays open (ownsEscapeKey())', async () => {
+        const f = field();
+
+        f.onInput({value: 'Pr'});
+        await tick(350);
+        assert.equal(f.ownsEscapeKey({timeStamp: 5}), true, 'open suggestions: before the field closes them');
+
+        f.onKeyDown({key: 'Escape', timeStamp: 5});
+        assert.equal(shown[0].hidden, true);
+        assert.equal(f.ownsEscapeKey({timeStamp: 5}), true, 'the same key, after the field closed them');
+        assert.equal(f.ownsEscapeKey({timeStamp: 6}), false, 'a next Escape closes the dialog');
+
+        f.onKeyDown({key: 'Escape', timeStamp: 6});
+        assert.equal(f.ownsEscapeKey({timeStamp: 6}), false);
+        f.destroy()
+    });
+
     it('a keyboard pick in the suggestions sets the value and gives the focus back to the input', async () => {
         const f = field();
 

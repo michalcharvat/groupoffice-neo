@@ -284,6 +284,14 @@
     .go-icon {
         font-size: go.dp(20);
     }
+
+    // buttonText: a primary text button (GOUI btn "Subscribe")
+    &.go-row-action-text {
+        border-radius: go.dp(4);
+        color        : var(--c-primary);
+        font-weight  : 500;
+        padding      : go.dp(4) go.dp(12);
+    }
 }
 
 // navigateOnRowClick: a row click opens the record

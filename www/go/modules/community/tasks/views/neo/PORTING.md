@@ -11,7 +11,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | `TasklistsGrid.js` | `TasklistGrid.ts` | `view/TaskListList.mjs` `GO.tasks.TaskListList` (`GO.list.CheckList`, grouped by TaskListGrouping) | Main west |
 | `CategoriesGrid.js` | `TaskCategoryGrid.ts` | `view/TaskCategoryGrid.mjs` `GO.tasks.view.TaskCategoryGrid` (`GO.list.CheckList`) | Main west |
 | — | `ScheduleFilter.ts` | `view/ScheduleList.mjs` | Main west |
-| `TaskDetail.js` | `TaskDetail.ts` | `view/TaskDetail.mjs` | Main east |
+| `TaskDetail.js` | `TaskDetail.ts` | `view/TaskDetail.mjs` (fields: core `GO.detail.PropertyList`) | Main east |
 | `TaskDialog.js`, `AlertFields.js` | `TaskDialog.ts` | `view/TaskDialog.mjs`, `alerts.mjs` | Main, board, linkWindow |
 | `TaskDialog.js` comment of a new task (comments `ComposerFieldset`) | 26 ExtJS `TaskDialog.js` with GOUI `CommentEditor` | `view/TaskDialog.mjs` "Comment" fieldset with core `GO.comments.CommentEditor` (`fieldNames: false`), new tasks only; added as a Comment once the task is saved (`addComment()`) | TaskDialog |
 | `TasklistCombo.js` | `TasklistCombo.ts` | `form/TasklistCombo.mjs` `GO.tasks.form.TasklistCombo` | TaskDialog, ContinueTaskDialog, ImportTaskDialog, CategoryDialog, SettingsPanel |

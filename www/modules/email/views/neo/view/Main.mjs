@@ -565,7 +565,6 @@ class Main extends ModulePanel {
 
         let me      = this,
             allUids = me.getReference('grid').store.meta?.allUids || [],
-            check   = on => on ? 'radio_button_checked' : 'radio_button_unchecked',
             pick  = (key, value) => {
                 me[key] = value;
                 key === 'searchType' && setState('email-search', {searchType: value}, me.windowId).catch(() => {});
@@ -582,10 +581,10 @@ class Main extends ModulePanel {
             windowId: me.windowId,
             target  : me.getReference('searchOptionsButton').id,
             items   : [
-                ...SEARCH_TYPES.map(([type, text]) => ({text: text(), icon: check(me.searchType === type), handler: () => pick('searchType', type)})),
+                ...SEARCH_TYPES.map(([type, text]) => ({text: text(), group: 'searchType', checked: me.searchType === type, handler: () => pick('searchType', type)})),
                 {separator: true},
-                {text: t('Current folder'), icon: check(me.searchIn === 'current'), handler: () => pick('searchIn', 'current')},
-                {text: t('All folders'),    icon: check(me.searchIn === 'all'),     handler: () => pick('searchIn', 'all')},
+                {text: t('Current folder'), group: 'searchIn', checked: me.searchIn === 'current', handler: () => pick('searchIn', 'current')},
+                {text: t('All folders'),    group: 'searchIn', checked: me.searchIn === 'all',     handler: () => pick('searchIn', 'all')},
                 {separator: true},
                 {text: t('Advanced'), icon: 'manage_search', handler: () => me.openAdvancedSearch()},
                 ...(me.advancedSearch ? [{text: t('Reset search'), icon: 'search_off', handler: () => me.resetSearch()}] : []),

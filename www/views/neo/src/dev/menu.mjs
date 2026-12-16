@@ -22,7 +22,7 @@ export default [
     {id: 'component',     text: 'Components',     level: 0, header: true},
     {id: 'buttons',       text: 'Buttons',        level: 1, status: 'done', demo: 'Buttons',  neo: 'GO.button.Button, SearchButton, SplitButton', goui: 'Button.ts'},
     {id: 'cardcontainer', text: 'Card container', level: 1, status: 'done', demo: 'CardContainer',  neo: 'neo layout card, tab/Container', goui: 'CardContainer.ts'},
-    {id: 'datepicker',    text: 'DatePicker',     level: 1, status: 'done', demo: 'PeriodPickers', neo: 'neo component/DateSelector; GO.component.MonthPicker, WeekPicker', goui: 'DatePickerPage.ts'},
+    {id: 'datepicker',    text: 'DatePicker',     level: 1, status: 'done', demo: 'PeriodPickers', neo: 'neo component/DateSelector; GO.component.DatePicker (enableRangeSelect), MonthPicker, WeekPicker', goui: 'DatePickerPage.ts'},
     {id: 'form',          text: 'Form',           level: 1, status: 'done', demo: 'Form',  neo: 'GO.form.EntityPanel',         goui: 'Form.ts'},
 
     {id: 'form/ArrayField',      text: 'ArrayField',         level: 2, status: 'done', demo: 'ArrayField', neo: 'GO.form.FormGroup', goui: 'form/ArrayFieldPage.ts'},

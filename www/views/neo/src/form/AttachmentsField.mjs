@@ -221,6 +221,11 @@ class AttachmentsField extends Field {
         action && !this.disabled && this.fire('addButtonClick', {action})
     }
 
+    /**
+     * @summary Uploads the chosen files and adds them (blobToItem()), the same content only once.
+     * @param {Object} data {files}
+     * @returns {Promise<void>}
+     */
     async onInputChange({files}) {
         let me    = this,
             epoch = me.#epoch;
@@ -242,12 +247,7 @@ class AttachmentsField extends Field {
             }
 
             const oldValue = me.value,
-                  added    = blobs.map(blob => ({
-                      blobId: blob.blobId,
-                      name  : blob.name,
-                      ...me.hasDisposition ? {attachment: true} : {},
-                      ...me.hasDescription ? {description: ''} : {}
-                  }));
+                  added    = blobs.map(blob => me.blobToItem(blob));
 
             // blobs are content hashes: the same content again keeps the existing entry
             // (the custom field stores one row per blob and would drop its description)
@@ -271,6 +271,20 @@ class AttachmentsField extends Field {
             notifyError(me, e)
         } finally {
             me.uploads.delete(upload)
+        }
+    }
+
+    /**
+     * @summary The value item of an uploaded blob; a subclass adds what its entity keeps (e.g. size and type).
+     * @param {Object} blob the upload's answer {blobId, name, size, type}
+     * @returns {Object}
+     */
+    blobToItem(blob) {
+        return {
+            blobId: blob.blobId,
+            name  : blob.name,
+            ...this.hasDisposition ? {attachment: true} : {},
+            ...this.hasDescription ? {description: ''} : {}
         }
     }
 

@@ -5,8 +5,6 @@ import askPassword    from './askPassword.mjs';
 /** smime EventHandlers::PASSWORD_REQUIRED */
 const PASSWORD_REQUIRED = 4011;
 
-const check = on => on ? 'check_box' : 'check_box_outline_blank';
-
 /**
  * S/MIME in the e-mail composer (ExtJS smime PluginEmailComposer), an `emailComposerPlugins`
  * config: "Sign with SMIME" and "Encrypt with SMIME" in the options menu, only for a From
@@ -94,8 +92,8 @@ export default {
               off = !hasCert(composer.alias);
 
         return [
-            {text: t('Sign with SMIME'), icon: check(s.sign && !off), disabled: off, handler: () => s.sign = !s.sign},
-            {text: t('Encrypt with SMIME'), icon: check(s.encrypt && !off), disabled: off, handler: () => s.encrypt = !s.encrypt}
+            {text: t('Sign with SMIME'), checked: !!s.sign && !off, disabled: off, handler: () => s.sign = !s.sign},
+            {text: t('Encrypt with SMIME'), checked: !!s.encrypt && !off, disabled: off, handler: () => s.encrypt = !s.encrypt}
         ]
     },
 

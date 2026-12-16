@@ -2877,14 +2877,16 @@ class GridPanel extends GridContainer {
      * runs `handler(record, grid, buttonId)` (buttonId: the DOM id of the button, to align a menu to); it
      * neither navigates nor opens the row menu.
      * @param {Object} config {icon, title, handler, hidden: record => Boolean, disabled: record => Boolean,
-     * dataField = 'action', locked}
+     * dataField = 'action', locked}; `buttonText` instead of `icon`: a text button that always shows (GOUI "Subscribe")
      * @returns {Object} column config
      */
-    static actionColumn({icon, title = '', handler, hidden = null, disabled = null, dataField = 'action', ...config}) {
+    static actionColumn({icon, buttonText = null, title = '', handler, hidden = null, disabled = null, dataField = 'action', ...config}) {
+        const label = buttonText ? escapeHtml(buttonText) : `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>`;
+
         return {
-            dataField, text: '', width: 48, sortable: false, hideable: false, cellAlign: 'center', goActionHandler: handler,
+            dataField, text: '', width: buttonText ? 120 : 48, sortable: false, hideable: false, cellAlign: 'center', goActionHandler: handler,
             renderer : ({record, gridContainer}) => hidden?.(record) || gridContainer?.rowDisabled?.(record) ? '' :
-                `<button type="button" class="go-row-action"${gridContainer?.store ? ` id="${gridContainer.id}__${escapeHtml(dataField)}__${escapeHtml(gridContainer.store.getKey(record))}"` : ''} data-action="${escapeHtml(dataField)}"${disabled?.(record) ? ' disabled' : ''} title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i></button>`,
+                `<button type="button" class="go-row-action${buttonText ? ' go-row-action-text' : ''}"${gridContainer?.store ? ` id="${gridContainer.id}__${escapeHtml(dataField)}__${escapeHtml(gridContainer.store.getKey(record))}"` : ''} data-action="${escapeHtml(dataField)}"${disabled?.(record) ? ' disabled' : ''} title="${escapeHtml(title)}" aria-label="${escapeHtml(title || buttonText || '')}">${label}</button>`,
             ...config
         }
     }

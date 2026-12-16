@@ -14,7 +14,6 @@ import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
 import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -302,13 +301,16 @@ class Main extends ModulePanel {
                 // GO.grid.GridPanel: `navigate` on a row click
                 navigateOnRowClick: true
             }, {
-                ntype    : 'component',
+                module   : Toolbar,
                 reference: 'boardHint',
                 flex     : 'none',
                 hidden   : true,
                 cls      : ['go-tasks-board-hint'],
-                html     : `${escapeHtml(t('Closed tasks of the last 14 days'))} <a class="go-tasks-show-all">${escapeHtml(t('Show all'))}</a>`,
-                domListeners: {click: {fn: () => this.showAllClosed(), delegate: '.go-tasks-show-all'}}
+                items    : [{ntype: 'component', text: t('Closed tasks of the last 14 days')}, {
+                    module : Button,
+                    text   : t('Show all'),
+                    handler: () => this.showAllClosed()
+                }]
             }, {
                 module   : Board,
                 reference: 'board',

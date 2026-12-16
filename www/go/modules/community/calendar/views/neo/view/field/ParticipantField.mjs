@@ -1,73 +1,183 @@
+import AutocompleteField from '../../../../../../../../views/neo/src/form/AutocompleteField.mjs';
+import GridField    from '../../../../../../../../views/neo/src/form/GridField.mjs';
+import {escapeHtml} from '../../../../../../../../views/neo/src/Format.mjs';
+import GridPanel    from '../../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import client       from '../../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList     from '../../../../../../../../views/neo/src/menu/List.mjs';
 import {translator} from '../../../../../../../../views/neo/src/Translate.mjs';
 import {participantStatusIcon} from '../../CalendarItem.mjs';
-import SuggestField from './SuggestField.mjs';
 
 const t = translator('community', 'calendar');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Participants of an event (GOUI ParticipantField): the list with their status and a
- * menu (optional, remove, write e-mail), an input that suggests users, contacts and
- * resources (Principal) and takes a typed e-mail address on Enter, and "Add attendees"
- * that picks users and contacts in GO.view.RecipientPicker.
+ * @summary Participants of an event (GOUI ParticipantField) on core GO.form.GridField: a GO.form.AutocompleteField
+ * that suggests users, contacts and resources (Principal) and takes a typed e-mail address, its "Add attendees"
+ * button (GO.view.RecipientPicker), and a table of the participants with their status and a ⋮ (optional, remove,
+ * write e-mail).
  *
- * Value: CalendarEvent.participants, {principalId|email: Participant}.
+ * Value: CalendarEvent.participants, {principalId|email: Participant}; each row keeps its participant whole.
  *
- * Events: beforeAdd {principal}, availability {ids} (rows marked busy: setBusy())
+ * Events: beforeAdd {principal, empty}, change {value}, writeEmail {email}
+ * @class GO.calendar.field.ParticipantField
+ * @extends GO.form.GridField
  */
-class ParticipantField extends SuggestField {
+class ParticipantField extends GridField {
     static config = {
         className: 'GO.calendar.field.ParticipantField',
-        baseCls  : ['go-field', 'go-cal-suggest', 'go-cal-participants'],
-        name     : 'participants'
+        cls      : ['go-cal-participants'],
+        fields   : ['id', 'participant'],
+        // rows come from the input above, they leave through the row ⋮
+        mayAdd   : false,
+        mayRemove: false,
+        /**
+         * Label of the input
+         * @member {String} labelText=''
+         */
+        labelText: ''
     }
 
     /** @member {String|null} organizerId */
     organizerId = null
-    /** @member {Object} busy id → true: shown red (not available) */
+    /** @member {Object} busy id → true: the row is tinted red (not available) */
     busy = {}
 
+    /**
+     * @summary The table's columns and its busy tint.
+     * @param {Object} config
+     */
     construct(config) {
-        config.placeholder ??= t('Invite people') + ' / ' + t('Resource request');
-        super.construct(config);
-        this.addDomListeners([
-            {click: this.onRowMenuClick, delegate: '.go-cal-participant-menu', scope: this},
-            {click: this.openPicker,     delegate: '.go-cal-participant-add',  scope: this}
-        ])
-    }
+        let me = this;
 
-    createControl() {
-        let me    = this,
-            items = super.createControl();
+        config.name ??= 'participants';
+        config.columns = [{
+            dataField: 'participant', text: '', width: 48,
+            renderer : ({value: p}) => `<i class="go-icon">${p?.roles?.owner ? 'manage_accounts' : (p?.kind === 'resource' ? 'meeting_room' : (p?.name ? 'person' : 'contact_mail'))}</i>`
+        }, {
+            dataField: 'id', text: t('Participants'), flex: 1,
+            renderer : ({record}) => {
+                const p = record.participant || {};
 
-        if (!me.readOnly && !me.disabled) {
-            const label = t('Add attendees'),
-                  index = items.findIndex(node => node.id === me.inputId);
+                return `<div class="go-avatar-cell-text"><div>${escapeHtml(p.name || p.email || '')}</div>${p.name && p.email ? `<small>${escapeHtml(p.email)}</small>` : ''}`
+                    + `${p.roles?.optional ? `<small>${escapeHtml(t('Optional'))}</small>` : ''}</div>`
+            }
+        }, {
+            dataField: 'status', text: '', width: 48,
+            renderer : ({record}) => {
+                const [icon, text, cls] = participantStatusIcon(record.participant || {});
+                return `<i class="go-icon ${escapeHtml(cls || '')}" title="${escapeHtml(text || '')}">${escapeHtml(icon)}</i>`
+            }
+        }, GridPanel.actionColumn({dataField: 'menu', icon: 'more_vert', title: t('More options'),
+            hidden : () => me.readOnly,
+            handler: (record, grid, buttonId) => me.showRowMenu(record, buttonId)})];
 
-            items.splice(index + 1, 0, {
-                tag         : 'button',
-                type        : 'button',
-                id          : me.id + '__add',
-                cls         : ['go-field-tool', 'go-cal-participant-add'],
-                title       : label,
-                'aria-label': label,
-                cn          : [{tag: 'i', cls: ['go-icon'], 'aria-hidden': 'true', text: 'person_add'}]
-            })
-        }
+        config.gridConfig = {
+            hideHeaders: true,
+            rowLines   : 2,
+            // GOUI checkAvailability(): busy participants in red
+            rowCls     : record => me.busy[record.id] ? 'go-row-danger' : null
+        };
 
-        return items
+        super.construct(config)
     }
 
     /**
-     * "Add attendees": users and contacts with an e-mail address (GOUI RecipientPicker)
+     * @summary Adds the input with its suggestions and "Add attendees" above the table.
+     */
+    onConstructed() {
+        super.onConstructed();
+
+        let me = this;
+
+        me.insert(0, {
+            module        : AutocompleteField,
+            reference     : 'input',
+            flex          : 'none',
+            labelText     : me.labelText,
+            placeholder   : t('Invite people') + ' / ' + t('Resource request'),
+            displayField  : 'name',
+            limit         : 20,
+            fetch         : text => ParticipantField.principals(text),
+            menuItem      : p => ({text: p.name, detail: p.email || p.description || '', icon: p.type === 'resource' ? 'meeting_room' : 'person'}),
+            buttons       : [{icon: 'person_add', title: t('Add attendees'), handler: () => me.openPicker()}],
+            listeners     : {select: ({record}) => me.onPick(record)}
+        })
+    }
+
+    /**
+     * @summary Principals for a text; a typed e-mail address that none has is offered too, so Enter takes it.
+     * @param {String} text
+     * @returns {Promise<Object[]>} {id, name, email, type, description}
+     */
+    static async principals(text) {
+        const {list} = await client.queryGet('Principal', {
+            // permissionLevel 5: also resources of which the user may only see the free / busy information, to book them
+            filter    : {text, preferUser: true, permissionLevel: 5},
+            sort      : [{property: 'name'}],
+            limit     : 20,
+            properties: ['id', 'name', 'email', 'type', 'description']
+        });
+
+        const found = list.filter(p => p.email || p.type === 'resource');
+
+        EMAIL.test(text) && !found.some(p => p.email?.toLowerCase() === text.toLowerCase()) && found.push({id: text, name: text, email: text});
+
+        return found
+    }
+
+    /**
+     * @summary Adds a typed address now: a Save right after typing (GO.form.Dialog flushFields()) does not wait for
+     * the focus leave.
+     * @returns {Promise<void>}
+     */
+    async flush() {
+        this.addTypedText(true)
+    }
+
+    /**
+     * @summary A picked principal (or typed address) joins; the input empties.
+     * @param {Object} principal
+     */
+    onPick(principal) {
+        this.addParticipant(principal);
+        this.getReference('input').reset(null)
+    }
+
+    /**
+     * @summary Leaving the field adds a typed e-mail address and clears the input, so Save does not drop it
+     * (GOUI ParticipantField blur).
+     * @param {Object} data
+     */
+    onFocusLeave(data) {
+        super.onFocusLeave?.(data);
+        // the click on a suggestion comes after the focus left the input: that pick wins over the typed text
+        setTimeout(() => this.addTypedText(), 200)
+    }
+
+    /**
+     * @summary Adds the typed e-mail address and clears the input, unless the focus is back in the field or in its
+     * suggestions (unless `force`).
+     * @param {Boolean} [force=false]
+     */
+    addTypedText(force = false) {
+        let me    = this,
+            input = me.getReference('input'),
+            text  = input?.inputText.trim();
+
+        if (!text || me.isDestroyed || (!force && (me.containsFocus || input.menu?.containsFocus))) {
+            return
+        }
+
+        EMAIL.test(text) && me.addParticipant({id: text, email: text});
+        input.reset(null)
+    }
+
+    /**
+     * @summary "Add attendees": users and contacts with an e-mail address (GOUI RecipientPicker).
      */
     async openPicker() {
         let me = this;
-
-        me.closeSuggestions();
 
         const {default: RecipientPicker} = await import('../../../../../../../../views/neo/src/view/RecipientPicker.mjs');
 
@@ -85,6 +195,7 @@ class ParticipantField extends SuggestField {
     }
 
     /**
+     * @summary Adds the recipients with an e-mail address.
      * @param {Object[]} recipients RecipientPicker: {entity, id, name, email}
      */
     addRecipients(recipients) {
@@ -97,61 +208,53 @@ class ParticipantField extends SuggestField {
         }))
     }
 
-    beforeSetValue(value) {
-        return value && Object.keys(value).length ? Neo.clone(value, true) : null
+    /**
+     * @summary The participants map of the rows.
+     * @returns {Object|null} null for none
+     */
+    getSubmitValue() {
+        const rows = super.getSubmitValue();
+        // copies: a change of a participant must not change the form's original values
+        return rows.length ? Object.fromEntries(rows.map(row => [row.id, Neo.clone(row.participant, true)])) : null
     }
 
+    /**
+     * @summary A participants map (or the rows) as rows.
+     * @param {Object|Object[]|null} value
+     * @param {Boolean} [reset=false]
+     * @protected
+     */
+    applyValue(value, reset = false) {
+        super.applyValue(Array.isArray(value) ? value
+            : Object.entries(value || {}).map(([id, participant]) => ({id, participant: Neo.clone(participant, true)})), reset)
+    }
+
+    /**
+     * @summary The participants map, {} for none.
+     * @returns {Object}
+     */
     get participants() {
-        return this.value || {}
+        return this.getSubmitValue() || {}
     }
 
-    createValueNodes() {
-        let me   = this,
-            list = Object.entries(me.participants);
+    /**
+     * @summary The ⋮ of a participant: its address, optional, delete, write e-mail.
+     * @param {Object} record
+     * @param {String} target DOM id of the button
+     */
+    showRowMenu(record, target) {
+        let me = this,
+            id = record.id,
+            p  = me.participants[id];
 
-        if (!list.length) {
-            return []
-        }
-
-        return [{
-            tag: 'ul',
-            cls: ['go-cal-participant-list'],
-            cn : list.map(([id, p]) => {
-                const icon = p.roles?.owner ? 'manage_accounts' : (p.kind === 'resource' ? 'meeting_room' : (p.name ? 'person' : 'contact_mail')),
-                      [statusIcon, statusText, statusCls] = participantStatusIcon(p);
-
-                return {tag: 'li', cn: [
-                    {tag: 'i', cls: ['go-icon'], text: icon},
-                    {tag: 'span', cls: ['go-cal-participant-name', me.busy[id] ? 'busy' : null].filter(Boolean), cn: [
-                        {vtype: 'text', text: p.name || p.email},
-                        p.name && p.email ? {tag: 'small', text: p.email} : null,
-                        p.roles?.optional ? {tag: 'small', text: t('Optional')} : null
-                    ].filter(Boolean)},
-                    {tag: 'i', cls: ['go-icon', statusCls], title: statusText, text: statusIcon},
-                    me.readOnly ? null : {tag: 'i', id: `${me.id}__pm_${list.findIndex(([k]) => k === id)}`, cls: ['go-icon', 'go-cal-participant-menu'], 'data-pid': id, text: 'more_vert'}
-                ].filter(Boolean)}
-            })
-        }]
-    }
-
-    onRowMenuClick(data) {
-        let me   = this,
-            node = data.path.find(n => n.data?.pid),
-            id   = node?.data.pid,
-            p    = id && me.participants[id];
-
-        if (!p) {
-            return
-        }
-
-        MenuList.showAt({
+        p && MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
-            target  : node.id,
+            target,
             items   : [
                 {text: p.email || '', disabled: true},
                 {separator: true},
-                {text: t('Optional'), icon: p.roles?.optional ? 'check_box' : 'check_box_outline_blank', handler: () => me.toggleOptional(id)},
+                {text: t('Optional'), checked: !!p.roles?.optional, handler: () => me.toggleOptional(id)},
                 {text: t('Delete'), icon: 'delete', handler: () => me.removeParticipant(id)},
                 {separator: true},
                 {text: t('Write email'), icon: 'email', disabled: !p.email, handler: () => me.fire('writeEmail', {email: p.email})}
@@ -159,14 +262,21 @@ class ParticipantField extends SuggestField {
         })
     }
 
+    /**
+     * @summary Replaces the participants as a change of the user.
+     * @param {Object|null} participants
+     */
     setParticipants(participants) {
-        const value = participants && Object.keys(participants).length ? participants : null;
-        this.userChange(value);
-        this.renderControl()
+        this.applyValue(participants);
+        this.onRowsChange()
     }
 
+    /**
+     * @summary Makes a participant optional or required.
+     * @param {String} id
+     */
     toggleOptional(id) {
-        const all = Neo.clone(this.participants, true),
+        const all = this.participants,
               p   = all[id];
 
         p.roles = {...(p.roles || {})};
@@ -174,8 +284,12 @@ class ParticipantField extends SuggestField {
         this.setParticipants(all)
     }
 
+    /**
+     * @summary Removes a participant.
+     * @param {String} id
+     */
     removeParticipant(id) {
-        const all = Neo.clone(this.participants, true);
+        const all = this.participants;
 
         delete all[id];
         id === this.organizerId && (this.organizerId = null);
@@ -183,12 +297,12 @@ class ParticipantField extends SuggestField {
     }
 
     /**
-     * Makes a principal the organizer (owner), first in the list
+     * @summary Makes a principal the organizer (owner), first in the list.
      * @param {Object} p Principal
      */
     addOrganiser(p) {
         let me  = this,
-            all = Neo.clone(me.participants, true);
+            all = me.participants;
 
         me.organizerId && me.organizerId !== String(p.id) && delete all[me.organizerId];
         me.organizerId = String(p.id);
@@ -207,24 +321,28 @@ class ParticipantField extends SuggestField {
     }
 
     /**
+     * @summary Adds a principal as attendee, unless it takes part already (also under another id).
      * @param {Object} principal {id, email, name, type}
      */
     addParticipant(principal) {
-        let me = this;
+        let me  = this,
+            all = me.participants;
 
-        me.fire('beforeAdd', {principal, empty: !Object.keys(me.participants).length});
+        me.fire('beforeAdd', {principal, empty: !Object.keys(all).length});
+        // beforeAdd may have added the organizer
+        all = me.participants;
 
         // a person invited already under another id (a contact and the user); resources
         // carry their owner's address
         const email = principal.type !== 'resource' && principal.email?.toLowerCase();
 
-        if (String(principal.id) === me.organizerId || me.participants[principal.id] ||
-            (email && Object.values(me.participants).some(p => p.kind !== 'resource' && p.email?.toLowerCase() === email))) {
+        if (String(principal.id) === me.organizerId || all[principal.id] ||
+            (email && Object.values(all).some(p => p.kind !== 'resource' && p.email?.toLowerCase() === email))) {
             return
         }
 
         me.setParticipants({
-            ...Neo.clone(me.participants, true),
+            ...all,
             [principal.id]: {
                 email              : principal.email,
                 name               : principal.name || principal.email,
@@ -236,78 +354,33 @@ class ParticipantField extends SuggestField {
         })
     }
 
-    async suggest(text) {
-        const {list} = await client.queryGet('Principal', {
-            // permissionLevel 5: also resources of which the user may only see the free / busy information, to book them
-            filter    : {text, preferUser: true, permissionLevel: 5},
-            sort      : [{property: 'name'}],
-            limit     : 20,
-            properties: ['id', 'name', 'email', 'type', 'description']
-        });
-
-        return list.filter(p => p.email || p.type === 'resource').map(p => ({
-            text: p.name,
-            sub : p.email || p.description || '',
-            icon: p.type === 'resource' ? 'meeting_room' : 'person',
-            data: p
-        }))
-    }
-
-    onPick(item) {
-        this.addParticipant(item.data)
-    }
-
-    onFreeText(text) {
-        if (!EMAIL.test(text)) {
-            return false
-        }
-
-        this.addParticipant({id: text, email: text});
-        return true
-    }
-
     /**
-     * @summary Leaving the field adds a typed e-mail address and clears the input, so Save does not drop it
-     * (GOUI ParticipantField blur).
-     * @param {Object} data
-     */
-    onFocusOut(data) {
-        let me   = this,
-            text = me.inputText.trim();
-
-        super.onFocusOut(data);
-
-        // a click on a suggestion picks that principal, its e-mail typed in full is no free text
-        if (text && !me.isSuggestionFocus(data)) {
-            me.onFreeText(text);
-            me.inputText = '';
-            me.renderControl()
-        }
-    }
-
-    /**
-     * Marks participants that are busy in the period
+     * @summary Marks participants that are busy in the period; a booked resource blocks saving (GOUI checkAvailability()).
      * @param {Object} busy id → true
      */
     setBusy(busy) {
         let me = this;
 
         me.busy = busy;
-        me.renderControl();
-        // a booked resource blocks saving (GOUI checkAvailability())
-        me.validate(!me.bookedResource)
+        // the rows again, so they read rowCls (no change: the participants are the same)
+        me.applyValue(me.participants);
+        me.getReference('input')?.set({error: me.bookedResource ? t('Resource already booked') : null})
     }
 
     /**
-     * A resource in the list that is booked in the period
+     * @summary A resource in the list is booked in the period.
      * @returns {Boolean}
      */
     get bookedResource() {
         return Object.keys(this.participants).some(id => id.startsWith('Calendar:') && this.busy[id])
     }
 
-    getError() {
-        return super.getError() || (this.bookedResource ? t('Resource already booked') : null)
+    /**
+     * @summary Valid unless a listed resource is booked.
+     * @returns {Boolean}
+     */
+    isValid() {
+        return super.isValid() && !this.bookedResource
     }
 }
 

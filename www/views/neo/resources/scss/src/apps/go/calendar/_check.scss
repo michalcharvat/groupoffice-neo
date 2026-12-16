@@ -1,7 +1,6 @@
 @use "../../../../go/go";
 
-// a coloured calendar check box and its name: GO.calendar.CheckRows and
-// GO.calendar.field.CalendarIdsField render the same markup
+// a coloured calendar check box and its name: GO.calendar.field.CalendarIdsField
 .neo-theme-go {
     // GOUI checkbox({color}): the box in the colour, white tick (black on a light colour)
     .go-cal-check {

@@ -1,10 +1,11 @@
 // The one rule for every row ⋮ menu and row action button (grids, trees, check lists / NavGrid, calendar rows,
 // module lists): render `go-row-menu` / `go-row-action` in the row and don't style their visibility yourself.
 // With a mouse they show on the hovered, selected or focused row only (GOUI menucolumn); touch has no hover, so there
-// they always show. neo-hover: the same row in the other bodies of locked columns; `selected`: hand-made li rows
+// they always show. neo-hover: the same row in the other bodies of locked columns; `selected`: hand-made li rows.
+// A text action (actionColumn({buttonText}), GOUI's "Subscribe") is the row's main button: it always shows.
 @media (hover: hover) and (pointer: fine) {
     // only opacity 0 on the other rows: a shown row keeps the buttons' own look (disabled dimming)
-    .neo-theme-go :is(.neo-grid-row, li):not(:hover, .neo-hover, .neo-selected, .selected, :focus-within) :is(.go-row-menu, .go-row-action) {
+    .neo-theme-go :is(.neo-grid-row, li):not(:hover, .neo-hover, .neo-selected, .selected, :focus-within) :is(.go-row-menu, .go-row-action:not(.go-row-action-text)) {
         opacity: 0; // not visibility: a hidden button leaves the tab order, then Tab never reaches it
     }
 }
