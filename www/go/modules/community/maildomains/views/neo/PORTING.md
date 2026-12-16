@@ -10,7 +10,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). In 
 | `PostfixadminModule.php`, `scripts.txt` | `Index.ts` | `Index.mjs` (`ModuleRegistry.register`: main view, route `#maildomains/<id>`, System settings card) | |
 | `MainPanel.js` | `MainPanel.ts` | `view/Main.mjs` `GO.maildomains.view.Main` (`GO.modules.ModulePanel`) | route `#maildomains` |
 | `DomainsGrid.js` | `DomainTable.ts` | `view/DomainTable.mjs` `GO.maildomains.view.DomainTable` (`GO.grid.GridPanel`) | Main center |
-| — (domain dialog tabs) | `DomainDetail.ts` | `view/DomainDetail.mjs` `GO.maildomains.view.DomainDetail` | Main east |
+| — (domain dialog tabs) | `DomainDetail.ts` | `view/DomainDetail.mjs` `GO.maildomains.view.DomainDetail` (`GO.detail.Panel`, no links as GOUI; domain `PropertyList`, DNS `Card` with a Check DNS tool) | Main east |
 | `MailboxesGrid.js` | `MailboxTable.ts` | `view/MailboxTable.mjs` `GO.maildomains.view.MailboxTable` (`GO.grid.GridPanel`) | DomainDetail (in a DomainGridCard) |
 | `AliasesGrid.js` | `AliasTable.ts` | `view/AliasTable.mjs` `GO.maildomains.view.AliasTable` (`GO.grid.GridPanel`) | DomainDetail (in a DomainGridCard) |
 | — | `DomainDetail.ts` `createMailboxesTab()` / `createAliasTab()` | `view/DomainGridCard.mjs` (title, search, add, ⋮ menu, multi delete around a table) | DomainDetail |

@@ -65,10 +65,6 @@
     border-radius: .4rem;
 }
 
-.go-files-detail .go-files-detail-list {
-    padding: 0 1.6rem 1.6rem;
-}
-
 /* drag and drop (WS/DragDrop addon) */
 .go-files .go-drop-over {
     outline       : .2rem dashed var(--c-primary);

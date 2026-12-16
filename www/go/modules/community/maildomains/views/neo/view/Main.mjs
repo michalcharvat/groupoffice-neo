@@ -117,7 +117,7 @@ class Main extends ModulePanel {
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
         // a click on the selected row shows it again (a phone after "close")
         grid.on('rowClick', ({record}) => {
-            record && record.id === detail.domain?.id && me.activatePanel('east')
+            record && record.id === detail.record?.id && me.activatePanel('east')
         });
         grid.on('rowDoubleClick', ({record}) => record && me.openDialog(record.id));
 
@@ -126,7 +126,7 @@ class Main extends ModulePanel {
         // GOUI createCenter(): back to the list on a phone
         detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on('change', () => store.load({keepCount: true}).catch(() => {}));
-        detail.on('delete', () => {
+        detail.on('deleted', () => {
             me.activatePanel('center');
             me.moduleName && Neo.Main.setRoute({value: me.moduleName, windowId: me.windowId});
             store.load().catch(() => {})
@@ -212,7 +212,7 @@ class Main extends ModulePanel {
         }
 
         const grid = me.getReference('grid'),
-              id   = me.pendingDomainId || me.getReference('detail').domain?.id;
+              id   = me.pendingDomainId || me.getReference('detail').record?.id;
 
         me.pendingDomainId = null;
         id && grid.store.get(id) && selectRow(grid, id)

@@ -9,12 +9,12 @@
     min-width       : 0;
 
     // calendar, reminder and organizer fields
-    .go-cal-detail-controls {
+    .go-cal-detail-controls .go-detail-card-body {
         gap: go.dp(8);
     }
 
-    // the event card, not the cards below it (links, comments: .go-detail-card)
-    .go-card:not(.go-detail-card):not(.go-cal-detail-controls) {
+    // the event card (a GO.detail.PropertyList), not the cards below it
+    .go-cal-detail-event .go-detail-property-list-html {
         > h3 {
             margin: 0 0 go.dp(8);
         }

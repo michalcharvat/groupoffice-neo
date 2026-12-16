@@ -14,44 +14,6 @@
         white-space: nowrap;
     }
 
-    // the domain card: status, name, description; owner and quotas
-    .go-md-header {
-        padding: go.dp(16) go.dp(18);
-    }
-
-    .go-md-header-title {
-        align-items: center;
-        display    : flex;
-        gap        : go.dp(16);
-
-        h3 {
-            font-size  : go.sp(18);
-            font-weight: normal;
-            margin     : 0;
-        }
-
-        small {
-            color: var(--fg-secondary-text);
-        }
-    }
-
-    .go-md-header-items {
-        display  : flex;
-        flex-wrap: wrap;
-        gap      : go.dp(8) go.dp(32);
-        margin   : go.dp(16) 0 0 go.dp(40);
-    }
-
-    .go-md-header-item {
-        display       : flex;
-        flex-direction: column;
-
-        label {
-            color    : var(--fg-secondary-text);
-            font-size: go.sp(12);
-        }
-    }
-
     // DNS card: records with their status, DKIM keys
     .go-md-dns {
         gap    : go.dp(8);
