@@ -48,6 +48,11 @@ const SEARCH_TYPES = [
 class Main extends ModulePanel {
     static config = {
         className: 'GO.email.view.Main',
+        /**
+         * "#email/<account>[/<mailbox>[/<uid>]]" (parseRoutePath()); "#email" and other paths: onUnknownRoute()
+         * @member {Object} pathRoutes
+         */
+        pathRoutes: {'^\\d+(?:/|$)': 'routeMailbox'},
         cls      : ['go-email'],
         stateName: 'email',
         /**
@@ -348,16 +353,23 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Called by the shell for "#email/<path>"
-     * @param {String} path
+     * @summary "#email": the folder that is open, else the first INBOX once the tree is there.
      */
-    route(path) {
+    onUnknownRoute() {
+        this.accountId || this.openDefaultFolder()
+    }
+
+    /**
+     * @summary "#email/<account>[/<mailbox>[/<uid>]]": opens the folder (the account's INBOX without a mailbox) and
+     * shows the message, see `pathRoutes`.
+     * @param {String[]} match match.input is the path
+     */
+    routeMailbox(match) {
         let me     = this,
-            target = parseRoutePath(path);
+            target = parseRoutePath(match.input);
 
         if (!target) {
-            // "#email": the folder that is open, else the first INBOX once the tree is there
-            me.accountId || me.openDefaultFolder();
+            me.onUnknownRoute();
             return
         }
 

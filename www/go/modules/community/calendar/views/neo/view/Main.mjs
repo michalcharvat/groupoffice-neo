@@ -83,6 +83,14 @@ const VIEW_BUTTONS = () => [
 class Main extends ModulePanel {
     static config = {
         className: 'GO.calendar.view.Main',
+        /**
+         * "#calendar/<span>/<date>" ("month/2026-12-16", "days-5/2026-12-16"); "event/<id>" is the ModuleRegistry route
+         * @member {Object} pathRoutes
+         */
+        pathRoutes: {
+            '^(month|list|week|day|year)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan',
+            '^(days|weeks|split)-(\\d+)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan'
+        },
         cls      : ['go-calendar'],
         stateName: 'calendar',
         // west | splitter | center, no east panel
@@ -113,6 +121,8 @@ class Main extends ModulePanel {
     categoriesToggled = false
     /** @member {Boolean} initialized */
     initialized = false
+    /** @member {Promise} routeReady resolved by init(): a route waits for the calendars */
+    routeReady = new Promise(resolve => this.resolveRouteReady = resolve)
     /** @member {Object|null} swipe distance {x, y} the finger moved since touchstart */
     swipe = null
 
@@ -432,6 +442,9 @@ class Main extends ModulePanel {
         return dialog.registerOwner(this)
     }
 
+    /**
+     * @summary Loads the calendars and builds the views, then lets the routes run (`routeReady`).
+     */
     async init() {
         let me = this;
 
@@ -475,11 +488,9 @@ class Main extends ModulePanel {
         me.loadInvitations();
         me.removeInviteListener = client.on('stateChange', ({changed}) => changed.includes('CalendarEvent') && me.loadInvitations());
 
-        if (me.pendingRoute !== undefined) {
-            me.route(me.pendingRoute)
-        } else {
-            me.route('')
-        }
+        me.resolveRouteReady();
+        // no route asked for yet: the start view (a waiting route of the shell shows its own)
+        me.routeSeq || me.route('')
     }
 
     onDataChange(type) {
@@ -909,32 +920,33 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Called by the shell for "#calendar/<path>"
-     * @param {String} path
+     * @summary "#calendar/<span>/<date>" and "#calendar/<span>-<amount>/<date>", see `pathRoutes`.
+     * @param {String[]} match the span, the amount (days, weeks and split only) and the date
      */
-    route(path) {
-        let me = this,
-            m;
+    routeSpan(match) {
+        const [, span, amount, date] = match.length === 4 ? match : [...match.slice(0, 2), 0, match[2]];
 
-        if (!me.initialized) {
-            me.pendingRoute = path;
-            return
-        }
+        this.date = parseDate(date);
+        this.setSpan(span, Math.min(parseInt(amount), 373));
+        this.started = true
+    }
 
-        if ((m = path.match(/^(month|list|week|day|year)\/(\d{4}-\d{2}-\d{2})$/))) {
-            me.date = parseDate(m[2]);
-            me.setSpan(m[1], 0)
-        } else if ((m = path.match(/^(days|weeks|split)-(\d+)\/(\d{4}-\d{2}-\d{2})$/))) {
-            me.date = parseDate(m[3]);
-            me.setSpan(m[1], Math.min(parseInt(m[2]), 373))
-        } else if ((m = path.match(/^event\/(\d+)$/))) {
-            me.openEventById(m[1]);
-            me.timeSpan || me.startView()
-        } else if (!me.started) {
-            me.startView()
-        }
+    /**
+     * @summary "#calendar/event/<id>": opens the event, on the start view when no period shows yet.
+     * @param {String} id
+     */
+    showRecord(id) {
+        this.openEventById(id);
+        this.timeSpan || this.startView();
+        this.started = true
+    }
 
-        me.started = true
+    /**
+     * @summary "#calendar": the start view, unless a route showed a period already.
+     */
+    onUnknownRoute() {
+        this.started || this.startView();
+        this.started = true
     }
 
     startView() {

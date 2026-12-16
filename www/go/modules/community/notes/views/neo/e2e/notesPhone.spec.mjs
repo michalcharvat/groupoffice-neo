@@ -117,7 +117,7 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible();
 	// what the tap selects counts: a synthetic swipe may now and then select as a click. The list marks the grid's
 	// selection, so clear that after the click's selectRow() (50 ms), and close the detail: a store load selects the
-	// note it shows again (onNotesLoad())
+	// note it shows again (selectPendingRecord())
 	await page.waitForTimeout(300);
 	await app.callMethod(detailId, 'setRecord', [null]);
 	await app.callMethod(gridId, 'clearSelection');

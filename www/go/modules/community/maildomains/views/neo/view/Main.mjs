@@ -31,12 +31,6 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Domain to select once the grid has loaded (deep link or after create)
-     * @member {String|null} pendingDomainId=null
-     */
-    pendingDomainId = null
-
-    /**
      * Open dialogs: closing the module closes them too
      * @member {Set<GO.Window>} dialogs
      */
@@ -159,32 +153,17 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Called by the shell for "#maildomains/<path>", e.g. "#maildomains/5"
-     * @param {String} path
+     * @summary The detail loads the domain by id (with its mailboxes and aliases), also for a row of the grid.
+     * @param {Object|null} domain
      */
-    route(path) {
-        const match = path.match(/^(\d+)$/);
-        match && this.showDomain(match[1])
+    showInDetail(domain) {
+        domain ? this.fetchIntoDetail(domain.id) : this.getReference('detail').load(null)
     }
 
-    showDomain(id) {
-        let me    = this,
-            grid  = me.getReference('grid'),
-            store = grid.store;
-
-        me.activatePanel('east');
-
-        if (store.get(id)) {
-            me.pendingDomainId = null;
-            selectRow(grid, id)
-        } else {
-            // not loaded (yet), inactive or on a later page: onDomainsLoad() selects it when it shows up
-            me.pendingDomainId = id
-        }
-
-        me.getReference('detail').requestedId !== String(id) && me.getReference('detail').load(id)
-    }
-
+    /**
+     * @summary A domain picked in the grid: loaded in the detail, its route in the address.
+     * @param {Object} data
+     */
     onSelectionChange({records}) {
         let me     = this,
             domain = records[0] || null;
@@ -193,11 +172,10 @@ class Main extends ModulePanel {
             return
         }
 
-        me.pendingDomainId = null;
+        me.pendingRecordId = null;
         me.activatePanel('east');
-        me.getReference('detail').requestedId !== String(domain.id) && me.getReference('detail').load(domain.id);
-
-        me.moduleName && Neo.Main.setRoute({value: `${me.moduleName}/${domain.id}`, windowId: me.windowId})
+        me.showInDetail(domain);
+        me.setRecordRoute(domain.id)
     }
 
     /**
@@ -212,9 +190,9 @@ class Main extends ModulePanel {
         }
 
         const grid = me.getReference('grid'),
-              id   = me.pendingDomainId || me.getReference('detail').record?.id;
+              id   = me.pendingRecordId || me.getReference('detail').record?.id;
 
-        me.pendingDomainId = null;
+        me.pendingRecordId = null;
         id && grid.store.get(id) && selectRow(grid, id)
     }
 
@@ -231,6 +209,7 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary Opens the domain dialog; a new domain is shown and selected once the grid loads it.
      * @param {String|null} id null: new domain owned by the user
      */
     openDialog(id) {
@@ -254,7 +233,7 @@ class Main extends ModulePanel {
             }
 
             if (isNew) {
-                me.showDomain(data.id);
+                me.showRecord(String(data.id));
                 me.getReference('grid').store.load().catch(() => {})
             } else {
                 me.getReference('detail').onChanged()
