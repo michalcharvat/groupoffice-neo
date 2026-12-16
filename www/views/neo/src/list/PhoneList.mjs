@@ -19,6 +19,13 @@ const LINE_DP = {2: 56, 3: 72};
 const GAP_DP = 8;
 
 /**
+ * Extra height in dp of every row card: 8 above and below its lines (the front centres them), so a two-line card is
+ * dp(72), as a contact card of a phone app
+ * @type {Number}
+ */
+const CARD_PAD_DP = 16;
+
+/**
  * @summary The phone face of a GO.grid.GridPanel: a Neo.list.Buffered of GO.list.ListTile rows over the grid's
  * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
@@ -238,13 +245,13 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Row height for a line count at a density, with the gap above the row card.
+     * @summary Row height for a line count at a density: the card with its padding and the gap above it.
      * @param {Number} lines
      * @param {Number} dp
      * @returns {Number} row height px
      */
     heightFor(lines, dp) {
-        return Math.round(((LINE_DP[lines] || LINE_DP[2]) + GAP_DP) * dp)
+        return Math.round(((LINE_DP[lines] || LINE_DP[2]) + CARD_PAD_DP + GAP_DP) * dp)
     }
 
     /**
