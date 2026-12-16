@@ -187,16 +187,19 @@ class Main extends ModulePanel {
                 phoneList: {
                     lines   : 2,
                     tile    : (note, list) => this.noteTile(note, list),
+                    leading : [{
+                        text    : t('Edit'),
+                        icon    : 'edit',
+                        color   : 'var(--c-primary)',
+                        disabled: note => isLegacyEncrypted(note) || note.permissionLevel < LEVEL_WRITE,
+                        handler : ({record}) => this.openDialog(record)
+                    }],
                     trailing: [{
                         text       : t('Delete'),
                         icon       : 'delete',
                         color      : 'var(--c-danger)',
                         confirmText: t('Delete?'),
                         handler    : ({record}) => this.deleteNote(record, false)
-                    }, {
-                        text   : t('More'),
-                        icon   : 'more_horiz',
-                        handler: ({record}) => this.showNoteMenu(record)
                     }]
                 }
             }]
@@ -220,31 +223,6 @@ class Main extends ModulePanel {
             body        : list.lines === 3 ? this.getNoteBookName(note.noteBookId) : null,
             trailing    : shortDate(note.modifiedAt)
         }
-    }
-
-    /**
-     * @summary "More" of a swiped note in the phone list: edit and delete, as the detail offers them.
-     * @param {Object} note
-     */
-    showNoteMenu(note) {
-        const me = this;
-
-        MenuList.showAt({
-            appName : me.appName,
-            windowId: me.windowId,
-            target  : me.getReference('grid').getPhoneList()?.getTileId(note),
-            items   : [{
-                text    : t('Edit'),
-                icon    : 'edit',
-                disabled: isLegacyEncrypted(note) || note.permissionLevel < LEVEL_WRITE,
-                handler : () => me.openDialog(note)
-            }, {separator: true}, {
-                text    : t('Delete'),
-                icon    : 'delete',
-                disabled: note.permissionLevel < LEVEL_DELETE,
-                handler : () => me.deleteNote(note)
-            }]
-        })
     }
 
     /**
@@ -694,7 +672,7 @@ class Main extends ModulePanel {
     async deleteNote(note, ask = true) {
         let me = this;
 
-        // the swipe action is offered on every note; the More menu and the detail disable it
+        // the swipe action is offered on every note; the detail disables it
         if (note.permissionLevel < LEVEL_DELETE) {
             me.showError(t('Access denied'));
             return

@@ -1,4 +1,4 @@
-import {cleanUp, component, expect, jmap, login, openModule, records, stopPush, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, credentials, expect, jmap, login, openModule, records, stopPush, test, until} from 'go-neo-e2e';
 
 // Notes on a phone: the grid shows GO.list.PhoneList (GO.grid.GridPanel phoneList) with GO.list.ListTile rows; real
 // touch input (hasTouch, CDP Input.dispatchTouchEvent), since GO.list.plugin.SwipeActions ignores the mouse.
@@ -13,7 +13,7 @@ test.afterEach(async ({page}) => {
 });
 
 /**
- * A horizontal touch swipe over the element, from its right part leftwards (dx < 0).
+ * A horizontal touch swipe over the element: leftwards (dx < 0) from its right part, rightwards from its left part.
  * @param {import('@playwright/test').Page} page
  * @param {import('@playwright/test').Locator} locator
  * @param {Number} dx px
@@ -22,7 +22,7 @@ async function swipe(page, locator, dx) {
 	const box = await locator.boundingBox(),
 		  cdp = await page.context().newCDPSession(page),
 		  y   = box.y + box.height / 2,
-		  x0  = box.x + box.width * .8,
+		  x0  = box.x + box.width * (dx < 0 ? .8 : .2),
 		  touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
 
 	await touch('touchStart', x0);
@@ -186,4 +186,87 @@ test('notes on a phone: a pull down shows a note whose push was missed', async (
 
 	await expect(list.locator('.go-list-tile', {hasText: name + ' b'})).toBeVisible();
 	await expect(indicator, 'the ring goes once the reload is done').toBeHidden()
+});
+
+// Edit on a rightward swipe: it opens the dialog with write access; a note the user may only read shows it dimmed
+// and a tap does nothing. The read-only note book is the admin's, shared to the test user with read (cleaned up by name).
+test('notes on a phone: swipe right edits, dimmed without write access', async ({baseURL, neuralLink, page}) => {
+	const admin = await apiSession(baseURL, credentials('admin_'));
+
+	try {
+		await login(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'notes'),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const user = credentials(),
+			  [[, {ids: [userId]}]] = await admin.call([['User/query', {filter: {text: user.username}}, 'q']]),
+			  [[, {list: [{personalGroup}]}]] = await admin.call([['User/get', {ids: [userId], properties: ['personalGroup']}, 'g']]),
+			  [[, {created: {b: readBook}}]] = await admin.call([['NoteBook/set', {create: {b: {name: name + ' read', acl: {[personalGroup.id]: 10}}}}, 's']]);
+
+		await admin.call([['Note/set', {create: {r: {name: name + ' read', noteBookId: readBook.id, content: '<p>read only</p>'}}}, 's']]);
+
+		const [[, {ids: [writeBookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]);
+
+		const [[, {created: {w: writeNote}}]] = await jmap(page, [['Note/set', {create: {w: {name: name + ' write', noteBookId: writeBookId, content: '<p>write</p>'}}}, 's']]);
+
+		const bookListId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
+		await app.callMethod(bookListId, 'store.load');
+		await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
+		await app.callMethod(viewId, 'onSearch', [name]);
+		await until(async () => (await records(app, gridId)).filter(r => r.name.startsWith(name)).length === 2, 'both notes in the store');
+
+		const grid = page.locator('#' + gridId),
+			  // a CDP touch swipe now and then opens nothing (Chrome may take it for a tap): swipe again
+			  swipeOpen = async (tile, dx, action) => {
+				  await expect(async () => {
+					  await app.callMethod(viewId, 'activatePanel', ['center']);
+					  await swipe(page, tile, dx);
+					  await page.waitForTimeout(300);
+					  await expect(tile.locator('.go-swipe-action', {hasText: action})).toBeVisible({timeout: 500})
+				  }).toPass()
+			  };
+
+		// read only: Edit is dimmed and a tap neither opens the dialog nor closes the row
+		const readTile = grid.locator('.go-list-tile', {hasText: name + ' read'}),
+			  readEdit = readTile.locator('.go-swipe-action', {hasText: 'Edit'});
+
+		await expect(readTile).toBeVisible();
+		await swipeOpen(readTile, 200, 'Edit');
+		await expect(readEdit).toHaveClass(/go-disabled/);
+		await expect(readEdit).toHaveAttribute('aria-disabled', 'true');
+		await readEdit.tap();
+		await page.waitForTimeout(500);
+		await expect(page.locator('.go-window')).toHaveCount(0);
+		await expect(readEdit).toBeVisible();
+		await readTile.locator('.go-list-tile-title').tap();
+		await expect(readEdit).toBeHidden();
+
+		// no More on the trailing side any more: Delete only
+		await swipeOpen(readTile, -200, 'Delete');
+		await expect(readTile.locator('.go-swipe-action', {hasText: 'More'})).toHaveCount(0);
+		await readTile.locator('.go-list-tile-title').tap();
+
+		// write access: Edit opens the note's dialog
+		const writeTile = grid.locator('.go-list-tile', {hasText: name + ' write'}),
+			  writeEdit = writeTile.locator('.go-swipe-action', {hasText: 'Edit'});
+
+		await swipeOpen(writeTile, 200, 'Edit');
+		await expect(writeEdit).not.toHaveClass(/go-disabled/);
+		await writeEdit.tap();
+
+		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+		await until(async () => String((await app.getComponent(dialogId, ['entityId'])).entityId) === String(writeNote.id), 'the dialog edits the swiped note');
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		const [[, {ids}]] = await admin.call([['NoteBook/query', {filter: {}}, 'q']]),
+			  [[, {list}]] = await admin.call([['NoteBook/get', {ids, properties: ['id', 'name']}, 'g']]),
+			  destroy = list.filter(b => b.name.startsWith(name)).map(b => b.id);
+
+		destroy.length && await admin.call([['NoteBook/set', {destroy}, 'd']]);
+		await admin.dispose()
+	}
 });
