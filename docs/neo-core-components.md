@@ -3172,6 +3172,9 @@ debugger on).
   A handler that returns `{message, undo}` gets a Toast with Undo. `disabled` (Boolean or `record => Boolean`):
   the button shows grey and dimmed (`go-disabled`, `aria-disabled`), a tap leaves the row open and runs nothing,
   a full swipe does not arm. A predicate is never called without a record (that counts as disabled).
+  `text` and `icon` may also be `record => String` (e-mail: Mark as read / Mark as unread by `record.seen`); a row
+  without a record (recycled) shows neither. The function is read when the panel paints, so a closed row shows the
+  record's current state the next time it opens.
 - Release snaps open at half the panel or on an outward flick (> 0.3 px/ms), else closed; a pan on the open
   row moves it from where it is; a tap elsewhere closes. While a row is open, a tap does not fire `itemClick`
   and does not select (the plugin wraps the list's `onItemClick()` and `getInteractiveItemIndex()`).
@@ -3204,7 +3207,8 @@ leftward swipe in `#dev/mobilelist`; spec `e2e/mobileList.spec.mjs`.
 A grid shows a `GO.list.PhoneList` (`src/list/PhoneList.mjs`, a `Neo.list.Buffered`) instead of its header and rows
 while its window is at most `PHONE_WIDTH` (576px) wide. Default (2026-12-16) for every grid with `navigateOnRowClick`
 that is not `autoHeight` (so every `EntityList` center grid, not link cards); others opt in with `phoneList: {...}` or
-`true`, `phoneList: false` keeps the table. Own tile: notes (`view/Main.mjs`); demo `#dev/mobilelist` (contacts with
+`true`, `phoneList: false` keeps the table. Own tile: notes (`view/Main.mjs`), address book (`contactTile()`, swipe
+Call/Edit and Delete; Call goes through `phoneClick()` with `getTileId(record)` as the menu target); demo `#dev/mobilelist` (contacts with
 avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
 
 - Without `tile` the row comes from the grid's columns (`columnTile()`, `src/list/columnTile.mjs`, read on every
@@ -3217,7 +3221,9 @@ avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
   (`actionColumn()`) and ⋮ columns are skipped. `lines: 2`, no swipe actions (opt-in). Test
   `tests/columnTile.test.mjs`; all-modules smoke `e2e/phoneListModules.spec.mjs` (390px: list shows, the first tile
   has a title, a tap changes the hash or replaces the list with the detail, no console error, also for skipped
-  modules; `NEO_PHONE_MODULES=notes,tasks` limits it; the failing modules are listed in the annotations / stdout and are soft failures).
+  modules; `NEO_PHONE_MODULES=notes,tasks` limits it, also to a module another one replaces in the menu (community
+  tasks next to amd tasks); the failing modules are listed in the annotations / stdout and are soft failures; `TILE_SLOTS`
+  names the slots a module's own tile must show, `NO_OPEN` the lists whose tap need not open anything (history)).
 
 ```js
 phoneList: {
@@ -3229,7 +3235,9 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
 ```
 
 - Rows are `GO.list.ListTile` (`src/list/ListTile.mjs`, a `GO.list.SwipeItem`): `leading` an avatar
-  `{name, blobId, color, icon}` (as `avatarVdom()`) or an icon name; title + `trailing` (short date) on line 1,
+  `{name, blobId, color, icon, square}` (as `avatarVdom()`; `square: true` adds `go-avatar-square` to the photo and the
+  initials/icon avatar: a slightly rounded square, `--neo-radius-small`, for organizations in the address book tile;
+  only the phone list, the grid and the detail stay round) or an icon name; title + `trailing` (short date) on line 1,
   `subtitle` (with `subtitleIcon`), `body` only with `lines: 3`; one line each with an ellipsis. Empty slots get
   `removeDom`; the nodes are built once, so a swipe survives recycling. Escape hatch: `itemConfig: {module: MyTile}`
   with a ListTile subclass that overrides `paintFront()`.
@@ -3237,8 +3245,11 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   container and the class `go-grid-phone` hides the other items (`list/PhoneList.scss`), so the grid keeps its store,
   selection model, events and references; module code keeps talking to the grid. `watchPhone(component, fn)` in
   `util/device.mjs` follows the viewport's width (not `Neo.plugin.Responsive`, which attaches twice).
-- A tap selects the record in the grid (`selectTraitRecords()`, so `selectionChange`) and fires the grid's
-  `navigate` when it has `navigateOnRowClick`. A scrollLoad store loads more 5 rows before the end, also for a grid
+- A tap selects the record in the grid (`selectTraitRecords()`, so `selectionChange`), then fires the grid's
+  `phoneTap` {record} and, with `navigateOnRowClick`, `navigate`. Not `rowClick`: neo's grid selection model listens
+  to the grid's rowClick and would toggle the row off again. `phoneTap` lets a module show the already selected row's
+  detail again (email, files, maildomains), open a folder (files; its selectionChange skips a folder on a phone) or
+  an entry's changes (history). A scrollLoad store loads more 5 rows before the end, also for a grid
   with `showMore` (no button in the list). The grid's empty state (`go-grid-empty` pseudo elements) shows over it.
 - On a phone the row's selectionChange can arrive after `navigate` (selectRow() is async): a spec that goes back to
   the list right after the detail opened must retry (`expect(...).toPass()`), else the detail opens again.
@@ -3249,6 +3260,17 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   "Content is encrypted"; the notebook as third line only with more than one notebook checked; Delete (confirm on
   the button, no dialog) on a leftward swipe, Edit on a rightward one (disabled without write access or for a
   legacy-encrypted note).
+- Own tiles (2026-12-16, where the column tile was poor or the grid had no phone list): addressbook (`contactTile`:
+  avatar with photo, name as sorted, organizations else the first e-mail; `loadNames()` repaints through
+  `refreshRows()`), tasks (`taskTile`: done circle, title, progress · %, an alarm when overdue, due date, the list as
+  third line; "Completed" on a rightward swipe), email (`messageTile`, opted in: sender + date sent, subject with an
+  unread / flag / clip mark; the avatar is the sender's contact photo (not in sent items and drafts, whose `from` is
+  the recipient), looked up only while the grid is a phone list: one `Contact/query` per page by the `sender`
+  addresses with `permissionLevel` write as the classic message view, cached per address (a failed
+  lookup is asked again on the next load), only with the addressbook module; no body preview: the legacy list has headers only; Delete on a leftward swipe), files
+  (`fileTile`, opted in: type icon, name, size, modified), history (`LogEntryGrid.phoneTile`), maildomains (domain +
+  description) and zpushadmin (user, device type · status, last attempt). The default stays for the rest; calendar,
+  site and marketplaceserver have no list grid with a detail.
 - Selection model `GO.list.ListModel` (`beforeSetSelectionModel()`, as `GO.list.TextList`): neo 14.2 selects by the
   item selector, so with neo's own model a tap on an open swipe row selected it; SwipeActions makes
   `getInteractiveItemIndex()` skip the open row and GO.list.ListModel honours it (`tests/phoneList.test.mjs`).

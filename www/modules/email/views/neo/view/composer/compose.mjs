@@ -93,4 +93,29 @@ export async function compose(cfg = {}) {
     return composer
 }
 
+/**
+ * Opens the composer with a reply to or a forward of a message (email/message/reply, /forward). The message
+ * list and the message panel both use it.
+ *
+ *     respond({appName, windowId, accountId, mailbox, uid}, {forward: true})
+ *
+ * @param {Object} message {appName, windowId, accountId, mailbox, uid}; `loadParams` instead of mailbox and
+ *                         uid for a message that is no IMAP message (an attached .eml: {account_id, path, is_tmp_file})
+ * @param {Object} [options]
+ * @param {Boolean} [options.forward=false] forward instead of reply
+ * @param {Boolean} [options.replyAll=false]
+ * @param {Object[]} [options.links=[]] items to link the sent message to, see compose()
+ * @returns {Promise<GO.email.composer.ComposerWindow|null>}
+ */
+export function respond({appName, windowId, accountId, mailbox, uid, loadParams}, {forward=false, replyAll=false, links=[]}={}) {
+    return compose({
+        appName,
+        windowId,
+        accountId,
+        loadUrl   : forward ? 'email/message/forward' : 'email/message/reply',
+        loadParams: {...(loadParams || {account_id: accountId, mailbox, uid}), ...(replyAll && !forward ? {replyAll: 1} : {})},
+        links
+    })
+}
+
 export default compose;

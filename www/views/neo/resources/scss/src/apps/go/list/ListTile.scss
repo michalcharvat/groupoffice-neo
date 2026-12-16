@@ -23,7 +23,13 @@
         width      : go.dp(40);
     }
 
-    > .go-icon {
+    // leading.square: an organization
+    > .go-avatar-square {
+        border-radius: var(--neo-radius-small);
+    }
+
+    // a leading icon; an icon avatar (go-avatar go-icon) keeps the avatar's white
+    > .go-icon:not(.go-avatar) {
         color: var(--fg-secondary-text);
     }
 }

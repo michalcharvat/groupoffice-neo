@@ -1,4 +1,4 @@
-import {component, expect, login, openModule, openMyAccount, test, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, component, expect, login, openModule, openMyAccount, records, test, until} from 'go-neo-e2e';
 
 // The e-mail components (PORTING.md): MessagesGrid in Main, the address book pickers of
 // UnknownRecipientsDialog, SelectAccount in the sync settings. Needs an e-mail account for the composer.
@@ -48,4 +48,160 @@ test('email: MessagesGrid, the unknown recipients pickers and SelectAccount', as
 	expect((await app.getComponent(selectId, ['url'])).url).toBe('email/account/store');
 	await until(async () => String((await app.getComponent(selectId, ['store.baseParams']))['store.baseParams']?.permissionLevelUserId) === String(entityId), 'the edited user in the account store filter');
 	expect((await app.getComponent(selectId, ['store.baseParams']))['store.baseParams'].permissionLevel).toBe(30);
+});
+
+/**
+ * A horizontal touch swipe over the element (as notesPhone.spec.mjs): leftwards (dx < 0) from its right part.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ * @param {Number} dx px
+ */
+async function swipe(page, locator, dx) {
+	const box = await locator.boundingBox(),
+		  cdp = await page.context().newCDPSession(page),
+		  y   = box.y + box.height / 2,
+		  x0  = box.x + box.width * (dx < 0 ? .8 : .2),
+		  touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+
+	await touch('touchStart', x0);
+
+	for (let step = 1; step <= 10; step++) {
+		await touch('touchMove', x0 + dx * step / 10);
+		await page.waitForTimeout(16)
+	}
+
+	await touch('touchEnd', x0 + dx);
+	await cdp.detach()
+}
+
+test.describe('email on a phone', () => {
+	test.use({viewport: {width: 390, height: 844}, hasTouch: true});
+
+	// the toolbar above the list: no Delete (the swipe action deletes), search options only while searching, no overflow
+	test('email on a phone: the slim toolbar above the message list', async ({neuralLink, page}) => {
+		await login(page);
+
+		const app      = await neuralLink.connectToApp('go'),
+			  viewId   = await openModule(app, 'email'),
+			  ref      = async reference => page.locator('#' + await component(app, {reference}, {rootId: viewId})),
+			  toolbar  = (await ref('tableTitle')).locator('xpath=ancestor::*[contains(@class,"neo-toolbar")][1]'),
+			  options  = await ref('searchOptionsButton'),
+			  search   = await ref('searchButton'),
+			  overflow = () => toolbar.evaluate(el => el.scrollWidth - el.clientWidth);
+
+		await app.callMethod(viewId, 'activatePanel', ['center']);
+		await expect(await ref('composeButton')).toBeVisible();
+		await expect(await ref('deleteButton')).toBeHidden();
+		await expect(options).toBeHidden();
+		expect(await overflow()).toBeLessThanOrEqual(0);
+		// NEO_SCREENSHOTS=<folder> saves the toolbar
+		process.env.NEO_SCREENSHOTS && await toolbar.screenshot({path: `${process.env.NEO_SCREENSHOTS}/email-phone-toolbar.png`});
+
+		// open: the options button is shown (under the search overlay); a query keeps it after closing, clearing hides it
+		await search.click();
+		const field = toolbar.locator('.go-toolbar-overlay input');
+		await expect(field).toBeVisible();
+		await expect(options).toHaveCount(1); // in the DOM again (neo removes a hidden component)
+		await field.fill('e2e-toolbar');
+		await field.press('Enter');
+		await toolbar.locator('.go-toolbar-overlay .neo-button').first().click();
+		await expect(options).toBeVisible();
+		expect(await overflow()).toBeLessThanOrEqual(0);
+
+		await search.click();
+		await field.fill('');
+		await field.press('Enter');
+		await toolbar.locator('.go-toolbar-overlay .neo-button').first().click();
+		await expect(options).toBeHidden();
+
+		// a wider window shows both again
+		await page.setViewportSize({width: 1280, height: 844});
+		await expect(options).toBeVisible();
+		await expect(await ref('deleteButton')).toBeVisible()
+	});
+
+	// The message is sent to the user's own address and swiped in the INBOX. GreenMail keeps mail in memory only,
+	// so nothing is cleaned up.
+	test('email on a phone: swipe right replies and forwards, swipe left marks read / unread', async ({browser, neuralLink, page}) => {
+		await login(page);
+
+		const subject = `e2e swipe ${Date.now()}`,
+			  app     = await neuralLink.connectToApp('go'),
+			  viewId  = await openModule(app, 'email'),
+			  gridId  = await component(app, {className: 'GO.email.view.MessagesGrid'}, {rootId: viewId});
+
+		const accountId = await until(async () => (await app.getComponent(viewId, ['accountId'])).accountId, 'an open account');
+
+		const worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
+
+		try {
+			await worker.evaluate(async ([subject, accountId]) => {
+				const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href),
+					  {results} = await client.legacy('email/alias/store', {limit: 0}),
+					  // an alias of the open account, so the message arrives in the INBOX shown
+					  alias = results.find(a => String(a.account_id) === String(accountId));
+
+				// the in-memory dev server may have no Sent folder yet: the message went out, only its copy failed
+				await client.legacy('email/message/send', {alias_id: alias.id, to: alias.email, subject, content_type: 'plain', plainbody: 'swipe'})
+					.catch(e => {
+						if (!/folder "Sent"/.test(e.message)) throw e
+					})
+			}, [subject, accountId])
+		} finally {
+			await worker.close()
+		}
+
+		// delivery takes a moment: reload until it is there (newest first; GreenMail's TEXT search finds nothing)
+		await until(async () => {
+			await app.callMethod(viewId, 'reload');
+			return (await records(app, gridId)).some(r => r.subject === subject)
+		}, 'the sent message in the list', 30000);
+
+		const grid = page.locator('#' + gridId),
+			  tile = grid.locator('.go-list-tile', {hasText: subject}).first(),
+			  // a CDP touch swipe now and then opens nothing (Chrome may take it for a tap, which may open and so read
+			  // the message): swipe again, the action (a function) read anew each time
+			  swipeOpen = async (dx, action) => {
+				  await expect(async () => {
+					  await app.callMethod(viewId, 'activatePanel', ['center']);
+					  await swipe(page, tile, dx);
+					  await page.waitForTimeout(300);
+					  await expect(tile.locator('.go-swipe-action', {hasText: typeof action === 'function' ? await action() : action})).toBeVisible({timeout: 500})
+				  }).toPass()
+			  },
+			  seen = async () => (await records(app, gridId)).find(r => r.subject === subject).seen,
+			  unreadMark = tile.locator('.go-list-tile-subtitle .go-icon', {hasText: 'mark_email_unread'});
+
+		await expect(tile).toBeVisible();
+
+		// swipe right: Reply and Forward open the composer with the message loaded
+		for (const [action, prefix] of [['Reply', 'Re: '], ['Forward', 'Fwd: ']]) {
+			await swipeOpen(200, action);
+			await tile.locator('.go-swipe-action', {hasText: action}).tap();
+
+			const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+				  subjectId  = await component(app, {reference: 'subjectField'}, {rootId: composerId});
+
+			await until(async () => (await app.getComponent(subjectId, ['value'])).value === prefix + subject, `${action}: the composer's subject`);
+			await app.callMethod(composerId, 'close');
+			await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed')
+		}
+
+		// swipe left: the read / unread action before Delete follows the message, the tile's unread mark too
+		for (let i = 0; i < 2; i++) {
+			const label = async () => await seen() ? 'Mark as unread' : 'Mark as read';
+
+			await swipeOpen(-240, label);
+			// NEO_SCREENSHOTS=<folder> saves the open read / unread action
+			process.env.NEO_SCREENSHOTS && await tile.screenshot({path: `${process.env.NEO_SCREENSHOTS}/email-phone-swipe-${i}.png`});
+
+			const read   = await seen(),
+				  action = read ? 'Mark as unread' : 'Mark as read';
+
+			await expect(tile.locator('.go-swipe-trailing .go-swipe-action').nth(1)).toHaveText(/Delete/);
+			await tile.locator('.go-swipe-action', {hasText: action}).tap();
+			await until(async () => await seen() === !read, action);
+			await expect(unreadMark).toHaveCount(read ? 1 : 0)
+		}
+	});
 });

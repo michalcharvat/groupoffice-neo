@@ -11,6 +11,7 @@ import MenuList      from '../../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
+import {watchPhone}  from '../../../../../views/neo/src/util/device.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -19,12 +20,12 @@ import checker       from '../checker.mjs';
 import {imapText, LEVEL_DELEGATED, parseRoutePath, routePath, t} from '../util.mjs';
 import * as accountActions from './account/accountActions.mjs';
 import * as accountApi from './account/accountApi.mjs';
-import {compose}     from './composer/compose.mjs';
+import {compose, respond} from './composer/compose.mjs';
 import MessagePanel  from './message/MessagePanel.mjs';
 import {openMessageWindow} from './message/openMessageWindow.mjs';
 import AccountTree   from './AccountTree.mjs';
 import FolderPickerDialog from './FolderPickerDialog.mjs';
-import MessagesGrid  from './MessagesGrid.mjs';
+import MessagesGrid, {messageTile} from './MessagesGrid.mjs';
 import PromptDialog  from './PromptDialog.mjs';
 import SearchDialog  from './SearchDialog.mjs';
 
@@ -177,7 +178,10 @@ class Main extends ModulePanel {
                     }, {
                         module   : SearchButton,
                         reference: 'searchButton',
-                        listeners: {search: ({text}) => this.onSearch(text)}
+                        listeners: {
+                            search: ({text}) => this.onSearch(text),
+                            toggle: ({open}) => this.syncSearchOptions(open)
+                        }
                     }, {
                         module   : Button,
                         icon     : 'tune',
@@ -188,6 +192,7 @@ class Main extends ModulePanel {
                         module   : Button,
                         icon     : 'delete',
                         reference: 'deleteButton',
+                        cls      : ['go-email-delete'], // hidden on phones: delete is the list's swipe action (Main.scss)
                         tooltip  : coreT('Delete'),
                         disabled : true,
                         handler  : () => this.deleteMessages(this.getSelected())
@@ -249,7 +254,35 @@ class Main extends ModulePanel {
             }, {
                 module   : MessagesGrid,
                 reference: 'grid',
-                flex     : 1
+                flex     : 1,
+                // a tap selects the message, onSelectionChange() shows it; delete as the grid's Delete key.
+                // Reply and Forward carry no links: those come from the loaded message (MessagePanel.composerLinks())
+                phoneList: {
+                    tile    : messageTile,
+                    leading : [{
+                        text   : t('Reply'),
+                        icon   : 'reply',
+                        color  : 'var(--c-primary)',
+                        handler: ({record}) => this.respond(record)
+                    }, {
+                        text   : t('Forward'),
+                        icon   : 'forward',
+                        handler: ({record}) => this.respond(record, {forward: true})
+                    }],
+                    trailing: [{
+                        text    : record => record.seen ? t('Mark as unread') : t('Mark as read'),
+                        icon    : record => record.seen ? 'mark_email_unread' : 'mark_email_read',
+                        // as the toolbar: read needs delegated, unread create (setSeen())
+                        disabled: record => this.permissionLevel < (record.seen ? LEVEL_CREATE : LEVEL_DELEGATED),
+                        handler : ({record}) => this.setSeen([record], !record.seen)
+                    }, {
+                        text    : coreT('Delete'),
+                        icon    : 'delete',
+                        color   : 'var(--c-danger)',
+                        disabled: () => !this.mayChange(),
+                        handler : ({record}) => this.deleteMessages([record])
+                    }]
+                }
             }]
         }
     }
@@ -268,6 +301,7 @@ class Main extends ModulePanel {
         let me = this;
 
         me.removeCheckListener?.();
+        me.stopWatchPhone?.();
         super.destroy(...args)
     }
 
@@ -298,6 +332,11 @@ class Main extends ModulePanel {
             load      : () => me.onTreeLoad(),
             expand    : ({node}) => me.syncTreeSelection(node)
         });
+        me.stopWatchPhone = watchPhone(me, phone => {
+            me.phone = phone;
+            me.syncSearchOptions()
+        });
+
         tree.on('loadError', ({error}) => me.showError(error));
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
@@ -311,6 +350,13 @@ class Main extends ModulePanel {
 
             // a click on the shown message again (a phone after "close") shows it
             if (record && !data.ctrlKey && !data.metaKey && !data.shiftKey && sm.selectedRows.length === 1 && sm.isSelectedRow(id)) {
+                me.showMessage(record);
+                me.activatePanel('east')
+            }
+        });
+        // a tap on the selected message of the phone list shows it again (after "close")
+        grid.on('phoneTap', ({record}) => {
+            if (record && grid.view.selectionModel.selectedRows.length === 1) {
                 me.showMessage(record);
                 me.activatePanel('east')
             }
@@ -552,7 +598,8 @@ class Main extends ModulePanel {
         }
 
         Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
-        store.baseParams = params
+        store.baseParams = params;
+        me.syncSearchOptions()
     }
 
     onSearch(text) {
@@ -562,6 +609,19 @@ class Main extends ModulePanel {
         me.advancedSearch = null;
         me.applySearchParams();
         me.reload()
+    }
+
+    /**
+     * @summary On phones the search options button shows only while a search is open or filters the list (also an
+     * advanced search, its menu resets it); wider
+     * windows always show it (the options are picked before searching there)
+     * @param {Boolean} [open] whether the search overlay is open; leave it out to keep the last state
+     */
+    syncSearchOptions(open = this.searchOpen) {
+        let me = this;
+
+        me.searchOpen = !!open;
+        me.getReference('searchOptionsButton').hidden = !!me.phone && !me.searchOpen && !me.searchText && !me.advancedSearch
     }
 
     /**
@@ -863,6 +923,15 @@ class Main extends ModulePanel {
      */
     mayChange() {
         return this.permissionLevel >= LEVEL_CREATE && !this.multipleFolders
+    }
+
+    /**
+     * @summary Replies to or forwards a message of the list in the composer.
+     * @param {Object} record
+     * @param {Object} [options] respond() options: forward, replyAll
+     */
+    respond(record, options) {
+        respond({appName: this.appName, windowId: this.windowId, accountId: record.account_id, mailbox: record.mailbox, uid: record.uid}, options)
     }
 
     /**

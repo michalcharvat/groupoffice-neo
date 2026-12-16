@@ -22,7 +22,7 @@ import {searchFilter} from '../../../../../../../views/neo/src/filter/filterType
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskCategoryGrid from './TaskCategoryGrid.mjs';
-import TaskGrid, {PAGE_SIZE} from './TaskGrid.mjs';
+import TaskGrid, {PAGE_SIZE, taskTile} from './TaskGrid.mjs';
 import TaskListModel from '../model/TaskList.mjs';
 import {categories, dateState, fetchTaskNames, formatTaskDate, hasRight, principals, progressOptions, taskLists} from '../util.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
@@ -298,7 +298,18 @@ class Main extends ModulePanel {
                 reference: 'grid',
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
-                navigateOnRowClick: true
+                navigateOnRowClick: true,
+                // the row's check as a rightward swipe
+                phoneList: {
+                    tile   : taskTile,
+                    leading: [{
+                        text    : t('Completed'), // the progress name (PROGRESS), translated
+                        icon    : 'check',
+                        color   : 'var(--c-success)',
+                        disabled: task => task.progress === 'completed' || task.permissionLevel < LEVEL_WRITE,
+                        handler : ({record}) => this.toggleComplete(record)
+                    }]
+                }
             }, {
                 module   : Toolbar,
                 reference: 'boardHint',

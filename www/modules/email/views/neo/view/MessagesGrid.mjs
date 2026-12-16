@@ -1,5 +1,8 @@
+import {LEVEL_WRITE}  from '../../../../../views/neo/src/Acl.mjs';
 import GridPanel     from '../../../../../views/neo/src/grid/GridPanel.mjs';
-import {escapeHtml, fileSize, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
+import client        from '../../../../../views/neo/src/jmap/Client.mjs';
+import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
+import {escapeHtml, fileSize, formatUserDateTime, shortDate, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
 import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 import MessageStore  from '../data/MessageStore.mjs';
 import {t}           from '../util.mjs';
@@ -36,6 +39,30 @@ export function messageRenderer({record}) {
 
     return `<div class="go-email-row-from"${title}>${escapeHtml(from)}</div>`
         + `<div class="go-email-row-subject">${escapeHtml(record.subject)}</div>`
+}
+
+/** The address book contact of a sender address (lower case): {name, blobId, color}, null when there is none */
+const senderContacts = new Map();
+
+/**
+ * @summary A message as a row of the phone list: the sender's contact photo (else initials), the sender (a spoofed one
+ * with the real address) and the date sent, the subject behind an unread mark, else a flag or a clip
+ * (GO.grid.GridPanel `phoneList.tile`). The message store has no body preview, so there is no third line.
+ * @param {Object} record
+ * @returns {Object} GO.list.ListTile slots
+ */
+export function messageTile(record, list) {
+    const meta    = list?.store?.meta || {},
+          // sent items and drafts show the recipient as `from`, `sender` stays the mailbox owner
+          contact = meta.sent || meta.drafts ? null : senderContacts.get(String(record.sender || '').toLowerCase());
+
+    return {
+        leading     : {name: record.from, blobId: contact?.blobId, color: contact?.color},
+        title       : record.spoofed ? `${record.from} <${record.sender}>` : record.from,
+        subtitle    : record.subject,
+        subtitleIcon: !record.seen ? 'mark_email_unread' : record.flagged ? 'flag' : (record.has_attachments ? 'attachment' : null),
+        trailing    : record.udate ? shortDate(record.udate * 1000) : ''
+    }
 }
 
 function labelsRenderer({record}) {
@@ -142,6 +169,50 @@ class MessagesGrid extends GridPanel {
             },
             ...config
         })
+    }
+
+    onConstructed() {
+        const result = super.onConstructed();
+
+        this.store.on({load: this.loadSenderContacts, loadMore: this.loadSenderContacts, scope: this});
+        return result
+    }
+
+    /**
+     * @summary The phone tiles' avatars: one Contact/query + get for the senders of the loaded messages not looked up
+     * yet, contacts the user may write as the classic message view (MessageController), then the tiles repaint.
+     * @protected
+     */
+    async loadSenderContacts() {
+        let me     = this,
+            emails = [...new Set(me.store.items.map(r => String(r.sender || '').toLowerCase()))].filter(e => e && !senderContacts.has(e));
+
+        // shortcut: only on a phone (a table shows no avatars); a store loaded on a wide window gets none until it loads again
+        if (!me.isPhone || !emails.length || !ModuleRegistry.isAvailable('community', 'addressbook')) {
+            return
+        }
+
+        // asked once: pending (null) while the request runs
+        emails.forEach(e => senderContacts.set(e, null));
+
+        try {
+            const {list} = await client.queryGet('Contact', {
+                filter    : {permissionLevel: LEVEL_WRITE, email: emails},
+                properties: ['id', 'name', 'photoBlobId', 'color', 'emailAddresses']
+            });
+
+            // the filter matches with LIKE: take the contact of the exact address, the first with a photo
+            list.forEach(c => (c.emailAddresses || []).forEach(({email}) => {
+                const key = String(email || '').toLowerCase();
+                emails.includes(key) && !senderContacts.get(key)?.blobId && senderContacts.set(key, {blobId: c.photoBlobId, color: c.color})
+            }));
+        } catch (e) {
+            // asked again on the next load
+            emails.forEach(e => senderContacts.get(e) === null && senderContacts.delete(e));
+            return
+        }
+
+        me.isDestroyed || me.phoneListView?.refreshTiles()
     }
 }
 

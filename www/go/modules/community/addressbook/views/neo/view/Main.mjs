@@ -25,9 +25,10 @@ import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragD
 import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
 import ContactDetail     from './ContactDetail.mjs';
-import ContactGrid, {addressBookNames, CONTACT_PROPERTIES} from './ContactGrid.mjs';
+import ContactGrid, {addressBookNames, CONTACT_PROPERTIES, contactTile} from './ContactGrid.mjs';
 import GroupDialog       from './GroupDialog.mjs';
 import NavMenu           from '../../../../../../../views/neo/src/NavMenu.mjs';
+import {phoneClick}      from '../../../../../../../views/neo/src/phoneMenu.mjs';
 import {CONTACT_FILTERS} from '../filters.mjs';
 
 /**
@@ -194,6 +195,34 @@ class Main extends ModulePanel {
                 flex     : 1,
                 // GO.grid.GridPanel: `navigate` on a row click
                 navigateOnRowClick: true,
+                phoneList         : {
+                    tile    : contactTile,
+                    leading : [{
+                        text    : t('Call'),
+                        icon    : 'call',
+                        color   : 'var(--c-success)',
+                        disabled: contact => !contact.phoneNumbers?.[0]?.number,
+                        // as the detail's phone link: VoIP phoneActions show their menu at the row
+                        handler : ({record}) => phoneClick(me, {
+                            target: me.getReference('grid').getPhoneList()?.getTileId(record),
+                            entity: 'Contact', id: record.id, number: record.phoneNumbers[0].number, name: record.name
+                        })
+                    }, {
+                        text    : t('Edit'),
+                        icon    : 'edit',
+                        color   : 'var(--c-primary)',
+                        disabled: contact => contact.permissionLevel < LEVEL_WRITE,
+                        handler : ({record}) => me.openDialog(record)
+                    }],
+                    trailing: [{
+                        text    : t('Delete'),
+                        icon    : 'delete',
+                        color   : 'var(--c-danger)',
+                        disabled: contact => contact.permissionLevel < LEVEL_DELETE,
+                        // asks as the toolbar and the Delete key do
+                        handler : ({record}) => me.deleteContacts([record])
+                    }]
+                },
                 // "N items" under the toolbar title (classic ContactGrid totalDisplay)
                 totalDisplay      : true
             }]

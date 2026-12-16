@@ -60,6 +60,22 @@ describe('GO.list.ListTile slots', () => {
         r.row.destroy()
     });
 
+    it('makes the avatar square with leading.square and round again on a reused row', () => {
+        let leading = {name: 'Acme', icon: 'business', square: true};
+        const r = tileOf({id: 1}, () => ({title: 'x', leading}));
+        assert.deepEqual(r.avatar.cls, ['go-avatar', 'go-icon', 'go-avatar-square']);
+        leading = {name: 'Acme', blobId: 'abc', square: true};
+        r.row.repaint();
+        assert.ok(r.img.cls.includes('go-avatar-square'));
+        leading = {name: 'Ann', blobId: 'abc'};
+        r.row.repaint();
+        assert.ok(!r.img.cls.includes('go-avatar-square'));
+        leading = {name: 'Ann'};
+        r.row.repaint();
+        assert.deepEqual(r.avatar.cls, ['go-avatar']);
+        r.row.destroy()
+    });
+
     it('shows a subtitle icon with its text', () => {
         const r = tileOf({id: 1}, () => ({title: 'x', subtitle: 'Encrypted', subtitleIcon: 'lock'}));
         assert.equal(r.subIcon.text, 'lock');

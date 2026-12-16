@@ -6,8 +6,8 @@ import JmapStore  from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskModel  from '../model/Task.mjs';
-import {categories, dateState, formatDuration, formatTaskDate, principalHtml, principals, progressBarHtml, progressHtml,
-        taskLists} from '../util.mjs';
+import {categories, dateState, formatDuration, formatTaskDate, principalHtml, principals, PROGRESS, progressBarHtml,
+        progressHtml, taskLists} from '../util.mjs';
 
 const t = translator('community', 'tasks');
 
@@ -60,6 +60,26 @@ export function iconsHtml(task) {
     task.timeBooked > 0 && icons.push(['timer', '', t('Time booked')]);
 
     return icons.map(([icon, cls, title]) => `<i class="go-icon ${cls}" title="${escapeHtml(title)}">${icon}</i>`).join('')
+}
+
+/**
+ * @summary A task as a row of the phone list: the done state, the title, the progress and % complete (an alarm when it
+ * is overdue), the due date; the list as third line (GO.grid.GridPanel `phoneList.tile`).
+ * @param {Object} task
+ * @param {GO.list.PhoneList} list
+ * @returns {Object} GO.list.ListTile slots
+ */
+export function taskTile(task, list) {
+    const percent = task.percentComplete > 0 && task.progress !== 'completed' ? Math.round(task.percentComplete) + '%' : '';
+
+    return {
+        leading     : task.progress === 'completed' ? 'check_circle' : 'radio_button_unchecked',
+        title       : task.title,
+        subtitle    : [task.progress ? t(PROGRESS[task.progress] || task.progress) : '', percent].filter(Boolean).join(' · '),
+        subtitleIcon: dateState(task) === 'go-tasks-danger' ? 'alarm' : null,
+        body        : list.lines === 3 ? taskLists.get(task.tasklistId)?.name ?? '' : null,
+        trailing    : formatTaskDate(task.due)
+    }
 }
 
 /** GOUI TaskGrid columns; right click on the header shows/hides them */

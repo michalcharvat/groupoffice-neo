@@ -76,7 +76,9 @@ class Main extends ModulePanel {
             }, {
                 module   : DomainTable,
                 reference: 'grid',
-                flex     : 1
+                flex     : 1,
+                // the domain over its description (the table shows only the domain)
+                phoneList: {tile: domain => ({leading: 'dns', title: domain.domain, subtitle: domain.description})}
             }]
         }
     }
@@ -110,9 +112,9 @@ class Main extends ModulePanel {
 
         grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
         // a click on the selected row shows it again (a phone after "close")
-        grid.on('rowClick', ({record}) => {
-            record && record.id === detail.record?.id && me.activatePanel('east')
-        });
+        const showAgain = ({record}) => record && record.id === detail.record?.id && me.activatePanel('east');
+        // a tap on the phone list too
+        grid.on({rowClick: showAgain, phoneTap: showAgain});
         grid.on('rowDoubleClick', ({record}) => record && me.openDialog(record.id));
 
         store.on('load', me.onDomainsLoad, me);

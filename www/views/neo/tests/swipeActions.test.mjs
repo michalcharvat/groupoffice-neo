@@ -52,4 +52,20 @@ describe('GO.list.SwipeItem swipe painting', () => {
         assert.equal(row.vdom.cn[1].cn[1], node);
         row.destroy()
     });
+
+    it('takes text and icon from the record when they are functions, none without a record', () => {
+        const read = [{text: r => r.seen ? 'Unread' : 'Read', icon: r => r.seen ? 'mark_email_unread' : 'mark_email_read'}],
+              texts = record => {
+                  const row = Neo.create(SwipeItem, {record});
+                  row.swipe = {leading: [], trailing: read, offset: -80};
+                  const button = row.vdom.cn[1].cn[0],
+                        result = [button.cn[0].text, button.cn[1].text, !!button.cn[0].removeDom];
+                  row.destroy();
+                  return result
+              };
+
+        assert.deepEqual(texts({seen: true}), ['mark_email_unread', 'Unread', false]);
+        assert.deepEqual(texts({seen: false}), ['mark_email_read', 'Read', false]);
+        assert.deepEqual(texts(null), ['', '', true])
+    });
 });
