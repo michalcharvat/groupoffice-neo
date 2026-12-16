@@ -1,13 +1,11 @@
-import Container   from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import Toolbar     from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
-import {LEVEL_DELETE, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
+import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
+import Card        from '../../../../../../../views/neo/src/detail/Card.mjs';
+import {cellsHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
+import Panel       from '../../../../../../../views/neo/src/detail/Panel.mjs';
+import PropertyList from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import {fmt}       from '../../../../../../../views/neo/src/Translate.mjs';
-import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import AliasDialog    from './AliasDialog.mjs';
 import AliasTable     from './AliasTable.mjs';
 import DnsSettingsPanel from './DnsSettingsPanel.mjs';
@@ -19,110 +17,76 @@ import MailboxTable   from './MailboxTable.mjs';
 import {domainStatusHtml, loadPrincipalNames, principalName, quotaRenderer, t, usageRenderer} from './util.mjs';
 
 /**
- * Right pane: the selected domain (GOUI DomainDetail): owner and quota, the DNS
- * records with a DNS check, the mailboxes and the aliases. Toolbar: edit, more
- * (export mailboxes, delete).
+ * @summary Right pane: the selected domain on GO.detail.Panel (GOUI DomainDetail): owner and quota, the DNS
+ * records with a DNS check, the mailboxes and the aliases. Toolbar: edit, ⋮ (export mailboxes, print, delete).
+ * No links (GOUI has none); cards other modules register for MailDomain show below the aliases.
  *
- * Events: change {} (the domain was changed here), delete {domain} (the domain was deleted)
+ * Events: change {} (the domain was changed here), deleted {record} (GO.detail.Panel, the domain was deleted)
+ * @class GO.maildomains.view.DomainDetail
+ * @extends GO.detail.Panel
  */
-class DomainDetail extends Container {
+class DomainDetail extends Panel {
     static config = {
-        className: 'GO.maildomains.view.DomainDetail',
-        cls      : ['go-md-detail'],
-        layout   : {ntype: 'vbox', align: 'stretch'},
-        items    : [{
-            module   : Toolbar,
-            cls      : ['go-border-bottom'],
-            flex     : 'none',
-            reference: 'toolbar',
-            items    : ['->', {
+        className : 'GO.maildomains.view.DomainDetail',
+        entityName: 'MailDomain',
+        hasLinks  : false,
+        // quota sums, DNS state and DKIM keys change with the domain, its mailboxes and aliases
+        watch     : ['MailDomain', 'MailBox', 'MailAlias']
+    }
+
+    /**
+     * @summary GOUI order: the domain, DNS settings, mailboxes, aliases.
+     * @returns {Object[]}
+     */
+    createBody() {
+        let me = this;
+
+        return [{
+            module   : PropertyList,
+            reference: 'header',
+            header   : false
+        }, {
+            module   : Card,
+            reference: 'dnsCard',
+            title    : t('DNS Settings'),
+            hidden   : true,
+            tools    : [{
                 module   : Button,
-                icon     : 'edit',
-                reference: 'editButton',
-                tooltip  : t('Edit'),
+                icon     : 'refresh',
+                reference: 'checkDnsButton',
+                tooltip  : t('Check DNS'),
                 disabled : true,
-                handler  : 'up.onEdit'
-            }, {
-                module   : Button,
-                icon     : 'more_vert',
-                reference: 'moreButton',
-                tooltip  : t('More'),
-                disabled : true
-            }]
+                handler  : () => me.onCheckDns()
+            }],
+            items    : [{module: DnsSettingsPanel, reference: 'dns'}]
         }, {
-            module    : EmptyState,
-            cls       : ['go-selection-empty'],
-            flex      : 1,
-            moduleName: 'maildomains'
+            module     : DomainGridCard,
+            reference  : 'mailboxes',
+            hidden     : true,
+            title      : t('Mailboxes'),
+            grid       : MailboxTable,
+            recordTitle: record => record.username
         }, {
-            ntype    : 'container',
-            cls      : ['go-detail-scroller'],
-            flex     : 1,
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            reference: 'scroller',
-            items    : [{
-                ntype    : 'component',
-                reference: 'header',
-                cls      : ['go-card', 'go-md-header'],
-                flex     : 'none',
-                html     : ''
-            }, {
-                ntype    : 'container',
-                reference: 'dnsCard',
-                cls      : ['go-card', 'go-md-dns-card'],
-                flex     : 'none',
-                layout   : {ntype: 'vbox', align: 'stretch'},
-                items    : [{
-                    module: Toolbar,
-                    flex  : 'none',
-                    items : [{
-                        ntype: 'component',
-                        tag  : 'h3',
-                        cls  : ['go-toolbar-heading'],
-                        text : t('DNS Settings')
-                    }, '->', {
-                        module   : Button,
-                        icon     : 'refresh',
-                        reference: 'checkDnsButton',
-                        tooltip  : t('Check DNS'),
-                        disabled : true,
-                        handler  : 'up.onCheckDns'
-                    }]
-                }, {
-                    module   : DnsSettingsPanel,
-                    reference: 'dns',
-                    flex     : 'none'
-                }]
-            }, {
-                module     : DomainGridCard,
-                reference  : 'mailboxes',
-                flex       : 'none',
-                title      : t('Mailboxes'),
-                grid       : MailboxTable,
-                recordTitle: record => record.username
-            }, {
-                module     : DomainGridCard,
-                reference  : 'aliases',
-                flex       : 'none',
-                title      : t('Aliases'),
-                grid       : AliasTable,
-                recordTitle: record => record.address
-            }]
+            module     : DomainGridCard,
+            reference  : 'aliases',
+            hidden     : true,
+            title      : t('Aliases'),
+            grid       : AliasTable,
+            recordTitle: record => record.address
         }]
     }
 
     /**
-     * Shown domain (MailDomain/get, all properties)
-     * @member {Object|null} domain=null
+     * @summary GOUI ⋮: Export above the standard items.
+     * @returns {Object[]}
      */
-    domain = null
+    createMoreMenu() {
+        return [{id: 'export', text: t('Export'), icon: 'import_export', handler: () => this.onExport()}, ...super.createMoreMenu()]
+    }
 
     /**
-     * Id of the domain last asked for with load(), shown or still loading
-     * @member {String|null} requestedId=null
+     * @summary Wires the mailbox and alias cards and the DNS panel.
      */
-    requestedId = null
-
     onConstructed() {
         super.onConstructed();
 
@@ -138,20 +102,7 @@ class DomainDetail extends Container {
             edit: ({record}) => me.openAliasDialog(record.id)
         });
 
-        me.getReference('dns').on('change', () => me.onChanged());
-
-        // nothing selected yet
-        me.setDomain(null);
-
-        // quota sums, DNS state and DKIM keys change with the domain, its mailboxes and aliases
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
-            me.domain && changed.some(e => ['MailDomain', 'MailBox', 'MailAlias'].includes(e)) && me.reload()
-        })
-    }
-
-    destroy(...args) {
-        this.removeStateListener?.();
-        super.destroy(...args)
+        me.getReference('dns').on('change', () => me.onChanged())
     }
 
     /**
@@ -161,45 +112,6 @@ class DomainDetail extends Container {
      */
     trackDialog(dialog) {
         return dialog.registerOwner(this)
-    }
-
-    /**
-     * @summary Loads and shows a domain, null: none (the empty state).
-     * @param {String|null} id
-     * @returns {Promise<Object|null>}
-     */
-    async load(id) {
-        let me         = this,
-            generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
-
-        me.requestedId = id ? String(id) : null;
-
-        if (!id) {
-            me.setDomain(null);
-            return null
-        }
-
-        // loading a selected domain: no empty state
-        me.addCls('go-has-selection');
-
-        try {
-            const [domain] = await client.get('MailDomain', [String(id)]);
-
-            if (me.isDestroyed || generation !== me.loadGeneration) {
-                return null
-            }
-
-            await loadPrincipalNames([domain?.userId]);
-            me.isDestroyed || generation !== me.loadGeneration || me.setDomain(domain || null);
-            return domain || null
-        } catch (e) {
-            me.isDestroyed || notifyError(me, e);
-            return null
-        }
-    }
-
-    reload() {
-        return this.load(this.requestedId)
     }
 
     /**
@@ -213,73 +125,74 @@ class DomainDetail extends Container {
     }
 
     /**
-     * @summary Shows the domain, null: the empty state.
+     * @summary Shows the domain, null: hides the cards.
      * @param {Object|null} domain
      */
-    setDomain(domain) {
-        let me    = this,
-            level = domain?.permissionLevel || 0;
+    renderRecord(domain) {
+        let me       = this,
+            writable = (domain?.permissionLevel || 0) >= LEVEL_WRITE;
 
-        me.domain = domain;
-        me.toggleCls('go-has-selection', !!domain);
-
-        me.getReference('editButton').disabled     = !domain || level < LEVEL_WRITE;
-        me.getReference('moreButton').disabled     = !domain;
-        me.getReference('checkDnsButton').disabled = !domain || level < LEVEL_WRITE;
-        me.getReference('moreButton').menu = [
-            {text: t('Export'), icon: 'import_export', handler: () => me.onExport()},
-            {text: t('Delete'), icon: 'delete', disabled: level < LEVEL_DELETE, handler: () => me.onDelete()}
-        ];
-
-        me.getReference('header').html = domain ? me.renderHeader(domain) : '';
-        me.getReference('dns').setDomain(domain, level >= LEVEL_WRITE);
+        me.getReference('checkDnsButton').disabled = !writable;
+        me.getReference('dns').setDomain(domain, writable);
         me.getReference('mailboxes').setDomain(domain?.id || null);
         me.getReference('aliases').setDomain(domain?.id || null);
+        ['dnsCard', 'mailboxes', 'aliases'].forEach(ref => me.getReference(ref).hidden = !domain);
 
-        // nothing selected: the cards below stay hidden
-        ['header', 'dnsCard', 'mailboxes', 'aliases'].forEach(ref => me.getReference(ref).hidden = !domain)
+        me.renderHeader();
+
+        // the owner's name may not be known yet
+        domain && loadPrincipalNames([domain.userId]).then(loaded => loaded && !me.isDestroyed && me.record === domain && me.renderHeader())
     }
 
     /**
-     * GOUI: status, domain, description; owner and quotas
-     * @param {Object} domain
-     * @returns {String} html
+     * @summary GOUI: status, domain, description; owner and quotas
      */
-    renderHeader(domain) {
-        const item = (label, value) => `<div class="go-md-header-item"><label>${escapeHtml(label)}</label><span>${escapeHtml(value)}</span></div>`;
+    renderHeader() {
+        const domain = this.record;
 
-        return `
-            <div class="go-md-header-title">
-                ${domainStatusHtml(domain)}
-                <div>
-                    <h3>${escapeHtml(domain.domain)}</h3>
-                    ${domain.description ? `<small>${escapeHtml(domain.description)}</small>` : ''}
-                </div>
-            </div>
-            <div class="go-md-header-items">
-                ${item(t('User'), principalName(domain.userId) || t('Not found'))}
-                ${item(t('Quota'), quotaRenderer({value: domain.totalQuota}))}
-                ${item(t('Used quota'), usageRenderer({value: domain.sumUsedQuota}))}
-            </div>`
+        this.getReference('header').setHtml(domain ? nameHeaderHtml({
+            avatar  : domainStatusHtml(domain),
+            title   : domain.domain,
+            subtitle: domain.description || null
+        }) + cellsHtml([
+            ['s4 pad', t('User'), principalName(domain.userId) || t('Not found')],
+            ['s4 pad', t('Quota'), quotaRenderer({value: domain.totalQuota})],
+            ['s4 pad', t('Used quota'), usageRenderer({value: domain.sumUsedQuota})]
+        ]) : '')
     }
 
+    /**
+     * @summary Title of a print and the delete question: the domain name.
+     * @param {Object} domain
+     * @returns {String}
+     */
+    getTitle(domain) {
+        return domain.domain || ''
+    }
+
+    /**
+     * @summary Opens the domain dialog; a save reloads the detail.
+     */
     onEdit() {
         let me = this;
 
-        if (!me.domain) {
+        if (!me.record) {
             return
         }
 
-        me.trackDialog(Neo.create(DomainDialog, {appName: me.appName, windowId: me.windowId, entityId: me.domain.id}))
+        me.trackDialog(Neo.create(DomainDialog, {appName: me.appName, windowId: me.windowId, entityId: me.record.id}))
             .on('save', () => me.onChanged())
     }
 
+    /**
+     * @summary Asks the server to check the DNS records of the domain.
+     */
     async onCheckDns() {
         let me     = this,
             button = me.getReference('checkDnsButton'),
             card   = me.getReference('dnsCard');
 
-        if (!me.domain || button.disabled) {
+        if (!me.record || button.disabled) {
             return
         }
 
@@ -287,7 +200,7 @@ class DomainDetail extends Container {
         card.isLoading  = t('Loading...');
 
         try {
-            await client.set('MailDomain', {update: {[me.domain.id]: {checkDNS: true}}});
+            await client.set('MailDomain', {update: {[me.record.id]: {checkDNS: true}}});
             me.isDestroyed || notify(me, t('DNS check completed'));
             await me.onChanged()
         } catch (e) {
@@ -295,72 +208,56 @@ class DomainDetail extends Container {
         } finally {
             if (!me.isDestroyed) {
                 card.isLoading  = false;
-                button.disabled = !me.domain || (me.domain.permissionLevel || 0) < LEVEL_WRITE
+                button.disabled = !me.record || (me.record.permissionLevel || 0) < LEVEL_WRITE
             }
         }
     }
 
+    /**
+     * @summary Opens the mailbox export dialog.
+     */
     onExport() {
         let me = this;
 
-        me.domain && me.trackDialog(Neo.create(MailboxExportDialog, {appName: me.appName, windowId: me.windowId, domain: me.domain}))
-    }
-
-    async onDelete() {
-        let me     = this,
-            domain = me.domain;
-
-        if (!domain || (domain.permissionLevel || 0) < LEVEL_DELETE) {
-            return
-        }
-
-        const confirmed = await ConfirmDialog.ask({
-            appName : me.appName,
-            windowId: me.windowId,
-            message : fmt(t("Are you sure you want to delete '{item}'?"), {item: domain.domain})
-        });
-
-        if (!confirmed || me.isDestroyed) {
-            return
-        }
-
-        try {
-            await client.set('MailDomain', {destroy: [domain.id]});
-            // also drops a pending load and requestedId
-            me.load(null);
-            me.fire('delete', {domain})
-        } catch (e) {
-            notifyError(me, e)
-        }
+        me.record && me.trackDialog(Neo.create(MailboxExportDialog, {appName: me.appName, windowId: me.windowId, domain: me.record}))
     }
 
     /**
+     * @summary No host deletes: confirm and delete here (GO.detail.Panel deleteRecord(), fires deleted).
+     */
+    onDelete() {
+        this.deleteRecord()
+    }
+
+    /**
+     * @summary Opens the mailbox dialog of the domain.
      * @param {String|null} id null: new mailbox with the domain's default quota
      */
     openMailboxDialog(id) {
         let me = this;
 
-        me.domain && me.trackDialog(Neo.create(MailboxDialog, {
+        me.record && me.trackDialog(Neo.create(MailboxDialog, {
             appName : me.appName,
             windowId: me.windowId,
-            domain  : me.domain.domain,
+            domain  : me.record.domain,
             entityId: id,
-            values  : {domainId: me.domain.id, quota: me.domain.defaultQuota || 0, active: true, autoExpunge: me.domain.defaultAutoExpunge ?? '30d', fts: !!me.domain.defaultFts}
+            values  : {domainId: me.record.id, quota: me.record.defaultQuota || 0, active: true, autoExpunge: me.record.defaultAutoExpunge ?? '30d', fts: !!me.record.defaultFts}
         })).on('save', () => me.isDestroyed || me.getReference('mailboxes').reload())
     }
 
     /**
+     * @summary Opens the alias dialog of the domain.
      * @param {String|null} id
      */
     openAliasDialog(id) {
         let me = this;
 
-        me.domain && me.trackDialog(Neo.create(AliasDialog, {
+        me.record && me.trackDialog(Neo.create(AliasDialog, {
             appName : me.appName,
             windowId: me.windowId,
-            domain  : me.domain.domain,
+            domain  : me.record.domain,
             entityId: id,
-            values  : {domainId: me.domain.id, recipients: [], active: true}
+            values  : {domainId: me.record.id, recipients: [], active: true}
         })).on('save', () => me.isDestroyed || me.getReference('aliases').reload())
     }
 }
