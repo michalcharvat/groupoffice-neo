@@ -579,4 +579,5 @@ If you did not request a new password please delete this mail.',
   'The IMAP server {server} closed the connection during the login of {username}. Please try again later.' => 'The IMAP server {server} closed the connection during the login of {username}. Please try again later.',
   'Delete?' => 'Delete?',
   'Navigation' => 'Navigation',
+  'Menu' => 'Menu',
 );
