@@ -1,4 +1,5 @@
-import Component     from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
+import GridPanel     from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
+import {setDataAndFireLoad} from '../../../../../../../views/neo/src/data/setData.mjs';
 import {parseYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {avatarHtml, escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -9,34 +10,87 @@ import EntitySelectDialog from '../../../../../../../views/neo/src/form/multisel
 const t = translator('community', 'addressbook');
 
 /**
- * Start page portlet "Upcoming birthdays" (views/extjs3/BirthdaysPortlet.js): contacts with
- * a birthday in the next 30 days, in the address books chosen with "Settings"
- * (User.birthdayPortletAddressBooks, all readable ones when none), soonest first, with the
- * age they turn. A click opens the contact.
+ * @summary Start page portlet "Upcoming birthdays" (classic go.modules.community.addressbook.BirthdaysPortlet, a
+ * go.grid.GridPanel): the persons with a birthday in the next 30 days, in the address books chosen with "Settings"
+ * (User.birthdayPortletAddressBooks, all readable ones when none), soonest first: avatar, name, address book,
+ * birthday and the age they turn. A click opens the contact.
+ *
+ * @class GO.addressbook.BirthdaysPortlet
+ * @extends GO.grid.GridPanel
  */
-class BirthdaysPortlet extends Component {
+class BirthdaysPortlet extends GridPanel {
     static config = {
+        /**
+         * @member {String} className='GO.addressbook.BirthdaysPortlet'
+         * @protected
+         */
         className: 'GO.addressbook.BirthdaysPortlet',
-        cls      : ['go-portlet-list', 'go-birthdays-portlet'],
-        html     : ''
+        autoExpandColumn: 'name',
+        columns: [{
+            dataField: 'photoBlobId',
+            text     : '',
+            width    : 56,
+            hideable : false,
+            sortable : false,
+            renderer : ({record}) => avatarHtml(record.name, [], {blobId: record.photoBlobId})
+        }, {
+            dataField: 'name',
+            text     : coreT('Name'),
+            sortable : false
+        }, {
+            dataField: 'book',
+            text     : coreT('Address book'),
+            width    : 160,
+            sortable : false
+        }, {
+            dataField: 'birthday',
+            text     : t('Birthday'),
+            width    : 120,
+            sortable : false,
+            renderer : ({value}) => escapeHtml(value ? formatDate(value, userFormat.dateFormat) : '')
+        }, {
+            dataField: 'age',
+            text     : coreT('Age'),
+            width    : 100,
+            sortable : false
+        }]
     }
 
     /**
-     * @member {Object[]} records=[]
+     * @summary The grid's defaults: GO.grid.GridPanel reads autoHeight and the store from the instance config.
+     * @param {Object} config
      */
-    records = []
+    construct(config) {
+        super.construct({
+            cls      : ['go-birthdays-portlet'],
+            rowLines : 2,
+            autoHeight: true,
+            emptyRow : true,
+            emptyText: coreT('No items to display'),
+            emptyIcon: 'cake',
+            store    : {
+                keyProperty: 'id',
+                model      : {fields: ['id', 'name', 'photoBlobId', 'book', 'birthday', 'age'].map(name => ({name, ...name === 'id' ? {type: 'String'} : {}}))}
+            },
+            ...config
+        })
+    }
 
+    /**
+     * @summary Opens the clicked contact and loads.
+     */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
-        me.addDomListeners([{click: me.onClick, scope: me}]);
+        me.on('rowClick', ({record}) => record && Neo.Main.setRoute({value: 'addressbook/contact/' + record.id, windowId: me.windowId}));
         me.refresh()
     }
 
     /**
      * @summary Lists the persons (no organizations) of the chosen address books with a birthday in the next 30 days.
+     * @returns {Promise<void>}
      */
     async refresh() {
         let me = this;
@@ -62,7 +116,7 @@ class BirthdaysPortlet extends Component {
             const today = userNow();
             today.setHours(0, 0, 0, 0);
 
-            me.records = list.map(contact => {
+            const rows = list.map(contact => {
                 const birthday = parseYmd(contact.dates?.find(d => d.type === 'birthday')?.date);
 
                 if (!birthday) {
@@ -73,26 +127,14 @@ class BirthdaysPortlet extends Component {
                 let next = new Date(today.getFullYear(), birthday.getMonth(), birthday.getDate());
                 next < today && (next = new Date(today.getFullYear() + 1, birthday.getMonth(), birthday.getDate()));
 
-                return {...contact, birthday, next, age: next.getFullYear() - birthday.getFullYear(), book: names.get(String(contact.addressBookId)) || ''}
+                return {id: String(contact.id), name: contact.name, photoBlobId: contact.photoBlobId, book: names.get(String(contact.addressBookId)) || '',
+                    birthday, next, age: next.getFullYear() - birthday.getFullYear()}
             }).filter(Boolean).sort((a, b) => a.next - b.next);
 
-            me.html = me.records.length ? me.records.map((c, i) => `<div class="go-portlet-row" data-index="${i}">
-                    ${avatarHtml(c.name, [], {blobId: c.photoBlobId})}
-                    <span class="go-portlet-text"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.book)}</small></span>
-                    <span class="go-portlet-meta">${escapeHtml(formatDate(c.birthday, userFormat.dateFormat))}<br>${escapeHtml(coreT('Age') + ': ' + c.age)}</span>
-                </div>`).join('')
-                : `<div class="go-empty"><i class="go-icon">cake</i><br>${escapeHtml(coreT('No items to display'))}</div>`
+            setDataAndFireLoad(me.store, rows)
         } catch (e) {
-            me.isDestroyed || (me.html = `<div class="go-empty">${escapeHtml(e.message)}</div>`)
+            me.isDestroyed || notifyError(me, e)
         }
-    }
-
-    onClick({path}) {
-        let me     = this,
-            index  = path.find(n => n.cls?.includes('go-portlet-row'))?.data?.index,
-            record = index !== undefined && me.records[Number(index)];
-
-        record && Neo.Main.setRoute({value: 'addressbook/contact/' + record.id, windowId: me.windowId})
     }
 
     /**

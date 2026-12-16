@@ -1,3 +1,5 @@
+- Start page: in the new web client a portlet looks and behaves as in GroupOffice 26: Appointments, Announcements, News, Tasks, Upcoming birthdays, E-mail and the files portlets are tables with the 26 columns again (sortable, columns to show or hide, an item opens on a click or double click as in 26), News, E-mail and Show folder have a tab per feed, folder or subfolder, and closing an e-mail folder tab takes that folder off the portlet
+- neo: A table sized to its rows (detail cards, start page) grows to the full height of rows with wrapped text instead of keeping its first height
 - Core: in the new web client the list on a phone marks the row opened by a link and all rows selected before the window got narrow, not just the first; a row the module disables can no longer be selected or swiped
 - Core: in the new web client a list row's text no longer loses the underscores of names like some_file_name, shows typographic entities (&rsquo;, &hellip;, &#x2019;) as characters, and a date in the hour a DST change skips shows its own hour
 - Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time

@@ -42,7 +42,7 @@ it has no GOUI client.
 | `EmailTemplateDialog.js` | `view/template/EmailTemplateDialog.mjs`, `TemplateAttachmentsField.mjs`, `autodata.mjs` | TemplatesGrid |
 | `TemplateGroupDialog.js`, `TemplateGroupGrid.js` | `view/template/TemplateGroupsDialog.mjs` | TemplatesGrid |
 | `TemplateCombo.js` | `view/template/TemplateCombo.mjs` `GO.email.settings.TemplateCombo` | UserSettingsPanel |
-| `Portlet.js`, `PortletPanel.js` | `view/portlet/EmailPortlet.mjs` | start page |
+| `Portlet.js`, `PortletPanel.js` (folder tabs over a `GO.email.MessagesGrid`) | `view/portlet/EmailPortlet.mjs` (a neo `tab/Container`: a closable tab per folder with its `GO.email.view.MessagesGrid`, own column state; closing takes the folder off, a double click opens the message) | start page |
 | `PortletSettingsDialog.js` | `view/portlet/PortletFoldersDialog.mjs` | EmailPortlet |
 | `AddressListDialog.js`, `AddressListGrid.js` | — | gap: "Add / delete senders to/from address list" of the message menu (business/newsletters `AddressList`, only with that module); picking a list as recipients works (core RecipientCombo), changing its members from a message does not |
 | `FindContactDialog.js`, `ContactsGrid.js` | — | not needed: only a commented-out caller in `UnknownRecipientsDialog.js`; "Add to existing contact" uses `ContactCombo` |

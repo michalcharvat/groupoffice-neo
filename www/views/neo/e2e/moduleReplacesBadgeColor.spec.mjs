@@ -110,7 +110,7 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 				addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted']))
 					.find(c => c.properties.mounted && c.properties['portlet.id'] === 'portlet-tasks')?.id, 'the added Tasks portlet')
 			}
-			await page.locator('.go-tasks-portlet:visible .go-portlet-row', {hasText: title}).click();
+			await page.locator('.go-tasks-portlet:visible .neo-grid-row', {hasText: title}).click();
 			await until(async () => (await page.evaluate(() => location.hash)) === '#tasks/task/' + taskId, 'the task route');
 			await expect(page.locator('.go-tasks-card:visible', {hasText: title}).first()).toBeVisible();
 			await expect(page.locator('[data-ref="module-tasks"]')).toHaveCount(0);

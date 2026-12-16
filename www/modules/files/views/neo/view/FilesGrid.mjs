@@ -7,13 +7,13 @@ import {decodeEntities, fileIcon, isFolder} from '../util.mjs';
 const t = translator('legacy', 'files');
 
 // the legacy list sends dates formatted in the user's format
-const dateRenderer = ({value}) => escapeHtml(value || '');
+export const dateRenderer = ({value}) => escapeHtml(value || '');
 
 /**
  * @param {Object} record
  * @returns {String} HTML of the name column: icon, name, lock
  */
-const nameRenderer = ({record}) => {
+export const nameRenderer = ({record}) => {
     const locked = record.locked_user_id > 0 ? `<i class="go-icon go-files-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '';
 
     return `<i class="go-icon go-files-icon">${fileIcon(record)}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>${locked}`

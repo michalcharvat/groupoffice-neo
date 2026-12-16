@@ -26,7 +26,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | `SubscribeWindow.js` | `SubscribeWindow.ts` | `view/SubscribeDialog.mjs` | Main west |
 | `ChooseTasklistDialog.js`, `ChooseTasklistGrid.js` (import: pick a list, then a file) | `ImportTaskDialog.ts` | `view/ImportTaskDialog.mjs` (with TasklistCombo) | Main ⋮ Import |
 | `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` | My account → Tasks |
-| `Portlet.js` (with `PortletSettingsDialog`, "Visible lists") | — | `view/TasksPortlet.mjs`; the settings dialog: TasksPortlet openSettings() with core `GO.form.multiselect.Window` over TaskList | start page |
+| `Portlet.js` (with `PortletSettingsDialog`, "Visible lists") | — | `view/TasksPortlet.mjs`, a `TaskGrid` subclass as in 26 (own column state `tasks-portlet`, list headers, sized to its rows; a click opens the task, the check completes it); the settings dialog: TasksPortlet openSettings() with core `GO.form.multiselect.Window` over TaskList | start page |
 | `TaskLinkDetail.js` | — | `view/TaskLinkCard.mjs`, `linkDetailCards.mjs` | detail of every linked entity |
 | `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Task |
 | store `fields` | `Index.ts` interfaces | `model/Task.mjs`, `model/TaskList.mjs` | TaskGrid, TaskListList, TaskCategoryGrid |

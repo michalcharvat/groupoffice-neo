@@ -238,6 +238,11 @@
         line-height: go.dp(40);
         top        : 30px;
     }
+
+    // hideHeaders: the row is at the top (the hidden header has no height)
+    &.go-grid-empty-row:has(.go-grid-headers-hidden)::after {
+        top: 0;
+    }
 }
 
 // ⋮ of Grid.rowMenuColumn() (was nested in .go-grid-empty, so the pointer showed in empty grids only)

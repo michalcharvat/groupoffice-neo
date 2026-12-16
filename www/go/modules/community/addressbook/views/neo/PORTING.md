@@ -24,7 +24,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | `ContactContextMenu.js` | `Main` contact menu (`showContactMenu()`) | Main grid and detail |
 | `DuplicateDialog.js` | `view/DuplicateDialog.mjs` | Main ⋮ |
 | `LabelsDialog.js` | `view/LabelsDialog.mjs` | Main ⋮ |
-| `BirthdaysPortlet.js`, `BirthdaysPortletSettingsDialog.js` | `view/BirthdaysPortlet.mjs` (`openSettings()`) | start page |
+| `BirthdaysPortlet.js`, `BirthdaysPortletSettingsDialog.js` | `view/BirthdaysPortlet.mjs`, a `GO.grid.GridPanel` as in 26 (avatar, name, address book, birthday, age; `openSettings()`) | start page |
 | `SettingsPanel.js`, `SettingsProfilePanel.js`, `SystemSettingsPanel.js` | `view/SettingsPanel.mjs`, `view/ProfilePanel.mjs`, `view/SystemSettingsPanel.mjs` | My account, System settings |
 | `CustomFieldSetDialog.js`, `customfield/ContactDialog.js`, `customfield/MultiContactDialog.js` | `customFieldsAdmin.mjs` | System settings → Custom fields |
 | `customfield/Contact.js`, `customfield/MultiContact.js` | core `src/customfields/types.mjs` (Contact, MultiContact) | every entity with custom fields |
