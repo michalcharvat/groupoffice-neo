@@ -21,7 +21,8 @@ import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs'
 import NoteBookDialog from './NoteBookDialog.mjs';
 import NoteDetail    from './NoteDetail.mjs';
 import NoteDialog    from './NoteDialog.mjs';
-import {isLegacyEncrypted} from './Encrypt.mjs';
+import {isLegacyEncrypted, isLocked} from './Encrypt.mjs';
+import {plainText, shortDate} from '../../../../../../../views/neo/src/Format.mjs';
 import NoteBookGrid  from './NoteBookGrid.mjs';
 import NoteGrid      from './NoteGrid.mjs';
 
@@ -181,9 +182,69 @@ class Main extends ModulePanel {
             }, {
                 module   : NoteGrid,
                 reference: 'grid',
-                flex     : 1
+                flex     : 1,
+                // a phone shows the notes as a list; the notebook line only with more notebooks checked
+                phoneList: {
+                    lines   : 2,
+                    tile    : (note, list) => this.noteTile(note, list),
+                    trailing: [{
+                        text       : t('Delete'),
+                        icon       : 'delete',
+                        color      : 'var(--c-danger)',
+                        confirmText: t('Delete?'),
+                        handler    : ({record}) => this.deleteNote(record, false)
+                    }, {
+                        text   : t('More'),
+                        icon   : 'more_horiz',
+                        handler: ({record}) => this.showNoteMenu(record)
+                    }]
+                }
             }]
         }
+    }
+
+    /**
+     * @summary A note as a row of the phone list: name, the start of the content (never of encrypted content),
+     * the notebook when more are checked, the modified date.
+     * @param {Object} note
+     * @param {GO.list.PhoneList} list
+     * @returns {Object} GO.list.ListTile slots
+     */
+    noteTile(note, list) {
+        const locked = isLocked(note);
+
+        return {
+            title       : note.name,
+            subtitle    : locked ? t('Content is encrypted') : plainText(note.content, note.type).substring(0, 100),
+            subtitleIcon: locked ? 'lock' : null,
+            body        : list.lines === 3 ? this.getNoteBookName(note.noteBookId) : null,
+            trailing    : shortDate(note.modifiedAt)
+        }
+    }
+
+    /**
+     * @summary "More" of a swiped note in the phone list: edit and delete, as the detail offers them.
+     * @param {Object} note
+     */
+    showNoteMenu(note) {
+        const me = this;
+
+        MenuList.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : me.getReference('grid').getPhoneList()?.getTileId(note),
+            items   : [{
+                text    : t('Edit'),
+                icon    : 'edit',
+                disabled: isLegacyEncrypted(note) || note.permissionLevel < LEVEL_WRITE,
+                handler : () => me.openDialog(note)
+            }, {separator: true}, {
+                text    : t('Delete'),
+                icon    : 'delete',
+                disabled: note.permissionLevel < LEVEL_DELETE,
+                handler : () => me.deleteNote(note)
+            }]
+        })
     }
 
     /**
@@ -341,7 +402,8 @@ class Main extends ModulePanel {
     }
 
     getNoteBookName(id) {
-        return this.getReference('noteBookList').store.get(id)?.name || ''
+        // the sidebar list may be filtered by its search: noteBooks holds them all
+        return this.getReference('noteBookList').store.get(id)?.name || this.noteBooks.find(b => String(b.id) === String(id))?.name || ''
     }
 
     /**
@@ -373,7 +435,9 @@ class Main extends ModulePanel {
 
         if (!me.isDestroyed) {
             me.getReference('newButton').disabled = !me.noteBooks.some(b => b.permissionLevel >= LEVEL_CREATE);
-            me.syncSelectAll()
+            me.syncSelectAll();
+            // the notebook line of the phone list reads the names
+            me.getReference('grid').getPhoneList()?.refreshTiles()
         }
     }
 
@@ -395,6 +459,8 @@ class Main extends ModulePanel {
         }
 
         me.getReference('tableTitle').title = ids.length ? ids.map(id => me.getNoteBookName(id)).join(', ') : t('All notes');
+        // more notebooks: the phone list shows each note's notebook on a third line
+        me.getReference('grid').getPhoneList()?.set({lines: ids.length > 1 ? 3 : 2});
 
         // nothing checked: no restriction, all notes (same as the server and GOUI)
         me.getReference('grid').store.setFilter({noteBookId: ids.length ? ids : undefined}).catch(() => {})
@@ -620,10 +686,21 @@ class Main extends ModulePanel {
         grid.store.load().catch(() => {}) // loadError shows it
     }
 
-    async deleteNote(note) {
+    /**
+     * @summary Deletes a note, after asking unless the user confirmed already (a swipe action's confirm tap).
+     * @param {Object} note
+     * @param {Boolean} [ask=true]
+     */
+    async deleteNote(note, ask = true) {
         let me = this;
 
-        const confirmed = await ConfirmDialog.ask({
+        // the swipe action is offered on every note; the More menu and the detail disable it
+        if (note.permissionLevel < LEVEL_DELETE) {
+            me.showError(t('Access denied'));
+            return
+        }
+
+        const confirmed = !ask || await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
             message : fmt(t("Are you sure you want to delete '{item}'?"), {item: note.name})

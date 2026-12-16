@@ -193,3 +193,17 @@
         border-top   : 0;
     }
 }
+
+// Touch: every native scrollbar (detail, editors, textareas, lists) as wide as the grid's (go/grid/Container.scss),
+// not the hairline overlay one. :where() keeps it at zero specificity, so scrollers that hide their bar win.
+:where(body.neo-theme-go.neo-has-touch) ::-webkit-scrollbar {
+    height: go.dp(16);
+    width : go.dp(16);
+}
+
+:where(body.neo-theme-go.neo-has-touch) ::-webkit-scrollbar-thumb {
+    background-clip : padding-box;
+    background-color: var(--neo-grid-scrollbar-thumb-color, color-mix(in srgb, var(--fg-text) 45%, transparent)); // the grid sheet loads per component
+    border          : go.dp(4) solid transparent;
+    border-radius   : var(--neo-grid-scrollbar-thumb-border-radius, 16px);
+}

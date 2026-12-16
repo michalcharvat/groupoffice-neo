@@ -236,3 +236,25 @@ describe('C7 review fixes', () => {
         userFormat.dateFormat = saved
     })
 });
+
+describe('GO.Format list row helpers', () => {
+    after(() => Object.assign(userFormat, saved));
+
+    it('plainText() strips HTML and Markdown to one line', () => {
+        assert.equal(Format.plainText('<p>Hello&nbsp;<b>world</b></p><p>a &amp; b</p><script>x()</script>'), 'Hello world a & b');
+        assert.equal(Format.plainText('# Title\n\n- **bold** and _it_\n> [link](http://x) `code`', 'markdown'), 'Title bold and it link code');
+        assert.equal(Format.plainText('  two\n\nlines ', 'text'), 'two lines');
+        assert.equal(Format.plainText(null), '')
+    });
+
+    it('shortDate() gives the time today, day and month this year, else the date', () => {
+        Object.assign(userFormat, {dateFormat: 'd-m-Y', timeFormat: 'H:i'});
+        const now = new Date(), pad = n => String(n).padStart(2, '0'),
+              ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        assert.equal(Format.shortDate(`${ymd(now)} 07:05:00`), '07:05');
+        assert.equal(Format.shortDate('2001-03-04 10:00:00'), '04-03-2001');
+        const other = new Date(now.getFullYear(), now.getMonth() === 0 ? 1 : 0, 15);
+        assert.match(Format.shortDate(`${ymd(other)} 10:00:00`), /^15 \S+$/);
+        assert.equal(Format.shortDate(null), '')
+    });
+});

@@ -1,0 +1,29 @@
+@use "../../../../go/go";
+
+// GO.list.PhoneList: a GO.grid.GridPanel with phoneList shows it instead of its header and rows in a phone-wide window
+.go-grid:not(.go-grid-phone) > .go-phone-list,
+.go-grid.go-grid-phone > :not(.go-phone-list) {
+    display: none !important;
+}
+
+.go-grid.go-grid-phone > .go-phone-list {
+    flex      : 1 1 0;
+    min-height: 0;
+}
+
+// the grid's empty state over the list (it has no header there)
+.go-grid.go-grid-phone.go-grid-empty {
+    &::before,
+    &::after {
+        z-index: 1;
+    }
+
+    &[data-empty-icon]::before,
+    &::after {
+        top: go.dp(20);
+    }
+
+    &[data-empty-icon]::after {
+        top: go.dp(84);
+    }
+}

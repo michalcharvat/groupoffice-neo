@@ -1,0 +1,121 @@
+import {cleanUp, component, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
+
+// Notes on a phone: the grid shows GO.list.PhoneList (GO.grid.GridPanel phoneList) with GO.list.ListTile rows; real
+// touch input (hasTouch, CDP Input.dispatchTouchEvent), since GO.list.plugin.SwipeActions ignores the mouse.
+
+const name = `e2e phone note ${Date.now()}`;
+
+test.use({viewport: {width: 390, height: 844}, hasTouch: true});
+
+test.afterEach(async ({page}) => {
+	await cleanUp(page, 'Note', 'name', name);
+	await cleanUp(page, 'NoteBook', 'name', name, {filter: {}})
+});
+
+/**
+ * A horizontal touch swipe over the element, from its right part leftwards (dx < 0).
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ * @param {Number} dx px
+ */
+async function swipe(page, locator, dx) {
+	const box = await locator.boundingBox(),
+		  cdp = await page.context().newCDPSession(page),
+		  y   = box.y + box.height / 2,
+		  x0  = box.x + box.width * .8,
+		  touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+
+	await touch('touchStart', x0);
+
+	for (let step = 1; step <= 10; step++) {
+		await touch('touchMove', x0 + dx * step / 10);
+		await page.waitForTimeout(16)
+	}
+
+	await touch('touchEnd', x0 + dx);
+	await cdp.detach()
+}
+
+test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe delete', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	// two note books the user can add to: one of theirs plus one made here when there is no second
+	const [[, {list: books}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 40}}, 'q'],
+		['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id', 'name']}, 'g']]).then(r => [r[1]]);
+	// books the user may delete in; made here when there are fewer than two (cleaned up by name)
+	const missing = Math.max(0, 2 - books.length);
+
+	if (missing) {
+		const create = Object.fromEntries([...Array(missing).keys()].map(i => ['b' + i, {name: `${name} book ${i}`}])),
+			  [[, {created}]] = await jmap(page, [['NoteBook/set', {create}, 's']]);
+
+		Object.keys(create).forEach(key => books.push({id: created[key].id, name: create[key].name}))
+	}
+
+	const [book] = books;
+
+	await jmap(page, [['Note/set', {create: {
+		a: {name, noteBookId: book.id, content: '<p>Hello <b>phone</b>&nbsp;list</p>'}
+	}}, 's']]);
+
+	// one note book checked (the note's): two lines
+	const bookListId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
+	await app.callMethod(bookListId, 'store.load');
+	await app.callMethod(viewId, 'onSelectAllNoteBooks', [false]);
+	// like a user: the sidebar, a tap on the note's book, back to the notes
+	await app.callMethod(viewId, 'activatePanel', ['west']);
+	await page.locator('#' + await app.callMethod(bookListId, 'getItemId', [String(book.id)])).tap();
+	await app.callMethod(viewId, 'activatePanel', ['center']);
+	await until(async () => {
+		const {'store.jmapFilter': filter} = await app.getComponent(gridId, ['store.jmapFilter']);
+		return filter?.noteBookId?.length === 1 && String(filter.noteBookId[0]) === String(book.id)
+	}, 'exactly the note\'s note book checked');
+	await app.callMethod(viewId, 'onSearch', [name]);
+	await until(async () => (await records(app, gridId)).some(r => r.name === name), 'the note in the store');
+
+	// the phone list replaces the grid's rows
+	const grid = page.locator('#' + gridId),
+		  tile = grid.locator('.go-list-tile', {hasText: name});
+
+	await expect(grid).toHaveClass(/go-grid-phone/);
+	await expect(grid.locator('> .go-phone-list')).toBeVisible();
+	await expect(grid.locator('.neo-grid-header-toolbar').first()).toBeHidden();
+	await expect(tile).toBeVisible();
+	await expect(tile.locator('.go-list-tile-subtitle')).toHaveText('Hello phone list');
+	await expect(tile.locator('.go-list-tile-trailing')).not.toBeEmpty();
+	await expect(tile.locator('.go-list-tile-body')).toHaveCount(0);
+
+	// a tap opens the note in the detail
+	await tile.locator('.go-list-tile-title').tap();
+	const detailId = await component(app, {reference: 'detail'}, {rootId: viewId});
+	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name, 'the tapped note in the detail');
+	// back to the list, as the detail's back button does (the row's selectionChange may show the detail once more)
+	await expect(async () => {
+		await app.callMethod(viewId, 'activatePanel', ['center']);
+		await expect(tile).toBeVisible({timeout: 1000})
+	}).toPass();
+
+	// two note books checked: a third line with the note book
+	const bookStore = await app.getComponent(bookListId, ['store.count']);
+	expect(bookStore['store.count']).toBeGreaterThan(1);
+	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
+	await expect(tile.locator('.go-list-tile-body')).toHaveText(book.name);
+
+	// swipe left: Delete asks with a second tap, then the note is gone
+	await expect(tile.locator('.go-list-tile-body')).toBeVisible();
+	await swipe(page, tile, -200);
+	const del = tile.locator('.go-swipe-action', {hasText: 'Delete'});
+	await expect(del).toBeVisible();
+	await del.tap();
+	await expect(tile.locator('.go-swipe-action-text', {hasText: 'Delete?'})).toBeVisible();
+	await tile.locator('.go-swipe-action', {hasText: 'Delete?'}).tap();
+
+	await until(async () => !(await jmap(page, [['Note/query', {filter: {text: name}}, 'q']]))[0][1].ids.length, 'the swiped note deleted');
+	await expect(grid.locator('.go-list-tile', {hasText: name})).toHaveCount(0)
+});
