@@ -1,7 +1,5 @@
 // GO.zpushadmin.view.Main: devices grid | device details
 .neo-theme-go .go-zpushadmin {
-    height: 100%;
-
     .go-zpa-title {
         font-size  : 1.1em;
         font-weight: 500;
@@ -25,10 +23,6 @@
 
     .go-zpa-disabled {
         color: var(--fg-error);
-    }
-
-    .go-zpa-detail {
-        border-left: 1px solid var(--fg-line);
     }
 
     .go-zpa-errors {
