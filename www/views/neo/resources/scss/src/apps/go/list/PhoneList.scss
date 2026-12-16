@@ -76,7 +76,7 @@
 // and the overflow clip (inner radius = border-radius - border) stay inside the rounded card
 .go-phone-list {
     $gap   : go.dp(8);
-    $side  : go.dp(12);
+    $side  : $gap; // same as the top gap
     $radius: go.dp(12);
 
     background-color: var(--bg-mid);
