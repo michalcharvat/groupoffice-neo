@@ -16,8 +16,11 @@
 // the 8px thumb border, so both are set here with a stronger selector)
 body.neo-theme-go.neo-has-touch .neo-grid-vertical-scrollbar { // neo-theme-go sits on body itself
     width: go.dp(16);
-    // the bar overlays the row end: a tap on a row ⋮ or action button must reach the row, not the bar
-    pointer-events: none;
+    // the bar overlays the row end: a tap on a row ⋮ or action button must reach the row, not the bar; a touch
+    // laptop (neo-has-touch, but a mouse) keeps dragging the thumb
+    @media (hover: none) and (pointer: coarse) {
+        pointer-events: none;
+    }
 
     &::-webkit-scrollbar {
         width: go.dp(16);
