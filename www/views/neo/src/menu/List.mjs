@@ -36,7 +36,9 @@ Neo.setupClass(Model);
  * An item's `detail` shows a muted text after its own, e.g. the address book of an organization.
  * An item with `checked: true|false` is a check item (ExtJS menu checkitem): a check box icon in place of
  * `icon`. The menu doesn't toggle it: the handler changes the state and the next menu shows it
- * (`{text: t('Show archived'), checked: showArchived, handler: toggle}`). shortcut: no menuitemcheckbox /
+ * (`{text: t('Show archived'), checked: showArchived, handler: toggle}`). With a `group` (ExtJS checkitem
+ * `group`) it is a radio item: a radio button icon, one of the group checked
+ * (`{text: t('High'), group: 'priority', checked: priority === 1, handler}`). shortcut: no menuitemcheckbox /
  * aria-checked, neo's menu has no `menu` role to hold them; add both together when the menu gets ARIA roles.
  *
  * An item with `upload` opens the browser's file chooser (UploadButton options `accept`, `multiple`,
@@ -132,7 +134,9 @@ class List extends MenuList {
         let me    = this,
             items = value || [];
 
-        me.itemIcons   = items.map(item => typeof item?.checked === 'boolean' ? (item.checked ? 'check_box' : 'check_box_outline_blank') : item?.icon || null);
+        me.itemIcons   = items.map(item => typeof item?.checked !== 'boolean' ? item?.icon || null
+            : item.group ? (item.checked ? 'radio_button_checked' : 'radio_button_unchecked')
+            : item.checked ? 'check_box' : 'check_box_outline_blank');
         me.itemIconColors = items.map(item => item?.iconColor || null);
         me.itemBadges  = items.map(item => item?.badge || null);
         me.itemBadgeColors = items.map(item => item?.badgeColor || null);

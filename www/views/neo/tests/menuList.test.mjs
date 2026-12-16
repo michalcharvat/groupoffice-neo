@@ -388,5 +388,15 @@ describe('GO.menu.List check items', () => {
         menu.store.items.forEach(record => assert.notEqual(typeof record.checked, 'boolean'));
         assert.equal(menu.isCheckableCommand(menu.store.items[0]), false);
         menu.destroy()
+    });
+
+    it('shows a radio button icon for an item with a group', () => {
+        const menu = Neo.create(MenuList, {appName: 'test', selectionModel: {module: SelectionModel}, items: [
+            {text: 'High', group: 'priority', checked: true},
+            {text: 'Low', group: 'priority', checked: false}
+        ]});
+
+        assert.deepEqual(menu.itemIcons, ['radio_button_checked', 'radio_button_unchecked']);
+        menu.destroy()
     })
 });
