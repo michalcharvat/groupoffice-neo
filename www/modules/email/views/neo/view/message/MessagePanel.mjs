@@ -56,7 +56,10 @@ import * as messageApi from './messageApi.mjs';
  *             menuItems   : [{text: '…', icon: '…', handler}]  // the "more" menu
  *         }),
  *         // optional: items of an attachment's menu (e.g. smime "Import certificate")
- *         attachmentMenuItems: (attachment, message, panel) => []
+ *         attachmentMenuItems: (attachment, message, panel) => [],
+ *         // optional, synchronous: click / "Open" on an attachment; true = handled, core then does
+ *         // nothing (e.g. winmail.dat runs the winmail extract; async work runs after returning true)
+ *         openAttachment: (attachment, message, panel) => false
  *     }
  */
 class MessagePanel extends Container {
