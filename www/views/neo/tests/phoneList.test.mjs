@@ -26,5 +26,43 @@ describe('GO.list.PhoneList on neo 14.2', () => {
         assert.equal(list.selectionModel.getSelection().length, 1, 'a tap on a closed row still selects');
 
         list.destroy()
+    });
+
+    it('a disabled row (the grid\'s rowDisabled) does not select and counts as disabled', () => {
+        const parent = {rowDisabled: record => record.id === 1},
+              list   = Neo.create(PhoneList, {appName: 'test', store: {keyProperty: 'id', model: {fields: [{name: 'id'}]}, data: [{id: 1}, {id: 2}]}}),
+              node   = recordId => ({id: list.getSlotId(recordId - 1), tagName: 'li', cls: [list.itemCls], data: {recordId}});
+
+        Object.defineProperty(list, 'parent', {get: () => parent});
+
+        assert.equal(list.getInteractiveItemIndex([node(1)]), undefined);
+        assert.equal(list.getInteractiveItemIndex([node(2)]), 0);
+        list.selectionModel.onListClick({currentTarget: node(1), path: [node(1)]});
+        assert.equal(list.selectionModel.getSelection().length, 0);
+        assert.equal(list.isRecordDisabled(list.store.get(1)), true);
+
+        list.destroy()
+    });
+
+    it('showSelected() marks every record of the grid\'s selection', () => {
+        const list = Neo.create(PhoneList, {appName: 'test', store: {keyProperty: 'id', model: {fields: [{name: 'id'}]}, data: [{id: 1}, {id: 2}, {id: 3}]}}),
+              {store} = list;
+
+        list.showSelected([store.get(1), store.get(3)]);
+        assert.equal(list.selectionModel.getSelection().length, 2);
+
+        list.showSelected([store.get(2)]);
+        assert.equal(list.selectionModel.getSelection().length, 1);
+
+        // a multi select model too: the old marks go
+        list.selectionModel.singleSelect = false;
+        list.showSelected([store.get(1), store.get(3)]);
+        list.showSelected([store.get(2)]);
+        assert.equal(list.selectionModel.getSelection().length, 1);
+
+        list.showSelected([]);
+        assert.equal(list.selectionModel.getSelection().length, 0);
+
+        list.destroy()
     })
 });

@@ -7,7 +7,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {resolveTimeZone, setUserTimeZone, toIsoAt, toIsoLocal, toUserTime} = await import('../src/DateUtil.mjs'),
-      {formatDateTime, formatUserDateTime, userFormat} = await import('../src/Format.mjs'),
+      {formatDateTime, formatUserDateTime, smartDateTime, shortDate, userFormat} = await import('../src/Format.mjs'),
       {default: DateTimeField}                  = await import('../src/form/DateTimeField.mjs'),
       {default: Scheduler}                      = await import('../src/scheduler/Scheduler.mjs');
 
@@ -225,6 +225,11 @@ describe('a wall time in the browser\'s own DST gap or fold', () => {
             assert.equal(formatUserDateTime('2026-03-29T02:30:00Z', 'UTC'), '29-03-2026 02:30');
             assert.equal(formatDateTime('2026-03-29T02:30:00Z', 'UTC'), new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'}).format(Date.UTC(2026, 2, 29, 2, 30)));
             assert.equal(formatUserDateTime('2026-03-29T02:30:00', 'UTC'), '29-03-2026 02:30');
+            // list helpers read the wall time too: a user in UTC sees 02:30, not the browser's 03:30
+            setUserTimeZone('UTC');
+            assert.match(smartDateTime('2001-03-25T02:30:00Z'), /02:30$/);
+            assert.equal(shortDate('2001-03-25T02:30:00Z'), '25-03-2001');
+            setUserTimeZone(null);
         } finally {
             Object.assign(userFormat, {dateFormat, timeFormat})
         }

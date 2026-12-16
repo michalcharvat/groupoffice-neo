@@ -1,24 +1,15 @@
-import Container from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
-import Toolbar   from '../../../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
-import EmptyState from '../../../../../../../views/neo/src/component/EmptyState.mjs';
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import {escapeHtml, formatDate, textToHtml, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
-import CommentsPanel from '../../../../../../../views/neo/src/detail/CommentsPanel.mjs';
-import FilesPanel    from '../../../../../../../views/neo/src/detail/FilesPanel.mjs';
+import Card          from '../../../../../../../views/neo/src/detail/Card.mjs';
+import {cellsHtml, iconListHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
+import Panel         from '../../../../../../../views/neo/src/detail/Panel.mjs';
+import PropertyList  from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import ReadMore      from '../../../../../../../views/neo/src/detail/ReadMore.mjs';
-import ModuleCards   from '../../../../../../../views/neo/src/detail/ModuleCards.mjs';
-import DetailPanel   from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import DateField     from '../../../../../../../views/neo/src/form/DateField.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import AddLinkButton    from '../../../../../../../views/neo/src/links/AddLinkButton.mjs';
-import LinkBrowseButton from '../../../../../../../views/neo/src/links/LinkBrowserButton.mjs';
-import LinkCards        from '../../../../../../../views/neo/src/links/LinkCards.mjs';
-import DetailFieldsets  from '../../../../../../../views/neo/src/customfields/DetailFieldsets.mjs';
 import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
-import {print} from '../../../../../../../views/neo/src/print.mjs';
 import {phoneClick} from '../../../../../../../views/neo/src/phoneMenu.mjs';
 import {streetAddress} from '../../../../../../../views/neo/src/util.mjs';
 import {contactAvatarHtml, downloadUrl, t, transformUrl, typeName} from '../util.mjs';
@@ -35,139 +26,38 @@ const formatYmd = ymd => {
 };
 
 /**
- * Right pane: the selected contact (ExtJS ContactDetail): name with avatar, e-mail
- * addresses, phone numbers, addresses, dates, address book, company details, notes,
- * then as classic the custom fields, other modules' cards, links, comments, action date, files
- * and history. Toolbar as classic: edit, add link, links, files, more (Star is in the more menu).
+ * @summary Right pane: the selected contact on GO.detail.Panel (ExtJS ContactDetail): name with avatar, e-mail
+ * addresses, phone numbers, addresses, dates, address book, company details, notes, then as classic the custom
+ * fields, other modules' cards, links, comments, action date, files and history. Toolbar as classic: edit, add
+ * link, links, files, ⋮ (the host's contact menu, `menuItems`; Star is in it).
  *
- * Events: edit {contact}, more {contact, target} (the more button)
+ * The host shows a contact with setRecord(contact).
+ * Events: edit {record} (GO.detail.Panel)
+ * @class GO.addressbook.view.ContactDetail
+ * @extends GO.detail.Panel
  */
-class ContactDetail extends Container {
+class ContactDetail extends Panel {
     static config = {
-        className: 'GO.addressbook.view.ContactDetail',
-        baseCls  : ['go-addressbook-detail', 'neo-container'],
-        layout   : {ntype: 'vbox', align: 'stretch'},
-        items    : [{
-            module   : Toolbar,
-            cls      : ['go-border-bottom'],
-            flex     : 'none',
-            reference: 'toolbar',
-            // classic ContactDetail tbar: edit, add, links, files, more (Star is in the more menu)
-            items    : ['->', {
-                module   : Button,
-                icon     : 'edit',
-                reference: 'editButton',
-                tooltip  : t('Edit'),
-                disabled : true,
-                handler  : 'up.onEdit'
-            }, {
-                module   : AddLinkButton,
-                reference: 'addLinkButton'
-            }, {
-                module   : LinkBrowseButton,
-                reference: 'linkBrowseButton'
-            }, {
-                // GO.files.DetailFileBrowserButton
-                module   : Button,
-                icon     : 'folder',
-                reference: 'filesButton',
-                tooltip  : t('Files'),
-                disabled : true,
-                handler  : 'up.onFiles'
-            }, {
-                module   : Button,
-                icon     : 'more_vert',
-                reference: 'moreButton',
-                tooltip  : t('More'),
-                disabled : true,
-                handler  : 'up.onMore'
-            }]
-        }, {
-            module    : EmptyState,
-            cls       : ['go-selection-empty'],
-            flex      : 1,
-            moduleName: 'addressbook'
-        }, {
-            ntype    : 'container',
-            cls      : ['go-detail-scroller'],
-            flex     : 1,
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            reference: 'scroller',
+        className : 'GO.addressbook.view.ContactDetail',
+        baseCls   : ['go-addressbook-detail', 'go-detail-panel', 'neo-container'],
+        entityName: 'Contact',
+        cards     : ['customFields', 'links', 'comments', {
+            // ExtJS addActionDate(): saved right away; an input, left out of print
+            module   : Card,
+            reference: 'actionDateCard',
+            cls      : ['go-addressbook-action-date', 'go-print-hide'],
+            title    : t('Action date'),
+            hidden   : true,
             items    : [{
-                ntype    : 'component',
-                reference: 'body',
-                flex     : 'none',
-                html     : ''
-            }, {
-                // ExtJS Notes panel: links clickable, long text cut off with "More"
-                ntype    : 'container',
-                reference: 'notesCard',
-                cls      : ['go-card', 'go-pad', 'go-addressbook-notes'],
-                flex     : 'none',
-                hidden   : true,
-                layout   : null,
-                items    : [{ntype: 'component', tag: 'h3', text: t('Notes')}, {module: ReadMore, reference: 'notes'}]
-            }, {
-                module   : DetailFieldsets,
-                reference: 'customFields',
-                flex     : 'none'
-            }, {
-                // other modules' cards (ModuleRegistry `detailCards`, e.g. sf/ares)
-                module    : ModuleCards,
-                entityName: 'Contact',
-                reference : 'moduleCards',
-                flex      : 'none'
-            }, {
-                module   : LinkCards,
-                reference: 'links',
-                flex     : 'none'
-            }, {
-                module   : CommentsPanel,
-                reference: 'comments',
-                flex     : 'none',
-                hidden   : true
-            }, {
-                // ExtJS addActionDate(): saved right away. Order as classic: custom fields, links, comments,
-                // action date, files, history
-                ntype    : 'container',
-                reference: 'actionDateCard',
-                // an input, left out of print
-                cls      : ['go-card', 'go-pad', 'go-addressbook-action-date', 'go-print-hide'],
-                flex     : 'none',
-                hidden   : true,
-                layout   : {ntype: 'vbox', align: 'stretch'},
-                items    : [{
-                    ntype: 'component',
-                    tag  : 'h3',
-                    text : t('Action date')
-                }, {
-                    module       : DateField,
-                    reference    : 'actionDate',
-                    labelText    : t('Action date'),
-                    labelPosition: 'inline',
-                    hideLabel    : true,
-                    width        : 200
-                }]
-            }, {
-                module   : FilesPanel,
-                reference: 'files',
-                flex     : 'none',
-                hidden   : true
-            }, {
-                // history, or created / modified without the history module (ExtJS addHistory());
-                // read on import, which happens after login
-                module   : DetailPanel.prototype.getCard('history').module,
-                reference: 'history',
-                flex     : 'none',
-                hidden   : true
+                module       : DateField,
+                reference    : 'actionDate',
+                labelText    : t('Action date'),
+                labelPosition: 'inline',
+                hideLabel    : true,
+                width        : 200
             }]
-        }]
+        }, 'files', 'history']
     }
-
-    /**
-     * @member {Object|null} contact=null
-     */
-    contact = null
 
     /**
      * Address book names by id (the detail shows the contact's address book)
@@ -175,15 +65,44 @@ class ContactDetail extends Container {
      */
     addressBookNames = new Map()
 
+    /**
+     * Items of ⋮ for the contact, set by the host: contact => Promise<Object[]|null>
+     * @member {Function|null} menuItems=null
+     */
+    menuItems = null
+
+    /**
+     * @summary The contact card, Company and Notes (ExtJS: links clickable, long text cut off with "More").
+     * @returns {Object[]}
+     */
+    createBody() {
+        return [
+            {module: PropertyList, reference: 'contactCard', header: false},
+            {module: PropertyList, reference: 'companyCard', title: t('Company')},
+            {module: Card, reference: 'notesCard', title: t('Notes'), hidden: true, items: [{module: ReadMore, reference: 'notes'}]}
+        ]
+    }
+
+    /**
+     * @summary Saves the action date on change and handles clicks on the contact card.
+     */
     onConstructed() {
         super.onConstructed();
 
         let me = this;
 
-        // as classic: only with the files module
-        me.getReference('filesButton').hidden = !me.getReference('files').filesModule;
         me.getReference('actionDate').on('change', ({value}) => me.onActionDateChange(value));
-        me.getReference('body').addDomListeners({click: me.onBodyClick, keydown: me.onBodyKeyDown, scope: me})
+        me.getReference('contactCard').addDomListeners({click: me.onBodyClick, keydown: me.onBodyKeyDown, scope: me})
+    }
+
+    /**
+     * @summary The host's contact menu for ⋮.
+     * @param {Object} record
+     * @param {Object[]} items
+     * @returns {Promise<Object[]|null>|Object[]} the host's contact menu
+     */
+    loadMoreMenu(record, items) {
+        return this.menuItems ? this.menuItems(record) : items
     }
 
     /**
@@ -202,7 +121,7 @@ class ContactDetail extends Container {
      */
     onBodyClick(data) {
         let me      = this,
-            contact = me.contact,
+            contact = me.record,
             path    = data.path || [],
             phone   = path.find(n => n.cls?.includes('go-addressbook-phone')),
             street  = path.find(n => n.cls?.includes('go-addressbook-address')),
@@ -233,72 +152,40 @@ class ContactDetail extends Container {
     }
 
     /**
-     * @summary Shows the contact, or empties the detail; points the toolbar and the cards to it.
+     * @summary The contact's cards and the action date.
      * @param {Object|null} contact
      */
-    async setContact(contact) {
-        let me    = this,
-            level = contact?.permissionLevel || 0,
-            id    = contact?.id || null;
+    async renderRecord(contact) {
+        let me         = this,
+            actionCard = me.getReference('actionDateCard'),
+            // a later contact wins over this one's address book lookup
+            generation = me.renderGeneration = (me.renderGeneration || 0) + 1;
 
-        me.contact = contact;
-        me.toggleCls('go-has-selection', !!contact);
-
-        me.getReference('editButton').disabled = !contact || level < LEVEL_WRITE;
-        me.getReference('moreButton').disabled = !contact;
-        me.getReference('filesButton').disabled = !contact;
-
-        me.getReference('addLinkButton').setEntity(contact ? 'Contact' : null, id, contact);
-
-        if (me.getReference('linkBrowseButton').target?.entityId !== id) {
-            me.getReference('linkBrowseButton').setEntity(contact ? 'Contact' : null, id)
-        }
-
-        if (me.getReference('links').current?.entityId !== id) {
-            me.getReference('links').setEntity(contact ? 'Contact' : null, id, contact)
-        }
-
-        me.getReference('customFields').editable = level >= LEVEL_WRITE;
-        me.getReference('customFields').setEntity(contact ? 'Contact' : null, id);
-        me.getReference('moduleCards').setEntity(contact ? 'Contact' : null, id, contact);
-
-        ['comments', 'files', 'history'].forEach(ref => {
-            const card = me.getReference(ref);
-
-            card.hidden = !contact;
-
-            if (card.current?.entityId !== id) {
-                card.setEntity(contact ? 'Contact' : null, id, contact)
-            } else if (contact) {
-                card.current.record = contact
-            }
-        });
-
-        const actionCard = me.getReference('actionDateCard');
         actionCard.hidden = !contact;
 
         if (contact) {
             // no change event: setting the loaded value is not an edit
             me.settingActionDate = true;
-            me.getReference('actionDate').set({value: contact.actionAt || null, readOnly: level < LEVEL_WRITE});
+            me.getReference('actionDate').set({value: contact.actionAt || null, readOnly: (contact.permissionLevel || 0) < LEVEL_WRITE});
             me.settingActionDate = false
         }
-
-        // a later setContact() wins over this one's address book lookup
-        const generation = me.renderGeneration = (me.renderGeneration || 0) + 1;
 
         me.getReference('notesCard').hidden = !contact?.notes;
         me.getReference('notes').setHtml(textToHtml(contact?.notes));
 
         if (!contact) {
-            me.getReference('body').html = '';
+            me.getReference('contactCard').setHtml('');
+            me.getReference('companyCard').setHtml('');
             return
         }
 
-        const addressBookName = await me.getAddressBookName(contact.addressBookId);
+        // at once: the links of the previous contact must not stay clickable while the address book name loads
+        const cached = me.addressBookNames.get(String(contact.addressBookId));
+        me.renderContact(contact, cached || '');
 
-        if (!me.isDestroyed && generation === me.renderGeneration) {
-            me.getReference('body').html = me.renderContact(contact, addressBookName)
+        if (cached === undefined && contact.addressBookId) {
+            const addressBookName = await me.getAddressBookName(contact.addressBookId);
+            !me.isDestroyed && generation === me.renderGeneration && addressBookName && me.renderContact(contact, addressBookName)
         }
     }
 
@@ -322,76 +209,58 @@ class ContactDetail extends Container {
     }
 
     /**
-     * @summary The contact's body: header, e-mail, phones, addresses, dates and the other values.
+     * @summary The contact card (header, e-mail, phones, addresses, dates and the other values) and Company.
      * @param {Object} c contact
      * @param {String} addressBookName
-     * @returns {String} HTML, user data escaped
      */
     renderContact(c, addressBookName) {
         const e     = escapeHtml,
               color = c.color ? ` style="color:#${e(String(c.color).replace(/[^0-9a-f]/gi, ''))}"` : '',
-              list  = (icon, rows) => rows.length ? `<div class="go-addressbook-icons">${rows.map((row, i) => `
-                    <div class="go-addressbook-icon-row">
-                        <i class="go-icon">${i === 0 ? icon : ''}</i>
-                        <div>${row}</div>
-                    </div>`).join('')}</div>` : '',
-              item  = (html, label) => `<span class="go-addressbook-value">${html}</span><label>${e(label)}</label>`;
+              // classic: the list's icon on its first row only
+              list  = (icon, rows) => iconListHtml(rows.map((row, i) => ({icon: i === 0 ? icon : '', ...row}))),
+              link  = (cls, data, text, id = '') => ({html: `<a${id ? ` id="${id}"` : ''} class="${cls}" ${data} role="button" tabindex="0">${e(text)}</a>`});
 
         const avatar = contactAvatarHtml(c, ['go-addressbook-avatar']),
-              title  = [c.prefixes, c.name, c.suffixes].filter(Boolean).join(' '),
-              sub    = [c.jobTitle, c.department].filter(Boolean).join(' - '),
               urls   = (c.urls || []).map(u => `<a class="go-addressbook-url" href="${e(transformUrl(u.url, u.type))}" target="_blank" rel="noopener" title="${e(typeName('urlTypes', u.type))}: ${e(u.url)}"><i class="go-icon">${u.type === 'homepage' ? 'home' : 'link'}</i></a>`).join('');
 
         // no href: a mailto: link would leave the composer out (onBodyClick())
-        const emails = (c.emailAddresses || []).map((m, i) => item(`<a class="go-addressbook-email" data-email="${i}" role="button" tabindex="0">${e(m.email)}</a>`, typeName('emailTypes', m.type))),
+        const emails = (c.emailAddresses || []).map((m, i) => ({value: link('go-addressbook-email', `data-email="${i}"`, m.email), label: typeName('emailTypes', m.type)})),
               // no href either: phoneClick() / streetAddress() open them in a new window target (onBodyClick())
-              phones = (c.phoneNumbers || []).map((p, i) => item(`<a id="${this.id}__phone-${i}" class="go-addressbook-phone" data-phone="${i}" role="button" tabindex="0">${e(p.number)}</a>`, typeName('phoneTypes', p.type))),
+              phones = (c.phoneNumbers || []).map((p, i) => ({value: link('go-addressbook-phone', `data-phone="${i}"`, p.number, `${this.id}__phone-${i}`), label: typeName('phoneTypes', p.type)})),
               addresses = (c.addresses || []).map((a, i) => {
                   const text = a.formatted || [a.address, [a.zipCode, a.city].filter(Boolean).join(' '), a.state, a.country].filter(Boolean).join('\n');
-                  return item(`<a class="go-addressbook-address" data-address="${i}" role="button" tabindex="0">${e(text)}</a>`, typeName('addressTypes', a.type))
+                  return {value: link('go-addressbook-address', `data-address="${i}"`, text), label: typeName('addressTypes', a.type)}
               }),
-              dates  = (c.dates || []).map(d => item(e(formatYmd(d.date)), typeName('dateTypes', d.type))),
+              dates  = (c.dates || []).map(d => ({value: formatYmd(d.date), label: typeName('dateTypes', d.type)})),
               other  = [];
 
-        addressBookName && other.push(item(e(addressBookName), t('Address book')));
-        GENDERS[c.gender] && !c.isOrganization && other.push(item(e(t(GENDERS[c.gender])), t('Gender')));
+        addressBookName && other.push({value: addressBookName, label: t('Address book')});
+        GENDERS[c.gender] && !c.isOrganization && other.push({value: t(GENDERS[c.gender]), label: t('Gender')});
 
-        const company = [
-            c.IBAN && ['IBAN', c.IBAN],
-            c.BIC && ['BIC', c.BIC],
-            c.vatNo && [t('VAT number'), c.vatNo],
-            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.buyerReference || c.vatReverseCharge) && [t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No')],
-            c.registrationNumber && [t('Registration number'), c.registrationNumber],
-            c.debtorNumber && [t('Customer number'), c.debtorNumber],
-            c.buyerReference && [t('Buyer reference'), c.buyerReference]
-        ].filter(Boolean);
+        this.getReference('contactCard').setHtml(nameHeaderHtml({
+            avatar  : c.photoBlobId ? `<a href="${e(downloadUrl(c.photoBlobId, true))}" target="_blank" rel="noopener">${avatar}</a>` : avatar,
+            title   : {html: `<span${color}>${e([c.prefixes, c.name, c.suffixes].filter(Boolean).join(' '))}</span>`},
+            subtitle: [c.jobTitle, c.department].filter(Boolean).join(' - ') || null,
+            aside   : urls
+        }) + list('email', emails) + list('phone', phones) + list('location_on', addresses) + list('cake', dates) + list('import_contacts', other));
 
-        return `
-            <div class="go-card go-pad go-addressbook-contact">
-                <div class="go-addressbook-name-panel">
-                    ${c.photoBlobId ? `<a href="${e(downloadUrl(c.photoBlobId, true))}" target="_blank" rel="noopener">${avatar}</a>` : avatar}
-                    <div class="go-addressbook-name">
-                        <h3${color}>${e(title)}</h3>
-                        ${sub ? `<h4>${e(sub)}</h4>` : ''}
-                    </div>
-                    ${urls ? `<div class="go-addressbook-urls">${urls}</div>` : ''}
-                </div>
-                ${list('email', emails)}
-                ${list('phone', phones)}
-                ${list('location_on', addresses)}
-                ${list('cake', dates)}
-                ${list('import_contacts', other)}
-            </div>
-            ${company.length ? `
-            <div class="go-card go-pad go-addressbook-company">
-                <h3>${e(t('Company'))}</h3>
-                <dl class="go-dl">${company.map(([term, value]) => `<dt>${e(term)}</dt><dd>${e(value)}</dd>`).join('')}</dl>
-            </div>` : ''}`
+        this.getReference('companyCard').setHtml(cellsHtml([
+            c.IBAN && ['s6 pad', 'IBAN', c.IBAN],
+            c.BIC && ['s6 pad', 'BIC', c.BIC],
+            c.vatNo && ['s6 pad', t('VAT number'), c.vatNo],
+            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.buyerReference || c.vatReverseCharge) && ['s6 pad', t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No')],
+            c.registrationNumber && ['s6 pad', t('Registration number'), c.registrationNumber],
+            c.debtorNumber && ['s6 pad', t('Customer number'), c.debtorNumber],
+            c.buyerReference && ['s6 pad', t('Buyer reference'), c.buyerReference]
+        ]))
     }
 
+    /**
+     * @summary Saves a changed action date right away (ExtJS addActionDate()).
+     */
     async onActionDateChange(value) {
         let me      = this,
-            contact = me.contact;
+            contact = me.record;
 
         if (me.settingActionDate || !contact || (contact.actionAt || null) === (value || null)) {
             return
@@ -405,40 +274,13 @@ class ContactDetail extends Container {
         }
     }
 
-    onEdit() {
-        this.contact && this.fire('edit', {contact: this.contact})
-    }
-
-    onFiles() {
-        this.contact && this.getReference('files').openFolder()
-    }
-
     /**
-     * @summary Asks the host for the contact's "more" menu at the button.
+     * @summary Title of a print and the delete question: the contact's name.
+     * @param {Object} contact
+     * @returns {String}
      */
-    onMore() {
-        this.contact && this.fire('more', {contact: this.contact, target: this.getReference('moreButton').id})
-    }
-
-    /**
-     * Ctrl/Cmd + P prints it (MainView.printActiveModule())
-     * @member {Boolean} isDetailPanel=true
-     */
-    isDetailPanel = true
-
-    /**
-     * @summary Prints the shown item (Ctrl/Cmd + P).
-     * @returns {Boolean} false when nothing is shown
-     */
-    printDetail() {
-        return !!this.contact && (this.print(), true)
-    }
-
-    /**
-     * Prints the shown contact with its cards (ExtJS ContactContextMenu "Print")
-     */
-    print() {
-        this.contact && print(this.getReference('scroller'), {title: this.contact.name})
+    getTitle(contact) {
+        return contact.name || ''
     }
 }
 

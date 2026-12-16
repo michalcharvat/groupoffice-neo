@@ -19,6 +19,13 @@ const LINE_DP = {2: 56, 3: 72};
 const GAP_DP = 8;
 
 /**
+ * Extra height in dp of every row card: 8 above and below its lines (the front centres them), so a two-line card is
+ * dp(72), as a contact card of a phone app
+ * @type {Number}
+ */
+const CARD_PAD_DP = 16;
+
+/**
  * @summary The phone face of a GO.grid.GridPanel: a Neo.list.Buffered of GO.list.ListTile rows over the grid's
  * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
@@ -238,13 +245,13 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Row height for a line count at a density, with the gap above the row card.
+     * @summary Row height for a line count at a density: the card with its padding and the gap above it.
      * @param {Number} lines
      * @param {Number} dp
      * @returns {Number} row height px
      */
     heightFor(lines, dp) {
-        return Math.round(((LINE_DP[lines] || LINE_DP[2]) + GAP_DP) * dp)
+        return Math.round(((LINE_DP[lines] || LINE_DP[2]) + CARD_PAD_DP + GAP_DP) * dp)
     }
 
     /**
@@ -326,7 +333,7 @@ class PhoneList extends Buffered {
     onTileClick({record}) {
         const grid = this.parent;
 
-        if (!record || !grid?.selectTraitRecords || grid.rowDisabled?.(record)) return;
+        if (!record || !grid?.selectTraitRecords || this.isRecordDisabled(record)) return;
 
         // navigate once the row is selected (selectRow() is async), as a grid row click does
         grid.selectTraitRecords([record], () => grid.isDestroyed || !grid.navigateOnRowClick || grid.fire('navigate', {record}))
@@ -346,13 +353,47 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Shows the record selected in the grid (a switch from the grid to the list).
-     * @param {Object|null} record
+     * @summary Shows the records selected in the grid (a switch from the grid to the list, a selection from code):
+     * all of them are marked (a desktop multi selection stays for the bulk actions), the first is scrolled to.
+     * @param {Object[]} records
      */
-    showSelected(record) {
-        const index = record ? this.store?.indexOf(record) : -1;
+    showSelected(records) {
+        const me     = this,
+              store  = me.store,
+              shown  = records.filter(record => store?.indexOf(record) >= 0);
 
-        index >= 0 ? this.selectItem(index) : this.selectionModel?.deselectAll?.()
+        if (!shown.length) {
+            me.selectionModel?.deselectAll?.();
+            return
+        }
+
+        if (!me.disableSelection && me.scrollToIndex(store.indexOf(shown[0]))) {
+            // a multi select model would add to the old marks
+            me.selectionModel?.deselectAll?.(true);
+            me.selectionModel?.select(shown.map(record => me.getItemId(me.getRecordId(record))))
+        }
+    }
+
+    /**
+     * @summary Whether the grid's rowDisabled() disables the record: no selection, tap or swipe.
+     * @param {Object|null} record
+     * @returns {Boolean}
+     */
+    isRecordDisabled(record) {
+        return !!(record && this.parent?.rowDisabled?.(record))
+    }
+
+    /**
+     * @summary Skips a disabled row, so a tap on it selects nothing (GO.list.ListModel).
+     * @param {Object[]} path
+     * @returns {Number|undefined}
+     * @protected
+     */
+    getInteractiveItemIndex(path) {
+        const index = super.getInteractiveItemIndex(path),
+              node  = index === undefined ? null : path[index];
+
+        return node && this.isRecordDisabled(this.store?.get(node.data?.recordId ?? this.getItemRecordId(node.id))) ? undefined : index
     }
 
     /**

@@ -195,11 +195,12 @@ class Main extends ModulePanel {
                         handler : ({record}) => this.openDialog(record)
                     }],
                     trailing: [{
-                        text       : t('Delete'),
-                        icon       : 'delete',
-                        color      : 'var(--c-danger)',
-                        confirmText: t('Delete?'),
-                        handler    : ({record}) => this.deleteNote(record, false)
+                        text    : t('Delete'),
+                        icon    : 'delete',
+                        color   : 'var(--c-danger)',
+                        disabled: note => note.permissionLevel < LEVEL_DELETE,
+                        // asks as the grid and the detail do
+                        handler : ({record}) => this.deleteNote(record)
                     }]
                 }
             }]
@@ -665,11 +666,10 @@ class Main extends ModulePanel {
     }
 
     /**
-     * @summary Deletes a note, after asking unless the user confirmed already (a swipe action's confirm tap).
+     * @summary Deletes a note after asking.
      * @param {Object} note
-     * @param {Boolean} [ask=true]
      */
-    async deleteNote(note, ask = true) {
+    async deleteNote(note) {
         let me = this;
 
         // the swipe action is offered on every note; the detail disables it
@@ -678,7 +678,7 @@ class Main extends ModulePanel {
             return
         }
 
-        const confirmed = !ask || await ConfirmDialog.ask({
+        const confirmed = await ConfirmDialog.ask({
             appName : me.appName,
             windowId: me.windowId,
             message : fmt(t("Are you sure you want to delete '{item}'?"), {item: note.name})

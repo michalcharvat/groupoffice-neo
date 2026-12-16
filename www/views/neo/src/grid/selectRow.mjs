@@ -55,6 +55,8 @@ export async function selectRow(grid, recordId, onSelected) {
     sm.isSelectedRow(recordId) || sm.selectRow(recordId);
     // a click on the row before a load replaced it left the anchor (GO.grid.RowSelectionModel) on its old row id
     sm.anchorId != null && entityOf(sm.anchorId) === String(key) && (sm.anchorId = recordId);
+    // a deep link on a phone: the list marks the row too
+    grid.syncPhoneSelection?.();
     onSelected?.();
 
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -90,6 +92,8 @@ export async function selectRow(grid, recordId, onSelected) {
             return
         }
 
-        sm.selectRow(recordId)
+        sm.selectRow(recordId);
+        // a clear during the wait above may have cleared the phone list's mark as well
+        grid.syncPhoneSelection?.()
     }
 }

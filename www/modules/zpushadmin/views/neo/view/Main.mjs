@@ -2,18 +2,16 @@ import Container       from '../../../../../views/neo/node_modules/neo.mjs/src/c
 import Toolbar         from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button          from '../../../../../views/neo/src/button/Button.mjs';
 import SearchButton    from '../../../../../views/neo/src/toolbar/SearchButton.mjs';
-import DescriptionList from '../../../../../views/neo/src/component/DescriptionList.mjs';
 import Splitter        from '../../../../../views/neo/src/component/Splitter.mjs';
-import EmptyState      from '../../../../../views/neo/src/component/EmptyState.mjs';
 import GridPanel       from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import JsonStore       from '../../../../../views/neo/src/data/JsonStore.mjs';
-import client          from '../../../../../views/neo/src/jmap/Client.mjs';
-import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
+import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog   from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import {decodeEntities, escapeHtml} from '../../../../../views/neo/src/Format.mjs';
-import {print}         from '../../../../../views/neo/src/print.mjs';
+import {escapeHtml} from '../../../../../views/neo/src/Format.mjs';
 import {fmt, t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
+import DeviceDetail    from './DeviceDetail.mjs';
 import DeviceDialog    from './DeviceDialog.mjs';
+import {decodeRecord} from './DeviceDetail.mjs';
 
 const t = translator('legacy', 'zpushadmin');
 
@@ -30,28 +28,10 @@ function status(record) {
 }
 
 /**
- * deviceErrors is nl2br() of the raw Z-Push text (DeviceController::afterDisplay()): back to plain text
- * @param {String|null} value
- * @returns {String}
- */
-function brToText(value) {
-    return String(value ?? '').replace(/<br\s*\/?>/gi, '')
-}
-
-/**
- * The store and display actions send formatted attributes (HTML entities): plain text
- * @param {Object} data
- * @returns {Object}
- */
-function decodeRecord(data) {
-    return Object.fromEntries(Object.entries(data || {}).map(([key, value]) => [key, typeof value === 'string' && key !== 'deviceErrors' ? decodeEntities(value) : value]))
-}
-
-/**
- * ActiveSync management (GO.zpushadmin.MainPanel, administrators): the devices that
+ * @summary ActiveSync management (GO.zpushadmin.MainPanel, administrators): the devices that
  * synchronize with Z-Push (zpushadmin/device/store) with search and delete, the selected
- * device's details from Z-Push in the east (zpushadmin/device/display), edit (may connect,
- * comment) and resync (zpushadmin/admin/resyncDevice).
+ * device's details from Z-Push in the east (GO.zpushadmin.view.DeviceDetail), edit (may connect,
+ * comment).
  */
 class Main extends Container {
     static config = {
@@ -70,12 +50,6 @@ class Main extends Container {
      * @member {String} query=''
      */
     query = ''
-
-    /**
-     * zpushadmin/device/display data of the shown device
-     * @member {Object|null} device=null
-     */
-    device = null
 
     /**
      * @summary Builds the toolbar and the device grid.
@@ -146,70 +120,13 @@ class Main extends Container {
             module : Splitter,
             stateId: 'zpushadmin-east-splitter'
         }, {
-            ntype    : 'container',
-            reference: 'east',
+            module   : DeviceDetail,
+            reference: 'detail',
             cls      : ['go-zpa-detail'],
             flex     : 'none',
             width    : '40rem',
             minWidth : '20rem',
-            layout   : {ntype: 'vbox', align: 'stretch'},
-            items    : [{
-                module: Toolbar,
-                flex  : 'none',
-                cls   : ['go-bg-mid', 'go-border-bottom'],
-                items : ['->', {
-                    module   : Button,
-                    reference: 'resyncButton',
-                    icon     : 'sync',
-                    text     : t('Resync'),
-                    disabled : true,
-                    handler  : () => me.resync()
-                }, {
-                    module   : Button,
-                    reference: 'editButton',
-                    icon     : 'edit',
-                    tooltip  : coreT('Edit'),
-                    disabled : true,
-                    handler  : () => me.edit(me.device?.id)
-                }, {
-                    module   : Button,
-                    reference: 'reloadButton',
-                    icon     : 'refresh',
-                    tooltip  : coreT('Refresh'),
-                    disabled : true,
-                    handler  : () => me.showDevice(me.device?.id)
-                }, {
-                    // DevicePanel (GO.DisplayPanel) printed the shown device
-                    module   : Button,
-                    reference: 'printButton',
-                    icon     : 'print',
-                    tooltip  : coreT('Print'),
-                    disabled : true,
-                    handler  : () => print(me.getReference('details'), {title: me.getReference('heading').text})
-                }]
-            }, {
-                module    : EmptyState,
-                reference : 'empty',
-                flex      : 1,
-                moduleName: 'zpushadmin'
-            }, {
-                ntype    : 'container',
-                reference: 'details',
-                cls      : ['go-zpa-details'],
-                flex     : 1,
-                hidden   : true,
-                layout   : {ntype: 'vbox', align: 'stretch'},
-                items    : [{
-                    ntype    : 'component',
-                    tag      : 'h3',
-                    reference: 'heading',
-                    flex     : 'none'
-                }, {
-                    module   : DescriptionList,
-                    reference: 'list',
-                    flex     : 'none'
-                }]
-            }]
+            listeners: {edit: ({record}) => me.edit(record.id)}
         }]
     }
 
@@ -252,72 +169,19 @@ class Main extends Container {
         return this.getReference('grid').getSelectedRecords()
     }
 
+    /**
+     * @summary Enables delete and shows the single selected device in the detail.
+     */
     onSelectionChange() {
         let me       = this,
             selected = me.getSelected();
 
         me.getReference('deleteButton').disabled = !selected.length;
 
-        const id = selected.length === 1 ? selected[0].id : null;
-        String(id) !== String(me.device?.id) && me.showDevice(id)
-    }
+        const id     = selected.length === 1 ? String(selected[0].id) : null,
+              detail = me.getReference('detail');
 
-    /**
-     * The device's details from Z-Push in the east panel
-     * @param {String|Number|null} id
-     */
-    async showDevice(id) {
-        let me = this;
-
-        me.device = id ? {id} : null;
-        me.setDetailsShown(false);
-
-        if (!id) {
-            return
-        }
-
-        try {
-            const data = decodeRecord((await client.legacy('zpushadmin/device/display', {id})).data);
-
-            if (me.isDestroyed || String(me.device?.id) !== String(id)) {
-                return
-            }
-
-            me.device = data;
-            me.getReference('heading').text = t('Device') + ': ' + (data.device_id || '');
-            me.getReference('list').records = [
-                [t('Name'), data.deviceName],
-                [t('Device Type'), data.device_type],
-                [t('Model'), data.deviceModel],
-                [t('Imei'), data.deviceImei],
-                [t('Operating system'), data.deviceOS],
-                [t('Language'), data.deviceOSLanguage],
-                [t('Operator'), data.deviceOperator],
-                [t('Phone number'), data.devicePhoneNumber],
-                [t('Ip-Address'), data.remote_addr],
-                [t('Activesync version'), data.deviceASVersion || data.as_version],
-                [coreT('Comments'), data.comment],
-                [t('Errors'), {vdom: {tag: 'pre', cls: ['go-zpa-errors'], text: brToText(data.deviceErrors)}}]
-            ].filter(([, value]) => !(value?.vdom && !value.vdom.text));
-            me.setDetailsShown(true)
-        } catch (e) {
-            me.isDestroyed || notifyError(me, e)
-        }
-    }
-
-    /**
-     * @summary Shows the details or, with no device selected, the empty state.
-     * @param {Boolean} shown
-     * @protected
-     */
-    setDetailsShown(shown) {
-        let me = this;
-
-        me.getReference('details').hidden = !shown;
-        // a selected device that loads or failed shows no empty state
-        me.getReference('empty').hidden   = shown || !!me.device;
-
-        ['resyncButton', 'editButton', 'reloadButton', 'printButton'].forEach(ref => me.getReference(ref).disabled = !shown)
+        id !== detail.requestedId && detail.load(id)
     }
 
     /**
@@ -336,38 +200,8 @@ class Main extends Container {
 
             dialog.on('save', async () => {
                 await me.load();
-                me.isDestroyed || me.showDevice(id)
+                me.isDestroyed || me.getReference('detail').reload()
             })
-        } catch (e) {
-            notifyError(me, e)
-        }
-    }
-
-    /**
-     * Z-Push sends all data to the device again
-     */
-    async resync() {
-        let me     = this,
-            device = me.device;
-
-        if (!device?.device_id) {
-            return
-        }
-
-        const yes = await ConfirmDialog.ask({
-            appName : me.appName,
-            windowId: me.windowId,
-            title   : t('Resync Device'),
-            message : t('Do you really want to resynchronize ALL data on the device?')
-        });
-
-        if (!yes || me.isDestroyed) {
-            return
-        }
-
-        try {
-            await client.legacy('zpushadmin/admin/resyncDevice', {deviceId: device.device_id, username: device.username});
-            notify(me, t('Resync Device') + ': ' + device.device_id)
         } catch (e) {
             notifyError(me, e)
         }

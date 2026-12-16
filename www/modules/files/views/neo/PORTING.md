@@ -13,7 +13,7 @@ Feature parity: `docs/neo-files-module.md`.
 | `FilesGrid.js` (`GO.files.FilesGrid`) | `view/FilesGrid.mjs` `GO.files.view.FilesGrid` (`GO.grid.GridPanel` over `data/FolderStore.mjs`) | Main center |
 | `views/Extjs3/TrashGrid.js` (`GO.files.TrashGrid`) | `view/TrashGrid.mjs` `GO.files.view.TrashGrid` | Main center (folder "trash") |
 | `BookmarksGrid.js` (`GO.files.BookmarksGrid`) | `view/BookmarksGrid.mjs` `GO.files.view.BookmarksGrid` (`GO.list.TextList`, `files/bookmark/*`) | Main west ("Favorites") |
-| `FilePanel.js`, `FolderPanel.js` (`GO.DisplayPanel`) | `view/FileDetail.mjs` `GO.files.view.FileDetail` (one detail for both) | Main east |
+| `FilePanel.js`, `FolderPanel.js` (`GO.DisplayPanel`) | `view/FileDetail.mjs` `GO.files.view.FileDetail` (one `GO.detail.Panel` for both: `getEntityName()` File / Folder, custom field values from the display response; Edit = properties, ⋮ = Main's item menu) | Main east |
 | `FilePropertiesDialog.js` | `view/FilePropertiesDialog.mjs` | Main (also for the action of FileDetail) |
 | `VersionsGrid.js` (`GO.files.VersionsGrid`) | `view/VersionsGrid.mjs` `GO.files.view.VersionsGrid` | FilePropertiesDialog "Older versions" |
 | `FolderPropertiesDialog.js` | `view/FolderPropertiesDialog.mjs`, core `permissions/legacyAcl.mjs` (`saveAcl()`, ExtJS `GO.grid.PermissionsPanel`) | Main |

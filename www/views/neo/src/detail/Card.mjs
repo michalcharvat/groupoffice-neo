@@ -12,7 +12,7 @@ import {t} from '../Translate.mjs';
  * showData(data) and clearData().
  * They reload when the server reports a change of their `watch` entities.
  *
- * `header: false` leaves out the title row: a card of its body only.
+ * `header: false` leaves out the title row: a card of its body only. `tools` adds buttons to the title row.
  *
  * Configured `items` fill the body after createBody()'s, so a window or form gets a titled,
  * collapsible block of its own components (no subclass needed):
@@ -59,7 +59,12 @@ class Card extends Container {
          * users with access to the module)
          * @member {String|null} capability=null
          */
-        capability: null
+        capability: null,
+        /**
+         * Item configs of the title row, left of the collapse button (e.g. a refresh button), after createTools()'s
+         * @member {Object[]} tools=[]
+         */
+        tools: []
     }
 
     /**
@@ -111,7 +116,7 @@ class Card extends Container {
                 text    : me.title,
                 appName : me.appName,
                 windowId: me.windowId
-            }), ...me.createTools(), {
+            }), ...me.createTools(), ...me.tools, {
                 module   : Button,
                 icon     : me.collapsed ? 'expand_more' : 'expand_less',
                 reference: 'collapseButton',
