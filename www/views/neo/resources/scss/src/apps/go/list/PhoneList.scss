@@ -68,3 +68,36 @@
         }
     }
 }
+
+// GO.list.PhoneList rows as cards on a grey list: transparent borders make the gap (top, in the row height of
+// PhoneList.heightFor()) and the side margins, so the swipe panels and the front (absolute, in the padding box)
+// and the overflow clip (inner radius = border-radius - border) stay inside the rounded card
+.go-phone-list {
+    $gap   : go.dp(8);
+    $side  : go.dp(12);
+    $radius: go.dp(12);
+
+    background-color: var(--bg-mid);
+    padding-bottom  : $gap;
+
+    // the opaque card front shows hover and selection; the row tint would only paint the gap around the card
+    --neo-list-item-background-color-hover : transparent;
+    --neo-list-item-background-color-active: transparent;
+
+    .go-swipe-item {
+        border       : solid transparent;
+        border-width : $gap $side 0;
+        border-radius: #{$radius + $side} / #{$radius + $gap} #{$radius + $gap} #{$radius} #{$radius};
+        filter       : drop-shadow(0 1px 2px rgba(0, 0, 0, .15));
+    }
+
+    // the front covers the card: white in light, raised grey in dark
+    .go-swipe-front {
+        background: var(--bg-bright);
+    }
+
+    .neo-selected .go-swipe-front,
+    .go-swipe-item.neo-selected .go-swipe-front {
+        background: linear-gradient(var(--bg-selected), var(--bg-selected)), var(--bg-bright);
+    }
+}

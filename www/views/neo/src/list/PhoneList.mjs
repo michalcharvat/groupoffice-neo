@@ -13,6 +13,12 @@ import client          from '../jmap/Client.mjs';
 const LINE_DP = {2: 56, 3: 72};
 
 /**
+ * Gap in dp above every row card (PhoneList.scss draws it as the row's top border)
+ * @type {Number}
+ */
+const GAP_DP = 8;
+
+/**
  * @summary The phone face of a GO.grid.GridPanel: a Neo.list.Buffered of GO.list.ListTile rows over the grid's
  * store, with GO.list.plugin.SwipeActions and neo's Neo.list.plugin.PullToRefresh. Made by the grid from its `phoneList` config and shown instead of the
  * grid's header and rows while the window is as narrow as a phone; see GO.grid.GridPanel#phoneList.
@@ -232,13 +238,13 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Row height for a line count at a density.
+     * @summary Row height for a line count at a density, with the gap above the row card.
      * @param {Number} lines
      * @param {Number} dp
      * @returns {Number} row height px
      */
     heightFor(lines, dp) {
-        return Math.round((LINE_DP[lines] || LINE_DP[2]) * dp)
+        return Math.round(((LINE_DP[lines] || LINE_DP[2]) + GAP_DP) * dp)
     }
 
     /**
