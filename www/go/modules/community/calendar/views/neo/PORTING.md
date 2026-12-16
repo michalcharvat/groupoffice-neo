@@ -28,12 +28,11 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
 | — | `EventWindow.openExceptionsWindow()` | `view/ExceptionsDialog.mjs` (core `GO.grid.GridPanel`, actionColumn undo) | Main |
-| `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` | EventDialog |
-| `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` (`OnlineMeetingServices` registry, `OnlineMeetingButton`) | `view/field/LocationField.mjs` (`SuggestField`); online meeting: `view/EventDialog.mjs` button with a module's ModuleRegistry `onlineMeeting` config (replaces the registry) and addOnlineMeeting() | EventDialog |
+| `ParticipantsPanel.js` | `ParticipantField.ts` | `view/field/ParticipantField.mjs` (core `GO.form.GridField` rows + `GO.form.AutocompleteField` input) | EventDialog |
+| `EventDialog.js` (location) | `LocationField.ts`, `OnlineMeetingService.ts` (`OnlineMeetingServices` registry, `OnlineMeetingButton`) | `view/field/LocationField.mjs` (core `GO.form.AutocompleteField`: multiline, menuItem, buttons); online meeting: `view/EventDialog.mjs` button with a module's ModuleRegistry `onlineMeeting` config (replaces the registry) and addOnlineMeeting() | EventDialog |
 | `EventDialog.js` (reminder) | `AlertField.ts` | `view/field/AlertField.mjs`, `alerts.mjs` (notification area) | EventDialog, EventDetail, CalendarDialog |
-| `EventDialog.js` (category) | `EventWindow.ts` `autocompletechips` | `view/field/CategoryField.mjs` (`SuggestField`) | EventDialog |
-| — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` | EventDialog |
-| — | core `AutocompleteField` | `view/field/SuggestField.mjs` (base of LocationField, CategoryField, ParticipantField) | the fields |
+| `EventDialog.js` (category) | `EventWindow.ts` `autocompletechips` | `view/field/CategoryField.mjs` (core `GO.form.Chips` with `options`, `colorField`) | EventDialog |
+| — | `EventWindow.ts` `mapfield 'links'` | `view/field/AttachmentsField.mjs` (core `GO.form.AttachmentsField`, the links map as its list) | EventDialog |
 | `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via Main) |
 | `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` (answers are `GO.button.Button`s) | e-mail message, Main inbox button |
 | `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | Main west |

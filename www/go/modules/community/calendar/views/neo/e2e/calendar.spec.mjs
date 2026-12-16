@@ -679,12 +679,15 @@ test('calendar: picking a suggested participant after typing the whole e-mail ke
 
 	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
 		  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId}),
-		  input    = page.locator(`#${fieldId} .go-cal-suggest-input`);
+		  input    = page.locator(`#${fieldId} .go-autocomplete-input`);
 
+	// the loaded dialog focuses its title: typing before that would end up there
+	await until(async () => (await app.getComponent(dialogId, ['loaded'])).loaded, 'the loaded dialog');
+	await app.callMethod(dialogId, 'loaded.then');
 	await input.click();
 	await input.pressSequentially(user.email, {delay: 20});
 
-	const suggestion = page.locator(`#${fieldId} .go-cal-suggestions li`).first();
+	const suggestion = page.locator('.go-autocomplete-menu .neo-list-item').first();
 
 	await suggestion.waitFor();
 	await suggestion.click();

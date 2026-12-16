@@ -13,11 +13,11 @@ const {default: EventDialog} = await import('../../../go/modules/community/calen
  */
 async function addMeeting(description) {
     const desc     = {name: 'description', value: description},
-          location = {userChange() {}, renderControl() {}},
+          location = {userChange(value) {this.value = value}},
           dialog   = {getReference: () => location, form: {getFields: async () => [desc]}};
 
     await EventDialog.prototype.addOnlineMeeting.call(dialog, {create: async () => 'https://meet/room', joinText: () => 'Join'});
-    return {description: desc.value, location: location.inputText}
+    return {description: desc.value, location: location.value}
 }
 
 const block = '--------------------------------\nJoin:\n\nhttps://meet/room\n--------------------------------\n\n';

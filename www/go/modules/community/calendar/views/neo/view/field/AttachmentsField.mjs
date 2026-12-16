@@ -1,87 +1,53 @@
-import Field        from '../../../../../../../../views/neo/src/form/Field.mjs';
-import client       from '../../../../../../../../views/neo/src/jmap/Client.mjs';
-import {translator} from '../../../../../../../../views/neo/src/Translate.mjs';
+import CoreAttachmentsField from '../../../../../../../../views/neo/src/form/AttachmentsField.mjs';
 
-const t = translator('community', 'calendar');
-
-/**
- * Attachments of an event (CalendarEvent.links, GOUI mapfield 'links'): a button per file
- * that downloads it, a delete button. addBlob() adds an uploaded blob.
- *
- * Value: {key: {title, size, contentType, blobId}}
- */
 let nextKey = 0;
 
-class AttachmentsField extends Field {
+/**
+ * @summary Attachments of an event (CalendarEvent.links, GOUI mapfield 'links') on core GO.form.AttachmentsField:
+ * a chip per file that opens it, a remove button and "Attach files".
+ *
+ * Value: {key: {title, size, contentType, blobId}}; the core field holds them as its list, each with its key.
+ * @class GO.calendar.field.AttachmentsField
+ * @extends GO.form.AttachmentsField
+ */
+class AttachmentsField extends CoreAttachmentsField {
     static config = {
-        className: 'GO.calendar.field.AttachmentsField',
-        baseCls  : ['go-field', 'go-cal-attachments'],
-        name     : 'links'
-    }
-
-    construct(config) {
-        super.construct(config);
-
-        this.addDomListeners([
-            {click: this.onDownload, delegate: '.go-cal-attachment-file', scope: this},
-            {click: this.onRemove,   delegate: '.go-cal-attachment-remove', scope: this}
-        ])
-    }
-
-    beforeSetValue(value) {
-        return value && Object.keys(value).length ? Neo.clone(value, true) : null
-    }
-
-    afterSetValue(value, oldValue) {
-        super.afterSetValue(value, oldValue);
-        // no empty box
-        this.hidden = !value
-    }
-
-    createControl() {
-        return Object.entries(this.value || {}).map(([key, link]) => ({
-            cls: ['go-cal-attachment'],
-            cn : [
-                {tag: 'button', type: 'button', cls: ['go-cal-attachment-file'], 'data-key': key, cn: [{tag: 'i', cls: ['go-icon'], text: 'description'}, {vtype: 'text', text: ' ' + link.title}]},
-                this.readOnly ? null : {tag: 'button', type: 'button', cls: ['go-cal-attachment-remove', 'go-icon'], 'data-key': key, title: t('Delete'), text: 'delete'}
-            ].filter(Boolean)
-        }))
-    }
-
-    static keyOf(data) {
-        return data.path.find(n => n.data?.key)?.data.key
-    }
-
-    onDownload(data) {
-        const link = this.value?.[AttachmentsField.keyOf(data)];
-
-        if (link?.blobId) {
-            const url = (client.session?.downloadUrl || client.baseUrl + 'api/download.php?blob={blobId}').replace('{blobId}', encodeURIComponent(link.blobId));
-            Neo.Main.windowOpen({url, windowName: '_blank', windowId: this.windowId})
-        }
-    }
-
-    onRemove(data) {
-        const value = {...(this.value || {})};
-
-        delete value[AttachmentsField.keyOf(data)];
-        this.userChange(Object.keys(value).length ? value : null)
+        className     : 'GO.calendar.field.AttachmentsField',
+        name          : 'links',
+        hasDisposition: false
     }
 
     /**
-     * @param {Object} blob upload.php response {blobId, name, size, type}
+     * @summary The links map as the core field's list; a list (the core's own changes) stays as it is.
+     * @param {Object|Object[]|null} value
+     * @returns {Object[]}
      */
-    addBlob(blob) {
-        this.userChange({
-            ...(this.value || {}),
-            // a counter: several blobs are added in the same millisecond
-            ['n' + Date.now() + '-' + (++nextKey)]: {
-                blobId     : blob.blobId || blob.id,
-                title      : blob.name,
-                size       : blob.size,
-                contentType: blob.type
-            }
-        })
+    beforeSetValue(value) {
+        const list = Array.isArray(value) ? value : Object.entries(value || {}).map(([key, link]) => ({
+            key, blobId: link.blobId, name: link.title, size: link.size, type: link.contentType
+        }));
+
+        // a counter: several blobs are added in the same millisecond
+        return super.beforeSetValue(list.map(a => a.key ? a : {...a, key: 'n' + Date.now() + '-' + (++nextKey)}))
+    }
+
+    /**
+     * @summary Keeps the size and type of an uploaded file for the link.
+     * @param {Object} blob
+     * @returns {Object}
+     */
+    blobToItem(blob) {
+        return {...super.blobToItem(blob), size: blob.size, type: blob.type}
+    }
+
+    /**
+     * @summary The list as the links map.
+     * @returns {Object|null} the links map, null for none
+     */
+    getSubmitValue() {
+        const value = this.value || [];
+
+        return value.length ? Object.fromEntries(value.map(a => [a.key, {blobId: a.blobId, title: a.name, size: a.size, contentType: a.type}])) : null
     }
 }
 
