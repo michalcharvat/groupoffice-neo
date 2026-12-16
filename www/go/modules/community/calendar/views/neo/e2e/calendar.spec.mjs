@@ -441,6 +441,88 @@ test('calendar: the first drag in a split view row draws the event in that row\'
 	}
 });
 
+// Timeline: a row per shown calendar or resource over the hours; a drag over the hours of a row draws the new event there
+test('calendar: the timeline shows a resource row with its event and creates an event in that row', async ({neuralLink, page}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const [[, {ids: [ownerId]}]] = await jmap(page, [['User/query', {filter: {username: admin.username}}, 'u']]),
+		  [[, {created: groups}]] = await jmap(page, [['ResourceGroup/set', {create: {g: {name: title + ' group', defaultOwnerId: ownerId}}}, 'g']]),
+		  groupId = groups?.g?.id;
+
+	let resourceId = null;
+
+	try {
+		const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {r: {name: title + ' room', groupId, color: '69554f', isSubscribed: true, isVisible: true}}}, 'r']]);
+
+		resourceId = String(created?.r?.id || '');
+		expect(resourceId).toBeTruthy();
+
+		await jmap(page, [['CalendarEvent/set', {create: {
+			e: {calendarId: resourceId, title: title + ' booked', start: '2026-12-07T10:00:00', duration: 'PT2H', timeZone: null, showWithoutTime: false}
+		}}, 'e']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/timeline-1/2026-12-07');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		// rendering: the resource's row holds its event over 10:00 - 12:00
+		const row    = page.locator(`.go-cal.timeline ol[data-calid="${resourceId}"]`),
+			  booked = row.locator('[data-uid]', {hasText: title + ' booked'});
+
+		await booked.waitFor();
+
+		await page.waitForTimeout(300);
+
+		// one read: the view scrolls to the morning once, which must not shift the boxes between reads
+		const [ten, twelve, box] = await row.evaluate((ol, uid) => [
+			ol.querySelector('[data-date="2026-12-07T10:00:00"]'),
+			ol.querySelector('[data-date="2026-12-07T12:00:00"]'),
+			[...ol.querySelectorAll('[data-uid]')].find(n => n.textContent.includes(uid))
+		].map(n => n.getBoundingClientRect().toJSON()), title + ' booked');
+
+		expect(Math.abs(box.x - ten.x)).toBeLessThan(4);
+		expect(Math.abs(box.x + box.width - twelve.x)).toBeLessThan(6);
+
+		// creating: a drag over 14:00 - 15:00 of the resource's row
+		const cell = row.locator('[data-date="2026-12-07T14:00:00"]');
+		await cell.scrollIntoViewIfNeeded();
+
+		const from = await cell.boundingBox(),
+			  y    = from.y + from.height - 6;
+
+		await page.mouse.move(from.x + 10, y);
+		await page.mouse.down();
+		await page.mouse.move(from.x + from.width * 1.3, y);
+		await page.mouse.move(from.x + from.width * 1.5, y);
+		await page.mouse.up();
+
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
+			  startId  = await component(app, {reference: 'startField'}, {rootId: dialogId}),
+			  endId    = await component(app, {reference: 'endField'}, {rootId: dialogId}),
+			  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId});
+
+		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === resourceId, 'the row\'s resource as calendar');
+		await until(async () => Object.keys((await app.getComponent(fieldId, ['participants'])).participants || {})
+			.includes('Calendar:' + resourceId), 'the resource as participant');
+
+		expect(String((await app.getComponent(startId, ['value'])).value)).toContain('14:00');
+		expect(String((await app.getComponent(endId, ['value'])).value)).toContain('16:00');
+
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		if (resourceId) {
+			const [[, {ids}]] = await jmap(page, [['CalendarEvent/query', {filter: {inCalendars: [resourceId]}}, 'q']]);
+			await destroy(page, {CalendarEvent: ids || [], Calendar: [resourceId], ResourceGroup: [groupId]})
+		} else {
+			await destroy(page, {ResourceGroup: [groupId]})
+		}
+	}
+});
+
 // Mouse drag in the week view: the items are neo-draggable for touch (calendarPhone.spec.mjs), whose sensor takes the
 // pointer after 5px; moving and resizing with the mouse keep working
 test('calendar: the mouse moves and resizes an item in the week view', async ({neuralLink, page}) => {

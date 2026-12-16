@@ -42,6 +42,7 @@ import DayList       from './DayList.mjs';
 import ListView      from './ListView.mjs';
 import MonthView     from './MonthView.mjs';
 import SplitView     from './SplitView.mjs';
+import TimelineView  from './TimelineView.mjs';
 import WeekView      from './WeekView.mjs';
 import YearView      from './YearView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
@@ -63,7 +64,8 @@ const SPANS = {
     month: 1,
     year : 2,
     split: 3,
-    list : 4
+    list : 4,
+    timeline: 5
 };
 
 /** View buttons: [icon, text, route]; the route is the button's value in the view menu */
@@ -74,6 +76,8 @@ const VIEW_BUTTONS = () => [
     ['view_module', t('Month'), 'month'],
     ['view_compact', t('Year'), 'year'],
     ['call_split', t('Split'), 'split-5'],
+    // the week timeline: a week picked in the sidebar while the timeline shows (onPickerRange())
+    ['view_timeline', t('Timeline'), 'timeline-1'],
     ['list', t('List'), 'list']
 ];
 
@@ -81,7 +85,7 @@ const VIEW_BUTTONS = () => [
  * @summary Calendar main panel (GOUI calendar Main.ts): the sidebar with the calendars, other
  * sources and categories, a toolbar with the period and the views, and the views as cards.
  *
- * Routes (below "#calendar/"): month|list|week|day|year/<Y-m-d>, days|weeks|split-<n>/<Y-m-d>,
+ * Routes (below "#calendar/"): month|list|week|day|year/<Y-m-d>, days|weeks|split|timeline-<n>/<Y-m-d>,
  * event/<id>.
  */
 class Main extends ModulePanel {
@@ -93,7 +97,7 @@ class Main extends ModulePanel {
          */
         pathRoutes: {
             '^(month|list|week|day|year)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan',
-            '^(days|weeks|split)-(\\d+)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan'
+            '^(days|weeks|split|timeline)-(\\d+)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan'
         },
         cls      : ['go-calendar'],
         stateName: 'calendar',
@@ -338,8 +342,8 @@ class Main extends ModulePanel {
                     cls      : ['go-group', 'go-cal-not-phone'],
                     flex     : 'none',
                     cards    : 'cards',
-                    // the 5-day week and the split view are buttons of their span
-                    cardMap  : {...SPANS, 'days-5': SPANS.days, 'split-5': SPANS.split},
+                    // the 5-day week, the split view and the timelines are buttons of their span
+                    cardMap  : {...SPANS, 'days-5': SPANS.days, 'split-5': SPANS.split, 'timeline-1': SPANS.timeline},
                     items    : VIEW_BUTTONS().map(([icon, text, route]) => ({
                         module : Button,
                         icon,
@@ -438,7 +442,8 @@ class Main extends ModulePanel {
                             width    : '44rem',
                             listeners: {edit: ({item}) => item.open(null, true)}
                         }]
-                    }
+                    },
+                    {module: TimelineView, reference: 'timelineView', adapter: me.adapter, listeners: me.viewListeners()}
                 ]
             }, {
                 // the toolbar's "New event" is hidden on phones (go-cal-not-phone)
@@ -469,7 +474,7 @@ class Main extends ModulePanel {
     get view() {
         const index = SPANS[this.timeSpan] ?? 1;
         return [this.getReference('weekView'), this.getReference('monthView'), this.getReference('yearView'),
-                this.getReference('splitView'), this.getReference('listView')][index]
+                this.getReference('splitView'), this.getReference('listView'), this.getReference('timelineView')][index]
     }
 
     onConstructed() {
@@ -931,7 +936,7 @@ class Main extends ModulePanel {
             text : t('Print'),
             icon : 'print',
             items: [
-                {text: t('Current view'), icon: 'print', handler: () => me.openPdf(me.timeSpan)},
+                {text: t('Current view'), icon: 'print', handler: () => me.openPdf(me.timeSpan === 'timeline' ? (me.spanAmount === 7 ? 'week' : 'day') : me.timeSpan)},
                 {text: t('List'), icon: 'view_list', handler: () => me.openPdf('list')},
                 {text: t('Day'), icon: 'view_day', handler: () => me.openPdf('day')},
                 {text: t('Workweek'), icon: 'view_week', handler: () => me.openPdf('days', 5)},
@@ -977,7 +982,8 @@ class Main extends ModulePanel {
             switch (me.timeSpan) {
                 case 'days':
                 case 'weeks':
-                case 'split': end = addDays(start, me.spanAmount); break;
+                case 'split':
+                case 'timeline': end = addDays(start, me.spanAmount); break;
                 case 'week' : end = addDays(start, 7); break;
                 case 'year' :
                     start = new Date(start.getFullYear(), 0, 1);
@@ -1078,7 +1084,7 @@ class Main extends ModulePanel {
     }
 
     currentRouteSpan() {
-        return ['days', 'weeks', 'split'].includes(this.timeSpan) ? `${this.timeSpan}-${this.spanAmount}` : this.timeSpan
+        return ['days', 'weeks', 'split', 'timeline'].includes(this.timeSpan) ? `${this.timeSpan}-${this.spanAmount}` : this.timeSpan
     }
 
     onSwipeStart(data) {
@@ -1120,8 +1126,8 @@ class Main extends ModulePanel {
         // the other fingers of a pinch lift later: their touchend finds no swipe
         me.swipe = null;
 
-        // the schedule list scrolls endlessly; its rows swipe for their actions
-        if (!swipe || swipe.cancelled || me.timeSpan === 'list' || Math.abs(swipe.y) > Math.abs(swipe.x) || Math.abs(swipe.x) < SWIPE_DISTANCE) {
+        // the schedule list scrolls endlessly, its rows swipe for their actions; the timeline scrolls sideways
+        if (!swipe || swipe.cancelled || ['list', 'timeline'].includes(me.timeSpan) || Math.abs(swipe.y) > Math.abs(swipe.x) || Math.abs(swipe.x) < SWIPE_DISTANCE) {
             return
         }
 
@@ -1199,6 +1205,9 @@ class Main extends ModulePanel {
             case 'week':
                 date = addDays(date, value * 7);
                 break;
+            case 'timeline':
+                date = addDays(date, value * (me.spanAmount === 7 ? 7 : 1));
+                break;
             case 'month':
             case 'list':
                 date = addMonths(new Date(date.getFullYear(), date.getMonth(), 1), value);
@@ -1248,7 +1257,8 @@ class Main extends ModulePanel {
 
         // shows the span's card and presses its button (none for the days and weeks spans other than 5 days)
         me.getReference('viewButtons').value = me.timeSpan === 'days' && me.spanAmount === 5 ? 'days-5'
-            : me.timeSpan === 'split' ? 'split-5' : me.timeSpan;
+            : me.timeSpan === 'split' ? 'split-5'
+            : me.timeSpan === 'timeline' ? 'timeline-1' : me.timeSpan;
 
         const monthTitle = d => `${escapeHtml(format(d, 'F'))} <em>${d.getFullYear()}</em>`;
 
@@ -1287,6 +1297,16 @@ class Main extends ModulePanel {
             case 'day':
                 me.spanAmount = 1;
                 title.html = escapeHtml(format(start, 'j F'));
+                break;
+            case 'timeline':
+                if (me.spanAmount === 7) {
+                    start = weekStart(start);
+                    end = addDays(start, 6);
+                    title.html = escapeHtml(format(start, 'j M') + ' - ' + format(end, 'j M'))
+                } else {
+                    me.spanAmount = 1;
+                    title.html = escapeHtml(format(start, 'j F'))
+                }
                 break
         }
 
@@ -1338,13 +1358,13 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Sidebar picker range: up to 7 days as days (or split), else weeks
+     * Sidebar picker range: up to 7 days as days (or split; in the timeline more than a day is its week), else weeks
      */
     onPickerRange(start, end) {
         const days = diffDays(start, end) + 1;
 
         if (days < 8) {
-            this.routeTo((this.timeSpan === 'split' ? 'split' : 'days') + '-' + days, start)
+            this.routeTo(this.timeSpan === 'timeline' ? 'timeline-' + (days > 1 ? 7 : 1) : (this.timeSpan === 'split' ? 'split' : 'days') + '-' + days, start)
         } else {
             this.routeTo('weeks-' + days, start)
         }
@@ -1726,7 +1746,7 @@ class Main extends ModulePanel {
      * @param {CalendarItem} item
      */
     clearCreation(item) {
-        ['weekView', 'monthView', 'yearView', 'splitView', 'listView'].forEach(ref => {
+        ['weekView', 'monthView', 'yearView', 'splitView', 'listView', 'timelineView'].forEach(ref => {
             const view = this.getReference(ref);
 
             if (view && view.currentCreation === item) {
