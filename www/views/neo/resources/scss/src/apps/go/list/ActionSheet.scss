@@ -1,0 +1,37 @@
+@use "../../../../go/go";
+
+// GO.list.ActionSheet: a menu along the bottom edge of the screen over a dimmed mask
+.go-menu.neo-menu-list.go-action-sheet {
+    animation     : go-action-sheet-in .2s ease-out;
+    border-radius : go.dp(16) go.dp(16) 0 0;
+    border-width  : 1px 0 0;
+    bottom        : 0;
+    box-shadow    : 0 -4px 12px rgba(0, 0, 0, .16);
+    left          : 0;
+    max-height    : 70vh;
+    min-width     : 0;
+    padding       : go.dp(8) 0 calc(#{go.dp(8)} + env(safe-area-inset-bottom));
+    position      : fixed;
+    right         : 0;
+    top           : auto;
+    width         : auto;
+
+    .neo-list-item:not(.neo-menu-separator) {
+        min-height: go.dp(48);
+    }
+}
+
+.go-action-sheet-mask {
+    animation : go-action-sheet-fade .2s ease-out;
+    background: rgba(0, 0, 0, .4);
+    inset     : 0;
+    position  : fixed;
+}
+
+@keyframes go-action-sheet-in {
+    from {transform: translateY(100%)}
+}
+
+@keyframes go-action-sheet-fade {
+    from {opacity: 0}
+}

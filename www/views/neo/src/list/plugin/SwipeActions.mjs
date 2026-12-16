@@ -16,6 +16,8 @@ import {t}             from '../../Translate.mjs';
  * - `fullSwipe: true` (only on index 0, for undoable actions such as archive): swiping past
  *   `fullSwipeRatio` of the row width arms the action, releasing runs it while the row flies out.
  * - A handler that returns `{message, undo}` gets a Toast with an Undo button.
+ * - `disabled: true` or `disabled: record => Boolean`: the button shows dimmed, a tap or full swipe does nothing
+ *   (e.g. Edit on a record the user may only read).
  *
  * Releasing snaps the panel open when at least half is revealed or the finger flicks outward,
  * else closed. A pan on the open row moves it from where it is (back closes it), a tap anywhere
@@ -157,6 +159,16 @@ class SwipeActions extends NeoSwipeActions {
     }
 
     /**
+     * @param {Object} action
+     * @param {Object|null} record
+     * @returns {Boolean} whether the action is disabled for the record
+     */
+    static isDisabled(action, record) {
+        // a predicate without a record (recycled row, removed record) counts as disabled
+        return !!(typeof action?.disabled === 'function' ? !record || action.disabled(record) : action?.disabled)
+    }
+
+    /**
      * @param {Number} offset
      * @returns {String|null} the side an offset reveals
      */
@@ -231,7 +243,7 @@ class SwipeActions extends NeoSwipeActions {
             offset = Math.sign(offset) * (reveal + (travel - reveal) / 3)
         }
 
-        me.armed = !!(actions[0]?.fullSwipe && me.#width && travel >= Math.max(me.#width * me.fullSwipeRatio, reveal + me.actionWidth));
+        me.armed = !!(actions[0]?.fullSwipe && !SwipeActions.isDisabled(actions[0], me.getBoundRecord(me.#binding)) && me.#width && travel >= Math.max(me.#width * me.fullSwipeRatio, reveal + me.actionWidth));
         me.offset = offset;
         me.paint(false)
     }
@@ -300,6 +312,8 @@ class SwipeActions extends NeoSwipeActions {
 
             if (!action || !row) {
                 me.clearPreview()
+            } else if (SwipeActions.isDisabled(action, me.getBoundRecord(binding))) {
+                // a dimmed button: the row stays open, the user sees why nothing happens
             } else if (action.confirmText && me.confirming !== ref) {
                 me.confirming = ref;
                 me.paint(true)
@@ -344,7 +358,7 @@ class SwipeActions extends NeoSwipeActions {
               [side, index] = String(ref).split(':'),
               action        = me.actionsOf(side)[index];
 
-        if (!record || !action || me.#committed.has(binding)) {
+        if (!record || !action || SwipeActions.isDisabled(action, record) || me.#committed.has(binding)) {
             me.checkPreview();
             return false
         }

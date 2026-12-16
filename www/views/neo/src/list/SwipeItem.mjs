@@ -1,4 +1,5 @@
-import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
+import Component    from '../../node_modules/neo.mjs/src/component/Base.mjs';
+import SwipeActions from './plugin/SwipeActions.mjs';
 
 /**
  * @summary A row of a Neo.list.Buffered with swipe actions: the record's content on an opaque front
@@ -116,17 +117,21 @@ class SwipeItem extends Component {
             }))
         }
 
-        panel.style = {width: `${width}px`, background: actions[0]?.color || null, transition: transition === 'none' ? null : `width ${transition}`};
+        panel.style = {width: `${width}px`, background: SwipeActions.isDisabled(actions[0], this.record) ? null : actions[0]?.color || null, transition: transition === 'none' ? null : `width ${transition}`};
 
         actions.forEach((action, index) => {
             const button     = panel.cn[index],
                   ref        = `${side}:${index}`,
                   confirming = state.confirming?.startsWith(side + ':'),
                   wide       = confirming ? state.confirming === ref : state.armed && index === 0,
-                  narrow     = confirming || (state.armed && index !== 0);
+                  narrow     = confirming || (state.armed && index !== 0),
+                  disabled   = SwipeActions.isDisabled(action, this.record);
+
+            button.cls = disabled ? ['go-swipe-action', 'go-disabled'] : ['go-swipe-action'];
+            button['aria-disabled'] = disabled || null;
 
             button.style = {
-                background: action.color || null,
+                background: disabled ? null : action.color || null,
                 transition: transition === 'none' ? null : `width ${transition}`,
                 width     : `${wide ? width : narrow ? 0 : width / actions.length}px`
             };

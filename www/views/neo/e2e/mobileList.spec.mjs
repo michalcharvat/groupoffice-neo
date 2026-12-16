@@ -102,3 +102,72 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 		}).toPass()
 	}
 });
+
+// More on a swiped row opens a GO.list.ActionSheet: at the bottom over a mask, the focus in it; a disabled item does
+// nothing, Escape and a tap on the mask close it, an item runs its handler and closes it.
+test('mobile list demo: More opens an action sheet', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const app        = await neuralLink.connectToApp('go'),
+		  mainId     = await component(app, {className: 'GO.view.MainView'}),
+		  {windowId} = await app.getComponent(mainId, ['windowId']);
+
+	await app.setRoute('dev/mobilelist', windowId);
+
+	const demoId = await component(app, {className: 'GO.dev.demo.MobileList'}),
+		  listId = await component(app, {ntype: 'go-phone-list'}, {rootId: demoId}),
+		  logId  = await component(app, {reference: 'log'}, {rootId: demoId}),
+		  tile   = page.locator('#' + listId).locator('.go-list-tile').first(),
+		  sheet  = page.locator('.go-action-sheet'),
+		  mask   = page.locator('.go-action-sheet-mask'),
+		  open   = async () => {
+			  await expect(async () => {
+				  await swipe(page, tile, -260);
+				  await page.waitForTimeout(300);
+				  await expect(tile.locator('.go-swipe-action', {hasText: 'More'})).toBeVisible({timeout: 500})
+			  }).toPass();
+			  await tile.locator('.go-swipe-action', {hasText: 'More'}).tap();
+			  await expect(sheet).toBeVisible();
+			  await expect(mask).toBeVisible()
+		  };
+
+	await until(async () => (await app.getComponent(listId, ['store.count']))['store.count'] > 0, 'contacts loaded');
+
+	await open();
+	await expect(sheet).toHaveAttribute('role', 'menu');
+	// along the bottom edge, full width, once it slid in
+	await expect.poll(async () => {
+		const box = await sheet.boundingBox();
+		return [Math.round(box.y + box.height), Math.round(box.width)]
+	}).toEqual([844, 390]);
+	await expect.poll(() => sheet.evaluate(el => el.contains(document.activeElement))).toBe(true);
+
+	// a disabled item: nothing runs, the sheet stays
+	const del = sheet.getByRole('menuitem', {name: 'Delete'});
+	await expect(del).toHaveAttribute('aria-disabled', 'true');
+	await del.tap({force: true});
+	await page.waitForTimeout(300);
+	await expect(sheet).toBeVisible();
+	expect((await app.getComponent(logId, ['html'])).html || '').not.toContain('Delete ran');
+
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await expect(mask).toHaveCount(0);
+
+	// a tap outside closes it and selects no row under the mask
+	await open();
+	await app.callMethod(listId, 'selectionModel.deselectAll');
+	await mask.tap({position: {x: 200, y: 200}});
+	await expect(sheet).toHaveCount(0);
+	await expect(mask).toHaveCount(0);
+	await page.waitForTimeout(300);
+	expect((await app.getComponent(listId, ['selectionModel.items']))['selectionModel.items']).toEqual([]);
+
+	// an item runs and closes the sheet
+	await open();
+	await sheet.getByRole('menuitem', {name: 'Reply'}).tap();
+	await expect(sheet).toHaveCount(0);
+	await expect(mask).toHaveCount(0);
+	await expect.poll(async () => (await app.getComponent(logId, ['html'])).html).toContain('Reply');
+	process.env.NEO_SCREENSHOTS && (await open(), await page.waitForTimeout(600), await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/action-sheet.png`}))
+});
