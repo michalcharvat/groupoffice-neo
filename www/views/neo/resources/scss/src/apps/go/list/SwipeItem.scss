@@ -68,6 +68,14 @@
     white-space    : nowrap;
 }
 
+// a long label (Mark as unread, translations) wraps instead of being cut off
+.go-swipe-action-text {
+    line-height: 1.2;
+    padding    : 0 go.dp(4);
+    text-align : center;
+    white-space: normal;
+}
+
 // a disabled action (GO.list.plugin.SwipeActions `disabled`): grey, its icon and text dimmed
 .go-swipe-action.go-disabled {
     cursor: default;

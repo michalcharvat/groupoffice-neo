@@ -3172,6 +3172,9 @@ debugger on).
   A handler that returns `{message, undo}` gets a Toast with Undo. `disabled` (Boolean or `record => Boolean`):
   the button shows grey and dimmed (`go-disabled`, `aria-disabled`), a tap leaves the row open and runs nothing,
   a full swipe does not arm. A predicate is never called without a record (that counts as disabled).
+  `text` and `icon` may also be `record => String` (e-mail: Mark as read / Mark as unread by `record.seen`); a row
+  without a record (recycled) shows neither. The function is read when the panel paints, so a closed row shows the
+  record's current state the next time it opens.
 - Release snaps open at half the panel or on an outward flick (> 0.3 px/ms), else closed; a pan on the open
   row moves it from where it is; a tap elsewhere closes. While a row is open, a tap does not fire `itemClick`
   and does not select (the plugin wraps the list's `onItemClick()` and `getInteractiveItemIndex()`).

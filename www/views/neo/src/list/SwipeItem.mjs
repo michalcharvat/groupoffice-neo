@@ -135,9 +135,11 @@ class SwipeItem extends Component {
                 transition: transition === 'none' ? null : `width ${transition}`,
                 width     : `${wide ? width : narrow ? 0 : width / actions.length}px`
             };
-            button.cn[0].text = action.icon || '';
-            button.cn[0].removeDom = !action.icon;
-            button.cn[1].text = state.confirming === ref ? action.confirmText : action.text || ''
+            const icon = SwipeActions.valueOf(action, 'icon', this.record);
+
+            button.cn[0].text = icon;
+            button.cn[0].removeDom = !icon;
+            button.cn[1].text = state.confirming === ref ? action.confirmText : SwipeActions.valueOf(action, 'text', this.record)
         })
     }
 }
