@@ -84,6 +84,7 @@
         display         : inline-block;
         flex            : none;
         height          : 2rem;
+        padding         : 0; // GO.component.CheckBox is a button
         position        : relative;
         vertical-align  : middle;
         width           : 2rem;
