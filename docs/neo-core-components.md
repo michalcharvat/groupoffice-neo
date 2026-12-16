@@ -610,7 +610,7 @@ column). Give such a grid `grid-auto-rows: max-content; align-content: start`.
 
 ## neo.mjs upgrades
 
-`neo.mjs` is pinned in `views/neo/package.json` (14.1.0 since 2026-12-01; read the release
+`neo.mjs` is pinned in `views/neo/package.json` (14.2.0 since 2026-12-16; read the release
 notes' "Upgrading from" section and diff `src/` of both versions). After a
 bump run `npm install`, `npm run build-themes` and check what we patch or override against the
 new neo source. Compare with the old version side by side: a second container on another port
@@ -663,6 +663,38 @@ but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
   `closeOrHide`, `getFocusReturnTarget`, `onKeyDownEscape`, `getFirstField`, grid Body `createRowPool` /
   `isEditorEvent`, Row `createVdom`, Store `beforeSetData` / `afterSetData`, RecordFactory, `dock/Workspace.mjs`.
 - Result: module pages, dark theme, dialogs, grid scroll and workspace drag ≤ 0.14 % of pixels against 14.0.
+
+14.2 (2026-12-16; `gh release view 14.2.0 -R neomjs/neo`):
+
+- Grid rendering moved from `grid.Body` to `grid.View`: the store binding (`bindStore`, `onStoreLoad`),
+  `createViewData()`, `updateAvailableRows()`, `updateScrollHeight()`, `getAriaRowOwns(body, rowIndex)`, the row window
+  (`mountedRows`, `startIndex`, `scrollTop`, `bufferRowRange`). A body only projects the View's window
+  (`renderWindow({mountedStart, mountedEnd, poolSize})`) and reads `store` / `view` from its grid (getters, a
+  `body: {store}` config throws). Repaint a grid with `grid.view.createViewData(false, true)`, never through a body.
+  The keep-position logic of a refresh load is `GO.grid.View` (was `GO.grid.Body`), GridPanel passes it as
+  `view.module`. The grouping hooks of GridPanel wrap `body.renderWindow()` and `view.updateAvailableRows()` /
+  `view.getAriaRowOwns()`; neo sizes the pool by the mounted range, which counts the 0px rows of collapsed groups,
+  so the pass clamps it to the viewport's rows.
+- Content-sized rows (`contentSizedRows`) load their plugin lazily: `view.rowGeometry` is null at construction and
+  arrives with `rowGeometryChange`, which fires while neo still attaches the plugin (a `setRowHeights()` then is lost).
+  GridPanel lays out its groups on that event after `view.contentSizedRowsReady` (`onRowGeometryChange()`).
+- Cells sit at `style.insetInlineStart` (RTL), no longer `style.left` (summary lines copy it).
+- `component.focus()` takes one options object `{children, id, modality, preventScroll, restoreFrom}` (or an id);
+  overrides read `restoreFrom` from it (`HtmlEditor`, `menu/List`, AutocompleteField's focus return target).
+- `selection.ListModel` delegates its click by the item selector, no longer through the list's
+  `getInteractiveItemIndex()`; `GO.list.ListModel` checks it again (row menu icon, tree caret / check box, nav gear,
+  open swipe row) and is the default of `GO.list.TextList`, CheckList, NavGrid and the tree's model.
+- Cell editing commits through `writeEdit({dataField, record, value})` (a test stand-in needs it).
+- `grid.Container#refreshRegionColumns()` is gone: a header drag commits through `grid.columns.moveHeaders()`, which
+  GridPanel wraps to keep the column order in the state (`onColumnsMoved()`).
+- A menu item with a boolean `checked` is a neo checkable command now (toggles itself, keeps the menu open, draws a
+  tick). `GO.menu.List` keeps `checked` away from neo: its check item stays the check box icon plus a handler.
+- Repaint after renderer data loaded (names) with `createViewData(false, true)` (or `GridPanel.refreshRows()`):
+  without force neo skips rows whose record and index did not change.
+- Not used by GO, checked: Markdown `onHeadline`, Gantt, `Stylesheet#hasStyleSheet`, DomAccess focus helpers,
+  `theme-classic` / `theme-cyberpunk` internals.
+- amd/sf neo views still on the old API: amd `pms` RiskAssessmentReportGrid and `diary` FilterableEventGrid
+  (`body.createViewData()`), sf `webrtc` CallWindow (`focus(id, true)`).
 
 - Themes (14): neo ships plain CSS, `generateGoTheme.mjs` compiles GO's SCSS into
   `resources/css` before neo's build (README "GO look"). neo 14 reads new variable families

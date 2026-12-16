@@ -191,7 +191,7 @@ class CategoriesDialog extends Window {
         }
 
         missing.forEach(id => me.ownerNames.has(id) || me.ownerNames.set(id, ''));
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
+        !me.isDestroyed && !grid.isDestroyed && grid.view?.createViewData(false, true)
     }
 }
 

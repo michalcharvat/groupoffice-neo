@@ -18,7 +18,7 @@
  * @param {Object[]} records
  * @param {Object} [event={}] more properties of a load event fired here (e.g. total)
  * @param {Boolean} [keepPosition=false] a refresh (a keepCount load): `store.keepPosition` is true while the load
- *     event fires, GO.grid.Body then keeps the scroll position and the selection
+ *     event fires, GO.grid.View then keeps the scroll position and the selection
  */
 export function setDataAndFireLoad(store, records, event={}, keepPosition=false) {
     let fired   = false,

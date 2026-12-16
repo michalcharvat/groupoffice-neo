@@ -90,7 +90,7 @@ export async function renderPrincipalNames(grid, fields) {
     }
 
     if (await loadPrincipalNames(grid.store.items.flatMap(record => fields.map(field => record[field])))) {
-        grid.isDestroyed || grid.body?.createViewData()
+        grid.isDestroyed || grid.view?.createViewData(false, true)
     }
 }
 

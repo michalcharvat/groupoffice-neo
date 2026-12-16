@@ -3,6 +3,7 @@ import Container    from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import EntityList   from '../../grid/EntityList.mjs';
 import GridPanel    from '../../grid/GridPanel.mjs';
 import SwipeActions from '../../list/plugin/SwipeActions.mjs';
+import ListModel    from '../../list/ListModel.mjs';
 import SwipeItem    from '../../list/SwipeItem.mjs';
 import {escapeHtml} from '../../Format.mjs';
 
@@ -70,6 +71,8 @@ class MobileListDemo extends Container {
                 itemConfig   : {module: MobileListRow},
                 itemHeight   : 52,
                 autoDestroyStore: false,
+                // GO's model: a tap on an open swipe row (getInteractiveItemIndex()) selects nothing
+                selectionModel: {module: ListModel},
                 plugins      : [{module: SwipeActions}]
             }]
         }]

@@ -117,6 +117,8 @@ test('grid header and cell insets: dev table demo (admin)', async ({neuralLink, 
 
 	await app.setRoute('dev/table/Table', windowId);
 	await component(app, {className: 'GO.dev.demo.Table'});
+	// neo lays out content-sized rows after a lazy import: the summary lines follow a moment later
+	await until(async () => await page.locator('.go-grid-summary-cell').count() > 0, 'the summary lines');
 	const columns = await checkInsets(page, 'grid-insets-dev-table');
 
 	// the demo has unsorted right aligned (ID) and centred (Group) columns and summary lines

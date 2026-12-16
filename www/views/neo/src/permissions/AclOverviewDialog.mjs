@@ -219,7 +219,7 @@ class AclOverviewDialog extends Window {
                 .sort((a, b) => a.name.localeCompare(b.name));
 
             // names in the rows that arrived before the modules
-            me.getReference('grid').body?.createViewData()
+            me.getReference('grid').view?.createViewData(false, true)
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         }

@@ -163,7 +163,7 @@ class SystemSettingsGroupGrid extends Container {
             return
         }
 
-        !me.isDestroyed && !grid.isDestroyed && grid.body?.createViewData()
+        !me.isDestroyed && !grid.isDestroyed && grid.view?.createViewData(false, true)
     }
 
     /**

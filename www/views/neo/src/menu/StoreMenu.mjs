@@ -171,7 +171,7 @@ class StoreMenu extends List {
 
         if (me.replacingItems && !data.relatedTarget) {
             me.replacingItems = false;
-            me.mounted && !me.isDestroyed && me.focus(me.id, true);
+            me.mounted && !me.isDestroyed && me.focus();
             return
         }
 

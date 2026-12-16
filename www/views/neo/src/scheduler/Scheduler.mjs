@@ -531,7 +531,7 @@ class Scheduler extends NeoScheduler {
             };
 
             // rows rendered before the hook render again with it
-            body.items?.some(row => row.record) && body.createViewData(false, true)
+            body.items?.some(row => row.record) && body.view?.createViewData(false, true)
         };
 
         view.updateBodies = function(...args) {

@@ -112,6 +112,6 @@ export function focusNextOnEnter({onLast = null} = {}) {
         const next = fields.slice(index + 1).find(f => f.isVisible && !f.disabled && !f.readOnly);
 
         // a field without an input (SelectField: its expand button) takes the focus on a focusable child
-        next ? (next.getInputElId ? next.focus?.(next.getInputElId()) : next.focus?.(next.id, true)) : onLast?.(field)
+        next ? (next.getInputElId ? next.focus?.(next.getInputElId()) : next.focus?.({id: next.id, children: true})) : onLast?.(field)
     }
 }

@@ -738,15 +738,12 @@ class HtmlEditor extends Field {
 
     /**
      * Focuses the editor
-     * @param {String} [id] neo's focus() arguments: only restoreFrom is used
-     * @param {Boolean} [children]
-     * @param {Boolean} [preventScroll]
-     * @param {String} [modality]
-     * @param {String} [restoreFrom] a departing component hands the focus back (neo 14
-     *     revertFocusOnDeparture()): focus the editor only if the focus got lost meanwhile
+     * @param {Object|String} [data={}] neo's focus() options: only restoreFrom is used, the id of a departing
+     *     component handing the focus back (revertFocusOnDeparture()): focus the editor only if the focus got lost meanwhile
      */
-    focus(id, children, preventScroll, modality, restoreFrom) {
-        let {windowId} = this;
+    focus(data={}) {
+        let {windowId}    = this,
+            {restoreFrom} = Neo.isObject(data) ? data : {};
 
         this.#editorWindowId && this.addon.focus({id: this.id, restoreFrom, windowId}).catch(() => {})
     }

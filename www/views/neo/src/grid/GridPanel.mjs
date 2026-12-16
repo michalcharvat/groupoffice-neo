@@ -1,6 +1,6 @@
 import GridContainer from '../../node_modules/neo.mjs/src/grid/Container.mjs';
 import Button        from '../button/Button.mjs';
-import Body          from './Body.mjs';
+import View          from './View.mjs';
 import GridTrait     from './GridTrait.mjs';
 import HeaderButton  from './HeaderButton.mjs';
 import MenuList      from '../menu/List.mjs';
@@ -919,8 +919,7 @@ class GridPanel extends GridContainer {
             ...(config.groupBy ? {contentSizedRows: true} : {}),
             ...config,
             // keeps scroll position and selection over a refresh load
-            body         : {module: Body, ...config.body},
-            ...(config.multiSelect ? {view: {...GridPanel.toViewConfig(config.view), selectionModel: {module: RowSelectionModel}}} : {}),
+            view         : {module: View, ...GridPanel.toViewConfig(config.view), ...(config.multiSelect ? {selectionModel: {module: RowSelectionModel}} : {})},
             // group headers and summary lines make their rows taller
             ...(config.enableGrouping || config.groupSummary || config.gridSummary ? {contentSizedRows: true} : {}),
             ...(showMore ? {footerToolbar: GridPanel.footerConfig(dp)} : {}),
@@ -1070,17 +1069,26 @@ class GridPanel extends GridContainer {
             return
         }
 
-        // neo's afterSetRowHeight() leaves the scrollbar out: its range would stay at the old height
-        me.verticalScrollbar && (me.verticalScrollbar.rowHeight = height);
+        // neo's afterSetRowHeight() refreshes the view (rows, pool, scroll height) but leaves the scrollbar out:
+        // its range would stay at the old height
+        me.verticalScrollbar && (me.verticalScrollbar.rowHeight = height)
+    }
 
-        [me.body, me.bodyStart, me.bodyEnd].forEach(body => {
-            if (body) {
-                body.skipCreateViewData = true;
-                body.availableHeight > 0 && (body.availableRows = Math.ceil(body.availableHeight / height) - 1);
-                // the rows of the current scroll position: neo only recalculates it on scroll
-                body.startIndex         = Math.floor((body.scrollTop || 0) / height);
-                body.skipCreateViewData = false;
-                body.createViewData(false, true)
+    /**
+     * @summary Lays out the groups once neo attached the row geometry (content-sized rows), also those a state or a
+     * header menu set before it came
+     * @param {Object} data
+     * @param {Neo.grid.RowGeometry|null} data.rowGeometry
+     * @protected
+     */
+    onRowGeometryChange({rowGeometry}) {
+        let me = this;
+
+        // neo fires this while it attaches the plugin, which drops a height call made now: wait until it is ready
+        rowGeometry && Promise.resolve(me.view?.contentSizedRowsReady).then(() => {
+            if (!me.isDestroyed && me.view?.rowGeometry === rowGeometry) {
+                // a new geometry knows none of the band heights: set them all
+                me.groupListeners ? me.updateGroups(true) : (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups()
             }
         })
     }
@@ -1127,6 +1135,47 @@ class GridPanel extends GridContainer {
         };
 
         view.bodies.forEach(body => me.groupBody(body));
+
+        // 0px rows of collapsed groups: neo sizes the pool by the smallest row height (1px floor), so a
+        // collapsed group with more rows than the view has pixels would share pool slots with its header
+        const updateAvailableRows = view.updateAvailableRows;
+
+        view.updateAvailableRows = function(silent = false) {
+            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
+            // (a row per px) would build that pool before a correction. The rows of collapsed groups
+            // take no slot (placeRows()), so the pool goes by the shortest row that has a height
+            if (me.collapsibleGroups && this.availableHeight > 0) {
+                const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper),
+                      rows = Math.ceil(this.availableHeight / me.minShownRowHeight(this.rowGeometry, Math.min(band, me.rowHeight || band))) + 1;
+
+                silent ? (this._availableRows = rows) : (this.availableRows = rows)
+            } else {
+                updateAvailableRows.call(this, silent)
+            }
+        };
+
+        // the lead region's row owns the rows the locked regions show for its record, in any slot
+        const getAriaRowOwns = view.getAriaRowOwns;
+
+        view.getAriaRowOwns = function(body, rowIndex) {
+            if (!me.collapsibleGroups || !body?.isAriaLeadRegion) {
+                return getAriaRowOwns.call(this, body, rowIndex)
+            }
+
+            const record = this.store?.getAt(rowIndex);
+
+            // a stale lead row past the end of a shrunk store owns nothing (neo's modulo would name a slot)
+            if (!record) {
+                return null
+            }
+
+            const ids = [this.body, this.bodyEnd]
+                .filter(other => other && other !== body)
+                .map(other => other.getRow(record)?.id)
+                .filter(Boolean);
+
+            return ids.length ? ids.join(' ') : null
+        };
 
         // autoHeight: a measured (wrapText) row height changes the fit too
         const refreshRowGeometry = view.refreshRowGeometry;
@@ -1191,43 +1240,38 @@ class GridPanel extends GridContainer {
             return isEditorEvent.call(this, data) || data.path.some(node => node.cls?.includes('go-grid-group-header') || node.cls?.includes('go-grid-summary'))
         };
 
-        // 0px rows of collapsed groups: neo sizes the pool by the smallest row height (1px floor), so a
-        // collapsed group with more rows than the body has pixels would share pool slots with its header
-        const updateAvailableRows = body.updateAvailableRows;
-
-        body.updateAvailableRows = function(...args) {
-            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
-            // (a row per px) would build that pool before a correction. The rows of collapsed groups
-            // take no slot (placeRows()), so the pool goes by the shortest row that has a height
-            if (me.collapsibleGroups && this.availableHeight > 0) {
-                const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper);
-                this.availableRows = Math.ceil(this.availableHeight / me.minShownRowHeight(this.rowGeometry, Math.min(band, me.rowHeight || band))) + 1
-            } else {
-                updateAvailableRows.apply(this, args)
-            }
-        };
-
         // neo renders store row i in pool slot i % pool size, which needs a slot per 0px row of a
         // collapsed group: while there are any, a pass collects the rows' updates and placeRows()
-        // gives the shown rows the slots. updateScrollHeight() follows the pass's row loop.
-        const createViewData     = body.createViewData,
-              updateScrollHeight = body.updateScrollHeight,
-              getRow             = body.getRow;
+        // gives the shown rows the slots (neo 14.2: View.renderBodies() runs renderWindow() per body)
+        const renderWindow = body.renderWindow,
+              getRow       = body.getRow;
 
-        body.createViewData = function(...args) {
-            const outer = this.goRowPass;
+        body.renderWindow = function(options) {
+            const outer = this.goRowPass,
+                  view  = this.view;
+
             this.goRowPass = me.hiddenRows?.size ? [] : null;
 
+            // neo 14.2 sizes the pool by the mounted range, which counts the 0px rows: the shown rows need the viewport's
+            if (this.goRowPass && view?.availableRows > 0) {
+                const max = view.availableRows + 2 * view.bufferRowRange;
+
+                if (options.poolSize > max) {
+                    options          = {...options, poolSize: max};
+                    view.rowPoolSize = max // getRowId() names the slots by it
+                }
+            }
+
             try {
-                return createViewData.apply(this, args)
+                const dirty  = renderWindow.call(this, options),
+                      placed = !!this.goRowPass && me.placeRows(this);
+
+                // neo refreshes the native drag records inside renderWindow(), before placeRows() bound the rows
+                placed && this.nativeDragZone && this.refreshNativeDragZoneRecords();
+                return placed || dirty
             } finally {
                 this.goRowPass = outer
             }
-        };
-
-        body.updateScrollHeight = function(...args) {
-            this.goRowPass && me.placeRows(this);
-            return updateScrollHeight.apply(this, args)
         };
 
         // the slot of a row is no longer its index modulo the pool size; a record that left the store
@@ -1265,30 +1309,6 @@ class GridPanel extends GridContainer {
             return row ? row.vdom?.cn?.find(node => node.data?.field === dataField && node.id?.includes('__cell-'))?.id ?? row.id + id.slice(slotId.length) : id
         };
 
-        // the lead region's row owns the rows the locked regions show for its record, in any slot
-        const getAriaRowOwns = body.getAriaRowOwns;
-
-        body.getAriaRowOwns = function(rowIndex) {
-            const {gridContainer} = this,
-                  record          = me.collapsibleGroups && this.isAriaLeadRegion && this.store?.getAt(rowIndex);
-
-            // a stale lead row past the end of a shrunk store owns nothing (neo's modulo would name a slot)
-            if (me.collapsibleGroups && this.isAriaLeadRegion && !record) {
-                return null
-            }
-
-            if (!record || !gridContainer) {
-                return getAriaRowOwns.call(this, rowIndex)
-            }
-
-            const ids = [gridContainer.body, gridContainer.bodyEnd]
-                .filter(other => other && other !== this)
-                .map(other => other.getRow(record)?.id)
-                .filter(Boolean);
-
-            return ids.length ? ids.join(' ') : null
-        };
-
         // neo rebuilds a row's cls from getRowClass() on every render, the row height measure too
         const getRowClass = body.getRowClass;
 
@@ -1313,7 +1333,7 @@ class GridPanel extends GridContainer {
         body.items.forEach(row => me.groupRow(row));
 
         // rows rendered before the hook render again with it
-        body.items.some(row => row.record) && body.createViewData(false, true)
+        body.items.some(row => row.record) && body.view?.createViewData(false, true)
     }
 
     /**
@@ -1341,29 +1361,26 @@ class GridPanel extends GridContainer {
                   pass = body?.goRowPass;
 
             if (!pass) {
-                const previous = this.record;
-                updateContent.call(this, options);
-                body && me.trackRow(body, this, previous)
-            } else if (options.record && !me.hiddenRows.has(String(body.getRecordId(options.record)))) {
-                pass.push(options)
+                const previous = this.record,
+                      changed  = updateContent.call(this, options);
+
+                body && me.trackRow(body, this, previous);
+                return changed
             }
+
+            options.record && !me.hiddenRows.has(String(body.getRecordId(options.record))) && pass.push(options);
+            // the pass renders in placeRows(), which reports its own changes
+            return false
         };
 
         row.createVdom = function(silent = false, recycle = true) {
-            // silent: the band goes in before the update. neo 14 marks the body dirty on a silent
-            // call; a row updated here right away leaves nothing for the body to update.
-            const body  = this.parent,
-                  dirty = body?.hasSilentVdomChanges;
-
+            // silent: the band goes in before the update
             createVdom.call(this, true, recycle);
             (me.groupBy || me.enableGrouping) && me.decorateGroupRow(this);
             me.hasSummaries() && me.decorateSummaryRow(this);
             me.decorateRowStyle(this);
 
-            if (!silent) {
-                body && (body.hasSilentVdomChanges = dirty);
-                this.update()
-            }
+            !silent && this.update()
         }
     }
 
@@ -1385,7 +1402,8 @@ class GridPanel extends GridContainer {
      * @summary Gives the rows a body pass wants shown its pool slots, skipping the 0px rows of
      * collapsed groups: a row keeps the record it shows (no render while scrolling), the other
      * records take the free rows, rows left over render empty.
-     * @param {Neo.grid.Body} body during createViewData() with its collected row updates (goRowPass)
+     * @param {Neo.grid.Body} body during renderWindow() with its collected row updates (goRowPass)
+     * @returns {Boolean} true when a row changed
      * @protected
      */
     placeRows(body) {
@@ -1396,12 +1414,14 @@ class GridPanel extends GridContainer {
         body.goRowPass.forEach(options => wanted.set(options.record, options)); // only shown rows (groupRow())
         body.goRowPass = null;
 
+        let dirty = false;
+
         body.items.forEach(row => {
             const options = row.record && wanted.get(row.record);
 
             if (options) {
                 wanted.delete(row.record);
-                row.updateContent(options)
+                row.updateContent(options) && (dirty = true)
             } else {
                 free.push(row)
             }
@@ -1409,8 +1429,10 @@ class GridPanel extends GridContainer {
 
         // the pool counts the rows a viewport can show, so wanted fits; a row without a slot is left out
         let next = 0;
-        wanted.forEach(options => next < free.length && free[next++].updateContent(options));
-        free.slice(next).forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}))
+        wanted.forEach(options => next < free.length && free[next++].updateContent(options) && (dirty = true));
+        free.slice(next).forEach(row => row.record && row.updateContent({record: null, rowIndex: -1, silent: true}) && (dirty = true));
+
+        return dirty
     }
 
     /**
@@ -1632,7 +1654,7 @@ class GridPanel extends GridContainer {
 
         // the rows that gained or lost a band render again; summary values may have changed
         // a groupRenderer may read every record of its group (records)
-        (changed || all || hadSummaries || summaries.size || me.groupRenderer && starts.size) && view.bodies.forEach(item => item.createViewData(false, true))
+        (changed || all || hadSummaries || summaries.size || me.groupRenderer && starts.size) && view.createViewData(false, true)
     }
 
     /**
@@ -1729,7 +1751,8 @@ class GridPanel extends GridContainer {
         }
 
         const lines = me.summaryRows.get(String(row.parent.getRecordId(record))) || [],
-              cells = vdom.cn.filter(cell => cell.data?.field && cell.style?.left && cell.style.display !== 'none');
+              // neo places a cell by insetInlineStart (RTL)
+              cells = vdom.cn.filter(cell => cell.data?.field && cell.style?.insetInlineStart && cell.style.display !== 'none');
 
         vdom.cls = (vdom.cls || []).filter(cls => !cls.startsWith('go-grid-summary-'));
         lines.length && vdom.cls.push('go-grid-summary-' + lines.length);
@@ -1746,7 +1769,7 @@ class GridPanel extends GridContainer {
                     cls  : ['go-grid-summary-cell', ...(cell.cls || []).filter(cls => ['neo-right', 'neo-center', 'neo-last-column', 'neo-locked-start', 'neo-locked-end', 'neo-locked-start-last-column'].includes(cls))],
                     // the column's inset (GridPanel.scss)
                     'aria-colindex': cell['aria-colindex'],
-                    style: {left: cell.style.left, width: cell.style.width, ...(cell.style.visibility ? {visibility: cell.style.visibility} : {})},
+                    style: {insetInlineStart: cell.style.insetInlineStart, width: cell.style.width, ...(cell.style.visibility ? {visibility: cell.style.visibility} : {})},
                     html : me.renderSummary(me.allColumns.find(column => column.dataField === cell.data.field), line)
                 }))
             }))
@@ -1830,7 +1853,8 @@ class GridPanel extends GridContainer {
 
         field = field || null;
 
-        if (field === me.groupBy || !me.view?.rowGeometry) {
+        // content-sized rows: the row geometry may still be loading, onRowGeometryChange() lays the groups out then
+        if (field === me.groupBy || !me.view?.contentSizedRows) {
             return
         }
 
@@ -1880,7 +1904,7 @@ class GridPanel extends GridContainer {
      * Renders every row again, e.g. after names in renderers were loaded
      */
     refreshRows() {
-        this.view?.bodies.forEach(body => body.createViewData(false, true))
+        this.view?.createViewData(false, true)
     }
 
     /**
@@ -2037,6 +2061,20 @@ class GridPanel extends GridContainer {
 
         (me.groupBy || me.enableGrouping || me.hasSummaries()) && me.initGroups();
 
+        // content-sized rows: neo attaches the row geometry after a lazy import, the groups wait for it
+        me.view?.on('rowGeometryChange', me.onRowGeometryChange, me);
+
+        // a header drag commits through the columns collection (kept when the columns are set again). Not enumerable:
+        // the collection is serialized (Neural Link), a function in its own properties can't be cloned
+        const columns = me.columns,
+              move    = columns?.moveHeaders;
+
+        move && Object.defineProperty(columns, 'moveHeaders', {configurable: true, writable: true, value(...args) {
+            const result = move.apply(this, args);
+            me.onColumnsMoved();
+            return result
+        }});
+
         me.entityActions && me.initEntityActions();
 
         me.measureRowHeight();
@@ -2114,7 +2152,7 @@ class GridPanel extends GridContainer {
             return
         }
 
-        (await loadCustomFieldNames(fields, me.store.items)) && !me.isDestroyed && me.body?.createViewData()
+        (await loadCustomFieldNames(fields, me.store.items)) && !me.isDestroyed && me.view?.createViewData(false, true)
     }
 
     /**
@@ -2492,12 +2530,11 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary neo refreshes its region columns after a header drag moved a column: allColumns
+     * @summary A header drag moved columns (neo 14.2: `columns.moveHeaders()`, hooked in onConstructed()): allColumns
      * follows the new order and the state keeps it.
+     * @protected
      */
-    refreshRegionColumns() {
-        super.refreshRegionColumns();
-
+    onColumnsMoved() {
         const me = this;
 
         if (me.allColumns?.length) {

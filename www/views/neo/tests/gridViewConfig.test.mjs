@@ -8,7 +8,8 @@ setup({appConfig: {name: 'test'}});
 
 const {default: GridPanel}     = await import('../src/grid/GridPanel.mjs'),
       {default: GridContainer} = await import('../node_modules/neo.mjs/src/grid/Container.mjs'),
-      {default: View}          = await import('../node_modules/neo.mjs/src/grid/View.mjs');
+      {default: View}          = await import('../node_modules/neo.mjs/src/grid/View.mjs'),
+      {default: GoView}        = await import('../src/grid/View.mjs');
 
 class MyView extends View {
     static config = {className: 'Test.grid.MyView'}
@@ -36,7 +37,11 @@ function passed(config) {
 describe('GO.grid.GridPanel viewConfig (neo 14.1: view)', () => {
     it('drops viewConfig, also null, and passes it as view: neo throws on viewConfig', () => {
         assert.equal('viewConfig' in passed({viewConfig: null}), false);
-        assert.deepEqual(passed({viewConfig: {a: 1}, view: {b: 2}}).view, {a: 1, b: 2})
+        assert.deepEqual(passed({viewConfig: {a: 1}, view: {b: 2}}).view, {module: GoView, a: 1, b: 2})
+    });
+
+    it('uses GO.grid.View (keeps the scroll position over a refresh load) unless the grid names its own', () => {
+        assert.equal(passed({}).view.module, GoView)
     });
 
     it('keeps a view class given as shorthand, with multiSelect and viewConfig', () => {
