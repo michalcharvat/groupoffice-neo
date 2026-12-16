@@ -129,6 +129,7 @@ across core, amd and sf (the import paths already switched).
 | Avatar | – | GO.neo (`Format.mjs`: `avatarVdom()` for VDOM, `avatarHtml()` for HTML: photo `blobId` (thumbnail `size`), else `icon` or initials, on `color` or the name colour; see Avatars below) |
 | ToolTip | tooltip/Base | neo; markup inside a component's `html` (a renderer string, a detail table): GO.neo `htmlTooltips(component)` (`src/tooltip.mjs`, main thread addon `WS/HtmlTooltip`): an element with `data-tooltip` shows that text, `data-tooltip-html` that HTML (innerHTML: escape what goes in, the attribute decodes once). neo's `data-neo-tooltip` reaches only vdom nodes: its delegated mouseenter (`Neo.manager.DomEvent.verifyMouseEnterLeave()`) looks the target up in the component's vdom, and a node of an html string has no id, so the addon follows `mouseover` on the main thread instead. Only descendants of a registered component show one: HTML a user wrote (a mail) may carry the attributes; the addon keeps the element, not its id, and refuses an id two elements carry, so copied ids give nothing. Its bubble (`.go-html-tooltip`, `go/shared/_components.scss`) takes neo's tooltip colours and grows with its text; it shows after 200 ms (at once within 300 ms of the last one), below the element or above it without room, and hides on leaving, a mousedown, Escape and a scroll of a container of the element (not any scroll: an overflowing toolbar scrolls on its own); tests `tests/htmlTooltipComponentMenu.test.mjs` |
 | Swipe actions on a list row (no GOUI / ExtJS counterpart) | list/plugin/SwipeActions (one trailing action) | GO.neo (`GO.list.plugin.SwipeActions` + row base `GO.list.SwipeItem` on a `Neo.list.Buffered`; see Swipe actions below; demo `#dev/mobilelist`) |
+| Phone list of a grid (GOUI / ExtJS: the same table, narrower) | list/Buffered | GO.neo (`phoneList` on `GO.grid.GridPanel` / `EntityList` grid: a `GO.list.PhoneList` of `GO.list.ListTile` rows replaces the rows at most 576px wide; see Phone list below; notes, demo `#dev/mobilelist`) |
 | Device checks (ExtJS `GO.util.isMobileOrTablet()`, `isMobileScreenSize()`) | – | GO.neo (`src/util/device.mjs`: `isMobile()` = `Neo.config.hasTouchEvents`, `await isPhone(windowId)` = window at most `PHONE_WIDTH` (576 px, ModulePanel's one-panel breakpoint) wide; for behaviour only, a layout change is a container query) |
 | Sortable, DraggableComponent | draggable/DragZone, DropZone | GO.neo (`enableDragDrop()` with `position: 'between'` (or `'both'`), `horizontal`, `dropIndex()`; `accept: {dragSelector: dropSelector}` for rows of different kinds and `dropInGroups()` for grouped lists (custom field sets and their fields); module sorting, custom fields admin, notes onto note books, Dev demo DragAndDrop. neo's `draggable/*/SortZone` (list, tree, container) is pointer based and sorts one component's own items, so it doesn't fit tables with kinds of rows) |
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
@@ -3011,8 +3012,9 @@ setEntity() throws or rejects is hidden (both logged), and neither stops the oth
 ## Swipe actions on a list (2026-12-15)
 
 `GO.list.plugin.SwipeActions` (`src/list/plugin/SwipeActions.mjs`) on a `Neo.list.Buffered` whose `itemConfig`
-is a `GO.list.SwipeItem` subclass (`src/list/SwipeItem.mjs`, fill `paintFront(front, record)`). Demo and
-reference: `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the debugger on).
+is a `GO.list.SwipeItem` subclass (`src/list/SwipeItem.mjs`, fill `paintFront(front, record)`). A grid gets it
+through `phoneList` (Phone list below); demo `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the
+debugger on).
 
 - `leading` / `trailing` actions `{text, icon, color, handler, confirmText, fullSwipe}`, index 0 at the screen
   edge. `confirmText`: first tap widens the button, second runs it (delete). `fullSwipe` only for undoable
@@ -3029,6 +3031,42 @@ reference: `src/dev/demo/MobileList.mjs` (`#dev/mobilelist`, admins with the deb
 - Touch only; test with trusted touch events (Playwright + CDP `Input.dispatchTouchEvent`, `hasTouch`), a real
   phone or DevTools device mode + reload. Re-measure row positions before each tap: the demo's log grows and
   pushes the list down.
+
+## Phone list: GO.grid.GridPanel phoneList, GO.list.ListTile (2026-12-16)
+
+A grid with `phoneList` shows a `GO.list.PhoneList` (`src/list/PhoneList.mjs`, a `Neo.list.Buffered`) instead of its
+header and rows while its window is at most `PHONE_WIDTH` (576px) wide. First consumer: notes (`view/Main.mjs`);
+demo `#dev/mobilelist` (contacts with avatars, 2/3 lines); spec `community/notes/views/neo/e2e/notesPhone.spec.mjs`.
+
+```js
+phoneList: {
+    lines   : 2,                                   // 2 or 3: one row height for all (dp(56) / dp(72))
+    tile    : (record, list) => ({title, subtitle, subtitleIcon, body, trailing, leading}),
+    leading : [...], trailing: [...]               // GO.list.plugin.SwipeActions actions
+}
+grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() when names `tile` reads changed
+```
+
+- Rows are `GO.list.ListTile` (`src/list/ListTile.mjs`, a `GO.list.SwipeItem`): `leading` an avatar
+  `{name, blobId, color, icon}` (as `avatarVdom()`) or an icon name; title + `trailing` (short date) on line 1,
+  `subtitle` (with `subtitleIcon`), `body` only with `lines: 3`; one line each with an ellipsis. Empty slots get
+  `removeDom`; the nodes are built once, so a swipe survives recycling. Escape hatch: `itemConfig: {module: MyTile}`
+  with a ListTile subclass that overrides `paintFront()`.
+- The switch lives in the grid (`initPhoneList()`, `setPhone()`): the list is one more item of the neo grid
+  container and the class `go-grid-phone` hides the other items (`list/PhoneList.scss`), so the grid keeps its store,
+  selection model, events and references; module code keeps talking to the grid. `watchPhone(component, fn)` in
+  `util/device.mjs` follows the viewport's width (not `Neo.plugin.Responsive`, which attaches twice).
+- A tap selects the record in the grid (`selectTraitRecords()`, so `selectionChange`) and fires the grid's
+  `navigate` when it has `navigateOnRowClick`. A scrollLoad store loads more 5 rows before the end, also for a grid
+  with `showMore` (no button in the list). The grid's empty state (`go-grid-empty` pseudo elements) shows over it.
+- On a phone the row's selectionChange can arrive after `navigate` (selectRow() is async): a spec that goes back to
+  the list right after the detail opened must retry (`expect(...).toPass()`), else the detail opens again.
+- Format helpers for tiles: `shortDate(value)` (today the time, this year day + month, else the date) and
+  `plainText(content, type)` (HTML / Markdown to one line, worker-safe, like PHP `Note::getSearchDescription()`;
+  Markdown by regex for the common marks).
+- Notes: subtitle = the first 100 characters of the content, encrypted content (`isLocked()`) shows a lock and
+  "Content is encrypted"; the notebook as third line only with more than one notebook checked; Delete (confirm on
+  the button, no dialog) and More (Edit / Delete menu at the row) on a leftward swipe.
 
 ## Touch scrollbars (2026-12-16)
 

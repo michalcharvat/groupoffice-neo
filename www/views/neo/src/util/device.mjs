@@ -29,3 +29,49 @@ export async function isPhone(windowId) {
 
     return innerWidth <= PHONE_WIDTH
 }
+
+/**
+ * @summary Follows whether the window of a component is as narrow as a phone (at most PHONE_WIDTH CSS px): calls
+ * `fn(phone)` once the component is mounted in a viewport and again whenever that changes with the viewport's size.
+ * Through the viewport's resize, not Neo.plugin.Responsive (that one attaches its mounted listener twice).
+ *
+ *     this.stopWatchPhone = watchPhone(this, phone => this.toggleCls('my-phone', phone))
+ * @param {Neo.component.Base} component
+ * @param {Function} fn (phone: Boolean) => void
+ * @returns {Function} stops watching; call it in the component's destroy()
+ */
+export function watchPhone(component, fn) {
+    let viewport = null,
+        phone    = null;
+
+    const report   = width => {
+              const value = width <= PHONE_WIDTH;
+
+              value !== phone && !component.isDestroyed && fn(phone = value)
+          },
+          onResize = ({rect}) => rect?.width && report(rect.width),
+          bind     = async mounted => {
+              const found = mounted && component.up({ntype: 'viewport'});
+
+              if (!found || found === viewport) return;
+
+              viewport?.un('resize', onResize);
+              viewport             = found;
+              found.monitorSize    = true;
+              found.on('resize', onResize);
+
+              const rect = await found.getDomRect().catch(() => null);
+
+              // a later bind (another viewport) or a resize took over meanwhile
+              viewport === found && rect?.width && report(rect.width)
+          },
+          unobserve = component.observeConfig(component, 'mounted', bind);
+
+    component.mounted && bind(true);
+
+    return () => {
+        unobserve();
+        viewport?.un('resize', onResize);
+        viewport = null
+    }
+}

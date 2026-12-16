@@ -250,14 +250,44 @@ export function smartDateTime(value, showTime=true) {
     if (diffDays > -6 && diffDays < 6) {
         format = 'l'
     } else if (now.getFullYear() === date.getFullYear()) {
-        let dayIndex   = dateFormat.indexOf('d'),
-            monthIndex = dateFormat.indexOf('m');
-
-        dayIndex === -1 && (dayIndex = dateFormat.indexOf('j'));
-        format = dayIndex > monthIndex ? 'M j' : 'j M'
+        format = dayMonthFormat(dateFormat)
     }
 
     return formatDate(date, showTime ? format + ' ' + timeFormat : format)
+}
+
+/**
+ * @param {String} dateFormat the user's date format
+ * @returns {String} day and short month in the order of the user's format: 'j M' or 'M j'
+ */
+function dayMonthFormat(dateFormat) {
+    let dayIndex = dateFormat.indexOf('d');
+
+    dayIndex === -1 && (dayIndex = dateFormat.indexOf('j'));
+    return dayIndex > dateFormat.indexOf('m') ? 'M j' : 'j M'
+}
+
+/**
+ * @summary A short date for the trailing text of a list row (mail-app style): today the time, this year day and
+ * month, else the date.
+ * @param {String|Date|null} value
+ * @returns {String}
+ */
+export function shortDate(value) {
+    const date = toDate(value);
+
+    if (!date) {
+        return ''
+    }
+
+    const {dateFormat, timeFormat} = userFormat,
+          now = userNow();
+
+    if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()) {
+        return formatDate(date, timeFormat)
+    }
+
+    return formatDate(date, now.getFullYear() === date.getFullYear() ? dayMonthFormat(dateFormat) : dateFormat)
 }
 
 export function escapeHtml(value) {
@@ -273,7 +303,7 @@ export function escapeHtml(value) {
 export function decodeEntities(value) {
     return String(value ?? '')
         .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-        .replace(/&#(\d+);/g, (m, code) => String.fromCodePoint(+code))
+        .replace(/&#(\d+);/g, (m, code) => +code <= 0x10FFFF ? String.fromCodePoint(+code) : '\uFFFD')
         .replace(/&amp;/g, '&')
 }
 
@@ -722,4 +752,29 @@ export function textToHtml(text) {
     }
 
     return (html + escapeHtml(text.slice(last))).replace(/\r?\n/g, '<br>')
+}
+
+/**
+ * @summary Plain text of HTML or Markdown content on one line (PHP Note::getSearchDescription()): tags and Markdown
+ * marks stripped, entities decoded, whitespace collapsed. String work only, so it runs in the App worker.
+ * @param {String|null} content
+ * @param {String} [type='html'] 'html', 'markdown' or 'text'
+ * @returns {String}
+ */
+export function plainText(content, type = 'html') {
+    let text = String(content ?? '');
+
+    if (type === 'markdown') {
+        // shortcut: the common marks only (headings, quotes, lists, emphasis, code, links, images); a full Markdown
+        // parse when a list shows Markdown tables or footnotes
+        text = text
+            .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+            .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, '')
+            .replace(/(\*\*|__|\*|_|~~|`+)(\S(?:.*?\S)?)\1/g, '$2')
+    } else if (type !== 'text') {
+        // a space after each tag: words of adjacent blocks don't stick together
+        text = decodeEntities(text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' '))
+    }
+
+    return text.replace(/\s+/g, ' ').trim()
 }

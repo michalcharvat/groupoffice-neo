@@ -16,7 +16,7 @@ export default [
     {id: 'data',        text: 'Data',          level: 0, status: 'done', demo: 'Data',  neo: 'GO.data.JmapStore',               goui: 'Data.ts'},
     {id: 'router',      text: 'Router',        level: 0, status: 'done', demo: 'Router',  neo: 'MainView + module route()',       goui: 'Router.ts'},
     {id: 'draganddrop', text: 'Drag and drop', level: 0, status: 'done', demo: 'DragAndDrop', neo: 'GO.neo component/dragDrop.mjs enableDragDrop(), dropIndex() + addon WS/DragDrop; GO.tree.TreePanel dragNodes/dropOn/dropBetween',     goui: 'DragAndDrop.ts'},
-    {id: 'mobilelist',  text: 'Mobile list',   level: 0, status: 'done', demo: 'MobileList', neo: 'neo list/Buffered + GO.list.plugin.SwipeActions (both sides, confirm, full swipe); grid <-> list switch by width (responsive)', goui: '-'},
+    {id: 'mobilelist',  text: 'Mobile list',   level: 0, status: 'done', demo: 'MobileList', neo: 'GO.grid.GridPanel phoneList: GO.list.PhoneList of GO.list.ListTile (avatar, 2/3 lines) + GO.list.plugin.SwipeActions; grid <-> list by width', goui: '-'},
 
     {id: 'component',     text: 'Components',     level: 0, header: true},
     {id: 'buttons',       text: 'Buttons',        level: 1, status: 'done', demo: 'Buttons',  neo: 'GO.button.Button, SearchButton, SplitButton', goui: 'Button.ts'},

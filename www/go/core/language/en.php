@@ -577,4 +577,5 @@ If you did not request a new password please delete this mail.',
   'Invalid value' => 'Invalid value',
   'The IMAP server {server} didn\'t answer the login of {username} within {seconds} seconds. Please try again later.' => 'The IMAP server {server} didn\'t answer the login of {username} within {seconds} seconds. Please try again later.',
   'The IMAP server {server} closed the connection during the login of {username}. Please try again later.' => 'The IMAP server {server} closed the connection during the login of {username}. Please try again later.',
+  'Delete?' => 'Delete?',
 );
