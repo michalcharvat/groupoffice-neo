@@ -46,6 +46,19 @@ ModuleRegistry.register({
         'go\\modules\\community\\syncfusion\\filehandler\\Syncfusion': {icon: 'edit', handler: ({file, component}) => openFile(file, component)}
     },
     /**
+     * Any JMAP blob (core src/blobEditors.mjs: attachments, blob fields, file preview; GOUI Api.ts openBlob()).
+     * The caller decides what a save does; without one the editor is read-only.
+     */
+    blobEditors: {
+        extensions: SUPPORTED_EXTENSIONS,
+        title     : t('Syncfusion'),
+        icon      : 'edit_document',
+        open      : async ({appName, windowId, blobId, fileName, readOnly}) => {
+            const {default: EditorWindow} = await import('./view/EditorWindow.mjs');
+            return EditorWindow.open({appName, windowId, blobId, fileName, readOnly})
+        }
+    },
+    /**
      * "Edit with Syncfusion" in the item menu of one file (GOUI FilesContextMenu.ts)
      * @param {Object} data {file: {id, name}, component}
      * @returns {Object[]} menu items

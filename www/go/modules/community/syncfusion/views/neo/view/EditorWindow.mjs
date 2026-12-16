@@ -56,7 +56,7 @@ function libraryUrls(settings) {
  *
  *     EditorWindow.open({appName, windowId, fileId, fileName})
  *
- * Events: save {blobId, fileId}
+ * Events: save {blobId, fileId, fileName}
  */
 class EditorWindow extends Window {
     static config = {
@@ -92,7 +92,12 @@ class EditorWindow extends Window {
         /**
          * @member {String} fileName=''
          */
-        fileName: ''
+        fileName: '',
+        /**
+         * No saving, also where the server allows it (a blob whose caller keeps no save, ModuleRegistry `blobEditors`)
+         * @member {Boolean} readOnly=false
+         */
+        readOnly: false
     }
 
     canEdit = false
@@ -173,12 +178,13 @@ class EditorWindow extends Window {
                 return
             }
 
-            if (result.fileName) {
+            // a blob keeps the caller's name: the server has the name of the blob's first upload
+            if (result.fileName && (me.fileId || !me.fileName)) {
                 me.fileName = result.fileName;
                 me.updateTitle()
             }
 
-            me.canEdit = result.canEdit !== false;
+            me.canEdit = !me.readOnly && result.canEdit !== false;
 
             const urls   = libraryUrls(settings),
                   lang   = Neo.config.goLanguage || 'en',
@@ -268,7 +274,7 @@ class EditorWindow extends Window {
             const blobId = me.editorType === 'document' ? await me.saveDocument() : await me.saveSpreadsheet();
 
             me.savedBlobId = blobId;
-            me.fire('save', {blobId, fileId: me.fileId})
+            me.fire('save', {blobId, fileId: me.fileId, fileName: me.fileName})
         } catch (e) {
             me.isDestroyed || me.addon.setDirty({id: me.hostId, windowId: me.windowId}).catch(() => {});
             notifyError(me, e)
@@ -295,10 +301,13 @@ class EditorWindow extends Window {
               blobId = upload.blobId || upload.id,
               result = await me.request('save', me.fileId ? {blobId, fileId: me.fileId} : {blobId});
 
-        // doc, dotx and rtf were saved as a new .docx file: further saves go there
+        // doc, dotx and rtf were saved as a new .docx file (or blob): further saves go there
         if (result.newFileId) {
             me.fileId   = result.newFileId;
             me.fileName = result.newFileName || name;
+            me.updateTitle()
+        } else if (!me.fileId && name !== me.fileName) {
+            me.fileName = name;
             me.updateTitle()
         }
 

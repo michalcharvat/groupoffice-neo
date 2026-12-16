@@ -10,7 +10,7 @@ folder (`Index.mjs`, `style.css`).
 | `Module.js` "Edit with Syncfusion" menu override | `FilesContextMenu.ts` (prototype override of the legacy Files menu) | `Index.mjs` `fileMenuItems` (one selected supported file) | Files item menu |
 | `EditorWindow.js` | `EditorWindow.ts` | `view/EditorWindow.mjs` `GO.syncfusion.view.EditorWindow` (App worker side: dialog, `community/syncfusion/Editor/*` calls, upload, save, unsaved-changes question) and `addon/Syncfusion.mjs` (main thread side: the DOM half of `EditorWindow.ts`, Ctrl/Cmd+S, export) | Index.mjs |
 | `Loader.js` | `Loader.ts` | `addon/Syncfusion.mjs` (loads ej2 and registers the license: once per browser window for spreadsheets, in each document's iframe for documents) | EditorWindow |
-| `Module.js` `openBlob()` | `Api.ts` `openBlob()` (amd/dms `DocumentDetail.js`) | — not ported: no neo caller yet | |
+| `Module.js` `openBlob()` | `Api.ts` `openBlob()` (amd/dms `DocumentDetail.js`) | `Index.mjs` ModuleRegistry `blobEditors` (core `src/blobEditors.mjs` `openBlobWith()`; `EditorWindow` `blobId`, `readOnly`) | Core AttachmentsField, BlobField, FilePreviewWindow; e-mail composer attachments |
 | `SystemSettingsPanel.js` | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` `GO.syncfusion.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Syncfusion |
 
 ## Decisions
@@ -67,5 +67,5 @@ shows the new size); xlsx opened, edited, saved (cell written, original cells ke
 question (No keeps the window, Yes closes); Czech editor locale. As admin: settings card loads, config.php-locked
 values disabled, Local source hides the CDN URL and shows the lib/ hint.
 
-Not verified: doc/dotx/rtf saved as a new .docx, read-only files, the local library source, blobs (`openBlob()` of
-the GOUI API has no neo caller yet).
+Not verified: doc/dotx/rtf saved as a new .docx, read-only files, the local library source, blobs (ModuleRegistry
+`blobEditors`: unit tests only, `tests/blobEditors.test.mjs` in core neo).

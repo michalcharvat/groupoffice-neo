@@ -1,4 +1,6 @@
+import {blobEditors, openBlobWith, openWithText} from '../blobEditors.mjs';
 import Button      from '../button/Button.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import FilePreview from './FilePreview.mjs';
 import Toolbar     from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import {t}         from '../Translate.mjs';
@@ -16,6 +18,9 @@ const OWN_ARROW_KEYS = ['audio', 'video', 'input', 'textarea', 'select'];
  *
  *     FilePreviewWindow.show({appName, windowId, index: 1, files: [
  *         {src: client.apiUrl + 'download.php?blob=' + blobId, name: 'photo.jpg', contentType: 'image/jpeg'}, ...]})
+ *
+ * A file with a `blobId` that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs)
+ * gets an "Open with <editor>" button. The editor opens read-only, unless the caller gives `saveBlob`.
  *
  * @class GO.preview.FilePreviewWindow
  * @extends GO.Window
@@ -35,6 +40,12 @@ class FilePreviewWindow extends Window {
          * @member {Object[]} files=[]
          */
         files: [],
+        /**
+         * Called after each save in a blob editor, which opens read-only without it:
+         * ({file, index, blobId, fileName}) => {} (e.g. replace the attachment)
+         * @member {Function|null} saveBlob=null
+         */
+        saveBlob: null,
         /**
          * Index of the shown file
          * @member {Number} index_=0
@@ -56,6 +67,9 @@ class FilePreviewWindow extends Window {
         super.construct(config);
 
         let me = this;
+
+        /** the registered blob editors, a button each */
+        me.editors = ModuleRegistry.getConfigs('blobEditors').flat().filter(Boolean);
 
         me.items = [{
             module   : FilePreview,
@@ -83,7 +97,16 @@ class FilePreviewWindow extends Window {
                 tooltip  : t('Next'),
                 vdom     : {'aria-label': t('Next')},
                 handler  : () => me.showNext()
-            }, '->', {
+            }, '->',
+            // one per registered editor, shown for the files it opens (showFile())
+            ...me.editors.map((editor, i) => ({
+                module   : Button,
+                reference: 'editor' + i,
+                icon     : editor.icon || 'edit_document',
+                text     : openWithText(editor),
+                hidden   : true,
+                handler  : () => me.openWith(editor)
+            })), {
                 module : Button,
                 icon   : 'download',
                 text   : t('Download'),
@@ -138,7 +161,25 @@ class FilePreviewWindow extends Window {
         preview.setFile(file && {src: file.src, name: file.name, type: file.contentType || file.type || ''});
         me.getReference('prevButton').disabled = index <= 0;
         me.getReference('nextButton').disabled = index >= total - 1;
-        me.getReference('position').text      = total > 1 ? `${index + 1} / ${total}` : ''
+        me.getReference('position').text      = total > 1 ? `${index + 1} / ${total}` : '';
+
+        const editors = file?.blobId ? blobEditors(file.name) : [];
+
+        me.editors.forEach((editor, i) => {me.getReference('editor' + i).hidden = !editors.includes(editor)})
+    }
+
+    /**
+     * @summary Opens the shown file in a blob editor; a save goes to `saveBlob`
+     * @param {Object} editor
+     */
+    openWith(editor) {
+        let me    = this,
+            index = me.index,
+            file  = me.files[index];
+
+        file?.blobId && openBlobWith(editor, {blobId: file.blobId, name: file.name}, me, {
+            save: me.saveBlob && (({blobId, fileName}) => me.saveBlob({file, index, blobId, fileName}))
+        })
     }
 
     /**

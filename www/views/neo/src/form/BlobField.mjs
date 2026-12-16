@@ -1,4 +1,5 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import {clickedEditor, editorButtons, openBlobWith} from '../blobEditors.mjs';
 import client from '../jmap/Client.mjs';
 import uploader from '../jmap/Uploader.mjs';
 import {notifyError} from '../Notify.mjs';
@@ -15,6 +16,9 @@ import {t}    from '../Translate.mjs';
  *
  * Without `labelText` the field has no label element (a file in a row of other fields); `clearable: false`
  * drops the remove button, so a file can only be replaced.
+ *
+ * A file that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs) gets an
+ * "Open with <editor>" button: a save there replaces the field's blob (not while the field is disabled).
  */
 class BlobField extends Field {
     /** uploads running (flush() waits for them) */
@@ -59,7 +63,9 @@ class BlobField extends Field {
             {tag: 'button', type: 'button', cls: ['go-blobfield-clear'], cn: [
                 {tag: 'span', cls: ['go-icon'], text: 'close'}
             ]},
-            {cls: ['go-blobfield-error'], removeDom: true}
+            {cls: ['go-blobfield-error'], removeDom: true},
+            // before the error in the row (CSS order)
+            {tag: 'span', cls: ['go-blobfield-editors'], cn: []}
         ]}
     }
 
@@ -78,7 +84,8 @@ class BlobField extends Field {
 
         me.addDomListeners([
             {change: me.onInputChange, delegate: '.go-blobfield-input', scope: me},
-            {click : me.onClearClick,  delegate: '.go-blobfield-clear', scope: me}
+            {click : me.onClearClick,  delegate: '.go-blobfield-clear', scope: me},
+            {click : me.onEditorClick, delegate: '.go-blobeditor-open', scope: me}
         ]);
 
         me.renderValue()
@@ -153,7 +160,7 @@ class BlobField extends Field {
      */
     renderValue() {
         let me    = this,
-            [, link, empty, , clear] = me.vdom.cn,
+            [, link, empty, , clear, , editors] = me.vdom.cn,
             value = me.value?.id;
 
         link.href       = value ? client.apiUrl + 'download.php?blob=' + encodeURIComponent(value) + '&inline=1' : null;
@@ -162,7 +169,42 @@ class BlobField extends Field {
         empty.removeDom = !!value;
         // also after a failed first upload: Remove discards it
         clear.removeDom = !me.clearable || (!value && !me.uploadError);
+        editors.cn      = value ? editorButtons(me.value.name, 0) : [];
         me.update()
+    }
+
+    /**
+     * @summary "Open with <editor>": each save replaces the field's blob (and name: doc is saved as docx)
+     * @param {Object} data DOM event data
+     * @protected
+     */
+    onEditorClick(data) {
+        let me     = this,
+            value  = me.value,
+            editor = value?.id && clickedEditor(data, value.name);
+
+        if (!editor) {
+            return
+        }
+
+        let blobId = value.id,
+            seq    = me.uploadSeq;
+
+        openBlobWith(editor, {blobId, name: value.name}, me, {save: saved => {
+            const oldValue = me.value;
+
+            // another file was chosen (also one still uploading), removed or reset meanwhile, or the field disabled
+            if (oldValue?.id !== blobId || me.uploadSeq !== seq || me.disabled) {
+                return
+            }
+
+            blobId           = saved.blobId;
+            seq              = ++me.uploadSeq;
+            me.uploadError   = null;
+            me.value         = {...oldValue, id: blobId, name: saved.fileName || oldValue.name};
+            me.fireUserChangeEvent(me.value, oldValue);
+            me.validate(true)
+        }})
     }
 
     async onInputChange({files}) {

@@ -103,6 +103,12 @@ import client from './jmap/Client.mjs';
  *     // views/), text, tooltip}; shown in the week / day view head and the month view day cell. A failing load shows
  *     // nothing; an older answer is dropped. docs/neo-small-modules.md "Calendar day decorators"
  *     calendarDayDecorators: [{id: 'weather', entities: ['Forecast'], load: async ({start, end}) => ({'2026-12-09': {icon: 'cloud', text: '3°', tooltip: 'Clouds'}})}],
+ *     // optional: an editor for any JMAP blob of these extensions (src/blobEditors.mjs; classic/GOUI the module's
+ *     // openBlob()): "Open with <title>" in GO.form.AttachmentsField, GO.form.BlobField, the e-mail composer's
+ *     // attachments and GO.preview.FilePreviewWindow. open() resolves to a window firing `save` {blobId, fileName}
+ *     // and `close`; the caller decides what a save does and opens it readOnly without one. Also a list of them.
+ *     blobEditors: {extensions: ['docx', 'xlsx'], title: 'Syncfusion', icon: 'edit_document',
+ *         open: async ({appName, windowId, blobId, fileName, readOnly}) => editorWindow},
  *     // optional, called with each window's main view after login (e.g. a dialog to show then)
  *     onMainView: mainView => {},
  *     // optional, called with each new src/users/CreateUserDialog (e.g. an extra card)

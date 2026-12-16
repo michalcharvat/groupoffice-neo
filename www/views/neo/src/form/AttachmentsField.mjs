@@ -1,6 +1,7 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client from '../jmap/Client.mjs';
 import uploader from '../jmap/Uploader.mjs';
+import {clickedEditor, editorButtons, openBlobWith} from '../blobEditors.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}    from '../Translate.mjs';
 import TextPrompt from '../view/TextPrompt.mjs';
@@ -16,6 +17,9 @@ import TextPrompt from '../view/TextPrompt.mjs';
  * The custom field type Attachments stores [{blobId, name, description}]: it sets
  * hasDisposition false (no `attachment` flag) and hasDescription (an edit button per
  * file for its description).
+ *
+ * A file that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs) gets an
+ * "Open with <editor>" button: a save there replaces the file's blob (not while the field is disabled).
  */
 class AttachmentsField extends Field {
     static config = {
@@ -109,7 +113,8 @@ class AttachmentsField extends Field {
             {click : me.onAddButtonClick, delegate: '.go-attachmentsfield-extra', scope: me},
             {change: me.onInputChange, delegate: '.go-attachmentsfield-input',  scope: me},
             {click : me.onRemoveClick, delegate: '.go-attachmentsfield-remove', scope: me},
-            {click : me.onEditClick,   delegate: '.go-attachmentsfield-edit',   scope: me}
+            {click : me.onEditClick,   delegate: '.go-attachmentsfield-edit',   scope: me},
+            {click : me.onEditorClick, delegate: '.go-blobeditor-open',         scope: me}
         ]);
 
         me.renderList()
@@ -193,6 +198,7 @@ class AttachmentsField extends Field {
                 {tag: 'a', cls: ['go-attachmentsfield-name'], target: '_blank', rel: 'noopener',
                     href: client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId) + '&inline=1', text: a.name || a.blobId},
                 ...me.hasDescription && a.description ? [{tag: 'span', cls: ['go-attachmentsfield-description'], text: a.description}] : [],
+                ...editorButtons(a.name, index),
                 ...me.hasDescription ? [{tag: 'button', type: 'button', cls: ['go-attachmentsfield-edit'], title: t('Edit'),
                     'aria-label': t('Edit'), 'data-index': String(index), cn: [{tag: 'span', cls: ['go-icon'], text: 'edit'}]}] : [],
                 {tag: 'button', type: 'button', cls: ['go-attachmentsfield-remove'], title: t('Remove'),
@@ -319,6 +325,40 @@ class AttachmentsField extends Field {
 
         me.value = oldValue.map((a, i) => i === index ? {...a, description} : a);
         me.fireUserChangeEvent(me.value, oldValue)
+    }
+
+    /**
+     * @summary "Open with <editor>" of a file: each save replaces its blob (and name: doc is saved as docx)
+     * @param {Object} data DOM event data
+     * @protected
+     */
+    onEditorClick(data) {
+        let me     = this,
+            item   = me.value?.[me.eventIndex(data)],
+            editor = item && clickedEditor(data, item.name);
+
+        if (!editor) {
+            return
+        }
+
+        let blobId = item.blobId;
+
+        openBlobWith(editor, item, me, {save: saved => {
+            const oldValue = me.value,
+                  index    = oldValue?.findIndex(a => a.blobId === blobId);
+
+            // the file was removed meanwhile, or the field disabled
+            if (!(index >= 0) || me.disabled) {
+                return
+            }
+
+            blobId   = saved.blobId;
+            // blobs are content hashes: content another file already has keeps only that one (one row per blob)
+            me.value = oldValue.some((a, i) => i !== index && a.blobId === blobId)
+                ? oldValue.filter((a, i) => i !== index)
+                : oldValue.map((a, i) => i === index ? {...a, blobId, name: saved.fileName || a.name} : a);
+            me.fireUserChangeEvent(me.value, oldValue)
+        }})
     }
 
     onRemoveClick(data) {
