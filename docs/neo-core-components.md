@@ -137,7 +137,7 @@ across core, amd and sf (the import paths already switched).
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
 | CollapseButton | – | GO.neo (`GO.detail.Card`) |
 | Notifier | component/Toast | GO.neo (`Notify.mjs`: toasts; `alerts/NotificationCenter.mjs` + `NotificationPanel.mjs`: the bell's notification area with core alerts over SSE, legacy reminders, snooze/dismiss, desktop notifications and sound via addon `WS/Notifications`; `alerts/ActivityWatcher.mjs`: logout on inactivity) |
-| Router | util/HashHistory | GO.neo (`MainView`, module `route()`) |
+| Router | util/HashHistory | GO.neo (`MainView` → `GO.modules.ModulePanel` `route()`: registry `routes`, `pathRoutes`, see "Routing: one route() in ModulePanel") |
 | State | state/Provider | GO.neo (`State.mjs`, localStorage (a state that goes to the server keeps its local copy per user as `state-user-<userId>-<id>`, so another login in the same browser never inherits it; the GOUI key `state-<id>` without a user and for the local-only names below; nothing is read or written while the shared worker switches accounts; Reset windows and grids keeps other users' copies), and per user on the server like the classic GO.state.HttpProvider: table `neo_state`, `core/Webclient/saveState` batched 2 s after a change, read with the session through `core/Webclient/getState` into `session.neoState` and preferred; only for the logged-in user (never while the shared worker switches accounts), a failed batch goes with the next change; names outside `[A-Za-z0-9_.:/-]{1,190}`, values over 64 KB and the per-browser markers `go-module-tabs-last-*` / `go-workspaces-last-*` stay local; server limits 1000 names and 2 MB per user) |
 | Translate (`t()`) | – | GO.neo (`Translate.mjs`, `translator(package, module)`, GO language files) |
 | Format, DateTime | util/Date (basic) | partial (`Format.mjs`: user date formats, `formatNumber()` / `parseNumber()` in the user's separators (`userFormat` gets dateFormat, timeFormat, decimalSeparator, thousandsSeparator, firstWeekday from `client.setUser()`); `decodeEntities()` for values of legacy stores) |
@@ -603,6 +603,48 @@ hidden above 576px (a toolbar with only `go-for-small-device` buttons and empty 
 extra row above the detail toolbar that classic doesn't have. Measured 2026-11-28 (wide, desktop
 density 8.64px): classic detail tbar 55.3px with 34.5px buttons, neo 56.3px (dp(64) + 1px border)
 with 41.5px (dp(48)) buttons, so the toolbar itself matches; at the 10px mobile density 64 vs 65.
+
+### Routing: one route() in ModulePanel (2026-12-16)
+
+The shell calls `mainView.route(path)` for `#<module>/<path>` (`''` for `#<module>`). `GO.modules.ModulePanel` handles
+it for every module; a module does **not** override `route()`. In order:
+
+1. `routeReady` (a promise member, default null): awaited first, also when it rejects; a destroyed view stops there.
+   Files sets it to its first folder load, calendar to the end of `init()`.
+2. `pathRoutes` (static config `{pattern: handler}`): paths that are no entity record. The pattern is a RegExp source
+   for the whole path, the handler a method name or a function, called with the match (`handler(match)`,
+   `match[1]` the first group, `match.input` the path). Examples: tasks `{'^(\\d+)$': ...}` (the classic `#tasks/5`),
+   calendar `'^(month|list|week|day|year)/(\\d{4}-\\d{2}-\\d{2})$': 'routeSpan'`, email `'^\\d+(?:/|$)': 'routeMailbox'`.
+3. The module's ModuleRegistry `routes` (`{Note: id => 'note/' + id}`, the same map search, links, alerts and
+   reminders resolve with `resolveRoute()`): `parseRecordRoute(path)` turns each into `^note/(\d+)$` and calls
+   `showRecord(id, entity)`.
+4. Anything else: `onUnknownRoute(path)` (no-op; email opens its default folder, calendar its start view).
+
+`showRecord(id, entity)` (the notes behaviour, now shared): `activatePanel('east')`; when the `routeGrid` reference
+(default `grid`) has the row, `selectRow()` + `showInDetail(record)`; else `pendingRecordId = id` and
+`fetchIntoDetail(id)` (`routeDetail`, default `detail`: `load(id)` unless it already asked for it; "Not found" when
+it is gone). The first pending id hooks the grid store's `load`, which selects it when it shows up
+(`selectPendingRecord()`). A module with its own store `load` handler that keeps the detail in step calls
+`selectPendingRecord()` from it (notes and addressbook register it directly) and sets `pendingRecordId` itself after
+a create, so the new row gets selected.
+
+Overridable pieces, the only ones a module overrides:
+- `showInDetail(record)` / `fetchIntoDetail(id)`: how the detail gets a record (tasks and addressbook fetch with
+  their names and properties, maildomains loads by id also for a grid row).
+- `showRecord(id, entity)`: when the record is no row of the grid (files: a folder opens, a file is shown in its
+  folder; calendar: the event opens over the period).
+- `onUnknownRoute(path)`: the module root.
+
+A selection in the grid puts its route in the address with `setRecordRoute(id[, entity])` (`recordRoute()` builds
+`<module>/<registry path>`), so the record route has one definition, the registry. Back (`showCenter()`), a deleted
+record (`leaveDeletedRecords()`, also for a push), and the phone cards (`activatePanel()`) stay in ModulePanel as
+before; GO.detail.Panel `getRoute()` gives the record's route for them.
+
+A hand-written `route()` override is allowed only for a main view that is no `ModulePanel` (a plain container,
+e.g. openvpn; the shell calls `route?.()`, so no empty `route()` is needed) or a path no regex can split (none in
+core: email's raw-delimiter mailboxes go through a `pathRoutes` handler). Tests: `tests/modulePanel.test.mjs`
+"route()". Core modules on it: notes (reference), tasks, calendar, maildomains, addressbook, files, email;
+marketplaceserver and summary dropped their empty `route()`.
 
 ## CSS grid in a flex-filled panel (2026-11-25)
 
