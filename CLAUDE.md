@@ -56,7 +56,7 @@ The app runs in Docker (the docker-groupoffice-development checkout, service `gr
 - Commit messages are short and start with a type or module: `Fixed: ...`, `Core: ...`, `Files: ...`. Reference the issue number when there is one (`#1593`).
 - User-visible changes get a line in `CHANGELOG.md`. Unreleased entries go at the top of the file, above the newest version header, as `- Module: description #issue`. Security fixes are written so that a user understands the impact and any config they need to change.
   Never commit CHANGELOG.md. This will be reviewed manually and committed by hand.
-  In neo-ui work (the neo-ui branch and the task branches based on it) the lines go to `CHANGELOG-neo.md` instead (`CHANGELOG.md` stays upstream's); never commit that file either.
+  In neo-ui work (the neo-ui branch and the task branches based on it) the lines go to `CHANGELOG-neo.md` instead, committed with the change; `CHANGELOG.md` stays upstream's and is never touched there.
 - Never push to origin.
 
 ## Database changes
