@@ -63,25 +63,25 @@
         white-space: nowrap;
     }
 
-    .go-link-edit,
-    .go-link-unlink,
+    // the row's menu button: shown on hover and while a row holds the focus (opacity: a hidden one takes no focus)
     .go-link-more {
+        background: none;
+        border    : 0;
         color     : var(--fg-secondary-text);
         cursor    : pointer;
         flex      : none;
         font-size : 1.8rem;
-        visibility: hidden;
+        opacity   : 0;
+        padding   : 0;
     }
 
-    .go-link:hover .go-link-edit,
-    .go-link:hover .go-link-unlink,
-    .go-link:hover .go-link-more {
-        visibility: visible;
+    .go-link:hover .go-link-more,
+    .go-link:focus-within .go-link-more {
+        opacity: 1;
     }
 
-    .go-link-edit:hover,
-    .go-link-unlink:hover,
-    .go-link-more:hover {
+    .go-link-more:hover,
+    .go-link-more:focus-visible {
         color: var(--fg-main);
     }
 

@@ -86,6 +86,9 @@ class TaskLinkCard extends Card {
         return list
     }
 
+    /**
+     * @summary Shows the loaded links.
+     */
     showData(tasks) {
         let me    = this,
             html  = '',
@@ -105,7 +108,7 @@ class TaskLinkCard extends Card {
             html += `<div class="go-link" data-index="${index}">
                 <div class="go-link-text"><b>${/^[0-9a-f]{6}$/i.test(task.color || '') ? `<span style="color:#${task.color}">${title}</span>` : title}</b>${task.description ? `<small>${escapeHtml(task.description)}</small>` : ''}</div>
                 ${due ? `<span class="go-link-date" title="${escapeHtml(t('Due'))}">${escapeHtml(due)}</span>` : ''}
-                <i class="go-icon go-link-more" id="${me.id}__more-${index}" title="${escapeHtml(t('More options'))}">more_vert</i>
+                <button type="button" class="go-icon go-link-more" id="${me.id}__more-${index}" title="${escapeHtml(t('More options'))}" aria-label="${escapeHtml(t('More options'))}" aria-haspopup="menu">more_vert</button>
             </div>`
         });
 

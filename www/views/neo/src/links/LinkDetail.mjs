@@ -1,6 +1,5 @@
 import Card from '../detail/Card.mjs';
 import {escapeHtml} from '../Format.mjs';
-import {notifyError} from '../Notify.mjs';
 import {t} from '../Translate.mjs';
 import {loadLinks, onLinkListClick, renderLinks} from './links.mjs';
 
@@ -36,6 +35,9 @@ class LinkDetail extends Card {
      */
     links = []
 
+    /**
+     * @summary Listens to clicks on the list.
+     */
     async onConstructed() {
         await super.onConstructed();
 
@@ -46,11 +48,7 @@ class LinkDetail extends Card {
         }
 
         me.getReference('list').addDomListeners({
-            click: ({path}) => {
-                onLinkListClick(me, me.links, path)
-                    .then(deleted => deleted && !me.isDestroyed && me.reload())
-                    .catch(e => notifyError(me, e))
-            },
+            click: ({path}) => onLinkListClick(me, me.links, path, {onChange: () => me.isDestroyed || me.reload()}),
             scope: me
         })
     }
@@ -79,12 +77,15 @@ class LinkDetail extends Card {
         return links.filter(({link}) => !this.excludeEntities.includes(link.toEntity))
     }
 
+    /**
+     * @summary Shows the loaded links.
+     */
     showData(links) {
         let me = this;
 
         me.links  = links;
         me.hidden = !links.length;
-        me.getReference('list').html = renderLinks(links);
+        me.getReference('list').html = renderLinks(links, {id: me.id});
         me.fire('linkCount', {count: links.length})
     }
 
