@@ -27,13 +27,15 @@ Feature parity: `docs/neo-files-module.md`.
 | `FilesDetailPanel.js`, `FileBrowserButton.js`, `FileBrowserMenuItem.js` (files of an entity) | core `GO.detail.FilesPanel` (opens files through ModuleRegistry `openFile`); `FileContextMenu` (⋮ / right click on a file: Open, Download, Properties, Delete): `GO.detail.FilesPanel.showFileMenu()`; Properties through ModuleRegistry `openFileProperties` (`Index.mjs`), Delete with delete permission on the listed folder | detail panels of every module |
 | stores of `FileBrowser.js` (`files/folder/list`, the trash `files/folder/trash`) | `data/FolderStore.mjs` (legacy `JsonStore`, paging, search; the trash through `loadFolder('trash')`) | FilesGrid, TrashGrid |
 | `Module` registration in `FileBrowser.js` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `ThumbsPanel.js` | — not ported (thumbnails view, `docs/neo-files-module.md`) | |
-| `CompressDialog.js` | — not ported (compress / decompress) | |
-| `TemplatesWindow.js` | — not ported (new file from a template) | |
+| `ThumbsPanel.js` | — not ported yet: own board card (thumbnails view with multi select, drag onto folders, per folder `files/folderPreference/submit {thumbs}`) | |
+| `CompressDialog.js`, `FileBrowser.js` `onCompress()` / `onDecompress()` / `onDownloadSelected()` | core `GO.view.TextPrompt` ("Enter a name") + `GO.WaitDialog` in `view/Main.mjs` `archiveItems()`, `compress()`, `decompress()`, `downloadSelected()` (`files/folder/compress`, `decompress`, `compressAndDownload` → `core/downloadTempFile`) | Main row menu |
+| `TemplatesWindow.js` (`GO.files.TemplateWindow` and its template dialog), `FileBrowser.js` `buildNewMenu()` / `createFileFromTemplate()` | `view/TemplatesWindow.mjs` ("Manage templates", `files/template/store` with `permissionLevel` 30, delete with `delete_keys`), `view/TemplateDialog.mjs` (`GO.dialog.TabbedFormDialog`: name, file as multipart `attachments[]` through `client.legacy()` with a `FormData`, "Download template", Permissions on the template's `acl_id`); `Main.buildNewMenu()` / `newFileFromTemplate()` (`files/template/createFile`, then opens the file) | Main toolbar "New" menu |
 | `SelectFile.js`, `FileBrowser.js` `GO.files.createSelectFileBrowser()` (other modules pick one file) | `view/SelectFilesDialog.mjs` with `single: true`, through ModuleRegistry `selectFile` (`{appName, windowId, folderId?, title?}` → `{id, name, path, size, extension}` or null) | customcss "Select file" |
-| `SelectFolder.js` (trigger field of other modules' forms) | — not ported: no neo form picks a folder path yet; a form would open `SelectFolderDialog` through ModuleRegistry `selectFolder` | |
-| `CustomField.js` (custom field type "File") | — not ported (core `customfields/types.mjs` has no File type) | |
-| `Portlet.js`, `RecentFilesGrid.js`, `PortletFolderBrowser.js`, `PortletFolderBrowserGrid.js`, `FolderbrowserTabPanel.js`, `PortletExpiredFiles.js`, `PortletExpiredFilesGrid.js` | — not ported (start page portlets) | |
+| `SelectFolder.js` (xtype `selectfolder`, a trigger field opening `SelectFolderDialog`) | `view/SelectFolderDialog.mjs` through ModuleRegistry `selectFolder`: no field of its own, no classic form uses the xtype (grep of www, amd, sf) | the "Show folder" portlet's settings |
+| `CustomField.js` (custom field type "File") | none: classic never registers it (`registerType()` is commented out), so no classic client offers or shows the type either | |
+| `Portlet.js` + `RecentFilesGrid.js` (`portlet-files`) | `view/RecentFilesPortlet.mjs` (`files/file/recent`, grouped by `weekday`) on `view/FileListPortlet.mjs` | `Index.mjs` `portlets` |
+| `PortletExpiredFiles.js` + `PortletExpiredFilesGrid.js` (`portlet-expired-files`, multiple) | `view/ExpiredFilesPortlet.mjs` (`files/file/expiredList`) | `Index.mjs` `portlets` |
+| `PortletFolderBrowser.js` + `FolderbrowserTabPanel.js` + `PortletFolderBrowserGrid.js` (`portlet-folder-browser`, multiple, settings `{folderId, folderPath}`) | `view/FolderBrowserPortlet.mjs` (a tab per subfolder, its contents below); settings through the portlet entry's `editSettings` (`SelectFolderDialog`), title `instanceTitle` | `Index.mjs` `portlets` |
 
 ## Decisions
 
@@ -45,3 +47,11 @@ Feature parity: `docs/neo-files-module.md`.
   favorite" menu; Main only opens the clicked folder and hides the "Favorites" heading while `loaded` reports none.
 - **No behaviour change.** Columns, state ids (`files-grid`, `files-trash-grid`), stores and requests are the ones the
   pages configured inline before.
+- **Archive and template actions keep the classic requests.** Compress and "Download selected" send the listed
+  `path` values as ExtJS did; compress / decompress are off in a search and the trash (ExtJS: "Can't do this when in
+  search mode"), they need write on the shown folder. The "New" button became a menu as in ExtJS (Folder, the
+  templates, "Manage templates" for module managers); uploads stay separate toolbar buttons.
+- **Deviations.** A new template has no Permissions tab until it is saved and opened again (ExtJS showed it after
+  Apply). The recent files portlet shows the first 50 rows and "Show folder" one page (`max_rows_list`) of each tab (ExtJS paged both grids). "Download selected" is off for rows of several folders (a search): the server zips relative to the first row's folder, ExtJS built a broken zip there. The portlets open an item
+  on a single click (neo portlet rows), ExtJS on a double click; a folder the "Show folder" portlet can't read shows the
+  error instead of removing the portlet.

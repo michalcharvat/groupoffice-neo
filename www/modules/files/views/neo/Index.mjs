@@ -3,6 +3,12 @@ import {translator}  from '../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'files');
 
+/**
+ * @summary The files right "Access main" (ExtJS userRights.mayAccessMainPanel), which the portlets need.
+ * @returns {Boolean}
+ */
+const mayAccessMainPanel = () => ModuleRegistry.isAvailable('legacy', 'files', 'mayAccessMainPanel');
+
 ModuleRegistry.register({
     package   : 'legacy',
     name      : 'files',
@@ -16,6 +22,35 @@ ModuleRegistry.register({
     // header search results ("#files/file/5", "#files/folder/3")
     routes    : {File: id => 'file/' + id, Folder: id => 'folder/' + id},
     mainView  : () => import('./view/Main.mjs'),
+    // start page portlets, ids as in ExtJS GO.summary.portlets; like ExtJS only with "Access main"
+    portlets  : [{
+        id       : 'portlet-files',
+        title    : t('Files modified in the past 7 days'),
+        icon     : 'folder',
+        available: mayAccessMainPanel,
+        view     : () => import('./view/RecentFilesPortlet.mjs')
+    }, {
+        id       : 'portlet-expired-files',
+        title    : t('Expired files'),
+        icon     : 'event_busy',
+        available: mayAccessMainPanel,
+        multiple : true,
+        view     : () => import('./view/ExpiredFilesPortlet.mjs')
+    }, {
+        id           : 'portlet-folder-browser',
+        title        : t('Show folder'),
+        icon         : 'folder_open',
+        available    : mayAccessMainPanel,
+        multiple     : true,
+        settings     : {folderId: 0, folderPath: ''},
+        instanceTitle: settings => settings.folderPath ? t('Folder') + ': ' + settings.folderPath : t('Show folder'),
+        // the gear: pick the folder (ExtJS SelectFolderDialog)
+        editSettings : async ({appName, windowId}) => {
+            const folder = await (await import('./view/SelectFolderDialog.mjs')).default.ask({appName, windowId});
+            return folder && {folderId: folder.id, folderPath: folder.path}
+        },
+        view         : () => import('./view/FolderBrowserPortlet.mjs')
+    }],
     // files in detail panels (GO.detail.FilesPanel) open with the user's file handler
     openFile  : (file, component) => import('./fileHandlers.mjs').then(m => m.openFile(file, component)),
     // Properties of a file or folder for GO.detail.FilesPanel's file menu: resolves to the dialog (it fires `save`)

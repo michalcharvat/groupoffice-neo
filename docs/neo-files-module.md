@@ -105,7 +105,10 @@ no JMAP backend for files yet.
 | "Open with" for other modules (ExtJS `GO.files.openEmailAttachment(…, true)`): `ModuleRegistry.getConfigs('openFileWith')[0](file, component, target)`, `file` {id, name} | done (`fileHandlers.openWith()`; used by the e-mail attachment menu after files/file/saveAttachmentToTmp) |
 | Email files (a folder: pick its files in `SelectFilesDialog`, ExtJS `openFolderTree`), Email download link (`DownloadLinkDialog`, `files/file/emailDownloadLink`) in the item menu when the user has the e-mail composer | done (`GO.files.view.Main.emailItems()`) |
 | Folder picker for other modules (ExtJS SelectFolderDialog / SaveAsDialog, asks before overwriting): `ModuleRegistry.getConfigs('selectFolder')[0]({appName, windowId, title?, fileName?})` → `{id, path, fileName?}` or null | done (`SelectFolderDialog`; used by e-mail "Save to personal folder") |
-| Thumbnails view, keyboard shortcuts Ctrl+C/X/V, create download link / copy direct link (Share menu without e-mail), compress / decompress, templates, batch edit, column state per folder | not ported |
+| Compress / decompress, "Download selected" as zip (row menu) | done (`Main.archiveItems()`, `GO.WaitDialog`) |
+| New file from a template, "Manage templates" (toolbar "New" menu) | done (`TemplatesWindow`, `TemplateDialog`; the upload is multipart through `client.legacy()` with a `FormData`) |
+| Start page portlets: recent files, expired files, show folder | done (`FileListPortlet` and subclasses, registry `portlets`) |
+| Thumbnails view, keyboard shortcuts Ctrl+C/X/V, create download link / copy direct link (Share menu without e-mail), batch edit, column state per folder | not ported |
 
 ### neo gotchas
 
