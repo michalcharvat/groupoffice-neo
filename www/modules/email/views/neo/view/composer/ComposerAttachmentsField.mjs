@@ -1,4 +1,5 @@
 import AttachmentsField from '../../../../../../views/neo/src/form/AttachmentsField.mjs';
+import {editorButtons}  from '../../../../../../views/neo/src/blobEditors.mjs';
 import client           from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {t as coreT}     from '../../../../../../views/neo/src/Translate.mjs';
 import {unescapeHtml}   from '../../util.mjs';
@@ -6,7 +7,8 @@ import {unescapeHtml}   from '../../util.mjs';
 /**
  * @summary Attachments of the composer: uploads become blobs like in GO.form.AttachmentsField,
  * attachments of a loaded message (reply, forward, draft, template) are temporary files of
- * the server ({tmp_file, url}) that email/message/send reads again.
+ * the server ({tmp_file, url}) that email/message/send reads again. An uploaded one opens in a
+ * blob editor (ModuleRegistry `blobEditors`), whose save replaces it, as in GO.form.AttachmentsField.
  *
  *     {module: ComposerAttachmentsField, name: 'attachments'}
  */
@@ -63,6 +65,8 @@ class ComposerAttachmentsField extends AttachmentsField {
                     href
                         ? {tag: 'a', cls: ['go-attachmentsfield-name'], target: '_blank', rel: 'noopener', href, text: name}
                         : {tag: 'span', cls: ['go-attachmentsfield-name'], text: name},
+                    // the temporary files of a loaded message have no blob to replace
+                    ...a.blobId ? editorButtons(name, index) : [],
                     {tag: 'button', type: 'button', cls: ['go-attachmentsfield-remove'], title: coreT('Remove'),
                         'aria-label': coreT('Remove'), 'data-index': String(index), text: '×'}
                 ]

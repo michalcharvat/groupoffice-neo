@@ -25,7 +25,11 @@
         color: var(--fg-secondary-text);
     }
 
-    .go-blobfield-upload, .go-blobfield-clear {
+    .go-blobfield-editors {
+        display: contents;
+    }
+
+    .go-blobfield-upload, .go-blobfield-clear, .go-blobeditor-open {
         align-items    : center;
         background     : none;
         border         : 0;
@@ -47,6 +51,7 @@
     .go-blobfield-error {
         color    : var(--fg-error);
         flex     : 0 0 100%;
+        order    : 1;
         font-size: 1.2rem;
     }
 
