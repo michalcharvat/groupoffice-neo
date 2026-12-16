@@ -976,7 +976,7 @@ class GridPanel extends GridContainer {
      * @param {...*} args
      */
     destroy(...args) {
-        const menu = this.headerMenu;
+        const menu = this.openHeaderMenu;
 
         menu && !menu.isDestroyed && (menu.hidden = true);
         this.removeThemeListener?.();
@@ -2478,10 +2478,10 @@ class GridPanel extends GridContainer {
      */
     showHeaderMenuList(target, items, toggle = false) {
         let me      = this,
-            open    = me.headerMenu,
+            open    = me.openHeaderMenu,
             wasOpen = !!open && !open.isDestroyed;
 
-        me.headerMenu = null;
+        me.openHeaderMenu = null;
         // hidden, not destroyed: a floating menu leaves its DOM behind on destroy(); showAt() menus
         // destroy themselves once unmounted
         wasOpen && (open.hidden = true);
@@ -2494,14 +2494,14 @@ class GridPanel extends GridContainer {
 
         // a replaced menu closing late must not count as a close of this one
         menu.onClose = () => {
-            if (me.headerMenu === menu) {
-                me.headerMenu         = null;
+            if (me.openHeaderMenu === menu) {
+                me.openHeaderMenu     = null;
                 me.headerMenuClosedAt = Date.now()
             }
         };
 
         me.headerMenuTarget = target;
-        me.headerMenu       = menu
+        me.openHeaderMenu   = menu
     }
 
     /**

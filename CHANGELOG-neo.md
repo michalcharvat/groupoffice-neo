@@ -1,3 +1,4 @@
+- Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time
 - Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete, which asks before deleting as the table does (greyed out without delete access); the More swipe action has been removed
 - Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out
 - Core: in the new web client the list on a phone shows each row as a rounded card on a grey background, in light and dark theme; swipe actions open inside the card
