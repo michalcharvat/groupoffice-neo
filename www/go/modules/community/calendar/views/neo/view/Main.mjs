@@ -399,12 +399,17 @@ class Main extends ModulePanel {
                     {
                         ntype    : 'container',
                         reference: 'listCard',
-                        cls      : ['go-cal-list-container'],
+                        cls      : ['go-cal-list-container', 'go-phone-pull-host'],
                         layout   : {ntype: 'hbox', align: 'stretch'},
                         items    : [{module: ListView, reference: 'listView', flex: 1, adapter: me.adapter, listeners: {
-                            ...me.viewListeners(),
                             selectItem: ({item}) => me.onListSelect(item)
                         }}, {
+                            // the list's pull to refresh ring (GO.list.PhoneList pullIndicator)
+                            ntype    : 'component',
+                            reference: 'listPull',
+                            cls      : ['go-phone-pull'],
+                            hidden   : true
+                        }, {
                             module      : Splitter,
                             resizeTarget: 'next',
                             stateId     : 'calendar-list-splitter'
@@ -461,6 +466,8 @@ class Main extends ModulePanel {
         const title = me.getReference('periodTitle');
         title.vdom.tabIndex = 0;
         title.update();
+
+        me.getReference('listView').pullIndicator = me.getReference('listPull');
 
         adapter.windowId = me.windowId;
         adapter.onLoad   = () => me.isDestroyed || me.view?.refresh();
@@ -1069,7 +1076,8 @@ class Main extends ModulePanel {
         // the other fingers of a pinch lift later: their touchend finds no swipe
         me.swipe = null;
 
-        if (!swipe || swipe.cancelled || Math.abs(swipe.y) > Math.abs(swipe.x) || Math.abs(swipe.x) < SWIPE_DISTANCE) {
+        // the schedule list scrolls endlessly; its rows swipe for their actions
+        if (!swipe || swipe.cancelled || me.timeSpan === 'list' || Math.abs(swipe.y) > Math.abs(swipe.x) || Math.abs(swipe.x) < SWIPE_DISTANCE) {
             return
         }
 
@@ -1429,8 +1437,22 @@ class Main extends ModulePanel {
      * @summary Shows the clicked event of the list view in its detail, except a busy only one (nothing but the time).
      * @param {Object} item
      */
-    onListSelect(item) {
-        item?.isBusyOnly || this.getReference('listDetail').setItem(item)
+    /**
+     * @summary An item tapped in the schedule list: in the detail next to the list, in a dialog while the calendar
+     * is too narrow for it (CSS hides the detail)
+     * @param {CalendarItem|null} item
+     */
+    async onListSelect(item) {
+        const detail = this.getReference('listDetail');
+
+        if (!item || item.isBusyOnly) {
+            return
+        }
+
+        const rect = await detail.getDomRect().catch(() => null);
+
+        // tasks and birthdays open in their module
+        rect?.width ? detail.setItem(item) : ['task', 'birthday'].includes(item.provider) ? item.open() : this.openDetail(item)
     }
 
     /**
