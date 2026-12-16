@@ -1,6 +1,7 @@
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import calendarData from '../data.mjs';
-import {addDays, dayNames, dayNumber, diffDays, format, startOfDay, weekDay, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {addDays, dayNames, dayNumber, diffDays, format, parseDate, startOfDay, weekDay, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {groupByDay, scheduleRows} from '../util/schedule.mjs';
 import CalendarView from './CalendarView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
@@ -8,6 +9,10 @@ const t = translator('community', 'calendar');
 
 /**
  * Month (and "weeks") view: a row per week, all items as lines (GOUI MonthView)
+ *
+ * Compact (a month, not "weeks", on a phone: setPhone() by Main): short week rows with a dot per item instead of the
+ * lines, a tap selects a day (`selectDay` {day}; one of another month: `monthClick`) and the selected day's items show
+ * in `agenda` (a GO.calendar.DayList, owned by Main, hidden otherwise)
  */
 class MonthView extends CalendarView {
     static config = {
@@ -21,6 +26,14 @@ class MonthView extends CalendarView {
     fit = 3
     /** @member {Number|null} month 0-11 of a month view, null for "weeks" */
     month = null
+    /** @member {Boolean} phone the window is as narrow as a phone */
+    phone = false
+    /** @member {Boolean} compact dots instead of lines, a tap selects the day: a month on a phone (render()) */
+    compact = false
+    /** @member {GO.calendar.DayList|null} agenda shows the selected day's items while compact */
+    agenda = null
+    /** @member {Number} dots most dots per day while compact */
+    dots = 3
 
     get weekNumbers() {
         return calendarData.prefs.showWeekNumbers !== false
@@ -63,6 +76,52 @@ class MonthView extends CalendarView {
         me.adapter.goto(me.day, addDays(me.day, me.days), {decorate: true})
     }
 
+    /**
+     * @summary On a phone a month is compact: dots instead of lines, the selected day's items in the agenda.
+     * @param {Boolean} value
+     */
+    setPhone(value) {
+        this.phone = value;
+        // before the first goto() there is nothing to draw
+        this.selectedDay && this.render()
+    }
+
+    /**
+     * @summary Compact: selects a day, shows its items in the agenda; `selectDay` {day}.
+     * @param {Date} day
+     */
+    selectDay(day) {
+        // a day of the month before or after: that month (forward() goes on from it)
+        if (day.getMonth() !== this.month) {
+            this.fire('monthClick', {day});
+            return
+        }
+
+        this.selectedDay = startOfDay(day);
+        this.render();
+        this.fire('selectDay', {day: this.selectedDay})
+    }
+
+    /**
+     * @summary Compact: a tap on a day selects it, also on its number (no day view)
+     * @param {Object} data
+     * @protected
+     */
+    onViewClick(data) {
+        const node = this.compact && CalendarView.nodeWith(data, 'date');
+
+        node ? this.selectDay(parseDate(node.data.date)) : super.onViewClick(data)
+    }
+
+    /**
+     * @summary Compact: a tap is no drag (no new event on mousedown)
+     * @param {Object} data
+     * @protected
+     */
+    onDragDown(data) {
+        this.compact || super.onDragDown(data)
+    }
+
     async onResize() {
         let me = this;
 
@@ -96,13 +155,29 @@ class MonthView extends CalendarView {
         me.viewModel.sort((a, b) => (a.start - b.start) || (a.data.id > b.data.id) - (a.data.id < b.data.id));
         me.continues = [];
         me.iterator  = 0;
+        me.compact   = me.phone && me.month !== null;
+        me.toggleCls('compact', me.compact);
+        me.agenda && (me.agenda.hidden = !me.compact);
+        // compact: the items per day for the dots
+        me.byDay     = me.compact ? new Map(groupByDay(me.viewModel, me.day, addDays(me.day, me.days)).map(d => [dayNumber(d.day), d.items])) : null;
 
         for (let week = 0; week < me.days / me.wdays; week++) {
             cn.push(me.renderWeek(addDays(me.day, week * me.wdays), today))
         }
 
         me.vdom.cn = cn;
-        me.update()
+        me.update();
+        me.compact && me.agenda && me.showAgenda()
+    }
+
+    /**
+     * @summary The selected day's items in the agenda; "No events" without any.
+     */
+    showAgenda() {
+        const start = this.selectedDay,
+              end   = addDays(start, 1);
+
+        this.agenda.setRows(scheduleRows(groupByDay(this.viewModel, start, end), {start, end, today: start, months: false}))
     }
 
     renderHead() {
@@ -150,15 +225,16 @@ class MonthView extends CalendarView {
 
     renderWeek(start, today) {
         let me    = this,
-            lines = me.weekLines(start),
-            showWeekNumbers = me.weekNumbers,
+            lines = me.compact ? [] : me.weekLines(start),
+            showWeekNumbers = me.weekNumbers && !me.compact,
+            selected = me.compact && dayNumber(me.selectedDay),
             days  = [];
 
         for (let i = 0; i < me.wdays; i++) {
             const day    = addDays(start, i),
-                  amount = Object.keys(me.slots[i]).length,
-                  more   = amount - me.fit,
-                  dn     = dayNumber(day);
+                  dn     = dayNumber(day),
+                  dots   = me.compact ? me.byDay.get(dn) || [] : null,
+                  more   = me.compact ? 0 : Object.keys(me.slots[i]).length - me.fit;
 
             days.push({
                 tag        : 'li',
@@ -168,14 +244,16 @@ class MonthView extends CalendarView {
                     dn < today ? 'past' : null,
                     me.month !== null && day.getMonth() !== me.month ? 'other' : null,
                     day.getDay() % 6 === 0 ? 'weekend' : null,
-                    more > 0 ? 'showMore' : null
+                    more > 0 ? 'showMore' : null,
+                    dn === selected ? 'selected' : null
                 ].filter(Boolean),
                 cn: [
                     i === 0 && showWeekNumbers ? {tag: 'sub', cls: ['weeknb'], 'data-action': 'weekClick', text: t('W') + ' ' + weekOfYear(day)} : null,
                     !me.dayNumbers ? null : {tag: 'span', 'data-action': 'dayClick', cn: [{tag: 'em', text: String(day.getDate())}, {vtype: 'text', text: day.getDate() === 1 ? ' ' + format(day, 'M') : ''}]},
                     // floated right after the day number: shown left of it; not in SplitView (no day numbers)
                     ...(me.dayNumbers ? me.dayDecorations(day) : []),
-                    {tag: 'div', cls: ['more'], 'data-action': 'dayClick', style: {height: me.rowHeight + 'rem'}, text: t('+ {n} more').replace('{n}', more)}
+                    dots ? {tag: 'div', cls: ['go-cal-dots'], cn: dots.slice(0, me.dots).map(item => ({tag: 'i', style: {backgroundColor: '#' + item.color}}))}
+                        : {tag: 'div', cls: ['more'], 'data-action': 'dayClick', style: {height: me.rowHeight + 'rem'}, text: t('+ {n} more').replace('{n}', more)}
                 ].filter(Boolean)
             })
         }

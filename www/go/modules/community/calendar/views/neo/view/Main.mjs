@@ -38,12 +38,14 @@ import EventDialog   from './EventDialog.mjs';
 import ExceptionsDialog from './ExceptionsDialog.mjs';
 import DatePicker    from '../../../../../../../views/neo/src/component/DatePicker.mjs';
 import ChoiceDialog  from './ChoiceDialog.mjs';
+import DayList       from './DayList.mjs';
 import ListView      from './ListView.mjs';
 import MonthView     from './MonthView.mjs';
 import SplitView     from './SplitView.mjs';
 import WeekView      from './WeekView.mjs';
 import YearView      from './YearView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
+import {isPhone, watchPhone} from '../../../../../../../views/neo/src/util/device.mjs';
 
 const t = translator('community', 'calendar');
 /** localStorage / server state of the side bar's category list (GOUI stateId "calendar-categories") */
@@ -393,7 +395,23 @@ class Main extends ModulePanel {
                 layout   : {ntype: 'card', activeIndex: 1},
                 items    : [
                     {module: WeekView,  reference: 'weekView',  adapter: me.adapter, listeners: me.viewListeners()},
-                    {module: MonthView, reference: 'monthView', adapter: me.adapter, listeners: me.viewListeners()},
+                    {
+                        // on phones a compact month with the selected day's agenda below (MonthView.compact)
+                        ntype : 'container',
+                        cls   : ['go-cal-month-container'],
+                        layout: {ntype: 'vbox', align: 'stretch'},
+                        items : [{module: MonthView, reference: 'monthView', flex: 1, adapter: me.adapter, listeners: {
+                            ...me.viewListeners(),
+                            selectDay: ({day}) => {me.date = day}
+                        }}, {
+                            module   : DayList,
+                            reference: 'monthAgenda',
+                            cls      : ['go-cal-month-agenda'],
+                            flex     : 1,
+                            hidden   : true,
+                            listeners: {selectItem: ({item}) => me.onListSelect(item)}
+                        }]
+                    },
                     {module: YearView,  reference: 'yearView',  adapter: me.adapter, listeners: me.viewListeners()},
                     {module: SplitView, reference: 'splitView', adapter: me.adapter, listeners: me.viewListeners()},
                     {
@@ -469,6 +487,14 @@ class Main extends ModulePanel {
 
         me.getReference('listView').pullIndicator = me.getReference('listPull');
 
+        const monthView = me.getReference('monthView'),
+              agenda    = me.getReference('monthAgenda');
+
+        monthView.agenda  = agenda;
+        me.stopWatchPhone = watchPhone(me, phone => {
+            monthView.setPhone(phone)
+        });
+
         adapter.windowId = me.windowId;
         adapter.onLoad   = () => me.isDestroyed || me.view?.refresh();
         adapter.onError  = e => me.showError(e);
@@ -483,6 +509,7 @@ class Main extends ModulePanel {
 
         me.removeDataListener?.();
         me.removeInviteListener?.();
+        me.stopWatchPhone?.();
         // the item dialogs must not open through a destroyed view: another open one takes over
         Main.instances.delete(me);
         CalendarItem.ui === me.itemUi && (CalendarItem.ui = [...Main.instances].pop()?.itemUi || null);
@@ -996,6 +1023,8 @@ class Main extends ModulePanel {
     routeSpan(match) {
         const [, span, amount, date] = match.length === 4 ? match : [...match.slice(0, 2), 0, match[2]];
 
+        // a start view still asking whether this is a phone must not override it (startView())
+        this.routeCount = (this.routeCount || 0) + 1;
         this.date = parseDate(date);
         this.setSpan(span, Math.min(parseInt(amount), 373));
         this.started = true
@@ -1019,9 +1048,15 @@ class Main extends ModulePanel {
         this.started = true
     }
 
-    startView() {
-        const [span, amount] = (calendarData.prefs.startView || 'month').split('-');
-        this.setSpan(span, parseInt(amount || 0))
+    /**
+     * @summary The preferred start view; on a phone the month with its agenda.
+     */
+    async startView() {
+        const routeCount     = this.routeCount,
+              phone          = await isPhone(this.windowId).catch(() => false),
+              [span, amount] = (phone ? 'month' : calendarData.prefs.startView || 'month').split('-');
+
+        this.isDestroyed || routeCount !== this.routeCount || this.setSpan(span, parseInt(amount || 0))
     }
 
     /**
@@ -1044,8 +1079,15 @@ class Main extends ModulePanel {
         return ['days', 'weeks', 'split'].includes(this.timeSpan) ? `${this.timeSpan}-${this.spanAmount}` : this.timeSpan
     }
 
-    onSwipeStart() {
-        const me = this;
+    onSwipeStart(data) {
+        const me     = this,
+              agenda = me.getReference('monthAgenda');
+
+        // the month agenda's rows swipe for their actions
+        if (data?.path?.some(node => node.id === agenda.id)) {
+            me.swipe = {x: 0, y: 0, at: 0, cancelled: true};
+            return
+        }
 
         // a second finger (pinch) cancels the gesture until all fingers are lifted; an older gesture whose touchend
         // never came (the view redrew the node under the finger, its events no longer bubble) does not

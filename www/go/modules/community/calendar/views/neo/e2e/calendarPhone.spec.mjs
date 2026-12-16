@@ -53,10 +53,12 @@ test('calendar on a phone: swipe changes the period, the title jumps to a date, 
 	await expect(title).toHaveText(/December\s*2026/);
 
 	// swipe left: next month, sliding in; right: back
-	await swipe(page, cards, -200);
+	// on the grid: the month agenda below it swipes its rows
+	const grid = page.locator('.go-cal.month');
+	await swipe(page, grid, -200);
 	await expect(cards).toHaveClass(/go-cal-slide-next/);
 	await expect(title).toHaveText(/January\s*2027/);
-	await swipe(page, cards, 200);
+	await swipe(page, grid, 200);
 	await expect(cards).toHaveClass(/go-cal-slide-prev/);
 	await expect(title).toHaveText(/December\s*2026/);
 
@@ -193,6 +195,94 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 		// a change elsewhere (push) shows without a reload
 		await jmap(page, [['CalendarEvent/set', {create: {n: {calendarId, title: prefix + ' new', start: '2026-12-18T14:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false}}}, 's']]);
 		await expect(row(prefix + ' new')).toBeVisible()
+	} finally {
+		await cleanUp(page, 'CalendarEvent', 'title', prefix)
+	}
+});
+
+// The month on a phone: the default view, a compact grid with a dot per item, a tapped day's agenda below it
+// (DayList of the schedule view, incl. a recurring event's occurrence); a tapped item opens the detail, + adds on
+// the selected day
+test('calendar on a phone: the month shows dots, a tapped day shows its agenda', async ({neuralLink, page}) => {
+	await login(page);
+
+	const prefix = `e2e agenda ${Date.now()}`,
+		  [, [, {list: calendars}]] = await jmap(page, [
+			  ['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+			  ['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'myRights', 'isVisible']}, 'g']
+		  ]),
+		  calendarId = String(calendars.find(c => c.myRights?.mayWriteAll && c.isVisible)?.id || '');
+
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	// weekly on Wednesdays since November and a single event on Monday 7 December 2026
+	await jmap(page, [['CalendarEvent/set', {create: {
+		w: {calendarId, title: prefix + ' weekly', start: '2026-11-04T10:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false,
+			recurrenceRule: {frequency: 'weekly'}},
+		s: {calendarId, title: prefix + ' single', location: 'Room 2', start: '2026-12-07T15:00:00', duration: 'PT30M', timeZone: null, showWithoutTime: false}
+	}}, 's']]);
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  // no period in the route: the start view, the month on a phone
+			  viewId = await openModule(app, 'calendar');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		// timeSpan starts as 'month': `shown` says the start view was applied
+		await until(async () => {
+			const {timeSpan, shown} = await app.getComponent(viewId, ['timeSpan', 'shown']);
+			return shown && timeSpan === 'month'
+		}, 'the month as the start view');
+		await openModule(app, 'calendar/month/2026-12-07');
+
+		const month  = page.locator('.go-cal.month.compact'),
+			  day    = ymd => month.locator(`li[data-date="${ymd}"]`),
+			  agenda = page.locator('.go-cal-month-agenda'),
+			  row    = text => agenda.locator('.go-list-tile', {hasText: text});
+
+		// a dot per item on the days with items (the days may hold other events of the test user too)
+		await expect(day('2026-12-07').locator('.go-cal-dots > i')).not.toHaveCount(0);
+		await expect(day('2026-12-16').locator('.go-cal-dots > i')).not.toHaveCount(0);
+		await expect(day('2026-12-07')).toHaveClass(/selected/);
+
+		// the selected day's agenda
+		await expect(row(prefix + ' single')).toBeVisible();
+		await expect(row(prefix + ' single')).toContainText('Room 2');
+		await expect(row(prefix + ' weekly')).toHaveCount(0);
+		process.env.NEO_SCREENSHOTS && await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/calendar-phone-month.png`});
+
+		// a tap on a day selects it (no day view): the recurring event's occurrence there
+		await day('2026-12-16').tap();
+		await expect(day('2026-12-16')).toHaveClass(/selected/);
+		await expect(row(prefix + ' weekly')).toBeVisible();
+		await expect(row(prefix + ' weekly')).toContainText('10:00');
+		await expect(row(prefix + ' single')).toHaveCount(0);
+		expect((await app.getComponent(viewId, ['timeSpan'])).timeSpan).toBe('month');
+
+		// a tap on an item opens the detail
+		await row(prefix + ' weekly').tap();
+		const detailId = await component(app, {className: 'GO.calendar.EventDetailDialog'});
+		await app.callMethod(detailId, 'close');
+
+		// + adds on the selected day
+		await page.getByRole('button', {name: 'New event'}).tap();
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		await until(async () => {
+			const {'item.data.start': start} = await app.getComponent(dialogId, ['item.data.start']);
+			return String(start).startsWith('2026-12-16')
+		}, 'the new event on the selected day');
+		await app.callMethod(dialogId, 'close');
+
+		// a day of the next month in the grid goes to that month
+		await day('2027-01-01').tap();
+		await expect(page.locator('.go-cal-period-title')).toHaveText(/January\s*2027/);
+		await expect(day('2027-01-01')).toHaveClass(/selected/);
+
+		// the "weeks" view keeps its lines, no agenda
+		await openModule(app, 'calendar/weeks-14/2026-12-07');
+		await expect(page.locator('.go-cal.month:not(.compact) .go-cal-dots')).toHaveCount(0);
+		await expect(page.locator('.go-cal.month.compact')).toHaveCount(0);
+		await expect(agenda).toBeHidden()
 	} finally {
 		await cleanUp(page, 'CalendarEvent', 'title', prefix)
 	}
