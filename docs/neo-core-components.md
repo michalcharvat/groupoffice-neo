@@ -2179,6 +2179,17 @@ preview.on('load', ({numPages, title}) => …);                 // also 'loadErr
   resolution instead of failing blank.
 - Zoom buttons 25 % … 400 % (`ZOOM_STEPS`), the relative scroll position is kept; `pageScale` (1.5) is the pdf.js
   scale at 100 %. An image (`image/*` or an extension) is an `<img>` at zoom × view width.
+- Fit to width (2026-12-16): a PDF opens at the zoom where its first page fits the pages area (`fitZoom()` in
+  `pdfPages.mjs`, whole percents, at most 100 %): the addon's `load({fitScale})` measures the host and returns
+  `{pageWidth, zoom}`, so the pages are drawn once at that zoom. A `resize` dom listener on the pages area fits again
+  (rotation, a dragged splitter) until the user zooms with the buttons (`zoomedByHand`, kept for the viewer's life).
+  Not in `thumbnails` mode. The label shows the real zoom (e.g. 38 %); `nextZoom()` steps from between the steps.
+  The pages area has `scrollbar-gutter: stable`: a scrollbar that comes and goes with the fitted height would
+  otherwise change the width and fit again in a loop. A page list set later is not re-measured (its first page may
+  be wider: shortcut in `fitToWidth()`).
+- The toolbar title shows only the page list or the preview limit: a whole PDF has none, its host already names it
+  (dms card "PDF"). On a phone (`@container` ≤ 576px, the viewer is an inline-size container) the pages area has
+  .4rem padding, and a `GO.detail.Card` body holding a `.go-filepreview` drops its side padding.
 - The source is a same-origin URL (relative ones are resolved against GO's root, not neo's `<base href>`); pdf.js and
   `<img>` send the session cookie.
 - A PDF loads once the viewer is in the DOM; a viewer in a hidden card redraws when it is shown again (neo removes

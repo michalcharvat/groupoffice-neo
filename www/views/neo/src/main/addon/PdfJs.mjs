@@ -1,6 +1,6 @@
 import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
-import {pagesToDraw} from '../../pdf/pdfPages.mjs';
+import {fitZoom, pagesToDraw} from '../../pdf/pdfPages.mjs';
 
 /**
  * Version of pdfjs-dist in views/neo/package.json. Keep it in step: it only busts the browser cache.
@@ -91,14 +91,17 @@ class PdfJs extends Base {
      * @param {Number[]|null} [data.pages]   page list, null for the preview
      * @param {Number} [data.previewPages]
      * @param {Number} [data.maxListedPages]
-     * @returns {Promise<Object>} {numPages}, {superseded: true} or {error}
+     * @param {Number|null} [data.fitScale]  fit the first page to the host's width, at most at this scale (zoom 1);
+     *                                       `scale` is then ignored
+     * @returns {Promise<Object>} {numPages, pageWidth (first page at scale 1, CSS px), zoom (with fitScale)},
+     * {superseded: true} or {error}
      */
-    async load({id, url, pdfjsBase, scale, pages = null, previewPages, maxListedPages}) {
+    async load({id, url, pdfjsBase, scale, pages = null, previewPages, maxListedPages, fitScale = null}) {
         let me      = this,
             view    = me.views[id] ??= {request: 0},
             request = ++view.request,
             isCurrent = () => me.views[id] === view && view.request === request,
-            task, doc;
+            task, doc, pageWidth, zoom;
 
         try {
             // absolute URLs from the worker: the page's <base href> is neo's app folder, not GO's root
@@ -119,7 +122,12 @@ class PdfJs extends Base {
                 wasmUrl            : pdfjsBase + 'wasm/'
             });
 
-            doc = await task.promise
+            doc = await task.promise;
+
+            // the first page sizes the fit; the task stays in view.task meanwhile, so a release() can still stop it
+            const first = pagesToDraw({numPages: doc.numPages, pages, previewPages, maxListedPages})[0];
+
+            pageWidth = first ? await doc.getPage(first).then(page => page.getViewport({scale: 1}).width, () => null) : null
         } catch (e) {
             task?.destroy();
             view.task === task && (view.task = null);
@@ -142,11 +150,33 @@ class PdfJs extends Base {
             return {superseded: true}
         }
 
+        if (fitScale) {
+            zoom  = fitZoom(me.contentWidth(id), pageWidth * fitScale);
+            scale = fitScale * zoom
+        }
+
         me.releaseDocument(view);
         Object.assign(view, {doc, scale, pages, previewPages, maxListedPages});
         me.draw(id, false);
 
-        return {numPages: doc.numPages}
+        return {numPages: doc.numPages, pageWidth, zoom}
+    }
+
+    /**
+     * @summary Width of a host's content box (without padding and scrollbar), 0 when it is not shown.
+     * @param {String} id
+     * @returns {Number} CSS px
+     */
+    contentWidth(id) {
+        const host = DomAccess.getElement(id);
+
+        if (!host) {
+            return 0
+        }
+
+        const style = getComputedStyle(host);
+
+        return host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
     }
 
     /**
