@@ -50,6 +50,38 @@ describe('core components from the module style audits, batch 3', () => {
         assert.equal(checks.store.get(1).iso, 'NL')
     });
 
+    it('CheckList colorField, iconField, leadIcon, checkOnClick, activeId, setCheckedIds() and check', () => {
+        const list = create(CheckList, {colorField: 'color', iconField: 'icon', checkOnClick: false,
+                         store: {keyProperty: 'id', data: [{id: 'a', name: 'A', color: 'ffffff', icon: 'web'}, {id: 'b', name: 'B', color: '000000'}]}}),
+              checks = [];
+
+        // the box in the record's colour, a black tick on a light one, the icon after the name
+        const [box, , icon] = list.createItemContent(list.store.get('a'));
+        assert.deepEqual(box.cls, ['go-check', 'go-check-color', 'go-dark-tick']);
+        assert.deepEqual(box.style, {color: '#ffffff'});
+        assert.equal(icon.text, 'web');
+        assert.deepEqual(list.createItemContent(list.store.get('b'))[0].cls, ['go-check', 'go-check-color']);
+        assert.equal(list.cls.includes('go-check-box-only'), true);
+
+        // checkOnClick false: only a click on the box checks
+        assert.equal(list.getInteractiveItemIndex([{cls: ['go-check-list-text']}, {cls: ['neo-list-item']}]), undefined);
+
+        // setCheckedIds() checks silently; a change by the user fires check per row
+        list.on('check', ({record, checked}) => checks.push([record.id, checked]));
+        list.setCheckedIds(['b']);
+        assert.deepEqual(list.getCheckedIds(), ['b']);
+        assert.deepEqual(checks, []);
+        list.selectionModel.select([list.store.get('a')]);
+        assert.deepEqual(checks, [['a', true]]);
+
+        list.activeId = 'b';
+        assert.equal(list.createItem(list.store.get('b'), 1).cls.includes('go-active'), true);
+        assert.equal(list.createItem(list.store.get('a'), 0).cls.includes('go-active'), false);
+
+        assert.deepEqual(CheckList.prototype.createItemContent.call({displayField: 'name', leadIcon: 'group'}, {name: 'V'})[0],
+            {tag: 'i', cls: ['go-icon', 'go-check-list-lead'], text: 'group'})
+    });
+
     it('BlobField: no label element without labelText, clearable: false never shows the remove button', () => {
         const field = create(BlobField, {value: {id: 'b1', name: 'a.pdf'}}),
               [label, , , , clear] = field.vdom.cn;

@@ -22,7 +22,7 @@ import CalendarView  from './CalendarView.mjs';
 import AvailabilityDialog from './AvailabilityDialog.mjs';
 import CalendarDialog from './CalendarDialog.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
-import CheckRows     from './CheckRows.mjs';
+import CheckList     from '../../../../../../../views/neo/src/list/CheckList.mjs';
 import ImportDialog  from './ImportDialog.mjs';
 import InvitationsDialog from './InvitationsDialog.mjs';
 import ResourceDialog from './ResourceDialog.mjs';
@@ -120,6 +120,10 @@ class Main extends ModulePanel {
         return this._adapter ??= new CalendarAdapter()
     }
 
+    /**
+     * @summary The side bar: views, calendars, other (providers), categories and saved filters.
+     * @returns {Object}
+     */
     createWest() {
         let me = this;
 
@@ -155,14 +159,14 @@ class Main extends ModulePanel {
                     handler: () => me.leaveView()
                 }]
             }, {
-                module    : CheckRows,
-                reference : 'viewList',
-                flex      : 'none',
-                selectable: true,
-                listeners : {
-                    select : ({id}) => me.selectView(id),
-                    rowMenu: ({id, target}) => me.showViewMenu(id, target)
-                }
+                module      : CheckList,
+                reference   : 'viewList',
+                flex        : 'none',
+                leadIcon    : 'group',
+                checkOnClick: false,
+                store       : {keyProperty: 'id', data: []},
+                rowMenu     : record => me.viewMenuItems(record.id),
+                listeners   : {itemClick: ({record}) => record && me.selectView(record.id)}
             }, {
                 module: Toolbar,
                 flex  : 'none',
@@ -190,26 +194,34 @@ class Main extends ModulePanel {
                     handler  : () => me.showCalendarsMenu()
                 }, me.hideWestButton()]
             }, {
-                module    : CheckRows,
-                reference : 'calendarList',
-                flex      : 'none',
-                selectable: true,
-                listeners : {
-                    check           : ({id, checked}) => me.setCalendarVisible(id, checked),
-                    select          : ({id}) => me.selectCalendar(id),
-                    rowMenu         : ({id, target}) => me.showCalendarMenu(id, target),
-                    checkContextMenu: ({id, target}) => me.showCalendarCheckMenu(id, target)
-                }
+                module      : CheckList,
+                reference   : 'calendarList',
+                flex        : 'none',
+                colorField  : 'color',
+                iconField   : 'icon',
+                groupField  : 'group',
+                checkOnClick: false,
+                store       : {keyProperty: 'id', data: []},
+                rowMenu     : record => me.calendarMenuItems(record.id),
+                listeners   : {
+                    check    : ({record, checked}) => me.setCalendarVisible(record.id, checked),
+                    itemClick: ({record}) => record && me.selectCalendar(record.id)
+                },
+                // right click on a box: select all, none, only this one
+                domListeners: {contextmenu: {fn: data => me.onCalendarCheckContextMenu(data), delegate: '.go-check'}}
             }, {
                 module: Toolbar,
                 flex  : 'none',
                 cls   : ['go-cal-dense'],
                 items : [{ntype: 'component', tag: 'h3', text: t('Other')}]
             }, {
-                module   : CheckRows,
-                reference: 'providerList',
-                flex     : 'none',
-                listeners: {check: ({id, checked}) => me.setProviderEnabled(id, checked)}
+                module      : CheckList,
+                reference   : 'providerList',
+                flex        : 'none',
+                colorField  : 'color',
+                checkOnClick: false,
+                store       : {keyProperty: 'id', data: []},
+                listeners   : {check: ({record, checked}) => me.setProviderEnabled(record.id, checked)}
             }, {
                 module: Toolbar,
                 flex  : 'none',
@@ -233,13 +245,14 @@ class Main extends ModulePanel {
                     handler  : () => me.setCategoriesCollapsed(!me.getReference('categoryList').hidden, true)
                 }]
             }, {
-                module   : CheckRows,
-                reference: 'categoryList',
-                flex     : 'none',
-                listeners: {
-                    check  : ({id, checked}) => me.setCategoryFilter(id, checked),
-                    rowMenu: ({id, target}) => me.showCategoryMenu(id, target)
-                }
+                module      : CheckList,
+                reference   : 'categoryList',
+                flex        : 'none',
+                colorField  : 'color',
+                checkOnClick: false,
+                store       : {keyProperty: 'id', data: []},
+                rowMenu     : record => me.categoryMenuItems(record.id),
+                listeners   : {check: ({record, checked}) => me.setCategoryFilter(record.id, checked)}
             }, {
                 module   : FilterPanel,
                 reference: 'filterPanel',
@@ -546,21 +559,21 @@ class Main extends ModulePanel {
         return Object.keys(this.visible).filter(id => this.visible[id])
     }
 
+    /**
+     * @summary Lists the subscribed calendars, the visible ones checked, the selected one highlighted.
+     */
     renderCalendars() {
         let me     = this,
             groups = Object.fromEntries(calendarData.resourceGroups.map(g => [g.id, g.name])),
             ids    = me.visibleIds();
 
-        me.getReference('calendarList').rows = calendarData.calendars.map(c => ({
-            id      : c.id,
-            text    : c.name,
-            color   : c.color,
-            checked : !!me.visible[c.id],
-            selected: c.id === CalendarView.selectedCalendarId,
-            menu    : true,
-            icon    : c.webcalUri ? 'web' : null,
-            group   : c.groupId ? groups[c.groupId] || t('Resources') : null
-        }));
+        me.setListRows('calendarList', calendarData.calendars.map(c => ({
+            id   : String(c.id),
+            name : c.name,
+            color: c.color,
+            icon : c.webcalUri ? 'web' : null,
+            group: c.groupId ? groups[c.groupId] || t('Resources') : null
+        })), ids, CalendarView.selectedCalendarId);
 
         me.getReference('selectAllCalendars').set({
             checked      : ids.length > 0 && ids.length === calendarData.calendars.length,
@@ -568,10 +581,14 @@ class Main extends ModulePanel {
         })
     }
 
+    /**
+     * @summary Lists the providers with a check box (tasks, birthdays, holidays), the enabled ones checked.
+     */
     renderProviders() {
-        this.getReference('providerList').rows = Object.entries(this.adapter.providers)
-            .filter(([, p]) => p.checkbox)
-            .map(([type, p]) => ({id: type, text: p.checkbox.label, color: p.checkbox.color, checked: !!p.enabled}))
+        const providers = Object.entries(this.adapter.providers).filter(([, p]) => p.checkbox);
+
+        this.setListRows('providerList', providers.map(([type, p]) => ({id: type, name: p.checkbox.label, color: p.checkbox.color})),
+            providers.filter(([, p]) => p.enabled).map(([type]) => type))
     }
 
     /**
@@ -590,13 +607,10 @@ class Main extends ModulePanel {
         dropped.forEach(id => delete me.categoryFilter[id]);
         me.applyCategoryFilter();
 
-        me.getReference('categoryList').rows = shown.map(c => ({
-            id     : c.id,
-            text   : c.name,
-            color  : c.color,
-            checked: !!me.categoryFilter[c.id],
-            menu   : mayChange
-        }));
+        me.setListRows('categoryList', shown.map(c => ({id: String(c.id), name: c.name, color: c.color})),
+            shown.filter(c => me.categoryFilter[c.id]).map(c => c.id));
+        // the row menu only for those who may change categories
+        me.getReference('categoryList').rowMenu = mayChange ? record => me.categoryMenuItems(record.id) : null;
 
         return dropped.length > 0
     }
@@ -712,6 +726,18 @@ class Main extends ModulePanel {
         MenuList.showAt({appName: this.appName, windowId: this.windowId, target, align, items})
     }
 
+    /**
+     * @summary Right click on a calendar's check box: select all, none or only this calendar.
+     * @param {Object} data the DOM contextmenu event
+     */
+    onCalendarCheckContextMenu(data) {
+        const list = this.getReference('calendarList'),
+              item = data.path.find(node => node.cls?.includes(list.itemCls)),
+              id   = item && list.getItemRecordId(item.id);
+
+        id != null && this.showCalendarCheckMenu(String(id), {x: data.clientX, y: data.clientY, width: 1, height: 1})
+    }
+
     showCalendarCheckMenu(id, target) {
         this.showMenu([
             {text: t('Select all'), handler: () => this.selectCalendars('all')},
@@ -721,15 +747,17 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Row menu of a calendar (GOUI CalendarList checkboxRenderer)
+     * @summary Row menu of a calendar (GOUI CalendarList checkboxRenderer).
+     * @param {String} id
+     * @returns {Object[]} menu items
      */
-    showCalendarMenu(id, target) {
+    calendarMenuItems(id) {
         let me       = this,
             c        = calendarData.getCalendar(id),
             rights   = calendarData.rights;
 
         if (!c) {
-            return
+            return []
         }
 
         const items = [];
@@ -755,7 +783,7 @@ class Main extends ModulePanel {
         items.push({separator: true}, {text: t('Export'), icon: 'file_save', disabled: !c.myRights?.mayAdmin, handler: () => me.download('community/calendar/calendar/' + c.id)});
         c.groupId || items.push({text: t('Import') + '…', icon: 'upload_file', handler: () => me.importIcs(c)});
 
-        me.showMenu(items, target)
+        return items
     }
 
     showCalendarsMenu() {
@@ -799,17 +827,17 @@ class Main extends ModulePanel {
     /**
      * @summary Edit / Delete of a category, enabled with the category's own admin right (GOUI CategoryList).
      * @param {String} id
-     * @param {String} target
+     * @returns {Object[]} menu items
      */
-    showCategoryMenu(id, target) {
+    categoryMenuItems(id) {
         let me  = this,
             cat = calendarData.getCategory(id),
             may = !!cat?.myRights?.mayAdmin;
 
-        me.showMenu([
+        return cat ? [
             {text: t('Edit'), icon: 'edit', disabled: !may, handler: () => me.openCategoryDialog(cat)},
             {text: t('Delete'), icon: 'delete', disabled: !may, handler: () => me.confirmDestroy('CalendarCategory', cat.id, cat.name)}
-        ], target)
+        ] : []
     }
 
     showMoreMenu() {
@@ -1166,26 +1194,23 @@ class Main extends ModulePanel {
         }
     }
 
+    /**
+     * @summary Lists the saved views, the open one highlighted.
+     */
     renderViews() {
         let me = this;
 
-        me.getReference('viewList').rows = calendarData.views.map(v => ({
-            id      : v.id,
-            text    : v.name,
-            leadIcon: 'group',
-            selected: v.id === me.activeViewId,
-            menu    : true
-        }))
+        me.setListRows('viewList', calendarData.views.map(v => ({id: String(v.id), name: v.name})), [], me.activeViewId)
     }
 
     /**
-     * A saved view: shows its calendars in its view type, the calendar list is locked and
+     * @summary A saved view: shows its calendars in its view type, the calendar list is locked and
      * isVisible stays as it is (GOUI enterView())
      * @param {String} id
      */
     selectView(id) {
         let me   = this,
-            view = calendarData.views.find(v => v.id === id);
+            view = calendarData.views.find(v => String(v.id) === String(id));
 
         if (!view) {
             return
@@ -1260,15 +1285,35 @@ class Main extends ModulePanel {
         me.getReference('selectAllCalendars').disabled = !!name
     }
 
-    showViewMenu(id, target) {
+    /**
+     * @summary Edit / Delete of a saved view.
+     * @param {String} id
+     * @returns {Object[]} menu items
+     */
+    viewMenuItems(id) {
         let me   = this,
-            view = calendarData.views.find(v => v.id === id),
+            view = calendarData.views.find(v => String(v.id) === String(id)),
             may  = !!view?.myRights?.mayAdmin || view?.permissionLevel >= 50;
 
-        me.showMenu([
+        return view ? [
             {text: t('Edit'), icon: 'edit', disabled: !may, handler: () => me.openViewDialog(view)},
             {text: t('Delete'), icon: 'delete', disabled: !may, handler: () => me.confirmDestroy('CalendarView', view.id, view.name)}
-        ], target)
+        ] : []
+    }
+
+    /**
+     * @summary Fills a side list: its rows, the checked ones and the highlighted one.
+     * @param {String} reference
+     * @param {Object[]} rows {id, name, …}
+     * @param {String[]} checkedIds
+     * @param {String|null} [activeId]
+     */
+    setListRows(reference, rows, checkedIds, activeId = null) {
+        const list = this.getReference(reference);
+
+        list.store.data = rows;
+        list.setCheckedIds(checkedIds);
+        list.activeId = activeId == null ? null : String(activeId)
     }
 
     onSavedFilterChange(filter) {

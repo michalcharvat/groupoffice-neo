@@ -120,10 +120,12 @@ class TextList extends List {
     }
 
     /**
+     * @summary Gives a plain store config a model with the fields the list reads.
+     *
      * neo.mjs 13.4 gives a store config without a model an empty Model: its records drop every
      * data field, string keys included (getKey() undefined, createItem() throws). neo's ComboBox
-     * adds a default model to a plain store config, List does not: add one with the key, display
-     * and group fields plus the fields of the initial data. Values keep their type. Dotted names
+     * adds a default model to a plain store config, List does not: add one with the key, display,
+     * group, secondary, colour and icon fields plus the fields of the initial data. Values keep their type. Dotted names
      * become their root field (record.get('a.b') reads into it); the key field is an Integer when
      * every initial id is an integer; names of the record API (get,
      * set, ...) are left out, they would replace its methods. Declare a model for other fields of
@@ -141,8 +143,8 @@ class TextList extends List {
                   items  = Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []),
                   names  = new Set();
 
-            // secondaryField: GO.list.CheckList
-            [value.keyProperty || 'id', this.displayField, this.groupField, this.secondaryField, this.badgeField].forEach(name => {
+            // secondaryField, colorField, iconField: GO.list.CheckList
+            [value.keyProperty || 'id', this.displayField, this.groupField, this.secondaryField, this.colorField, this.iconField, this.badgeField].forEach(name => {
                 typeof name === 'string' && name && names.add(name.split('.')[0])
             });
 

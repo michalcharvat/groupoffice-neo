@@ -10,10 +10,10 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 |---|---|---|---|
 | `CalendarModule.php` scripts | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
 | `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/Main.mjs` `GO.calendar.view.Main` (`GO.modules.ModulePanel`) | route `#calendar` |
-| `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/Main.mjs` west, rows rendered by `view/CheckRows.mjs` `GO.calendar.CheckRows` | Main |
-| `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/Main.mjs` west (`CheckRows`) | Main |
-| — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/Main.mjs` west (`CheckRows`), providers in `CalendarAdapter.mjs` | Main |
-| `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/Main.mjs` west (`CheckRows`) | Main |
+| `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/Main.mjs` west, core `GO.list.CheckList` (colorField, checkOnClick false, activeId) | Main |
+| `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/Main.mjs` west (core `GO.list.CheckList`) | Main |
+| — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/Main.mjs` west (core `GO.list.CheckList`), providers in `CalendarAdapter.mjs` | Main |
+| `ViewGrid.js`, `ViewGroupGrid.js` (views list) | `Main.ts` views | `view/Main.mjs` west (core `GO.list.CheckList`) | Main |
 | `Calendar.js` `datePicker` | `Main.ts` `datepicker` | `view/MiniCalendar.mjs` `GO.calendar.MiniCalendar` | Main west |
 | `CalendarGrid.js`, `MonthGrid.js`, `ListGrid.js`, `ViewGrid.js` | `CalendarView.ts`, `WeekView.ts` (with `CalendarDayItem`: a `CalendarItem` with lane fields; neo sets them on `CalendarItem.mjs` in `WeekView` calculateOverlap()), `MonthView.ts`, `YearView.ts`, `SplitView.ts`, `ListView.ts` | `view/CalendarView.mjs` (base), `WeekView`, `MonthView`, `YearView`, `SplitView`, `ListView` (same names) | Main center |
 | `ContextMenu.js`, `TaskContextMenu.js` | `CalendarView.ts` menus | `view/CalendarView.mjs` context menus | the views |
@@ -81,7 +81,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
   `CalendarCombo` overrides `jmapSort`.
 - **The sidebar lists stay in Main.** GOUI's `CalendarList`, `CategoryList` and `ProviderList` are used
   once, by `Main.ts`; their state (visible calendars, the view mode, saving visibility, the calendar menus) lives in
-  Main, which renders them through the shared `CheckRows`. No other page shows them.
+  Main, which renders them through core `GO.list.CheckList`. No other page shows them.
 - **Other modules decorate the days through a registry key, not by patching the views.** Classic sf/openweather
   put its forecast icons into the month grid after `renderMonthView` (ExtJS override); the neo views render their
   own vdom and have no such hook. `calendarDayDecorators` (`CalendarAdapter`, `docs/neo-small-modules.md`) lets any

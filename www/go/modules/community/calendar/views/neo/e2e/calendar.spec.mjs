@@ -234,8 +234,8 @@ test('calendar: the birthday calendar system setting hides the Birthdays calenda
 
 		const listId = await component(app, {reference: 'providerList'}, {rootId: viewId});
 
-		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.length > 0, 'the provider rows');
-		expect((await app.getComponent(listId, ['rows'])).rows.map(r => r.id)).not.toContain('birthday');
+		await until(async () => await app.callMethod(listId, 'store.getCount') > 0, 'the provider rows');
+		expect(await app.callMethod(listId, 'store.has', ['birthday'])).toBe(false);
 
 		const settingsId = await openSystemSettings(app, 'community-calendar');
 
@@ -262,7 +262,7 @@ test('calendar: the sidebar lists a global category', async ({neuralLink, page})
 	try {
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId});
 
-		await until(async () => (await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId),
+		await until(async () => app.callMethod(listId, 'store.has', [categoryId]),
 			'the global category in the sidebar (pushed change)');
 	} finally {
 		await destroy(page, {CalendarCategory: [categoryId]})
@@ -285,15 +285,16 @@ test('calendar: hiding the selected calendar moves the target of new events to a
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'calendarList'}, {rootId: viewId}),
-			  row    = async () => (await app.getComponent(listId, ['rows'])).rows?.find(r => r.id === calendarId);
+			  checked  = async () => (await app.callMethod(listId, 'getCheckedIds') || []).includes(calendarId),
+			  selected = async () => (await app.getComponent(listId, ['activeId'])).activeId === calendarId;
 
-		await until(async () => (await row())?.checked, 'the new calendar, shown');
+		await until(checked, 'the new calendar, shown');
 
 		await app.callMethod(viewId, 'selectCalendar', [calendarId]);
-		await until(async () => (await row()).selected, 'the new calendar selected');
+		await until(selected, 'the new calendar selected');
 
 		await app.callMethod(viewId, 'setCalendarVisible', [calendarId, false]);
-		await until(async () => !(await row()).selected, 'the hidden calendar no longer selected');
+		await until(async () => !(await selected()), 'the hidden calendar no longer selected');
 	} finally {
 		await destroy(page, {Calendar: [calendarId]})
 	}
@@ -321,8 +322,8 @@ test('calendar: a new event in a resource calendar books the resource', async ({
 			  viewId = await openModule(app, 'calendar');
 
 		await app.callMethod(viewId, 'initialLoad.then');
-		await until(async () => (await app.getComponent(await component(app, {reference: 'calendarList'}, {rootId: viewId}), ['rows'])).rows
-			?.some(r => r.id === resourceId), 'the resource among the subscribed calendars');
+		await until(async () => app.callMethod(await component(app, {reference: 'calendarList'}, {rootId: viewId}), 'store.has', [resourceId]),
+			'the resource among the subscribed calendars');
 
 		await app.callMethod(viewId, 'onNew');
 
@@ -714,7 +715,7 @@ test('calendar: hiding a calendar stops the filter on its selected category', as
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
-			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+			  listed = async () => !!(await app.callMethod(listId, 'store.has', [categoryId]));
 
 		await until(listed, 'the calendar\'s category in the sidebar');
 		await app.callMethod(viewId, 'setCategoryFilter', [categoryId, true]);
@@ -755,7 +756,7 @@ test('calendar: a saved view shows the categories of its unsubscribed calendar',
 		await app.callMethod(viewId, 'initialLoad.then');
 
 		const listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
-			  listed = async () => !!(await app.getComponent(listId, ['rows'])).rows?.some(r => r.id === categoryId);
+			  listed = async () => !!(await app.callMethod(listId, 'store.has', [categoryId]));
 
 		expect(await listed()).toBe(false);
 		await until(async () => {
