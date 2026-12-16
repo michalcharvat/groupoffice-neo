@@ -3,6 +3,8 @@ import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button        from '../../../../../../../views/neo/src/button/Button.mjs';
 import Splitter      from '../../../../../../../views/neo/src/component/Splitter.mjs';
 import CardMenu      from '../../../../../../../views/neo/src/component/CardMenu.mjs';
+import DateSelector  from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/DateSelector.mjs';
+import ComponentMenu from '../../../../../../../views/neo/src/menu/ComponentMenu.mjs';
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
@@ -17,7 +19,7 @@ import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarItem  from '../CalendarItem.mjs';
 import calendarData, {categoryInSidebar, selectedCalendarId} from '../data.mjs';
-import {addDays, addMonths, diffDays, format, parseDate, startOfDay, weekStart, ymd, ymdhis} from '../util/date.mjs';
+import {addDays, addMonths, dateSettings, diffDays, format, parseDate, startOfDay, weekStart, ymd, ymdhis} from '../util/date.mjs';
 import CalendarView  from './CalendarView.mjs';
 import AvailabilityDialog from './AvailabilityDialog.mjs';
 import CalendarDialog from './CalendarDialog.mjs';
@@ -125,6 +127,12 @@ class Main extends ModulePanel {
     routeReady = new Promise(resolve => this.resolveRouteReady = resolve)
     /** @member {Object|null} swipe distance {x, y} the finger moved since touchstart */
     swipe = null
+    /** @member {Number|null} slideTimer removes the slide animation class */
+    slideTimer = null
+    /** @member {GO.menu.ComponentMenu|null} dateMenu the period title's open date picker */
+    dateMenu = null
+    /** @member {Boolean} titleDownOnMenu the pointer went down on the title while its date picker was open */
+    titleDownOnMenu = false
 
     get adapter() {
         return this._adapter ??= new CalendarAdapter()
@@ -287,6 +295,7 @@ class Main extends ModulePanel {
 
         return {
             ntype : 'container',
+            cls   : ['go-cal-center'],
             layout: {ntype: 'vbox', align: 'stretch'},
             items : [{
                 module: Toolbar,
@@ -311,8 +320,16 @@ class Main extends ModulePanel {
                     tag      : 'h3',
                     reference: 'periodTitle',
                     cls      : ['go-cal-period-title'],
+                    role     : 'button',
                     flex     : 'none',
-                    text     : t('Today')
+                    text     : t('Today'),
+                    // a tap opens a date picker to jump to a day
+                    domListeners: [{
+                        // the menu closes itself on this mousedown (outside it): the click must not open it again
+                        mousedown: () => {me.titleDownOnMenu = !!me.dateMenu && !me.dateMenu.isDestroyed && !me.dateMenu.hidden},
+                        click    : () => {me.titleDownOnMenu ? me.titleDownOnMenu = false : me.showDateMenu()},
+                        keydown  : ({key}) => ['Enter', ' '].includes(key) && me.showDateMenu()
+                    }]
                 }, {
                     module   : CardMenu,
                     reference: 'viewButtons',
@@ -369,7 +386,9 @@ class Main extends ModulePanel {
                 domListeners: [
                     {touchstart: me.onSwipeStart, scope: me},
                     {touchmove : me.onSwipeMove,  scope: me},
-                    {touchend  : me.onSwipeEnd,   scope: me}
+                    {touchend  : me.onSwipeEnd,   scope: me},
+                    // the browser took the touch (e.g. a scroll): no swipe
+                    {touchcancel: () => {me.swipe = null}, scope: me}
                 ],
                 layout   : {ntype: 'card', activeIndex: 1},
                 items    : [
@@ -398,6 +417,14 @@ class Main extends ModulePanel {
                         }]
                     }
                 ]
+            }, {
+                // the toolbar's "New event" is hidden on phones (go-cal-not-phone)
+                module : Button,
+                icon   : 'add',
+                cls      : ['go-cal-fab', 'go-cal-for-phone'],
+                ariaLabel: t('New event'),
+                tooltip  : t('New event'),
+                handler: () => me.onNew(me.date)
             }]
         }
     }
@@ -430,6 +457,11 @@ class Main extends ModulePanel {
         me.itemUi = CalendarItem.ui = me.createUi();
         Main.instances.add(me);
 
+        // the period title is a button for the keyboard too
+        const title = me.getReference('periodTitle');
+        title.vdom.tabIndex = 0;
+        title.update();
+
         adapter.windowId = me.windowId;
         adapter.onLoad   = () => me.isDestroyed || me.view?.refresh();
         adapter.onError  = e => me.showError(e);
@@ -449,6 +481,8 @@ class Main extends ModulePanel {
         CalendarItem.ui === me.itemUi && (CalendarItem.ui = [...Main.instances].pop()?.itemUi || null);
         me._adapter?.destroy();
         clearTimeout(me.saveVisibleTimer);
+        clearTimeout(me.slideTimer);
+        me.dateMenu?.isDestroyed || me.dateMenu?.destroy();
         super.destroy(...args)
     }
 
@@ -1006,8 +1040,9 @@ class Main extends ModulePanel {
     onSwipeStart() {
         const me = this;
 
-        // a second finger (pinch) cancels the gesture until all fingers are lifted
-        me.swipe = me.swipe ? {...me.swipe, cancelled: true} : {x: 0, y: 0}
+        // a second finger (pinch) cancels the gesture until all fingers are lifted; an older gesture whose touchend
+        // never came (the view redrew the node under the finger, its events no longer bubble) does not
+        me.swipe = me.swipe && Date.now() - me.swipe.at < 1000 ? {...me.swipe, cancelled: true} : {x: 0, y: 0, at: Date.now()}
     }
 
     /**
@@ -1038,7 +1073,58 @@ class Main extends ModulePanel {
             return
         }
 
-        me.forward(swipe.x < 0 ? 1 : -1)
+        me.forward(swipe.x < 0 ? 1 : -1);
+        me.slide(swipe.x < 0 ? 'next' : 'prev')
+    }
+
+    /**
+     * Slides the views in from the side the swipe came from (go-cal-slide-next / -prev, a CSS animation)
+     * @param {String} direction 'next' or 'prev'
+     */
+    slide(direction) {
+        let me    = this,
+            cards = me.getReference('cards'),
+            cls   = 'go-cal-slide-' + direction;
+
+        clearTimeout(me.slideTimer);
+        cards.removeCls(direction === 'next' ? 'go-cal-slide-prev' : 'go-cal-slide-next');
+        cards.addCls(cls);
+        // the animation takes 250ms; the class goes so the next swipe can play it again
+        me.slideTimer = setTimeout(() => cards.isDestroyed || cards.removeCls(cls), 300)
+    }
+
+    /**
+     * The period title's date picker (neo DateSelector): a picked day is shown in the current view
+     */
+    showDateMenu() {
+        let me = this;
+
+        if (me.dateMenu && !me.dateMenu.isDestroyed) {
+            return me.dateMenu.close()
+        }
+
+        me.dateMenu = ComponentMenu.showAt({
+            appName : me.appName,
+            windowId: me.windowId,
+            target  : me.getReference('periodTitle').id,
+            align   : {edgeAlign: 't0-b0'},
+            cls     : ['go-component-menu', 'go-cal-date-menu'],
+            items   : [{
+                module      : DateSelector,
+                value       : ymd(me.date),
+                weekStartDay: dateSettings.firstWeekday,
+                // a picked day (click, Enter) comes with oldValue null; browsing months and arrow keys change the
+                // value too, with the previous one
+                listeners   : {change: ({value, oldValue}) => {
+                    if (oldValue !== null) {
+                        return
+                    }
+
+                    me.dateMenu?.close();
+                    value !== ymd(me.date) && me.routeTo(me.currentRouteSpan(), parseDate(value))
+                }}
+            }]
+        })
     }
 
     /**
@@ -1160,8 +1246,13 @@ class Main extends ModulePanel {
         me.view.goto(start, me.spanAmount)
     }
 
-    onNew() {
+    /**
+     * A new event at the current hour
+     * @param {Date} [day] on this day instead of today
+     */
+    onNew(day) {
         const start = userNow();
+        day && start.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
         start.setMinutes(0, 0, 0);
         CalendarView.newItem(start).save()
     }
