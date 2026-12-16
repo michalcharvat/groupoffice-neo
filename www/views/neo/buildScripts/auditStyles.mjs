@@ -332,7 +332,8 @@ const skip       = /^GO\.(main\.addon|dev)\./,
           'GO.notes.view.Main'            : ['go-mstb-host'],
           'GO.tasks.view.Main'                 : ['go-mstb-host'],
           'GO.files.view.Main'            : ['go-mstb-host'],
-          'GO.email.view.Main'                 : ['go-mstb-host'],
+          // and registerPreventDefaultTargets({cls: ['go-email-grid']}): the class of its MessagesGrid, whose sheet has the style
+          'GO.email.view.Main'                 : ['go-mstb-host', 'go-email-grid'],
           'GO.grid.ListToolbar'                : ['go-mstb-host'],
           // messageHtml.mjs: 'go-email' is the class prefix it builds names from ('go-email-...')
           'GO.email.message.MessagePanel'      : ['go-email']
