@@ -1058,7 +1058,7 @@ class ComposerWindow extends Window {
     }
 
     /**
-     * Menu "Add recipients": show From, CC, BCC (ExtJS showMenu)
+     * @summary Menu "Add recipients": show From, CC, BCC (ExtJS showMenu)
      */
     showFieldsMenu() {
         let me     = this,
@@ -1174,7 +1174,7 @@ class ComposerWindow extends Window {
     }
 
     /**
-     * Read notification, priority, HTML markup and the plugins' options (ExtJS optionsMenu)
+     * @summary Read notification, priority, HTML markup and the plugins' options (ExtJS optionsMenu)
      */
     showOptionsMenu() {
         let me       = this,
