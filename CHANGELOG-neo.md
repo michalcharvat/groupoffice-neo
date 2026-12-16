@@ -1,3 +1,5 @@
+- Core: in the new web client the list on a phone marks the row opened by a link and all rows selected before the window got narrow, not just the first; a row the module disables can no longer be selected or swiped
+- Core: in the new web client a list row's text no longer loses the underscores of names like some_file_name, shows typographic entities (&rsquo;, &hellip;, &#x2019;) as characters, and a date in the hour a DST change skips shows its own hour
 - Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time
 - Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete, which asks before deleting as the table does (greyed out without delete access); the More swipe action has been removed
 - Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out

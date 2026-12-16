@@ -914,6 +914,7 @@ class GridPanel extends GridContainer {
             sm.deselectAllRows?.()
         }
 
+        me.syncPhoneSelection();
         onSelected?.()
     }
 
@@ -2923,7 +2924,14 @@ class GridPanel extends GridContainer {
 
         me.isPhone = phone;
         me.toggleCls('go-grid-phone', phone);
-        phone && me.phoneListView?.showSelected(me.getSelectedRecords()[0] || null)
+        me.syncPhoneSelection()
+    }
+
+    /**
+     * @summary The phone list marks the grid's selection (all selected rows); called by setPhone() and selectRow().
+     */
+    syncPhoneSelection() {
+        this.isPhone && this.phoneListView?.showSelected(this.getSelectedRecords())
     }
 
     /**

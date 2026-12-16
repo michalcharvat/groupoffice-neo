@@ -227,7 +227,7 @@ export function formatUserDateTime(value, timeZone=null, part=null) {
  * @returns {String}
  */
 export function smartDateTime(value, showTime=true) {
-    const date = toDate(value);
+    const date = toWall(value);
 
     if (!date) {
         return ''
@@ -274,7 +274,7 @@ function dayMonthFormat(dateFormat) {
  * @returns {String}
  */
 export function shortDate(value) {
-    const date = toDate(value);
+    const date = toWall(value);
 
     if (!date) {
         return ''
@@ -294,6 +294,16 @@ export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c])
 }
 
+// shortcut: the basic five and the typographic entities editors write; the full HTML table when a list shows others
+const NAMED_ENTITIES = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0', shy: '\u00AD', copy: '\u00A9', reg: '\u00AE',
+    trade: '\u2122', euro: '\u20AC', pound: '\u00A3', yen: '\u00A5', cent: '\u00A2', sect: '\u00A7', deg: '\u00B0',
+    middot: '\u00B7', bull: '\u2022', hellip: '\u2026', ndash: '\u2013', mdash: '\u2014', lsquo: '\u2018',
+    rsquo: '\u2019', sbquo: '\u201A', ldquo: '\u201C', rdquo: '\u201D', bdquo: '\u201E', laquo: '\u00AB',
+    raquo: '\u00BB', times: '\u00D7', divide: '\u00F7', plusmn: '\u00B1', frac12: '\u00BD', iexcl: '\u00A1',
+    iquest: '\u00BF'
+};
+
 /**
  * Text of a legacy controller value: their stores and display actions send formatted
  * attributes with HTML entities (htmlspecialchars / htmlentities)
@@ -301,10 +311,16 @@ export function escapeHtml(value) {
  * @returns {String}
  */
 export function decodeEntities(value) {
-    return String(value ?? '')
-        .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-        .replace(/&#(\d+);/g, (m, code) => +code <= 0x10FFFF ? String.fromCodePoint(+code) : '\uFFFD')
-        .replace(/&amp;/g, '&')
+    // one pass, so "&amp;lt;" stays "&lt;"; an unknown name stays as it is
+    return String(value ?? '').replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi, (m, ref) => {
+        if (ref[0] !== '#') {
+            return Object.hasOwn(NAMED_ENTITIES, ref) ? NAMED_ENTITIES[ref] : m
+        }
+
+        const code = ref[1] === 'x' || ref[1] === 'X' ? parseInt(ref.substring(2), 16) : +ref.substring(1);
+
+        return code <= 0x10FFFF ? String.fromCodePoint(code) : '\uFFFD'
+    })
 }
 
 /**
@@ -770,10 +786,13 @@ export function plainText(content, type = 'html') {
         text = text
             .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
             .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, '')
-            .replace(/(\*\*|__|\*|_|~~|`+)(\S(?:.*?\S)?)\1/g, '$2')
+            // one pass: a code span keeps its text as it is; underscores mark emphasis only at word edges
+            // (some_file_name, é_x_é stay)
+            .replace(/(`+)(.+?)\1|(\*\*|\*|~~)(\S(?:.*?\S)?)\3|(^|[^\p{L}\p{N}_])(__?)(\S(?:.*?\S)?)\6(?![\p{L}\p{N}_])/gu,
+                (m, tick, code, mark, em, before, under, text) => tick ? code : mark ? em : before + text)
     } else if (type !== 'text') {
         // a space after each tag: words of adjacent blocks don't stick together
-        text = decodeEntities(text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' '))
+        text = decodeEntities(text.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, ' ').replace(/&nbsp;/gi, ' '))
     }
 
     return text.replace(/\s+/g, ' ').trim()

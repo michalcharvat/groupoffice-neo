@@ -247,6 +247,16 @@ describe('GO.Format list row helpers', () => {
         assert.equal(Format.plainText(null), '')
     });
 
+    it('plainText() keeps underscores inside words, decodes hex and named entities, skips > in quoted attributes', () => {
+        assert.equal(Format.plainText('see some_file_name and __bold__ or _it_', 'markdown'), 'see some_file_name and bold or it');
+        assert.equal(Format.plainText('<p>it&#x2019;s &hellip; &mdash; &amp;lt; &unknown;</p>'), 'it\u2019s \u2026 \u2014 &lt; &unknown;');
+        assert.equal(Format.plainText('<a title="a > b" href=\'x>y\'>link</a> text'), 'link text');
+        assert.equal(Format.decodeEntities('&#39;&#039;&quot;&#X41;&nbsp;'), `''"A\u00A0`);
+        assert.equal(Format.plainText('`_id_` and é_x_é, *a* ~~b~~', 'markdown'), '_id_ and é_x_é, a b');
+        assert.equal(Format.plainText("<!-- don't show this -->Visible"), 'Visible');
+        assert.equal(Format.decodeEntities('&constructor;'), '&constructor;')
+    });
+
     it('shortDate() gives the time today, day and month this year, else the date', () => {
         Object.assign(userFormat, {dateFormat: 'd-m-Y', timeFormat: 'H:i'});
         const now = new Date(), pad = n => String(n).padStart(2, '0'),

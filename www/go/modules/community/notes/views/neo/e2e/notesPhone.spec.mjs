@@ -115,8 +115,12 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await expect(tile.locator('.go-list-tile-body')).toBeVisible();
 	await swipe(page, tile, -200);
 	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible();
-	// what the tap selects counts: a synthetic swipe may now and then select as a click
-	await app.callMethod(listId, 'selectionModel.deselectAll');
+	// what the tap selects counts: a synthetic swipe may now and then select as a click. The list marks the grid's
+	// selection, so clear that after the click's selectRow() (50 ms), and close the detail: a store load selects the
+	// note it shows again (onNotesLoad())
+	await page.waitForTimeout(300);
+	await app.callMethod(detailId, 'setRecord', [null]);
+	await app.callMethod(gridId, 'clearSelection');
 	await until(async () => !(await selection()).length, 'no row selected');
 	await tile.locator('.go-list-tile-title').tap();
 	await expect(tile.locator('.go-swipe-action', {hasText: 'Delete'})).toBeHidden();
@@ -271,4 +275,46 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 		destroy.length && await admin.call([['NoteBook/set', {destroy}, 'd']]);
 		await admin.dispose()
 	}
+});
+
+test('notes on a phone: the list marks the grid selection (deep link, several rows)', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]),
+		  [[, {created}]] = await jmap(page, [['Note/set', {create: {
+			  a: {name: name + ' a', noteBookId: bookId, content: '<p>a</p>'},
+			  b: {name: name + ' b', noteBookId: bookId, content: '<p>b</p>'}
+		  }}, 's']]);
+
+	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
+	await app.callMethod(viewId, 'onSearch', [name]);
+	await until(async () => (await records(app, gridId)).filter(r => r.name.startsWith(name)).length === 2, 'both notes in the store');
+
+	const listId = await component(app, {ntype: 'go-phone-list'}, {rootId: gridId}),
+		  marked = async () => (await app.getComponent(listId, ['selectionModel.items']))['selectionModel.items'],
+		  // the grid's selected rows as list items (neo's row ids, not the note ids), sorted
+		  selected = async () => (await app.getComponent(gridId, ['view.selectionModel.selectedRows']))['view.selectionModel.selectedRows']
+			  .map(row => `${listId}__record-${row}`).sort(),
+		  inSync = async (count, noteId) => {
+			  const rows = await selected(), names = (await app.callMethod(gridId, 'getSelectedRecords')).map(r => String(r.id));
+			  return rows.length === count && (!noteId || names.join() === String(noteId)) && [...await marked()].sort().join() === rows.join()
+		  };
+
+	// a deep link (selectRow(), no selectionChange) moves the list's mark
+	await app.callMethod(viewId, 'route', [`note/${created.a.id}`]);
+	await until(() => inSync(1, created.a.id), 'note a marked in the list');
+	await app.callMethod(viewId, 'route', [`note/${created.b.id}`]);
+	await until(() => inSync(1, created.b.id), 'note b marked in the list');
+
+	// several rows selected (as the desktop's bulk selection): the list marks them all, none after a clear
+	await app.callMethod(gridId, 'selectAllRecords');
+	await until(() => inSync(2), 'both notes marked in the list');
+	await app.callMethod(gridId, 'clearSelection');
+	await until(async () => !(await marked()).length, 'no note marked')
 });

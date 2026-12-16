@@ -333,7 +333,7 @@ class PhoneList extends Buffered {
     onTileClick({record}) {
         const grid = this.parent;
 
-        if (!record || !grid?.selectTraitRecords || grid.rowDisabled?.(record)) return;
+        if (!record || !grid?.selectTraitRecords || this.isRecordDisabled(record)) return;
 
         // navigate once the row is selected (selectRow() is async), as a grid row click does
         grid.selectTraitRecords([record], () => grid.isDestroyed || !grid.navigateOnRowClick || grid.fire('navigate', {record}))
@@ -353,13 +353,47 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Shows the record selected in the grid (a switch from the grid to the list).
-     * @param {Object|null} record
+     * @summary Shows the records selected in the grid (a switch from the grid to the list, a selection from code):
+     * all of them are marked (a desktop multi selection stays for the bulk actions), the first is scrolled to.
+     * @param {Object[]} records
      */
-    showSelected(record) {
-        const index = record ? this.store?.indexOf(record) : -1;
+    showSelected(records) {
+        const me     = this,
+              store  = me.store,
+              shown  = records.filter(record => store?.indexOf(record) >= 0);
 
-        index >= 0 ? this.selectItem(index) : this.selectionModel?.deselectAll?.()
+        if (!shown.length) {
+            me.selectionModel?.deselectAll?.();
+            return
+        }
+
+        if (!me.disableSelection && me.scrollToIndex(store.indexOf(shown[0]))) {
+            // a multi select model would add to the old marks
+            me.selectionModel?.deselectAll?.(true);
+            me.selectionModel?.select(shown.map(record => me.getItemId(me.getRecordId(record))))
+        }
+    }
+
+    /**
+     * @summary Whether the grid's rowDisabled() disables the record: no selection, tap or swipe.
+     * @param {Object|null} record
+     * @returns {Boolean}
+     */
+    isRecordDisabled(record) {
+        return !!(record && this.parent?.rowDisabled?.(record))
+    }
+
+    /**
+     * @summary Skips a disabled row, so a tap on it selects nothing (GO.list.ListModel).
+     * @param {Object[]} path
+     * @returns {Number|undefined}
+     * @protected
+     */
+    getInteractiveItemIndex(path) {
+        const index = super.getInteractiveItemIndex(path),
+              node  = index === undefined ? null : path[index];
+
+        return node && this.isRecordDisabled(this.store?.get(node.data?.recordId ?? this.getItemRecordId(node.id))) ? undefined : index
     }
 
     /**
