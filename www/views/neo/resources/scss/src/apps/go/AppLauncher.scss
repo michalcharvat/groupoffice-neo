@@ -55,6 +55,9 @@
 
     /* GO .search-field-wrap, as the header search */
     .go-app-launcher .go-app-launcher-search {
+        // white on the dark overlay in every theme: neo's dirty-field rule colours the text through the variable
+        --neo-textfield-input-color      : #fff;
+        --neo-textfield-input-color-dirty: #fff;
         background-color: rgba(255, 255, 255, .15);
         border-radius   : go.dp(8);
         margin-top      : go.dp(56);
@@ -71,6 +74,11 @@
     }
 
     .go-app-launcher .go-app-launcher-search .neo-textfield-input::placeholder {
+        color: rgba(255, 255, 255, .7);
+    }
+
+    // one class above core's trigger colour, below the assistant mic's :hover and dictating colours
+    .go-app-launcher-search .neo-input-wrapper .neo-field-trigger {
         color: rgba(255, 255, 255, .7);
     }
 
