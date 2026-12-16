@@ -28,6 +28,8 @@ import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import DownloadLinkDialog from './DownloadLinkDialog.mjs';
 import SelectFilesDialog  from './SelectFilesDialog.mjs';
 import BookmarksGrid from './BookmarksGrid.mjs';
+import ThumbsPanel from './ThumbsPanel.mjs';
+import FolderStore from '../data/FolderStore.mjs';
 import FilesGrid    from './FilesGrid.mjs';
 import TrashGrid    from './TrashGrid.mjs';
 import TreePanel    from './TreePanel.mjs';
@@ -212,6 +214,14 @@ class Main extends ModulePanel {
                         tooltip  : t('New'),
                         menu     : [{text: t('Folder'), icon: 'create_new_folder', handler: () => this.onNewFolder()}]
                     }, {
+                        // ExtJS thumbsToggle: per folder (files/folderPreference)
+                        module      : Button,
+                        icon        : 'view_comfy',
+                        reference   : 'thumbsButton',
+                        tooltip     : t('Thumbnails'),
+                        enableToggle: true,
+                        handler     : 'up.onThumbsToggle'
+                    }, {
                         module   : Button,
                         icon     : 'more_vert',
                         reference: 'moreButton',
@@ -222,7 +232,15 @@ class Main extends ModulePanel {
             }, {
                 module   : FilesGrid,
                 reference: 'grid',
+                store    : this.folderStore ??= Neo.create(FolderStore),
                 flex     : 1
+            }, {
+                // ExtJS GO.files.ThumbsPanel over the same store
+                module   : ThumbsPanel,
+                reference: 'thumbs',
+                store    : this.folderStore,
+                flex     : 1,
+                hidden   : true
             }, {
                 // ExtJS GO.files.TrashGrid (folder "trash")
                 module   : TrashGrid,
@@ -269,10 +287,23 @@ class Main extends ModulePanel {
             me.syncTreeSelection()
         });
 
-        grid.view.selectionModel.on('selectionChange', me.onSelectionChange, me);
-        grid.on('rowDoubleClick', ({record}) => record && me.onOpenRecord(record));
         // ExtJS FilesGrid: Delete moves the selection to the trash, ctrl + Delete deletes it
-        grid.on('deleteKey', ({records, ctrlKey}) => me.mayDelete(records) && (ctrlKey ? me.deleteRecords(records) : me.moveToTrash(records)));
+        const onDeleteKey = ({records, ctrlKey}) => me.mayDelete(records) && (ctrlKey ? me.deleteRecords(records) : me.moveToTrash(records)),
+              thumbs      = me.getReference('thumbs');
+
+        // only the shown view drives the detail: the other one is cleared while switching
+        grid.view.selectionModel.on('selectionChange', event => me.thumbsShown || me.onSelectionChange(event));
+        grid.on('rowDoubleClick', ({record}) => record && me.onOpenRecord(record));
+        grid.on('deleteKey', onDeleteKey);
+        thumbs.selectionModel.on('selectionChange', event => me.thumbsShown && me.onSelectionChange(event));
+        // a tap on the only selected tile shows it again (phone, after "close"), as rowClick of the grid
+        thumbs.addDomListeners({click: data => {
+            const record = thumbs.store.get(thumbs.getItemRecordId(data.currentTarget)),
+                  selected = thumbs.getSelectedRecords();
+            record && selected.length === 1 && selected[0] === record && me.activatePanel('east')
+        }, delegate: '.neo-list-item', scope: me});
+        thumbs.on('itemDoubleClick', ({record}) => me.onOpenRecord(record));
+        thumbs.on('deleteKey', onDeleteKey);
         // a click on the selected row shows it again (phone, after "close")
         grid.on('rowClick', ({record}) => {
             const sm = grid.view.selectionModel;
@@ -335,7 +366,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Shows a folder
+     * @summary Shows a folder
      * @param {String|Number} folderId folder id, "shared", "trash" or '' (home folder)
      * @param {Object} [opts]
      * @param {Boolean} [opts.fromTree] clicked in the tree
@@ -353,12 +384,12 @@ class Main extends ModulePanel {
         me.pendingTypeId = select;
         me.folderId      = String(folderId);
         me.getReference('searchButton').reset?.();
-        grid.view.selectionModel.clear?.();
+        me.clearSelection();
         me.getReference('detail').setRecord(null);
 
         // ExtJS: the trash is a grid of its own (card 2) with Restore / Delete permanently
-        grid.hidden = trash;
         me.getReference('trashGrid').hidden = !trash;
+        me.updateCenter();
         me.updateButtons();
 
         try {
@@ -382,7 +413,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Folder data of a list response: title, up button, quota
+     * @summary Folder data of a list response: title, up button, quota
      * @param {Object} meta
      */
     onFolderMeta({meta}) {
@@ -397,6 +428,7 @@ class Main extends ModulePanel {
             node  = me.getReference('tree').getNode(me.folderId);
 
         me.resolveHomeFolder();
+        me.setThumbs(String(meta.thumbs) === '1');
 
         me.getReference('tableTitle').set({
             title   : store.query ? fmt(t('Search results in {folder}'), {folder: node?.text || name}) : (node?.text || name),
@@ -413,7 +445,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Empty state of the folder grid (ExtJS FilesGrid emptyText): desktop files dropped on the
+     * @summary Empty state of the folder grid (ExtJS FilesGrid emptyText): desktop files dropped on the
      * grid upload into the folder, so a folder the user may add to says so; a search result
      * or a folder without that permission ("Shared" too) shows "No items found" like
      * ExtJS FilesDetailPanel. Set before the rows: the meta event precedes load.
@@ -422,12 +454,18 @@ class Main extends ModulePanel {
         let me       = this,
             mayDrop  = /^\d+$/.test(String(me.folderId)) && me.folderLevel() >= LEVEL_CREATE;
 
-        me.getReference('grid').set({
+        const empty = {
             emptyText: mayDrop ? t('Drop files here') : t('No items found'),
             emptyIcon: mayDrop ? 'upload_file' : 'article'
-        })
+        };
+
+        me.getReference('grid').set(empty);
+        me.getReference('thumbs').set(empty)
     }
 
+    /**
+     * @summary Selects the pending or shown item once the folder is listed and shows the item count.
+     */
     onFolderLoad() {
         let me    = this,
             grid  = me.getReference('grid'),
@@ -447,7 +485,8 @@ class Main extends ModulePanel {
               record = (id || shown) && store.get(id || shown);
 
         if (record) {
-            selectRow(grid, record.type_id);
+            // a next page keeps the selection
+            me.getSelected().includes(record) || me.selectItem(record.type_id);
             me.getReference('detail').setRecord(record);
             id && me.activatePanel('east')
         } else if (shown) {
@@ -565,7 +604,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Called by the shell for "#files/<path>"
+     * @summary Called by the shell for "#files/<path>"
      * @param {String} path
      */
     async route(path) {
@@ -594,7 +633,7 @@ class Main extends ModulePanel {
               store  = me.getReference('grid').store;
 
         if (store.get(typeId)) {
-            selectRow(me.getReference('grid'), typeId);
+            me.selectItem(typeId);
             me.getReference('detail').setRecord(store.get(typeId));
             me.activatePanel('east');
             return
@@ -681,14 +720,108 @@ class Main extends ModulePanel {
     }
 
     /**
-     * @returns {Object[]} selected grid records
+     * @summary The selection of the shown view (grid or thumbnails).
+     * @returns {Object[]} selected records
      */
     getSelected() {
-        return this.getReference('grid').getSelectedRecords()
+        return this.getReference(this.thumbsShown ? 'thumbs' : 'grid').getSelectedRecords()
     }
 
     /**
-     * Right click on a row or a tree node: the ExtJS GO.files.FilesContextMenu
+     * Whether the folder shows thumbnails (ExtJS thumbsToggle)
+     * @member {Boolean} thumbsShown=false
+     */
+    thumbsShown = false
+
+    /**
+     * @summary Selects an item of the shown folder in the shown view, without `selectionChange` (as selectRow()).
+     * @param {String} typeId "d:<id>" or "f:<id>"
+     */
+    selectItem(typeId) {
+        let me     = this,
+            grid   = me.getReference('grid'),
+            record = grid.store.get(typeId);
+
+        if (me.thumbsShown) {
+            record && me.getReference('thumbs').selectRecords([record])
+        } else {
+            selectRow(grid, typeId)
+        }
+    }
+
+    /**
+     * @summary Clears the selection of the grid and the thumbnails.
+     */
+    clearSelection() {
+        this.getReference('grid').view.selectionModel.clear?.();
+        this.getReference('thumbs').selectionModel.clear(true)
+    }
+
+    /**
+     * @summary Shows the grid or the thumbnails (none in the trash), keeping the item shown in the detail selected.
+     * @param {Boolean} on
+     */
+    setThumbs(on) {
+        let me = this;
+
+        if (me.thumbsShown === on) {
+            return
+        }
+
+        const records = me.getSelected();
+
+        me.thumbsShown = on;
+        me.clearSelection();
+        me.updateCenter();
+
+        if (on) {
+            me.getReference('thumbs').selectRecords(records)
+        } else if (records.length) {
+            const sm = me.getReference('grid').view.selectionModel;
+            records.length === 1 ? selectRow(me.getReference('grid'), records[0].type_id) : sm.setSelection(records.map(r => r.type_id))
+        }
+    }
+
+    /**
+     * @summary Hides the views the shown folder doesn't use and presses the thumbnails button.
+     */
+    updateCenter() {
+        let me    = this,
+            trash = me.folderId === 'trash',
+            button = me.getReference('thumbsButton');
+
+        me.getReference('grid').hidden   = trash || me.thumbsShown;
+        me.getReference('thumbs').hidden = trash || !me.thumbsShown;
+        button.hidden  = trash;
+        button.pressed = me.thumbsShown
+    }
+
+    /**
+     * @summary The thumbnails button: switches the view (with its selection) and stores it for the folder
+     * (files/folderPreference/submit).
+     * @param {Object} data button event
+     */
+    async onThumbsToggle({component}) {
+        let me    = this,
+            on    = !!component.pressed,
+            params = {folder_id: me.folderId, thumbs: on ? '1' : '0'};
+
+        me.setThumbs(on);
+
+        if (!/^\d+$/.test(String(me.folderId))) {
+            return
+        }
+
+        // one after the other: a quick second toggle must be the one stored
+        me.thumbsSaved = (me.thumbsSaved || Promise.resolve())
+            .then(() => client.legacy('files/folderPreference/submit', params))
+            .catch(e => me.showError(e));
+
+        await me.thumbsSaved
+    }
+
+    /**
+     * @summary Right click on a row or a tree node: the ExtJS GO.files.FilesContextMenu
      */
     initContextMenus() {
         let me   = this,
@@ -697,9 +830,11 @@ class Main extends ModulePanel {
 
         Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-files-grid'], windowId: me.windowId});
         Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-files-tree'], windowId: me.windowId});
+        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-files-thumbs'], windowId: me.windowId});
 
         grid.addDomListeners({contextmenu: data => me.onGridContextMenu(data), scope: me});
         tree.addDomListeners({contextmenu: data => me.onTreeContextMenu(data), scope: me});
+        me.getReference('thumbs').addDomListeners({contextmenu: data => me.onThumbsContextMenu(data), scope: me});
         // the trash grid has the class go-files-grid too
         me.getReference('trashGrid').addDomListeners({contextmenu: data => me.onTrashContextMenu(data), scope: me})
     }
@@ -739,6 +874,9 @@ class Main extends ModulePanel {
         })
     }
 
+    /**
+     * @summary Right click on a row: the menu of the selection or that row.
+     */
     onGridContextMenu(data) {
         let me     = this,
             grid   = me.getReference('grid'),
@@ -749,15 +887,38 @@ class Main extends ModulePanel {
             return
         }
 
-        const selected = me.getSelected(),
-              records  = selected.includes(record) ? selected : [record];
+        me.showRecordMenu(record, data.path[0]?.id || row.id)
+    }
+
+    /**
+     * @summary Right click on a tile: the menu of the selection or that tile, as on a grid row
+     * @param {Object} data neo DOM event
+     */
+    onThumbsContextMenu(data) {
+        let me     = this,
+            thumbs = me.getReference('thumbs'),
+            item   = data.path.find(node => node.cls?.includes('neo-list-item')),
+            record = item && thumbs.store.get(thumbs.getItemRecordId(item.id));
+
+        record && me.showRecordMenu(record, data.path[0]?.id || item.id)
+    }
+
+    /**
+     * @summary The item menu of the selection when the record is in it, else of the record (then selected).
+     * @param {Object} record
+     * @param {String} target DOM id the menu aligns to
+     */
+    showRecordMenu(record, target) {
+        let me       = this,
+            selected = me.getSelected(),
+            records  = selected.includes(record) ? selected : [record];
 
         if (!selected.includes(record)) {
-            selectRow(grid, record.type_id);
+            me.selectItem(record.type_id);
             me.getReference('detail').setRecord(record)
         }
 
-        me.showItemMenu(records, data.path[0]?.id || row.id)
+        me.showItemMenu(records, target)
     }
 
     onTreeContextMenu(data) {
@@ -1202,7 +1363,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * Drag and drop (ExtJS ddGroup "FilesDD"): rows onto folder rows or tree nodes move them,
+     * @summary Drag and drop (ExtJS ddGroup "FilesDD"): rows onto folder rows or tree nodes move them,
      * ctrl / alt copies; desktop files onto the grid or a folder upload there
      */
     initDragDrop() {
@@ -1224,6 +1385,20 @@ class Main extends ModulePanel {
             files : true,
             onDrop: event => me.onDrop(event, () => {
                 const record = event.targetRecordId && grid.store.get(event.targetRecordId);
+                return record && isFolder(record) ? String(record.id) : me.folderId
+            })
+        }).catch(e => console.error('Files drag and drop', e));
+
+        // ExtJS ThumbsDragZone / ThumbsDropZone: tiles onto folder tiles
+        const thumbs = me.getReference('thumbs');
+
+        enableDragDrop(thumbs, {
+            drag  : '.neo-list-item',
+            drop  : '.go-drop-folder',
+            group : 'files',
+            files : true,
+            onDrop: event => me.onDrop(event, () => {
+                const record = event.targetId && thumbs.store.get(thumbs.getItemRecordId(event.targetId));
                 return record && isFolder(record) ? String(record.id) : me.folderId
             })
         }).catch(e => console.error('Files drag and drop', e));
@@ -1282,8 +1457,9 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary The dragged items: the selection when a selected row or tile was dragged.
      * @param {Object} source {rootId, itemId, recordId} of WS/DragDrop
-     * @returns {String[]} type ids: the selection when a selected row was dragged
+     * @returns {String[]} type ids
      */
     draggedTypeIds(source) {
         let me   = this,
@@ -1299,7 +1475,10 @@ class Main extends ModulePanel {
             return /^\d+$/.test(String(id)) && tree.getNode(id)?.draggable ? ['d:' + id] : []
         }
 
-        const record   = source.recordId && grid.store.get(source.recordId),
+        const thumbs   = me.getReference('thumbs'),
+              record   = source.rootId === thumbs.id
+                  ? thumbs.store.get(thumbs.getItemRecordId(source.itemId))
+                  : source.recordId && grid.store.get(source.recordId),
               selected = me.getSelected();
 
         if (!record) {
@@ -1483,7 +1662,7 @@ class Main extends ModulePanel {
             await me.refresh();
 
             if (id && !me.isDestroyed) {
-                String(folderId) === String(me.folderId) && selectRow(me.getReference('grid'), 'f:' + id);
+                String(folderId) === String(me.folderId) && me.selectItem('f:' + id);
                 openFile({id, name: filename + (template.extension ? '.' + template.extension : '')}, me)
             }
         } catch (e) {
@@ -1496,7 +1675,7 @@ class Main extends ModulePanel {
     }
 
     /**
-     * ExtJS NewFolderDialog
+     * @summary ExtJS NewFolderDialog
      * @param {String} parentId
      */
     async newFolder(parentId) {
@@ -1521,7 +1700,7 @@ class Main extends ModulePanel {
             await me.refresh();
 
             // the new folder is selected when it is in the shown folder
-            response.id && String(parentId) === String(me.folderId) && selectRow(me.getReference('grid'), 'd:' + response.id)
+            response.id && String(parentId) === String(me.folderId) && me.selectItem('d:' + response.id)
         } catch (e) {
             me.showError(e)
         }
@@ -1655,6 +1834,7 @@ class Main extends ModulePanel {
     }
 
     /**
+     * @summary Trashes or deletes the items after a confirmation (list reload with the keys).
      * @param {String} key 'trash_keys' or 'delete_keys'
      * @param {Object[]} records
      * @param {String} question
@@ -1684,7 +1864,7 @@ class Main extends ModulePanel {
 
             store.meta.deleteSuccess === false && me.showError(new Error(store.meta.deleteFeedback || t('Delete failed')));
 
-            me.getReference('grid').view.selectionModel.clear?.();
+            me.clearSelection();
             me.getReference('detail').setRecord(null);
             // deleted folders leave the tree
             records.some(isFolder) && me.getReference('tree').reload().catch(e => me.showError(e))

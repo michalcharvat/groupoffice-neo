@@ -1,4 +1,4 @@
-import {component, credentials, expect, login, openModule, records, test, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, component, confirm, credentials, expect, login, openModule, records, test, until} from 'go-neo-e2e';
 
 /** NEO_SCREENSHOTS=<folder>: the page in the light and the dark theme */
 async function shoot(page, name) {
@@ -155,3 +155,87 @@ for (const user of ['', 'admin_']) {
 		await page.keyboard.press('Escape');
 	});
 }
+
+// Thumbnails view (classic ThumbsPanel): the toolbar toggle is stored per folder, tiles select like grid rows
+// (ctrl / cmd + click adds), right click shows the item menu, a tile dragged onto a folder tile moves into it, ctrl + Delete
+// deletes. Works in a folder of its own below the home folder, deleted at the end.
+test('files: thumbnails view', async ({browser, neuralLink, page}) => {
+	await login(page);
+
+	const app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'files'),
+		  gridId   = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId}),
+		  thumbsId = await component(app, {className: 'GO.files.view.ThumbsPanel'}, {rootId: viewId}),
+		  buttonId = await component(app, {reference: 'thumbsButton'}, {rootId: viewId}),
+		  worker   = await attachPageSharedAppWorker({browser, page}),
+		  legacy   = (route, params) => worker.evaluate(async ([route, params]) => {
+			  const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href);
+			  return client.legacy(route, params)
+		  }, [route, params]);
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const homeId = await until(async () => {
+		const {folderId} = await app.getComponent(viewId, ['folderId']);
+		return /^\d+$/.test(String(folderId)) && String(folderId)
+	}, 'the home folder id');
+
+	const {id: parentId} = await legacy('files/folder/submit', {parent_id: homeId, name: 'e2e-thumbs-' + Date.now()});
+
+	try {
+		const {id: aId} = await legacy('files/folder/submit', {parent_id: parentId, name: 'A'}),
+			  {id: bId} = await legacy('files/folder/submit', {parent_id: parentId, name: 'B'}),
+			  shown     = async () => {
+				  const {hidden: thumbs} = await app.getComponent(thumbsId, ['hidden']),
+						{hidden: grid}   = await app.getComponent(gridId, ['hidden']);
+				  return !thumbs && grid
+			  },
+			  tile      = id => page.locator(`#${thumbsId} li[title="${id === aId ? 'A' : 'B'}"]`);
+
+		await app.callMethod(viewId, 'openFolder', [parentId]);
+		expect(await shown()).toBe(false);
+
+		// the toggle shows the tiles and is stored for the folder
+		await page.locator('#' + buttonId).click();
+		await until(shown, 'the thumbnails shown');
+		await expect(tile(aId)).toBeVisible();
+		await until(async () => String((await legacy('files/folder/list', {folder_id: parentId, skip_fs_sync: 1})).thumbs) === '1', 'the preference stored');
+		// each hash must land first: a late hash change would open its folder again (route())
+		await app.callMethod(viewId, 'openFolder', [homeId]);
+		await until(async () => page.url().endsWith('files/folder/' + homeId), 'the home folder routed');
+		await app.callMethod(viewId, 'openFolder', [parentId]);
+		await until(async () => page.url().endsWith('files/folder/' + parentId), 'the folder routed');
+		await until(shown, 'the thumbnails shown again for the folder');
+		await shoot(page, 'files-thumbs');
+
+		// click selects one, ctrl + click adds one
+		await tile(aId).click();
+		await tile(bId).click({modifiers: ['ControlOrMeta']});
+		await until(async () => (await app.getComponent(thumbsId, ['selectionModel.items']))['selectionModel.items']?.length === 2, 'two tiles selected');
+
+		// right click: the item menu
+		await tile(aId).click({button: 'right'});
+		await until(async () => (await app.queryComponent({className: 'GO.menu.List'}, ['mounted'])).some(c => c.properties.mounted), 'the item menu');
+		await page.keyboard.press('Escape');
+
+		// B dragged onto folder A moves into it
+		await tile(bId).click();
+		await tile(bId).dragTo(tile(aId));
+		await until(async () => !(await records(app, gridId)).some(r => r.type_id === 'd:' + bId), 'B moved out of the folder');
+		const inA = await legacy('files/folder/list', {folder_id: aId});
+		expect(inA.results.map(r => r.type_id)).toContain('d:' + bId);
+
+		// ctrl + Delete deletes the selected tile after the confirmation
+		await tile(aId).click();
+		await page.keyboard.press('ControlOrMeta+Delete');
+		await confirm(app);
+		await until(async () => !(await records(app, gridId)).length, 'A deleted');
+
+		// the grid again, stored for the folder
+		await page.locator('#' + buttonId).click();
+		await until(async () => !(await shown()), 'the grid shown');
+	} finally {
+		await legacy('files/folder/list', {folder_id: homeId, delete_keys: JSON.stringify(['d:' + parentId])});
+		await worker.close()
+	}
+});

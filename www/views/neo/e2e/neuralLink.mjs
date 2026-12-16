@@ -76,6 +76,9 @@ export async function login(page, {username, password} = credentials()) {
 
 export {expect};
 
+// the shell's App worker, e.g. to call its GO.jmap.Client (legacy controllers) from a module spec
+export {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
+
 /*
  * Helpers over the `nlApp` surface (`app` below, from `neuralLink.connectToApp('go')`). They return component ids
  * and plain JSON; read other properties with `app.getComponent(id, [...])` (dotted paths such as `store.count` work).
