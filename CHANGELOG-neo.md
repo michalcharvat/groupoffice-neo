@@ -1,3 +1,4 @@
+- Core: in the new web client the list on a phone marks the row opened by a link and all rows selected before the window got narrow, not just the first; a row the module disables can no longer be selected or swiped
 - Core: in the new web client the list on a phone shows each row as a rounded card on a grey background, in light and dark theme; swipe actions open inside the card
 - Files: in the new web client files and folders can be compressed into a zip, archives decompressed and a selection downloaded as one zip; the New menu creates files from templates and module managers can manage the templates there; the start page offers the portlets Files modified in the past 7 days, Expired files and Show folder, as in the classic client
 - neo: On a phone a bar at the bottom switches between modules (address book, e-mail, notes, tasks by default) and opens the menu, under the thumb; users choose and order its modules in My account → Look & feel

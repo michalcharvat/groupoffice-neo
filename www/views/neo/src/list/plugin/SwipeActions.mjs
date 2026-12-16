@@ -16,6 +16,7 @@ import {t}             from '../../Translate.mjs';
  * - `fullSwipe: true` (only on index 0, for undoable actions such as archive): swiping past
  *   `fullSwipeRatio` of the row width arms the action, releasing runs it while the row flies out.
  * - A handler that returns `{message, undo}` gets a Toast with an Undo button.
+ * - A row the owner's isRecordDisabled(record) disables (GO.list.PhoneList) does not swipe at all.
  * - `disabled: true` or `disabled: record => Boolean`: the button shows dimmed, a tap or full swipe does nothing
  *   (e.g. Edit on a record the user may only read).
  *
@@ -188,7 +189,10 @@ class SwipeActions extends NeoSwipeActions {
 
         const binding = me.getBinding(data);
 
-        if (!me.getBoundRecord(binding)) return;
+        const record = me.getBoundRecord(binding);
+
+        // a row the list disables (GO.list.PhoneList: the grid's rowDisabled) does not swipe
+        if (!record || me.owner.isRecordDisabled?.(record)) return;
 
         const same  = me.slotId === binding.id,
               start = same ? me.offset : 0;
