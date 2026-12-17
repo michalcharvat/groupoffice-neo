@@ -1,4 +1,4 @@
-import {cleanUp, component, credentials, expect, jmap, login, openModule, records, routeTo, test, until} from 'go-neo-e2e';
+import {cleanUp, component, credentials, expect, jmap, login, openModule, records, routeTo, searchToolbar, test, until} from 'go-neo-e2e';
 
 // GO.modules.ModulePanel route(): the registry routes, pathRoutes, a pending record and an unknown path
 const name = `e2e deeplink ${Date.now()}`;
@@ -29,8 +29,18 @@ test('deep links: a note outside the grid loads into the detail and is selected 
 		  noteId = String(created.a.id);
 
 	// a search that hides it: the route can't select a row, the detail fetches the note by id
-	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
-	await app.callMethod(viewId, 'onSearch', ['no note is called like this ' + Date.now()]);
+	// the select all box (unless all are checked already), then the toolbar search
+	const selectAll = page.locator('#' + await component(app, {reference: 'selectAllNoteBooks'}, {rootId: viewId})),
+		  listId    = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+		  allChecked = async () => {
+			  const {'store.count': count} = await app.getComponent(listId, ['store.count']);
+			  return (await app.callMethod(listId, 'getCheckedIds')).length === count
+		  },
+		  newId = await component(app, {reference: 'newButton'}, {rootId: viewId});
+
+	await allChecked() || await selectAll.click();
+	await until(allChecked, 'every note book checked');
+	await searchToolbar(page, app, newId, 'no note is called like this ' + Date.now());
 	await until(async () => !(await records(app, gridId)).length, 'an empty grid');
 
 	await routeTo(app, 'notes/note/' + noteId);
@@ -38,7 +48,7 @@ test('deep links: a note outside the grid loads into the detail and is selected 
 	expect((await app.getComponent(viewId, ['pendingRecordId'])).pendingRecordId).toBe(noteId);
 
 	// the grid gets it: the pending id selects its row
-	await app.callMethod(viewId, 'onSearch', [name]);
+	await searchToolbar(page, app, newId, name);
 	await until(async () => (await selectedIds(app, gridId)).join() === noteId, 'the note selected in the grid');
 	expect((await app.getComponent(viewId, ['pendingRecordId'])).pendingRecordId).toBe(null);
 
