@@ -361,6 +361,8 @@ class Main extends ModulePanel {
                         module : Button,
                         icon   : 'keyboard_arrow_left',
                         tooltip: t('Previous'),
+                        // clicking fast steps on (GOUI allowFastClick)
+                        allowFastClick: true,
                         handler: () => me.forward(-1)
                     }, {
                         module : Button,
@@ -371,6 +373,8 @@ class Main extends ModulePanel {
                         module : Button,
                         icon   : 'keyboard_arrow_right',
                         tooltip: t('Next'),
+                        // clicking fast steps on (GOUI allowFastClick)
+                        allowFastClick: true,
                         handler: () => me.forward(1)
                     }]
                 }, {

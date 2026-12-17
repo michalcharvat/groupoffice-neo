@@ -30,7 +30,13 @@ class Button extends NeoButton {
          * A click toggles `pressed` before the handler runs, shown in the pressed look (ExtJS enableToggle)
          * @member {Boolean} enableToggle=false
          */
-        enableToggle: false
+        enableToggle: false,
+        /**
+         * Run the handler on every click of a double click; by default the second click runs nothing
+         * (GOUI allowFastClick), so a double-clicked Delete or Add acts once
+         * @member {Boolean} allowFastClick=false
+         */
+        allowFastClick: false
     }
 
     /**
@@ -46,6 +52,45 @@ class Button extends NeoButton {
             me.pressed === null && (me.pressed = false);
             me.addCls('go-toggle')
         }
+
+        me.addDomListeners({mouseenter: me.onMenuMouseEnter, scope: me})
+    }
+
+    /**
+     * @summary True for the second (third, ...) click of a double click, which runs no action unless allowFastClick
+     * (GOUI ev.detail < 2). Subclasses that act in their own onClick() check it first.
+     * @param {Object} data the click event data
+     * @returns {Boolean}
+     */
+    isRepeatClick(data) {
+        // detail is the click count: 0 for a keyboard or scripted click, undefined for a held repeat step
+        return !this.allowFastClick && data?.detail > 1
+    }
+
+    /**
+     * @summary The handler runs once per double click, unless allowFastClick.
+     * @param {Object} data
+     */
+    callHandler(data) {
+        this.isRepeatClick(data) || super.callHandler(data)
+    }
+
+    /**
+     * @summary With a sibling's menu open, the pointer on this menu button opens this menu instead (GOUI
+     * onMenuMouseEnter): moving along a toolbar of menu buttons switches menus without clicks.
+     */
+    async onMenuMouseEnter() {
+        let me   = this,
+            open = me.menu && me.menuList?.hidden !== false &&
+                me.parent?.items?.find?.(item => item !== me && item.menuList?.hidden === false);
+
+        if (open) {
+            // focus on this button first: the closing menu then hands no focus back to its own button, and Escape
+            // in this menu returns here
+            await Neo.main.DomAccess.focus({id: me.id, windowId: me.windowId});
+            open.menuList && (open.menuList.hidden = true);
+            me.toggleMenu()
+        }
     }
 
     /**
@@ -53,8 +98,9 @@ class Button extends NeoButton {
      * @param {Object} data
      */
     onClick(data) {
-        // neo's onClick swallows the click that releases a held repeat; a toggle button has no repeat
-        this.enableToggle && (this.pressed = !this.pressed);
+        // neo's onClick swallows the click that releases a held repeat; a toggle button has no repeat.
+        // The second click of a double click runs no handler (callHandler), so it does not toggle either
+        this.enableToggle && !this.isRepeatClick(data) && (this.pressed = !this.pressed);
         super.onClick(data)
     }
 

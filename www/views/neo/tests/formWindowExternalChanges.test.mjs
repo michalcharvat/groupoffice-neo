@@ -108,19 +108,19 @@ describe('GO.form.Dialog loadExternalChanges', () => {
         assert.equal(Dialog.config.loadExternalChanges, true);
     });
 
-    it('an untouched form loads the changed entity again without asking (the dialog\'s load hooks run)', async () => {
+    it('an untouched form asks too, as classic; yes loads the fetched entity (the dialog\'s load hooks run)', async () => {
         const win = fakeDialog();
         client.get = async () => [{id: '5', name: 'New', modifiedAt: '1'}];
 
         await win.onExternalChange();
 
-        assert.equal(asked, 0);
-        assert.equal(win.flushed, 1, 'debounced editors report their typing first');
+        assert.equal(asked, 1);
+        assert.equal(win.flushed, 1, 'debounced editors and uploads finish first');
         assert.deepEqual(win.form.loaded, ['5']);
         assert.deepEqual(win.form.loadedEntity, {id: '5', name: 'New', modifiedAt: '1'}, 'the fetched entity, no second request');
     });
 
-    it('modified fields: asks; yes loads the entity again, no keeps the user\'s values', async () => {
+    it('asks with modified fields as well; yes loads the entity again, no keeps the user\'s values', async () => {
         const win = fakeDialog({modified: true});
         client.get = async () => [{id: '5', name: 'New', modifiedAt: '2'}];
 
