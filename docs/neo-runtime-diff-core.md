@@ -375,4 +375,5 @@ read in every scenario, tree drag and drop, and the GOUI-only screens of 26 (not
 - A `page.waitForEvent()` promise that is never awaited (the click before it failed) crashes the runner with an
   unhandled rejection: attach `.catch(() => {})` at once.
 - The main checkout's `views/neo/node_modules` can lose packages while another session reinstalls; a card worktree
-  that symlinks it then fails to load `@playwright/test`. `npm ci` in the worktree's `views/neo` makes it independent.
+  that symlinks it then fails to load `@playwright/test`. `rm node_modules` (the link), then `npm ci` in the worktree's `views/neo`
+  makes it independent; `npm ci` through the link wipes the shared folder (docs/neo-testing.md).
