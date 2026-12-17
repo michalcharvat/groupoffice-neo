@@ -399,6 +399,29 @@ describe('GO.modules.ModulePanel route()', () => {
         assert.deepEqual(panel.detail.loads, [])
     });
 
+    it('the default onUnknownRoute(): the module root leaves the record, a phone on the east shows the center', async () => {
+        const east  = {cls: []},
+              panel = fakeRouted({
+                  onUnknownRoute: proto.onUnknownRoute,
+                  panels        : {east},
+                  activatePanel(name) {this.activated.push(name); east.cls = name === 'east' ? ['go-active'] : []}
+              });
+
+        await panel.route('item/5');
+        assert.equal(panel.pendingRecordId, '5');
+        await panel.route('nosuch/path');
+        assert.deepEqual(panel.activated, ['east']);
+        assert.equal(panel.pendingRecordId, '5');
+
+        await panel.route('');
+        assert.deepEqual(panel.activated, ['east', 'center']);
+        assert.equal(panel.pendingRecordId, null);
+
+        // west (or center) shown: the root keeps it (a delete that replaces the hash with the root)
+        await panel.route('');
+        assert.deepEqual(panel.activated, ['east', 'center'])
+    });
+
     it('tries pathRoutes first, by method name or function', async () => {
         const calls = [],
               panel = fakeRouted({
