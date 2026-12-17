@@ -30,6 +30,8 @@ function fakePanel(Cls, method, records) {
         getReference: () => grid,
         showInDetail: record => log.push(['detail', record]),
         recordTitle : record => record.name,
+        // ModulePanel: the shown deleted record's route leaves the address; logs after a tick, so a handler that does not await it fails
+        leaveDeletedRecords: async (entity, ids) => {await Promise.resolve(); log.push(['leave', entity, ids])},
         entity      : 'Note'
     };
 
@@ -57,9 +59,10 @@ describe('Community bulk deletes (Notes, Tasks, Contacts, mail domains) on a par
     const rows = [{id: '1', name: 'A', title: 'A', permissionLevel: 50}, {id: '2', name: 'B', title: 'B', permissionLevel: 50}];
 
     [
-        [NotesMain, 'onDeleteSelected', [], ['clear', ['detail', null], 'load']],
-        [TasksMain, 'deleteTasks', [rows], ['clear', ['detail', null]]],
-        [AddressBookMain, 'deleteContacts', [rows], ['clear', ['detail', null], 'load']],
+        // leave before the selection clears; only the destroyed id ('2' was refused)
+        [NotesMain, 'onDeleteSelected', [], [['leave', 'Note', ['1']], 'clear', 'load']],
+        [TasksMain, 'deleteTasks', [rows], [['leave', 'Task', ['1']], 'clear']],
+        [AddressBookMain, 'deleteContacts', [rows], [['leave', 'Contact', ['1']], 'clear', 'load']],
         [DomainGridCard, 'deleteRecords', [rows], ['clear', 'load']]
     ].forEach(([Cls, method, args, expected]) => it(`${Cls.name}.${method}() updates the UI and lists the refused one`, async () => {
         const panel = fakePanel(Cls, method, rows);

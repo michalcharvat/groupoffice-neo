@@ -1,4 +1,5 @@
 import Dialog from '../../../../../../views/neo/src/form/Dialog.mjs';
+import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 
 /**
  * @summary GO.form.Dialog over a legacy controller instead of a JMAP entity: the caller loads the
@@ -35,7 +36,7 @@ class LegacyFormWindow extends Dialog {
 
         button.disabled = true;
         me.showError('');
-        me.isLoading = true;
+        me.isLoading = coreT('Saving...');
 
         try {
             // rich text editors sync their HTML debounced: take the last typing along

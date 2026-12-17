@@ -34,7 +34,7 @@ const fake = (worker, path, answer) => worker.evaluate(({path, answer}) => {
 
 const appWorker = async (browser, page) => until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
 
-test('login: a disabled account says so, an unreachable server asks to check the connection', async ({browser, page}) => {
+test('login: a disabled account and maintenance mode say so, an unreachable server asks to check the connection', async ({browser, page}) => {
 	const {username, password} = credentials();
 
 	await page.goto('/');
@@ -50,6 +50,11 @@ test('login: a disabled account says so, an unreachable server asks to check the
 		await submit();
 		// HTTP/2 and a faked Response have no status text: the title alone
 		await expect(page.getByText('Account disabled', {exact: true})).toBeVisible();
+
+		// maintenance mode (AuthenticationManager.js 503)
+		await fake(worker, 'auth.php', 503);
+		await submit();
+		await expect(page.getByText(/Sorry, maintenance mode is enabled and you can't login right now/)).toBeVisible();
 
 		await fake(worker, 'auth.php', 'unreachable');
 		await submit();

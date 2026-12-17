@@ -908,10 +908,17 @@ class Main extends ModulePanel {
             return
         }
 
+        const grid = me.getReference('grid'),
+              mask = t('Saving...');
+
+        grid.isLoading = mask;
+
         try {
             await client.set('Task', {update: {[task.id]: {progress: task.progress === 'completed' ? 'needs-action' : 'completed'}}})
         } catch (e) {
             me.showError(e)
+        } finally {
+            grid.isDestroyed || grid.isLoading !== mask || (grid.isLoading = false)
         }
     }
 
@@ -992,13 +999,20 @@ class Main extends ModulePanel {
             return
         }
 
+        me.isLoading = t('Saving...');
+
         try {
             const response = await client.call('Task/merge', {ids: tasks.map(task => task.id)});
 
-            grid.view.selectionModel.clear();
-            response?.id && me.openDialog(response.id)
+            if (!me.isDestroyed) {
+                grid.view.selectionModel.clear();
+                me.isLoading = false;
+                response?.id && me.openDialog(response.id)
+            }
         } catch (e) {
             me.showError(e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 

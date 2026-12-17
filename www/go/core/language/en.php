@@ -589,4 +589,8 @@ If you did not request a new password please delete this mail.',
   'Couldn\'t connect to the IMAP server {server} on port {port}: {error}. Check the host name, port and encryption of the e-mail account.' => 'Couldn\'t connect to the IMAP server {server} on port {port}: {error}. Check the host name, port and encryption of the e-mail account.',
   'The IMAP server {server} on port {port} didn\'t respond within {seconds} seconds. Check the port and encryption of the e-mail account or try again later.' => 'The IMAP server {server} on port {port} didn\'t respond within {seconds} seconds. Check the port and encryption of the e-mail account or try again later.',
   'The IMAP server {server} on port {port} closed the connection without a response. Check the port and encryption of the e-mail account or try again later.' => 'The IMAP server {server} on port {port} closed the connection without a response. Check the port and encryption of the e-mail account or try again later.',
+  'Warning! Debug mode enabled' => 'Warning! Debug mode enabled',
+  'Use $config[\'debug\']=true; only with development and problem solving. It slows {product_name} down.' => 'Use $config[\'debug\']=true; only for development and troubleshooting. It slows {product_name} down.',
+  'Download spreadsheet to translate' => 'Download spreadsheet to translate',
+  'When this is on and items are moved by dragging, confirmation is requested' => 'When this is on and items are moved by dragging, confirmation is requested',
 );

@@ -99,6 +99,16 @@ class MarkdownField extends HtmlEditor {
         me.addDomListeners([{markdownFiles: me.onMarkdownFiles, scope: me}])
     }
 
+    /**
+     * Plain Enter adds a line; Ctrl/Cmd+Enter in the text area submits the form (GOUI Form,
+     * form/submitOnEnter.mjs): the editor sends no "ctrlenter" as the HTML editor does
+     * @param {Object} [data] keydown event data
+     * @returns {Boolean}
+     */
+    ownsEnterKey(data) {
+        return !(data?.ctrlKey || data?.metaKey)
+    }
+
     getEditorLabels() {
         return {}
     }

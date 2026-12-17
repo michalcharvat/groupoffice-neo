@@ -14,6 +14,7 @@ import ConfirmDialog  from '../view/ConfirmDialog.mjs';
 import {applyTheme, clearState} from '../Preferences.mjs';
 import {decodeEntities} from '../Format.mjs';
 import {resetServerState}       from '../State.mjs';
+import {hint}       from '../systemsettings/fields.mjs';
 import {fmt, t} from '../Translate.mjs';
 
 /**
@@ -160,7 +161,8 @@ class LookAndFeelPanel extends Container {
                         check('enableSendShortcut', t('Use shortcut to send forms') + ' (Ctrl / ⌘ + Enter)'),
                         check('show_smilies', t('Show smilies')),
                         check('auto_punctuation', t('Capital after punctuation')),
-                        check('confirmOnMove', t('Show confirmation dialog on move')), {
+                        check('confirmOnMove', t('Show confirmation dialog on move')),
+                        hint(t('When this is on and items are moved by dragging, confirmation is requested')), {
                             module : Button,
                             flex   : 'none',
                             cls    : ['go-usersettings-reset'],
@@ -309,10 +311,17 @@ class LookAndFeelPanel extends Container {
         const userId = client.user?.id;
 
         if (ok && !me.isDestroyed && userId === client.session?.userId) {
+            // ExtJS: "Loading..." until the page reloads
+            me.isLoading = t('Loading...');
             // the copy that follows the user to other browsers too (first: before anything else is awaited)
-            await resetServerState().catch(e => console.warn('Server state not reset', e));
-            await clearState(me.windowId, userId);
-            Neo.Main.reloadWindow({windowId: me.windowId})
+            try {
+                await resetServerState().catch(e => console.warn('Server state not reset', e));
+                await clearState(me.windowId, userId);
+                await Neo.Main.reloadWindow({windowId: me.windowId})
+            } catch (e) {
+                me.isDestroyed || (me.isLoading = false);
+                throw e
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import client        from '../../../src/jmap/Client.mjs';
 import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
 import {submitOnEnter} from '../../../src/form/submitOnEnter.mjs';
 import {sanitizeHtml} from '../../../src/Format.mjs';
+import {notify}      from '../../../src/Notify.mjs';
 import {fmt, t} from '../../../src/Translate.mjs';
 
 /**
@@ -24,7 +25,8 @@ import {fmt, t} from '../../../src/Translate.mjs';
  * GO.login.AuthenticatorPanel) until api/auth.php answers with the session. Core's own steps
  * (CORE_LOGIN_PANELS) need no module.
  *
- * The login message of System settings (Neo.config.goLoginMessage) shows below the window.
+ * The login message of System settings (Neo.config.goLoginMessage) shows below the window, and with
+ * $config['debug'] (Neo.config.goDebug) a toast warns that debug mode is on.
  */
 const CORE_LOGIN_PANELS = {
     forcepasswordchange: () => import('../../../src/login/ForcePasswordChangePanel.mjs')
@@ -258,6 +260,20 @@ class LoginView extends Container {
         }
     }
 
+    /** the debug mode toast was shown (once per view) */
+    debugWarned = false
+
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        // go.login.LoginPanel: debug mode slows the installation down, admins should know it is on
+        if (value && Neo.config.goDebug && !this.debugWarned) {
+            this.debugWarned = true;
+            notify(this, t("Use $config['debug']=true; only with development and problem solving. It slows {product_name} down."),
+                {title: t('Warning! Debug mode enabled'), iconCls: 'fa fa-triangle-exclamation', closable: true})
+        }
+    }
+
     /**
      * @summary Logs in with the username form: the session, or the first pending authenticator's card.
      */
@@ -273,7 +289,7 @@ class LoginView extends Container {
         const {username, password, rememberLogin} = await form.getValues();
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
         me.showError(null);
 
         me.rememberLogin = !!rememberLogin;
@@ -378,7 +394,7 @@ class LoginView extends Container {
         panel.authenticatorId === 'forcepasswordchange' && (data.currentPassword = me.password);
 
         panel.setBusy(true);
-        panel.isLoading = true;
+        panel.isLoading = t('Loading...');
         panel.showError(null);
 
         try {
@@ -450,7 +466,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.ForgotDialog.submit(): api/auth.php {action: 'forgotten'}
+     * @summary go.login.ForgotDialog.submit(): api/auth.php {action: 'forgotten'}, the form masked "Loading...".
      */
     async onSendForgot() {
         let me     = this,
@@ -464,7 +480,7 @@ class LoginView extends Container {
         const {email} = await form.getValues();
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
 
         try {
             const response = await fetch(client.apiUrl + 'auth.php', {
@@ -504,7 +520,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.RecoveryDialog.show(): the "set a new password" card of a recovery link
+     * @summary go.login.RecoveryDialog.show(): the "set a new password" card of a recovery link, masked while the link is checked
      * (docs/neo-switch.md, D5). The Viewport calls it before it restores the session.
      * @param {String} hash 40 hex digits
      * @param {String} [redirect] still URL encoded, as User::sendRecoveryMail() wrote it
@@ -526,7 +542,7 @@ class LoginView extends Container {
         let result = {};
 
         // no submit before the link is checked
-        me.getReference('recoverForm').isLoading = true;
+        me.getReference('recoverForm').isLoading = t('Loading...');
 
         try {
             result = await me.postAuth({action: 'recover', hash})
@@ -548,7 +564,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.RecoveryDialog.submit()
+     * @summary go.login.RecoveryDialog.submit(), the form masked "Loading...".
      */
     async onSaveRecover() {
         let me     = this,
@@ -567,7 +583,7 @@ class LoginView extends Container {
         }
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
 
         try {
             const result = await me.postAuth({action: 'recover', hash: me.recoverHash, newPassword});

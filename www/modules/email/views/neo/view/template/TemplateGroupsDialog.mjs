@@ -7,6 +7,8 @@ import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {t} from '../../util.mjs';
+import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import PromptDialog from '../PromptDialog.mjs';
 import {deleteGroups, groupStore, submitGroup} from './api.mjs';
 
@@ -93,7 +95,8 @@ class TemplateGroupsDialog extends Window {
         let me = this;
 
         try {
-            const groups = await groupStore();
+            // ExtJS TemplateGroupGrid loadMask
+            const groups = await withMask(me.getReference('grid'), coreT('Loading...'), () => groupStore());
 
             if (!me.isDestroyed) {
                 me.getReference('grid').store.data = groups;

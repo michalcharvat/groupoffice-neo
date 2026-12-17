@@ -159,7 +159,7 @@ class LicenseDialog extends Window {
     }
 
     /**
-     * Saves the license key, or that the administrator declined a license, and reloads
+     * @summary Saves the license key, or that the administrator declined a license, under a "Saving..." mask, and reloads
      * @param {Boolean} denied "No thanks"
      * @protected
      */
@@ -178,6 +178,8 @@ class LicenseDialog extends Window {
 
         me.getReference('error').text = '';
         me.setLocked(true);
+        // ExtJS LicenseDialog
+        me.isLoading = t('Saving...');
 
         try {
             await client.set('Module', {update: {[me.coreId]: {settings: {licenseDenied: denied, license}}}});
@@ -185,6 +187,7 @@ class LicenseDialog extends Window {
             Object.keys(Neo.apps || {}).forEach(windowId => Neo.Main.reloadWindow({windowId}))
         } catch (e) {
             if (!me.isDestroyed) {
+                me.isLoading = false;
                 notifyError(me, e);
                 me.setLocked(false)
             }

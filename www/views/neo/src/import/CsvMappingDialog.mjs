@@ -248,9 +248,15 @@ class CsvMappingDialog extends Window {
         }
     }
 
+    /**
+     * @summary Shows a busy text ("Loading...", "Importing...") in the footer and, as ExtJS did, masks the dialog
+     * with it; '' ends both.
+     * @param {String} text
+     */
     setStatus(text) {
         const status = this.getReference('status');
-        status && (status.text = text)
+        status && (status.text = text);
+        this.isDestroyed || (this.isLoading = text || false)
     }
 
     /**

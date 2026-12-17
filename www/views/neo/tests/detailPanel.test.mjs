@@ -51,7 +51,7 @@ function fakePanel(config = {}) {
               ...config
           };
 
-    ['load', 'reload', 'fetchRecord', 'getEntityName', 'getCustomFieldValues', 'setRecord', 'showRecord', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
+    ['load', 'hideLoadMask', 'reload', 'fetchRecord', 'getEntityName', 'getCustomFieldValues', 'setRecord', 'showRecord', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
         'createMoreMenu', 'rebuildMoreMenu', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
     return panel
 }
