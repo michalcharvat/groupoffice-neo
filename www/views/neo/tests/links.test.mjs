@@ -15,6 +15,7 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
       {detailViewLoader}        = await import('../src/links/LinkDetailWindow.mjs'),
       {createLinks, renderLinks, onLinkListClick} = await import('../src/links/links.mjs');
 const {default: MenuList} = await import('../src/menu/List.mjs');
+const {default: AddLinkButton} = await import('../src/links/AddLinkButton.mjs');
 
 describe('links: types, detail views, create and render', () => {
     let user, session, call;
@@ -139,6 +140,38 @@ describe('links: types, detail views, create and render', () => {
             assert.equal(menus[0].target, 'card__more-0');
             assert.deepEqual(menus[0].items.map(item => item.text), ['Open', 'Unlink']);
             assert.deepEqual(menus[1].items.map(item => item.text), ['Open', 'Edit link', 'Unlink'])
+        } finally {
+            MenuList.showAt = showAt
+        }
+    }),
+
+    it('AddLinkButton: "E-mail files" (after "E-mail") when the record has a files folder and the composer and files picker are there', () => {
+        const showAt = MenuList.showAt,
+              menus  = [],
+              texts  = record => {
+                  AddLinkButton.prototype.onClick.call({target: {entity: 'Note', entityId: 1, record}, getMenuItems: null, id: 'b'});
+                  return menus.pop().items.map(item => item.text)
+              };
+
+        MenuList.showAt = config => {menus.push(config); return {}};
+        ModuleRegistry.register({name: 'linktest', package: 'test', capability: 'go:test:linktest',
+            showComposer: () => {}, selectFiles: () => null});
+
+        try {
+            as({'go:core:core': {}, 'go:test:linktest': {}, 'go:legacy:savemailas': {}});
+            assert.deepEqual(texts({filesFolderId: null}), ['Existing item', undefined, 'E-mail', 'E-mail files']);
+            assert.deepEqual(texts({files_folder_id: 4}), ['Existing item', undefined, 'E-mail', 'E-mail files']);
+            // an entity without files
+            assert.deepEqual(texts({name: 'x'}), ['Existing item', undefined, 'E-mail']);
+            // without savemailas: no "E-mail", the files still go out linked (autolink tags)
+            as({'go:core:core': {}, 'go:test:linktest': {}});
+            assert.deepEqual(texts({filesFolderId: 3}), ['Existing item', undefined, 'E-mail files']);
+            as({'go:core:core': {}, 'go:test:linktest': {}, 'go:legacy:savemailas': {}});
+
+            // no files module: no picker
+            ModuleRegistry.unregister('linktest');
+            ModuleRegistry.register({name: 'linktest', package: 'test', capability: 'go:test:linktest', showComposer: () => {}});
+            assert.deepEqual(texts({filesFolderId: 3}), ['Existing item', undefined, 'E-mail'])
         } finally {
             MenuList.showAt = showAt
         }
