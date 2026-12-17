@@ -76,8 +76,10 @@ modules lower than their specs would give:
 
 - **sf**: all 61 sf specs that ran failed before their first step with `Cannot find package '@playwright/test'
   imported from …/e2e/playwright.config.mjs`, also from the main checkout, so the sf e2e numbers come only from
-  what the shell loads (every module's `Index.mjs`, settings cards, start page). Card
-  "neo e2e: sf specs fail to load" fixes it; the sf coverage cards wait for it.
+  what the shell loads (every module's `Index.mjs`, settings cards, start page). Not an sf problem: another
+  session's `npm install` through a symlinked `node_modules` had broken the shared `www/views/neo/node_modules`
+  during the run (sf runs last), restored at 13:56 (docs/neo-testing.md). After that the ntfy, chat and invoices
+  documents specs passed on a card instance; the full sf coverage run is still to be done.
 - **amd**: 26 amd specs failed on the card's data or timing (timeouts waiting for a view or a deleted row);
   their numbers are partial.
 
