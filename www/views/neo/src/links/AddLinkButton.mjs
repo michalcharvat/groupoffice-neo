@@ -1,3 +1,4 @@
+import {LEVEL_WRITE} from '../Acl.mjs';
 import Button from '../button/Button.mjs';
 import client from '../jmap/Client.mjs';
 import {escapeHtml} from '../Format.mjs';
@@ -53,13 +54,16 @@ class AddLinkButton extends Button {
     /**
      * @param {String|null} entity
      * @param {String|Number|null} entityId
-     * @param {Object|null} [record] the entity's data (a contact's e-mail addresses)
+     * @param {Object|null} [record] the entity's data (a contact's e-mail addresses); its permissionLevel below write
+     *     disables the button (ExtJS detail/AddButton on detail load); without a level the button stays enabled
      */
     setEntity(entity, entityId, record=null) {
-        let me = this;
+        let me    = this,
+            // as ExtJS Ext.isDefined(): a null level disables
+            level = record?.permissionLevel !== undefined ? record.permissionLevel : record?.permission_level;
 
         me.target   = entity && entityId ? {entity, entityId, record} : null;
-        me.disabled = !me.target
+        me.disabled = !me.target || level < LEVEL_WRITE
     }
 
     /**

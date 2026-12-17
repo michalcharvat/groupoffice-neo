@@ -145,6 +145,21 @@ describe('links: types, detail views, create and render', () => {
         }
     }),
 
+    it('AddLinkButton: disabled below write permission (ExtJS detail/AddButton), enabled for write or without a level', () => {
+        const button  = {},
+              enabled = (...args) => (AddLinkButton.prototype.setEntity.call(button, ...args), !button.disabled);
+
+        assert.equal(enabled('Note', 1, {permissionLevel: 10}), false);
+        assert.equal(enabled('Note', 1, {permission_level: 10}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: 20}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: null}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: 30}), true);
+        assert.equal(enabled('Note', 1, {permissionLevel: 50}), true);
+        // GO.links.LinkBrowser passes no record: its entity was opened by the user, ExtJS enabled it too
+        assert.equal(enabled('Note', 1), true);
+        assert.equal(enabled(null, null, {permissionLevel: 50}), false)
+    });
+
     it('AddLinkButton: "E-mail files" (after "E-mail") when the record has a files folder and the composer and files picker are there', () => {
         const showAt = MenuList.showAt,
               menus  = [],
