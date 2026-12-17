@@ -1,3 +1,4 @@
+- Notes: in the new web client Ctrl+Enter (Cmd+Enter on a Mac) in the note text saves the note, as in the classic client, and after switching between the HTML and the Markdown editor the cursor is in the new editor
 - Core: in the new web client a custom field set with more than one column shows its fields in columns in the detail of an item, as in GroupOffice 26 (one column on a phone)
 - Notes: in the new web client images in Markdown notes keep their space while they load instead of making the text jump
 - Core: in the new web client an item someone else deletes while you have it open (a note, a task) empties its detail and takes its address out of the browser, instead of showing "Not found"

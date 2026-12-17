@@ -188,7 +188,9 @@ class NoteDialog extends Dialog {
             flex     : 1,
             // pasted, dropped and chosen images are uploaded as blobs (GOUI NoteDialog insertimage)
             // 6.8 NoteDialog: emoji button
-            ...type === 'markdown' ? {} : {imageUpload: true, plugins: [{module: HtmlEditorEmojiPlugin}]}
+            ...type === 'markdown' ? {} : {imageUpload: true, plugins: [{module: HtmlEditorEmojiPlugin}],
+                // 6.8 NoteDialog: Ctrl+Enter saves
+                listeners: {ctrlenter: () => this.submit()}}
         }
     }
 
@@ -405,6 +407,7 @@ class NoteDialog extends Dialog {
     /**
      * Sets the content type and swaps the editor if needed
      * @param {String} type 'html' or 'markdown'
+     * @returns {Neo.component.Base|undefined} the new content field, if it was swapped
      */
     setType(type) {
         let me    = this,
@@ -423,7 +426,7 @@ class NoteDialog extends Dialog {
               index  = parent.indexOf(field);
 
         parent.removeAt(index);
-        parent.insert(index, me.createContentField(type))
+        return parent.insert(index, me.createContentField(type))
     }
 
     /**
@@ -451,7 +454,8 @@ class NoteDialog extends Dialog {
             }
         }
 
-        me.setType(me.type === 'markdown' ? 'html' : 'markdown')
+        // GOUI NoteDialog.switchType focuses the new editor; it takes the focus once its addon mounted it
+        me.setType(me.type === 'markdown' ? 'html' : 'markdown')?.focus()
     }
 
 }

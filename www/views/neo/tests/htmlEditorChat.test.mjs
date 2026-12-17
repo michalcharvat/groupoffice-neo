@@ -75,6 +75,15 @@ describe('HtmlEditor chat composer mode', () => {
         assert.equal(none.length, 0);
     });
 
+    // shortcut: the firing case needs a mounted addon editor, covered by notes.spec.mjs (Ctrl+Enter saves)
+    it('htmlCtrlEnter fires no "ctrlenter" without a current editor (none yet, or an old window\'s one closing)', () => {
+        const field = Neo.create(HtmlEditor, {appName: 'test', value: '<p>hi</p>'}),
+              got   = events(field, 'ctrlenter');
+
+        field.onHtmlCtrlEnter({id: field.id});
+        assert.equal(got.length, 0);
+    });
+
     it('dropped files are uploaded and fired as blobs; a failed one is left out, flush() waits', async () => {
         const original = uploader.upload;
         uploader.upload = file => file.name === 'bad.txt' ? Promise.reject(new Error('Too large')) : Promise.resolve({blobId: 'b-' + file.name, name: file.name});
@@ -231,6 +240,20 @@ describe('HtmlEditor chat composer mode', () => {
             assert.ok(key({shiftKey: true}).prevented);
             assert.deepEqual(picked, [1]);
             assert.deepEqual(sent, []);
+        });
+
+        it('Ctrl/Cmd+Enter sends "htmlCtrlEnter" once (also without submitOnEnter); open suggestions pick first', () => {
+            key({ctrlKey: true});
+            assert.deepEqual(picked, [1]);
+            assert.deepEqual(sent, []);
+
+            addon.map.ed.mention = null;
+            addon.map.ed.submitOnEnter = false;
+            assert.ok(key({ctrlKey: true}).prevented);
+            assert.ok(key({metaKey: true, repeat: true}).prevented);
+            key({metaKey: true});
+
+            assert.deepEqual(sent, ['htmlCtrlEnter', 'htmlCtrlEnter']);
         });
     });
 

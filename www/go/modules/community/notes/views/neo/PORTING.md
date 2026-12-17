@@ -44,7 +44,6 @@ Behaviours and which e2e test proves each: `FEATURES.md`.
   filter names), field-set tabs (D1), the encrypted detail waiting for a click instead of asking on open, the
   default book that is gone (no caller presets it; no 6.8 warning dialog) and the upload progress panel instead of
   a mask.
-- **Gaps left open:** Ctrl+Enter in the HTML editor does not save (core: neo HtmlEditor's `submitOnEnter` skips
-  Ctrl, and the dialog's `keys` do not see keys of the main thread editor), and the editor does not get the focus
-  after a type switch (the new editor is focusable only after its addon mounted; `HtmlEditor.focus()` before that
-  does nothing). Both on the board card "neo core: HtmlEditor Ctrl+Enter submit and focus after mount".
+- **Closed gaps:** Ctrl+Enter in the HTML editor saves (core HtmlEditor fires `ctrlenter`, the addon sends it
+  from the main thread editor, which the dialog's `keys` do not see), and the new editor gets the focus after a type
+  switch (`HtmlEditor.focus()` before the addon mounted the editor is applied once it has).
