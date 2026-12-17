@@ -611,3 +611,62 @@ test('notes grid: export and import from the ⋮ menu', async ({neuralLink, page
 	expect((await gridRecords(app, gridId)).map(n => n.name).sort())
 		.toEqual([prefix + ' x1', prefix + ' x1', prefix + ' x2', prefix + ' x2'])
 });
+
+// GO.grid.GridPanel header menu (GO 6.8 column header menu): a right click on a sortable header starts with "Sort
+// ascending" / "Sort descending", which sort the rows and turn the header's arrow; a click on the header turns the
+// sort; the ⋮ of the last header (GO.grid.HeaderButton) toggles the column chooser. The user's sort is put back.
+test('notes grid: the header menu and a header click sort, the ⋮ of the last header toggles the column chooser', async ({neuralLink, page}) => {
+	await login(page);
+
+	await makeBook(page, prefix + ' sort', [prefix + ' s2', prefix + ' s1', prefix + ' s3']);
+
+	const {app, gridId, listId} = await openNotes(page, neuralLink),
+		  nameHeader = page.locator(`#${gridId} .neo-grid-header-button`, {hasText: 'Name'}),
+		  menuItems  = page.locator('.neo-menu-list:visible .neo-list-item'),
+		  ascending  = [prefix + ' s1', prefix + ' s2', prefix + ' s3'],
+		  sortBy     = async text => {
+			  await nameHeader.click({button: 'right'});
+			  await expect(menuItems.first()).toBeVisible();
+			  expect((await menuItems.allInnerTexts()).slice(0, 2).map(i => i.replace(/arrow_(up|down)ward/, '').trim()),
+				  'the sort items come first').toEqual(['Sort ascending', 'Sort descending']);
+			  await menuItems.filter({hasText: text}).click();
+			  await expect(menuItems, 'a pick closes the menu').toHaveCount(0)
+		  },
+		  sorted   = async desc => {
+			  await expect(nameHeader).toHaveClass(desc ? /neo-sort-desc/ : /neo-sort-asc/);
+			  await untilEqual(async () => (await gridRecords(app, gridId)).map(n => n.name), desc ? [...ascending].reverse() : ascending,
+				  'the rows sorted ' + (desc ? 'descending' : 'ascending'))
+		  };
+
+	await checkOnly(page, app, listId, [prefix + ' sort']);
+	await expect(nameHeader).toHaveClass(/neo-sort-(asc|desc)/);
+
+	const wasDesc = (await nameHeader.getAttribute('class')).includes('neo-sort-desc');
+
+	try {
+		await sortBy('Sort descending');
+		await sorted(true);
+		await sortBy('Sort ascending');
+		await sorted(false);
+
+		// a click on the header itself turns the sort (GO.grid.HeaderButton)
+		await nameHeader.click();
+		await sorted(true);
+		await nameHeader.click();
+		await sorted(false);
+
+		// the ⋮ of the last header opens the column chooser, a second click closes it, the sort stays
+		const trigger = page.locator(`#${gridId} .neo-grid-header-button:visible .go-grid-header-trigger:visible`).last();
+		await trigger.click();
+		await expect(menuItems.first()).toBeVisible();
+		expect((await menuItems.allInnerTexts()).some(i => i.includes('Created by')), 'the columns listed').toBe(true);
+		expect((await menuItems.allInnerTexts()).some(i => i.includes('Sort ascending')), 'no sort items in the chooser').toBe(false);
+		await trigger.click();
+		await expect(menuItems, 'the second click closes it').toHaveCount(0);
+		await sorted(false)
+	} finally {
+		// the sort is saved in the user's grid state: put the user's direction back and let the delayed save run
+		await sortBy(wasDesc ? 'Sort descending' : 'Sort ascending');
+		await until(async () => !(await app.getComponent(gridId, ['saveStateTimer'])).saveStateTimer, 'the restored sort saved')
+	}
+});

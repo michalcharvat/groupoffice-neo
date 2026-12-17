@@ -97,7 +97,7 @@ class ColorMenu extends List {
     static toHex(value) {
         const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i.exec(value || '');
 
-        if (rgb) {
+        if (rgb && rgb.slice(1).every(n => Number(n) <= 255)) {
             return '#' + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
         }
 

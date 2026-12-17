@@ -385,6 +385,21 @@ e2e card, the S cards for `20261217-135323-neo-e2e-sf-specs-fail-to-load-cannot-
 | S05 | business integrations | `20261217-135336-sf-neo-coverage-s05-business-integration` |
 | S06 | admin and infrastructure (27 small sf modules) | `20261217-135342-sf-neo-coverage-s06-admin-and-infrastruc` |
 
+### After C04: core grid, button, toolbar, menu (2026-12-17)
+
+Run on the card instance :8039: unit + the `neo` and `modules` e2e projects (core and community specs, not amd/sf;
+175 of 193 tests passed, the 18 failures are the known failing specs of card 20261217-181529 plus
+`notesGridBooks` "the readable books …" and the ⋮ toggle of the new header test under coverage timing, see the
+checklist). The scope grew since the baseline (27 files, 3885 code lines: the merged gap cards).
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 26 | 3571 | 80.9 | 80.1 | 91.4 | 89.6 |
+| after (core + community specs) | 27 | 3885 | 83.7 | 79.6 | 95.0 | 92.7 |
+
+Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
+(either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
+
 ## After: M01 notes (2026-12-17)
 
 Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
