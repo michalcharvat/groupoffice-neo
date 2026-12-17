@@ -26,14 +26,29 @@ class AppPasswordDialog extends Dialog {
     onConstructed() {
         const promise = super.onConstructed();
 
-        // one checkbox per protocol (scopes.dav: true) → scopes [{protocol: 'dav'}]
-        this.form.on('beforesave', ({data}) => {
-            if (data.scopes && !Array.isArray(data.scopes)) {
-                data.scopes = PROTOCOLS.filter(({protocol}) => data.scopes[protocol]).map(({protocol}) => ({protocol}))
-            }
-        });
+        this.form.on('beforesave', event => this.onBeforeSave(event));
 
         return promise
+    }
+
+    /**
+     * @summary One checkbox per protocol (scopes.dav: true) → scopes [{protocol: 'dav'}]. A new password
+     * needs at least one protocol (go.usersettings.AppPasswordDialog: scopes allowBlank false): without one
+     * the save is cancelled with an error.
+     * @param {Object} event {data, isNew, cancel}
+     * @protected
+     */
+    onBeforeSave(event) {
+        const {data} = event;
+
+        if (data.scopes && !Array.isArray(data.scopes)) {
+            data.scopes = PROTOCOLS.filter(({protocol}) => data.scopes[protocol]).map(({protocol}) => ({protocol}))
+        }
+
+        if (event.isNew && !data.scopes?.length) {
+            event.cancel = true;
+            this.showError(t('Select at least one item'))
+        }
     }
 
     createFormItems() {
