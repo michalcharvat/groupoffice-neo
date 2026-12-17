@@ -1,5 +1,6 @@
 import ModuleRegistry from '../../../../views/neo/src/ModuleRegistry.mjs';
 import {translator}  from '../../../../views/neo/src/Translate.mjs';
+import client        from '../../../../views/neo/src/jmap/Client.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -21,6 +22,9 @@ ModuleRegistry.register({
     quickAdd  : {text: t('Folder'), icon: 'create_new_folder'},
     // header search results ("#files/file/5", "#files/folder/3")
     routes    : {File: id => 'file/' + id, Folder: id => 'folder/' + id},
+    // ExtJS FileBrowser.js GO.checker.registerRequest(): mails the folder change notifications of the user
+    // (the NotifyFolderChanges cron is not scheduled on install)
+    poll      : () => client.legacy('files/notification/unsent'),
     mainView  : () => import('./view/Main.mjs'),
     // start page portlets, ids as in ExtJS GO.summary.portlets; like ExtJS only with "Access main"
     portlets  : [{

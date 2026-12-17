@@ -66,6 +66,9 @@ import client from './jmap/Client.mjs';
  *     // again when one of the entities changes; badges.set(name, count) sets it directly; color: optional CSS
  *     // colour of the count (classic GO.mainLayout.setNotification(name, count, color)), default the danger colour
  *     badge: {entities: ['Note'], count: () => client.call('Note/countMine'), color: 'orange'},
+ *     // optional: called every checker_interval seconds after login (ExtJS GO.checker.registerRequest()),
+ *     // by src/alerts/Reminders.mjs; a failure is logged and tried again next time
+ *     poll: () => client.legacy('files/notification/unsent'),
  *     // optional: "new item" entries of the detail panels' "Add link" menu (links/AddLinkButton.mjs,
  *     // ExtJS linkWindow): open() shows the module's dialog for a new item and links it to the
  *     // entity on save (Dialog.addLinkOnSave()). record is the entity's data (name, addressBookId…).
