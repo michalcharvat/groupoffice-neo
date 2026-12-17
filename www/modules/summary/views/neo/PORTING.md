@@ -15,7 +15,7 @@ descriptions (neo follows 26).
 | `Portlets.js` (`GO.summary.portlets[...]`) | `Index.mjs` `portlets` | StartPage "Add" |
 | `AnnouncementsViewGrid.js` (a `GO.grid.GridPanel`, row body preview) | `view/AnnouncementsPortlet.mjs` `GO.summary.AnnouncementsPortlet`, a `GO.grid.GridPanel` (no header row, the title over the content in a `wrapText` column, rows as tall as their content) | portlet `portlet-announcements` |
 | `AnnouncementsGrid.js` (a grid in a `go.Window` of MainPanel) | `view/AnnouncementsDialog.mjs` `GO.summary.AnnouncementsDialog` (the window with its table) | StartPage "Manage announcements" |
-| `AnnouncementDialog.js` | `view/AnnouncementDialog.mjs` `GO.summary.AnnouncementDialog` | AnnouncementsDialog |
+| `AnnouncementDialog.js` (`addPermissionsPanel`) | `view/AnnouncementDialog.mjs` `GO.summary.AnnouncementDialog`, a `GO.dialog.TabbedFormDialog` with its Permissions tab (`addPermissionsPanel()`) | AnnouncementsDialog |
 | `rssFeedPortlet.js` (a `GO.grid.GridPanel` per feed, an `Ext.TabPanel` in `Portlets.js`) | `view/RssPortlet.mjs` `GO.summary.RssPortlet` (a neo `tab/Container`), `view/RssFeedGrid.mjs` `GO.summary.RssFeedGrid` (title with the preview, author hidden, date; double click opens the item), `rss.mjs` (feed parser, no DOMParser in the App worker) | portlet `portlet-rss-reader` |
 | `WebFeedsGrid.js` (an editor grid in an `Ext.Window` of `Portlets.js`) | `view/FeedsDialog.mjs` `GO.summary.FeedsDialog` (the window with its table and form) | RssPortlet settings |
 | `Portlets.js` `portlet-note` | `view/NotePortlet.mjs` `GO.summary.NotePortlet` | portlet `portlet-note` |

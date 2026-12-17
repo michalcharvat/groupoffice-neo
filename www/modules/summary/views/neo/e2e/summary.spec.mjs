@@ -1,4 +1,4 @@
-import {component, credentials, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
+import {component, credentials, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
 
 /**
  * "Manage announcements" and "All users" of the feeds follow the module's mayManage right (administrators always), read from the session.
@@ -88,3 +88,78 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 		}
 	});
 }
+
+/**
+ * Calls a legacy controller route with a bearer token of the user (the legacy controllers want a security token
+ * with the cookie session). `request` is Playwright's own context: page.request would replace the page's session.
+ */
+async function legacy(request, user, route, params = {}) {
+	const {accessToken} = await (await request.post('/api/auth.php', {data: user})).json(),
+		  response      = await request.post('/index.php?r=' + route, {headers: {Authorization: 'Bearer ' + accessToken}, form: params});
+
+	return response.json()
+}
+
+// unique per run: the cleanup of another run must not delete this run's announcement
+const announcementPrefix = `e2e announcement acl ${Date.now()} `;
+
+// left behind by a failed run
+test.afterEach(async ({request}) => {
+	const admin = credentials('admin_'),
+		  {results = []} = await legacy(request, admin, 'summary/announcement/store', {limit: 0});
+
+	for (const {id} of results.filter(r => String(r.title).startsWith(announcementPrefix))) {
+		await legacy(request, admin, 'summary/announcement/delete', {id})
+	}
+});
+
+// TabbedFormDialog.addPermissionsPanel() (legacy addPermissionsPanel): who may read an announcement is set in its dialog
+test('announcement: the Permissions tab saves a group to the announcement\'s ACL', async ({neuralLink, page, request}) => {
+	const admin = credentials('admin_');
+
+	await login(page, admin);
+
+	const {id, acl_id: aclId} = await legacy(request, admin, 'summary/announcement/submit', {id: 0, title: announcementPrefix + 'x', content: 'x'});
+
+	expect(+aclId).toBeGreaterThan(0);
+
+	const app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'summary'),
+		  buttonId = await component(app, {reference: 'manageButton'}, {rootId: viewId});
+
+	await page.locator('#' + buttonId).click();
+
+	const listId = await component(app, {className: 'GO.summary.AnnouncementsDialog'});
+
+	await app.callMethod(listId, 'openAnnouncement', [{id}]);
+
+	const dialogId = await component(app, {className: 'GO.summary.AnnouncementDialog'}),
+		  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId}),
+		  gridId   = await component(app, {reference: 'grid'}, {rootId: panelId});
+
+	process.env.NEO_SCREENSHOTS && await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/announcement-general.png`});
+	await app.setProperties(await component(app, {reference: 'cards'}, {rootId: dialogId}), {activeIndex: 1});
+	await until(async () => {
+		const g = await app.getComponent(gridId, ['store.isLoading', 'store.count']);
+
+		return !g['store.isLoading'] && g['store.count'] > 0
+	}, 'the groups of the ACL');
+	// the administrator manages the ACL: the panel turns editable once it has loaded
+	await until(async () => (await app.getComponent(panelId, ['readOnly'])).readOnly === false, 'the panel editable');
+
+	process.env.NEO_SCREENSHOTS && await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/announcement-permissions.png`});
+
+	const group = (await records(app, gridId)).find(r => !r.selected);
+
+	test.skip(!group, 'every group already reads the announcement');
+
+	await page.locator(`#${panelId} .neo-grid-row`).filter({has: page.locator(`.go-sharepanel-members[data-group-id="${group.id}"]`)})
+		.locator('.go-check-column').click();
+	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: dialogId})).click();
+	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close after save');
+
+	const {results = []} = await legacy(request, admin, 'core/aclGroup/selectedStore', {model_id: aclId, limit: 0});
+
+	expect(+results.find(r => String(r.id) === String(group.id))?.level).toBeGreaterThan(0);
+	await app.callMethod(listId, 'close')
+});
