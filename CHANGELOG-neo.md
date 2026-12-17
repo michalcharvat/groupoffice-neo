@@ -1,3 +1,4 @@
+- Core: in the new web client a custom field set with more than one column shows its fields in columns in the detail of an item, as in GroupOffice 26 (one column on a phone)
 - Notes: in the new web client images in Markdown notes keep their space while they load instead of making the text jump
 - Core: in the new web client on a phone the browser's back button from an opened item (a note, a contact) to the module shows the list again instead of leaving the item on the screen
 - Core: in the new web client selecting several rows while the search of a grid toolbar is open shows the selection toolbar (delete, batch edit) again; the open search covered it and its buttons could not be clicked

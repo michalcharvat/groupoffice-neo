@@ -10,6 +10,29 @@
         overflow-wrap: anywhere;
     }
 
+    // fieldSet.columns > 1: fixed columns, stacked when narrower than 18rem each
+    .go-cf-detail-columns {
+        display    : flex;
+        flex-wrap  : wrap;
+        gap        : 1.2rem 2.4rem;
+        grid-column: 1 / -1;
+    }
+
+    // a phone: one column, like classic go.customfields.DetailPanel (same breakpoint as detail/Card.scss)
+    @container (max-width: 576px) {
+        .go-cf-detail-columns {
+            flex-direction: column;
+        }
+    }
+
+    .go-cf-detail-column {
+        display  : flex;
+        flex     : 1 1 18rem;
+        flex-direction: column;
+        gap      : 1.2rem;
+        min-width: 0;
+    }
+
     .go-cf-detail-notes {
         grid-column: 1 / -1;
     }
