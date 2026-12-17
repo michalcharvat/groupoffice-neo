@@ -29,8 +29,17 @@ class AccountDialog extends Dialog {
     }
 
     onConstructed() {
+        let me = this;
+
         const result = super.onConstructed();
-        this.addSharePanel();
+
+        // the form exists from here on, and loads after this (GO.form.Dialog): "None" is null in the API, '' in the combo
+        me.form.on({
+            beforeload: ({data}) => data.encryption ??= '',
+            beforesave: ({data}) => 'encryption' in data && !data.encryption && (data.encryption = null),
+            load      : () => me.syncEncryption()
+        });
+        me.addSharePanel();
         return result
     }
 
@@ -79,16 +88,7 @@ class AccountDialog extends Dialog {
         // a new account: the ExtJS defaults
         config.entityId || (config.values = {port: 587, encryption: 'tls', verifyCertificate: true, maxMessagesPerMinute: 0, ...config.values});
 
-        super.construct(config);
-
-        let me = this;
-
-        // "None" is null in the API, '' in the combo
-        me.form.on({
-            beforeload: ({data}) => data.encryption ??= '',
-            beforesave: ({data}) => 'encryption' in data && !data.encryption && (data.encryption = null),
-            load      : () => me.syncEncryption()
-        })
+        super.construct(config)
     }
 
     /**
