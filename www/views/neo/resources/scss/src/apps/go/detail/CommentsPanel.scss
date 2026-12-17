@@ -102,6 +102,11 @@
             text-decoration: none;
         }
 
+        // audio / video: no href, plays in a window (CommentsPanel onMediaClick())
+        a.go-comment-media {
+            cursor: pointer;
+        }
+
         a.go-icon {
             color: var(--fg-secondary-text);
         }
