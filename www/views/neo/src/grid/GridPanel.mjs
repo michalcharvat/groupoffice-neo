@@ -12,7 +12,7 @@ import {dpPixels, onThemeChange} from '../Preferences.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
 import {escapeHtml, formatNumber} from '../Format.mjs';
-import {notifyError} from '../Notify.mjs';
+import {notify, notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {selectRow}   from './selectRow.mjs';
@@ -56,6 +56,8 @@ import {copyOnClick} from '../clipboard.mjs';
  * click on any header adds sorting (GO 6.8 header menu). showColumnMenu(targetId) from a button. neo's grid cannot hide a column, so the grid keeps the full list and
  * renders the visible ones. With a `stateId`, hidden columns and widths are stored like
  * GOUI's Table state: "state-<stateId>" → {columns: {<stateKey>: {hidden, width (dp)}}}.
+ * The header menu also freezes the columns up to one (GOUI Table freezeColumns): they stick at the start
+ * (neo `locked: 'start'`) while the rows scroll sideways; `frozenColumn` sets it from code and is kept in the state.
  *
  * Custom fields (ExtJS GridTrait.initCustomFields(), GOUI CustomFields.getTableColumns()):
  * `customFieldsEntity: 'Contact'` adds a column per custom field of the entity after the
@@ -76,7 +78,6 @@ import {copyOnClick} from '../clipboard.mjs';
  * sorter is the groupBy field. Sorting by a column keeps that sorter first and changes the
  * second one (GOUI Table.sort edits the last sorter). neo's grid has no group rows: the first
  * row of a group is one header taller (content-sized rows) and carries the header band.
- * Not supported: columns locked at runtime (their body misses the band).
  * `records` are the loaded records of the group (a header that sums up a call's steps, sf/asterisk);
  * with a groupRenderer the headers render again after every load and record change.
  *
@@ -305,7 +306,7 @@ class GridPanel extends GridContainer {
         loadMask: true,
         /**
          * GOUI compatible state key ("state-<stateId>"): hidden columns, widths, column order,
-         * sort and (enableGrouping) the group field
+         * sort, the frozen column and (enableGrouping) the group field
          * @member {String|null} stateId=null
          */
         stateId: null,
@@ -408,6 +409,18 @@ class GridPanel extends GridContainer {
          * @member {Boolean} forceFit=false
          */
         forceFit: false,
+        /**
+         * GOUI Table freezeColumns: the header menu of a column offers "Freeze up to here" and "Unfreeze
+         * columns" (not with forceFit, not on a column locked by its config)
+         * @member {Boolean} freezeColumns=true
+         */
+        freezeColumns: true,
+        /**
+         * GOUI Table frozenColumn: key (stateKey or dataField) of the last column that sticks at the start
+         * when the rows scroll sideways; the columns before it stick too (neo `locked: 'start'`). Kept in the state.
+         * @member {String|null} frozenColumn=null
+         */
+        frozenColumn: null,
         /**
          * Fire `navigate` {record} on a plain row click (no ctrl / ⌘ / shift, not on the row ⋮),
          * when the arrow keys rest on one row (300ms) and on the row selected after a delete
@@ -1063,6 +1076,7 @@ class GridPanel extends GridContainer {
             columns      : GridPanel.visibleColumns(all, {
                 autoExpandColumn: 'autoExpandColumn' in config ? config.autoExpandColumn : this.constructor.config.autoExpandColumn,
                 forceFit        : 'forceFit' in config ? config.forceFit : this.constructor.config.forceFit,
+                frozenColumn    : 'frozenColumn' in config ? config.frozenColumn : this.constructor.config.frozenColumn,
                 dp
             }),
             headerToolbar: {...config.headerToolbar, itemDefaults: {module: HeaderButton, ntype: 'go-grid-header-button'}}
@@ -2082,15 +2096,31 @@ class GridPanel extends GridContainer {
      * rest; false: no column fills (a grid created hidden, where a flex column gets no width)
      * @param {Boolean} [options.forceFit] the columns share the width by their widths
      * @param {Number} [options.dp=1] px of dp(1): configured widths are dp, a resized width is px
+     * @param {String|null} [options.frozenColumn] key of the last frozen column: it and the columns before it
+     * are locked at the start with a fixed width; a center column always stays (forceFit: none)
      * @returns {Object[]}
      */
-    static visibleColumns(columns, {autoExpandColumn = null, forceFit = false, dp = 1} = {}) {
+    static visibleColumns(columns, {autoExpandColumn = null, forceFit = false, dp = 1, frozenColumn = null} = {}) {
         const px      = value => value > 0 ? Math.round(value * dp) : value,
               shown   = columns.filter(column => !column.hidden),
-              visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}) => {
+              last    = frozenColumn && !forceFit ? GridPanel.frozenEnd(columns, columns.findIndex(column => GridPanel.columnKey(column) === frozenColumn)) : -1,
+              frozen  = shown.filter(column => !column.locked && columns.indexOf(column) <= last);
+
+        // neo keeps a stale center header without a center column (setColumnHidden())
+        frozen.length && frozen.length === shown.filter(column => !column.locked).length && frozen.pop();
+
+        const visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}, i) => {
                   const sized = {...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column};
                   'width' in sized && !resized && (sized.width = px(sized.width));
                   'minWidth' in sized && (sized.minWidth = px(sized.minWidth));
+
+                  // as GOUI freezeUpTo(): a frozen column gets a fixed width
+                  if (frozen.includes(shown[i])) {
+                      sized.locked = 'start';
+                      (sized.flex || !(sized.width > 0)) && (sized.width = sized.minWidth || sized.width || px(GridPanel.FLEX_MIN_WIDTH));
+                      delete sized.flex
+                  }
+
                   return sized
               }),
               flexing = column => column.flex && column.flex !== 'none',
@@ -2109,6 +2139,21 @@ class GridPanel extends GridContainer {
         }
 
         return visible
+    }
+
+    /**
+     * @summary The last frozen column when freezing up to `index`: a header group stays in one region (neo would draw
+     * its cell in both).
+     * @param {Object[]} columns allColumns
+     * @param {Number} index
+     * @returns {Number} -1: none
+     */
+    static frozenEnd(columns, index) {
+        while (index > -1 && columns[index].headerGroup && columns[index + 1]?.headerGroup?.id === columns[index].headerGroup.id) {
+            index++
+        }
+
+        return index
     }
 
     /**
@@ -2201,6 +2246,7 @@ class GridPanel extends GridContainer {
         // what switchState() returns to when a state has no sort or grouping of its own
         me.defaultSort    = (me.store?.sorters || []).map(({property, direction}) => ({property, direction}));
         me.defaultGroupBy = me.groupBy;
+        me.defaultFrozenColumn = me.frozenColumn;
 
         // rows that render a group band, a custom field row color or a rowCls
         // (autoHeight: the hook refits after neo measured a wrapText row)
@@ -2276,10 +2322,6 @@ class GridPanel extends GridContainer {
         if (!columns.length) {
             return
         }
-
-        // encrypted values copy on click (customfields/types.mjs)
-        columns.some(column => column.goCustomField.type === 'EncryptedText') &&
-            new Set([me.body, me.bodyStart, me.bodyEnd].filter(Boolean)).forEach(body => copyOnClick(body));
 
         // shown fields would squeeze a flex column (the name) to nothing: scroll instead
         [me.allColumns, me.defaultColumns].forEach(list => list.forEach(column => {
@@ -2502,6 +2544,12 @@ class GridPanel extends GridContainer {
         await me.timeout(60);
 
         !me.isDestroyed && me.decorateHeader();
+        // encrypted custom field values copy on click (customfields/types.mjs), also in a body a freeze added
+        !me.isDestroyed && me.allColumns.some(column => column.goCustomField?.type === 'EncryptedText') &&
+            [me.body, me.bodyStart, me.bodyEnd].filter(body => body && !body.goCopyOnClick).forEach(body => {
+                body.goCopyOnClick = true;
+                copyOnClick(body)
+            });
         // a tile made from the columns follows hidden and moved columns
         !me.isDestroyed && me.phoneListView?.refreshTiles()
     }
@@ -2556,6 +2604,23 @@ class GridPanel extends GridContainer {
             items  = me.columnMenuItems(),
             column = me.allColumns.find(c => c.dataField === button.dataField);
 
+        // GOUI Table freezeColumns; a center column stays (visibleColumns())
+        if (me.freezeColumns && !me.forceFit && column?.text && !column.locked) {
+            const index = GridPanel.frozenEnd(me.allColumns, me.allColumns.indexOf(column));
+
+            items.unshift({
+                text    : t('Freeze up to here'),
+                icon    : 'keep',
+                disabled: !me.allColumns.some((c, i) => i > index && !c.hidden && !c.locked),
+                handler : () => me.freezeUpTo(GridPanel.columnKey(column))
+            }, {
+                text    : t('Unfreeze columns'),
+                icon    : 'keep_off',
+                disabled: !me.frozenColumn,
+                handler : () => me.freezeUpTo(null)
+            }, {separator: true})
+        }
+
         if (me.enableGrouping) {
             const group = [];
 
@@ -2588,6 +2653,79 @@ class GridPanel extends GridContainer {
         }
 
         me.showHeaderMenuList(button.id, items)
+    }
+
+    /**
+     * @summary GOUI Table.freezeUpTo(): the columns up to and including this one stick at the start when the rows
+     * scroll sideways; saved in the state. Refused with a notice when they would take over 75% of the grid.
+     * @param {String|null} key column key (stateKey or dataField), null: unfreeze
+     * @returns {Promise<void>}
+     */
+    async freezeUpTo(key) {
+        let me      = this,
+            stateId = me.stateId,
+            columns = me.allColumns;
+
+        const keyOf  = GridPanel.columnKey,
+              end    = key ? GridPanel.frozenEnd(columns, columns.findIndex(column => keyOf(column) === key)) : -1,
+              prev   = me.frozenColumn ? GridPanel.frozenEnd(columns, columns.findIndex(column => keyOf(column) === me.frozenColumn)) : -1,
+              // a column without a configured width (flex, auto): GOUI autoWidth
+              auto   = column => {
+                  const config = me.defaultColumns.find(c => keyOf(c) === keyOf(column));
+                  return !!config && (!!config.flex || !(config.width > 0))
+              },
+              frozen = columns.filter((column, i) => !column.hidden && !column.locked && i <= end);
+        let widths = new Map();
+
+        if (frozen.length) {
+            // the columns that stay in view: frozen, locked by their config (start and end)
+            const fields  = columns.filter(column => !column.hidden && (column.locked || frozen.includes(column))).map(column => column.dataField),
+                  buttons = (me.headerWrapper?.getToolbars() || []).flatMap(toolbar => toolbar.items || []).filter(button => fields.includes(button.dataField)),
+                  [grid, ...rects] = await me.getDomRect([me.id, ...buttons.map(button => button.id)]).catch(() => []);
+
+            // destroyed, or switchState() took over meanwhile
+            if (me.isDestroyed || stateId !== me.stateId) {
+                return
+            }
+
+            widths = new Map(buttons.map((button, i) => [button.dataField, rects[i]?.width || 0]));
+
+            // as GOUI: leave room to scroll the other columns
+            if (grid?.width && [...widths.values()].reduce((sum, width) => sum + width, 0) > grid.width * .75) {
+                notify(me, t('The frozen columns are too wide for the available space'));
+                return
+            }
+        }
+
+        columns.forEach((column, i) => {
+            if (column.hidden || column.locked || !auto(column)) {
+                return
+            }
+
+            if (i <= end && !column.resized && widths.get(column.dataField)) {
+                // as GOUI: a frozen column keeps the width it had (neo needs a fixed one in a locked region)
+                column.width   = Math.round(widths.get(column.dataField));
+                column.resized = true;
+                delete column.flex;
+                delete column.autoWidth;
+                me.touchedColumns.add(keyOf(column))
+            } else if (i > end && i <= prev && column.resized) {
+                // no longer frozen: it sizes as configured again, and saves so (autoWidth)
+                const {width, flex} = me.defaultColumns.find(c => keyOf(c) === keyOf(column));
+
+                width === undefined ? delete column.width : (column.width = width);
+                flex  === undefined ? delete column.flex  : (column.flex  = flex);
+                delete column.resized;
+                column.autoWidth = true;
+                me.touchedColumns.add(keyOf(column))
+            }
+        });
+
+        me.frozenColumn = key || null;
+        me.touchedColumns.add('#frozen');
+
+        await me.applyColumns();
+        !me.isDestroyed && me.saveColumnState()
     }
 
     /**
@@ -2739,6 +2877,16 @@ class GridPanel extends GridContainer {
 
         if (ordered.some((column, i) => column !== me.allColumns[i])) {
             me.allColumns = ordered;
+
+            // a column dragged across the frozen boundary: the last column neo shows frozen stays the boundary
+            if (me.frozenColumn) {
+                const shown = (me.columns.items || []).filter(column => column.locked === 'start').map(column => column.dataField),
+                      last  = ordered.findLast(column => !column.locked && shown.includes(column.dataField));
+
+                me.frozenColumn = last ? GridPanel.columnKey(last) : null;
+                me.touchedColumns.add('#frozen')
+            }
+
             // a state still loading keeps this order
             me.touchedColumns.add('#order');
             me.stateId && me.saveColumnStateSoon()
@@ -2818,7 +2966,18 @@ class GridPanel extends GridContainer {
         !me.isDestroyed && me.restoreSortState(state);
         me.releaseLoads?.();
 
-        if (!columns || me.isDestroyed) {
+        if (me.isDestroyed) {
+            return
+        }
+
+        // GOUI frozenColumn: null in the state unfreezes a configured one
+        if ('frozenColumn' in state && !me.touchedColumns.has('#frozen') && (state.frozenColumn || null) !== (me.frozenColumn || null)) {
+            me.frozenColumn = state.frozenColumn || null;
+            changed         = true
+        }
+
+        if (!columns) {
+            changed && await me.applyColumns();
             return
         }
 
@@ -2940,6 +3099,7 @@ class GridPanel extends GridContainer {
 
         // the configured sort and grouping, unless the new state has its own
         me.groupBy   = me.defaultGroupBy;
+        me.frozenColumn = me.defaultFrozenColumn;
         me.resetGroupState();
         me.resetSort = true;
 
@@ -2952,7 +3112,7 @@ class GridPanel extends GridContainer {
     }
 
     /**
-     * @summary Stores hidden columns, dragged widths, the column order (columnSort), the sort and
+     * @summary Stores hidden columns, dragged widths, the column order (columnSort), frozenColumn, the sort and
      * (enableGrouping) groupBy under stateId, merged into the stored state like GOUI's Table.
      * @protected
      */
@@ -2982,11 +3142,12 @@ class GridPanel extends GridContainer {
             columns[key] = {
                 ...columns[key],
                 hidden: column.hidden,
-                ...(fixed ? {width: Math.round(column.width / dp), autoWidth: false, initialAutoWidth: false} : {})
+                ...(fixed ? {width: Math.round(column.width / dp), autoWidth: false, initialAutoWidth: false} : column.autoWidth ? {autoWidth: true} : {})
             }
         });
 
-        const next = {...state, columns, columnSort: me.allColumns.map(column => GridPanel.columnKey(column))},
+        // null, as GOUI: an unfrozen state overrides a configured frozenColumn
+        const next = {...state, columns, columnSort: me.allColumns.map(column => GridPanel.columnKey(column)), frozenColumn: me.frozenColumn || null},
               sort = me.stateSort();
 
         // a sort cleared by the tri-state header is no sort in the state either
