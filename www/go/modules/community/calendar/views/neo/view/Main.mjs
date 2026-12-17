@@ -1301,7 +1301,7 @@ class Main extends ModulePanel {
         const start = userNow();
         day && start.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
         start.setMinutes(0, 0, 0);
-        CalendarView.newItem(start).save()
+        return CalendarView.newItem(start).save()
     }
 
     /**
@@ -1309,7 +1309,8 @@ class Main extends ModulePanel {
      */
     async onQuickAdd() {
         await this.initialLoad;
-        this.isDestroyed || this.onNew()
+        // the event editor: MainView says "Success" once it is saved
+        return this.isDestroyed ? null : this.onNew()
     }
 
     async openEventById(id) {
