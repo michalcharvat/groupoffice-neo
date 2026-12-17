@@ -1845,6 +1845,9 @@ class Main extends ModulePanel {
 
         try {
             for (;;) {
+                // ExtJS masks "Saving..." while the server pastes, not while the overwrite question is open
+                me.isLoading = t('Saving...');
+
                 const response = await client.legacy('files/folder/paste', {
                     ids                  : JSON.stringify(typeIds),
                     destination_folder_id: destId,
@@ -1852,6 +1855,8 @@ class Main extends ModulePanel {
                     id                   : me.folderId,
                     overwrite
                 });
+
+                me.isDestroyed || (me.isLoading = false);
 
                 if (!response.fileExists) {
                     break
@@ -1865,6 +1870,8 @@ class Main extends ModulePanel {
             }
         } catch (e) {
             me.showError(e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
 
         me.isDestroyed || me.refresh()

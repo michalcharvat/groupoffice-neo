@@ -257,6 +257,9 @@ class FilesPanel extends Card {
             return
         }
 
+        // ExtJS FilesDetailPanel: GO.request maskEl, "Loading..."
+        me.isLoading = t('Loading...');
+
         try {
             const {files_folder_id} = await client.legacy('files/folder/checkModelFolder', {
                 mustExist: 1,
@@ -274,6 +277,8 @@ class FilesPanel extends Card {
         } catch (e) {
             // the card may be collapsed or show another entity by now: a notification, for this entity only
             me.isDestroyed || me.current !== current || notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 

@@ -99,7 +99,7 @@ class RegisterWindow extends Window {
             return
         }
 
-        me.isLoading = t('Loading…');   // before the first await: a second click must not pass
+        me.isLoading = t('Please wait...');   // before the first await: a second click must not pass
 
         if (!await form.validate()) {
             me.isDestroyed || (me.isLoading = false);

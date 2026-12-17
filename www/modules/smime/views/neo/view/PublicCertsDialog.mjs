@@ -120,13 +120,17 @@ class PublicCertsDialog extends Window {
     async showDetails(record) {
         let me = this;
 
+        me.isLoading = coreT('Loading...');
+
         try {
             const certificate = await api.verify({email: record.email, certId: record.id}),
                   {default: CertificateDetailWindow} = await import('./CertificateDetailWindow.mjs');
 
-            me.isDestroyed || Neo.create(CertificateDetailWindow, {appName: me.appName, windowId: me.windowId, certificate})
+            me.isDestroyed || (me.isLoading = false, Neo.create(CertificateDetailWindow, {appName: me.appName, windowId: me.windowId, certificate}))
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 

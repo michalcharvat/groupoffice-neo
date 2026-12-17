@@ -1,4 +1,5 @@
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 
 /**
  * Entry points of the account dialogs (card 4). The tree's context menus and the e-mail ⋮ menu
@@ -156,12 +157,13 @@ export async function openCopyMailToDialog(owner, messages, {move=false}={}) {
     }
 
     try {
-        await accountApi.copyMailTo(messages.map(m => ({
+        // ExtJS: "Processing..." blocks the view while a large copy / move runs
+        await withMask(owner, t('Processing...'), () => accountApi.copyMailTo(messages.map(m => ({
             accountId  : m.accountId,
             mailboxPath: m.mailbox,
             mailUid    : m.uid,
             seen       : m.seen ?? null
-        })), picked.accountId, picked.mailbox, move);
+        })), picked.accountId, picked.mailbox, move));
 
         return true
     } catch (e) {

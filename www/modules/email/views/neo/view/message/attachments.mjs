@@ -7,6 +7,7 @@ import {notify, notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ImageWindow  from '../../../../../../views/neo/src/view/ImageWindow.mjs';
+import {withMask}   from '../../../../../../views/neo/src/util/withMask.mjs';
 import {LEVEL_CREATE} from '../../../../../../views/neo/src/Acl.mjs';
 import {t}          from '../../util.mjs';
 import * as messageApi from './messageApi.mjs';
@@ -121,6 +122,8 @@ async function importVCard(panel, attachment) {
         return
     }
 
+    panel.isLoading = coreT('Importing...');
+
     try {
         const {accountId, mailbox, uid} = panel.message,
               response = await client.call('Contact/loadVCF', {account_id: accountId, mailbox, uid, number: attachment.number, encoding: attachment.encoding}),
@@ -129,6 +132,8 @@ async function importVCard(panel, attachment) {
         response?.contactId && Neo.create(ContactDialog, {appName: panel.appName, windowId: panel.windowId, entityId: response.contactId})
     } catch (e) {
         notifyError(panel, e)
+    } finally {
+        panel.isDestroyed || (panel.isLoading = false)
     }
 }
 
@@ -153,11 +158,16 @@ export function attachmentMenuItems(panel, attachment, target, image=false) {
         text   : t('Open with'),
         icon   : 'apps',
         handler: async () => {
+            // ExtJS GO.files.openEmailAttachment(): "Loading..." until the handlers are there
+            panel.isLoading = coreT('Loading...');
+
             try {
                 const file = await messageApi.saveAttachmentToTmp(messageOf(panel), attachment);
                 panel.isDestroyed || await openWith(file, panel, target)
             } catch (e) {
                 panel.isDestroyed || notifyError(panel, e)
+            } finally {
+                panel.isDestroyed || (panel.isLoading = false)
             }
         }
     });
@@ -241,9 +251,10 @@ export async function saveToFolder(panel, attachment) {
             return
         }
 
-        attachment
-            ? await messageApi.saveAttachment(message, attachment, folder.id, folder.fileName)
-            : await messageApi.saveAllAttachments(message, folder.id);
+        // ExtJS: GO.request maskEl, "Loading..."
+        await withMask(panel, coreT('Loading...'), () => attachment
+            ? messageApi.saveAttachment(message, attachment, folder.id, folder.fileName)
+            : messageApi.saveAllAttachments(message, folder.id));
 
         panel.isDestroyed || notify(panel, coreT('Saved'))
     } catch (e) {
@@ -261,6 +272,9 @@ export function saveToItem(panel, attachment) {
           message = messageOf(panel);
 
     dialog.on('select', async ({records}) => {
+        // ExtJS LinkAttachmentDialog: GO.request maskEl, "Loading..."
+        panel.isLoading = coreT('Loading...');
+
         try {
             const folderIds = new Set();
 
@@ -277,9 +291,11 @@ export function saveToItem(panel, attachment) {
                     : await messageApi.saveAllAttachments(message, folderId)
             }
 
-            panel.isDestroyed || notify(panel, fmt(t('Saved to {count} items'), {count: records.length}))
+            panel.isDestroyed || (panel.isLoading = false, notify(panel, fmt(t('Saved to {count} items'), {count: records.length})))
         } catch (e) {
             panel.isDestroyed || notifyError(panel, e)
+        } finally {
+            panel.isDestroyed || (panel.isLoading = false)
         }
     })
 }

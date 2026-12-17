@@ -6,6 +6,7 @@ import {LEVEL_CREATE} from '../../../../../views/neo/src/Acl.mjs';
 import {t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import * as api from '../api.mjs';
 import {t}      from '../util.mjs';
+import {withMask} from '../../../../../views/neo/src/util/withMask.mjs';
 
 /**
  * @summary Picks a folder (the ExtJS drag target of messages and folders, and CopyMailToDialog):
@@ -97,7 +98,8 @@ class FolderPickerDialog extends Window {
         let me = this;
 
         if (!node) {
-            const accounts = await api.tree('root');
+            // ExtJS CopyMailToDialog: the loader masks the tree
+            const accounts = await withMask(me, coreT('Loading...'), () => api.tree('root'));
 
             return accounts
                 .filter(a => Number(a.permission_level) >= LEVEL_CREATE && (!me.accountId || Number(a.account_id) === Number(me.accountId)))
@@ -113,7 +115,7 @@ class FolderPickerDialog extends Window {
                 }))
         }
 
-        const children = await api.tree(node.isAccount ? api.serverNodeId(node.accountId) : api.serverNodeId(node.accountId, node.mailbox));
+        const children = await withMask(me, coreT('Loading...'), () => api.tree(node.isAccount ? api.serverNodeId(node.accountId) : api.serverNodeId(node.accountId, node.mailbox)));
 
         return children.filter(f => f.mailbox !== me.exclude).map(f => ({
             id       : `f:${f.account_id}:${f.mailbox}`,
