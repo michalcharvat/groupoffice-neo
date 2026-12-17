@@ -1,4 +1,4 @@
-import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, stopPush, test, until} from 'go-neo-e2e';
 
 const name = `e2e comments ${Date.now()}`,
 	  dir  = process.env.NEO_SCREENSHOTS;
@@ -32,8 +32,10 @@ async function createNote(page) {
 }
 
 for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
-	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({neuralLink, page}) => {
+	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({browser, neuralLink, page}) => {
 		await login(page, credentials(prefix));
+		// without a push the card shows each change too: it reloads after add, edit and delete itself
+		await stopPush(browser, page);
 
 		const noteId     = await createNote(page),
 			  app        = await neuralLink.connectToApp('go'),
