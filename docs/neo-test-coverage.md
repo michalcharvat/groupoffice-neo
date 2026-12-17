@@ -354,3 +354,19 @@ e2e card, the S cards for `20261217-135323-neo-e2e-sf-specs-fail-to-load-cannot-
 | S04 | AI | `20261217-135336-sf-neo-coverage-s04-ai` |
 | S05 | business integrations | `20261217-135336-sf-neo-coverage-s05-business-integration` |
 | S06 | admin and infrastructure (27 small sf modules) | `20261217-135342-sf-neo-coverage-s06-admin-and-infrastruc` |
+
+## After: C05 core settings
+
+Scope numbers of a finished card next to its baseline (code lines, then functions; unit / e2e / either). Scope specs
+only: the e2e part is measured with the card's own specs plus the specs that touch its scope, not every spec.
+
+| card | files | lines before → after | unit | e2e | either | functions either | checklist |
+|---|---|---|---|---|---|---|---|
+| C05 core settings (systemsettings, usersettings, smtp, cron, defaultpermissions, license, oauth) | 38 | 3310 → 3393 | 36.9 → 54.6 % | 62.1 → 86.8 % | 69.9 → **91.5 %** | 56.6 → **86.6 %** | `docs/neo-test-coverage-c05.md` |
+
+C05 (2026-12-17, card instance :8032): unit run of `tests/` plus e2e `systemSettingsCore systemSettingsLists
+myAccountSettings smtpAccounts actionTableGrid appPasswordProtocol coreGroups harness jmapStoreOwnChange loadMasks
+moduleRights phoneNavSettings pickersAndFields realComponentControls rowMenuHover settingsCardsPhone settingsDetails
+tabBarOverflow`. Least covered after: `defaultpermissions/ShareWindow.mjs` (52 %, the "Add to all" / "Reset all"
+Yes paths change the ACL of every existing item), `systemsettings/LookupDialog.mjs` (55 %, only used by module
+lookup cards).
