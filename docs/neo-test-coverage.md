@@ -152,6 +152,16 @@ The "files run" column counts files of which at least one line ran.
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
 
+### After the coverage cards
+
+Each card reruns `npm run coverage` (unit + every e2e spec) on its own instance and adds its scope here; baseline
+from the table above.
+
+| card | scope | files | code lines | unit % | e2e % | either % | functions either % | run |
+|---|---|---|---|---|---|---|---|---|
+| C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
+| C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
+
 ### Modules (notes, then community, legacy, amd, sf; largest uncovered first)
 
 | module | files | files run | code lines | unit % | e2e % | either % | functions either % |
