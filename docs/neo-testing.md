@@ -65,7 +65,7 @@ docker exec go-cards card-phpunit $ID go/core/webclient/neo/SchemaTest.php
   `neo_tasks_user_settings` row already exists; not investigated, 2026-11-29).
 - The "Could not relax InnoDB flushing" lines are expected: the card's DB user has no `SUPER`.
 - Until 2026-12-17 cards ran in one `neo-card-*` container each (`neo-card-container.sh`, now retired) on the
-  shared dev DB `groupoffice_neo` on db26.
+  shared dev DB `groupoffice_neo` (then on db26).
 
 ## Guard
 
@@ -88,7 +88,7 @@ Replaced one `neo-card-*` container per card (~350 MB each, all on the shared de
   http://localhost:8025, SMTP `go-mailpit:1025`), `go-greenmail` (`go-greenmail:3025/3143`). Network `go-infra`.
 - `go-cards` (`docker-compose.go-cards.yml`): one Apache (MaxRequestWorkers 24, mem_limit 3g), a vhost per card
   on 127.0.0.1:8030-8039. `~/.claude/scripts/go-card.sh` (one run at a time, flock):
-  - `template`: dumps `groupoffice_neo` from db26 into `go-db:gocard_template` (mail settings → go-mailpit) and
+  - `template`: copies the dev DB `go-db:groupoffice_neo` into `go-db:gocard_template` (mail settings → go-mailpit) and
     drops its auth tokens, clones its data dir (without log/cache) to `~/Projects/docker/go-cards/_template` (~15 s).
   - `up <id>`: own database `gocard_<sfx>` + DB user with grants on it and on `groupoffice_phpunit_<sfx>`, data
     dir cloned with `cp -c` (APFS, no extra space), own PHP session dir, vhost, `core/System/upgrade`; prints URL,
@@ -108,7 +108,12 @@ Replaced one `neo-card-*` container per card (~350 MB each, all on the shared de
 - e2e: wrap runs in `~/.claude/scripts/e2e-slot.sh <cmd>`, at most 3 at a time (`E2E_SLOTS`, flock: a crashed run frees
   its slot); Chrome is the memory
   hog, not the cards. Specs that read mail in the shared mailpit must filter by recipient (API search `to:<addr>`).
-- Not moved yet: db26/db68*/dbmcp and the other app instances (they need a restart; 68c/68m/68r wait for the owner),
-  sockudo (rtm in a card still points at localhost:6001), a scheduled GarbageCollection in the dev instances. The
+- Dev instances (since 2026-12-17): `groupoffice26` (:8026) and `groupoffice26-neo` (:8027) use go-db (databases
+  `groupoffice` and `groupoffice_neo`, DB users `go26` and `go26neo` with grants on their own database only; the
+  rendered configs in `~/Projects/go-docker/rendered/`) and also join network `go-infra`. db26 keeps stale copies of
+  both databases as a backup: don't read or change them.
+- Not moved yet: on db26 the PHPUnit and module test databases outside go-cards (`groupoffice_phpunit` of :8026, `*_test_*`, user `gotest`,
+  `run-module-db-tests.sh`), db68*/dbmcp (68c/68m/68r wait for the owner); the dev instances still send mail to
+  their own mailpit; sockudo (rtm in a card still points at localhost:6001), a scheduled GarbageCollection in the dev instances. The
   gosync e2e stack (`amd/sync/tests/e2e/stack`) never restarts its DBs; it is a throwaway master/replica pair per
   run and can keep its own.
