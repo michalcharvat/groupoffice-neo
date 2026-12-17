@@ -210,6 +210,11 @@ The merge usually brings database updates and a new `www/version.php`. Don't upg
   `../www/vendor/bin/phpunit` from `/usr/local/share/src/tests`.
 - Browser smoke test as neotest on `localhost:<port>` (never :8027): start page, Notes, Files, Email, Calendar, and
   the classic client via `?webclient=classic`.
+- Test coverage of neo after the merge: `npm run coverage` in `www/views/neo`, with `GO_URL` of the test
+  instance and `NEO_E2E_MODULES` as in the baseline run (docs/neo-test-coverage.md), and compare with the baseline
+  there: the suite outcome first (failed specs count less), then covered and total code lines per core folder. A
+  drop in covered lines points to tests the merge broke or bypassed; a drop in the percentage alone can be new
+  untested code. Upstream changes to a module without coverage get a card.
 - Codex review of the resolution: compare the merge with both parents (`git diff HEAD^1 HEAD -- <files>` and
   `git diff HEAD^2 HEAD -- <files>`), so a discarded upstream change shows too, and include uncommitted docs.
 - Clean up afterwards: remove the container, the cloned databases and the data copy.
