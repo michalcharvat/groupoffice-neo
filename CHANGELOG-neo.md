@@ -1,3 +1,4 @@
+- Core: in the new web client selecting several rows while the search of a grid toolbar is open shows the selection toolbar (delete, batch edit) again; the open search covered it and its buttons could not be clicked
 - Release: the groupoffice-neo package no longer contains the encoded business and pro modules and installs on a plain PHP without the SourceGuardian loader; it ships core and the community modules, plus the encoded license module from the official release that core needs to start
 - Core: in the new web client the "+" (add link) menu of an item with a files folder has "E-mail files" again: pick files of the item's folder and a new e-mail opens with them attached and linked to the item
 - Files: in the new web client "Browse files" and the Files button of an item (a note, a contact, a site) open a file browser window over the page that starts at the item's folder, as in the classic client, instead of leaving the item for the Files module
