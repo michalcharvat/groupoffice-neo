@@ -65,6 +65,13 @@ async function sendState(browser, page, app, gridId, frozen) {
 	} finally {
 		await worker.close()
 	}
+
+	// flushServerState() queues a failed write again without an error: ask the server
+	await until(async () => {
+		const [[, {state}]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+		return (JSON.parse(state[stateId] || '{}').frozenColumn || null) === frozen
+	}, 'the grid state on the server')
 }
 
 test('freeze columns from the header menu, kept over a reload (notes, neotest)', async ({browser, neuralLink, page}) => {

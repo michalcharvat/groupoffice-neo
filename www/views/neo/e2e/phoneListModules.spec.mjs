@@ -18,9 +18,12 @@ const TILE_SLOTS = {
 	zpushadmin : ['leading', 'subtitle']
 };
 
-// history, a log: only an entry with changes opens (their dialog), the first one may have none. calendar: its agenda
-// (GO.calendar.DayList) selects the tapped item, a double click opens it
-const NO_OPEN = new Set(['history', 'calendar']);
+// a log: only an entry with changes opens (their dialog), the first one may have none
+const NO_OPEN = new Set(['history']);
+
+// the tile to tap where the first one takes no tap: the calendar agenda's month headers and "No events" row have no
+// time (GO.calendar.DayList isRecordDisabled()), its events open GO.calendar.EventDetailDialog
+const TAP_TILE = {calendar: '.go-list-tile:has(.go-list-tile-trailing)'};
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
@@ -83,8 +86,14 @@ test('phone list: every module with a center grid shows titled tiles that open t
 				return
 			}
 
-			const tile  = page.locator('#' + listId).locator('.go-list-tile').first(),
-				  title = (await tile.locator('.go-list-tile-title').textContent({timeout: 5000}).catch(() => ''))?.trim(),
+			const tile  = page.locator('#' + listId).locator(TAP_TILE[name] || '.go-list-tile').first();
+
+			if (!await tile.count()) {
+				skip(`${name}: no rows`);
+				return
+			}
+
+			const title = (await tile.locator('.go-list-tile-title').textContent({timeout: 5000}).catch(() => ''))?.trim(),
 				  hash  = new URL(page.url()).hash;
 
 			const failures = [];
@@ -95,11 +104,17 @@ test('phone list: every module with a center grid shows titled tiles that open t
 				await tile.locator('.go-list-tile-' + slot).isVisible() || failures.push('no ' + slot)
 			}
 
+			const dialogs = page.locator('.neo-dialog:visible'),
+				  before  = await dialogs.count();
+
 			NO_OPEN.has(name) || await tile.tap().catch(e => failures.push('tap: ' + e.message));
 			// opened: a route to the record, or (a module that shows its detail without one) the detail replaces the list
+			// or opens over it in a dialog (the calendar agenda's GO.calendar.EventDetailDialog)
 			NO_OPEN.has(name) || await expect.poll(async () => new URL(page.url()).hash !== hash || !await page.locator('#' + listId).isVisible()
-, {timeout: 5000}).toBe(true)
-				.catch(() => failures.push('a tap opens nothing (hash stays ' + hash + ', the list stays)'));
+				|| await dialogs.count() > before, {timeout: 5000}).toBe(true)
+				.catch(() => failures.push('a tap opens nothing (hash stays ' + hash + ', the list stays, no dialog)'));
+			// a dialog it opened goes again, or it covers the next module's list
+			await dialogs.count() > before && await page.keyboard.press('Escape');
 
 			errors.length && failures.push('errors: ' + [...new Set(errors)].join(' | '));
 

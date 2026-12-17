@@ -155,7 +155,8 @@ The "files run" column counts files of which at least one line ran.
 ### After C03: core data layer (2026-12-17)
 
 Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
-left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers; since the triage card 20261217-181529 it runs in
+~10 min: the App worker handles a test leaves open are closed by the fixture, docs/neo-testing.md). The sources grew since the baseline (Entity/changes
 follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
 
 | folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |

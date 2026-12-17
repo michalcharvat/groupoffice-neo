@@ -68,8 +68,9 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
 - The default test timeout is 45 s (`e2e/playwright.config.mjs`), so a hanging test frees its e2e slot soon. A test
   that needs longer (above ~30 s under `NEO_COVERAGE`) sets `test.setTimeout()` as its first line; amd/sf specs were
   not timed when the default came down from 90 s (2026-12-17). Run large sets in batches (one project folder or a few
-  files per `e2e-slot.sh` call) and select files by path (`e2e/foo.spec.mjs`): a bare word also matches the worktree
-  name in the path.
+  files per `e2e-slot.sh` call) and select files by path (`e2e/foo.spec.mjs`,
+  `go/modules/community/notes/views/neo/e2e/notes.spec.mjs`): the filter is a regular expression over the absolute
+  path, so a bare word also matches the worktree name and a `../../` prefix matches nothing.
 - Parity of a whole module with GO 26 (the same user story in the classic client and in neo, JMAP calls and end
   state compared): the runtime diff runner, `docs/neo-runtime-diff.md`.
 - What no test runs yet (unit and e2e JS coverage per file, core folder and module): `npm run coverage`,
