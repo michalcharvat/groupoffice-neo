@@ -326,3 +326,33 @@ test('notes: Add needs a checked creatable book; Enter edits the selected note',
 		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
 	}
 });
+
+test('notes: a note deleted elsewhere empties its detail and leaves its route', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	// a book the user may delete notes in (Acl::LEVEL_DELETE)
+	const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 40}, limit: 1}, 'q']]),
+		  [[, {created: {a: {id}}}]] = await jmap(page, [['Note/set', {create: {a: {name, noteBookId: bookId, content: ''}}}, 's']]),
+		  detailId = await openDetail(app, 'notes/note/' + id);
+
+	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name, 'the note in the detail');
+
+	// destroyed outside this client: only the push (stateChange) tells the detail
+	const [[, {destroyed}]] = await jmap(page, [['Note/set', {destroy: [id]}, 'd']]);
+	expect(destroyed.map(String)).toContain(String(id));
+
+	// GOUI DetailPanel: the hash goes back to the module root and the detail empties (no "Not found"); a grid selection
+	// (grid reload without the row) and a record loaded by id (push reload) both end here
+	const notFoundId = await component(app, {reference: 'notFound'}, {rootId: detailId});
+
+	await until(async () => new URL(page.url()).hash === '#notes', 'the hash back to #notes');
+	await until(async () => {
+		const {record, requestedId} = await app.getComponent(detailId, ['record', 'requestedId']);
+		return !record && !requestedId && (await app.getComponent(notFoundId, ['hidden'])).hidden === true
+	}, 'the detail empty, without "Not found"');
+});
