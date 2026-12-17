@@ -7,7 +7,7 @@ import {component, credentials, expect, login, openModule, test, until} from './
  * The geometry of the grids with and without hideHeaders on the page
  *
  * @param {import('@playwright/test').Page} page
- * @returns {Promise<Object[]>} {hidden, inert, gridTop, headerHeight, firstRowTop, gridWidth, cellWidths}
+ * @returns {Promise<Object[]>} {hidden, inert, gridTop, headerHeight, firstRowTop, gridWidth, dp, cellWidths}
  */
 function measure(page) {
 	return page.evaluate(() => [...document.querySelectorAll('.go-grid')].filter(grid => grid.offsetParent).map(grid => {
@@ -23,6 +23,8 @@ function measure(page) {
 			headerHeight: header?.getBoundingClientRect().height,
 			firstRowTop : row?.getBoundingClientRect().top,
 			gridWidth   : body?.getBoundingClientRect().width,
+			// configured widths are dp (GOUI): px per dp, 1 in Paper, less in Compact
+			dp          : parseFloat(getComputedStyle(document.documentElement).fontSize) / 10,
 			cellWidths  : row ? [...row.querySelectorAll('.neo-grid-cell')].map(cell => Math.round(cell.getBoundingClientRect().width)) : []
 		}
 	}))
@@ -50,9 +52,10 @@ test('grid hideHeaders: dev table demo (admin)', async ({neuralLink, page}) => {
 	expect(grid.inert).toBe(true);
 	// the first row sits at the top of the grid (its 1 px border above)
 	expect(Math.abs(grid.firstRowTop - grid.gridTop)).toBeLessThanOrEqual(1);
-	// ID is fixed at 80 px, Title (flex) takes the rest of the body
-	expect(Math.abs(grid.cellWidths[1] - 80)).toBeLessThanOrEqual(1);
-	expect(grid.cellWidths[0]).toBeGreaterThan(grid.gridWidth - 80 - 40);
+	// ID is fixed at 80 dp, Title (flex) takes the rest of the body
+	const idWidth = Math.round(80 * grid.dp);
+	expect(Math.abs(grid.cellWidths[1] - idWidth)).toBeLessThanOrEqual(1);
+	expect(grid.cellWidths[0]).toBeGreaterThan(grid.gridWidth - idWidth - 40);
 
 	if (process.env.NEO_SCREENSHOTS) {
 		for (const dark of [false, true]) {

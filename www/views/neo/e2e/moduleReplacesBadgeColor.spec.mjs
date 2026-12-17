@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {component, credentials, expect, jmap, openModule, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, component, credentials, expect, jmap, openModule, test, until} from './neuralLink.mjs';
 
 // ModuleRegistry `replaces` and `badge.color` (classic amd/tasks hid community/tasks' tab and start menu entry and
 // showed its count in orange; community/tasks' routes, portlet and links kept working). No core module uses them, so

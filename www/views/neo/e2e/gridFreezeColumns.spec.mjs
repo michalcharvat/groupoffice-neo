@@ -1,4 +1,4 @@
-import {cleanUp, component, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, cleanUp, component, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
 
 // GO.grid.GridPanel freezeColumns (GOUI Table): a right click on a header offers "Freeze up to here"; the columns up to
 // it move into neo's locked start region, the choice survives a reload (state) and "Unfreeze columns" undoes it.
@@ -37,7 +37,37 @@ const name = 'e2e freeze ' + Date.now();
 
 test.afterEach(({page}) => cleanUp(page, 'Note', 'name', name));
 
-test('freeze columns from the header menu, kept over a reload (notes, neotest)', async ({neuralLink, page}) => {
+/**
+ * Waits until the grid stored `frozen` as its frozen column and sends the state to the server at once: the server
+ * copy, which wins on load, goes 2 s after the grid stored it (State.mjs), so a reload or the end of the test before
+ * that keeps the older one.
+ * @param {Object} browser
+ * @param {import('@playwright/test').Page} page
+ * @param {Object} app
+ * @param {String} gridId
+ * @param {String|null} frozen
+ */
+async function sendState(browser, page, app, gridId, frozen) {
+	const {stateId, windowId} = await app.getComponent(gridId, ['stateId', 'windowId']),
+		  worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
+
+	try {
+		expect(await worker.evaluate(async ([origin, stateId, windowId, frozen]) => {
+			const State = await import(origin + '/views/neo/src/State.mjs');
+
+			for (let i = 0; i < 50 && ((await State.getState(stateId, windowId)).frozenColumn || null) !== frozen; i++) {
+				await new Promise(resolve => setTimeout(resolve, 200))
+			}
+
+			await State.flushServerState();
+			return (await State.getState(stateId, windowId)).frozenColumn || null
+		}, [new URL(page.url()).origin, stateId, windowId, frozen])).toBe(frozen)
+	} finally {
+		await worker.close()
+	}
+}
+
+test('freeze columns from the header menu, kept over a reload (notes, neotest)', async ({browser, neuralLink, page}) => {
 	await login(page);
 
 	// a row to show the frozen cells, made before the app loads notes (notes.spec.mjs)
@@ -65,6 +95,7 @@ test('freeze columns from the header menu, kept over a reload (notes, neotest)',
 		expect((await app.getComponent(gridId, ['frozenColumn'])).frozenColumn).toBe('name');
 
 		// state: the frozen column comes back after a reload
+		await sendState(browser, page, app, gridId, 'name');
 		await page.reload();
 		app    = await neuralLink.connectToApp('go');
 		viewId = await openModule(app, 'notes');
@@ -74,7 +105,9 @@ test('freeze columns from the header menu, kept over a reload (notes, neotest)',
 		// leave the shared state as found
 		if ((await app.getComponent(gridId, ['frozenColumn'])).frozenColumn) {
 			await headerMenu(page, app, gridId, 'name', 'Unfreeze columns');
-			await until(async () => !(await isFrozen(page, app, gridId, 'name')), 'unfrozen')
+			await until(async () => !(await isFrozen(page, app, gridId, 'name')), 'unfrozen');
+			// on the server too, or the next run starts frozen
+			await sendState(browser, page, app, gridId, null)
 		}
 	}
 });

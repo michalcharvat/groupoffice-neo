@@ -18,8 +18,9 @@ const TILE_SLOTS = {
 	zpushadmin : ['leading', 'subtitle']
 };
 
-// a log: only an entry with changes opens (their dialog), the first one may have none
-const NO_OPEN = new Set(['history']);
+// history, a log: only an entry with changes opens (their dialog), the first one may have none. calendar: its agenda
+// (GO.calendar.DayList) selects the tapped item, a double click opens it
+const NO_OPEN = new Set(['history', 'calendar']);
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 

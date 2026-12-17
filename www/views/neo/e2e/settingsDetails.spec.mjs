@@ -45,7 +45,24 @@ test('System settings → General: PDF font is saved, the translation spreadshee
 	// the language picked in the combo, not the saved one (not saved here)
 	await app.setProperties(await component(app, {name: 'settings.language'}, {rootId: panelId}), {value: 'nl'});
 
-	const [download] = await Promise.all([page.waitForEvent('download', {timeout: 60000}), button.click()]);
+	// go-cards: the export walks the source tree, and while the System settings cards still load (~30 requests) the
+	// shared folder at times refuses a directory ("RecursiveDirectoryIterator … Failed to open directory", also with
+	// curl alone under load; docs/neo-testing.md): a second click once the dialog is idle
+	const refused    = [],
+		  exportOnce = () => Promise.all([page.waitForEvent('download', {timeout: 45000}), button.click()]).then(([d]) => d);
+
+	// the App worker logs the server's error in the page console
+	page.on('console', m => m.text().includes('Failed to open directory') && refused.push(m.text()));
+
+	const download = await exportOnce().catch(async e => {
+		// only that refusal: any other missing download fails here
+		if (!refused.length) {
+			throw e
+		}
+
+		console.log('translation export: the shared folder refused a directory, retried once');
+		return exportOnce()
+	});
 
 	expect(download.suggestedFilename()).toMatch(/\.csv$/);
 	// header row: package;module;EN;<ISO code of the language>

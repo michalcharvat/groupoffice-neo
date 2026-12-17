@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {credentials, expect, login, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, credentials, expect, login, test, until} from './neuralLink.mjs';
 
 // GO.jmap.Client shows translated messages for a request that timed out or could not reach the server, an HTTP error
 // of the server and a disabled account (ExtJS Jmap.js, StoreTrait.js, common.js, JsonStore.js, AuthenticationManager.js),
