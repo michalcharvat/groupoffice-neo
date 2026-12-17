@@ -1,3 +1,4 @@
+- Comments: in the new web client a right click on a comment opens its menu with Edit and Delete (greyed out when you may not change the comment), and removing a link asks "Are you sure you want to unlink this item?", as in GroupOffice 26
 - Summary: in the new web client an announcement has a Permissions tab where you choose who may read it, as in the classic client
 - Core: in the new web client a new app password (My account, Account) needs at least one protocol: without one Save is refused with a message, as in GroupOffice 26
 - Core: in the new web client the categories of an event or a task are picked with check boxes in a list that stays open, so you can tick several at once and untick one to remove it, as in GroupOffice 26
