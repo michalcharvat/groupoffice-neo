@@ -93,11 +93,11 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * @summary The right click on a comment shows its menu, not the browser's.
+     * @summary The right click on a comment shows its menu, not the browser's: per mount, so also in a popped out window.
      */
-    onConstructed() {
-        super.onConstructed();
-        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-comment'], windowId: this.windowId})
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-comment'], windowId: this.windowId})
     }
 
     /**
