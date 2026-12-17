@@ -154,6 +154,9 @@ class UserDefaultsWindow extends Window {
         this.requestClose()
     }
 
+    /**
+     * @summary Validates and saves the defaults under a "Saving..." mask, then closes.
+     */
     async submit() {
         let me     = this,
             panel  = me.getReference('panel'),
@@ -164,13 +167,18 @@ class UserDefaultsWindow extends Window {
         }
 
         button.disabled = true;
+        // ExtJS UserDefaultsWindow masked the save
+        me.isLoading    = t('Saving...');
 
         try {
             if (await panel.validate() && await panel.save()) {
                 me.close()
             }
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false
+            }
         }
     }
 }

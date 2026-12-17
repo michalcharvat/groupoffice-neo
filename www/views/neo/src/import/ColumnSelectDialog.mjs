@@ -219,7 +219,7 @@ class ColumnSelectDialog extends Window {
     }
 
     /**
-     * Saves the checked columns: into the chosen preset when the name is unchanged, as a new
+     * @summary Saves the checked columns under a "Saving..." mask: into the chosen preset when the name is unchanged, as a new
      * preset otherwise
      */
     async savePreset() {
@@ -235,6 +235,9 @@ class ColumnSelectDialog extends Window {
 
         const values = {name, columns: me.getSelection(), userId: client.user?.id, entity: me.entity};
 
+        // ExtJS ColumnSelectDialog
+        me.isLoading = t('Saving...');
+
         try {
             let savedId;
 
@@ -249,6 +252,8 @@ class ColumnSelectDialog extends Window {
             me.isDestroyed || me.applyPreset(savedId)
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 

@@ -104,7 +104,7 @@ class AccountDialog extends Dialog {
     }
 
     /**
-     * SmtpAccount/test: a message to the sender address, with the values on screen
+     * @summary SmtpAccount/test under a "Sending..." mask: a message to the sender address, with the values on screen
      * @protected
      */
     async sendTestMessage() {
@@ -122,7 +122,13 @@ class AccountDialog extends Dialog {
         params.encryption ||= null;
         me.form.currentId && (params.id = me.form.currentId);
 
+        if (me.isDestroyed) {
+            return
+        }
+
         button.disabled = true;
+        // ExtJS smtp.AccountDialog test
+        me.isLoading    = t('Sending...');
 
         try {
             await client.call('SmtpAccount/test', params);
@@ -130,7 +136,12 @@ class AccountDialog extends Dialog {
         } catch (e) {
             notifyError(me, new Error(fmt(t('Failed to send message to {email}'), {email}) + ': ' + (e.description || e.message || e)))
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false;
+                // a change pushed while it was masked (GO.form.Dialog waits for the mask)
+                me.checkPendingExternalChange()
+            }
         }
     }
 }

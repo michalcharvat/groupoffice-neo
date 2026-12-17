@@ -63,7 +63,7 @@ class NotificationsPanel extends SettingsPanel {
     }
 
     /**
-     * core/Settings/sendTestMessage with the changed values: a message to the system e-mail
+     * @summary core/Settings/sendTestMessage under a "Sending..." mask, with the changed values: a message to the system e-mail
      * @protected
      */
     async sendTestMessage() {
@@ -71,11 +71,13 @@ class NotificationsPanel extends SettingsPanel {
             button = me.getReference('testButton'),
             email  = await me.getSetting('systemEmail');
 
-        if (!await me.validate()) {
+        if (!await me.validate() || me.isDestroyed) {
             return
         }
 
         button.disabled = true;
+        // ExtJS NotificationsPanel sendTestMessage()
+        me.isLoading    = t('Sending...');
 
         try {
             const params = (await me.getModified()).settings || {};
@@ -88,7 +90,10 @@ class NotificationsPanel extends SettingsPanel {
         } catch (e) {
             notifyError(me, new Error(fmt(t('Failed to send message to {email}'), {email}) + ': ' + (e.message || e)))
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false
+            }
         }
     }
 

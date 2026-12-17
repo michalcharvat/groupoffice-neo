@@ -51,7 +51,8 @@ export function storeQuery(store) {
 }
 
 /**
- * Exports entities and downloads the file. Errors are shown as notifications.
+ * @summary Exports entities and downloads the file. Errors are shown as notifications. The owner is masked
+ * "Exporting..." while the ids load and while the server takes the job (not while it runs in the background).
  * @param {Neo.component.Base} owner the component that asks (appName, windowId; nothing happens once it is destroyed)
  * @param {Object} options
  * @param {String} options.entity e.g. 'Contact'
@@ -61,8 +62,21 @@ export function storeQuery(store) {
  * @returns {Promise<Boolean>} true when the file was downloaded
  */
 export async function exportEntities(owner, {entity, extension, ids = null, query = null}) {
+    // ExtJS go.util.exportToFile: "Exporting..." over the page until the server took the job
+    const text = t('Exporting...'),
+          mask = async request => {
+              // not over another mask (a grid's "Loading..."), and only its own taken away
+              const own = !owner.isDestroyed && !owner.isLoading && (owner.isLoading = text);
+
+              try {
+                  return await request()
+              } finally {
+                  own && !owner.isDestroyed && owner.isLoading === text && (owner.isLoading = false)
+              }
+          };
+
     try {
-        ids ??= (await client.call(entity + '/query', query || {})).ids;
+        ids ??= (await mask(() => client.call(entity + '/query', query || {}))).ids;
 
         if (!ids?.length) {
             throw new Error(t("There's nothing to export"))
@@ -84,7 +98,7 @@ export async function exportEntities(owner, {entity, extension, ids = null, quer
             }
         }
 
-        const job = runBackgroundJob(() => client.call(entity + '/export', {extension, ids, background: true, ...columns ? {columns} : {}}));
+        const job = runBackgroundJob(() => mask(() => client.call(entity + '/export', {extension, ids, background: true, ...columns ? {columns} : {}})));
 
         notify(owner, t('You will be notified when the export is complete. You can close this window now.'), {title: t('Export in progress')});
 

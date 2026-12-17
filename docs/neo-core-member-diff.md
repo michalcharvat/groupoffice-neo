@@ -290,7 +290,7 @@ Map row: map:198, map status before this diff: done. Verdict: done
 - HERE: text "Import fieldsets from JSON-file" (import button) — neo `src/customfields/EntityDialog.mjs:63-71` (UploadButton "Import", admin only, `importJson()`; reworded).
 - HERE: text "Importing..." — neo `src/customfields/EntityDialog.mjs:504` `importJson()` (feedback "Import messages" at :519).
 - HERE: text "No items to display" — neo `src/grid/GridPanel.mjs:378`.
-- REPLACED: text "Deleting..." (mask) — `EntityPanel.js:462` → neo `src/customfields/EntityDialog.mjs:488-494` (`saving` flag while the delete runs).
+- DONE: text "Deleting..." (mask) — `EntityPanel.js:462` → neo `src/customfields/EntityDialog.mjs:488-494` (`saving` flag while the delete runs). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### customfields/ExportDialog.js — go.customfields.ExportDialog, go.customfields.ExportPanel → src/customfields/ExportDialog.mjs
 Map row: map:199, map status before this diff: done. Verdict: done
@@ -426,7 +426,7 @@ Map row: map:242, map status before this diff: done. Verdict: done
 
 ### util.js — go.util, go.lookupPrincipal, go.print, go.reload, go.Colors → src/util.mjs, src/Format.mjs, src/clipboard.mjs, src/Mail.mjs, src/download.mjs, src/print.mjs, src/export/exportEntities.mjs, src/import/importFile.mjs
 Map row: map:245, map status before this diff: done. Verdict: done
-- REPLACED: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification).
+- DONE: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:472`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
 - HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:490`.
 
@@ -574,7 +574,7 @@ Map row: map:288, map status before this diff: done. Verdict: done
 - REPLACED: `createFieldSet` (overridden by sf invoices InvoiceBatchEditDialog) — ExtJS `form/BatchEditDialog.js:38` → neo hooks `createFormItems()` / `restrictRows()` / `wrapItems()` / `createRow()` `src/form/BatchEditDialog.mjs:265-305`.
 - HERE: `setIds` → `ids` config — neo `src/form/BatchEditDialog.mjs:71`.
 - HERE: `submit` → `save()` with `Entity/set` update — neo `src/form/BatchEditDialog.mjs:387-420`.
-- REPLACED: `Saving...` mask — ExtJS `form/BatchEditDialog.js:117` → neo save button disabled while saving `src/form/BatchEditDialog.mjs:401`.
+- DONE: `Saving...` mask — ExtJS `form/BatchEditDialog.js:117` → neo save button disabled while saving `src/form/BatchEditDialog.mjs:401`. Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### form/CheckboxGroup.js — go.form.CheckboxGroup → src/form/CheckboxGroup.mjs
 Map row: map:289, map status before this diff: done. Verdict: done
@@ -671,7 +671,7 @@ Map row: map:298, map status before this diff: done. Verdict: done.
 - HERE: JMAP `Entity/get` — neo `src/form/EntityPanel.mjs:109`, `:376`.
 - HERE: JMAP `Entity/set` — neo `src/form/EntityPanel.mjs:361`.
 - HERE: texts `Warning` / `The entity has been modified by someone else…` — neo `src/form/Dialog.mjs:875-876`.
-- REPLACED: text `Saving...` (mask) — ExtJS `form/EntityPanel.js:167` → neo `src/form/Dialog.mjs:721` (`isLoading` while saving, Save disabled).
+- DONE: text `Saving...` (mask) — ExtJS `form/EntityPanel.js:167` → neo `src/form/Dialog.mjs:721` (`isLoading` while saving, Save disabled). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - REPLACED: text `Sorry, you don't have permissions to update this item` — ExtJS `form/EntityPanel.js:199` → neo `src/form/EntityPanel.mjs:408` (`describeError()` shows the SetError description, which the server sets to "Permission denied", go/core/jmap/EntityController.php:934).
 
 ### form/FileButtonField.js — go.form.FileButtonField → src/form/BlobField.mjs
@@ -883,7 +883,7 @@ Map row: map:340, map status before this diff: done. Verdict: done.
 Map row: map:341, map status before this diff: done. Verdict: done.
 - HERE: delete preset with confirmation ("Confirm", "Are you sure you want to delete this item?") — neo `src/import/ColumnSelectDialog.mjs:264-268` (reworded "Confirm delete" / "…delete '{item}'?").
 - REPLACED: "Create new preset" (+ prompt for a name) — ExtJS `import/ColumnSelectDialog.js:120` → neo `src/import/ColumnSelectDialog.mjs:88-96`, `:225` (Name field + Save: a changed name saves a new preset).
-- NOT NEEDED: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()).
+- DONE: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### import/CsvMappingDialog.js — go.import.CsvMappingDialog → src/import/CsvMappingDialog.mjs
 Map row: map:346, map status before this diff: done. Verdict: done.
@@ -899,7 +899,7 @@ Map row: map:343, map status before this diff: done. Verdict: done.
 
 ### license/LicenseDialog.js — go.license.LicenseDialog → src/license/LicenseDialog.mjs
 Map row: map:345, map status before this diff: done. Verdict: done.
-- REPLACED: "Saving..." mask — ExtJS `license/LicenseDialog.js:65` → neo `src/license/LicenseDialog.mjs:144` (field and save buttons locked while saving).
+- DONE: "Saving..." mask — ExtJS `license/LicenseDialog.js:65` → neo `src/license/LicenseDialog.mjs:144` (field and save buttons locked while saving). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### links/CreateLinkButton.js — go.links.CreateLinkButton → src/links/CreateLinkButton.mjs
 Map row: map:346, map status before this diff: done. Verdict: done.
@@ -950,7 +950,7 @@ Map row: map:356, map status before this diff: done. Verdict: done.
 ### login/BaseLoginPanel.js — go.login.BaseLoginPanel → src/login/AuthenticatorPanel.mjs
 Map row: map:357, map status before this diff: done. Verdict: done.
 - REPLACED: `success` event — ExtJS `login/BaseLoginPanel.js:6` → neo `src/login/AuthenticatorPanel.mjs:82` (`next` event; LoginView authenticates and advances, `apps/go/view/LoginView.mjs:350`). Users (sf:yubicoauthenticator) port to AuthenticatorPanel.
-- REPLACED: "loading..." mask — ExtJS `login/BaseLoginPanel.js:54` → neo `apps/go/view/LoginView.mjs:381` (`panel.isLoading = true`).
+- DONE: "loading..." mask — ExtJS `login/BaseLoginPanel.js:54` → neo `apps/go/view/LoginView.mjs:381` (`panel.isLoading = true`). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### login/ForcePasswordChangePanel.js — go.login.ForcePasswordChangePanel → src/login/ForcePasswordChangePanel.mjs
 Map row: map:359, map status before this diff: done. Verdict: done.
@@ -1002,7 +1002,7 @@ Map row: map:369, map status before this diff: partial. Verdict: done.
 Map row: map:371, map status before this diff: done. Verdict: done.
 - REPLACED: rpc `modules/module/updateModuleModel` (enable/disable of a non-refactored module) — ExtJS `modules/SystemSettingsModuleGrid.js:342` → neo `src/modules/SystemSettingsModuleGrid.mjs:227` (legacy `modules/module/update`; refactored modules Module/set at :220; the sort-order editor that also used it is commented out in ExtJS :205-210).
 - HERE: "Modules", "No modules available", "Check your installation folder…", "Author", "Disable"/"Enable"/"Install" — neo `src/systemsettings/ModuleTiles.mjs:129-183`.
-- NOT NEEDED: "Saving..." mask, "Error" alert — ExtJS `modules/SystemSettingsModuleGrid.js:305`, `:397` (neo awaits the call and reports through notifyError).
+- DONE: "Saving..." mask, "Error" alert — ExtJS `modules/SystemSettingsModuleGrid.js:305`, `:397` (neo awaits the call and reports through notifyError). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### oauth/ClientGrid.js — go.oauth.ClientGrid → src/oauth/SystemSettingsPanel.mjs
 Map row: map:373, map status before this diff: done. Verdict: done.
@@ -1054,7 +1054,7 @@ Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
 ### smtp/AccountDialog.js — go.smtp.AccountDialog → src/smtp/AccountDialog.mjs
 Map row: map:387, map status before this diff: done. Verdict: done
-- REPLACED: "Sending..." mask while the test message is sent — ExtJS `smtp/AccountDialog.js:115` → neo `src/smtp/AccountDialog.mjs:125,133` (the test button is disabled during SmtpAccount/test).
+- DONE: "Sending..." mask while the test message is sent — ExtJS `smtp/AccountDialog.js:115` → neo `src/smtp/AccountDialog.mjs:125,133` (the test button is disabled during SmtpAccount/test). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - REPLACED: "Failed" alert title — ExtJS `smtp/AccountDialog.js:132` → neo `src/smtp/AccountDialog.mjs:131` (notifyError with title "Error" and the same "Failed to send message to {email}" text + server description).
 
 ### smtp/GridPanel.js — go.smtp.GridPanel → src/smtp/GridPanel.mjs
@@ -1093,7 +1093,7 @@ Card: `20261217-110830-neo-core-settings-details-debug-warning`
 ### systemsettings/NotificationsPanel.js — go.systemsettings.NotificationsPanel → src/systemsettings/NotificationsPanel.mjs
 Map row: map:394, map status before this diff: done. Verdict: done
 - HERE: title "Notifications" — neo `src/systemsettings/cards.mjs:15`.
-- REPLACED: "Sending..." mask and "Failed" alert of "Send test message" — ExtJS `systemsettings/NotificationsPanel.js:109,128` → neo `src/systemsettings/NotificationsPanel.mjs:69-78` (button disabled while core/Settings/sendTestMessage runs; notify/notifyError, `:6`).
+- DONE: "Sending..." mask and "Failed" alert of "Send test message" — ExtJS `systemsettings/NotificationsPanel.js:109,128` → neo `src/systemsettings/NotificationsPanel.mjs:69-78` (button disabled while core/Settings/sendTestMessage runs; notify/notifyError, `:6`). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### systemsettings/Panel.js — go.systemsettings.Panel → src/systemsettings/Panel.mjs
 Map row: map:395, map status before this diff: done. Verdict: done

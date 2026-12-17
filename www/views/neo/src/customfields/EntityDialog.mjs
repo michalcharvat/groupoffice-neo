@@ -469,6 +469,7 @@ class EntityDialog extends Window {
     }
 
     /**
+     * @summary Asks, then deletes a field or field set under a "Deleting..." mask and reloads.
      * @param {Object} record
      */
     async remove(record) {
@@ -485,20 +486,24 @@ class EntityDialog extends Window {
             return
         }
 
+        // ExtJS customfields EntityPanel
+        me.isLoading = t('Deleting...');
+
         try {
             me.saving = true;
             await client.set(record.isFieldSet ? 'FieldSet' : 'Field', {destroy: [record.id]})
         } catch (e) {
             notifyError(me, e)
         } finally {
-            me.saving = false
+            me.saving = false;
+            me.isDestroyed || (me.isLoading = false)
         }
 
         me.isDestroyed || me.load()
     }
 
     /**
-     * FieldSet/importFromJson: adds the file's field sets and fields that don't exist yet
+     * @summary FieldSet/importFromJson under an "Importing..." mask: adds the file's field sets and fields that don't exist yet
      * @param {File} file
      */
     async importJson(file) {
@@ -510,6 +515,7 @@ class EntityDialog extends Window {
         }
 
         button.disabled = true;
+        me.isLoading    = t('Importing...');
 
         try {
             const {blobId}   = await uploader.upload(file, {component: me}),
@@ -521,7 +527,10 @@ class EntityDialog extends Window {
         } catch (e) {
             notifyError(me, e)
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false
+            }
         }
     }
 
