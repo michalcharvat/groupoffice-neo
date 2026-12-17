@@ -14,7 +14,9 @@ class AttachmentsField extends CoreAttachmentsField {
     static config = {
         className     : 'GO.calendar.field.AttachmentsField',
         name          : 'links',
-        hasDisposition: false
+        hasDisposition: false,
+        // shortcut: files/file/createBlob gives no type, which blobToItem() keeps; offer it once createBlob returns the type
+        addFromFiles  : false
     }
 
     /**

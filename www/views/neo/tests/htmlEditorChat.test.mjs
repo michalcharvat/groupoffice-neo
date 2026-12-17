@@ -496,6 +496,13 @@ describe('HtmlEditor chat composer mode', () => {
                 answer({query: 'Jo', items: []});
                 assert.deepEqual(sent, ['insertImages']);
 
+                // pasted HTML with an image rendering (Word): the browser pastes it, its text is kept
+                sent.length = 0;
+                let prevented = false;
+                addon.onImageFiles('ed', {...event('paste'), preventDefault: () => prevented = true}, {files, types: ['text/html', 'Files']});
+                assert.equal(prevented, false);
+                assert.deepEqual(sent, []);
+
                 // pasteImages: the images come later from a FileReader
                 sent.length = 0;
                 type('@Ji');

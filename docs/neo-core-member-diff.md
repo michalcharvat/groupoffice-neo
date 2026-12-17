@@ -561,12 +561,12 @@ Map row: map:285, map status before this diff: done. Verdict: done
 - HERE: key `Enter` — neo `src/form/ChipsField.mjs:357`.
 
 ### form/AttachmentsField.js — go.form.AttachmentsField → src/form/AttachmentsField.mjs
-Map row: map:287, map status before this diff: done. Verdict: partial
+Map row: map:287, map status before this diff: done. Verdict: done (2026-12-17)
 - HERE: `getValue` — neo field `value` ([{blobId, name, …}], `src/form/AttachmentsField.mjs:12`) (amd tasks MessageDialog reads it).
 - HERE: `Open` — neo link to the blob `src/form/AttachmentsField.mjs:199`.
 - HERE: `Delete` — neo remove button `src/form/AttachmentsField.mjs:204-205`.
 - HERE: `Upload` — neo "Attach files" button `src/form/AttachmentsField.mjs:102,225`.
-- GAP: `Add from Group-Office` (pick existing files from the files module as attachments) — ExtJS `form/AttachmentsField.js:252-281`; neo: nothing (looked in `src/form/AttachmentsField.mjs`; the files picker exists as ModuleRegistry `selectFiles`, used by `src/links/AddLinkButton.mjs:183-200`); used by: user-visible (Attachments custom field `src/customfields/types.mjs:391-404`, amd `tasks/views/extjs3/MessageDialog.js`).
+- HERE (was GAP): `Add from Group-Office` — neo `addFromFiles` button (on by default when the files module registers `selectFiles`), `onAddFromFiles()` in `src/form/AttachmentsField.mjs`: picks with ModuleRegistry `selectFiles` and makes blobs with `files/file/createBlob` (`src/form/fileBlobs.mjs`, as ExtJS `createBlobs`). Off in the e-mail composer (own "Add from personal folder", `ComposerAttachmentsField.mjs`) and in the calendar's field (createBlob gives no type, `calendar/views/neo/view/field/AttachmentsField.mjs`); hidden in the comment editor by CSS like "Attach files". Tests: `tests/selectFromFiles.test.mjs`, `e2e/addFromFiles.spec.mjs`.
 Card: `20261217-110825-neo-core-attach-insert-from-files-attach`
 
 ### form/BatchEditDialog.js — go.form.BatchEditDialog → src/form/BatchEditDialog.mjs
@@ -1424,9 +1424,9 @@ Map row: map:594, map status before this diff: done. Verdict: done.
 - NOT NEEDED: text `Overwrite default permissions for this item (click apply to activate)` — ExtJS `legacy:panels/PermissionsPanel.js:209` (only shown with `isOverwritable`, which no module sets).
 
 ### legacy:plugins/HtmlEditorImageInsert.js — GO.plugins.HtmlEditorImageInsert → src/form/HtmlEditor.mjs
-Map row: map:602, map status before this diff: done. Verdict: partial.
-- GAP: "Insert image in the text" toolbar menu (Upload from computer + "Add from Group-Office" file picker) in the e-mail composer — ExtJS `legacy:plugins/HtmlEditorImageInsert.js:51,59,84` used by `legacy:base/email/EmailEditorPanel.js:354`; neo: the composer editor has only `pasteImages` (modules/email/views/neo/view/composer/ComposerWindow.mjs:212-218), no `imageUpload` button; core `src/form/HtmlEditor.mjs:126` imageUpload has no "from Files" choice at all; used by: user-visible (email composer; amd news uses imageUpload, amd:news/views/neo/view/NewsDialog.mjs:83).
-- REPLACED: event `insert` (inline attachment bookkeeping) — ExtJS `legacy:plugins/HtmlEditorImageInsert.js:26` → neo composer embeds data: images server-side on send (ComposerWindow.mjs:216).
+Map row: map:602, map status before this diff: done. Verdict: done (2026-12-17).
+- HERE (was GAP): "Insert image in the text" (Upload + "Add from Group-Office") — two toolbar buttons instead of a menu: `image` (upload) and `imageFromFiles` (`src/form/HtmlEditor.mjs` `onImageFromFilesClick()`, shown with imageUpload when the files module registers `selectFiles`): picked images (jpg, jpeg, png, gif, bmp, webp; other files are dropped) become blobs (`src/form/fileBlobs.mjs`) and are inserted as `<img data-blob-id>` by the addon's `insertHtml()` (`src/main/addon/HtmlEditor.mjs`). The e-mail composer now uses `imageUpload` (ComposerWindow.mjs, htmlField) instead of `pasteImages` and waits for running image uploads before sending; the server embeds blob images on send (`GO\Base\Mail\Message::_embedPastedImages()`, `Blob::parse()`). Notes and amd news get the button through imageUpload. A paste that carries HTML besides an image file (Word, a web page) is left to the browser so its text stays (as pasteImages did). Known limit: a pick that finishes while the editor moves to a popout window is not inserted. Tests: `tests/selectFromFiles.test.mjs`, `e2e/addFromFiles.spec.mjs`, `modules/email/views/neo/e2e/email.spec.mjs` ("the composer inserts images").
+- REPLACED: event `insert` (inline attachment bookkeeping) — ExtJS `legacy:plugins/HtmlEditorImageInsert.js:26` → the server embeds the blob images of the body on send (`Message::_embedPastedImages()`).
 - HERE: text `Upload` — neo `src/form/HtmlEditor.mjs:91` (image command, where imageUpload is on).
 Card: `20261217-110825-neo-core-attach-insert-from-files-attach`
 
