@@ -55,8 +55,8 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
 - **Run:** from `www/views/neo` (after `npm install`; headless Chromium: `npx playwright install chromium`):
 
   ```sh
-  # run the neo browser tests against a card container
-  GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  # run the neo browser tests against a card's go-cards instance (its port from go-card.sh up), max 3 runs at a time
+  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
   ```
 
   `GO_URL` defaults to `http://localhost:8027/`; the config refuses any host but `localhost` (the tests send

@@ -131,12 +131,13 @@ and after the commit and lists the change config by config, the to-do of the fol
 ## Checks
 
 The merge usually brings database updates and a new `www/version.php`. Don't upgrade the shared dev database
-(`groupoffice` on db26) from a task: the :8026 and :8027 containers still run the old code. Test on a copy:
+(`groupoffice` on go-db) from a task: the :8026 and :8027 containers still run the old code. Test on a copy:
 
-- Clone the database in db26 (`CREATE DATABASE groupoffice_<name>`, `mariadb-dump groupoffice | mariadb
-  groupoffice_<name>`, grant it to user `groupoffice`), APFS-clone the data folder
-  (`cp -Rc ~/Projects/docker/groupoffice26-neo/data <dir>/data`) and render a config with that `db_name`.
-- Run a container from the `groupoffice26-groupoffice26` image on network `groupoffice26_go26` with the worktree's
+- Clone the database in go-db (`CREATE DATABASE groupoffice_<name>`, `mariadb-dump groupoffice | mariadb
+  groupoffice_<name>`, a DB user of its own with grants on it only; the db26 copies of `groupoffice` and
+  `groupoffice_neo` are stale since 2026-12-17), APFS-clone the data folder
+  (`cp -Rc ~/Projects/docker/groupoffice26-neo/data <dir>/data`) and render a config with that `db_name` and the clone's own DB user and password (`db_host` go-db).
+- Run a container from the `go-php:8.4` image on networks `go-infra` (go-db) and `groupoffice26_go26` (db26, PHPUnit) with the worktree's
   `www`, the module repos (business, nuw) from `~/Projects/groupoffice26/www/go/modules`, sf from
   `~/Projects/groupoffice26-neo-sf` and amd from `~/Projects/groupoffice26-neo-amd` (see "sf and amd modules for
   neo" below), the config, the
