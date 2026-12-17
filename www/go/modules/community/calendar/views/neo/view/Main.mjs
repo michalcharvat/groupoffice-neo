@@ -157,6 +157,7 @@ class Main extends ModulePanel {
                 module           : DatePicker,
                 reference        : 'picker',
                 enableRangeSelect: true,
+                showWeekNbs      : false, // GOUI Main.ts: off in the side picker
                 flex             : 'none',
                 listeners: {
                     select     : ({date}) => me.onPickerSelect(date),

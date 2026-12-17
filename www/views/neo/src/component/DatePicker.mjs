@@ -1,15 +1,16 @@
 import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
-import {addDays, addMonths, parseYmd, toYmd, userNow} from '../DateUtil.mjs';
+import {addDays, addMonths, parseYmd, toYmd, userNow, weekOfYear} from '../DateUtil.mjs';
 import {formatDate, userFormat} from '../Format.mjs';
 import {lookup, t} from '../Translate.mjs';
 
 /**
  * @summary A month of days to pick a date from (GOUI DatePicker), with an optional range: with
  * `enableRangeSelect` dragging over days picks a range. Weeks start on the user's first weekday; today is
- * outlined, the selected day or range filled. ‹ › page the months, the month title picks today.
+ * outlined, the selected day or range filled. ‹ › page the months; the month name opens the 12 months and the
+ * year a scrolling list of years (-100..+50) to jump without paging; ISO week numbers in front (`showWeekNbs`).
  *
  *     {module: DatePicker, enableRangeSelect: true, listeners: {
- *         select     : ({date}) => …,         // a click on a day, or the title (today)
+ *         select     : ({date}) => …,         // a click on a day
  *         selectRange: ({start, end}) => …    // a drag over days, both inclusive
  *     }}
  *     picker.setValue(start, end)             // shows that day or range and its month
@@ -30,6 +31,11 @@ class DatePicker extends Component {
          * @member {Boolean} enableRangeSelect=false
          */
         enableRangeSelect: false,
+        /**
+         * Shows the ISO week numbers in front of the weeks (GOUI DatePicker, on by default)
+         * @member {Boolean} showWeekNbs=true
+         */
+        showWeekNbs: true,
         _vdom: {cn: []}
     }
 
@@ -43,6 +49,8 @@ class DatePicker extends Component {
     anchor = null
     /** @member {Date|null} hover day under the mouse while dragging */
     hover = null
+    /** @member {String|null} list the open month or year list instead of the days: 'months', 'years' */
+    list = null
 
     /**
      * @summary Wires the navigation and the day clicks and drags, and renders the current month.
@@ -58,6 +66,7 @@ class DatePicker extends Component {
 
         me.addDomListeners([
             {click     : me.onNavClick,  delegate: '.go-datepicker-nav', scope: me},
+            {click     : me.onListClick, delegate: '.go-datepicker-item', scope: me},
             {mousedown : me.onDayDown,   scope: me},
             {mouseenter: me.onDayEnter,  delegate: '.go-datepicker-day', scope: me},
             {mouseup   : me.onDayUp,     scope: me},
@@ -78,21 +87,56 @@ class DatePicker extends Component {
         me.start = parseYmd(start);
         me.end   = end ? parseYmd(end) : null;
         me.month = new Date(start.getFullYear(), start.getMonth(), 1);
+        me.list  = null;
         me.render()
     }
 
     /**
-     * @summary ‹ › page the months, the title picks today.
+     * @summary ‹ › page the months, the month name and the year open (or close) their list.
      * @param {Object} data neo click event
      */
     onNavClick(data) {
-        const step = Number(data.path.find(n => n.data?.step)?.data.step || 0);
+        let me   = this,
+            nav  = data.path.find(n => n.data?.step || n.data?.list)?.data || {},
+            step = Number(nav.step || 0);
 
         if (step) {
-            this.month = addMonths(this.month, step);
-            this.render()
+            me.month = addMonths(me.month, step);
+            me.list  = null
         } else {
-            this.fire('select', {date: parseYmd(userNow())})
+            me.list = me.list === nav.list ? null : nav.list || null
+        }
+
+        me.render();
+
+        me.list === 'years' && me.promiseUpdate().then(() => me.centerYear()).catch(() => {})
+    }
+
+    /**
+     * @summary Scrolls the open year list (only the list, not the page around it) to centre the shown year, as GOUI.
+     */
+    async centerYear() {
+        let me       = this,
+            {windowId} = me,
+            id       = `${me.id}__list`,
+            [list, year] = await Neo.main.DomAccess.getBoundingClientRect({id: [id, `${me.id}__year-${me.month.getFullYear()}`], windowId});
+
+        // the list opens scrolled to the top: the year's offset in it is its distance from the list's top
+        year?.height && await Neo.main.DomAccess.scrollTo({id, value: year.top - list.top - (list.height - year.height) / 2, windowId})
+    }
+
+    /**
+     * @summary A month or a year in the open list shows that month and closes the list.
+     * @param {Object} data neo click event
+     */
+    onListClick(data) {
+        let me   = this,
+            pick = data.path.find(n => n.data?.month || n.data?.year)?.data;
+
+        if (pick) {
+            me.month = new Date(Number(pick.year || me.month.getFullYear()), pick.month ? pick.month - 1 : me.month.getMonth(), 1);
+            me.list  = null;
+            me.render()
         }
     }
 
@@ -193,10 +237,13 @@ class DatePicker extends Component {
             day        = addDays(me.month, -((me.month.getDay() - firstDay + 7) % 7)),
             dayNames   = lookup('short_days') || ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
             monthName  = lookup('full_months')?.[month + 1] || formatDate(me.month, 'F'),
-            rows       = [];
+            rows       = [],
+            arrow      = {tag: 'i', cls: ['go-icon'], text: 'arrow_drop_down'},
+            weekNbs    = me.showWeekNbs;
 
         for (let week = 0; week < 6; week++) {
-            const cells = [];
+            // the 4th day lies in the ISO week of a Monday and of a Sunday first weekday
+            const cells = weekNbs ? [{tag: 'td', cls: ['go-datepicker-weeknb'], text: String(weekOfYear(addDays(day, 3)))}] : [];
 
             for (let i = 0; i < 7; i++) {
                 const ymd = toYmd(day);
@@ -221,19 +268,62 @@ class DatePicker extends Component {
             rows.push({tag: 'tr', cn: cells})
         }
 
+        me.toggleCls('go-datepicker-weeknbs', weekNbs);
+
         me.vdom.cn = [{
             cls: ['go-datepicker-header'],
             cn : [
                 {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-icon'], 'data-step': '-1', title: t('Previous'), text: 'chevron_left'},
-                {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-datepicker-title'], title: t('Today'), text: `${monthName} ${me.month.getFullYear()}`},
+                {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-datepicker-title'], 'data-list': 'months', cn: [{tag: 'span', text: monthName}, arrow]},
+                {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-datepicker-title'], 'data-list': 'years', cn: [{tag: 'span', text: String(me.month.getFullYear())}, {...arrow}]},
                 {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-icon'], 'data-step': '1', title: t('Next'), text: 'chevron_right'}
             ]
-        }, {
+        }, me.list ? me.renderList() : {
             tag: 'table',
-            cn : [{tag: 'tr', cn: Array.from({length: 7}, (_, i) => ({tag: 'th', text: String(dayNames[(i + firstDay) % 7]).substring(0, 2)}))}, ...rows]
+            cn : [{tag: 'tr', cn: [
+                ...weekNbs ? [{tag: 'th'}] : [],
+                ...Array.from({length: 7}, (_, i) => ({tag: 'th', text: String(dayNames[(i + firstDay) % 7]).substring(0, 2)}))
+            ]}, ...rows]
         }];
 
         me.update()
+    }
+
+    /**
+     * @summary The open month list (the 12 months) or year list (150 years from 100 before this year, as GOUI) as
+     * vdom; the shown month or year is selected, the current one outlined. The items are buttons: Tab and Enter pick.
+     * @returns {Object}
+     */
+    renderList() {
+        let me     = this,
+            now    = userNow(),
+            months = lookup('full_months'),
+            items;
+
+        if (me.list === 'months') {
+            items = Array.from({length: 12}, (_, i) => ({
+                'data-month': String(i + 1),
+                cls : [i === me.month.getMonth() ? 'selected' : null, i === now.getMonth() ? 'now' : null].filter(Boolean),
+                text: months?.[i + 1] || formatDate(new Date(2000, i, 1), 'F')
+            }))
+        } else {
+            items = Array.from({length: 150}, (_, i) => {
+                const year = now.getFullYear() - 100 + i;
+
+                return {
+                    id         : `${me.id}__year-${year}`,
+                    'data-year': String(year),
+                    cls : [year === me.month.getFullYear() ? 'selected' : null, year === now.getFullYear() ? 'now' : null].filter(Boolean),
+                    text: String(year)
+                }
+            })
+        }
+
+        return {
+            id : `${me.id}__list`,
+            cls: ['go-datepicker-list', `go-datepicker-${me.list}`],
+            cn : items.map(item => ({tag: 'button', type: 'button', ...item, cls: ['go-datepicker-item', ...item.cls]}))
+        }
     }
 }
 

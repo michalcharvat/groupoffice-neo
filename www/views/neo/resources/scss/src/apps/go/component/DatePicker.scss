@@ -8,6 +8,11 @@
     user-select: none;
     width     : go.dp(274);
 
+    // a week number column in front (goui .show-weeknbs: one more dp(34) + dp(4) column)
+    &.go-datepicker-weeknbs {
+        width: go.dp(312);
+    }
+
     .go-datepicker-header {
         align-items: center;
         display    : flex;
@@ -29,11 +34,59 @@
     }
 
     .go-datepicker-title {
-        flex       : 1;
-        font-family: inherit;
-        font-size  : go.sp(16);
-        font-weight: 600;
-        text-transform: capitalize;
+        align-items    : center;
+        display        : flex;
+        flex           : 1;
+        font-family    : inherit;
+        font-size      : go.sp(16);
+        font-weight    : 600;
+        justify-content: center;
+        text-transform : capitalize;
+
+        .go-icon {
+            font-size: go.dp(20);
+        }
+    }
+
+    // goui datepicker month / year lists: 2 columns of months, 4 of years, scrolling
+    .go-datepicker-list {
+        display              : grid;
+        gap                  : go.dp(2);
+        grid-template-columns: repeat(2, 1fr);
+        height               : go.dp(6 * 38 + 38);
+        margin               : 0;
+        overflow-y           : auto;
+        padding              : 0;
+
+        &.go-datepicker-years {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .go-datepicker-item {
+            background   : none;
+            border       : 1px solid transparent;
+            border-radius: go.dp(17);
+            color        : var(--fg-text);
+            cursor       : pointer;
+            font         : inherit;
+            height       : go.dp(34);
+            text-align   : center;
+            text-transform: capitalize;
+
+            &:hover {
+                background-color: var(--bg-hover);
+            }
+
+            &.now {
+                border-color: var(--fg-main);
+                font-weight : 600;
+            }
+
+            &.selected {
+                background-color: var(--fg-main);
+                color           : #fff; // dark-ok: on the main colour in both schemes
+            }
+        }
     }
 
     table {
@@ -56,6 +109,15 @@
         cursor       : pointer;
         height       : go.dp(34);
         text-align   : center;
+
+        // goui ol week numbers: secondary, not clickable, a line to the days
+        &.go-datepicker-weeknb {
+            border-radius: 0;
+            border-right : 1px solid var(--fg-line);
+            color        : var(--fg-secondary-text);
+            cursor       : default;
+            font-size    : .9em;
+        }
 
         &.other {
             opacity: .4;
