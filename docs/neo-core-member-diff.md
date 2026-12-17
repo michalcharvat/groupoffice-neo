@@ -136,12 +136,12 @@ Map row: map:154, map status before this diff: done. Verdict: done
 - REPLACED: event `beforeshow` (modules change or cancel an alert) — `Alert.js:9` → neo `src/alerts/Alerts.mjs:220` (the module registry `alerts` hook gets `{alert, entity, message}` and returns the message or false; documented at `src/alerts/Alerts.mjs:19-25`; users: go/modules/community/tasks/views/extjs3/Module.js:143, sf:drivelog, sf:esign, sf:sharedsecrets).
 
 ### AuthenticationManager.js — go.AuthenticationManager → src/jmap/Client.mjs, apps/go/view/LoginView.mjs
-Map row: map:156, map status before this diff: done. Verdict: partial
+Map row: map:156, map status before this diff: done. Verdict: done
 - REPLACED: method `register` (2FA authenticator panel) — `AuthenticationManager.js:41` → neo `src/ModuleRegistry.mjs:40-42,185` (registry `loginPanels: {<authenticator id>: () => import(...)}`, `getLoginPanel(id)`).
 - REPLACED: method `passwordPrompt` — `AuthenticationManager.js:222` → neo `src/PasswordPrompt.mjs:188` (`PasswordPrompt.ask({...})` resolves the password or null; the otp port uses it, go/modules/community/otp/views/neo/otp.mjs:31-45).
 - REPLACED: event `authenticated` — `AuthenticationManager.js:210` → neo `src/jmap/Client.mjs:892` (`client.on('login', ...)`; the otp "enforce setup after login" listener is the registry hook `onMainView`, go/modules/community/otp/views/neo/Index.mjs:14,70).
 - HERE: text "Sorry, maintenance mode is enabled ..." (503) — neo `src/jmap/Client.mjs:170-171` (shown in the login form; the "Maintenance mode" title is dropped, same message).
-- GAP: HTTP 403 at login (account disabled, not allowed by IP filter / allow group) has no "Account disabled" title and the server's reason is not translated: neo returns the raw `response.statusText` or "Login failed" — ExtJS `AuthenticationManager.js:99-101`; neo: nothing (looked in `src/jmap/Client.mjs:159-174`); under HTTP/2 there is no status text, so the user sees only "Login failed" and does not learn the account is disabled; server side `www/api/auth.php:349` sends the reason only as status text; used by: user-visible.
+- DONE: HTTP 403 at login (account disabled, IP filter / allow group) — ExtJS `AuthenticationManager.js:99-101` → neo `src/jmap/Client.mjs:181-183`: "Account disabled: <reason>" (the reason translated), "Account disabled" alone when HTTP/2 drops the status text; LoginView shows it inline (no dialog title in neo's login form). Tests `www/views/neo/tests/clientTransportErrors.test.mjs`, `www/views/neo/e2e/transportErrors.spec.mjs`; card 20261217-110824.
 Card: `20261217-110824-neo-core-request-timeout-and-translated`
 
 ### Entity.js — go.Entity → src/links/linkTypes.mjs, src/links/routeLink.mjs, src/Relations.mjs
@@ -153,10 +153,10 @@ Map row: map:160, map status before this diff: done. Verdict: done
 - HERE: text "Query" (default text filter title) — neo `src/grid/ListToolbar.mjs:16`.
 
 ### Jmap.js — go.Jmap → src/jmap/Client.mjs
-Map row: map:162, map status before this diff: done. Verdict: partial
+Map row: map:162, map status before this diff: done. Verdict: done
 - REPLACED: event `authenticated` (GOUI Client.ts) — `Client.ts:215` → neo `src/jmap/Client.mjs:892` (`login` event).
 - HERE: text "Sorry, an error occurred" — neo `apps/go/view/LoginView.mjs:483`.
-- GAP: request timeout and transport-failure message — ExtJS `Jmap.js:365-399` rejects with "The request timed out..." and shows a global error dialog on timeout / status 0 / 5xx except 504 (`Jmap.js:390`); neo: nothing (looked in `src/jmap/Client.mjs:921-944`: plain `fetch` without timeout or AbortSignal, a failure rejects with the untranslated "JMAP request failed: <status>", and an uncaught rejection only reaches the console, `apps/go/app.mjs:33`); a hanging server leaves the request pending for ever and callers that don't catch show nothing; used by: user-visible.
+- DONE: request timeout and transport-failure message — ExtJS `Jmap.js:365-399` → neo `src/jmap/Client.mjs:31` (`timeout` 30 s like ExtJS `Ext.Ajax.timeout`), `#fetch()` :943 (`AbortSignal.timeout`), `#transportError()` :959 ("The request timed out…", "Failed to send the request…", title "Request error"), `#serverError()` :989 (HTTP error: "An error occurred on the webserver…"); a rejection nobody catches shows a toast (`apps/go/app.mjs:33-53`, once per request, not again after a component showed it). Differs: the toast shows in every window (ExtJS only in a visible tab) and also for a 504 (ExtJS silent there). Tests `www/views/neo/tests/clientTransportErrors.test.mjs`, `www/views/neo/e2e/transportErrors.spec.mjs`; card 20261217-110824.
 Card: `20261217-110824-neo-core-request-timeout-and-translated`
 
 ### Module.js — core go.Modules.register (entities, customFieldTypes), header search, go.util.search, Ctrl+P → apps/go/view/MainView.mjs, src/search/SearchField.mjs
@@ -444,9 +444,9 @@ Map row: map:251, map status before this diff: done. Verdict: done
 - HERE: `save()` → `Entity/set` update — neo `src/data/JmapStore.mjs:281-372` (trackChanges). ExtJS also sent create/destroy of phantom/removed records; no module calls go.data.Store.save() (the hits are EntityStore.save), the only core caller is `links/CreateLinkButton.js:181`.
 
 ### data/StoreTrait.js — go.data.StoreTrait → src/data/JmapStore.mjs
-Map row: map:252, map status before this diff: done. Verdict: partial
+Map row: map:252, map status before this diff: done. Verdict: partial (only the unsupportedSort gap left, grid card)
 - REPLACED: event `changes` (after a reload on entity changes) — ExtJS `data/StoreTrait.js:192` → neo `stateChange` → push reload `src/data/JmapStore.mjs:192-205`.
-- GAP: friendly messages for a timeout / lost connection — ExtJS `data/StoreTrait.js:52` ("The request timed out…"), `:76` ("Failed to send the request… check your internet connection"); neo: nothing (looked in `src/jmap/Client.mjs:921-946`: a fetch failure rejects with the browser's TypeError, e.g. "Failed to fetch", a 504 with "JMAP request failed: 504 …"; `src/NavGrid.mjs:211` and `src/Notify.mjs:24-30` show that raw message); used by: user-visible (any grid load while offline).
+- DONE: friendly messages for a timeout / lost connection — ExtJS `data/StoreTrait.js:52`, `:76` → neo `src/jmap/Client.mjs:959` (`#transportError()`); a store's `loadError` shows it under "Request error" (`src/Notify.mjs:31` takes `error.title`). Tests `www/views/neo/tests/clientTransportErrors.test.mjs`, `www/views/neo/e2e/transportErrors.spec.mjs`; card 20261217-110824.
 - GAP (not listed): `unsupportedSort` recovery — ExtJS `data/StoreTrait.js:54-66` clears the stored sort and reloads when the server refuses it (e.g. a removed custom field column); neo: nothing (looked in `src/data/JmapStore.mjs:710-830`, `src/grid/GridPanel.mjs:2673-2680` restores the stored sort unchecked); used by: user-visible (grid stays empty with an error until the user re-sorts).
 Card: `20261217-110824-neo-core-request-timeout-and-translated`, `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting`
 
@@ -1259,8 +1259,8 @@ Map row: map:472, map status before this diff: done. Verdict: partial.
 Card: `20261217-110826-neo-core-periodic-server-poll-go-checker`
 
 ### common.js — GO.url, GO.request, GO.deleteItems, GO.util.* → src/jmap/Client.mjs, src/Format.mjs, src/Mail.mjs, src/Popup.mjs
-Map row: map:473, map status before this diff: partial. Verdict: partial.
-- GAP: translated connection error — a request that times out / cannot reach the server shows "The connection to the server timed out. Please check your internet connection." titled "Request error" (only while the tab is visible) — ExtJS `legacy:common.js:31-35`; neo: nothing (looked in `src/jmap/Client.mjs:508-528`, `src/Notify.mjs:24-30`: a failed `fetch` rejects with the browser's untranslated TypeError text, e.g. "Failed to fetch", shown under "Error"); used by: user-visible.
+Map row: map:473, map status before this diff: partial. Verdict: partial (the transport gap is done; the map row stays partial for callTo)
+- DONE: translated connection error — ExtJS `legacy:common.js:31-35` → neo `src/jmap/Client.mjs:943-1000` for `legacy()`/`legacyText()` too, titled "Request error" (`src/Notify.mjs:31`); a timeout reads "The request timed out. The server took too long to respond…" (JMAP's text) instead of "The connection to the server timed out…"; a legacy upload (FormData) has no timeout, and `legacy(route, params, {timeout})` takes the classic per-call GO.request timeout: 5 minutes for files compress / decompress / compressAndDownload and email message/move / account/copyMailTo, none for message/moveOld (classic form timeout in seconds). A timeout while the body is read is translated too (`Client.#read()`). Tests `www/views/neo/tests/clientTransportErrors.test.mjs`, `www/views/neo/e2e/transportErrors.spec.mjs`; card 20261217-110824.
 - REPLACED: `jsonAuthHandler` "You don't have permission to perform this action" — ExtJS `legacy:common.js:411` → neo `src/jmap/Client.mjs:430-436` (success:false throws the server's feedback; redirectToLogin → expired session).
 - NOT NEEDED: "You didn't select an item." — ExtJS `legacy:common.js:438` (neo delete actions act on the selection; `src/data/destroyEntities.mjs` never runs with zero ids).
 - HERE: delete confirmations — neo `src/data/destroyEntities.mjs:52-53`.
@@ -1275,8 +1275,8 @@ Map row: map:474, map status before this diff: done. Verdict: done.
 - NOT NEEDED: load-error texts (timeout, "Request error", server error, "Failed to send the request…") — ExtJS `legacy:data/GroupingStore.js:26-50` (same handler as GO.data.JsonStore; neo has one store, the missing messages are counted once under data/JsonStore.js).
 
 ### data/JsonStore.js — GO.data.JsonStore → src/data/JsonStore.mjs
-Map row: map:475, map status before this diff: done. Verdict: partial.
-- GAP: translated load-error messages of legacy-controller lists: timeout ("The connection to the server timed out…", "Request error"), HTTP error without feedback ("An error occurred on the webserver. Contact your system administrator and supply the detailed error."), no response ("Failed to send the request to the server. Please check your internet connection.") — ExtJS `legacy:data/JsonStore.js:100-127`; neo: nothing (looked in `src/jmap/Client.mjs:419-470`: throws the untranslated `"<route> failed: 500 Internal Server Error"` or the fetch TypeError; server `feedback` is shown, :436); used by: user-visible (every legacy list: email MessageStore, files FolderStore, zpushadmin).
+Map row: map:475, map status before this diff: done. Verdict: done.
+- DONE: translated load-error messages of legacy-controller lists — ExtJS `legacy:data/JsonStore.js:100-127` → neo `src/jmap/Client.mjs` `legacy()` (HTTP error without feedback: `#serverError()` :989, the server's `feedback` still wins), timeout and no response via `#fetch()` :943. Tests `www/views/neo/tests/clientTransportErrors.test.mjs`, `www/views/neo/e2e/transportErrors.spec.mjs`; card 20261217-110824.
 - HERE: `loaded` — neo `src/data/JsonStore.mjs:193,214` (`isLoaded`).
 - REPLACED: `reload` (drops the `add` param) — ExtJS `legacy:data/JsonStore.js:145` → neo `src/data/JsonStore.mjs:174-181` (`load({keepCount})`; per-request params via `opts.params` never stick).
 Card: `20261217-110824-neo-core-request-timeout-and-translated`
