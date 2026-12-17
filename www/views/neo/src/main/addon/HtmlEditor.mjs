@@ -787,8 +787,8 @@ class HtmlEditor extends Base {
         } else if (cmd === 'code') {
             this.restoreRange(item);
             this.toggleCode(id)
-        } else if (['foreColor', 'backColor', 'emoji', 'style', 'image', 'attach'].includes(cmd)) {
-            // the worker opens the colour picker, the file choosers and the emoji and style menus
+        } else if (['foreColor', 'backColor', 'emoji', 'style', 'image', 'attach', 'sourceEdit'].includes(cmd)) {
+            // the worker opens the colour picker, the file choosers, the emoji and style menus and the source dialog
             this.saveRange(item)
         } else {
             this.restoreRange(item);

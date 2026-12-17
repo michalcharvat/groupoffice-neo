@@ -27,6 +27,8 @@ class Client {
     session = null
     /** Logged-in core User (USER_PROPERTIES) */
     user = null
+    /** Milliseconds a JMAP, legacy or login request may take, like ExtJS Ext.Ajax.timeout (overrides.js); 0: none */
+    timeout = 30000
 
     #csrfToken = null
     #securityToken = null
@@ -73,17 +75,17 @@ class Client {
      * @returns {Promise<Object|null>} the session, or null when not logged in
      */
     async restoreSession() {
-        const response = await fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
+        const response = await this.#fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
 
         if (response.status === 401) {
             return null
         }
 
         if (!response.ok) {
-            throw new Error(`Session request failed: ${response.status} ${response.statusText}`)
+            throw Client.#serverError(response)
         }
 
-        await this.#setSession(await response.json());
+        await this.#setSession(await Client.#read(response, 'json'));
         return this.session
     }
 
@@ -96,13 +98,13 @@ class Client {
     async reloadAuthDomains() {
         // an older answer arriving last must not bring back a removed domain
         const seq      = ++this.#authDomainsSeq,
-              response = await fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
+              response = await this.#fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
 
         if (!response.ok) {
-            throw new Error(`Session request failed: ${response.status} ${response.statusText}`)
+            throw Client.#serverError(response)
         }
 
-        const domains = (await response.json()).auth?.domains || [];
+        const domains = (await Client.#read(response, 'json')).auth?.domains || [];
 
         if (seq !== this.#authDomainsSeq) {
             return domains
@@ -142,7 +144,7 @@ class Client {
      * @returns {Promise<Object>}
      */
     async #authRequest(body) {
-        const response = await fetch(this.apiUrl + 'auth.php', {
+        const response = await this.#fetch(this.apiUrl + 'auth.php', {
             method     : 'POST',
             credentials: 'same-origin',
             headers    : {'Content-Type': 'application/json'},
@@ -154,7 +156,10 @@ class Client {
         try {
             data = await response.json()
         } catch (e) {
-            // empty or non-JSON error body
+            // empty or non-JSON error body; a body cut off by the timeout is a timeout
+            if (e?.name === 'TimeoutError') {
+                throw Client.#transportError(e)
+            }
         }
 
         if (response.status === 201) {
@@ -170,6 +175,11 @@ class Client {
 
         if (response.status === 503) {
             return {success: false, message: t("Sorry, maintenance mode is enabled and you can't login right now. Please come back later or contact your system administrator")}
+        }
+
+        // account disabled, IP filter or allow group: the reason is only in the status text, which HTTP/2 drops
+        if (response.status === 403) {
+            return {success: false, message: response.statusText ? t('Account disabled') + ': ' + t(response.statusText) : t('Account disabled')}
         }
 
         return {success: false, message: data?.validationErrors ? t('Wrong username or password.') : (response.statusText || t('Login failed'))}
@@ -421,18 +431,21 @@ class Client {
      * @param {Object} [options]
      * @param {String} [options.method='POST'] 'GET' for actions that save on POST and load on GET
      *     (the AbstractModelController update/create forms, e.g. core/cron/update)
+     * @param {Number} [options.timeout=this.timeout] milliseconds, 0: none (classic GO.request `timeout`, e.g.
+     *     5 minutes for files/folder/compress)
      * @returns {Promise<Object>} the JSON response; success: false becomes an exception with the
      *     response as `error.response`
      */
-    async legacy(route, params={}, {method='POST'}={}) {
-        const response = await this.#legacyFetch(route, params, method);
+    async legacy(route, params={}, {method='POST', timeout=this.timeout}={}) {
+        const response = await this.#legacyFetch(route, params, method, timeout),
+              text     = await Client.#read(response, 'text');
 
         let data;
 
         try {
-            data = Client.parseLegacyJson(await response.text())
+            data = Client.parseLegacyJson(text)
         } catch (e) {
-            throw new Error(`${route} failed: ${response.status} ${response.statusText}`)
+            throw response.ok ? new Error(`${route} failed: ${response.status} ${response.statusText}`) : Client.#serverError(response)
         }
 
         // legacy controllers answer a session without user with 200 + redirectToLogin, not 401
@@ -441,8 +454,10 @@ class Client {
         }
 
         if (!response.ok || data.success === false) {
+            const message = data.feedback || data.message;
+
             // the response goes along, e.g. for its validationErrors
-            throw Object.assign(new Error(data.feedback || data.message || `${route} failed`), {response: data})
+            throw Object.assign(message ? new Error(message) : (response.ok ? new Error(`${route} failed`) : Client.#serverError(response)), {response: data})
         }
 
         return data
@@ -457,7 +472,7 @@ class Client {
      */
     async legacyText(route, params={}) {
         const response = await this.#legacyFetch(route, params),
-              text     = await response.text();
+              text     = await Client.#read(response, 'text');
 
         // a session without user answers 200 with JSON (see legacy())
         if (response.ok && text.trimStart().startsWith('{')) {
@@ -475,16 +490,16 @@ class Client {
         }
 
         if (!response.ok) {
-            let message = `${route} failed: ${response.status} ${response.statusText}`;
+            let message = null;
 
             try {
                 const data = Client.parseLegacyJson(text);
-                message = data.feedback || data.message || message
+                message = data.feedback || data.message
             } catch (e) {
                 // not JSON
             }
 
-            throw new Error(message)
+            throw message ? new Error(message) : Client.#serverError(response)
         }
 
         return text
@@ -512,9 +527,10 @@ class Client {
      * @param {String} route
      * @param {Object|FormData} params form parameters, a FormData as multipart
      * @param {String} [method='POST']
+     * @param {Number} [timeout=this.timeout] milliseconds, 0: none
      * @returns {Promise<Response>}
      */
-    async #legacyFetch(route, params, method='POST') {
+    async #legacyFetch(route, params, method='POST', timeout=this.timeout) {
         const get      = method === 'GET',
               // a FormData goes as multipart (an upload into $_FILES); fetch sets its Content-Type with the boundary
               form     = params instanceof FormData,
@@ -522,14 +538,15 @@ class Client {
 
         form && delete headers['Content-Type'];
 
-        const response = await fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
+        // an upload (FormData) may take longer than a request: ExtJS forms had no timeout there either
+        const response = await this.#fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
             method,
             credentials: 'same-origin',
             // the session needs the CSRF token like JMAP (else Access denied); as an AJAX
             // request GO answers errors with JSON instead of its HTML exception page
             headers,
             ...get ? {} : {body: form ? params : new URLSearchParams(params)}
-        });
+        }, form ? 0 : timeout);
 
         if (response.status === 401) {
             throw this.#expired()
@@ -915,6 +932,68 @@ class Client {
         }
     }
 
+    /**
+     * @summary fetch() with the request timeout; a timeout or an unreachable server rejects with a
+     * translated message (Client.#transportError())
+     * @param {String} url
+     * @param {Object} init fetch options
+     * @param {Number} [timeout=this.timeout] milliseconds, 0: none
+     * @returns {Promise<Response>}
+     */
+    async #fetch(url, init, timeout=this.timeout) {
+        try {
+            return await fetch(url, timeout ? {...init, signal: AbortSignal.timeout(timeout)} : init)
+        } catch (e) {
+            // fetch() itself rejects with a TypeError only when the request could not be sent
+            throw Client.#transportError(e, e instanceof TypeError)
+        }
+    }
+
+    /**
+     * Translated error of a request that timed out or could not be sent (ExtJS Jmap.js, StoreTrait,
+     * common.js), titled "Request error"; `transport: true` lets the app show it when no caller catches it
+     * @param {Error} e
+     * @param {Boolean} [unreachable=false] the request was not sent (no connection)
+     * @returns {Error} the translated error, or e itself when it is another error
+     */
+    static #transportError(e, unreachable=false) {
+        if (e?.transport) {
+            return e
+        }
+
+        const message = e?.name === 'TimeoutError' ? t('The request timed out. The server took too long to respond. Please try again.') :
+            unreachable ? t('Failed to send the request to the server. Please check your internet connection.') : null;
+
+        return message ? Object.assign(new Error(message, {cause: e}), {title: t('Request error'), transport: true}) : e
+    }
+
+    /**
+     * Reads the body of a response; the request timeout can also fire while it is read
+     * @param {Response} response
+     * @param {String} method 'json' or 'text'
+     * @returns {Promise<*>}
+     */
+    static async #read(response, method) {
+        try {
+            return await response[method]()
+        } catch (e) {
+            throw Client.#transportError(e)
+        }
+    }
+
+    /**
+     * A server answer with an HTTP error and no message of its own (ExtJS legacy JsonStore)
+     * @param {Response} response
+     * @returns {Error}
+     */
+    static #serverError(response) {
+        // without the query: a legacy URL carries the security token
+        console.warn('Request failed', String(response.url).split('?')[0], response.status, response.statusText);
+
+        return Object.assign(new Error(t('An error occurred on the webserver. Contact your system administrator and supply the detailed error.')),
+            {title: t('Request error'), transport: true, status: response.status})
+    }
+
     #headers() {
         const headers = {'Content-Type': 'application/json'};
 
@@ -1004,7 +1083,7 @@ class Client {
               extra   = Object.fromEntries(Object.entries(headers || {}).filter(([name]) => !taken.has(name.toLowerCase())));
 
         try {
-            const response = await fetch(this.apiUrl + 'jmap.php', {
+            const response = await this.#fetch(this.apiUrl + 'jmap.php', {
                 method     : 'POST',
                 credentials: 'same-origin',
                 headers    : {...extra, ...session},
@@ -1016,7 +1095,7 @@ class Client {
             }
 
             if (!response.ok) {
-                throw new Error(`JMAP request failed: ${response.status} ${response.statusText}`)
+                throw Client.#serverError(response)
             }
 
             responses = await response.json();
@@ -1027,7 +1106,9 @@ class Client {
                 throw new Error(t('Malformed response from the server'))
             }
         } catch (e) {
-            calls.forEach(c => c.reject(e));
+            // the timeout can also fire while the body is read
+            const error = Client.#transportError(e);
+            calls.forEach(c => c.reject(error));
             return
         }
 
