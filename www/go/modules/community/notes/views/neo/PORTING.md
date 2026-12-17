@@ -35,3 +35,16 @@ Behaviours and which e2e test proves each: `FEATURES.md`.
   through Entity/get. No caller loads the books for the combo.
 - **GridPanel reads `multiSelect` and `store` from the instance config** in `construct()`, so `NoteGrid` passes them
   there instead of in its static config (static `columns` and `customFieldsEntity` are read).
+- **Differences found by the feature audit (FEATURES.md, 2026-12-17).** Align with 6.8 where 26 is missing or wrong:
+  Add and Import use the first checked book the user may add to (Add disabled without one; the import's values
+  override the file's book, as in 6.8), Enter edits the selected note, the HTML editor has the emoji button, old
+  server-encrypted notes are found by the `{GOCRYPT}` / `{GOCRYPT2}` prefix too and plain text keeps its line
+  breaks. Follow 26 for no book checked (opening with none loads nothing and disables Add; 6.8 fell back to the
+  default book) and the name sort. Keep neo for the search prefixes `createdat:` / `modifiedat:` (the server's
+  filter names), field-set tabs (D1), the encrypted detail waiting for a click instead of asking on open, the
+  default book that is gone (no caller presets it; no 6.8 warning dialog) and the upload progress panel instead of
+  a mask.
+- **Gaps left open:** Ctrl+Enter in the HTML editor does not save (core: neo HtmlEditor's `submitOnEnter` skips
+  Ctrl, and the dialog's `keys` do not see keys of the main thread editor), and the editor does not get the focus
+  after a type switch (the new editor is focusable only after its addon mounted; `HtmlEditor.focus()` before that
+  does nothing). Both on the board card "neo core: HtmlEditor Ctrl+Enter submit and focus after mount".

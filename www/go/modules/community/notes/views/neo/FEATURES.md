@@ -5,19 +5,18 @@
 (`views/goui/script`) and 6.8 (`views/extjs3`, removed from this tree in 31e642e3b0), then finding the neo code
 and a test for each. Line numbers as of that date.
 
-**Result (70 behaviours):**
+**Result (79 behaviours; rows 71-79 and the decisions added later the same day):**
 
 | | rows | share |
 |---|---|---|
-| neo code present | 70 | 100 % |
-| e2e asserts it through the UI (✓) | 15 | **21 %** |
-| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 23 | 33 % |
-| no e2e (✗) | 32 | 46 % |
+| neo code present | 77 | 97 % (gaps: rows 73, 78) |
+| e2e asserts it through the UI (✓) | 17 | **22 %** |
+| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 22 | 28 % |
+| no e2e (✗) | 40 | 51 % |
 
-So "surely ported" (proven by a test end to end) is 21 %, 54 % counting the partial rows. The code is there for every
-row; the rest is ported but not verified. A first pass said 30 %; the Codex review showed that 13 of those tests
-call `submit()`, `onDelete()` and the like instead of the control, or assert only part of the row, which the legend
-counts as ◐.
+So "surely ported" (proven by a test end to end) is 22 %, 49 % counting the partial rows. A first pass said 30 %;
+the Codex review showed that 13 of those tests call `submit()`, `onDelete()` and the like instead of the control,
+or assert only part of the row, which the legend counts as ◐.
 
 Not counted: things core tests prove for every module (phone bottom bar, window centring, grid column widths) and
 savemailas "save e-mail as note" with attachments (GOUI `tmpFiles`), a gap of savemailas (`modules/email/views/neo/PORTING.md`).
@@ -65,7 +64,7 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 | 20 | More notes load on scroll | N`view/NoteGrid.mjs` | ✗ | |
 | 21 | Toolbar search, also `name:value` | N`view/Main.mjs:476` | ◐ notes.spec:31 (method call) | ≠ U1 s14 |
 | 22 | Table title with the count | N`view/Main.mjs:142` | ✗ | = s05 |
-| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ◐ notes.spec:19 (button clicked; checked book and disabled state not asserted) | ≠ N2, U2 s15; ≠ U2 s16 |
+| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ✓ notes.spec:19, :257 (enabled for a writable checked book; disabled for a read-only one only when the test user sees one) | ≠ N2, U2 s15; ≠ U2 s16 |
 | 24 | A new note is selected and shown after save | N`view/Main.mjs:566`, C`modules/ModulePanel.mjs:291` | ◐ notes.spec:32 (test searches and opens the detail itself) | ≠ U2 s16 |
 | 25 | Row → detail and route | N`view/Main.mjs:488` | ◐ notesPhone.spec:94, :280 (detail asserted; route of a tap not) | = s17 |
 | 26 | Double click edits (write, not legacy encrypted) | N`view/Main.mjs:272` | ✗ | = s18 |
@@ -142,26 +141,42 @@ decides on save). Not changed here.
 | 69 | Swipe right: edit, dimmed without write | N`view/Main.mjs:185` | ✓ notesPhone.spec:198 | |
 | 70 | Pull down refreshes (missed push) | C`list/PhoneList.mjs:200`, `:267` | ✓ notesPhone.spec:144 | |
 
-## Differences found (decide or fix, not tested)
+## Found later (6.8 / GOUI behaviours checked after the first pass)
 
-From the 6.8 / 26 sources against neo (Codex review, 2026-12-17), file:line in the review run:
+| # | Behaviour | neo code | e2e | 26 = neo |
+|---|---|---|---|---|
+| 71 | Public route `#note/<id>` (6.8), an alias of `notes/note/<id>` | C`../apps/go/view/MainView.mjs:1288` | ✗ | |
+| 72 | Enter edits the selected note (6.8 `onNoteGridKeyPress`), same rules as double click | N`view/Main.mjs:277` | ✓ notes.spec:257 | |
+| 73 | Ctrl+Enter in the editor saves the note (6.8 `ctrlenter`) | **gap** (core HtmlEditor, PORTING Decisions) | ✗ | |
+| 74 | Emoji button in the HTML editor (6.8; GOUI has none) | N`view/NoteDialog.mjs:191` | ✗ | |
+| 75 | Modified column visible; sorted by name (GOUI; 6.8: newest first) | N`view/NoteGrid.mjs:66`, `:106` | ✗ | |
+| 76 | Batch edit hidden without Note custom field sets | C`grid/BatchEditButton.mjs:70` | ✗ | |
+| 77 | Phone: deleting the shown note goes back to the list | C`modules/ModulePanel.mjs:479` | ✗ | |
+| 78 | The editor has the focus after a type switch (GOUI) | **gap** (PORTING Decisions) | ✗ | |
+| 79 | Image upload: progress panel when slow, a message per failed file (GOUI: mask while uploading) | C`form/HtmlEditor.mjs:768`, C`jmap/Uploader.mjs:101` | ✗ | |
 
-- Row 9: "remember last" with an empty saved list: 6.8 falls back to the default book, neo checks none (all notes).
-- Row 23: Add with no creatable book checked: 6.8 disables it, GOUI uses the first checked book, neo uses the
-  first creatable book even when it is not checked.
-- Row 30: 6.8 Import passes the first checked creatable book; neo's import dialog gets no book.
-- Row 21: 6.8 search knows `created:` / `modified:`; neo knows `createdat:` / `modifiedat:`, an unknown prefix is text.
-- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets. Observed in s27, decided as
-  intended (D1 in RUNTIME-DIFF.md).
-- Rows 45, 63: 6.8 warns when the saved default book is gone and clears the picker.
-- Rows 58, 60, 62: GOUI asks for the password when an encrypted note opens in the detail; neo tries the last
-  password, else waits for a click. 6.8 detects old encryption by the content prefix, decrypts `{GOCRYPT}` in the
-  browser and keeps line breaks; neo detects it by the `password` property and asks the server for both formats.
+## Differences found (decided 2026-12-17)
 
-Not in the list yet (6.8 or GOUI behaviour, neo code not checked): the public `#note/<id>` route (neo alias in
-`apps/go/view/MainView.mjs:1288`), Enter edits the selected note, Ctrl+Enter saves the dialog, emoji button in the
-6.8 editor, Modified column visible and newest first in 6.8, Batch edit hidden without custom field sets, phone
-returns to the list after a delete, editor focus after a type switch, upload mask and per-file message.
+From the 6.8 / 26 sources against neo (Codex review, 2026-12-17). Each is decided in `PORTING.md` "Decisions":
+
+- Row 9: "remember last" with an empty saved list: 6.8 falls back to the default book, neo checks none.
+  **26**: opening with no book checked loads nothing and disables Add (RUNTIME-DIFF N2); unchecking the last book
+  later sends `noteBookId: []`, which the server reads as all notes (26 does the same).
+- Row 23: Add with no creatable book checked: 6.8 disables it, GOUI uses the first checked book (U2).
+  **Fixed, 6.8**: Add needs a checked book the user may add to; the dialog starts in it. notes.spec:257.
+- Row 30: 6.8 Import passes the first checked creatable book. **Fixed, 6.8**: neo passes it as `values.noteBookId`,
+  so every imported note goes to that book (the server applies `values` over the file's own `noteBookId`).
+- Row 21: 6.8 search knows `created:` / `modified:`. **Keep neo** (`createdat:` / `modifiedat:`): the server's
+  filters are `createdAt` / `modifiedAt`, 6.8's names sent filters the server does not know.
+- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets. **Keep neo** (D1 in RUNTIME-DIFF.md).
+- Rows 45, 63: 6.8 warns when the saved default book is gone and clears the picker. **Keep neo**: no caller presets
+  a book that is gone (linkWindow falls back to the first creatable book), the settings combo shows
+  "Not found or no access!".
+- Rows 58, 60: GOUI asks for the password when an encrypted note opens in the detail. **Keep neo**: the last
+  password, else a click on the lock (keyboard navigation through the grid would open a prompt per note).
+- Row 62: 6.8 detects old encryption by the content prefix and keeps line breaks. **Fixed, 6.8**: neo detects it by
+  the `password` property or a `{GOCRYPT}` / `{GOCRYPT2}` prefix and turns line breaks of plain text into `<br>`. `Note/decrypt` handles both
+  formats on the server (`Crypt::decrypt()`), so neo does not decrypt `{GOCRYPT}` in the browser.
 
 ## Next
 

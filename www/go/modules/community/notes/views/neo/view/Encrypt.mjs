@@ -50,7 +50,8 @@ export function isEncrypted(content) {
  * @returns {Boolean} encrypted by the server in an old version (read only)
  */
 export function isLegacyEncrypted(note) {
-    return !!note?.password
+    // 6.8 Decrypter: by the content prefix ({GOCRYPT} / {GOCRYPT2})
+    return !!note?.password || /^\{GOCRYPT2?\}/.test(note?.content || '')
 }
 
 /**
@@ -119,5 +120,8 @@ export async function decryptNote(note, password) {
 
     lastPassword = password;
 
-    return response.content
+    const content = String(response.content ?? '');
+
+    // plain text of old notes keeps its line breaks (6.8 nl2br); HTML stays as it is
+    return /<[a-z][^>]*>/i.test(content) ? content : content.replace(/\r?\n/g, '<br>')
 }
