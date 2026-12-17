@@ -14,6 +14,9 @@ import {collectFields}  from './nestedFields.mjs';
  *
  * Child names may be dotted ("geo.lat"). Don't put it below a formGroup: give it a
  * dotted name instead.
+ *
+ * The value keeps the properties of the set object that no child field has (`keepUnknownValues`),
+ * so an alert's `id` survives a save without a hidden field for it.
  */
 class ContainerField extends FormContainer {
     static config = {
@@ -31,6 +34,16 @@ class ContainerField extends FormContainer {
     name = null
     /** @member {Boolean} required=false */
     required = false
+    /**
+     * Keep the properties of the set value that no child field has (GOUI ContainerField). Set it
+     * false when the value must hold only what the child fields give.
+     * @member {Boolean} keepUnknownValues=true
+     */
+    keepUnknownValues = true
+    /** copy of the object last set, the base of getSubmitValue() with keepUnknownValues */
+    setValueObject = null
+    /** copy of the object last reset to, for isDirty with keepUnknownValues */
+    resetValueObject = null
     /** {value, reset} set before the children existed */
     pendingValue = null
 
@@ -123,9 +136,10 @@ class ContainerField extends FormContainer {
      * @returns {Object}
      */
     getSubmitValue() {
-        let me     = this,
-            Radio  = Neo.form.field?.Radio,
-            values = {};
+        let me      = this,
+            Radio   = Neo.form.field?.Radio,
+            values  = me.keepUnknownValues && me.setValueObject ? Neo.clone(me.setValueObject, true, true) : {},
+            written = new Set();
 
         me.getChildFields().forEach(field => {
             const path = me.relativePath(field);
@@ -136,14 +150,19 @@ class ContainerField extends FormContainer {
 
             const keys  = path.split('.'),
                   key   = keys.pop(),
-                  ns    = Neo.nsWithArrays(keys, true, values),
+                  // a kept value that is no object where a dotted child writes (geo: "old") gives way to one
+                  ns    = keys.reduce((ns, k) => {
+                      k.endsWith(']') || Neo.typeOf(ns[k]) === 'Object' || (ns[k] = {});
+                      return Neo.nsWithArrays([k], true, ns)
+                  }, values),
                   value = field.getSubmitValue();
 
             // a radio group: the checked one wins
-            if (Radio && field instanceof Radio && Object.hasOwn(ns, key) && value === field.uncheckedValue) {
+            if (Radio && field instanceof Radio && written.has(path) && value === field.uncheckedValue) {
                 return
             }
 
+            written.add(path);
             ns[key] = value
         });
 
@@ -164,7 +183,12 @@ class ContainerField extends FormContainer {
             CheckBox = Neo.form.field?.CheckBox,
             Radio    = Neo.form.field?.Radio;
 
-        me.suspendChange = true;
+        me.setValueObject = Neo.typeOf(value) === 'Object' ? Neo.clone(value, true, true) : null;
+        me.suspendChange  = true;
+
+        if (reset) {
+            me.resetValueObject = me.setValueObject
+        }
 
         me.getChildFields().forEach(field => {
             const path = me.relativePath(field),
@@ -205,7 +229,11 @@ class ContainerField extends FormContainer {
     set clean(value) {}
 
     get isDirty() {
-        return this.getChildFields().some(field => field.isDirty)
+        let me = this;
+
+        // a set value can change only the kept properties (an id): dirty against the reset one too
+        return me.getChildFields().some(field => field.isDirty) ||
+            (me.keepUnknownValues && !Neo.isEqual(me.setValueObject, me.resetValueObject))
     }
 
     isEmptyAndRequired() {

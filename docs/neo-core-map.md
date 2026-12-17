@@ -27,7 +27,7 @@ name its card.
 | `www/go/core/views/extjs3` | 273 | 212 | 30 | 0 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 35 | 9 | 0 | 154 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
-| GOUI `goui/script` | 102 | 60 | 13 | 0 | 29 |
+| GOUI `goui/script` | 102 | 61 | 12 | 0 | 29 |
 | GOUI `groupoffice-core/script` | 58 | 32 | 11 | 0 | 15 |
 
 ## Proposed cards
@@ -678,7 +678,7 @@ read it in the main checkout). neo counterparts are neo classes (`src/...`) or t
 | `component/form/ChipsField.ts` | `ChipsField`, `chips()` | `GO.form.ChipsField` (`src/form/ChipsField.mjs`) | partial | Value array, textInputToValue, chipRenderer, Enter/","/";", Backspace; no chip selection with ArrowLeft/Right + Delete. `chips()` itself has no GO 26 module user (only via AutocompleteChips) Card `20261217-111936-neo-core-form-details-from-goui-chips-ke`. |
 | `component/form/ColorField.ts` | `ColorField`, `colorfield()` | `GO.form.ColorField` (`src/form/ColorField.mjs`) | done | GOUI palette menu = `paletteMenu` |
 | `component/form/ComboBox.ts` | `ComboBox`, `combobox()`, `ComboBoxDefaultRenderer` | `GO.form.ComboBox` (`src/form/ComboBox.mjs`) | partial | dataSource = entity, filter = jmapFilter, filterName, storeConfig.sort = jmapSort, scroll paging, clearable (neo.mjs Text), `selectFirst()` method (2026-12-17); no `selectFirst: true` config that fills an empty field on render (`docs/neo-core-member-diff.md`, goui:component/form/ComboBox.ts) |
-| `component/form/ContainerField.ts` | `ContainerField`, `containerfield()` | `GO.form.FormContainer` (`src/form/FormContainer.mjs`) | partial | Object value by child names, dotted names, reset, validate; findField/patch via neo.mjs form Container; no `keepUnknownValues` (properties without a field are dropped) Card `20261217-111936-neo-core-formcontainer-keeps-unknown-val`. |
+| `component/form/ContainerField.ts` | `ContainerField`, `containerfield()` | `GO.form.FormContainer` (`src/form/FormContainer.mjs`) | done | Object value by child names, dotted names, reset, validate; findField/patch via neo.mjs form Container; `keepUnknownValues` (default true: properties without a field survive load + save, test `tests/formContainerKeepUnknown.test.mjs`) |
 | `component/form/DataSourceForm.ts` | `DataSourceForm`, `datasourceform()` | `GO.form.EntityPanel` (`src/form/EntityPanel.mjs`) | done | load/create, only modified on update, beforeload/load/loaderror/beforesave/save/saveerror, server validation errors on the fields; Entity/set + ifInState (data layer: card 20261217-105128) |
 | `component/form/DateField.ts` | `DateField`, `datefield()` | `GO.form.DateField` (`src/form/DateField.mjs`) | done | min/max = minValue/maxValue, user date format |
 | `component/form/DateRangeField.ts` | `DateRangeField`, `daterangefield()` | `GO.form.DateRangeField` (`src/form/DateRangeField.mjs`) | done | history filter |
