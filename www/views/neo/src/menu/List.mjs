@@ -40,6 +40,8 @@ Neo.setupClass(Model);
  * `group`) it is a radio item: a radio button icon, one of the group checked
  * (`{text: t('High'), group: 'priority', checked: priority === 1, handler}`). shortcut: no menuitemcheckbox /
  * aria-checked, neo's menu has no `menu` role to hold them; add both together when the menu gets ARIA roles.
+ * A check item with `keepOpen: true` (no `group`) is neo's own: a click toggles `record.checked`, the menu stays
+ * open and the handler gets the record (GO.form.Chips `multiSelect`).
  *
  * An item with `upload` opens the browser's file chooser (GO.component.FileInput options `accept`, `multiple`,
  * `directory`, `autoUpload`); its `handler` gets `{files}` (File objects) once files are chosen, or with
@@ -153,7 +155,7 @@ class List extends MenuList {
             : typeof item?.copyValue === 'string' && !item.handler ? {...item, handler: () => me.onCopyItem(item.copyValue)} : item)
             // neo 14.2 would toggle a boolean `checked` itself, keep the menu open and draw its own tick: GO's check
             // item is the icon above and its handler (the menu closes as before)
-            .map(item => typeof item?.checked === 'boolean' ? (({checked, ...rest}) => rest)(item) : item);
+            .map(item => typeof item?.checked === 'boolean' && !(item.keepOpen && !item.group) ? (({checked, ...rest}) => rest)(item) : item);
 
         super.afterSetItems(value, oldValue);
         me.mounted && me.registerCopyValues(true)
@@ -332,8 +334,11 @@ class List extends MenuList {
      * @returns {Object[]|String}
      */
     createItemContent(record, index) {
-        const content = super.createItemContent(record, index),
-              icon    = this.itemIcons[index],
+        const checkable = typeof record.checked === 'boolean',
+              // a keepOpen check item: GO's check box from its live state instead of neo's tick
+              content   = checkable ? super.createItemContent(record, index).filter(node => !node.cls?.includes('neo-menu-check'))
+                  : super.createItemContent(record, index),
+              icon    = checkable ? (record.checked ? 'check_box' : 'check_box_outline_blank') : this.itemIcons[index],
               badge   = this.itemBadges[index],
               image   = this.itemImages[index],
               detail  = this.itemDetails[index];

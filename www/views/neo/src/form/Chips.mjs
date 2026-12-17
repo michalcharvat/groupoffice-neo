@@ -19,6 +19,12 @@ import {notifyError} from '../Notify.mjs';
  *
  *     {module: Chips, name: 'colors', displayField: 'text', options: [{id: 1, text: 'Red'}]}
  *
+ * multiSelect (GOUI `rowSelectionConfig: {multiSelect: true}`): the menu lists the chosen ones too, each with a
+ * check box; it stays open while the user ticks and unticks, and on close the ticked ones are added and the
+ * unticked ones removed (values not in the menu stay):
+ *
+ *     {module: Chips, name: 'categories', entity: 'TaskCategory', multiSelect: true}
+ *
  * setJmapFilter() changes the offered entities (e.g. the categories of the chosen list).
  *
  * queryArgs adds Entity/query arguments (e.g. {viewType: 'combo'}); displayRenderer(entity)
@@ -108,7 +114,12 @@ class Chips extends ChipsField {
          * returning null creates nothing
          * @member {Function|null} createNew=null
          */
-        createNew: null
+        createNew: null,
+        /**
+         * Check boxes in the menu, which stays open; applied when it closes (GOUI multiSelect list)
+         * @member {Boolean} multiSelect=false
+         */
+        multiSelect: false
     }
 
     /** @member {GO.menu.List|null} menu=null */
@@ -272,8 +283,18 @@ class Chips extends ChipsField {
      * @protected
      */
     closeMenu() {
-        this.menu && !this.menu.isDestroyed && this.menu.destroy();
-        this.menu = null
+        const menu = this.menu;
+
+        this.menu = null;
+
+        if (menu && !menu.isDestroyed) {
+            // multiSelect: the ticks count also when the menu is closed by code (setJmapFilter())
+            const onClose = menu.onClose;
+
+            menu.onClose = null;
+            onClose?.();
+            menu.destroy()
+        }
     }
 
     /**
@@ -363,12 +384,13 @@ class Chips extends ChipsField {
             return
         }
 
-        // the chosen ones are left out (GO 26 go.form.Chips): ask for that many more
-        const chosen = new Set((me.value || []).map(v => me.valueKey(v)));
+        // the chosen ones are left out (GO 26 go.form.Chips): ask for that many more; multiSelect ticks them instead
+        const chosen = new Set((me.value || []).map(v => me.valueKey(v))),
+              extra  = me.multiSelect ? 0 : chosen.size;
 
         try {
-            records = (await me.query(text, me.limit + chosen.size))
-                .filter(record => !chosen.has(me.valueKey(me.recordToValue(record))))
+            records = (await me.query(text, me.limit + extra))
+                .filter(record => me.multiSelect || !chosen.has(me.valueKey(me.recordToValue(record))))
                 .slice(0, me.limit)
         } catch (e) {
             console.error('AutocompleteChips', e);
@@ -397,16 +419,15 @@ class Chips extends ChipsField {
 
         me.closeMenu();
 
-        const items = records.map((record, index) => {
-            const value = me.rememberRecord(record);
-
-            return {
-                text   : String(me.recordText(record) ?? ''),
-                detail : details[index] || null,
-                // the search text is used up: a later Enter or flush() must not add its first match
-                handler: () => { me.inputText = ''; me.addValue(value) }
-            }
-        });
+        const values = records.map(record => me.rememberRecord(record)),
+              items  = records.map((record, index) => ({
+                  text   : String(me.recordText(record) ?? ''),
+                  detail : details[index] || null,
+                  ...me.multiSelect
+                      ? {checked: chosen.has(me.valueKey(values[index])), keepOpen: true}
+                      // the search text is used up: a later Enter or flush() must not add its first match
+                      : {handler: () => { me.inputText = ''; me.addValue(values[index]) }}
+              }));
 
         me.menu = MenuList.showAt({
             appName : me.appName,
@@ -419,7 +440,52 @@ class Chips extends ChipsField {
                 ...me.createNew && text ? [{text: fmt(t("Create '{text}'"), {text}), icon: 'add', handler: () => me.createFromMenu(text)}] : [],
                 ...items.length || (me.createNew && text) ? items : [{text: t('No items to display'), disabled: true}]
             ]
-        })
+        });
+
+        if (me.multiSelect && items.length) {
+            const menu    = me.menu,
+                  offset  = menu.store.getCount() - items.length,
+                  initial = items.map(item => item.checked);
+
+            // the store is still there: the menu is destroyed after it closed
+            menu.onClose = () => {
+                menu.onClose = null;
+                me.isDestroyed || me.applyChecked(values, initial, values.map((v, i) => !!menu.store.getAt(offset + i)?.checked))
+            }
+        }
+    }
+
+    /**
+     * @summary multiSelect: adds the values ticked in the closed menu and removes the unticked ones (GOUI
+     * patchValue()). Only entries whose tick the user changed count: a chip removed or added while the menu was
+     * open stays so, and values that were not in the menu stay.
+     * @param {Array} values the values of the menu entries
+     * @param {Boolean[]} initial their tick when the menu opened
+     * @param {Boolean[]} checked their tick when it closed
+     * @protected
+     */
+    applyChecked(values, initial, checked) {
+        let me      = this,
+            current = me.value || [],
+            changed = new Map();
+
+        // the text only filtered the menu: a later Enter or flush() must not add its first match
+        me.inputText = '';
+
+        values.forEach((v, i) => checked[i] !== initial[i] && changed.set(me.valueKey(v), checked[i] ? v : null));
+
+        if (!changed.size) {
+            return
+        }
+
+        const next = current.filter(v => changed.get(me.valueKey(v)) !== null),
+              keys = new Set(next.map(v => me.valueKey(v)));
+
+        changed.forEach((v, key) => v !== null && !keys.has(key) && (keys.add(key), next.push(v)));
+
+        if (next.length !== current.length || next.some((v, i) => v !== current[i])) {
+            me.userChange(next)
+        }
     }
 
     /**
