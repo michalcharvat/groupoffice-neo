@@ -225,11 +225,22 @@ class FilesPanel extends Card {
     }
 
     /**
-     * Opens the entity's folder in the Files module
+     * Opens the entity's folder, or `folderId` below it, in a file browser window rooted at the entity's folder
+     * (ModuleRegistry `openFolder`, ExtJS GO.files.openFolder()); in the Files module when no module registers one
      * @param {String|Number} [folderId] default: the entity's folder
      */
     browse(folderId=this.folderId) {
-        folderId && this.mayBrowse() && Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: this.windowId})
+        let me   = this,
+            open = ModuleRegistry.getConfigs('openFolder')[0];
+
+        if (!folderId || !me.mayBrowse()) {
+            return
+        }
+
+        open
+            ? Promise.resolve(open({appName: me.appName, windowId: me.windowId, rootId: me.folderId || folderId, folderId}))
+                .catch(e => me.isDestroyed || notifyError(me, e))
+            : Neo.Main.setRoute({value: `files/folder/${folderId}`, windowId: me.windowId})
     }
 
     /**

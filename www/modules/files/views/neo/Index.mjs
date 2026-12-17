@@ -53,6 +53,11 @@ ModuleRegistry.register({
     }],
     // files in detail panels (GO.detail.FilesPanel) open with the user's file handler
     openFile  : (file, component) => import('./fileHandlers.mjs').then(m => m.openFile(file, component)),
+    /**
+     * File browser window rooted at an entity's folder (ExtJS GO.files.openFolder()) for GO.detail.FilesPanel and site:
+     * ModuleRegistry.getConfigs('openFolder')[0]({appName, windowId, rootId, folderId?})
+     */
+    openFolder: config => import('./view/FileBrowserWindow.mjs').then(m => m.default.open(config)),
     // Properties of a file or folder for GO.detail.FilesPanel's file menu: resolves to the dialog (it fires `save`)
     openFileProperties: ({id, folder}, component) => import(folder ? './view/FolderPropertiesDialog.mjs' : './view/FilePropertiesDialog.mjs')
         .then(m => m.default.open({appName: component.appName, windowId: component.windowId, [folder ? 'folderId' : 'fileId']: id})),
