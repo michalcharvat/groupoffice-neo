@@ -2,6 +2,7 @@ import {test as base, expect, request} from '@playwright/test';
 import fs                     from 'node:fs';
 import {runDedicatedWorkerNeuralLink} from '../node_modules/neo.mjs/test/playwright/dedicatedWorkerNeuralLink.mjs';
 import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
+import {recordCoverage}           from './coverage.mjs';
 
 const CONFIG_START = 'globalThis.Neo = {config: {';
 
@@ -16,6 +17,9 @@ const CONFIG_START = 'globalThis.Neo = {config: {';
  * only. The server never sets it and `useAiClient` is not needed.
  */
 export const test = base.extend({
+	// JS coverage with NEO_COVERAGE set (`npm run coverage`); without it not registered, so no test gets a page it
+	// does not ask for
+	...(process.env.NEO_COVERAGE ? {coverage: [recordCoverage, {auto: true}]} : {}),
 	neuralLink: async ({browser, context, page}, use) => {
 		await context.route('**/*', async route => {
 			const request = route.request();

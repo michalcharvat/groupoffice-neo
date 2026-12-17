@@ -1,6 +1,7 @@
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import DisplayField  from '../../../../../../../views/neo/src/form/DisplayField.mjs';
 import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../../../views/neo/src/list/ActionTable.mjs';
@@ -48,7 +49,8 @@ class AccountDialog extends Dialog {
                 editable    : false,
                 store       : {keyProperty: 'id', data: [{id: 15, name: t('Every 15 minutes')}, {id: 60, name: t('Every hour')}]}
             }),
-            {ntype: 'component', reference: 'lastError', cls: ['go-davclient-error'], hidden: true}
+            // GOUI displayfield 'lastError'; no name: the dialog must not submit it
+            {module: DisplayField, reference: 'lastError', cls: ['go-davclient-error']}
         ]
     }
 
@@ -113,8 +115,7 @@ class AccountDialog extends Dialog {
         me.collections = account.collections || {};
         me.collectionsModified = false;
 
-        error.text   = me.lastError || '';
-        error.hidden = !me.lastError;
+        error.value = me.lastError || '';
         me.getReference('activeField').hidden = !account.id || !!me.lastError;
         // GOUI: "Connect" until the account works
         me.getReference('saveButton').text = !account.id || me.lastError ? t('Connect') : t('Save');
