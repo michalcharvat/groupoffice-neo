@@ -179,7 +179,7 @@ function formatNumber(value, decimals) {
  * @param {Object} field
  * @returns {Number}
  */
-function decimalsOf(field) {
+export function decimalsOf(field) {
     const decimals = parseInt(field.options?.numberDecimals, 10);
     return isNaN(decimals) ? 2 : decimals
 }

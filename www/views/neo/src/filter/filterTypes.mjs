@@ -1,7 +1,7 @@
 import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField      from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import customFields   from '../customfields/customFields.mjs';
-import {flattenOptions, getType} from '../customfields/types.mjs';
+import {decimalsOf, flattenOptions, getType} from '../customfields/types.mjs';
 import Chips from '../form/Chips.mjs';
 import ChipsField     from '../form/ChipsField.mjs';
 import GroupChips     from '../groups/GroupChips.mjs';
@@ -507,7 +507,8 @@ export function scopedFilter(def, scope) {
  * the values to search for as chips. Typed text for string and number filters, the options
  * of a select or link filter, the entities of a user, group or entity filter. A date filter
  * takes one range (GO.form.DateRangeField, ExtJS go.filter.variabletypes.date), `goSingle`:
- * its value is one string, not an array.
+ * its value is one string, not an array. A number filter takes an operator and a number
+ * (ExtJS go.filter.variabletypes.number): `goEditor(value, onChange)` returns its container.
  *
  * Dependent input fields: an `entity` filter with `scopeFilter` (ExtJS pms stateFilter.filterParam)
  * offers only the entities that match `{[scopeFilter]: scope[scopeFilter]}`, e.g. amd pms components
@@ -521,6 +522,8 @@ export function variableField(def, scope={}) {
     switch (def?.type) {
         case 'date':
             return {module: DateRangeField, goSingle: true};
+        case 'number':
+            return {goSingle: true, goEditor: (value, onChange) => numberVariableEditor(def, value, onChange)};
         case 'select':
             return {module: OptionsChips, options: (def.options || []).map(o => ({value: o.value ?? null, text: o.title}))};
         case 'link':
@@ -549,6 +552,28 @@ export function variableField(def, scope={}) {
         default:
             return {module: ChipsField}
     }
+}
+
+/**
+ * Operator and number of a number "Input field" (ExtJS go.filter.variabletypes.number): the
+ * FilterDialog's number editor with the operators as symbols, the filter title as label and
+ * at least the filter's `decimals` (a Number custom field's).
+ * The value is like ExtJS getValue(): the number for "=", else "> 5"; null when empty.
+ * @param {Object} def filter definition
+ * @param {Number|String|null} value
+ * @param {Function} onChange called with the new value
+ * @returns {Object} container config
+ */
+function numberVariableEditor(def, value, onChange) {
+    const config     = number.field(def, value ?? undefined),
+          [op, num]  = config.items,
+          userChange = ({component}) => onChange(number.read(def, component.up()) ?? null);
+
+    Object.assign(op, {labelText: '', width: 80, options: NUMBER_OPS().map(o => ({value: o.value, text: o.value})), listeners: {...op.listeners, userChange}});
+    // the field's own decimals: 1.2345 typed in a 4-decimal field must not filter on 1.23
+    Object.assign(num, {labelText: def.title || def.name, decimals: Math.max(num.decimals, def.decimals ?? 0), listeners: {userChange}});
+
+    return config
 }
 
 /**
@@ -600,7 +625,7 @@ export function customFieldFilter(field) {
         case 'Html':
             return {...base, type: 'string', multiple: true};
         case 'Number':
-            return {...base, type: 'number'};
+            return {...base, type: 'number', decimals: decimalsOf(field)};
         case 'Date':
         case 'DateTime':
             return {...base, type: 'date'};

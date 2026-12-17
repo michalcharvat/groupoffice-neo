@@ -211,6 +211,35 @@ describe('filter dialog', () => {
             assert.equal(variableField({name: 'dueAt', type: 'date'}).goSingle, true)
         });
 
+        it('a number input field has an operator and a number (go.filter.variabletypes.number)', () => {
+            const def     = {name: 'age', title: 'Age', type: 'number'},
+                  field   = variableField(def),
+                  changes = [],
+                  comp    = Neo.create(field.goEditor('>= 5', v => changes.push(v))),
+                  [op, n] = comp.items;
+
+            assert.equal(field.goSingle, true);
+            assert.deepEqual(op.options.map(o => o.text), ['=', '>', '>=', '<', '<=']);
+            assert.equal(op.value, '>=');
+            assert.equal(n.value, 5);
+            assert.equal(n.labelText, 'Age');
+
+            n.value = 7;
+            n.fireUserChangeEvent(7, 5);
+            assert.equal(changes.at(-1), '>= 7');
+            op.userChange('=');
+            assert.equal(changes.at(-1), 7);
+            n.value = null;
+            n.fireUserChangeEvent(null, 7);
+            assert.equal(changes.at(-1), null);
+            comp.destroy();
+
+            // a Number custom field's decimals (customFieldFilter()): 1.2345 stays 1.2345
+            const precise = Neo.create(variableField({...def, decimals: 4}).goEditor(null, () => {}));
+            assert.equal(precise.items[1].decimals, 4);
+            precise.destroy()
+        });
+
         it('limits a scoped entity filter by the scope', () => {
             const def = {name: 'component', type: 'entity', entity: 'AmdPmsComponent', jmapFilter: {active: true}, scopeFilter: 'vesselId'};
 

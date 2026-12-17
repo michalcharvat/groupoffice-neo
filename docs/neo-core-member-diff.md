@@ -549,10 +549,10 @@ Map row: map:281, map status before this diff: done. Verdict: done
 - HERE: `Empty` — neo `src/filter/FieldSet.mjs:149`.
 
 ### filter/variabletypes/number.js — go.filter.variabletypes.number → src/filter/filterTypes.mjs
-Map row: map:283, map status before this diff: partial. Verdict: partial
+Map row: map:283, map status before this diff: partial. Verdict: done
 - REPLACED: event `select` — ExtJS `filter/variabletypes/number.js:17` → neo `userChange` of the field `src/filter/FilterPanel.mjs:209`.
 - HERE: key `Enter` — neo `src/form/ChipsField.mjs:357`.
-- GAP: operator combo (<, <=, >, >=, =) and numeric input — ExtJS `filter/variabletypes/number.js:18-52`; neo: nothing (looked in `src/filter/filterTypes.mjs:549-551`: a number input field falls to the default free-text ChipsField, the user has to type "> 5" himself, no number validation); used by: user-visible (Input field of a number filter or Number custom field, `src/filter/filterTypes.mjs:601-602`).
+- DONE: operator combo (<, <=, >, >=, =) and numeric input — ExtJS `filter/variabletypes/number.js:18-52` → neo `src/filter/filterTypes.mjs:525-526` (`variableField()` gives a number filter a `goEditor`) and `numberVariableEditor()` :567: the FilterDialog's own number editor (`number.field()`, SelectField + GO.form.NumberField in the user's separators) with the operators as symbols (80px wide, as ExtJS), the filter title as the number's label and a Number custom field's decimals (`customFieldFilter()`; ExtJS kept 2); `src/filter/FilterPanel.mjs:202` renders it. Value as ExtJS getValue(): the number for "=", else "> 5"; an empty number removes the condition. Differs: the list filters as you type (ExtJS on Enter / operator pick), like the date input field. Tests `www/views/neo/tests/filterDialog.test.mjs` ("a number input field…"), `www/views/neo/e2e/numberVariableFilter.spec.mjs`; card 20261217-110825.
 Card: `20261217-110825-neo-core-number-operator-filter-in-the-v`
 
 ### filter/variabletypes/string.js — go.filter.variabletypes.string → src/filter/filterTypes.mjs
