@@ -58,9 +58,24 @@ test('a new app password without a protocol is refused', async ({neuralLink, pag
 	await page.locator('#' + saveId).click();
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close after save');
 
-	const secretId = await component(app, {className: 'GO.view.SecretDialog'});
+	const secretId = await component(app, {className: 'GO.view.SecretDialog'}),
+		  secret   = page.locator('#' + secretId + ' .go-secret-field input'),
+		  toasts   = page.locator('.neo-toast');
 
-	await app.callMethod(secretId, 'close');
+	// the secret is shown read-only and selected (ctrl/⌘+C copies it); Copy puts it on the clipboard
+	await expect(secret).toHaveJSProperty('readOnly', true);
+	await until(async () => await secret.evaluate(el => el.value.length > 0 && el.selectionEnd - el.selectionStart === el.value.length), 'the secret selected');
+
+	const value = await secret.inputValue();
+
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.evaluate(() => navigator.clipboard.writeText(''));
+	await page.locator('#' + secretId + ' .go-dialog-buttons').getByRole('button', {name: 'Copy'}).click();
+	await expect(toasts.filter({hasText: 'Copied!'})).toHaveCount(1);
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
+
+	await page.locator('#' + secretId + ' .go-dialog-buttons').getByRole('button', {name: 'Close'}).click();
+	await until(async () => !(await app.queryComponent({id: secretId}, ['id'])).length, 'the secret dialog to close');
 	expect(await ownTestPasswords(page)).toHaveLength(1);
 	await app.callMethod(account, 'close')
 });

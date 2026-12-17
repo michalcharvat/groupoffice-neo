@@ -126,3 +126,66 @@ describe('GO.summary.AnnouncementDialog', () => {
         assert.match(AnnouncementDialog.prototype.onConstructed.toString(), /addPermissionsPanel\(\)/);
     });
 });
+
+describe('GO.dialog.TabbedFormDialog submit()', () => {
+    // the dialog's own logic on a stub: the form, the button and the error line
+    function dialog(save) {
+        const calls = [];
+
+        return {
+            calls,
+            formReady: true,
+            closeOnSave: true,
+            isLoading: false,
+            saveButton: {disabled: false},
+            form: {
+                validate        : async () => true,
+                getModified     : async () => ({name: 'x'}),
+                getEntityValues : async () => ({name: 'x'}),
+                showServerErrors: async errors => calls.push(['marked', errors])
+            },
+            getReference() { return this.saveButton },
+            flushFields: async () => {},
+            focusFirstInvalid: async () => calls.push(['focus']),
+            showError(text) { calls.push(['error', text]) },
+            saveAclLevels: async () => {},
+            fire: (name, data) => calls.push([name, data]),
+            close: () => calls.push(['close']),
+            save
+        }
+    }
+
+    it('a legacy answer\'s validationErrors mark their fields, the message shows, the first invalid gets the focus', async () => {
+        const error = Object.assign(new Error('Name is taken'), {response: {validationErrors: {name: 'Name is taken', other: 'Bad'}}}),
+              win   = dialog(async () => { throw error });
+
+        assert.equal(await TabbedFormDialog.prototype.submit.call(win), false);
+        assert.deepEqual(win.calls, [
+            ['error', ''],
+            ['marked', {name: {description: 'Name is taken'}, other: {description: 'Bad'}}],
+            ['error', 'Name is taken'],
+            ['focus']
+        ]);
+        assert.equal(win.saveButton.disabled, false, 'Save again possible');
+        assert.equal(win.isLoading, false, 'the "Saving..." mask is gone')
+    });
+
+    it('saved: fires save with the answer and closes; a cancelled save() keeps the dialog open', async () => {
+        let win = dialog(async () => ({id: 4}));
+
+        assert.deepEqual(await TabbedFormDialog.prototype.submit.call(win), {id: 4});
+        assert.deepEqual(win.calls.slice(1), [['save', {data: {id: 4}, isNew: false}], ['close']]);
+
+        win = dialog(async () => false);
+        assert.equal(await TabbedFormDialog.prototype.submit.call(win), false);
+        assert.deepEqual(win.calls, [['error', '']], 'no save event, not closed')
+    });
+
+    it('an invalid form is not saved: the first invalid field gets the focus', async () => {
+        const win = dialog(async () => assert.fail('saved'));
+
+        win.form.validate = async () => false;
+        assert.equal(await TabbedFormDialog.prototype.submit.call(win), false);
+        assert.deepEqual(win.calls, [['error', ''], ['focus']])
+    });
+});
