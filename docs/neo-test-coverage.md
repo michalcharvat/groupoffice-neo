@@ -152,6 +152,18 @@ The "files run" column counts files of which at least one line ran.
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
 
+### After C03: core data layer (2026-12-17)
+
+Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/jmap | 907 | 93.3 | 74.2 | 96.7 | 98.5 | 86.6 / 86.2 |
+| core/data | 991 | 96.3 | 85.0 | 96.3 | 95.0 | 97.7 / 95.3 |
+| scope (jmap + data) | 1898 | 94.8 | 79.8 | 96.5 | 96.6 | 91.8 / 90.7 |
+
 ### Modules (notes, then community, legacy, amd, sf; largest uncovered first)
 
 | module | files | files run | code lines | unit % | e2e % | either % | functions either % |
