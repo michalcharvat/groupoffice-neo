@@ -59,7 +59,7 @@ class AccountsPanel extends EntityListPanel {
             return
         }
 
-        me.isLoading = true;
+        me.isLoading = t('Sync') + '…';
 
         try {
             const response = await client.call('DavAccount/sync', {accountId: record.id});

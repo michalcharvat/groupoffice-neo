@@ -7,6 +7,7 @@ import TextList      from '../../../../../views/neo/src/list/TextList.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import {folderNames} from '../../../../email/views/neo/view/account/accountApi.mjs';
 import * as sieveApi from '../sieveApi.mjs';
 import {fullAction, fullCriterium, t} from '../util.mjs';
@@ -260,7 +261,8 @@ class SieveRulesPanel extends Container {
         }
 
         try {
-            const rules = await sieveApi.rules(me.accountId, me.scriptName);
+            // ExtJS SieveGrid loadMask
+            const rules = await withMask(me.table, coreT('Loading...'), () => sieveApi.rules(me.accountId, me.scriptName));
 
             // a later load (another script) wins
             !me.isDestroyed && generation === me.rulesGeneration && (me.table.records = rules)

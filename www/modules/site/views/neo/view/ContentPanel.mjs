@@ -491,13 +491,21 @@ class ContentPanel extends Container {
      * @returns {Promise<Number|null>}
      */
     async siteFolderId() {
-        const {files_folder_id} = await client.legacy('files/folder/checkModelFolder', {
-            mustExist: 1,
-            model    : 'Site',
-            id       : this.current.siteId
-        });
+        const me = this;
 
-        return files_folder_id || null
+        me.isLoading = coreT('Loading...');
+
+        try {
+            const {files_folder_id} = await client.legacy('files/folder/checkModelFolder', {
+                mustExist: 1,
+                model    : 'Site',
+                id       : me.current.siteId
+            });
+
+            return files_folder_id || null
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
+        }
     }
 
     /**

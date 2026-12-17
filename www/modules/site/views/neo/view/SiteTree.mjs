@@ -1,5 +1,7 @@
 import TreePanel from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import client    from '../../../../../views/neo/src/jmap/Client.mjs';
+import {t}       from '../../../../../views/neo/src/Translate.mjs';
+import {withMask} from '../../../../../views/neo/src/util/withMask.mjs';
 
 /**
  * Node id of the server (site/site/tree, GO.site.extractTreeNode()):
@@ -110,7 +112,8 @@ class SiteTree extends TreePanel {
      * @returns {Promise<Object[]>}
      */
     async loadNodes(node) {
-        const result = await client.legacy('site/site/tree', {node: node ? node.id : 'root'});
+        // ExtJS: the loader masks the tree
+        const result = await withMask(this, t('Loading...'), () => client.legacy('site/site/tree', {node: node ? node.id : 'root'}));
 
         return (Array.isArray(result) ? result : []).map(n => this.toNode(n))
     }

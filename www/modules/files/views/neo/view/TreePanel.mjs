@@ -1,5 +1,7 @@
 import CoreTreePanel from '../../../../../views/neo/src/tree/TreePanel.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
+import {t}           from '../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import {toTreeNode}  from '../util.mjs';
 
 /**
@@ -70,7 +72,8 @@ class TreePanel extends CoreTreePanel {
             me.expandFolderId && (params.expand_folder_id = me.expandFolderId)
         }
 
-        const nodes = await client.legacy('files/folder/tree', params);
+        // ExtJS: the loader masks the tree
+        const nodes = await withMask(me, t('Loading...'), () => client.legacy('files/folder/tree', params));
 
         return (Array.isArray(nodes) ? nodes : []).filter(n => !me.hideTrash || n.id !== 'trash').map(toTreeNode)
     }

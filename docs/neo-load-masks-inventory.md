@@ -410,50 +410,74 @@ All GOUI masks are `Component.mask(promise?, delay=300)`: a spinner (`Mask {spin
 
 Grouped per module and neo file. A "(no same-named class)" entry means the port has to be found in that module's `views/neo` first.
 
-### Core repo modules (100 calls)
+### Core repo modules (100 calls): done 2026-12-17
 
-- **addressbook**
-  - `www/go/modules/community/addressbook/views/neo/view/AddressBookTree.mjs` <- AddressBookTree.js:193 "Loading..."
-  - `www/go/modules/community/addressbook/views/neo/view/LabelsDialog.mjs` <- LabelsDialog.js:206 "Exporting..."
-  - (no same-named class; pick in go/modules/community/addressbook/views/neo) <- Module.js:483 "Importing..."; SelectDialogPanel.js:333 "Loading..."; MainPanel.js:286 "Saving..."; ContactContextMenu.js:79 "Exporting..."
-- **bookmarks**
-  - (no same-named class; pick in go/modules/community/bookmarks/views/neo) <- ManageCategoriesGrid.js:55 "(loadMask)"; BookmarksDialog.js:35 "Loading..."
-- **marketplace**
-  - `www/go/modules/community/marketplace/views/neo/view/RegisterWindow.mjs` <- RegisterWindow.js:70 "Please wait..."
-  - `www/go/modules/community/marketplace/views/neo/view/LoginWindow.mjs` <- LoginWindow.js:78,121 "Please wait..."
-- **multi_instance**
-  - (no same-named class; pick in go/modules/community/multi_instance/views/neo) <- MainPanel.js:259,302 "Loading..."
-- **tasks**
-  - (no same-named class; pick in go/modules/community/tasks/views/neo) <- ChooseTasklistDialog.js:24 "(none)"; MainPanel.js:527 "Saving..."
-  - `www/go/modules/community/tasks/views/neo/view/TaskGrid.mjs` <- TaskGrid.js:79 "Saving..."
-  - `www/go/modules/community/tasks/views/neo/view/TaskDetail.mjs` <- TaskDetail.js:254,297 "Saving..."
-- **otp**
-  - (no same-named class; pick in go/modules/community/otp/views/neo) <- Module.js:50 "Loading..."
-- **smime**
-  - (no same-named class; pick in modules/smime/views/neo) <- PublicCertsGrid.js:44 "(loadMask)"; PublicCertsGrid.js:74 "Loading... (GO.request maskEl default)"; PluginMessagePanel.js:93 "Loading... (GO.request maskEl default)"
-- **zpushadmin**
-  - `www/modules/zpushadmin/views/neo/view/DeviceDialog.mjs` <- DeviceDialog.js:31 "Loading... (GO.request maskEl default)"
-- **sieve**
-  - (no same-named class; pick in modules/sieve/views/neo) <- Overrides.js:44 "Loading... (GO.request maskEl default)"; SieveGrid.js:97 "(loadMask)"; CriteriumGrid.js:240 "(loadMask)"; ActionGrid.js:53 "(loadMask)"
-- **site**
-  - (no same-named class; pick in modules/site/views/neo) <- HtmlEditorContentTreePanel.js:14 "Loading..."; SelectFile.js:32 "Loading... (GO.request maskEl default)"; SiteTreePanel.js:13 "Loading..."
-- **files**
-  - (no same-named class; pick in modules/files/views/neo) <- FileBrowserButton.js:18 "Loading... (GO.request maskEl default)"; FilesDetailPanel.js:202 "Saving..."; FilesDetailPanel.js:329 "Loading... (GO.request maskEl default)"; FileBrowserMenuItem.js:23 "Loading... (GO.request maskEl default)"; PortletFolderBrowserGrid.js:24 "(loadMask)"; OpenFileWindow.js:71 "Loading..."; ContextMenu.js:46 "Loading..."; ContextMenu.js:49 "Loading... (GO.request maskEl default)"; ExpireDateDialog.js:66 "Loading... (GO.request maskEl default)"; TreeFilePanel.js:19 "Loading..."; ImageViewer.js:132 "Loading..."; PortletExpiredFilesGrid.js:24 "(loadMask)"; FileBrowser.js:1341,1399,1447,2263 "Loading... (GO.request maskEl default)"; FileBrowser.js:1869 "Saving..."; FileBrowser.js:2291 "Loading..."
-  - `www/modules/files/views/neo/view/TreePanel.mjs` <- TreePanel.js:20 "Loading..."
-  - `www/modules/files/views/neo/view/ThumbsPanel.mjs` <- ThumbsPanel.js:83 "Loading..."
-  - `www/modules/files/views/neo/view/TemplatesWindow.mjs` <- TemplatesWindow.js:55 "(loadMask)"
-  - `www/modules/files/views/neo/view/BookmarksGrid.mjs` <- BookmarksGrid.js:35 "(loadMask)"
-- **reminders**
-  - (no same-named class; pick in modules/reminders/views/neo) <- RemindersGrid.js:58 "(loadMask)"
-  - `www/modules/reminders/views/neo/view/ReminderDialog.mjs` <- ReminderDialog.js:127 "(loadMask)"
-- **email**
-  - `www/modules/email/views/neo/view/account/FoldersDialog.mjs` <- FoldersDialog.js:31 "Loading..."; FoldersDialog.js:69,148,225,255 "Loading... (GO.request maskEl default)"
-  - (no same-named class; pick in modules/email/views/neo) <- TemplateGroupGrid.js:7 "(loadMask)"; CopyMailToDialog.js:32 "Loading..."; CopyMailToDialog.js:147 "Processing..."; LinkAttachmentDialog.js:29 "(none)"; LinkAttachmentDialog.js:124 "Loading... (GO.request maskEl default)"; AddressListGrid.js:182 "Loading..."; MailboxContextMenu.js:32,74,111,157,199 "Loading... (GO.request maskEl default)"; EmailComposer.js:111,896 "Loading..."; EmailComposer.js:447 "(none)"; AccountsGrid.js:82 "(loadMask)"; AccountsTree.js:430,541 "Loading... (GO.request maskEl default)"; AliasesGrid.js:47 "(loadMask)"; EmailClient.js:681 "Loading..."; EmailClient.js:912,1194,1482,1494 "Loading... (GO.request maskEl default)"; EmailClient.js:1267 "Importing..."; FilterGrid.js:21 "(loadMask)"; PortletSettingsDialog.js:21 "Loading..."; PortletSettingsDialog.js:51 "Loading... (GO.request maskEl default)"; LinkedMessagePanel.js:129 "Loading... (GO.request maskEl default)"; AccountContextMenu.js:27 "Loading... (GO.request maskEl default)"
-  - `www/modules/email/views/neo/view/message/MessagePanel.mjs` <- MessagePanel.js:548 "Loading..."; MessagePanel.js:746,793 "Loading... (GO.request maskEl default)"; MessagePanel.js:759,802 "Saving..."
-  - `www/modules/email/views/neo/view/account/ImapAclDialog.mjs` <- ImapAclDialog.js:34 "(loadMask)"
-  - `www/modules/email/views/neo/view/message/UnknownRecipientsDialog.mjs` <- UnknownRecipientsDialog.js:128 "(loadMask)"
-- **summary**
-  - (no same-named class; pick in modules/summary/views/neo) <- CalendarPortletSettings.js:57 "(loadMask)"; AnnouncementsGrid.js:69 "(loadMask)"; AnnouncementsViewGrid.js:67 "(loadMask)"; WebFeedsGrid.js:95 "(loadMask)"; rssFeedPortlet.js:61 "(loadMask)"
+Card 20261217-164348. Every row checked against the neo code (the file-name match was only a pointer). Masks use the
+classic text through `isLoading` or `withMask()` (`src/util/withMask.mjs`); tests `tests/moduleLoadMasks.test.mjs`
+(each operation: text while it runs, removed on success and on error) and the tasks e2e
+`views/neo/e2e/loadMaskText.spec.mjs` ("Assign me" under a slowed `Task/set`).
+
+Now masked (neo place <- ExtJS):
+
+- **addressbook** `view/Main.mjs` deleteAddressBook() "Loading..." (classic text kept) <- AddressBookTree.js:193;
+  mergeSelected() "Saving..." <- MainPanel.js:286; sendVCard() "Exporting..." <- ContactContextMenu.js:79;
+  `view/LabelsDialog.mjs` download() "Exporting..." <- LabelsDialog.js:206; vCard attachment import (email
+  `message/attachments.mjs` importVCard(), on the message panel) "Importing..." <- Module.js:483
+- **bookmarks** `view/BookmarkDialog.mjs` fetchPageInfo() "Loading..." (was `true`) <- BookmarksDialog.js:35
+- **davclient** (GOUI masked without text) `AccountsPanel` / `AccountDialog` sync `t('Sync') + '…'` (was `true`)
+- **maildomains** (GOUI no text) `DnsSettingsPanel` save() of the DKIM map "Saving..." (was `true`)
+- **marketplace** `LoginWindow` onOk() / onResend(), `RegisterWindow` onOk() "Please wait..." (was "Loading…")
+  <- LoginWindow.js:78,121, RegisterWindow.js:70; `RepositoryDialog` repository check "Please wait..." (was `true`)
+- **syncfusion** (GOUI no text) `EditorWindow` start() "Loading...", save() "Saving..." (were `true`)
+- **multi_instance** `view/Main.mjs` loginAsAdmin(), toggleEnabled() "Loading..." <- MainPanel.js:259,302
+- **tasks** `TaskGrid` / `Main` toggleComplete() "Saving..." on the grid <- TaskGrid.js:79; `Main`
+  onMergeSelected() "Saving..." <- MainPanel.js:527; `TaskDetail` saveTask() (progress, "Assign me") "Saving..."
+  <- TaskDetail.js:254,297 (own mask only: the detail's load mask stays)
+- **otp** `otp.mjs` saveWithPassword({mask}) "Loading..." while the secret is requested, not while the password
+  prompt is open (OtpSettingsPanel passes itself; the enforced setup at login has no component) <- Module.js:50
+- **smime** `messagePlugin.mjs` "Verify" and `PublicCertsDialog` showDetails() "Loading..." <- PluginMessagePanel.js:93,
+  PublicCertsGrid.js:74
+- **zpushadmin** `DeviceDetail` resync() "Loading..." <- DeviceDialog.js:31
+- **sieve** `SieveRulesPanel` loadRules() on the table <- SieveGrid.js:97
+- **site** `SiteTree` loadNodes() <- SiteTreePanel.js:13, HtmlEditorContentTreePanel.js:14; `ContentPanel`
+  siteFolderId() (files button, insert file) <- SelectFile.js:32 "Loading..."
+- **files** `view/TreePanel.mjs` loadNodes() <- TreePanel.js:20, TreeFilePanel.js:19; `Main` runPaste() "Saving..."
+  while the server pastes (not while the overwrite question is open) <- FileBrowser.js:1869; `fileHandlers.mjs`
+  openWith() <- OpenFileWindow.js:71; email "Open with" of an attachment <- FileBrowser.js:2291; core
+  `detail/FilesPanel.mjs` openFolder() <- FilesDetailPanel.js:329, FileBrowserMenuItem.js:23, FileBrowserButton.js:18
+- **email** `Main` copyTo() (a drop on a folder) "Loading..." <- AccountsTree.js:541; createFolder / renameFolder /
+  moveFolderTo / markFolderRead / emptyFolder / deleteFolder on the module (message actions blocked meanwhile) <- MailboxContextMenu.js:32,74,111,157,199,
+  AccountContextMenu.js:27, AccountsTree.js:430; changeFlag() <- EmailClient.js:912 (not the silent mark-read on
+  opening a message); `FoldersDialog` loadNodes / onCheck / setAll / addFolder <- FoldersDialog.js:31,69,148,225,255;
+  `FolderPickerDialog` loadNodes() <- CopyMailToDialog.js:32; openCopyMailToDialog() "Processing..." (email's
+  translation) <- CopyMailToDialog.js:147; `attachments.mjs` saveToFolder() <- EmailClient.js:1194, saveToItem()
+  <- LinkAttachmentDialog.js:124; `PortletFoldersDialog` tree and check <- PortletSettingsDialog.js:21,51;
+  `RecordsPanel` (aliases, filters), `ImapAclDialog`, `AccountsDialog`, `TemplateGroupsDialog` loads <- AliasesGrid.js:47,
+  FilterGrid.js:21, ImapAclDialog.js:34, AccountsGrid.js:82, TemplateGroupGrid.js:7; `LegacyFormWindow` submit()
+  "Saving..." (was `true`)
+- **summary** `AnnouncementsDialog`, `FeedsDialog` loads, `RssFeedGrid` refresh() <- AnnouncementsGrid.js:69,
+  WebFeedsGrid.js:95, rssFeedPortlet.js:61
+
+Covered elsewhere or nothing to mask:
+
+- Core `GO.grid.GridPanel` loadMask (store loads): bookmarks ManageCategoriesGrid, reminders RemindersGrid /
+  ReminderDialog, files TemplatesWindow, PortletFolderBrowserGrid / PortletExpiredFilesGrid (FileListPortlet), summary
+  AnnouncementsViewGrid (AnnouncementsPortlet); neo store veil (StoreLoading, ring): files ThumbsPanel, BookmarksGrid.
+- Core counterparts done by the core card: addressbook SelectDialogPanel "add all" (`RecipientPicker`), email
+  EmailComposer.js:111 recipients of a picked address book / list (core recipient picker), EmailComposer.js:896
+  (`ComposerWindow` form "Loading...").
+- Other indicator: files FileBrowser.js:1341,1399,1447 (compress / decompress / download as zip) run in
+  `WaitDialog` with "Processing..."; email MessagePanel.js:548 / LinkedMessagePanel.js:129 show "Loading..." in the
+  emptied message pane (`showLoading()`); a detail `FilesPanel` upload shows "Uploading..." in its status line
+  (FilesDetailPanel.js:202).
+- Not in neo: files ContextMenu.js:46,49 ("Save as PDF", files/file/convert), ExpireDateDialog.js:66 (the neo dialog
+  only asks the date), ImageViewer.js:132 / FileBrowser.js:2263 (neo `ImageWindow` shows the image, no request),
+  email AddressListGrid.js:182 (address list members: gap, see email PORTING.md), MessagePanel.js:746-802
+  (savemailas, business module).
+- No load: tasks ChooseTasklistDialog.js:24 (a bare mask that disables the grid while "Import list ID from CSV" is
+  ticked), email LinkAttachmentDialog.js:29 and EmailComposer.js:447 (bare masks), UnknownRecipientsDialog.js:128
+  (local store), sieve CriteriumGrid / ActionGrid (local stores of the rule dialog), sieve Overrides.js:44
+  (isSupported decides whether the account dialog shows the tab: the core account dialog's plugin check).
 
 ### sf (65 calls)
 
