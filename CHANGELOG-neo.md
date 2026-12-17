@@ -1,3 +1,4 @@
+- Core: in the new web client a new app password (My account, Account) needs at least one protocol: without one Save is refused with a message, as in GroupOffice 26
 - Core: in the new web client the recipient suggestions (e-mail, task and other recipient fields) offer every e-mail address of a contact, with its department and photo, and follow the order by the last e-mail you sent when that setting is on, as in the classic client
 - Core: in the new web client Enter on a row of a pick list ("Add user groups" of reminders, the lists of a start page portlet) saves the choice, as in the classic client
 - Core: in the new web client the Links window shows a clicked note, task or comment beside the list, as in the classic client, and "Save to item" and "Add from item" in e-mail offer only items that can hold files (plus files and folders); a file picked for "Save to item" saves into its folder
