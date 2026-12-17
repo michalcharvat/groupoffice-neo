@@ -3493,6 +3493,10 @@ layer neo draws by default. Every inventory row, also the modules and GOUI: `doc
   `true` (no text) shows the GO ring on the veil without a box: give core and module masks a text. Clear it in a
   `finally` (success and error), guarded by `isDestroyed`. A mask set after a delay only removes its own mask
   (`loadMasked` flag), never another one (`GO.grid.GridPanel` loadMask, `GO.detail.Panel` load vs "Deleting...").
+- **One request under a mask: `withMask(cmp, t('Loading...'), () => request())`** (`src/util/withMask.mjs`): sets the
+  text, clears it in `finally`, only when the mask is still its own; overlapping calls on one component (tree levels
+  loading at once) keep it until the last ends. Modules use it for the classic `GO.request({maskEl})` and tree loader
+  masks.
 - **Theme**: `resources/scss/go/shared/_loading.scss` under `.neo-theme-go`, for `.neo-load-mask` and
   `.neo-store-load-mask` (StoreLoading, also with items: the veil instead of neo's corner indicator). Veil
   `color-mix(--bg-dim 50%, transparent)`, as the dialog's modal mask (classic `.ext-el-mask` is `--bg-dim`), box on

@@ -132,7 +132,37 @@ class PrefixTrigger extends AffixTrigger {
 
 Neo.setupClass(PrefixTrigger);
 
-export {PrefixTrigger};
+/**
+ * @summary A Material icon at the start of the field box (GOUI Field `icon`, e.g. "search" in a search field).
+ * Decorative: the input does not name it in aria-describedby.
+ *
+ *     {module: TextField, name: 'username', labelText: t('Username'), triggers: [icon('alternate_email')]}
+ * @class GO.form.IconTrigger
+ * @extends GO.form.PrefixTrigger
+ */
+class IconTrigger extends PrefixTrigger {
+    static config = {
+        /**
+         * @member {String} className='GO.form.IconTrigger'
+         * @protected
+         */
+        className: 'GO.form.IconTrigger',
+        cls      : ['go-field-prefix', 'go-field-icon', 'go-icon'],
+        type     : 'icon',
+        // before a prefix text
+        weight   : 90,
+        _vdom    : {tag: 'i', 'aria-hidden': 'true'}
+    }
+
+    /**
+     * @summary The icon is decoration: nothing to describe.
+     */
+    describe() {}
+}
+
+Neo.setupClass(IconTrigger);
+
+export {IconTrigger, PrefixTrigger};
 export default AffixTrigger;
 
 /**
@@ -151,4 +181,13 @@ export function suffix(text) {
  */
 export function prefix(text) {
     return {module: PrefixTrigger, text}
+}
+
+/**
+ * @summary A Material icon at the start of the field box (GOUI Field `icon`).
+ * @param {String} name Material icon name, e.g. 'search'
+ * @returns {Object} a trigger config for the field's `triggers`
+ */
+export function icon(name) {
+    return {module: IconTrigger, text: name}
 }

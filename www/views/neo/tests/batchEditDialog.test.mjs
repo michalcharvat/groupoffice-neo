@@ -92,4 +92,55 @@ describe('GO.form.BatchEditDialog', () => {
             client.call = call
         }
     });
+
+    it('save(): Save is disabled while saving; a refusal keeps the dialog open with Save back, success closes', async () => {
+        const {default: client} = await import('../src/jmap/Client.mjs'),
+              {call}            = client,
+              toast             = Neo.toast,
+              toasts            = [],
+              dialog            = (response) => {
+                  const me = {
+                      entity: 'Note', ids: ['1', '2'], appName: 'test', windowId: 1,
+                      button: {disabled: false}, fired: [], closed: 0, sent: null,
+                      getReference: () => me.button,
+                      getValues   : () => ({noteBookId: 5}),
+                      fire        : (name, data) => me.fired.push([name, data]),
+                      close       : () => me.closed++
+                  };
+                  client.call = async (method, args) => {
+                      me.sent = [method, args, me.button.disabled];
+                      return response
+                  };
+                  return me
+              };
+
+        Neo.toast   = config => toasts.push(config.msg);
+        const error = console.error;
+        console.error = () => {};
+
+        try {
+            const ok = dialog({updated: {1: null, 2: null}});
+            await proto.save.call(ok);
+            assert.deepEqual(ok.sent, ['Note/set', {update: {1: {noteBookId: 5}, 2: {noteBookId: 5}}}, true], 'Save disabled during the call');
+            assert.deepEqual(ok.fired, [['save', {updated: ['1', '2']}]]);
+            assert.equal(ok.closed, 1);
+
+            const refused = dialog({updated: {1: null}, notUpdated: {2: {type: 'forbidden', description: 'Permission denied'}}});
+            await proto.save.call(refused);
+            assert.equal(refused.closed, 0);
+            assert.equal(refused.button.disabled, false);
+            assert.deepEqual(refused.fired, [['save', {updated: ['1']}]], 'the saved ones are reported');
+            assert.match(toasts.at(-1), /Permission denied/);
+
+            const nothing = dialog({});
+            nothing.getValues = () => ({});
+            await proto.save.call(nothing);
+            assert.equal(nothing.sent, null, 'no fields checked: nothing sent');
+            assert.equal(toasts.at(-1), 'Check the fields to change first')
+        } finally {
+            client.call   = call;
+            Neo.toast     = toast;
+            console.error = error
+        }
+    });
 });

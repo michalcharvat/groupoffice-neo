@@ -40,4 +40,57 @@ describe('GO.view.TextPrompt', () => {
         prompt.onOk();
         assert.equal(await answer, 'first\nsecond')
     });
+
+    describe('answers', () => {
+        const create = Neo.create;
+        let prompt;
+
+        beforeEach(() => Neo.create = (...args) => (prompt = create.apply(Neo, args)));
+        afterEach(() => Neo.create = create);
+
+        const button = text => {
+            const b = prompt.down({ntype: 'button', text});
+            return () => b.handler.call(b)
+        };
+
+        it('Ok answers the trimmed text, Enter too; Cancel answers null', async () => {
+            let answer = TextPrompt.ask({appName: 'test', label: 'Name', value: 'old'});
+
+            prompt.getReference('text').value = '  new name ';
+            button('Ok')();
+            assert.equal(await answer, 'new name');
+
+            answer = TextPrompt.ask({appName: 'test', value: 'x'});
+            prompt.getReference('form').keys.Enter();
+            assert.equal(await answer, 'x');
+
+            answer = TextPrompt.ask({appName: 'test', value: 'kept'});
+            button('Cancel')();
+            assert.equal(await answer, null)
+        });
+
+        it('empty: "This field is required" and the prompt stays, unless allowEmpty; a validator\'s message keeps it open', async () => {
+            let closed = false,
+                answer = TextPrompt.ask({appName: 'test', value: '   '});
+
+            answer.then(() => closed = true);
+            button('Ok')();
+            await new Promise(r => setTimeout(r, 10));
+            assert.equal(prompt.getReference('error').text, 'This field is required');
+            assert.equal(closed, false);
+            button('Cancel')();
+            await answer;
+
+            answer = TextPrompt.ask({appName: 'test', allowEmpty: true});
+            button('Ok')();
+            assert.equal(await answer, '');
+
+            answer = TextPrompt.ask({appName: 'test', value: 'a/b', validator: v => v.includes('/') ? 'No slashes' : null});
+            button('Ok')();
+            assert.equal(prompt.getReference('error').text, 'No slashes');
+            prompt.getReference('text').value = 'ab';
+            button('Ok')();
+            assert.equal(await answer, 'ab')
+        });
+    });
 });

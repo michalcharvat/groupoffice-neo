@@ -146,7 +146,7 @@ class BookmarkDialog extends Dialog {
         let me = this;
 
         me.fetchedUrl = url;
-        me.isLoading  = true;
+        me.isLoading  = t('Loading...');
 
         try {
             const info = await client.call('community/bookmarks/Bookmark/description', {url});

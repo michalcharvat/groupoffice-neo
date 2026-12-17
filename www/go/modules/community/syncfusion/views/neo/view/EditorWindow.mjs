@@ -163,7 +163,7 @@ class EditorWindow extends Window {
     async start() {
         let me = this;
 
-        me.isLoading = true;
+        me.isLoading = coreT('Loading...');
 
         try {
             // the settings come with the file (Editor::clientSettings()): non-admins can't read Module.settings
@@ -265,7 +265,7 @@ class EditorWindow extends Window {
         }
 
         me.saving    = true;
-        me.isLoading = true;
+        me.isLoading = coreT('Saving...');
 
         let done;
         me.savePromise = new Promise(resolve => {done = resolve});

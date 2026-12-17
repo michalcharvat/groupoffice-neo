@@ -152,6 +152,28 @@ The "files run" column counts files of which at least one line ran.
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
 
+### After the coverage cards
+
+Each card reruns `npm run coverage` (unit + every e2e spec) on its own instance and adds its scope here; baseline
+from the table above.
+
+| card | scope | files | code lines | unit % | e2e % | either % | functions either % | run |
+|---|---|---|---|---|---|---|---|---|
+| C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
+| C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
+
+### After C03: core data layer (2026-12-17)
+
+Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/jmap | 907 | 93.3 | 74.2 | 96.7 | 98.5 | 86.6 / 86.2 |
+| core/data | 991 | 96.3 | 85.0 | 96.3 | 95.0 | 97.7 / 95.3 |
+| scope (jmap + data) | 1898 | 94.8 | 79.8 | 96.5 | 96.6 | 91.8 / 90.7 |
+
 ### Modules (notes, then community, legacy, amd, sf; largest uncovered first)
 
 | module | files | files run | code lines | unit % | e2e % | either % | functions either % |
@@ -294,6 +316,35 @@ The "files run" column counts files of which at least one line ran.
 | sf/cnbrates | 1 | 1 | 10 | 0.0 | 100.0 | 100.0 | – |
 | sf/rtm | 2 | 2 | 60 | 0.0 | 100.0 | 100.0 | 100.0 |
 
+### After the coverage cards
+
+One row per card, its scope next to the baseline above. "Run" says what the after numbers measured.
+
+| card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
+|---|---|---|---|---|---|---|
+| C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+| C06 | core view, component, dialog, tab, plugin, 33 files | 72.1 / 62.0 | 91.5 / 85.4 | 70.1 / 66.9 | 2026-12-17, go-cards :8038: unit (2,357 passing) + 20 scope spec files (42 tests, 38 passed; scope specs only) | `docs/neo-test-coverage-c06.md` |
+
+### After C06: core view, component, dialog, tab, plugin (2026-12-17)
+
+Scope specs only (coordinator, 2026-12-17: no full-suite runs): the unit tests (2,357 passing) and 20 spec files on go-cards
+:8038: the new `aboutDialog`, `oauthConsentExpired`, `splitterState`, `appLauncherKeys`, `recipientPickerSelect` and
+the scope's carriers (`appPasswordProtocol`, `windowTools`, `window`, `settingsCardsPhone`, `confirmDialogKeys`,
+`datePickerLists`, `realComponentControls`, `basicChart`, `coreGapsInvoices`, `mainLayoutShortcutsOffline`,
+`moduleComponents3`, notes `notesDetailDialog`, addressbook `recipientPicker`, summary, files): 42 tests, 38 passed;
+`coreGapsInvoices`, `mainLayoutShortcutsOffline` and one files test fail as in the baseline (triage card
+20261217-181529), `recipientPickerSelect` failed in that run and passes after a fix. Checklist:
+docs/neo-test-coverage-c06.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/view | 1569 | 56.5 | 66.1 | 88.6 | 80.5 | 64.3 / 53.3 |
+| core/component | 1294 | 89.5 | 63.1 | 93.7 | 88.5 | 82.7 / 70.3 |
+| core/dialog | 207 | 62.8 | 82.6 | 95.2 | 100.0 | 55.6 / 55.6 |
+| core/tab | 62 | 48.4 | 100.0 | 100.0 | 90.9 | 100.0 / 90.9 |
+| core/plugin | 27 | 44.4 | 100.0 | 100.0 | 100.0 | 70.4 / 50.0 |
+| scope (33 files) | 3159 | 70.1 | 66.9 | 91.5 | 85.4 | 72.1 / 62.0 |
+
 ## Target
 
 Proposed from the baseline: the core is at 74 % of code lines and 64 % of functions, the community modules at 60 / 41 %,
@@ -370,3 +421,56 @@ moduleRights phoneNavSettings pickersAndFields realComponentControls rowMenuHove
 tabBarOverflow`. Least covered after: `defaultpermissions/ShareWindow.mjs` (52 %, the "Add to all" / "Reset all"
 Yes paths change the ACL of every existing item), `systemsettings/LookupDialog.mjs` (55 %, only used by module
 lookup cards).
+
+## After: M02 addressbook (2026-12-17)
+
+Measured with the module's specs only (as the coordinator asked, no full-suite run): `npm run coverage -- --
+--project=modules community/addressbook/views/neo/e2e` on go-cards :8036, plus every mocha unit test; 20 e2e tests
+passed. The drag and drop / Send e-mail test (`addressbookContacts.spec`) was added after this run and passed on its
+own (21 tests in all).
+
+| scope | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/addressbook, baseline | 28 | 27 | 3280 | 28.8 | 56.5 | 62.2 | 43.1 |
+| community/addressbook, after (module specs only) | 28 | 28 | 3283 | 31.3 | 81.8 | **86.9** | **78.9** |
+
+Checklist: `community/addressbook/views/neo/FEATURES.md` (73 behaviours). New specs `addressbookTree`, `addressbookContacts`,
+`addressbookDialogDetail`, `addressbookMore`, `addressbookSettings` (helpers in `e2e/helpers.mjs`), unit
+`tests/addressbookUtil.test.mjs`. Still low: `view/importOptions.mjs` (the CSV column mapping data, used only by a
+CSV/Excel import: core C10), `customFieldsAdmin.mjs` (field set filter through the field set dialog, FEATURES.md row 68).
+
+Gotchas found: the test user `neotest` has no `mayChangeAddressbooks`, so specs make their address books through an
+administrator's API session shared with it (`sharedBooks()`); a worktree needs `npm run build-themes` before any e2e
+run (else the app hangs at "Loading..." and every spec times out); the start page portlets load at login, so data for a
+portlet is made before a reload.
+
+### After C04: core grid, button, toolbar, menu (2026-12-17)
+
+Run on the card instance :8039: unit + the `neo` and `modules` e2e projects (core and community specs, not amd/sf;
+175 of 193 tests passed, the 18 failures are the known failing specs of card 20261217-181529 plus
+`notesGridBooks` "the readable books …" and the ⋮ toggle of the new header test under coverage timing, see the
+checklist). The scope grew since the baseline (27 files, 3885 code lines: the merged gap cards).
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 26 | 3571 | 80.9 | 80.1 | 91.4 | 89.6 |
+| after (core + community specs) | 27 | 3885 | 83.7 | 79.6 | 95.0 | 92.7 |
+
+Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
+(either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
+
+## After: M01 notes (2026-12-17)
+
+Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
+`views/neo/e2e`; not the core specs, so less than the baseline's full suite: core specs such as moduleDeepLinks.spec
+also open notes).
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/notes, baseline | 13 | 12 | 1213 | 26.4 | 90.5 | 90.5 | 80.3 |
+| community/notes, after M01 | 13 | 13 | 1216 | 26.3 | 95.1 | 95.2 | 88.6 |
+
+Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6 ◐, 1 ✗ (row 79, core); new spec
+`notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
+(`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
+checked book (`Main.mjs:560`).

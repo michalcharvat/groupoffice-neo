@@ -7,6 +7,7 @@ import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mj
 import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import * as api      from '../../api.mjs';
 import {t}           from '../../util.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import PromptDialog  from '../PromptDialog.mjs';
 import * as accountApi from './accountApi.mjs';
 import {centered}    from './RecordDialog.mjs';
@@ -117,7 +118,8 @@ class FoldersDialog extends Window {
      * @returns {Promise<Object[]>}
      */
     async loadNodes(node) {
-        const children = await accountApi.subscriptionsTree(this.accountId, node ? node.serverId : 'root');
+        // ExtJS: the loader masks the dialog
+        const children = await withMask(this, coreT('Loading...'), () => accountApi.subscriptionsTree(this.accountId, node ? node.serverId : 'root'));
 
         return children.map(f => ({
             id      : 'f:' + f.mailbox,
@@ -153,7 +155,7 @@ class FoldersDialog extends Window {
         let me = this;
 
         try {
-            await accountApi.setSubscribed(me.accountId, [node.mailbox], checked);
+            await withMask(me, coreT('Loading...'), () => accountApi.setSubscribed(me.accountId, [node.mailbox], checked));
             me.fire('changed')
         } catch (e) {
             notifyError(me, e);
@@ -174,7 +176,7 @@ class FoldersDialog extends Window {
         }
 
         try {
-            await accountApi.setSubscribed(me.accountId, mailboxes, subscribe);
+            await withMask(me, coreT('Loading...'), () => accountApi.setSubscribed(me.accountId, mailboxes, subscribe));
             me.fire('changed')
         } catch (e) {
             notifyError(me, e)
@@ -209,7 +211,7 @@ class FoldersDialog extends Window {
         }
 
         try {
-            await api.createFolder(me.accountId, parent?.mailbox || '', name);
+            await withMask(me, coreT('Loading...'), () => api.createFolder(me.accountId, parent?.mailbox || '', name));
             me.fire('changed');
             await me.reload();
             parent && me.tree.expand(parent.id)

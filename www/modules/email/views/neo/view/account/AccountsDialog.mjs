@@ -8,6 +8,7 @@ import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window        from '../../../../../../views/neo/src/Window.mjs';
 import {t}           from '../../util.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import * as accountApi from './accountApi.mjs';
 import {centered}    from './RecordDialog.mjs';
 
@@ -159,13 +160,14 @@ class AccountsDialog extends Window {
             run   = me.loadRun = (me.loadRun || 0) + 1;
 
         try {
-            const {results = []} = await accountApi.accountStore({
+            // ExtJS AccountsGrid loadMask
+            const {results = []} = await withMask(me.getReference('table'), coreT('Loading...'), () => accountApi.accountStore({
                 permissionLevel: LEVEL_WRITE,
                 sort           : me.sort.field,
                 dir            : me.sort.dir,
                 limit          : 0,
                 ...query ? {query: '%' + query + '%'} : {}
-            });
+            }));
 
             me.isDestroyed || run !== me.loadRun || (me.getReference('table').records = results)
         } catch (e) {

@@ -4,6 +4,7 @@ import {escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../..
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import {parseFeed}   from '../rss.mjs';
 
 /** classic: a feed reloads every 30 minutes */
@@ -115,7 +116,8 @@ class RssFeedGrid extends GridPanel {
         let me = this;
 
         try {
-            const {items} = parseFeed(await client.legacyText('summary/rssFeed/proxy', {feed: me.feed.url}));
+            // ExtJS rssFeedPortlet loadMask
+            const {items} = parseFeed(await withMask(me, coreT('Loading...'), () => client.legacyText('summary/rssFeed/proxy', {feed: me.feed.url})));
 
             me.isDestroyed || setDataAndFireLoad(me.store, items.map((item, i) => ({...item, id: String(i)})))
         } catch (e) {

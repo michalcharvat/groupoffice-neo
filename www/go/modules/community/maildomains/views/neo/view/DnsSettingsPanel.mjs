@@ -297,7 +297,7 @@ class DnsSettingsPanel extends Container {
         }
 
         me.saving    = true;
-        me.isLoading = true;
+        me.isLoading = t('Saving...');
 
         try {
             await saveDkim(id, dkim)

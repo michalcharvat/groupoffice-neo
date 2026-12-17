@@ -93,6 +93,14 @@ class CommentsPanel extends Card {
     }
 
     /**
+     * @summary The right click on a comment shows its menu, not the browser's: per mount, so also in a popped out window.
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+        value && Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-comment'], windowId: this.windowId})
+    }
+
+    /**
      * @summary The comments list of the card and the editor of a new comment.
      */
     createBody() {
@@ -102,6 +110,8 @@ class CommentsPanel extends Card {
             cls      : ['go-comments', 'go-image-zoom'],
             html     : '',
             domListeners: [{click: data => this.onListClick(data), delegate: '.go-comment-more'},
+                // GOUI CommentList: a right click on a comment opens the same menu
+                {contextmenu: data => this.onListClick(data), delegate: '.go-comment'},
                 {keydown: data => ['Enter', ' '].includes(data.key) && this.onListClick(data), delegate: '.go-comment-more'},
                 {click: data => this.onAvatarClick(data), delegate: '.go-comment-avatar'},
                 {keydown: data => ['Enter', ' '].includes(data.key) && this.onAvatarClick(data), delegate: '.go-comment-avatar'},
@@ -206,7 +216,7 @@ class CommentsPanel extends Card {
 
             lastDay = day;
 
-            return `${header}<div class="go-comment${own ? ' go-comment-own' : ''}">
+            return `${header}<div class="go-comment${own ? ' go-comment-own' : ''}" id="${me.id}__comment-${escapeHtml(String(c.id))}" data-comment-id="${escapeHtml(String(c.id))}">
                 ${c.createdBy ? `<span class="go-comment-avatar" role="button" tabindex="0" data-principal-id="${escapeHtml(String(c.createdBy))}">${avatarHtml(name, [], {blobId: c.creator?.avatarId})}</span>` : avatarHtml(name)}
                 <div class="go-comment-body" title="${escapeHtml(CommentsPanel.commentTitle(c))}">
                     <div class="go-comment-meta"><b>${escapeHtml(name)}</b> <span>${escapeHtml(smartDateTime(c.date))}</span>${tags}${CommentsPanel.mayChange(c)
@@ -303,7 +313,8 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * @summary A click on a comment's ⋮: Edit and Delete (GOUI CommentList menu).
+     * @summary A click on a comment's ⋮ or a right click on the comment: Edit and Delete (GOUI CommentList menu),
+     * disabled when the user may not change the comment (only the right click reaches such a comment).
      * @param {Object} data neo click event
      * @protected
      */
@@ -316,14 +327,16 @@ class CommentsPanel extends Card {
             return
         }
 
+        const disabled = !CommentsPanel.mayChange(comment);
+
         MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
             target  : el.id,
             align   : {edgeAlign: 't100-b100'},
             items   : [
-                {text: t('Edit'), icon: 'edit', handler: () => me.editComment(comment)},
-                {text: t('Delete'), icon: 'delete', handler: () => me.deleteComment(comment)}
+                {text: t('Edit'), icon: 'edit', disabled, handler: () => disabled || me.editComment(comment)},
+                {text: t('Delete'), icon: 'delete', disabled, handler: () => disabled || me.deleteComment(comment)}
             ]
         })
     }

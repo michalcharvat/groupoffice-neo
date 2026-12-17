@@ -2,6 +2,7 @@ import client         from '../../../../views/neo/src/jmap/Client.mjs';
 import MenuList       from '../../../../views/neo/src/menu/List.mjs';
 import ModuleRegistry from '../../../../views/neo/src/ModuleRegistry.mjs';
 import ImageWindow    from '../../../../views/neo/src/view/ImageWindow.mjs';
+import {t}            from '../../../../views/neo/src/Translate.mjs';
 
 /**
  * "Open" of a file (ExtJS: the server's handler JavaScript, GO\Files\Filehandler\*). neo
@@ -127,7 +128,16 @@ export async function submitFile(params) {
  * @returns {Promise<void>} rejects when the handlers do not load
  */
 export async function openWith(file, component, target) {
-    const handlers = await getHandlers(file, true);
+    let handlers;
+
+    // ExtJS OpenFileWindow: "Loading..." while the handlers load
+    component.isLoading = t('Loading...');
+
+    try {
+        handlers = await getHandlers(file, true)
+    } finally {
+        component.isDestroyed || (component.isLoading = false)
+    }
 
     component.isDestroyed || MenuList.showAt({
         appName : component.appName,
