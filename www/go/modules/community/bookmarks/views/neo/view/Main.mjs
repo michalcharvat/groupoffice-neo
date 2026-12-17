@@ -298,7 +298,7 @@ class Main extends Container {
                   writable = [...me.categoryStore.items].filter(c => c.permissionLevel >= LEVEL_WRITE),
                   categoryId = writable.find(c => String(c.id) === String(filter))?.id || writable[0]?.id || null;
 
-            me.trackDialog(Neo.create(BookmarkDialog, {
+            return me.trackDialog(Neo.create(BookmarkDialog, {
                 appName : me.appName,
                 windowId: me.windowId,
                 entityId: bookmark?.id || null,
@@ -326,7 +326,8 @@ class Main extends Container {
      */
     async onQuickAdd() {
         await this.initialLoad;
-        this.isDestroyed || this.openBookmarkDialog(null)
+        // the dialog: MainView says "Success" once it is saved
+        return this.isDestroyed ? null : this.openBookmarkDialog(null)
     }
 
     showError(error) {

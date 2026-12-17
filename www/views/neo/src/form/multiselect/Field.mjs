@@ -185,6 +185,11 @@ class MultiselectField extends Container {
          */
         jmapSort: [{property: 'name', isAscending: true}],
         /**
+         * Extra Entity/query arguments next to filter and sort, e.g. {viewType: 'combo'} (ExtJS storeBaseParams)
+         * @member {Object|null} queryArgs=null
+         */
+        queryArgs: null,
+        /**
          * Title left of the search
          * @member {String|null} title=null
          */
@@ -254,6 +259,7 @@ class MultiselectField extends Container {
                 scrollLoad: true,
                 jmapFilter: {...me.jmapFilter},
                 jmapSort  : me.jmapSort,
+                queryArgs : me.queryArgs,
                 properties: me.properties,
                 relations : me.relations,
                 toRecords : list => list.map(record => ({...record, selected: me.isChecked(record.id)}))

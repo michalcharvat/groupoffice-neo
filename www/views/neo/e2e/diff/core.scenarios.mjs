@@ -23,7 +23,7 @@ export const module = {
 
 export const users = {admin: 'admin_', user: ''};
 
-const PREFIX   = 'RDC ',
+export const PREFIX   = 'RDC ',
 	  CONTACTS = 55,
 	  shared   = {};
 
@@ -142,13 +142,13 @@ export async function cleanup({api}) {
 // ------------------------------------------------------------------------------------------------------ drivers
 
 /** lines of visible text, without material icon ligatures */
-async function lines(locator) {
+export async function lines(locator) {
 	const text = await locator.evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText).join('\n'));
 	return text.split('\n').map(l => l.trim()).filter(l => l && !/^[a-z_]+$/.test(l))
 }
 
 /** reads until two reads 700 ms apart agree (at most 8 s): lists update by push a moment after a change */
-async function stable(read) {
+export async function stable(read) {
 	let last = JSON.stringify(await read());
 	for (let i = 0; i < 12; i++) {
 		await new Promise(resolve => setTimeout(resolve, 700));
@@ -160,7 +160,7 @@ async function stable(read) {
 }
 
 /** waits until `read()` differs from `before` (at most `ms`), then until it is stable */
-async function changed(ctx, key, before, read, ms = 12000) {
+export async function changed(ctx, key, before, read, ms = 12000) {
 	const start = Date.now();
 	while (Date.now() - start < ms && JSON.stringify(await read()) === JSON.stringify(before)) {
 		await new Promise(resolve => setTimeout(resolve, 250))
@@ -169,10 +169,10 @@ async function changed(ctx, key, before, read, ms = 12000) {
 	return Date.now() - start >= ms ? {unchangedAfter: ms} : stable(read)
 }
 
-const exact = text => new RegExp('^\\s*' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$');
+export const exact = text => new RegExp('^\\s*' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$');
 
 /** address book screen of both clients */
-function addressbook(ctx) {
+export function addressbook(ctx) {
 	const page = ctx.page, c = ctx.client === 'classic';
 
 	const d = {

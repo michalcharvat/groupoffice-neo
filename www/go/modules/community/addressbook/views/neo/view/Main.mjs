@@ -681,7 +681,7 @@ class Main extends ModulePanel {
     // ----- contacts -----
 
     onNew() {
-        this.openDialog(null, {isOrganization: false})
+        return this.openDialog(null, {isOrganization: false})
     }
 
     /**
@@ -689,7 +689,8 @@ class Main extends ModulePanel {
      */
     async onQuickAdd() {
         await this.initialLoad;
-        this.isDestroyed || this.onNew()
+        // the dialog: MainView says "Success" once it is saved
+        return this.isDestroyed ? null : this.onNew()
     }
 
     /**
@@ -730,7 +731,9 @@ class Main extends ModulePanel {
 
             isNew && (me.pendingRecordId = String(data.id));
             me.getReference('grid').store.load().catch(() => {})
-        })
+        });
+
+        return dialog
     }
 
     /**

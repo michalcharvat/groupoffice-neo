@@ -16,7 +16,9 @@ class ComposerAttachmentsField extends AttachmentsField {
     static config = {
         className: 'GO.email.composer.ComposerAttachmentsField',
         ntype    : 'go-email-composer-attachments',
-        baseCls  : ['go-attachmentsfield', 'go-email-composer-attachments']
+        baseCls  : ['go-attachmentsfield', 'go-email-composer-attachments'],
+        // the composer's own "Add from personal folder" attaches files by path (ComposerWindow#onAttachFrom())
+        addFromFiles: false
     }
 
     /**

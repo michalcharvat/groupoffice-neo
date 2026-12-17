@@ -583,6 +583,9 @@ export default class CalendarItem {
      * Saves a changed time (drag & drop), opens the editor for a new event
      * @param {Function} [onCancel]
      */
+    /**
+     * @returns {Promise<GO.Window|undefined>|undefined} for a new event the editor (open())
+     */
     save(onCancel) {
         let me = this;
 
@@ -600,12 +603,14 @@ export default class CalendarItem {
         } else {
             me.data.start    = start;
             me.data.duration = duration;
-            me.open(onCancel);
+            const editor = me.open(onCancel);
 
             // the new event goes into a hidden calendar: show it
             if (me.cal && me.cal.isVisible === false && me.cal.id) {
                 client.set('Calendar', {update: {[me.cal.id]: {isVisible: true}}}).catch(e => console.error(e))
             }
+
+            return editor
         }
     }
 

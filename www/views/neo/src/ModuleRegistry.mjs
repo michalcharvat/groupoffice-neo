@@ -25,6 +25,7 @@ import client from './jmap/Client.mjs';
  *     icon      : 'sticky_note_2',                        // Material icon, header main menu
  *     iconUrl   : null,                                   // optional picture instead of icon in the main menu
  *     quickAdd  : {text: 'Note', icon: 'sticky_note_2'},  // header "+" menu → mainView.onQuickAdd()
+ *                                                         // (may return the dialog it opened: "Success" on its save / send)
  *     routes    : {Note: id => 'note/' + id},             // header search result → "#notes/note/5"
  *     mainView  : () => import('./view/Main.mjs'),  // lazy, default export = neo class
  *     // optional: the module's main view exists once per window (a standalone tab or one workspace panel,

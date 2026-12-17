@@ -29,6 +29,7 @@ import {closePopup, openPopup, popupsSupported} from '../../../src/Popup.mjs';
 import {applyTheme}            from '../../../src/Preferences.mjs';
 import {fmt, t} from '../../../src/Translate.mjs';
 import {hideTooltip} from '../../../src/tooltip.mjs';
+import WaitDialog from '../../../src/WaitDialog.mjs';
 import {getState, setState} from '../../../src/State.mjs';
 import {getWindowItem, setWindowItem} from '../../../src/windowStorage.mjs';
 import {LAST_STATE, SERVER_STATE, WINDOW_KEY, decodeServerTabs, encodeServerTabs, parseWindowTabs, pickLastTabs, restoredTabs,
@@ -52,6 +53,16 @@ const LOADING_GRACE = 5000;
  * @returns {String}
  */
 const htmlToText = html => decodeEntities(String(html).replace(/<[^>]*>/g, ''));
+
+/**
+ * @summary The hot key of a header button for its tooltip, as ExtJS MainLayout.js wrote it: " (⌘ + ⇧ + N)" on a Mac
+ * @param {String} key
+ * @param {String} [platform] navigator.platform / userAgent, for tests
+ * @returns {String}
+ */
+export function shortcutHint(key, platform = globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') {
+    return ' (' + (/Mac/i.test(platform) ? '⌘ + ⇧' : 'CTRL + SHIFT') + ' + ' + key + ')'
+}
 
 // the main views of the App worker's windows, in the order they opened (moving a module to another window)
 const mainViews = new Set();
@@ -484,7 +495,8 @@ class MainView extends Container {
             icon   : 'add',
             cls    : ['go-header-button'],
             flex   : 'none',
-            tooltip: t('Add'),
+            reference: 'addButton',
+            tooltip: t('Add') + shortcutHint('N'),
             hidden : !shown.some(m => m.quickAdd),
             menu   : {align: RIGHT, items: shown.filter(m => m.quickAdd).map(m => ({
                 text   : m.quickAdd.text,
@@ -497,7 +509,7 @@ class MainView extends Container {
             cls      : ['go-header-button', 'go-main-menu-button'],
             flex     : 'none',
             reference: 'mainMenuButton',
-            tooltip  : t('Main menu'),
+            tooltip  : t('Main menu') + shortcutHint('M'),
             handler  : data => me.openMainMenu(data)
         }, {
             // go.util.avatar(): initials on a colour from the name
@@ -610,6 +622,7 @@ class MainView extends Container {
 
         me.initHotKeys();
         me.initTabScroll();
+        me.initOfflineDialog();
 
         // load the module code now: a popout click must reach window.open() while the
         // browser still counts it as user activation
@@ -999,7 +1012,7 @@ class MainView extends Container {
     }
 
     /**
-     * @summary Window-wide key combinations: Ctrl/Cmd + P and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
+     * @summary Window-wide key combinations: Ctrl/Cmd + P, Ctrl/Cmd + Shift + F and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
      * @protected
      */
     async initHotKeys() {
@@ -1007,6 +1020,11 @@ class MainView extends Container {
 
         // the browser's print shortcut prints the active module (ExtJS Module.js keydown)
         me.hotKeys['Ctrl+KeyP'] = me.hotKeys['Meta+KeyP'] = () => me.printActiveModule();
+        // opens the header search (ExtJS Module.js KeyMap; its ctrl matches Cmd on a Mac too)
+        me.hotKeys['Ctrl+Shift+KeyF'] = me.hotKeys['Shift+Meta+KeyF'] = () => me.getReference('search').open();
+        // the "+" menu and the main menu (ExtJS MainLayout.js KeyMaps); they open, a second press closes nothing
+        me.hotKeys['Ctrl+Shift+KeyN'] = me.hotKeys['Shift+Meta+KeyN'] = () => me.openAddMenu();
+        me.hotKeys['Ctrl+Shift+KeyM'] = me.hotKeys['Shift+Meta+KeyM'] = () => me.openMainMenuByKey();
         me.callExtensions('hotKeys').forEach(keys => keys && Object.assign(me.hotKeys, keys));
 
         const combos = Object.keys(me.hotKeys);
@@ -1094,6 +1112,7 @@ class MainView extends Container {
 
     destroy(...args) {
         mainViews.delete(this);
+        this.onlineStateReady && Promise.resolve(Neo.ns('GO.main.addon.OnlineState')?.unregister?.({id: this.id, windowId: this.windowId})).catch(() => {});
         // the window may be gone already
         Object.keys(this.hotKeys).length && Promise.resolve(Neo.ns('GO.main.addon.HotKeys')?.unregister?.({id: this.id, windowId: this.windowId})).catch(() => {});
         this.tabScrollReady && Promise.resolve(Neo.ns('GO.main.addon.TabScroll')?.unregister?.({id: this.getReference('topbar').id, windowId: this.windowId})).catch(() => {});
@@ -1160,6 +1179,105 @@ class MainView extends Container {
             me.launcherItems = me.callExtensions('launcherItems').flat().filter(Boolean);
             launcher.setRow(me.launcherItems)
         }
+    }
+
+    /**
+     * The "Browser is offline" dialog while the browser has no connection (showOffline())
+     * @member {GO.WaitDialog|null} offlineDialog=null
+     */
+    offlineDialog = null
+
+    /**
+     * @summary The browser window's online / offline events (main-thread addon WS/OnlineState) show and hide the
+     * offline dialog (ExtJS MainLayout.handleBrowserOnlineOffline())
+     * @protected
+     */
+    async initOfflineDialog() {
+        let me = this;
+
+        me.addDomListeners({goOnlineState: ({online}) => me.showOffline(!online), scope: me});
+
+        try {
+            await Neo.Main.importAddon({name: 'WS/OnlineState', windowId: me.windowId});
+
+            if (me.isDestroyed) {
+                return
+            }
+
+            const addon  = Neo.ns('GO.main.addon.OnlineState'),
+                  online = await addon.register({id: me.id, windowId: me.windowId});
+
+            // destroyed while it registered: destroy() did not unregister
+            if (me.isDestroyed) {
+                addon.unregister({id: me.id, windowId: me.windowId});
+                return
+            }
+
+            me.onlineStateReady = true;
+            // offline already: no event comes
+            online === false && me.showOffline(true)
+        } catch (e) {
+            console.warn('GO.view.MainView: no offline dialog', e)
+        }
+    }
+
+    /**
+     * @summary Shows or hides the modal "Browser is offline" dialog: no close tool, Escape ignored (GO.WaitDialog).
+     * @param {Boolean} offline
+     */
+    showOffline(offline) {
+        let me     = this,
+            dialog = me.offlineDialog;
+
+        if (!offline) {
+            me.offlineDialog = null;
+            dialog && !dialog.isDestroyed && dialog.close();
+            return
+        }
+
+        if (me.isDestroyed || dialog && !dialog.isDestroyed) {
+            return
+        }
+
+        me.offlineDialog = Neo.create(WaitDialog, {
+            appName : me.appName,
+            windowId: me.windowId,
+            title   : t('Browser is offline'),
+            message : t('Waiting for connection to return') + '...',
+            icon    : 'wifi_off'
+        }).registerOwner(me)
+    }
+
+    /**
+     * @summary Ctrl/Cmd + Shift + N: opens the header "+" menu (when it has items and is closed)
+     */
+    openAddMenu() {
+        const button = this.getReference('addButton');
+
+        // behind the modal offline dialog
+        if (this.offlineDialog && !this.offlineDialog.isDestroyed) {
+            return
+        }
+
+        if (button && !button.hidden && button.menuList?.hidden !== false) {
+            button.toggleMenu()
+        }
+    }
+
+    /**
+     * @summary Ctrl/Cmd + Shift + M: opens the main menu (the launcher or the list) when it is closed
+     */
+    openMainMenuByKey() {
+        let me = this;
+
+        if (me.offlineDialog && !me.offlineDialog.isDestroyed || me.getReference('launcher').isOpen() || me.mainMenuList?.hidden === false && !me.mainMenuList.isDestroyed) {
+            return
+        }
+
+        // a list closed without the button (Escape, a click elsewhere) would make openMainMenu() only drop it
+        me.mainMenuList = null;
+        // detail 0: opened by the keyboard, the focus ring comes back on close
+        me.openMainMenu({detail: 0})
     }
 
     /**
@@ -1565,7 +1683,26 @@ class MainView extends Container {
             Neo.Main.setRoute({value, windowId: me.windowId})
         }
 
-        view.onQuickAdd?.()
+        // the dialog onQuickAdd() opened, if it returns it: "Success" once saved or sent (ExtJS MainLayout.js)
+        const dialog = await view.onQuickAdd?.();
+
+        let done = false;
+        const success = text => done || (done = true, me.notifySuccess(text));
+
+        dialog?.on && !dialog.isDestroyed && dialog.on({
+            // isNew: a GO.form.Dialog, the calendar's EventDialog ('saved'); the composer's 'save' is a draft (it says so itself)
+            save : ({isNew}) => isNew && success(t('The data was saved successfully')),
+            saved: ({isNew}) => isNew && success(t('The data was saved successfully')),
+            send : () => success(t('Your message was sent successfully'))
+        })
+    }
+
+    /**
+     * @param {String} text
+     * @protected
+     */
+    notifySuccess(text) {
+        this.isDestroyed || notify(this, text, {title: t('Success'), iconCls: 'fa fa-circle-check'})
     }
 
     /**

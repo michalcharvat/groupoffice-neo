@@ -8,10 +8,12 @@ setup({appConfig: {name: 'test'}});
 
 const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
-      {linkType, linkTypeOptions, linkFilterEntities} = await import('../src/links/linkTypes.mjs'),
+      {linkType, linkTypeOptions, linkFilterEntities, fileLinkTypeOptions} = await import('../src/links/linkTypes.mjs'),
       {getType, registerType}   = await import('../src/customfields/types.mjs'),
       {customFieldFilter}       = await import('../src/filter/filterTypes.mjs'),
-      {matchesEntities}         = await import('../src/links/EntityGrid.mjs'),
+      {default: EntityGrid, matchesEntities} = await import('../src/links/EntityGrid.mjs'),
+      {default: CreateLinkWindow} = await import('../src/links/CreateLinkWindow.mjs'),
+      {default: LinkBrowser}    = await import('../src/links/LinkBrowser.mjs'),
       {detailViewLoader}        = await import('../src/links/LinkDetailWindow.mjs'),
       {createLinks, renderLinks, onLinkListClick} = await import('../src/links/links.mjs');
 const {default: MenuList} = await import('../src/menu/List.mjs');
@@ -20,8 +22,10 @@ const {default: AddLinkButton} = await import('../src/links/AddLinkButton.mjs');
 describe('links: types, detail views, create and render', () => {
     let user, session, call;
 
-    before(() => { user = client.user; session = client.session; call = client.call });
-    afterEach(() => { client.user = user; client.session = session; client.call = call; ModuleRegistry.unregister('linktest') });
+    let queryGet;
+
+    before(() => { user = client.user; session = client.session; call = client.call; queryGet = client.queryGet });
+    afterEach(() => { client.user = user; client.session = session; client.call = call; client.queryGet = queryGet; ModuleRegistry.unregister('linktest') });
 
     const as = capabilities => { client.user = {id: 9, isAdmin: false}; client.session = {capabilities} };
 
@@ -145,6 +149,21 @@ describe('links: types, detail views, create and render', () => {
         }
     }),
 
+    it('AddLinkButton: disabled below write permission (ExtJS detail/AddButton), enabled for write or without a level', () => {
+        const button  = {},
+              enabled = (...args) => (AddLinkButton.prototype.setEntity.call(button, ...args), !button.disabled);
+
+        assert.equal(enabled('Note', 1, {permissionLevel: 10}), false);
+        assert.equal(enabled('Note', 1, {permission_level: 10}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: 20}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: null}), false);
+        assert.equal(enabled('Note', 1, {permissionLevel: 30}), true);
+        assert.equal(enabled('Note', 1, {permissionLevel: 50}), true);
+        // GO.links.LinkBrowser passes no record: its entity was opened by the user, ExtJS enabled it too
+        assert.equal(enabled('Note', 1), true);
+        assert.equal(enabled(null, null, {permissionLevel: 50}), false)
+    });
+
     it('AddLinkButton: "E-mail files" (after "E-mail") when the record has a files folder and the composer and files picker are there', () => {
         const showAt = MenuList.showAt,
               menus  = [],
@@ -176,4 +195,77 @@ describe('links: types, detail views, create and render', () => {
             MenuList.showAt = showAt
         }
     })
+    it('fileLinkTypeOptions(): only the types whose entity supports files, plus File and Folder (ExtJS EntityGrid supportsFiles)', async () => {
+        as({'go:core:core': {}, 'go:community:addressbook': {}, 'go:community:notes': {}, 'go:legacy:files': {}});
+        client.queryGet = async entity => (assert.equal(entity, 'Module'), {list: [
+            {name: 'notes', entities: {Note: {supportsFiles: true}, NoteBook: {supportsFiles: false}}},
+            {name: 'addressbook', entities: {Contact: {supportsFiles: false}}}
+        ]});
+
+        assert.deepEqual((await fileLinkTypeOptions()).map(o => o.id).sort(), ['File', 'Folder', 'Note'])
+    });
+
+    it('CreateLinkWindow supportsFiles: no type checked searches the listed types, not every type', async () => {
+        const queries = [],
+              grid    = {typesLoaded: Promise.resolve(), getEntities: EntityGrid.prototype.getEntities,
+                  store: {items: [{entity: 'Note', filter: null}, {entity: 'Folder', filter: null}]}, getCheckedIds: () => []},
+              win     = {supportsFiles: true, entities: [], sort: {property: 'modifiedAt', isAscending: false}, isDestroyed: false,
+                  getReference: name => name === 'entityGrid' ? grid : null, renderResults() { this.rendered = true }};
+
+        client.queryGet = async (entity, args) => (queries.push(args.filter), {list: []});
+
+        await CreateLinkWindow.prototype.search.call(win, '', true);
+        assert.deepEqual(queries.pop(), {entities: [{name: 'Note'}, {name: 'Folder'}]});
+
+        // no type with files: no results, no search over every type
+        grid.store.items = [];
+        win.rendered = false;
+        await CreateLinkWindow.prototype.search.call(win, '', true);
+        assert.equal(queries.length, 0);
+        assert.equal(win.rendered, true);
+
+        // a failed type load shows its error instead of "No items found"
+        const results = {html: ''};
+
+        grid.typesError = new Error('offline');
+        win.getReference = name => name === 'entityGrid' ? grid : results;
+        await CreateLinkWindow.prototype.search.call(win, '', true);
+        assert.equal(queries.length, 0);
+        assert.match(results.html, /offline/);
+
+        // without supportsFiles none checked still means all types
+        win.supportsFiles = false;
+        await CreateLinkWindow.prototype.search.call(win, '', true);
+        assert.deepEqual(queries.pop(), {})
+    });
+
+    it('onLinkListClick(): onRow handles a row click (LinkBrowser preview), the row then does not open', () => {
+        const items  = [{link: {toEntity: 'LinkTest', toId: 5}, to: {name: 'A'}}],
+              rows   = [],
+              opened = [];
+
+        onLinkListClick({}, items, [{cls: ['go-link'], data: {index: '0'}}], {onRow: item => (rows.push(item), true), onOpen: item => opened.push(item)});
+
+        assert.deepEqual(rows, items);
+        assert.deepEqual(opened, [])
+    });
+
+    it('LinkBrowser preview(): the detail view of the link in the pane, false without one (ExtJS getPreviewPanel())', async () => {
+        const calls  = [],
+              detail = {entityName: 'LinkTest', getReference: () => ({insert: () => calls.push('toolbar')}),
+                  on: listeners => calls.push(Object.keys(listeners).join()), load: id => calls.push('load ' + id)},
+              pane   = {hidden: true, removeAll: () => calls.push('removeAll'), add: config => (calls.push(config.module.name), detail)},
+              owner  = {getReference: () => pane};
+        class LinkTestDetail {}
+
+        as({'go:core:core': {}, 'go:test:linktest': {}});
+        assert.equal(LinkBrowser.prototype.preview.call(owner, {link: {toEntity: 'LinkTest', toId: 5}}), false);
+
+        ModuleRegistry.register({name: 'linktest', package: 'test', capability: 'go:test:linktest', detailViews: {LinkTest: async () => ({default: LinkTestDetail})}});
+        assert.equal(LinkBrowser.prototype.preview.call(owner, {link: {toEntity: 'LinkTest', toId: 5}}), true);
+        await new Promise(resolve => setTimeout(resolve, 10));
+
+        assert.deepEqual(calls, ['removeAll', 'LinkTestDetail', 'toolbar', 'edit,continue,delete,deleted', 'load 5']);
+        assert.equal(pane.hidden, false)
+    });
 });

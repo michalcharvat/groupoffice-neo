@@ -237,6 +237,13 @@ class JmapComboBox extends ComboBox {
      * @member {WeakSet} textValues
      */
     textValues = new WeakSet()
+    /**
+     * Called with the record the user picks and the field (ExtJS "beforeselect" listener); false keeps the pick
+     * from happening: the value stays and the list stays open. E.g. `beforeSelect: record => record.active !== false`
+     * (with `active` in `properties` when those are set)
+     * @member {Function|null} beforeSelect=null
+     */
+    beforeSelect = null
 
     /**
      * @summary Creates the store: a JsonStore with `url`, else a JmapStore of the entity.
@@ -794,16 +801,8 @@ class JmapComboBox extends ComboBox {
             me.addScrollListener();
             me.list.createText = createText;
 
-            let {list}           = me,
-                {selectionModel} = list,
-                id               = me.value?.[me.valueField],
-                record           = id != null ? me.listStore.get(id) : null,
-                index            = record ? me.listStore.indexOf(record) : -1;
-
-            // silent: deselectAll() fires "noChange", which closes the picker (ComboBox)
-            selectionModel.suspendEvents = true;
-            record ? selectionModel.select(record) : selectionModel.deselectAll();
-            selectionModel.suspendEvents = false;
+            let {list} = me,
+                index      = me.selectValueInList();
 
             list._focusIndex = -1; // silent update to ensure afterSetFocusIndex() always gets called
             // only "Create new: …" (allowNew): no item to focus
@@ -811,6 +810,77 @@ class JmapComboBox extends ComboBox {
         } else {
             me.picker?.hide()
         }
+    }
+
+    /**
+     * Marks the value's record in the list, silently
+     * @returns {Number} its index, -1: not in the list
+     * @protected
+     */
+    selectValueInList() {
+        let me               = this,
+            {selectionModel} = me.list,
+            id               = me.value?.[me.valueField],
+            record           = id != null ? me.listStore.get(id) : null;
+
+        // silent: deselectAll() fires "noChange", which closes the picker (ComboBox)
+        selectionModel.suspendEvents = true;
+        record ? selectionModel.select(record) : selectionModel.deselectAll();
+        selectionModel.suspendEvents = false;
+
+        return record ? me.listStore.indexOf(record) : -1
+    }
+
+    /**
+     * Asks beforeSelect() first: false keeps the value and the open list
+     * @param {Object} data
+     * @protected
+     */
+    async onListItemSelectionChange(data) {
+        let me       = this,
+            selected = data.selection?.[0];
+
+        if (me.beforeSelect && selected != null) {
+            let {list} = me,
+                record = selected;
+
+            if (typeof selected === 'string') {
+                const id = list.getItemRecordId(selected);
+                record = me.listStore.get(id) || (list.useInternalId ? me.listStore.items.find(r => list.getRecordId(r) === id) : null)
+            }
+
+            if (record && me.beforeSelect(record, me) === false) {
+                me.selectValueInList();
+                return
+            }
+        }
+
+        return super.onListItemSelectionChange(data)
+    }
+
+    /**
+     * @summary Loads the store and takes its first record as the value (ExtJS selectFirst()).
+     * A load still running is replaced, so the first record is of the current filter.
+     * @returns {Promise<Object|null>} the record (ExtJS: its id), null when the store has none
+     */
+    async selectFirst() {
+        let me = this;
+
+        if (me.isDestroyed) {
+            return null
+        }
+
+        const {store} = me;
+
+        // null: a newer load replaced this one, take the first record of that one
+        if ((!store.isLoaded || store.isLoading) && await store.load() === null) {
+            return me.selectFirst()
+        }
+
+        const record = me.isDestroyed ? null : store.getAt(0) || null;
+
+        record && (me.value = record);
+        return record
     }
 
     /**
@@ -844,7 +914,11 @@ class JmapComboBox extends ComboBox {
      */
     onFocusLeave(data) {
         let me     = this,
-            before = me.valueBeforeInput;
+            before = me.valueBeforeInput,
+            active = me.forceSelection && !me.value && me.beforeSelect && me.listStore.get(me.activeRecordId);
+
+        // forceSelection takes the focused record on leave: not one beforeSelect() refuses
+        active && me.beforeSelect(active, me) === false && (me.activeRecordId = null);
 
         super.onFocusLeave(data);
 

@@ -7,3 +7,16 @@
         color           : var(--fg-text);
     }
 }
+
+// a Select custom field value on its option's background colour (customfields/types.mjs optionHtml()), in a
+// detail view and a grid cell: ExtJS Paper .status
+.neo-theme-go .go-cf-status {
+    border         : 1px solid var(--fg-line);
+    border-radius  : .4rem;
+    display        : inline-block;
+    font-weight    : 600;
+    line-height    : go.dp(24);
+    padding        : 0 go.dp(8);
+    text-shadow    : 0 0 4px var(--bg-mid);
+    text-transform : uppercase;
+}

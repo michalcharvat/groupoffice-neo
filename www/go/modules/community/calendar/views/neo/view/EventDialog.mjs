@@ -656,7 +656,7 @@ class EventDialog extends Dialog {
 
         const done = () => {
             me.saved = true;
-            me.fire('saved', {});
+            me.fire('saved', {isNew});
             me.isDestroyed || me.close()
         };
 

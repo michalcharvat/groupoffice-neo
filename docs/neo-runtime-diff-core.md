@@ -1,4 +1,7 @@
-# Core data layer: runtime diff GO 26 ↔ neo
+# Core runtime diff GO 26 ↔ neo: data layer and components
+
+Two runs on the same runner: the data layer (`Client`, `JmapStore`; the sections up to "Traps found") and the most
+used core components (section [Components](#components), card `20261217-105138`).
 
 Does neo's data layer (`www/views/neo/src/jmap/Client.mjs`, `src/data/JmapStore.mjs`) speak JMAP like GO 26's? The
 static map (`docs/neo-core-map.md`) marked it "done" from reading code; the notes runtime diff still found the missing
@@ -111,6 +114,32 @@ return); the e2e proves nothing loads while hidden. **Scroll position (c12) prov
 the same before and after the push reload in both clients (neo 1848 px, 26 1607 px; observation `scrollTopKept`,
 added to the scenario).
 
+### After `Entity/changes` (card `20261217-134035`, 2026-12-17)
+
+`JmapStore.pushUpdate()`: a push of the store's own entity asks `Entity/changes` since the store's `loadedState`
+(one call shared by the stores of a type at that state, `Client.changes()`), gets the updated records on the page; a create, a destroy, an updated record not on the page or a changed filter or sort field queries the ids
+again (`Client.query()`, same position and loaded count) and gets only the ids not loaded or updated. The page is then
+replaced as a refresh load (`beforeLoad` + `load` with `keepPosition`), so the grid keeps selection and scroll and name
+loaders such as `ContactGrid.loadNames()` run. Falls back to the page reload on `cannotCalculateChanges` /
+`hasMoreChanges`, answers read at a newer state than the changes' `newState`, a failed last load, for a change of a `watch` or related type, `toRecords`
+stores, an unknown `loadedState` and unsaved edits. Card port 8033, neo only, Contact entities read, base commit
+7c4277048a → this card (same instance and data, runs one after the other; evidence in the card worktree's
+`www/views/neo/test-results/runtime-diff/{before,after}`):
+
+| Scenario | Trigger | 26 (above) | neo before | neo after | Calls after the push |
+|---|---|---|---|---|---|
+| c08 push: 1 created, 1 updated, 1 destroyed | other session | 3 | 42 | 4 | changes → get 1 (detail) → query (ids) → get 2 |
+| c11 push while hidden | other session | 3 | 43 (on return) | 5 (on return) | changes + query + get of the changed only, once visible |
+| c12 push while scrolled to page 2 | other session | 2 | 57 | 3 | changes → get 1 (no query: an update of a field the list neither sorts nor filters by), detail reads |
+| c06 create / c07 delete | own set | 2 / 0 | 46 / 40 | 46 / 40 | unchanged: the module reloads the list after its own create or delete (not a push) |
+
+c05 (own update) did not register the driver's dialog edit in the before run (no `Contact/set`, known flake); after:
+42, the address book dialog's reload as in the table above, not this card's path. Observed list, total, selection and
+scroll position (`scrollTopKept`) are the same before and after. c08/c11/c12 "after" are from the run after both Codex
+review passes (`after4`, c12 `after5`: in `after4` the push came after the scenario's 6 s wait, so it read nothing;
+c12 is timing-sensitive, a run without a `Contact/changes` call did not measure the push). The own create and delete reloads are the next
+step if wanted: they come from the module's `load()` after its set, not from the store.
+
 ## Shared entity cache and `Entity/changes`: cost and benefit
 
 26 keeps every fetched entity in IndexedDB per type and state; on a push it asks `Entity/changes` (changed and
@@ -166,3 +195,184 @@ server load of many users with open lists shows up.
 - `upload.php` response bodies are evicted from the inspector cache before the runner reads them ("FAILED body" in
   the problems): the status (201) and the following `/set` are the evidence.
 - Push latency on a card is 1.7-6 s in these runs; a scenario that waits for a push waits up to 30 s.
+
+## Components
+
+Card `20261217-105138`: the core components modules use most, run in rank order on carrier screens that use the
+component in both clients. The static map (`docs/neo-core-map.md`) gets a Runtime entry for the rows covered.
+
+### Ranking: which core components modules use
+
+Modules that use a component, per client (122 modules: community, business, amd, sf; 6.8 legacy `www/modules` in
+the 6.8 column). Two sources, because one misses what the other sees:
+
+- **Tree** (`~/.claude/scripts/neo-structure-extract.mjs --all`, its `kinds` with their superclass chains): explicit
+  components in the module's view code, counted once per module and per class or superclass.
+- **Grep** (`--include=*.js/*.ts` for 6.8/26, `views/neo/**/*.mjs` for neo, `.claude` worktrees excluded): implicit
+  use such as `addLinks()`, `addComments()`, `addFiles()`, `addCustomFields()` of a detail panel, which the tree
+  does not list as nodes. A pattern counts files that name the class or method (a superset; imports by path in neo
+  can be missed, so neo grep counts are low for search and batch edit).
+
+| Rank | Component (26 class → neo) | 6.8 tree / grep | 26 tree / grep | neo tree / grep | Carrier in this run |
+|---|---|---|---|---|---|
+| 1 | `go.grid.GridPanel` + `GridTrait` → `GO.grid.GridPanel` | 92 | 91 | 72 | address book contacts |
+| 2 | `go.form.Dialog` (+ fields, `FormGroup`) → `GO.form.Dialog` | 81 | 80 | 83 | contact dialog |
+| 3 | `go.toolbar.SearchButton` (tbsearch) → `GO.toolbar.SearchButton` | 61 / 115 | 60 / 104 | 22 / 34 | contacts grid search |
+| 4 | `go.detail.Panel` → `GO.detail.Panel` | 61 | 59 | 61 | contact detail |
+| 5 | Row / toolbar more menus (`RowActions`, `moreMenu`) | – / 106 | – / 97 | 14 / 76 | grid and detail more menus, users kebab |
+| 6 | Import / export (`go.import`, `exportTo`) | – / 74 | – / 69 | 2 / 21 | contacts import CSV, export CSV |
+| 7 | Links (`addLinks`, `LinkBrowser`, `CreateLinkButton`) | 26 / 68 | 25 / 66 | 8 / 48 | contact detail |
+| 8 | `go.permissions.SharePanel` | – / 62 | – / 61 | 2 / 46 | address book dialog |
+| 9 | Custom fields (dialog, detail, columns) | 3 / 62 | 3 / 57 | 2 / 25 | contact "Action date" |
+| 10 | Files (`addFiles`, `FilesDetailPanel`) | – / 53 | – / 48 | 5 / 38 | contact detail |
+| 11 | Comments (`addComments`, `CommentsDetailPanel`) | – / 50 | 3 / 46 | 1 / 38 | contact detail |
+| 12 | Filter panel (`go.filter.FilterGrid`, `VariableFilterPanel`) | 34 / 23 | 34 / 19 | 51 / 53 | address book west |
+| 13 | `go.NavGrid` / CheckList → `GO.NavGrid` | 25 / 30 | 24 / 28 | 32 / 44 | tasks lists |
+| 14 | `go.NavMenu` → `GO.NavMenu` | 13 | 14 | 19 | (address book west: All, Starred, …) |
+| 15 | `go.Notifier` → `GO.Notify` / NotificationCenter | – / 28 | – / 26 | – / 52 | every scenario's `messages` |
+| 16 | BatchEdit (`BatchEditDialog`) | – / 31 | – / 25 | 2 / 6 | contacts more menu |
+| 17 | `Ext.tree.TreePanel` / `go.tree.*` → `GO.tree.TreePanel` | 14 / 22 | 14 / 21 | 13 / 18 | address book tree |
+
+The order of the run follows the 26 column; the core data layer (`go.data.*`, `go.Jmap`) is the previous card's.
+
+### Method
+
+Card instance `http://localhost:8033` (go-cards, branch `neo-ui` at ecbdfbabbd), one database for both clients;
+users neotest (address book, tasks) and neoadmin (System settings). Scenarios
+`www/views/neo/e2e/diff/components.scenarios.mjs` (32), seed = the data-layer seed (`core.scenarios.mjs`) plus a link
+Contact 03 → note Alpha, a comment of neotest on Contact 03 and a second task list.
+
+```sh
+# all component scenarios on card port 8033 (from www/views/neo)
+~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+  node e2e/diff/runtimeDiff.mjs --scenarios e2e/diff/components.scenarios.mjs --url http://localhost:8033/
+```
+
+The scenario file classifies once: `Task/countMine` (a tab badge on a timer) is ignored in both clients; `equivalent()`
+drops 26's `groups: []` in contact sets (26 only: neo's would stay compared), neo's `id: null` in new FormGroup rows,
+the id and `ifInState` of `User/set` (26 sends both, neo neither: D9), and names link ids by their
+entity (`fromId` + `fromEntity: Note` → `fromNoteId`). Runner addition: native `confirm()`/`alert()` texts are kept
+(`ctx.dialogs`; 26's dirty-close question is a `window.confirm`).
+
+**Read queries are not compared per scenario.** Every address book scenario opens the same contact detail, so the
+same query difference repeats; it is classified once here (d01): 26 queries `Link` once per link type (29 queries, one detail
+section per type), neo once with the types grouped in one "Links (n)" card (intended); 26's `Comment/query` adds
+`permissionLevel: 10`, neo not (equivalent: the server applies the ACL); neo's linked-tasks card sends
+`tasklistId: 'any'` (tasks module, deliberate). In n01 (tasks) 26's task query has `complete: false`, neo's not: the
+user's remembered "Show completed" of the tasks module (see c40 of the data layer), not the check list; the rows were
+the same, but the second list is empty, so only the check states were compared there. The scenario verdicts in the evidence are therefore DIFFERENT where
+only queries differ; the tables below judge the observations, the sets and the end state.
+
+Evidence (gitignored, tokens redacted) in the main checkout:
+`www/views/neo/test-results/runtime-diff/core-components/{comp1..comp7}/<scenario>/` (`classic.json`, `neo.json`,
+`diff.json`, screenshots). Later runs repeat scenarios whose driver was fixed; the table names the run used.
+
+### Findings
+
+| | Finding | Scenario | Class |
+|---|---|---|---|
+| K1 | **Ctrl/⌘+A in a grid**: 26 selects every loaded row (40) and the toolbar switches to "40 selected"; neo keeps the one selected row (`GO.grid.GridTrait.selectAllRecords()` exists, no key calls it). | g04 | **neo bug**, known → card `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting` (this run confirms it) |
+| K2 | **Saving an invalid form in 26** marks the field ("This field is required") and also opens an error window "An unexpected error occurred. Please contact your administrator.": the Save handler of `go.form.Dialog` (`go/core/views/extjs3/form/Dialog.js:130-140`) shows its generic error for the validation rejection `{message: "You have errors in your form…"}` (neither a string nor `notCreated`), and stops in a `debugger;` statement when DevTools are open. neo marks the field ("Required field", a core string) and sends nothing. Evidence: the screenshots
+`f01-dialog-required-classic-end.png` (comp1, comp7); the scenario's `messages` read misses that window. | f01 | **GO 26 bug** (upstream) |
+| K3 | **Comment menu**: 26 (GOUI `CommentList`) opens Edit / Delete with a right click on a comment and has no ⋮; neo has a ⋮ in the comment header and no right-click menu. Delete itself is the same `Comment/set destroy`. | m02 | **neo bug** (parity) → card `20261217-145436-neo-core-comment-right-click-menu-and-th` |
+| K4 | **Unlink question**: 26 "Delete / Are you sure you want to unlink this item?", neo "Please confirm / Are you sure you want to delete 'Link: RDC Alpha'?". Same `Link/set destroy`. | l04 | **neo bug** (text) → same card as K3 |
+| U3 | **Batch edit with no field ticked** in 26 saves an update with an empty object for every selected contact (`Contact/set update {Contact 12: {}, Contact 13: {}}`); neo sends nothing. | b01 (run comp3, where the driver ticked nothing) | **GO 26 bug** (minor, upstream) |
+| U1 | After deleting two contacts 26's grid still shows "55 items", neo 53 (the data layer's U1 again). | g03 | GO 26 bug, known |
+| D4 | Routes: 26 `#contact/<id>`, neo `#addressbook/contact/<id>`. A 26 link (`#contact/<id>`, as in mails and notifications) opens the contact in neo too; neo then rewrites it to its own form. | d05, g01, g02 | intended |
+| D5 | Wording only, same action and calls: delete question (26 "Are you sure you want to delete this item?", neo names the item), required field ("This field is required" / "Required field", both translated core strings), filter dialog title ("Filter" / "New filter"), link dialog ("Create link" + Ok / "Add link" + Cancel, Add), the CSV mapping text (neo still says "Group-Office", 26 "GroupOffice"). | d03, f01, fp01, l03, e02 | equivalent |
+| D6 | neo's filter dialog starts with one empty condition row ("Field / Value"), 26 with none. | fp01 | intended |
+| D7 | Export, all columns: both send `Contact/export` with every column and `background: true`; 26 passes the ids as `#ids` of a query, neo queries them first and sends them. Both answer "Export in progress"; neo's browser also got a file at once, 26's not (it notifies later). The column picker shows raw property names for columns without a label in both (`label \|\| name`); 26 sorts case-sensitively (labels first), neo case-insensitively. | e01 (comp7) | equivalent (file content not compared) |
+| D9 | User settings sets (`User/set tasksSettings`): 26 sends `ifInState` and repeats the id, neo neither, so a neo settings write is never refused as stale. The scenario file removes both before comparing. | n01 | difference, decide (settings are per user; a stale write overwrites only the changed key) |
+| D10 | Creating a linked note: 26 (GOUI note dialog) sends no `ifInState` and an empty multi-select custom field as `null`, neo sends `ifInState` and `[]`. Both save the note in the user's default note book (the dialog's default). | l02 (comp7) | equivalent payload; `ifInState` on create: data layer C1 |
+| D8 | Import: 26 opens the file chooser at once (the selected book), neo first asks for the address book (the address book module's import dialog, not core). Upload and `Contact/importCSVMapping` are the same; the first lines of the mapping dialog show the same sections (the mapping itself was not run). | e02 | module difference (address book), not core |
+
+Same in both (no difference found): multi-select with Ctrl+click and Shift+click (g01, the same 4 rows; the
+detail stays on the first contact in both); arrow keys move the selection and the detail follows, Enter opens the
+dialog (g02); delete of two rows with the Delete key, question and `Contact/set destroy` (g03); "2 selected"
+toolbar on a multi-selection (r02; its actions: 26 merge, batch edit, delete; neo batch edit, star, merge, delete:
+star is the address book's); dirty close asks "Are you sure you want to close this window and discard your
+changes?" and "No" keeps the dialog (f02; 26 with a native `confirm`); Ctrl+Enter in a text field saves in neither
+(f03; GOUI's Ctrl+Enter is card `20261217-111936-neo-core-form-details-from-goui-chips-ke`); Enter in a text field
+saves in both (f04); a new e-mail row of a FormGroup (f05); the detail's edit button (d02); delete from the
+detail's more menu, route back to `#addressbook`, no selection (d03); a collapsed detail section stays collapsed on
+the next contact and after a reload (d04, the state is kept per user); the linked note in the detail and in the
+link browser (l01); create a linked note from the add-link menu (l02, the same `Link/set`); link an existing item
+by search (l03; 26 adds `description: ""`; the detail lists the two notes in another order: 26 Alpha, Beta, neo Beta, Alpha); unlink (l04, call); add a comment, the editor empties (m01); upload a
+file in the detail's Files section (fi01); "Browse files" opens the file browser of the contact's new folder
+(fi02; neo shows the folder path); a date custom field set in the dialog shows in the detail (cf01); the share
+panel of an address book lists the same groups (s01, read only: no ACL change made); the grid search finds the 10
+"Contact 1…" rows and clearing restores 55 (t01, the same `text` filter); the check list of task lists: a name
+click shows only that list, the check box adds one, the name again narrows to it (n01, the N3 toggle of the notes
+diff does not occur here); the users grid's row menu (r01: right click, Edit / Login as this user / Archive user /
+Delete in both; neo also has a ⋮); batch edit of a custom field on two contacts (b01, the same
+`Contact/set customFields`).
+
+Module differences seen on the way (for the module diffs, not core): the contact detail's more menu (26 "Remove
+from group", neo "Move to" and "Send e-mail"); the add-link menu lists module entity names raw in 26
+(`AmdTanksOperation`, `SfInvoicesInvoice`, `RecruitmentCandidate`) and titles in neo, and neo lacks types whose
+modules have no neo `linkTypes` yet (Payment order, External sharing, recruitment); the contact dialog has "Links 0"
+in 26 and a Cancel button in neo.
+
+Not reached: the column header menu (hide/show, group by), saving and applying a filter (fp01 opens the dialog
+only), changing an ACL in the share panel, the variable filter panel, the Notifier beyond the toasts and questions
+read in every scenario, tree drag and drop, and the GOUI-only screens of 26 (notes) for these components.
+
+### Per scenario
+
+| Scenario | Component | 26 = neo | Run |
+|---|---|---|---|
+| g01 Ctrl/Shift+click select | GridPanel | = (route D4) | comp1 |
+| g02 arrow keys, Enter | GridPanel | = (route D4) | comp1 |
+| g03 delete two rows | GridTrait | = (total U1) | comp1 |
+| g04 Ctrl+A | GridTrait | ≠ K1 | comp2 |
+| r02 "2 selected" toolbar | GridTrait | = | comp3 |
+| f01 save without the required name | form.Dialog | ≠ K2 (26 bug) | comp2, comp7 |
+| f02 change, Escape | form.Dialog | = | comp2 |
+| f03 Ctrl+Enter | form.Dialog | = (neither saves) | comp1 |
+| f04 Enter | form.Dialog | = | comp1 |
+| f05 add an e-mail row | FormGroup | = | comp1 |
+| d01 detail content | detail.Panel | = (queries classified above) | comp1 |
+| d02 edit button | detail.Panel | = | comp1 |
+| d03 delete from the more menu | detail.Panel | = (wording D5) | comp4 |
+| d04 collapsed section | detail.Panel | = | comp4 |
+| d05 26 deep link | detail.Panel, routes | = (D4) | comp4 |
+| l01 link shown, link browser | Links | = | comp3 |
+| l02 new linked note | Links | = (D10) | comp7 |
+| l03 link an existing item | Links | = (wording D5, order) | comp5 |
+| l04 unlink | Links | call =, question ≠ K4 | comp2 |
+| m01 add a comment | Comments | = | comp3 |
+| m02 delete a comment | Comments | ≠ K3 | comp5 |
+| fi01 upload in the detail | Files | = | comp3 |
+| fi02 Browse files | Files | = | comp3 |
+| cf01 date custom field | custom fields | = | comp2 |
+| s01 share panel of a book | SharePanel | = part (read only) | comp3 |
+| t01 grid search | SearchButton | = | comp4 |
+| fp01 new filter dialog | filter panel | = part (D5, D6) | comp5 |
+| n01 task lists check list | NavGrid | = (D9) | comp6 |
+| r01 users row menu | row menus | = | comp4 |
+| b01 batch edit | BatchEditDialog | = (U3 in comp3) | comp7 |
+| e01 export CSV | export | ≈ D7 | comp7 |
+| e02 import CSV | import | = core, D8 module | comp6 |
+
+### Upstream (GO 26 bugs)
+
+- K2 `go.form.Dialog`: Save on an invalid form opens "An unexpected error occurred. Please contact your
+  administrator." over the marked field, and the handler contains a `debugger;` statement
+  (`go/core/views/extjs3/form/Dialog.js` around line 130). Fix: show nothing extra (or the rejection's `message`)
+  when the rejection comes from `isValid()` / `onBeforeSubmit()`.
+- U3 `go.form.BatchEditDialog`: Save with no field ticked sends `Entity/set` with an empty update per selected item.
+- U1 (data layer): the grid total stays after a delete.
+
+### Traps found
+
+- 26 has no row ⋮ in several grids (System settings users) and none on comments: their menus open with a right click.
+- ExtJS menus close on a click on an item with a submenu: open submenus by hovering (`openSub()`).
+- GOUI menus in 26 are `.goui-dropdown`, not `.goui-menu`.
+- neo's link button carries a count ("link 1"); neo menu items and buttons carry an icon ligature in their text
+  ("deleteDelete"): match labels with an optional leading ligature (`label()`).
+- The Files section's collapsed state is kept per user across runs and scenarios: expand it first (`expandFiles()`).
+- neo's batch edit check box is visually hidden: click its label.
+- A `page.waitForEvent()` promise that is never awaited (the click before it failed) crashes the runner with an
+  unhandled rejection: attach `.catch(() => {})` at once.
+- The main checkout's `views/neo/node_modules` can lose packages while another session reinstalls; a card worktree
+  that symlinks it then fails to load `@playwright/test`. `npm ci` in the worktree's `views/neo` makes it independent.

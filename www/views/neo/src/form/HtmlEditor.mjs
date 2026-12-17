@@ -8,6 +8,7 @@ import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
 import {escapeHtml}         from '../Format.mjs';
+import {canSelectFiles, IMAGE_EXTENSIONS, selectFileBlobs} from './fileBlobs.mjs';
 import MenuList             from '../menu/List.mjs';
 import {t}                  from '../Translate.mjs';
 import TextPrompt           from '../view/TextPrompt.mjs';
@@ -98,6 +99,8 @@ const COMMANDS = {
     insertTable        : {icon: 'table',                  title: 'Table'},
     // imageUpload: a label around a file input, the addon inserts the chosen images
     image              : {icon: 'image',                  title: 'Image'},
+    // imageUpload with the files module: images picked there (ExtJS HtmlEditorImageInsert "Add from GroupOffice")
+    imageFromFiles     : {icon: 'photo_library',          title: 'Add from Group-Office'},
     // added by GO.form.HtmlEditorMentionPlugin
     mention            : {icon: 'alternate_email',        title: 'Mention user'},
     // added by GO.form.HtmlEditorEmojiPlugin, which opens its menu on a click (cls)
@@ -422,6 +425,13 @@ class HtmlEditor extends Field {
             toolbar = toolbar.filter(cmd => cmd !== 'image')
         }
 
+        if (this.imageUpload && canSelectFiles() && !toolbar.includes('imageFromFiles')) {
+            toolbar = [...toolbar];
+            toolbar.splice(toolbar.indexOf('image') + 1, 0, 'imageFromFiles')
+        } else if (!this.imageUpload || !canSelectFiles()) {
+            toolbar = toolbar.filter(cmd => cmd !== 'imageFromFiles')
+        }
+
         return this.attachInputId ? toolbar : toolbar.filter(cmd => cmd !== 'attach')
     }
 
@@ -488,6 +498,10 @@ class HtmlEditor extends Field {
 
         if (cmd === 'sourceEdit') {
             return {...button, handler: () => me.onSourceEditClick()}
+        }
+
+        if (cmd === 'imageFromFiles') {
+            return {...button, handler: () => me.onImageFromFilesClick()}
         }
 
         // colour: opens the native colour picker of its input, which shows the colour below the icon
@@ -891,6 +905,49 @@ class HtmlEditor extends Field {
         }
 
         this.addon.focus({id: this.id, restoreFrom, windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary The toolbar's "Add from GroupOffice": inserts images picked in the files module as blob images
+     * (<img data-blob-id>, like uploaded ones), at the caret.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onImageFromFilesClick() {
+        let me = this;
+
+        if (me.readOnly || me.disabled) {
+            return
+        }
+
+        // flush() and the composer's send wait for it: a save right after Ok must not miss the images
+        const pick = selectFileBlobs({appName: me.appName, windowId: me.windowId,
+            title: t('Insert image in the text'), extensions: IMAGE_EXTENSIONS});
+
+        me.uploads.add(pick);
+
+        try {
+            const blobs = await pick;
+
+            blobs && !me.isDestroyed && await me.insertHtml(blobs.map(({blobId, name}) => '<img style="max-width: 100%" src="'
+                + escapeHtml(client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId)) + '" data-blob-id="'
+                + escapeHtml(blobId) + '" alt="' + escapeHtml(name || '') + '">').join(''))
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e)
+        } finally {
+            me.uploads.delete(pick)
+        }
+    }
+
+    /**
+     * Inserts HTML at the caret, e.g. an image
+     * @param {String} html trusted markup: escape values put in it
+     * @returns {Promise<void>}
+     */
+    async insertHtml(html) {
+        let windowId = this.#editorWindowId;
+
+        windowId && await this.addon.insertHtml({id: this.id, html, windowId}).catch(() => {})
     }
 
     /**

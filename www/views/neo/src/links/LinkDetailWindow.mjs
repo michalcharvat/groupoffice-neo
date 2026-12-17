@@ -22,6 +22,35 @@ export function detailViewLoader(entity) {
 }
 
 /**
+ * @summary Wires a module's detail view shown outside its module (LinkDetailWindow, GO.links.LinkBrowser preview):
+ * a "home" button first in its toolbar, Edit and a task's "Continue" call `open` (the module's main view owns its
+ * dialogs and its data), Delete asks and deletes.
+ * @param {GO.detail.Panel} detail
+ * @param {String|Number|null} entityId shown item, for the home button (a comment has no module tab to open)
+ * @param {Object} callbacks
+ * @param {Function} callbacks.open opens the shown item in its module
+ * @param {Function} callbacks.deleted after the item was deleted
+ */
+export function wireLinkDetail(detail, entityId, {open, deleted}) {
+    detail.getReference('toolbar').insert(0, {
+        module   : Button,
+        reference: 'openButton',
+        icon     : 'home',
+        tooltip  : t('Open'),
+        hidden   : !resolveRoute(detail.entityName, entityId),
+        handler  : open
+    });
+
+    detail.on({
+        edit    : open,
+        // GO.tasks.TaskDetail: "Continue task" needs the tasks main view
+        continue: open,
+        delete  : () => detail.deleteRecord().catch(() => {}),
+        deleted
+    })
+}
+
+/**
  * @summary An entity's detail outside its module (ExtJS go.links.LinkDetailWindow): the GO.detail.Panel
  * subclass its module registers under ModuleRegistry `detailViews`, loaded by id.
  *
@@ -99,23 +128,7 @@ class LinkDetailWindow extends Window {
 
         me.title = linkType(detail.entityName).title;
 
-        detail.getReference('toolbar').insert(0, {
-            module   : Button,
-            reference: 'openButton',
-            icon     : 'home',
-            tooltip  : t('Open'),
-            // a comment has no module tab to open
-            hidden   : !resolveRoute(detail.entityName, me.entityId),
-            handler  : () => me.openInModule()
-        });
-
-        detail.on({
-            edit   : () => me.openInModule(),
-            // GO.tasks.TaskDetail: "Continue task" needs the tasks main view
-            continue: () => me.openInModule(),
-            delete : () => detail.deleteRecord().catch(() => {}),
-            deleted: () => me.close()
-        });
+        wireLinkDetail(detail, me.entityId, {open: () => me.openInModule(), deleted: () => me.close()});
 
         me.entityId !== null && detail.load(me.entityId)
     }
