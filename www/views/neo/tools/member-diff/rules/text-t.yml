@@ -1,0 +1,10 @@
+# Translated texts: t("Delete"), GO.t("Delete"). Buttons, menu items, messages.
+id: text-t
+language: typescript
+severity: hint
+rule:
+  # with or without type arguments: jmapds<Link>("Link")
+  any: [{pattern: $F($A $$$)}, {pattern: $F<$$$T>($A $$$)}]
+constraints:
+  F: {regex: '^(GO\.)?t$'}
+  A: {any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}]}

@@ -1,0 +1,8 @@
+# A neo class's `static config = {...}`: its keys (without the trailing _) are the configs of the class.
+id: ctx-static-config
+language: typescript
+severity: hint
+rule:
+  kind: public_field_definition
+  regex: '^static\s+config\b'
+  has: {field: value, kind: object, pattern: $BODY}

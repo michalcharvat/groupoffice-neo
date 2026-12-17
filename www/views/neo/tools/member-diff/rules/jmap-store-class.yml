@@ -1,0 +1,9 @@
+# A JMAP-backed store class is used (new go.data.EntityStore, new JmapStore): it queries and gets its entity.
+# Not an import: GOUI imports DataSourceStore for type annotations only.
+id: jmap-store-class
+language: typescript
+severity: hint
+rule:
+  any: [{kind: identifier}, {kind: property_identifier}]
+  regex: '^(JmapStore|EntityStore|DataSourceStore)$'
+  not: {inside: {kind: import_statement, stopBy: end}}

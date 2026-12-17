@@ -1,0 +1,18 @@
+# An ExtJS class: Ext.extend / define / apply / applyIf / override. $BODY, the last object argument, holds the class
+# members. The owner: $A the first argument of a call with one or two arguments (Ext.define('go.Foo', {...}); for
+# Ext.extend(Base, {...}) the assignment, ctx-ext-class-owner), $A3 the first argument of a call with three or more
+# (Ext.extend(go.Foo, Base, {...})).
+id: ctx-ext-class
+language: typescript
+severity: hint
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: Ext.$F}
+    - has: {field: arguments, has: {kind: object, nthChild: {position: 1, reverse: true, ofRule: {kind: object}}, pattern: $BODY}}
+    - any:
+        # comments are named nodes: they do not count as arguments
+        - has: {field: arguments, all: [{has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, pattern: $A}}, {not: {has: {nthChild: {position: 3, ofRule: {not: {kind: comment}}}}}}]}
+        - has: {field: arguments, all: [{has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, pattern: $A3}}, {has: {nthChild: {position: 3, ofRule: {not: {kind: comment}}}}}]}
+constraints:
+  F: {regex: '^(extend|define|apply|applyIf|override)$'}

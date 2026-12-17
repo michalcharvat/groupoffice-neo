@@ -1,0 +1,11 @@
+# Calls that name an entity: go.Db.store("Note"), jmapds("MailBox"), client.get("Note", ...), client.set,
+# client.queryGet, client.query, client.call("Note/foo", ...).
+id: entity-call
+language: typescript
+severity: hint
+rule:
+  # with or without type arguments: jmapds<Link>("Link")
+  any: [{pattern: $F($A $$$)}, {pattern: $F<$$$T>($A $$$)}]
+constraints:
+  F: {regex: '^(go\.Db\.store|jmapds|groupofficeCore\.jmapds|window\.groupofficeCore\.jmapds|client\.(get|set|queryGet|query|call))$'}
+  A: {any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}]}
