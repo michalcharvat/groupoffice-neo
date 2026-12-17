@@ -63,4 +63,7 @@ tests/mainThreeColumnPanel, e2e/gouiShellDetails).
 
 ## Coverage
 
-See `docs/neo-test-coverage.md` "After the coverage cards".
+`docs/neo-test-coverage.md` "After C07": login, apps and modules rose to 80-82 % of lines; the scope as a whole stays
+at 65 % / 62 % (target 85 / 75) because `core/main` (6469 lines of editor and library wrappers) is driven by module
+specs. The uncovered functions left in the shell itself: MainView's Switch to the classic UI, Help, the welcome / demo data dialogs; LoginView's language menu and "Sign in with" buttons (they redirect),
+an unsupported authenticator.
