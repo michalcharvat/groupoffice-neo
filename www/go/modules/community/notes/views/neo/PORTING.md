@@ -44,6 +44,6 @@ Behaviours and which e2e test proves each: `FEATURES.md`.
   filter names), field-set tabs (D1), the encrypted detail waiting for a click instead of asking on open, the
   default book that is gone (no caller presets it; no 6.8 warning dialog) and the upload progress panel instead of
   a mask.
-- **Closed gaps:** Ctrl+Enter in the HTML editor saves (core HtmlEditor fires `ctrlenter`, the addon sends it
+- **Closed gaps:** Ctrl+Enter in the HTML editor saves (core HtmlEditor saves its `GO.form.Dialog` on `ctrlenter`, the addon sends it
   from the main thread editor, which the dialog's `keys` do not see), and the new editor gets the focus after a type
   switch (`HtmlEditor.focus()` before the addon mounted the editor is applied once it has).

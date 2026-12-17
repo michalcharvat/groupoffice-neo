@@ -10,6 +10,7 @@ import {byteLength} from './EditLinkDialog.mjs';
 import EntityGrid from './EntityGrid.mjs';
 import {linkType} from './linkTypes.mjs';
 import {searchesWhileTyping} from '../form/searchWhileTyping.mjs';
+import {icon}    from '../form/AffixTrigger.mjs';
 
 /** Sort choices of the results (ExtJS go.links.LinkGrid sortable columns): property, label and first direction */
 const SORTS = [
@@ -134,6 +135,8 @@ class CreateLinkWindow extends Window {
                         hideLabel      : true,
                         autoComplete   : false,
                         placeholderText: t('Search') + '...',
+                        // GOUI SelectSearchPanel: search icon in the field
+                        triggers       : [icon('search')],
                         keys           : {Enter: (data, field) => me.search(field.value, true), Down: () => me.focusResults()}
                     }, {
                         module   : Button,

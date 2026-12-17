@@ -19,6 +19,23 @@
         padding         : .2rem .2rem .2rem 1.2rem;
     }
 
+    // chosen with ArrowLeft/ArrowRight, Delete removes it (GOUI .chip.selected)
+    .go-chip.go-chip-selected {
+        background-color: var(--bg-selected);
+        // a coloured chip keeps its inline background: the outline marks it
+        outline         : 2px solid var(--c-primary);
+    }
+
+    // role status: announces the selected chip, visually hidden
+    .go-chips-live {
+        clip       : rect(0 0 0 0);
+        height     : 1px;
+        overflow   : hidden;
+        position   : absolute;
+        white-space: nowrap;
+        width      : 1px;
+    }
+
     .go-chip-text {
         overflow     : hidden;
         text-overflow: ellipsis;

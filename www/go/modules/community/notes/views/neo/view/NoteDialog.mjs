@@ -188,9 +188,8 @@ class NoteDialog extends Dialog {
             flex     : 1,
             // pasted, dropped and chosen images are uploaded as blobs (GOUI NoteDialog insertimage)
             // 6.8 NoteDialog: emoji button
-            ...type === 'markdown' ? {} : {imageUpload: true, plugins: [{module: HtmlEditorEmojiPlugin}],
-                // 6.8 NoteDialog: Ctrl+Enter saves
-                listeners: {ctrlenter: () => this.submit()}}
+            // 6.8 NoteDialog: Ctrl+Enter saves (core: HtmlEditor saves its GO.form.Dialog)
+            ...type === 'markdown' ? {} : {imageUpload: true, plugins: [{module: HtmlEditorEmojiPlugin}]}
         }
     }
 

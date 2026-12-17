@@ -56,6 +56,12 @@ import {resolveRoute} from '../links/linkTypes.mjs';
  * - saveerror {error, validationErrors}
  */
 class Dialog extends Window {
+    /**
+     * Found by HtmlEditor (up({isFormDialog: true})): Ctrl/Cmd+Enter in the editor saves (GOUI Form)
+     * @returns {Boolean}
+     */
+    get isFormDialog() {return true}
+
     static config = {
         className: 'GO.form.Dialog',
         /**

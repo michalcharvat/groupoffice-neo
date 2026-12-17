@@ -334,6 +334,8 @@ class Chips extends ChipsField {
         let me = this;
 
         if (data.key === 'ArrowDown' && !me.readOnly && !me.disabled) {
+            // Backspace after the menu must not remove a chip chosen before
+            me.clearChipSelection();
             me.showMenu();
             return
         }
