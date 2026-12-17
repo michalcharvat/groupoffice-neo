@@ -11,6 +11,12 @@ import ConfirmDialog from '../view/ConfirmDialog.mjs';
 const deleteMessages = new Map();
 
 /**
+ * Owners whose delete runs (confirmation and Entity/set destroy): a second one is refused
+ * @type {WeakSet<Object>}
+ */
+const deleting = new WeakSet();
+
+/**
  * @summary Gives an entity its own delete question for every core delete (grid, detail, destroyEntities()), e.g. what
  * happens to the files on a server (classic sftp), and optionally its own dialog title (classic `Ext.MessageBox.confirm(t('Confirm'), …)`).
  * null restores the generic question and title.
@@ -59,6 +65,8 @@ export function confirmDelete(owner, records, {displayField = 'name', message, t
  * Like classic GridTrait deleteSelected(), a partly failed delete is no exception: the items the server
  * refused (notDestroyed) are listed in one dialog, each with its name and the error description
  * (HTML, sanitised: e.g. amd/ports lists what uses a port). A failed request is an error notification.
+ * While the request runs the owner is masked "Deleting..." (classic GridTrait doDelete()); a second
+ * delete of the same owner while one asks or runs returns false without asking.
  *
  *     await destroyEntities(this, 'SmtpAccount', [record]) && this.load()
  *
@@ -74,21 +82,31 @@ export function confirmDelete(owner, records, {displayField = 'name', message, t
  * set errors by id, false when nothing was destroyed (no records, "No", all refused, a failed request)
  */
 export async function destroyEntities(owner, entity, records, {displayField = 'name', message, title, confirm = true} = {}) {
-    if (!records?.length) {
+    if (!records?.length || deleting.has(owner)) {
         return false
     }
 
-    if (confirm && !await confirmDelete(owner, records, {displayField, message, title, entity}) || owner.isDestroyed) {
-        return false
-    }
+    let response, masked = false;
 
-    let response;
+    deleting.add(owner);
 
     try {
-        response = await client.call(entity + '/set', {destroy: records.map(record => record.id)})
-    } catch (e) {
-        owner.isDestroyed || notifyError(owner, e);
-        return false
+        if (confirm && !await confirmDelete(owner, records, {displayField, message, title, entity}) || owner.isDestroyed) {
+            return false
+        }
+
+        masked = true;
+        owner.isLoading = t('Deleting...');
+
+        try {
+            response = await client.call(entity + '/set', {destroy: records.map(record => record.id)})
+        } catch (e) {
+            owner.isDestroyed || notifyError(owner, e);
+            return false
+        }
+    } finally {
+        deleting.delete(owner);
+        masked && !owner.isDestroyed && (owner.isLoading = false)
     }
 
     const failed    = response.notDestroyed || {},

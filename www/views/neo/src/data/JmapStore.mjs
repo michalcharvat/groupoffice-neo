@@ -1115,6 +1115,25 @@ class JmapStore extends Store {
             // the old records may be gone already: they belong to no query
             replacing && (me.loadedQueryKey = null);
 
+            // the server refused the sort (a removed custom field column, ExtJS StoreTrait): the same load again
+            // unsorted (its options: a push one keeps unsaved edits), the grid saves the cleared sort. shortcut: dbException too, as GO's
+            // EntityController knows only MySQL's "order clause" (MariaDB 11 says "ORDER BY"); a sorted load that
+            // fails for another reason loses its sort and shows the error of the unsorted one. Drop it once upstream matches both
+            if (['unsupportedSort', 'dbException'].includes(e?.type) && me.sorters?.length && generation === me.loadGeneration && !me.isDestroyed) {
+                console.warn('GO.data.JmapStore: clearing the sort the server refused', me.entity, me.getJmapSort());
+                // remoteSort off: neo's sorters setter would start a load without the options
+                me.remoteSort = false;
+
+                try {
+                    me.sorters = []
+                } finally {
+                    me.remoteSort = true
+                }
+
+                me.fire('unsupportedSort', {error: e});
+                return me.load(opts)
+            }
+
             if (generation === me.loadGeneration && !me.isDestroyed) {
                 me.loadFailed = true;
                 me.fire('loadError', {error: e});
@@ -1128,7 +1147,9 @@ class JmapStore extends Store {
             throw e
         } finally {
             if (me.loadToken === token) {
-                me.isLoading = false
+                me.isLoading = false;
+                // also after a load that ended without load or loadError (a push dropped for an edit made meanwhile)
+                me.isDestroyed || me.fire('loadEnd', {})
             }
         }
 

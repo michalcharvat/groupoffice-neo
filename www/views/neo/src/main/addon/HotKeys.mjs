@@ -14,7 +14,9 @@ import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
  * component (the main view).
  *
  * Loaded per window: await Neo.Main.importAddon({name: 'WS/HotKeys', windowId}), then
- * register({id, combos, windowId}).
+ * register({id, combos, windowId}). `within: true` scopes the combinations to the component: they match
+ * only while the focus is inside its element and not in a field, there before the window-wide ones
+ * (GO.grid.GridPanel: Ctrl+A selects its rows instead of the page text).
  */
 class HotKeys extends Base {
     static config = {
@@ -30,6 +32,12 @@ class HotKeys extends Base {
      * @member {Map} targets
      */
     targets = new Map()
+
+    /**
+     * ids registered with `within`
+     * @member {Set} scoped
+     */
+    scoped = new Set()
 
     construct(config) {
         super.construct(config);
@@ -50,9 +58,20 @@ class HotKeys extends Base {
      * @param {Object} data
      * @param {String} data.id the component that gets goHotKey
      * @param {String[]} data.combos
+     * @param {Boolean} [data.within=false] only while the focus is inside the component, not in a field
      */
-    register({id, combos}) {
-        this.targets.set(id, new Set(combos || []))
+    register({id, combos, within = false}) {
+        const set = new Set(combos || []);
+
+        this.unregister({id});
+
+        if (within) {
+            // first in the map: a scoped id wins over a window-wide one of the same combination
+            this.scoped.add(id);
+            this.targets = new Map([[id, set], ...this.targets])
+        } else {
+            this.targets.set(id, set)
+        }
     }
 
     /**
@@ -60,7 +79,8 @@ class HotKeys extends Base {
      * @param {String} data.id
      */
     unregister({id}) {
-        this.targets.delete(id)
+        this.targets.delete(id);
+        this.scoped.delete(id)
     }
 
     /**
@@ -85,10 +105,13 @@ class HotKeys extends Base {
             return
         }
 
+        const t        = e.target,
+              editable = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t?.tagName) || t?.isContentEditable;
+
         for (const [id, combos] of this.targets) {
             const el = document.getElementById(id);
 
-            if (el && combos.has(combo)) {
+            if (el && combos.has(combo) && (!this.scoped.has(id) || !editable && el.contains(t))) {
                 e.preventDefault();
                 e.stopPropagation();
 

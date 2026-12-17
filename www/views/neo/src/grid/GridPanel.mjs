@@ -297,6 +297,13 @@ class GridPanel extends GridContainer {
          */
         multiSelect: false,
         /**
+         * ExtJS loadMask: masks the rows "Loading..." while the store loads, from LOAD_MASK_DELAY ms on
+         * (a fast reload, e.g. after a push, does not flash it). Multi-select grids also take Ctrl/Cmd+A:
+         * all loaded rows instead of the page text (ExtJS GridTrait keys).
+         * @member {Boolean} loadMask=true
+         */
+        loadMask: true,
+        /**
          * GOUI compatible state key ("state-<stateId>"): hidden columns, widths, column order,
          * sort and (enableGrouping) the group field
          * @member {String|null} stateId=null
@@ -571,6 +578,18 @@ class GridPanel extends GridContainer {
     emptyLoading = false
 
     /**
+     * ms a load runs before loadMask shows
+     * @member {Number} LOAD_MASK_DELAY=300
+     */
+    static LOAD_MASK_DELAY = 300
+
+    /**
+     * The grid shows its load mask (it may also show the "Deleting..." one of destroyEntities())
+     * @member {Boolean} loadMasked=false
+     */
+    loadMasked = false
+
+    /**
      * @summary Height of a grid that shows `count` rows without scrolling. neo's body shows
      * ceil(bodyHeight / rowHeight) - 1 rows and nothing below one row, so the body gets 1px
      * more than the rows. 0 rows: just the header.
@@ -752,11 +771,12 @@ class GridPanel extends GridContainer {
         }
 
         // a failed load leaves the records of the previous one: their empty state is no answer
-        oldValue?.un({beforeLoad: me.onEmptyBeforeLoad, loadError: me.onEmptyLoadError, scope: me});
-        value?.on({beforeLoad: me.onEmptyBeforeLoad, loadError: me.onEmptyLoadError, scope: me});
+        oldValue?.un({beforeLoad: me.onEmptyBeforeLoad, loadError: me.onEmptyLoadError, loadEnd: me.onStoreLoadEnd, unsupportedSort: me.onUnsupportedSort, scope: me});
+        value?.on({beforeLoad: me.onEmptyBeforeLoad, loadError: me.onEmptyLoadError, loadEnd: me.onStoreLoadEnd, unsupportedSort: me.onUnsupportedSort, scope: me});
 
         me.emptyLoadFailed = false;
         me.emptyLoading    = false;
+        me.hideLoadMask();
         me.updateEmptyState();
 
         // replaced or let go in destroy(): a store made here goes with it, a caller's instance stays
@@ -767,8 +787,66 @@ class GridPanel extends GridContainer {
      * @protected
      */
     onEmptyBeforeLoad() {
-        this.emptyLoading = true;
-        this.updateEmptyState()
+        const me = this;
+
+        me.emptyLoading = true;
+        me.updateEmptyState();
+
+        clearTimeout(me.loadMaskTimer);
+        me.loadMask && (me.loadMaskTimer = setTimeout(() => {
+            me.loadMaskTimer = null;
+
+            // not over another mask ("Deleting...")
+            if (!me.isDestroyed && me.emptyLoading && !me.isLoading) {
+                me.loadMasked = true;
+                me.isLoading  = t('Loading...')
+            }
+        }, GridPanel.LOAD_MASK_DELAY))
+    }
+
+    /**
+     * @summary GO.data.JmapStore `loadEnd`: no load runs any more, also when the last one fired neither load nor
+     * loadError (a push reload dropped for an edit made meanwhile).
+     * @protected
+     */
+    onStoreLoadEnd() {
+        const me = this;
+
+        if (!me.isDestroyed && me.emptyLoading && !me.store?.isLoading) {
+            me.emptyLoading = false;
+            me.hideLoadMask();
+            me.updateEmptyState()
+        }
+    }
+
+    /**
+     * @summary The store dropped a sort the server refused (GO.data.JmapStore): the header shows no sort
+     * and the state forgets it, else the next visit would restore it again.
+     * @protected
+     */
+    onUnsupportedSort() {
+        const me = this;
+
+        if (!me.isDestroyed) {
+            me.syncSortCss();
+            me.stateId && me.saveColumnStateSoon()
+        }
+    }
+
+    /**
+     * @summary Ends loadMask (only its own mask, not another one such as "Deleting...").
+     * @protected
+     */
+    hideLoadMask() {
+        const me = this;
+
+        clearTimeout(me.loadMaskTimer);
+        me.loadMaskTimer = null;
+
+        if (me.loadMasked) {
+            me.loadMasked = false;
+            me.isDestroyed || (me.isLoading = false)
+        }
     }
 
     /**
@@ -781,6 +859,7 @@ class GridPanel extends GridContainer {
         this.notifyLoadError && !this.isDestroyed && notifyError(this, error);
         this.emptyLoadFailed = true;
         this.emptyLoading    = false;
+        this.hideLoadMask();
         this.updateEmptyState()
     }
 
@@ -800,6 +879,7 @@ class GridPanel extends GridContainer {
         super.onStoreLoad(data);
         this.emptyLoadFailed = false;
         this.emptyLoading    = false;
+        this.hideLoadMask();
         this.updateEmptyState()
     }
 
@@ -1007,6 +1087,8 @@ class GridPanel extends GridContainer {
         this.removeThemeListener?.();
         this.stopWatchPhone?.();
         clearTimeout(this.columnOrderTimer);
+        clearTimeout(this.loadMaskTimer);
+        this.selectAllKeys && Promise.resolve(Neo.ns('GO.main.addon.HotKeys')?.unregister?.({id: this.id, windowId: this.windowId})).catch(() => {});
         this.destroyGridTrait();
         this.tableTitle && !this.tableTitle.isDestroyed && (this.tableTitle.store = null);
         this.groupListeners && this.groupStore?.un(this.groupListeners);
@@ -2096,6 +2178,7 @@ class GridPanel extends GridContainer {
         me.syncHideHeaders();
         me.headerWrapper?.addDomListeners({contextmenu: me.onHeaderContextMenu, scope: me});
         me.addDomListeners({keydown: me.onGridKeyDown, scope: me});
+        me.multiSelect && me.initSelectAllKeys();
         me.collapsibleGroups && me.addDomListeners([
             {click  : me.onGroupHeaderEvent, delegate: '.go-grid-group-collapsible', scope: me},
             {keydown: me.onGroupHeaderEvent, delegate: '.go-grid-group-collapsible', scope: me}
@@ -2256,6 +2339,27 @@ class GridPanel extends GridContainer {
         records.length && this.fire(name, isDelete
             ? {records, ctrlKey: data.key === 'Delete' && !!(data.ctrlKey || data.metaKey)}
             : {records})
+    }
+
+    /**
+     * @summary Ctrl/Cmd+A selects every loaded row while the focus is in the grid (not in a field): the
+     * main-thread addon WS/HotKeys prevents the browser's select-all of the page text, which the App
+     * worker cannot do after the fact.
+     * @protected
+     */
+    async initSelectAllKeys() {
+        const me = this;
+
+        me.selectAllKeys = true;
+        // its own combination only: a grid's goHotKey bubbles through the grids and views around it
+        me.addDomListeners({goHotKey: data => data.id === me.id && me.selectAllRecords(), scope: me});
+
+        try {
+            await Neo.Main.importAddon({name: 'WS/HotKeys', windowId: me.windowId});
+            me.isDestroyed || await Neo.ns('GO.main.addon.HotKeys').register({id: me.id, combos: ['Ctrl+KeyA', 'Meta+KeyA'], within: true, windowId: me.windowId})
+        } catch (e) {
+            console.warn('GO.grid.GridPanel: no Ctrl+A', e)
+        }
     }
 
     /**
