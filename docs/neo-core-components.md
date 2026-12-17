@@ -1207,10 +1207,11 @@ made from data older than the type's state with `stateMismatch`.
   set's `newState` when its `oldState` is the known one), so a second save before the push does not conflict,
   while the push of the own change still reloads the lists (`#baseState()`). States an own set moved past are
   remembered (`#passedStates`, the last 50): a push or `checkState()` that answers late with one does not move it back.
-- A push does not set the sent state: it marks the type (`#pushed`, with the push's number) and the answer of the
-  next `<Entity>/get` of it made after that push (the lists reloading on `stateChange`, `checkState()`) gives the
-  state, unless an own set moved past it; a get made before the push leaves the mark. Only a type with no state yet
-  takes the push's. The state a
+- Every `<Entity>/get` answer gives the sent state (`#afterGet()`, as 26's data source state follows its reads),
+  unless an own set moved past it; before 2026-12-17 only the first fetch did, and a later ACL change (the ACL part
+  of the state) left a state no read returned, which refused a new group (runtime diff C2, c31). A push does not set
+  it: the lists reloading on its `stateChange` read the new state. Only a type with no state yet takes the push's.
+  The state a
   push carries can differ from the one of a JMAP request: GO core's `PushDispatcher::checkChanges()` clears only
   the entity type's cache, so for an ACL entity (`AclEntity::getState()`, `<modSeq>:<userModSeq>:<ACL modSeq>`)
   the SSE process keeps an old ACL part after a change that made an ACL (a new note book), and a save with that
@@ -1222,16 +1223,27 @@ made from data older than the type's state with `stateMismatch`.
   (`invalidResultReference`, shown as the conflict when that one was a conflict) when that one failed. A caller's
   own `ifInState` or `#ifInState` is kept (`client.set()` passes them on). A set without a known state (a type not
   watched or not fetched yet) is sent without one and starts no chain.
-- On `stateMismatch` the call rejects with "Someone else changed this data meanwhile, so your change was not
-  saved..." (a form shows it and keeps the user's input) and `checkState([entity])` reads the state, which fires
-  `stateChange`: the lists reload (a `JmapStore` with unsaved edits waits), the next save passes. No automatic
-  retry (GOUI retries silently, which overwrites after all).
+- On `stateMismatch` of a set whose state the client added, `#retry()` reads `<Entity>/changes` since the sent
+  state, which fires `stateChange` (the lists reload; a `JmapStore` with unsaved edits waits). When none of the
+  set's records (`update` keys, `destroy` ids; a create has none) are among the changed ones and the changes are
+  complete (`hasMoreChanges` false; an incomplete page's state is a cursor and is not taken), the sets of the type
+  from that request are sent once more, the first with exactly the state the changes were read to, the others
+  chained on it:
+  a change of another record within the push latency (1-20 s) is no conflict (runtime diff C1, c10), and a create
+  shows its real error (`notCreated`, c31). Not sent again: a set chained on one with the caller's own state, a
+  call with extra headers, a set naming an id of its request (`#…`, a creation id would not resolve in a new one).
+  Otherwise, on a second refusal, a caller's own `ifInState`, or when
+  `/changes` fails (then `checkState()`), the call rejects with "Someone else changed this data meanwhile, so your
+  change was not saved..." (a form shows it and keeps the user's input). GOUI's `JmapDataSource` retries always,
+  which overwrites a change of the same record.
 - A restore of the same user's session (another tab, shared worker) keeps `#states` and `#setStates`; a user change
   clears them.
-- Limits: the state is per type, not per record (as 26), so a change to another record of the type refuses the
-  save too, and a change that reached the client by push before the save (lists reloaded, an open dialog still
+- Limits: the sent state follows every read of the type, so a stale form of record A saved after a read of record B
+  (which already saw someone else's change to A) passes; and a get answering late with an older state moves it
+  back, which can make the retry find a change. An open dialog warning about its own entity's change covers the
+  first. A change that reached the client by push before the save (lists reloaded, an open dialog still
   stale) is not detected. Two sets of one type in separate requests in flight at once (no batch) send the same
-  state: the second is refused although nobody else changed anything.
+  state: the second is refused, then sent again when the first changed other records.
 - Tests `tests/clientIfInState.test.mjs`.
 
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
