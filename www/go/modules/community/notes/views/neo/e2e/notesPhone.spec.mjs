@@ -39,12 +39,8 @@ async function swipe(page, locator, dx) {
 test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe delete', async ({neuralLink, page}) => {
 	await login(page);
 
-	const app    = await neuralLink.connectToApp('go'),
-		  viewId = await openModule(app, 'notes'),
-		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
-
-	await app.callMethod(viewId, 'initialLoad.then');
-
+	// made before the app loads notes: a Note/set by JMAP after that leaves the app's Note state behind until a push
+	// comes, and the app's delete is refused (ifInState, as GO 26)
 	// two note books the user can add to: one of theirs plus one made here when there is no second
 	const [[, {list: books}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 40}}, 'q'],
 		['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id', 'name']}, 'g']]).then(r => [r[1]]);
@@ -63,6 +59,12 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 	await jmap(page, [['Note/set', {create: {
 		a: {name, noteBookId: book.id, content: '<p>Hello <b>phone</b>&nbsp;list</p>'}
 	}}, 's']]);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
 
 	// one note book checked (the note's): two lines
 	const bookListId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});

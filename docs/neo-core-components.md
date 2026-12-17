@@ -1207,6 +1207,14 @@ made from data older than the type's state with `stateMismatch`.
   set's `newState` when its `oldState` is the known one), so a second save before the push does not conflict,
   while the push of the own change still reloads the lists (`#baseState()`). States an own set moved past are
   remembered (`#passedStates`, the last 50): a push or `checkState()` that answers late with one does not move it back.
+- A push does not set the sent state: it marks the type (`#pushed`, with the push's number) and the answer of the
+  next `<Entity>/get` of it made after that push (the lists reloading on `stateChange`, `checkState()`) gives the
+  state, unless an own set moved past it; a get made before the push leaves the mark. Only a type with no state yet
+  takes the push's. The state a
+  push carries can differ from the one of a JMAP request: GO core's `PushDispatcher::checkChanges()` clears only
+  the entity type's cache, so for an ACL entity (`AclEntity::getState()`, `<modSeq>:<userModSeq>:<ACL modSeq>`)
+  the SSE process keeps an old ACL part after a change that made an ACL (a new note book), and a save with that
+  state was refused although nobody else changed anything (notesGridBooks, notesEncryption, notesPhone e2e).
 - Only for types in `client.watch()`: push (and `checkState()`) keeps their state current; for a type nobody
   watches the known state is the first fetch, which another user's change would make refuse every set.
 - A later set of the same type in one batched request, after a set that carried a state, gets `'#ifInState': {resultOf: <previous set>, path:
