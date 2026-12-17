@@ -113,11 +113,11 @@
             box-sizing : border-box;
             color      : var(--fg-secondary-text);
             content    : attr(data-section);
-            font-size  : go.dp(14);
-            font-weight: 500;
-            height     : var(--go-section-height);
+            font-size  : go.dp(20);
+            font-weight: 600;
+            height     : calc(var(--go-section-height) + #{$gap}); // centred over the card's own top gap too
             left       : 0;
-            line-height: var(--go-section-height);
+            line-height: calc(var(--go-section-height) + #{$gap});
             overflow   : hidden;
             padding    : 0 $side + go.dp(4);
             position   : absolute;

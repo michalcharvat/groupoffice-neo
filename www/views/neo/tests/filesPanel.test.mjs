@@ -255,3 +255,49 @@ describe('GO.detail.FilesPanel file menu', () => {
         assert.equal(p.reloads, 2)
     });
 });
+
+describe('GO.detail.FilesPanel browse()', () => {
+    let ModuleRegistry, getConfigs, setRoute;
+
+    before(async () => {
+        ({default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'));
+        getConfigs = ModuleRegistry.getConfigs;
+        setRoute   = Neo.Main.setRoute
+    });
+
+    afterEach(() => {
+        ModuleRegistry.getConfigs = getConfigs;
+        Neo.Main.setRoute         = setRoute
+    });
+
+    function panel(configs={}, mayBrowse=true) {
+        const p = {appName: 'test', windowId: 1, folderId: 12, mayBrowse: () => mayBrowse, routes: [], opened: []};
+
+        Neo.Main.setRoute = route => p.routes.push(route.value);
+        ModuleRegistry.getConfigs = name => configs[name] ? [configs[name]] : [];
+        p.browse = FilesPanel.prototype.browse.bind(p);
+        return p
+    }
+
+    it('opens the window hook rooted at the entity folder, a subfolder selected; the route stays', () => {
+        const p = panel({openFolder: config => p.opened.push(config)});
+
+        p.browse();
+        p.browse(15);
+        assert.deepEqual(p.opened, [
+            {appName: 'test', windowId: 1, rootId: 12, folderId: 12},
+            {appName: 'test', windowId: 1, rootId: 12, folderId: 15}
+        ]);
+        assert.deepEqual(p.routes, [])
+    });
+
+    it('without the files neo UI it routes to the folder; nothing without browse access', () => {
+        let p = panel();
+        p.browse(15);
+        assert.deepEqual(p.routes, ['files/folder/15']);
+
+        p = panel({openFolder: config => p.opened.push(config)}, false);
+        p.browse();
+        assert.deepEqual([p.opened, p.routes], [[], []])
+    });
+});

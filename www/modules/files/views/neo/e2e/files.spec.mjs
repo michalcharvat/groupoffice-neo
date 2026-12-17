@@ -1,4 +1,4 @@
-import {attachPageSharedAppWorker, component, confirm, credentials, expect, login, openModule, records, test, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, test, until} from 'go-neo-e2e';
 
 /** NEO_SCREENSHOTS=<folder>: the page in the light and the dark theme */
 async function shoot(page, name) {
@@ -238,4 +238,50 @@ test('files: thumbnails view', async ({browser, neuralLink, page}) => {
 		await legacy('files/folder/list', {folder_id: homeId, delete_keys: JSON.stringify(['d:' + parentId])});
 		await worker.close()
 	}
+});
+
+// "Browse files" of a detail (ExtJS GO.files.openFolder()): a window rooted at the entity's folder, the page stays on the record
+test.describe('files: the file browser window of a detail', () => {
+	const name = `e2e files browser ${Date.now()}`;
+
+	test.afterEach(({page}) => cleanUp(page, 'Note', 'name', name));
+
+	test('Browse files on a note opens the window rooted at the note folder', async ({neuralLink, page}) => {
+		await login(page);
+
+		const app = await neuralLink.connectToApp('go'),
+			  [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]),
+			  [[, {created}]] = await jmap(page, [['Note/set', {create: {a: {name, noteBookId: bookId, content: ''}}}, 's']]),
+			  noteId   = String(created.a.id),
+			  detailId = await openDetail(app, `notes/note/${noteId}`),
+			  filesId  = await component(app, {className: 'GO.detail.FilesPanel'}, {rootId: detailId}),
+			  browseId = await component(app, {reference: 'browseButton'}, {rootId: filesId});
+
+		await until(async () => !(await app.getComponent(browseId, ['hidden'])).hidden, 'the Browse files button');
+		await page.locator('#' + browseId).click();
+
+		const winId  = await component(app, {className: 'GO.files.view.FileBrowserWindow'}),
+			  mainId = await component(app, {className: 'GO.files.view.Main'}, {rootId: winId}),
+			  treeId = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: winId}),
+			  [[, {list: [note]}]] = await jmap(page, [['Note/get', {ids: [noteId], properties: ['filesFolderId']}, 'g']]),
+			  folderId = String(note.filesFolderId);
+
+		expect(note.filesFolderId).toBeTruthy();
+		await until(async () => {
+			const {roots} = await app.getComponent(treeId, ['roots']);
+			return roots?.length === 1 && String(roots[0].id) === folderId
+		}, 'the note folder as the only root of the tree');
+		await until(async () => (await app.getComponent(mainId, ['folderId'])).folderId === folderId, 'the note folder shown');
+		const gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: winId});
+		await until(async () => (await app.getComponent(gridId, ['store.isLoaded']))['store.isLoaded'], 'the note folder listed');
+
+		// no favorites, no way up, the route stays on the note
+		expect(await app.callMethod(winId, 'down', [{className: 'GO.files.view.BookmarksGrid'}])).toBeFalsy();
+		const upId = await component(app, {reference: 'upButton'}, {rootId: mainId});
+		await until(async () => (await app.getComponent(upId, ['disabled'])).disabled, 'up disabled at the root');
+		expect(await page.evaluate(() => location.hash)).toBe(`#notes/note/${noteId}`);
+		await shoot(page, 'files-browser-window');
+
+		await app.callMethod(winId, 'close');
+	});
 });
