@@ -384,3 +384,19 @@ e2e card, the S cards for `20261217-135323-neo-e2e-sf-specs-fail-to-load-cannot-
 | S04 | AI | `20261217-135336-sf-neo-coverage-s04-ai` |
 | S05 | business integrations | `20261217-135336-sf-neo-coverage-s05-business-integration` |
 | S06 | admin and infrastructure (27 small sf modules) | `20261217-135342-sf-neo-coverage-s06-admin-and-infrastruc` |
+
+## After: M01 notes (2026-12-17)
+
+Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
+`views/neo/e2e`; not the core specs, so less than the baseline's full suite: core specs such as moduleDeepLinks.spec
+also open notes).
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/notes, baseline | 13 | 12 | 1213 | 26.4 | 90.5 | 90.5 | 80.3 |
+| community/notes, after M01 | 13 | 13 | 1216 | 26.3 | 95.1 | 95.2 | 88.6 |
+
+Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6 ◐, 1 ✗ (row 79, core); new spec
+`notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
+(`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
+checked book (`Main.mjs:560`).
