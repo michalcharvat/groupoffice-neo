@@ -14,6 +14,7 @@ import calendarData from './data.mjs';
 import Recurrence   from './util/Recurrence.mjs';
 import {addDays, addDuration, diffDays, diffDuration, format, formatTime, fromUserTime, parseDate, sameDay, toUserTime, ymd, ymdhis} from './util/date.mjs';
 import {userNow} from '../../../../../../views/neo/src/DateUtil.mjs';
+import {applyPatch} from '../../../../../../views/neo/src/util/Object.mjs';
 
 const t = translator('community', 'calendar');
 
@@ -44,35 +45,8 @@ export function participantStatusIcon(p) {
     return icons[p.participationStatus] || icons['needs-action']
 }
 
-/**
- * JMAP patch ("participants/u1/participationStatus": "accepted") applied to an object
- * @param {Object} target changed in place
- * @param {Object|null} patch
- * @returns {Object} target
- */
-export function applyPatch(target, patch) {
-    Object.entries(patch || {}).forEach(([path, value]) => {
-        const keys = path.split('/'),
-              last = keys.pop();
-        let obj = target;
-
-        // a patch from the server must not reach Object.prototype
-        if ([...keys, last].some(key => key === '__proto__' || key === 'prototype' || key === 'constructor')) {
-            return
-        }
-
-        for (const key of keys) {
-            if (obj[key] === null || typeof obj[key] !== 'object') {
-                obj[key] = {}
-            }
-            obj = obj[key]
-        }
-
-        value === null ? delete obj[last] : (obj[last] = value)
-    });
-
-    return target
-}
+// a JSON pointer segment (RFC 6901), as applyPatch() reads it
+const pointer = key => String(key).replace(/~/g, '~0').replace(/\//g, '~1');
 
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 
@@ -897,19 +871,19 @@ export default class CalendarItem {
                     for (const prop in p) {
                         if (prop === 'roles') {
                             if (p.roles?.optional != o.roles?.optional) {
-                                patch[`participants/${key}/${prop}`] = p[prop]
+                                patch[`participants/${pointer(key)}/${pointer(prop)}`] = p[prop]
                             }
                         } else if (p[prop] != o[prop]) {
-                            patch[`participants/${key}/${prop}`] = p[prop]
+                            patch[`participants/${pointer(key)}/${pointer(prop)}`] = p[prop]
                         }
                     }
                 } else {
-                    patch['participants/' + key] = p
+                    patch['participants/' + pointer(key)] = p
                 }
             }
 
             Object.keys(original.participants || {}).forEach(key => {
-                key in modified.participants || (patch['participants/' + key] = null)
+                key in modified.participants || (patch['participants/' + pointer(key)] = null)
             })
         }
 

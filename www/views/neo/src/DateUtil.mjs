@@ -168,6 +168,26 @@ export function parseYmd(value) {
 }
 
 /**
+ * A JMAP date or date-time without an offset (GOUI DateTime.createFromFormat() of "Y-m-d" / "Y-m-dTH:i:s").
+ * Dates in the user's format are read by userDateToYmd() / userTimeToHi().
+ * @param {String|Date|null} value "Y-m-d" or "Y-m-dTH:i(:s)" (also with a space; a trailing offset or Z is ignored)
+ * @returns {Date|null} a new local Date with those wall clock fields; null when it is no date
+ */
+export function parseDate(value) {
+    if (value instanceof Date) {
+        return new Date(value)
+    }
+
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(value ?? ''));
+
+    if (!m) {
+        return null
+    }
+
+    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0))
+}
+
+/**
  * @param {Date} date
  * @returns {String} "Y-m-d"
  */
@@ -362,4 +382,96 @@ export function userTimeToHi(value) {
     }
 
     return hours > 23 ? null : String(hours).padStart(2, '0') + ':' + match[2]
+}
+
+/**
+ * Whole days from a to b, by calendar day (DST safe)
+ * @param {Date} a
+ * @param {Date} b
+ * @returns {Number}
+ */
+export function diffDays(a, b) {
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000)
+}
+
+/**
+ * ISO 8601 duration (GOUI DateInterval): {invert, years, months, days, hours, minutes, seconds}. Weeks count as 7 days.
+ * @param {String} iso e.g. "P1D", "PT1H30M", "-PT15M", "P1W"
+ * @returns {Object|null} null when it is no duration
+ */
+export function parseDuration(iso) {
+    const m = /^([+-])?P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(String(iso ?? ''));
+
+    if (!m) {
+        return null
+    }
+
+    return {
+        invert : m[1] === '-',
+        years  : +(m[2] || 0),
+        months : +(m[3] || 0),
+        days   : +(m[4] || 0) * 7 + +(m[5] || 0),
+        hours  : +(m[6] || 0),
+        minutes: +(m[7] || 0),
+        seconds: Math.floor(+(m[8] || 0))
+    }
+}
+
+/**
+ * Adds an ISO duration to a date by its wall clock fields (GOUI DateTime.add(DateInterval))
+ * @param {Date} date
+ * @param {String|Object} duration ISO string or parseDuration() result
+ * @returns {Date} a new date; the same time when the duration is invalid
+ */
+export function addDuration(date, duration) {
+    const d = typeof duration === 'string' ? parseDuration(duration) : duration,
+          r = new Date(date);
+
+    if (!d) {
+        return r
+    }
+
+    const sign = d.invert ? -1 : 1;
+
+    d.years   && r.setFullYear(r.getFullYear() + sign * d.years);
+    d.months  && r.setMonth(r.getMonth() + sign * d.months);
+    d.days    && r.setDate(r.getDate() + sign * d.days);
+    d.hours   && r.setHours(r.getHours() + sign * d.hours);
+    d.minutes && r.setMinutes(r.getMinutes() + sign * d.minutes);
+    d.seconds && r.setSeconds(r.getSeconds() + sign * d.seconds);
+
+    return r
+}
+
+/**
+ * ISO duration from a to b (GOUI a.diff(b).toIso8601()): whole calendar days plus the
+ * remaining time, e.g. "P1D", "PT1H30M", "P2DT2H"; "-…" when b is before a
+ * @param {Date} a
+ * @param {Date} b
+ * @returns {String}
+ */
+export function diffDuration(a, b) {
+    const invert = b < a;
+
+    invert && ([a, b] = [b, a]);
+
+    let days = diffDays(a, b),
+        rest = (b.getHours() * 3600 + b.getMinutes() * 60 + b.getSeconds()) - (a.getHours() * 3600 + a.getMinutes() * 60 + a.getSeconds());
+
+    if (rest < 0) {
+        days--;
+        rest += 86400
+    }
+
+    const h = Math.floor(rest / 3600),
+          m = Math.floor(rest % 3600 / 60),
+          s = rest % 60;
+
+    let iso = (invert ? '-' : '') + 'P' + (days ? days + 'D' : '');
+
+    if (h || m || s) {
+        iso += 'T' + (h ? h + 'H' : '') + (m ? m + 'M' : '') + (s ? s + 'S' : '')
+    }
+
+    return iso === 'P' || iso === '-P' ? 'PT0S' : iso
 }
