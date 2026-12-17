@@ -14,6 +14,7 @@ import ConfirmDialog  from '../view/ConfirmDialog.mjs';
 import {applyTheme, clearState} from '../Preferences.mjs';
 import {decodeEntities} from '../Format.mjs';
 import {resetServerState}       from '../State.mjs';
+import {hint}       from '../systemsettings/fields.mjs';
 import {fmt, t} from '../Translate.mjs';
 
 /**
@@ -160,7 +161,8 @@ class LookAndFeelPanel extends Container {
                         check('enableSendShortcut', t('Use shortcut to send forms') + ' (Ctrl / ⌘ + Enter)'),
                         check('show_smilies', t('Show smilies')),
                         check('auto_punctuation', t('Capital after punctuation')),
-                        check('confirmOnMove', t('Show confirmation dialog on move')), {
+                        check('confirmOnMove', t('Show confirmation dialog on move')),
+                        hint(t('When this is on and items are moved by dragging, confirmation is requested')), {
                             module : Button,
                             flex   : 'none',
                             cls    : ['go-usersettings-reset'],

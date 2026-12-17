@@ -662,6 +662,7 @@ class HtmlEditor extends Field {
                 blobUrl : client.apiUrl + 'download.php?blob=',
                 dropFiles: !!me.dropFiles,
                 submitOnEnter: !!me.submitOnEnter,
+                autoPunctuation: !!client.user?.auto_punctuation,
                 token   : generation,
                 value   : sent,
                 windowId
