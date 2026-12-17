@@ -2,102 +2,92 @@
 
 ## Browser check of a neo card
 
-The browser check of a card is a Neural Link spec: write or extend one and run it against the card container.
+The browser check of a card is a Neural Link spec: write or extend one and run it against the card's go-cards
+instance (`~/.claude/scripts/go-card.sh up <card id>`, see "go-cards" below).
 The spec acts like a user and asserts on component state (records, `hidden`, `disabled`, `text`), not on CSS
 or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for visual checks (layout, styles).
 
 - Where: a module's own `views/neo/e2e/*.spec.mjs` (the reference specs: `community/notes`, `addressbook`,
   `tasks`), core shell specs in `www/views/neo/e2e/`. Helpers and how to write one: `docs/neo-neural-link.md`.
 - Run, from the card worktree's `www/views/neo` (needs `node_modules` there: a symlink to the main checkout's,
-  which the card container mounts at the same path; and `npm run build-themes` once: without `resources/css` and
+  which go-cards mounts at the same path; and `npm run build-themes` once: without `resources/css` and
   `dist` the layout breaks and clicks time out in every spec):
 
   ```sh
-  # run the neo browser specs against the card container (port from neo-card-container.sh)
-  GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  # run the neo browser specs against the card's go-cards instance (port printed by go-card.sh up), at most 3 runs at a time
+  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
   ```
 
-  Always `http://localhost:<port>`, never `127.0.0.1` (the license refuses it). One spec: `npm run e2e -- <file name>` or
-  `npm run e2e -- -g "<test title>"`. amd/sf specs: add `NEO_E2E_MODULES=/Users/mcharvat/Projects/groupoffice26-neo-amd` (colon
-  separated list of module folders).
-- A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card container
-  shares the dev database `groupoffice_neo`.
+  Use the card's own port: on another port the specs run against another card's instance, and without `GO_URL`
+  against the dev instance :8027. Always `http://localhost:<port>`, never `127.0.0.1` (the license refuses it). One
+  spec: append `-- <file name>` or `-- -g "<test title>"` to that whole command. amd/sf specs: add
+  `NEO_E2E_MODULES=<folder>` after `env` (colon separated list of module folders); for an amd/sf card that is the
+  card's worktree (`/Users/mcharvat/Projects/groupoffice26-neo-amd/.claude/worktrees/task-<id>`), since test discovery
+  skips `.claude` worktrees under the main module checkout.
+- A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card's
+  database is a clone that lives as long as the card, and a spec must also pass on a second run.
 - A spec that changes the App worker before the login (`attachPageSharedAppWorker()` + `worker.evaluate()`, e.g.
   registering a test module) loses it when the user's language differs from the browser's: the login then loads a
   new page with a new worker (`apps/go/app.mjs`) and `worker.evaluate()` hangs. Set the browser `locale` to the
   user's language (`test.use({locale: 'en-GB'})` for neotest, `en_gb`; neoadmin is `en`), as
   `e2e/moduleReplacesBadgeColor.spec.mjs` does.
-- A card container has its own cache: a custom field another card's spec creates meanwhile in the shared DB
-  (sf/smartemailing's `e2e se …` contact field) is unknown to it, and a save fails with "Property '…' doesn't exist"
-  (addressbook: "ContactDialog to close after save"). It is not a regression: clear the container's cache through its
-  own web server, which needs a signed token, and run again:
+- Clear the GO cache of a card (e.g. after a new module or custom field): through the card's own web server, which
+  needs a signed token:
 
   ```sh
-  # clear the GO cache of card container $C (name from neo-card-container.sh)
-  docker exec -u www-data $C sh -c 'cd /var/www/html && T=$(php -r "require \"GO.php\"; echo go\\core\\util\\Crypt::createInternalToken(\"clearcache\");") && curl -s -H "X-GO-Cache-Token: $T" http://localhost/install/clearcache.php'
+  # clear the GO cache of go-cards card $ID on port $PORT (both printed by go-card.sh up)
+  docker exec -u www-data -w /cards/$ID/www go-cards sh -c 'T=$(php -r "require \"GO.php\"; echo go\\core\\util\\Crypt::createInternalToken(\"clearcache\");") && curl -fsS -H "X-GO-Cache-Token: $T" http://localhost:'$PORT'/install/clearcache.php' && echo cleared
   ```
-- The card container runs with `$config['debug'] = true`, and then legacy controllers (`index.php?r=…`) skip their
+- A card runs with `$config['debug'] = true`, and then legacy controllers (`index.php?r=…`) skip their
   `security_token` check (`AbstractController::checkSecurityToken()`). A spec of legacy calls proves nothing there
-  (`e2e/legacySecurityToken.spec.mjs`): run it on a container with a copy of `rendered/config.go26neo.php` that sets
-  `debug` false, mounted over `/var/www/html/config.php` (change that `-v` line in a copy of `neo-card-container.sh`;
-  never edit the shared rendered config).
+  (`e2e/legacySecurityToken.spec.mjs`): set `debug` false in the card's own `~/Projects/docker/go-cards/<id>/config.php`
+  for that run (it belongs to the card alone) and back afterwards. The file is bind-mounted into the container, and
+  most editors (and `sed -i`) replace it, which the mount does not see: remount after each change with
+  `docker exec go-cards card-mount down <id> && ~/.claude/scripts/go-card.sh up <id>`.
 - Form fields: `expectReadableFloatedLabels(page, rootId)` (`e2e/neuralLink.mjs`) fails when a floated inline label
   under a dialog is drawn smaller than 75 % of its input text, sits off the outline or is wider than the outline's gap. It measures the drawn size
   (`getBoundingClientRect()`), because a `transform: scale()` leaves the computed `font-size` unchanged; neo's own
   float (70 % of 14px) once made every filled dialog's labels 9.8px. Core spec: `e2e/floatedLabels.spec.mjs`.
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 
-# PHPUnit in neo card containers
+# PHPUnit in neo cards
 
-A neo board card gets its test container from `~/.claude/scripts/neo-card-container.sh <card id>`. Its web
-config (`config.go26neo.php`) points at the shared dev database `groupoffice_neo` on db26, so PHPUnit must never
-use that config.
+A card gets its own PHPUnit database `groupoffice_phpunit_<date>_<time>_<8 hex of sha1(card id)>` on go-db from
+`go-card.sh up` (granted to the card's DB user; `go-card.sh rm` drops it). Run tests only through `card-phpunit`:
 
-## Setup (since 2026-11-29)
+```sh
+# run a test of card $ID against its own test database (default bootstrap-install: fresh install, about a minute)
+docker exec go-cards card-phpunit $ID go/core/webclient/neo/SchemaTest.php
+```
 
-- The script creates the card's own database `groupoffice_phpunit_<date>_<time>_<8 hex of sha1(card id)>` on db26
-  (as root inside db26, from its own environment) and grants it to user `groupoffice` (with `_` escaped, since it is
-  a wildcard in a database grant). `neo-card-cleanup.sh <id>` drops it, revokes the grant and warns when it can't.
-- It mounts the card's `tests/` (for amd/sf cards the main neo checkout's) at `/usr/local/share/src/tests`, links
-  `/usr/local/share/src/www` to `/var/www/html`, and mounts a rendered test config
-  (`~/Projects/docker/neo-cards/<id>/tests-config.php`) over `tests/config.php`. That config requires the web config
-  for host, user and password and sets the card's `db_name`, `/tmp/phpunit` as file storage and
-  `passwordHashCost = 4`.
-- Run as `www-data`; the default `bootstrap-install.php` drops, creates and installs the card database (about a
-  minute):
-
-  ```sh
-  # run a test in the card container against the card's own test database
-  docker exec -u www-data -w /usr/local/share/src/tests neo-card-<id, 40 chars> ../www/vendor/bin/phpunit go/core/webclient/neo/SchemaTest.php
-  ```
-
-  After the first install, `--bootstrap bootstrap-none.php` reuses the database. `SchemaTest` passes only with
+- After the first install, `--bootstrap bootstrap-none.php` reuses the database. `SchemaTest` passes only with
   the install bootstrap: with `bootstrap-none.php` `testUserWithoutRowGetsDefaultsAndRowOnSave` fails (a
   `neo_tasks_user_settings` row already exists; not investigated, 2026-11-29).
-- The "Could not relax InnoDB flushing" lines are expected: user `groupoffice` has no `SUPER`.
-- Containers made before 2026-11-29 have no `tests/` mount: remove the container and run the script again.
+- The "Could not relax InnoDB flushing" lines are expected: the card's DB user has no `SUPER`.
+- Until 2026-12-17 cards ran in one `neo-card-*` container each (`neo-card-container.sh`, now retired) on the
+  shared dev DB `groupoffice_neo` on db26.
 
 ## Guard
 
 `tests/bootstrap.php` refuses to run (exception before any query) unless the final `db_name` matches
 `groupoffice_phpunit[a-z0-9_]*`. Install, upgrade and the "Using existing database" message use that name instead
 of a hardcoded `groupoffice_phpunit`. Test suites with their own bootstrap (e.g. sf `aiassistant/tests/integration`) don't
-pass through it and still read the web config: don't run them in a card container.
+pass through it and still read the web config: don't run them on a card.
 
 Why: on 2026-11-29 (card L5) tests ran with a config that required the container's `config.php` and
 `bootstrap-none.php`; `SchemaTest::testUninstallDropsOnlyNeoTables` dropped and recreated every `neo_*` table on
 `groupoffice_neo`, and the rows of `neo_tasks_user_settings` and `neo_sf_tours_tour_client` were lost.
 
-# go-cards: one container for all cards (built 2026-12-16, not the default yet)
+# go-cards: one container for all cards (the card setup since 2026-12-17)
 
-Replaces one `neo-card-*` container per card (~350 MB each, all on the shared dev DB `groupoffice_neo`). Switching
-workers over (and moving the ports to 8030-8039) is for the owner to schedule when no card runs on the old setup.
+Replaced one `neo-card-*` container per card (~350 MB each, all on the shared dev DB `groupoffice_neo`).
+`neo-card-cleanup.sh <id>` runs `go-card.sh rm <id>` when it removes an accepted card.
 
 - `go-infra` (`~/Projects/go-docker/docker-compose.go-infra.yml`, always up): `go-db` (MariaDB 10.11,
   127.0.0.1:33100, root password in `~/Projects/docker/go-infra/root.env`), `go-mailpit` (UI/API
   http://localhost:8025, SMTP `go-mailpit:1025`), `go-greenmail` (`go-greenmail:3025/3143`). Network `go-infra`.
 - `go-cards` (`docker-compose.go-cards.yml`): one Apache (MaxRequestWorkers 24, mem_limit 3g), a vhost per card
-  on 127.0.0.1:8040-8049. `~/.claude/scripts/go-card.sh` (one run at a time, flock):
+  on 127.0.0.1:8030-8039. `~/.claude/scripts/go-card.sh` (one run at a time, flock):
   - `template`: dumps `groupoffice_neo` from db26 into `go-db:gocard_template` (mail settings → go-mailpit) and
     drops its auth tokens, clones its data dir (without log/cache) to `~/Projects/docker/go-cards/_template` (~15 s).
   - `up <id>`: own database `gocard_<sfx>` + DB user with grants on it and on `groupoffice_phpunit_<sfx>`, data
