@@ -659,8 +659,8 @@ ordinary layouts were splits in the root edge-zone's centre. An edge-zone root k
   railed (unit test of the rule), a lock set by another window between menu and click, a second window.
 - **Test database**: the module's PHPUnit needs a database with the current schema; an older
   `workspaces_test_1` lacks the `202611251200` columns. Run against a fresh one:
-  `GO_TEST_DB=workspaces_test_2 GO_TEST_HOST=db26 GO_TEST_PORT=3306 GO_TEST_PASSWORD=root` (created with
-  `tests/setup-database.php`).
+  `~/.claude/scripts/neo-coord/run-module-db-tests.sh <module dir> workspaces_test_2` (go-db, user `gotest`; it
+  creates the database with `tests/setup-database.php`; until 2026-12-17 db26 as root).
 
 ### Part 2: export/import as JSON (design, owner 2026-11-25)
 
