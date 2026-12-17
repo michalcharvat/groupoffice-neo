@@ -999,7 +999,7 @@ class MainView extends Container {
     }
 
     /**
-     * @summary Window-wide key combinations: Ctrl/Cmd + P and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
+     * @summary Window-wide key combinations: Ctrl/Cmd + P, Ctrl/Cmd + Shift + F and the extensions' (hotKeys hook, main-thread addon WS/HotKeys)
      * @protected
      */
     async initHotKeys() {
@@ -1007,6 +1007,8 @@ class MainView extends Container {
 
         // the browser's print shortcut prints the active module (ExtJS Module.js keydown)
         me.hotKeys['Ctrl+KeyP'] = me.hotKeys['Meta+KeyP'] = () => me.printActiveModule();
+        // opens the header search (ExtJS Module.js KeyMap; its ctrl matches Cmd on a Mac too)
+        me.hotKeys['Ctrl+Shift+KeyF'] = me.hotKeys['Shift+Meta+KeyF'] = () => me.getReference('search').open();
         me.callExtensions('hotKeys').forEach(keys => keys && Object.assign(me.hotKeys, keys));
 
         const combos = Object.keys(me.hotKeys);

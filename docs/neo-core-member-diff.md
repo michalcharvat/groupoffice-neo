@@ -160,9 +160,10 @@ Map row: map:162, map status before this diff: done. Verdict: done
 Card: `20261217-110824-neo-core-request-timeout-and-translated`
 
 ### Module.js — core go.Modules.register (entities, customFieldTypes), header search, go.util.search, Ctrl+P → apps/go/view/MainView.mjs, src/search/SearchField.mjs
-Map row: map:164, map status before this diff: partial. Verdict: partial
+Map row: map:164, map status before this diff: partial. Verdict: done (the map row stays partial for the page-wide file drop guard, outside this diff)
 - HERE: key Ctrl/Cmd+P prints the active module — neo `apps/go/view/MainView.mjs:1008-1009` (`printActiveModule()`).
-- GAP: key Ctrl+Shift+F opens the header search — ExtJS `Module.js:199-207`; neo: nothing (looked in `apps/go/view/MainView.mjs` hotKeys, only `Ctrl+KeyP`/`Meta+KeyP` at :1009, and `src/search/SearchField.mjs`); used by: user-visible. (The `go.util.search(query)` accessor at `Module.js:211` is also absent; its only user is the legacy email address context menu, modules/email/AddressContextMenu.js:68, which matters only when that menu is ported.)
+- HERE: key Ctrl+Shift+F opens the header search — ExtJS `Module.js:199-207` → neo `apps/go/view/MainView.mjs:1011` (core hotKeys `Ctrl+Shift+KeyF` and `Shift+Meta+KeyF`, the order of `GO.main.addon.HotKeys.comboOf()`: ExtJS `ctrl` matches Cmd on a Mac too).
+- NOT NEEDED (until the email address context menu is ported): the `go.util.search(query)` accessor — ExtJS `Module.js:211`; its only user is the legacy `modules/email/AddressContextMenu.js:68`.
 - NOT NEEDED: User entity filter titles "Comment", "Commented at", "Modified at", "Modified by", "Created at", "Created by", "Username", "Display name", "E-mail" — `Module.js:29-76` (the only 26.x user of these definitions is the user grid's search, which offers just `text`, `users/SystemSettingsUserGrid.js:139-142`).
 - HERE: text "Custom field set" (entity title of FieldSet) — neo `src/systemsettings/moduleTitles.mjs:20` (`entityTitle()` derives "Field set" from the entity name; reworded).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
@@ -1031,17 +1032,17 @@ Map row: map:380, map status before this diff: done. Verdict: done
 - REPLACED: `levelLabels` default-label branch (edge `permission`) — ExtJS `permissions/SharePanel.js:282-291` → neo `src/permissions/SharePanel.mjs:320-327` (`levels` [{value, name}] config with the same default labels; a module passes its own labels, `src/form/Dialog.mjs:366`).
 
 ### search/Panel.js — go.search.Panel → src/search/SearchField.mjs
-Map row: map:382, map status before this diff: done. Verdict: partial
-- REPLACED: event `select` (result chosen) — ExtJS `search/Panel.js:73` → neo `src/search/SearchField.mjs:253` (onResultClick opens the entity directly via openEntity/resolveRoute; nothing outside listened to the event).
-- REPLACED: event `searchexception` — ExtJS `search/Panel.js:121` → neo `src/search/SearchField.mjs:181-182,206-207` (catch shows the error in the results panel).
-- GAP: keyboard opening of a result: Space/Enter on the selected result row — ExtJS `search/Panel.js:16-21`; neo: the results are a plain HTML list with click only, no focusable rows or key handler (looked in `src/search/SearchField.mjs:113-117,215+`); used by: user-visible (global search by keyboard).
+Map row: map:382, map status before this diff: done. Verdict: done
+- REPLACED: event `select` (result chosen) — ExtJS `search/Panel.js:73` → neo `src/search/SearchField.mjs:344,355` (onResultClick opens the entity directly via openEntity/resolveRoute; nothing outside listened to the event).
+- REPLACED: event `searchexception` — ExtJS `search/Panel.js:121` → neo `src/search/SearchField.mjs:273,299` (catch shows the error in the results panel).
+- HERE: keyboard opening of a result: Space/Enter on the selected result row — ExtJS `search/Panel.js:16-21` → neo `src/search/SearchField.mjs:185` (`onResultKeyDown()`: the focusable result list, ↑ ↓ move a cursor row, Enter/Space open it, Escape and ↑ on the first row go back to the field).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### search/SearchField.js — go.search.SearchField → src/search/SearchField.mjs
-Map row: map:385, map status before this diff: done. Verdict: partial
-- GAP: keys Escape (closes the results) and ArrowDown (moves focus into the result list) in the global search field — ExtJS `search/SearchField.js:93-109`; neo: only Enter is bound (`src/search/SearchField.mjs:66`), no Escape/ArrowDown anywhere in `src/search/` or `apps/go`; used by: user-visible.
-- REPLACED: text "Invalid search query" (markInvalid on a failed query) — ExtJS `search/SearchField.js:62` → neo `src/search/SearchField.mjs:181-182,206-207` (the server's error message is shown in the results panel instead of the fixed text).
-- GAP (not listed): the empty-result text "No items found" is a hard-coded English string, not `t()` — neo `src/search/SearchField.mjs:211`; used by: user-visible (non-English users see English).
+Map row: map:385, map status before this diff: done. Verdict: done
+- HERE: keys Escape (closes the results) and ArrowDown (moves focus into the result list) in the global search field — ExtJS `search/SearchField.js:93-109` → neo `src/search/SearchField.mjs:72-73,149` (Escape closes the whole search, as ExtJS does through the panel's collapse listener, `Module.js:148-150`; `focusResults()`).
+- REPLACED: text "Invalid search query" (markInvalid on a failed query) — ExtJS `search/SearchField.js:62` → neo `src/search/SearchField.mjs:273,299` (the server's error message is shown in the results panel instead of the fixed text).
+- HERE (not listed): the empty-result text "No items found" — neo `src/search/SearchField.mjs:305` (`t()`, the core translation).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### smtp/AccountCombo.js — go.smtp.AccountCombo → src/smtp/AccountCombo.mjs
