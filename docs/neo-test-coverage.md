@@ -306,6 +306,14 @@ follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverag
 | sf/cnbrates | 1 | 1 | 10 | 0.0 | 100.0 | 100.0 | – |
 | sf/rtm | 2 | 2 | 60 | 0.0 | 100.0 | 100.0 | 100.0 |
 
+### After the coverage cards
+
+One row per card, its scope next to the baseline above. "Run" says what the after numbers measured.
+
+| card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
+|---|---|---|---|---|---|---|
+| C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+
 ## Target
 
 Proposed from the baseline: the core is at 74 % of code lines and 64 % of functions, the community modules at 60 / 41 %,
