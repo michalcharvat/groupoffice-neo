@@ -27,17 +27,23 @@ function fakePanel(config = {}) {
           west           = part(),
           center         = {...part(['go-active']), wrapperStyle: {flex: 'none', width: '42rem'}},
           east           = part(),
-          centerSplitter = part();
+          centerSplitter = part(),
+          westSplitter   = part(),
+          refs           = {west, centerSplitter, westSplitter};
 
     const panel = {
+        ...part(),
         eastHidden  : false,
+        regionsChanged: new Set(),
         panels      : {west, center, east},
         centerSplitter,
-        getReference: name => name === 'centerSplitter' ? centerSplitter : null,
+        windowId    : 'w',
+        getReference: name => refs[name] ?? null,
         ...config
     };
 
-    ['setEastHidden', 'activatePanel', 'showCenter'].forEach(name => panel[name] = proto[name]);
+    ['setEastHidden', 'setWestHidden', 'setRegionHidden', 'restoreRegionState', 'activatePanel', 'showCenter',
+        'closeEastButton', 'openEastButton', 'showWestButton'].forEach(name => panel[name] = proto[name]);
     return panel
 }
 
@@ -97,6 +103,113 @@ describe('GO.modules.ModulePanel', () => {
         panel.setEastHidden(true);
         assert.deepEqual(panel.panels.center.cls, ['go-active']);
         assert.deepEqual(panel.panels.east.cls, []);
+    });
+});
+
+describe('GO.modules.ModulePanel closed west / east (GOUI saveState)', () => {
+    let stored, getAddon;
+
+    before(() => {
+        const app = Neo.ns('Neo.worker.App', true);
+
+        getAddon     = app.getAddon;
+        app.getAddon = async () => ({
+            readLocalStorageItem  : async ({key}) => ({value: stored[key] ?? null}),
+            updateLocalStorageItem: async ({key, value}) => {stored[key] = value}
+        });
+    });
+
+    after(() => {
+        Neo.worker.App.getAddon = getAddon
+    });
+
+    beforeEach(() => {
+        stored = {}
+    });
+
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+    it('"Close details" hides the east, the center flexes, the state is saved', async () => {
+        const panel  = fakePanel({stateName: 'notes'}),
+              button = panel.closeEastButton();
+
+        assert.equal(button.icon, 'right_panel_close');
+        assert.ok(button.cls.includes('go-close-east'));
+        button.handler();
+        await tick();
+        assert.equal(panel.panels.east.hidden, true);
+        assert.equal(panel.panels.center.wrapperStyle.flex, '1 1 0%');
+        assert.ok(panel.cls.includes('go-east-hidden'), 'shows openEastButton() (CSS)');
+        assert.deepEqual(JSON.parse(stored['state-main-3-col-notes-east']), {hidden: true});
+    });
+
+    it('"Show details" and an opened record show the east again and save it', async () => {
+        const panel = fakePanel({stateName: 'notes'});
+
+        panel.closeEastButton().handler();
+        panel.openEastButton().handler();
+        await tick();
+        assert.equal(panel.panels.east.hidden, false);
+        assert.ok(!panel.cls.includes('go-east-hidden'));
+        assert.deepEqual(JSON.parse(stored['state-main-3-col-notes-east']), {hidden: false});
+
+        panel.closeEastButton().handler();
+        panel.activatePanel('east');
+        await tick();
+        assert.deepEqual(JSON.parse(stored['state-main-3-col-notes-east']), {hidden: false});
+    });
+
+    it('restores a closed sidebar and closed details after a reload', async () => {
+        stored['state-main-3-col-notes-west'] = '{"hidden":true}';
+        stored['state-main-3-col-notes-east'] = '{"hidden":true}';
+
+        const panel = fakePanel({stateName: 'notes'});
+
+        await panel.restoreRegionState();
+        assert.equal(panel.panels.west.hidden, true);
+        assert.ok(panel.cls.includes('go-west-hidden'));
+        assert.equal(panel.panels.east.hidden, true);
+
+        // the sidebar opened again is saved open
+        panel.showWestButton().handler();
+        await tick();
+        assert.equal(panel.panels.west.hidden, false);
+        assert.deepEqual(JSON.parse(stored['state-main-3-col-notes-west']), {hidden: false});
+    });
+
+    it('a saved open east does not show the east of a view that starts without it', async () => {
+        stored['state-main-3-col-board-east'] = '{"hidden":false}';
+
+        const panel = fakePanel({stateName: 'board', eastHidden: true});
+
+        panel.panels.east.hidden = true;
+        await panel.restoreRegionState();
+        assert.equal(panel.panels.east.hidden, true);
+    });
+
+    it('a record opened while the state loads keeps the east open', async () => {
+        stored['state-main-3-col-notes-east'] = '{"hidden":true}';
+
+        const panel = fakePanel({stateName: 'notes'}),
+              restore = panel.restoreRegionState();
+
+        panel.activatePanel('east');
+        await restore;
+        assert.equal(panel.panels.east.hidden, false);
+    });
+
+    it('"Show details" on a phone also shows the detail card', () => {
+        const panel = fakePanel({stateName: 'notes'});
+
+        panel.closeEastButton().handler();
+        panel.openEastButton().handler();
+        assert.ok(panel.panels.east.cls.includes('go-active'));
+    });
+
+    it('saves nothing without a stateName', async () => {
+        fakePanel().closeEastButton().handler();
+        await tick();
+        assert.deepEqual(stored, {});
     });
 });
 

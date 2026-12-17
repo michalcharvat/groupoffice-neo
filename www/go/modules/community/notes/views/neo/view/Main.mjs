@@ -279,8 +279,8 @@ class Main extends ModulePanel {
         noteStore.on('load', me.selectPendingRecord, me);
         me.getReference('tableTitle').store = noteStore;
 
-        // GOUI createEast(): back to the grid on a phone
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
+        // GOUI createEast(): back to the grid on a phone, "Close details" elsewhere
+        detail.getReference('toolbar').insert(0, [me.showCenterButton(), me.closeEastButton()]);
 
         detail.on({
             edit  : ({record}) => me.openDialog(record),
