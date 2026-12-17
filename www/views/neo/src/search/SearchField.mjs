@@ -29,6 +29,10 @@ import ModuleRegistry from '../ModuleRegistry.mjs';
  * `extraResults(text)` (set by the shell, from main view extensions) may add results of its own,
  * shown above the server's: Promise<[{entity, name, description, route}]>; `entity` is the label
  * on the left, `route` the hash a click opens.
+ *
+ * Keys (ExtJS go.search.SearchField and go.search.Panel): Enter searches, Escape closes the search, ArrowDown
+ * moves the focus into the results; there ↑ ↓ move the cursor row (↑ on the first row goes back to the field),
+ * Enter or Space opens it, Escape goes back to the field.
  */
 class SearchField extends Container {
     static config = {
@@ -63,7 +67,11 @@ class SearchField extends Container {
                     clearable      : false,
                     placeholderText: t('Search...'),
                     autoComplete   : false,
-                    keys           : {Enter: (data, field) => field.up({className: 'GO.search.SearchField'}).onSearch(field.value, true)}
+                    keys           : {
+                        Enter : (data, field) => field.up({className: 'GO.search.SearchField'}).onSearch(field.value, true),
+                        Escape: (data, field) => field.up({className: 'GO.search.SearchField'}).close(),
+                        Down  : (data, field) => field.up({className: 'GO.search.SearchField'}).focusResults()
+                    }
                 }, {
                     module   : Button,
                     icon     : 'close',
@@ -88,6 +96,8 @@ class SearchField extends Container {
                 reference: 'results',
                 cls      : ['go-search-field-results'],
                 flex     : 1,
+                // keyboard opening (ExtJS go.search.Panel): focusResults(), onResultKeyDown()
+                vdom     : {tabIndex: 0, role: 'listbox', 'aria-label': t('Search')},
                 html     : ''
             }]
         }]
@@ -98,6 +108,11 @@ class SearchField extends Container {
      * @member {Object[]} records=[]
      */
     records = []
+    /**
+     * Index of the keyboard cursor row in `records`, -1: none
+     * @member {Number} cursor=-1
+     */
+    cursor = -1
 
     /**
      * @summary Wires the field, the close button, the type list and the result clicks.
@@ -112,15 +127,87 @@ class SearchField extends Container {
         me.getReference('entityGrid').on('entitiesChange', () => me.onSearch(me.getReference('field').value, true));
 
         me.getReference('results').addDomListeners([{
-            click: me.onResultClick,
-            scope: me
+            click  : me.onResultClick,
+            keydown: me.onResultKeyDown,
+            scope  : me
         }])
+    }
+
+    /**
+     * @summary Drops the keys focusResults() took from the browser.
+     */
+    destroy(...args) {
+        let me = this;
+
+        Neo.main.DomEvents?.unregisterPreventDefaultKeys?.({id: me.getReference('results')?.id, windowId: me.windowId})?.catch?.(() => {});
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary ArrowDown in the field: the focus moves to the results, the first row becomes the cursor.
+     */
+    focusResults() {
+        let me = this;
+
+        if (!me.records.length) {
+            return
+        }
+
+        const {id} = me.getReference('results');
+
+        // the browser would scroll the list on these keys as well
+        Neo.main.DomEvents.registerPreventDefaultKeys({id, keys: [' ', 'ArrowDown', 'ArrowUp'], windowId: me.windowId}).catch(() => {});
+        me.moveCursor(Math.max(me.cursor, 0));
+        Neo.main.DomAccess.focus({id, windowId: me.windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary Marks the cursor row and scrolls it into view.
+     * @param {Number} index
+     */
+    moveCursor(index) {
+        let me      = this,
+            results = me.getReference('results');
+
+        me.cursor = index;
+        me.renderRows();
+        // screen readers announce the cursor row of the focused list
+        results.vdom['aria-activedescendant'] = `${me.id}__row-${index}`;
+        results.update();
+        Neo.main.DomAccess.scrollIntoView({id: `${me.id}__row-${index}`, behavior: 'auto', block: 'nearest', delay: 0, windowId: me.windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary Keys in the results: ↑ ↓ move the cursor (↑ on the first row goes back to the field), Enter or Space
+     * opens the cursor row, Escape goes back to the field.
+     * @param {Object} data neo DOM event
+     */
+    onResultKeyDown({key}) {
+        let me = this;
+
+        // an empty list ("No items found", an error) reached by Tab
+        if (!me.records.length) {
+            (key === 'ArrowUp' || key === 'Escape') && me.getReference('field').focus();
+            return
+        }
+
+        if (key === 'ArrowDown') {
+            me.moveCursor(Math.min(me.cursor + 1, me.records.length - 1))
+        } else if (key === 'ArrowUp' && me.cursor > 0) {
+            me.moveCursor(me.cursor - 1)
+        } else if (key === 'ArrowUp' || key === 'Escape') {
+            me.getReference('field').focus()
+        } else if (key === ' ' || key === 'Enter') {
+            me.openRecord(me.records[me.cursor])
+        }
     }
 
     open() {
         let me = this;
 
-        me.hidden = false;
+        // cancels the hiding of a close() still on its way
+        me.closing = null;
+        me.hidden  = false;
         // the field has to be in the DOM again; 30 ms was too short on a busy worker
         me.timeout(100).then(() => me.isDestroyed || me.getReference('field').focus())
     }
@@ -128,11 +215,15 @@ class SearchField extends Container {
     close() {
         let me = this;
 
-        me.hidden = true;
         // drops a search in flight: setting an empty field again fires no change
         me.searchGeneration = (me.searchGeneration || 0) + 1;
+        me.showResults(null);
+        // hidden only once the empty value reached the DOM: a delta of an unmounted input is lost, the next open showed the old text
         me.getReference('field').value = '';
-        me.showResults(null)
+        const closing = me.closing = {};
+
+        // an open() meanwhile keeps it open
+        me.getReference('field').promiseUpdate().catch(() => {}).finally(() => me.isDestroyed || me.closing !== closing || (me.hidden = true))
     }
 
     /**
@@ -194,6 +285,9 @@ class SearchField extends Container {
             panel   = me.getReference('resultsPanel');
 
         me.records = list || [];
+        me.cursor  = -1;
+        // no cursor row any more
+        delete results.vdom['aria-activedescendant'];
 
         if (!list && !error) {
             panel.hidden = true;
@@ -208,15 +302,25 @@ class SearchField extends Container {
         }
 
         if (!list.length) {
-            results.html = '<div class="go-empty">No items found</div>';
+            results.html = `<div class="go-empty">${escapeHtml(t('No items found'))}</div>`;
             return
         }
 
-        results.html = list.map((r, i) => {
+        me.renderRows()
+    }
+
+    /**
+     * @summary Renders the rows of `records`, the cursor row marked.
+     * @protected
+     */
+    renderRows() {
+        let me = this;
+
+        me.getReference('results').html = me.records.map((r, i) => {
             // an entity without a module tab (a Comment) opens its module's detail view in a window
             const route = me.routeOf(r) || (detailViewLoader(r.entity) ? true : null);
 
-            return `<div class="go-search-result${route ? '' : ' go-disabled'}" data-index="${i}" title="${route ? '' : escapeHtml(t('Open it in the classic UI'))}">
+            return `<div id="${me.id}__row-${i}" role="option" class="go-search-result${route ? '' : ' go-disabled'}${i === me.cursor ? ' go-cursor' : ''}" data-index="${i}" title="${route ? '' : escapeHtml(t('Open it in the classic UI'))}">
                 <span class="go-search-entity">${escapeHtml(r.entity)}</span>
                 <span class="go-search-text"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.description || '')}</small></span>
                 <span class="go-search-date">${r.modifiedAt ? smartDateTime(r.modifiedAt) : ''}</span>
@@ -238,12 +342,20 @@ class SearchField extends Container {
      * @param {Object} data neo click event
      */
     onResultClick({path}) {
-        let me    = this,
-            // neo passes a node's dataset as `data`
-            index = path.find(n => n.cls?.includes('go-search-result'))?.data?.index;
+        // neo passes a node's dataset as `data`
+        const index = path.find(n => n.cls?.includes('go-search-result'))?.data?.index;
 
-        const record = me.records[Number(index)],
-              route  = record && me.routeOf(record);
+        this.openRecord(this.records[Number(index)])
+    }
+
+    /**
+     * @summary Opens a result by its route, or its module's detail view in a window; nothing for a disabled one.
+     * @param {Object|undefined} record
+     */
+    openRecord(record) {
+        let me = this;
+
+        const route = record && me.routeOf(record);
 
         if (route) {
             me.close();
