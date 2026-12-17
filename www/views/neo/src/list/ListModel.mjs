@@ -23,7 +23,46 @@ class ListModel extends NeoListModel {
             return
         }
 
+        if (this.view.isSelectOnlyClick?.(data)) {
+            this.selectOnly(this.view.store.get(this.view.getItemRecordId(data.currentTarget)));
+            return
+        }
+
         super.onListClick(data)
+    }
+
+    /**
+     * @summary Selects this record alone (GOUI RowSelect's plain click), with one selectionChange, then fires the
+     * view's `selectOnly {record}`, also when nothing changed.
+     * @param {Object|null} record
+     */
+    selectOnly(record) {
+        let me     = this,
+            id     = record && me.getSelectionItemId(record),
+            others = me.items.filter(item => item !== id);
+
+        if (!record || me.view.disableSelection) {
+            return
+        }
+
+        // selectionChange listeners that keep more than the list shows (GO.NavGrid's hidden checks) wait for selectOnly
+        me.selectingOnly = true;
+
+        try {
+            // silent: the select() below, or the event after it, is the one change
+            others.forEach(item => me.deselect(item, true));
+
+            if (!me.items.includes(id)) {
+                me.select(record)
+            } else if (others.length) {
+                me.view.update();
+                me.fire('selectionChange', {selection: me.items})
+            }
+        } finally {
+            me.selectingOnly = false
+        }
+
+        me.view.fire('selectOnly', {record})
     }
 }
 

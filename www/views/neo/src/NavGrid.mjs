@@ -205,6 +205,7 @@ class NavGrid extends Container {
               store = me.list.store;
 
         me.list.selectionModel.on('selectionChange', me.onSelectionChange, me);
+        me.list.on('selectOnly', me.onSelectOnly, me);
         // before the selection model (priority 1): the clicked record as it is now, fired after the selection
         me.list.addDomListeners({click: {fn: me.onRowClick, priority: 2, scope: me}});
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
@@ -353,7 +354,8 @@ class NavGrid extends Container {
     onSelectionChange() {
         const me = this;
 
-        if (me.restoring || me.isDestroyed) {
+        // a click on a name: onSelectOnly() drops the hidden checks too
+        if (me.restoring || me.isDestroyed || me.list.selectionModel.selectingOnly) {
             return
         }
 
@@ -384,6 +386,14 @@ class NavGrid extends Container {
         }
 
         me.applyChecks(new Set([...hidden(), ...picked]))
+    }
+
+    /**
+     * @summary A click on a row's name: that row alone, the checks a search or paging hides go too (GOUI RowSelect).
+     * @protected
+     */
+    onSelectOnly() {
+        this.isDestroyed || this.restoring || this.applyChecks(new Set(this.list.getCheckedIds()))
     }
 
     /**

@@ -82,6 +82,59 @@ describe('core components from the module style audits, batch 3', () => {
             {tag: 'i', cls: ['go-icon', 'go-check-list-lead'], text: 'group'})
     });
 
+    it('CheckList: a click on the name selects only that row, the box or Ctrl/Cmd toggles, clickToAdd toggles', () => {
+        const data  = [{id: 'a', name: 'A'}, {id: 'b', name: 'B'}, {id: 'c', name: 'C'}],
+              list  = create(CheckList, {store: {keyProperty: 'id', data}}),
+              model = list.selectionModel,
+              changes = [],
+              click = (id, {box, ...keys} = {}) => model.onListClick({currentTarget: list.getItemId(id), ...keys,
+                  path: [{cls: [box ? 'go-check' : 'go-check-list-text']}, {id: list.getItemId(id), cls: ['neo-list-item']}]});
+
+        model.on('selectionChange', () => changes.push(list.getCheckedIds().sort().join()));
+
+        click('a', {box: true});
+        click('b', {box: true});
+        assert.deepEqual(list.getCheckedIds().sort(), ['a', 'b']);
+
+        // GOUI RowSelect: the name selects only that row, in one change (no empty selection in between)
+        changes.length = 0;
+        click('c');
+        assert.deepEqual(list.getCheckedIds(), ['c']);
+        assert.deepEqual(changes, ['c']);
+
+        // the only checked row stays checked, nothing changes
+        click('c');
+        assert.deepEqual(changes, ['c']);
+
+        // a checked row among others: the others go
+        click('a', {box: true});
+        click('a');
+        assert.deepEqual(list.getCheckedIds(), ['a']);
+        assert.deepEqual(changes, ['c', 'a,c', 'a']);
+
+        // Ctrl/Cmd and the box toggle
+        click('b', {ctrlKey: true});
+        click('c', {metaKey: true});
+        click('a', {box: true});
+        assert.deepEqual(list.getCheckedIds().sort(), ['b', 'c']);
+
+        // Shift (no range select) and Enter (neo's Navigator clicks the row: detail 0) toggle too
+        click('a', {shiftKey: true});
+        click('b', {detail: 0});
+        assert.deepEqual(list.getCheckedIds().sort(), ['a', 'c']);
+
+        // clickToAdd: the name toggles as the box does (the link types, history's lists)
+        const adding = create(CheckList, {clickToAdd: true, store: {keyProperty: 'id', data}}),
+              add    = id => adding.selectionModel.onListClick({currentTarget: adding.getItemId(id),
+                  path: [{cls: ['go-check-list-text']}, {id: adding.getItemId(id), cls: ['neo-list-item']}]});
+
+        add('a');
+        add('b');
+        assert.deepEqual(adding.getCheckedIds().sort(), ['a', 'b']);
+        add('a');
+        assert.deepEqual(adding.getCheckedIds(), ['b'])
+    });
+
     it('BlobField: no label element without labelText, clearable: false never shows the remove button', () => {
         const field = create(BlobField, {value: {id: 'b1', name: 'a.pdf'}}),
               [label, , , , clear] = field.vdom.cn;
