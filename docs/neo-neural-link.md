@@ -88,7 +88,9 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   (waits; scope references to a view: `{reference: 'grid'}, {rootId: viewId}`), `records(app, id)` (the store's
   records; a record holding a function, e.g. a menu item's handler, is read field by field over the model's fields,
   the functions left out, because neo's `Record#toJSON()` clones), `clickRow(page, app, gridId, recordId)` (a row's
-  DOM carries its store index `data-row-id`, not the record id; the row must be rendered, so search the list down first), `openDetail(app, 'notes/note/5')`,
+  DOM carries its store index `data-row-id`, not the record id; the row must be rendered, so search the list down first),
+  `searchToolbar(page, app, siblingId, text)` (the search icon of the toolbar that holds `siblingId`, types, Enter; use it
+  instead of calling a view's `onSearch()`), `openDetail(app, 'notes/note/5')`,
   `saveDialog(app, className, values)` (fills a `GO.form.Dialog`, saves, waits for it to close), `confirm(app)`
   (answers `GO.view.ConfirmDialog`), `openSystemSettings(app, card)` / `openMyAccount(app)` (the dialog's id),
   `mainViewExtension(app, property)` (`{mainId, path}` of the main view extension that has the data property `property`, e.g.
