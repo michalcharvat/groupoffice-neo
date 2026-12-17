@@ -2144,13 +2144,22 @@ class GridPanel extends GridContainer {
 
         me.measureRowHeight();
 
-        // before the state: it may show or resize them
-        me.customColumnsLoaded = me.customFieldsEntity ? me.addCustomFieldColumns() : null;
-        await me.customColumnsLoaded;
+        // the store's first load waits for the saved sort (JmapStore.loadHold): one query with it, as GO 26.
+        // Set before the first await of onConstructed, released in any case (a local: destroy() clears members)
+        let release;
+        me.stateId && me.store && (me.store.loadHold = new Promise(resolve => release = me.releaseLoads = resolve));
 
-        // saveColumnState() waits for it: a sort clicked meanwhile must not save the defaults over the state
-        me.stateRestoring = !me.isDestroyed && me.stateId ? me.restoreColumnState() : null;
-        await me.stateRestoring
+        try {
+            // before the state: it may show or resize them
+            me.customColumnsLoaded = me.customFieldsEntity ? me.addCustomFieldColumns() : null;
+            await me.customColumnsLoaded;
+
+            // saveColumnState() waits for it: a sort clicked meanwhile must not save the defaults over the state
+            me.stateRestoring = !me.isDestroyed && me.stateId ? me.restoreColumnState() : null;
+            await me.stateRestoring
+        } finally {
+            release?.()
+        }
     }
 
     /**
@@ -2702,6 +2711,7 @@ class GridPanel extends GridContainer {
             changed   = false;
 
         !me.isDestroyed && me.restoreSortState(state);
+        me.releaseLoads?.();
 
         if (!columns || me.isDestroyed) {
             return
