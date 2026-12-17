@@ -97,12 +97,19 @@ class AnnouncementsDialog extends Window {
     /**
      * @param {Object|null} record null for a new announcement
      */
-    openAnnouncement(record) {
+    async openAnnouncement(record) {
         let me = this;
 
-        const dialog = Neo.create(AnnouncementDialog, {appName: me.appName, windowId: me.windowId, announcementId: record?.id || null});
+        let dialog;
 
-        dialog.on('saved', () => {
+        try {
+            dialog = await AnnouncementDialog.open({appName: me.appName, windowId: me.windowId, remoteModelId: record?.id || 0})
+        } catch (e) {
+            notifyError(me, e);
+            return
+        }
+
+        dialog.on('save', () => {
             me.load();
             me.fire('changed')
         })

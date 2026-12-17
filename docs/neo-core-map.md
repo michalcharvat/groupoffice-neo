@@ -25,7 +25,7 @@ name its card.
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
 | `www/go/core/views/extjs3` | 273 | 212 | 30 | 0 | 31 |
-| `www/views/Extjs3/javascript` | 198 | 34 | 10 | 0 | 154 |
+| `www/views/Extjs3/javascript` | 198 | 35 | 9 | 0 | 154 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 | GOUI `goui/script` | 102 | 60 | 13 | 0 | 29 |
 | GOUI `groupoffice-core/script` | 58 | 32 | 11 | 0 | 15 |
@@ -631,7 +631,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `windows/SelectGroups.js` | `GO.dialog.SelectGroups` | `GO.form.multiselect.Window` (entity Group) | done | Pick groups (reminders ExtJS); Enter on a row saves (member diff: `docs/neo-core-member-diff.md`) |
 | `windows/SelectUsers.js` | `GO.dialog.SelectUsers` | `GO.form.multiselect.Window` (entity User), `GO.PrincipalCombo` | done | Pick users (reminders ExtJS) |
 | `windows/SummaryDialog.js` | `GO.dialog.SummaryDialog` | — | not needed | Legacy summary, no user |
-| `windows/TabbedFormDialog.js` | `GO.dialog.TabbedFormDialog` | `GO.dialog.TabbedFormDialog` (`src/dialog/TabbedFormDialog.mjs`) | partial | Cards, validation, discard; `formControllerUrl`: `open({remoteModelId})` loads `<url>/load`, Save posts the changed values + id to `<url>/submit` and marks `validationErrors` (2026-11-29, zpushadmin DeviceDialog); otherwise the caller loads and a subclass saves; no apply button, no PermissionsPanel tab; used by email, files, reminders, sieve, site, summary, zpushadmin Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110826-neo-core-permissions-tab-helper-for-lega` |
+| `windows/TabbedFormDialog.js` | `GO.dialog.TabbedFormDialog` | `GO.dialog.TabbedFormDialog` (`src/dialog/TabbedFormDialog.mjs`) | done | Cards, validation, discard; `formControllerUrl`: `open({remoteModelId})` loads `<url>/load`, Save posts the changed values + id to `<url>/submit` and marks `validationErrors` (2026-11-29, zpushadmin DeviceDialog); otherwise the caller loads and a subclass saves; `addPermissionsPanel()` Permissions tab over the record's legacy ACL (`acl_id`), saved on submit (2026-12-17, summary AnnouncementDialog, site SiteDialog); used by email, files, reminders, sieve, site, summary, zpushadmin. Member diff: `docs/neo-core-member-diff.md` |
 | `windows/Window.js` | `GO.Window (legacy)` | `GO.Window` (`src/Window.mjs`) | done | Same name; window with state, popout, maximize (email, files, sieve, site, smime, amd invoices, sf/tours); `stateId` remembers the resized size (email MessageDialog) |
 
 ## amd `libs/views/extjs3`
