@@ -459,14 +459,14 @@ Map row: map:256, map status before this diff: done. Verdict: done
 - HERE: `Select an entity to manage the default permissions when new items are created.` — neo `src/defaultpermissions/DefaultPermissionsPanel.mjs:30`.
 
 ### detail/AddButton.js — go.detail.addButton → src/links/AddLinkButton.mjs
-Map row: map:257, map status before this diff: partial. Verdict: partial
-- HERE: `iconCls` — neo `src/links/AddLinkButton.mjs:32` (`icon: 'add_link'`).
-- REPLACED: `menu` (buildMenu: Existing item, linkWindows, E-mail files) — ExtJS `detail/AddButton.js:14,143-264` → neo `onClick()` `src/links/AddLinkButton.mjs:96-125` (Existing item, E-mail, E-mail files, ModuleRegistry `linkWindows`, the detail's `addMenuItems`).
-- REPLACED: `detailView` — ExtJS `detail/AddButton.js:15` → neo GO.detail.Panel creates the button itself and calls `setEntity(entity, id, record)` `src/detail/Panel.mjs:194,555`.
-- HERE: entity `Link` create and `Could not create link` / `Error` — neo `src/links/links.mjs:68-92` (Link/set, code 11 "already linked" ignored, other refusals thrown with the server's reason and shown by notifyError `src/links/AddLinkButton.mjs:147`).
+Map row: map:257, map status before this diff: partial. Verdict: done
+- HERE: `iconCls` — neo `src/links/AddLinkButton.mjs:33` (`icon: 'add_link'`).
+- REPLACED: `menu` (buildMenu: Existing item, linkWindows, E-mail files) — ExtJS `detail/AddButton.js:14,143-264` → neo `onClick()` `src/links/AddLinkButton.mjs:98-128` (Existing item, E-mail, E-mail files, ModuleRegistry `linkWindows`, the detail's `addMenuItems`).
+- REPLACED: `detailView` — ExtJS `detail/AddButton.js:15` → neo GO.detail.Panel creates the button itself and calls `setEntity(entity, id, record)` `src/detail/Panel.mjs:201,589`.
+- HERE: entity `Link` create and `Could not create link` / `Error` — neo `src/links/links.mjs:68-92` (Link/set, code 11 "already linked" ignored, other refusals thrown with the server's reason and shown by notifyError `src/links/AddLinkButton.mjs:273`).
 - NOT NEEDED: `E-mail from template`, `Document from template` — ExtJS `detail/AddButton.js:44,65` (legacy documenttemplates module: not in this repo `www/modules/`, and the neo package ships no business/pro modules).
 - NOT NEEDED: `Workflow` — ExtJS `detail/AddButton.js:99` (legacy workflow pro module, absent; only for File/Folder/Order).
-- GAP: the button is not disabled below write permission — ExtJS `detail/AddButton.js:112-120` (`setDisabled(pl < go.permissionLevels.write)` on detail load); neo: nothing (looked in `src/links/AddLinkButton.mjs:62`, enabled whenever a target is set, and `src/detail/Panel.mjs:549`, which checks canEdit() for Edit only); used by: user-visible (read-only users get an active "Add link" menu).
+- FIXED: disabled below write permission — ExtJS `detail/AddButton.js:112-120` (`setDisabled(pl < go.permissionLevels.write)` on detail load) → neo `setEntity()` `src/links/AddLinkButton.mjs:60-67`: a record whose `permissionLevel` (or legacy `permission_level`) is below write disables the button; without a level (GO.links.LinkBrowser passes no record) it stays enabled, as ExtJS (`undefined < write` is false; a null level disables, as there). GO.detail.Panel passes the record `src/detail/Panel.mjs:589`. Tests `www/views/neo/tests/links.test.mjs`, `www/views/neo/e2e/addLinkButtonPermission.spec.mjs`; card 20261217-110825.
 Card: `20261217-110825-neo-core-add-link-button-disabled-below`
 
 ### detail/CreateModifyPanel.js — go.detail.CreateModifyPanel → src/detail/CreateModifyPanel.mjs
