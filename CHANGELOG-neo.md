@@ -1,3 +1,4 @@
+- Core: in the new web client saving right after another save of the same kind of items (a new note book, then editing it; an encrypted note) is no longer refused with "Someone else changed this data meanwhile" when nobody else changed anything
 - Core: in the new web client the date parsing, ISO duration, day and month name and JMAP patch helpers of the calendar are part of the core, with a collapse button any module can use (the calendar's category list uses it and remembers whether it is collapsed)
 - Core: in the new web client on a phone the browser's back button from an opened item (a note, a contact) to the module shows the list again instead of leaving the item on the screen
 - Core: in the new web client selecting several rows while the search of a grid toolbar is open shows the selection toolbar (delete, batch edit) again; the open search covered it and its buttons could not be clicked

@@ -12,11 +12,19 @@ const {default: client} = await import('../src/jmap/Client.mjs');
  * A fake api/jmap.php: one state per type, Entity/set checks ifInState as EntityController::defaultSet() does.
  */
 describe('client: Entity/set sends ifInState (conflict check)', () => {
-    let fetchBefore, server, sent, events, off;
+    let fetchBefore, server, sent, events, off, push;
 
     before(() => {
         fetchBefore  = globalThis.fetch;
-        globalThis.fetch = async (url, {body}) => {
+        globalThis.fetch = async (url, {body, signal}) => {
+            // the push connection (sse.php): a stream the test writes events to, closed when the client aborts it
+            if (String(url).includes('sse.php')) {
+                return {ok: true, status: 200, body: new ReadableStream({start: c => {
+                    push = c;
+                    signal?.addEventListener('abort', () => c.close())
+                }})}
+            }
+
             const calls = JSON.parse(body);
             sent.push(...calls);
 
@@ -175,6 +183,55 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
 
         await client.set('IfLate', {update: {1: {name: 'b'}}});
         assert.equal(setsOf('IfLate').at(-1).ifInState, 'l1+')
+    });
+
+    it('a push state is not sent: the next Entity/get answer gives the state, the push may carry an old ACL part', async () => {
+        const session = client.session,
+              state   = data => push.enqueue(new TextEncoder().encode('event: state\ndata: ' + JSON.stringify(data) + '\n\n')),
+              changed = async count => {
+                  while (events.length < count) {
+                      await new Promise(resolve => setTimeout(resolve, 5))
+                  }
+              };
+
+        server = {IfAclBook: 'a1'};
+        push   = null;
+        // watching a new type opens a new push connection, only with a session that has push
+        client.session = {...session, eventSourceUrl: 'sse'};
+
+        try {
+            client.watch(['IfAclBook']);
+            await client.get('IfAclBook', []);
+            while (!push) {
+                await new Promise(resolve => setTimeout(resolve, 5))
+            }
+
+            await client.set('IfAclBook', {create: {n: {name: 'a'}}});
+            // the SSE process reports the own change with the ACL part it had before (GO core PushDispatcher)
+            state({IfAclBook: 'a1+ old acl'});
+            await changed(1);
+
+            await client.set('IfAclBook', {update: {1: {name: 'b'}}});
+            assert.equal(setsOf('IfAclBook').at(-1).ifInState, 'a1+', 'still the state of the own set');
+
+            // the lists reload on the push
+            await client.get('IfAclBook', []);
+
+            // someone else changed it; the push of that, then the lists reload
+            server.IfAclBook = 'a3';
+            state({IfAclBook: 'a3 old acl'});
+            await changed(2);
+            await client.set('IfAclBook', {update: {1: {name: 'c'}}}).catch(() => {});
+            assert.equal(setsOf('IfAclBook').at(-1).ifInState, 'a1++', 'before the reload: the last known state, not the push\'s');
+
+            await new Promise(resolve => setTimeout(resolve, 0)); // the checkState() of the refused set
+            await client.get('IfAclBook', []);
+            await client.set('IfAclBook', {update: {1: {name: 'd'}}});
+            assert.equal(setsOf('IfAclBook').at(-1).ifInState, 'a3', 'the state of the reload')
+        } finally {
+            client.stopPush();
+            client.session = session
+        }
     });
 
     it('a malformed set call rejects alone, the other calls of the request still answer', async () => {

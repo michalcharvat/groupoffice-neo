@@ -44,6 +44,12 @@ class Client {
     #setStates = {}
     /** entity type → Set of states the client's own sets moved past: a late push or check of one must not move #setStates back */
     #passedStates = {}
+    /** entity type → number of the push that moved it: the sent state waits for the answer of an Entity/get made
+     * after that push, because the state of a push can differ from the one a JMAP request gives (the SSE process
+     * keeps an old ACL part of an ACL entity's state, GO core `PushDispatcher::checkChanges()`), and the server
+     * compares ifInState with the latter */
+    #pushed = new Map()
+    #pushCount = 0
 
     get apiUrl() {
         return this.baseUrl + 'api/'
@@ -257,7 +263,7 @@ class Client {
      */
     call(method, args={}, {headers=null}={}) {
         return new Promise((resolve, reject) => {
-            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject};
+            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, pushCount: this.#pushCount};
 
             if (headers) {
                 this.#send([call], headers);
@@ -702,7 +708,7 @@ class Client {
             return
         }
 
-        this.#applyStates(JSON.parse(data))
+        this.#applyStates(JSON.parse(data), true)
     }
 
     /**
@@ -733,9 +739,10 @@ class Client {
     /**
      * @summary Moves the known states to the server's and fires 'stateChange' for the types that changed.
      * @param {Object} states entity type => state
+     * @param {Boolean} [push] from the push connection: the sent state moves with the next Entity/get answer
      * @returns {String[]} the changed types
      */
-    #applyStates(states) {
+    #applyStates(states, push = false) {
         const changed = [];
 
         // only pushes and checks move known states (see #baseState()); a type never fetched yet
@@ -743,7 +750,13 @@ class Client {
         Object.entries(states).forEach(([entity, state]) => {
             // the lists reload on stateChange: the client's data is at this state now, unless an own set
             // already moved past it (a push or check that answered late)
-            this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state);
+            if (push) {
+                this.#states[entity] !== state && this.#pushed.set(entity, ++this.#pushCount);
+                // no state known yet (no get since the login): the push's is better than none
+                entity in this.#setStates || (this.#setStates[entity] = state)
+            } else {
+                this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state)
+            }
 
             if (!(entity in this.#states)) {
                 this.#states[entity] = state
@@ -800,6 +813,22 @@ class Client {
             // a set without a state (unwatched type) starts no chain
             (c.args.ifInState !== undefined || c.args['#ifInState'] !== undefined) && (previous[entity] = c.id)
         })
+    }
+
+    /**
+     * @summary After a push of the type: the answer of an Entity/get made after it (the lists reloading,
+     * checkState()) gives the state to send, unless an own set already moved past it. A get made before the push
+     * read an older state and leaves the mark.
+     * @param {Object} call the queued call
+     * @param {Object} args the answer
+     */
+    #afterGet(call, args) {
+        const entity = /^(\w+)\/get$/.exec(call.method)?.[1];
+
+        if (entity && call.pushCount >= this.#pushed.get(entity) && args?.state !== undefined) {
+            this.#pushed.delete(entity);
+            this.#passedStates[entity]?.has(args.state) || (this.#setStates[entity] = args.state)
+        }
     }
 
     /**
@@ -865,7 +894,8 @@ class Client {
         if (previousUserId !== session.userId) {
             this.#states       = {};
             this.#setStates    = {};
-            this.#passedStates = {}
+            this.#passedStates = {};
+            this.#pushed.clear()
         }
 
         // one request; the state is in place before setUser() lets State.mjs read it
@@ -969,6 +999,7 @@ class Client {
                 c.reject(Object.assign(new Error(text), {type: r.args?.type}))
             } else {
                 this.#afterSet(c.method, r.args, false);
+                this.#afterGet(c, r.args);
                 c.resolve(r.args)
             }
         })
