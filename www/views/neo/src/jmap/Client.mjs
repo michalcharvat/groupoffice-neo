@@ -35,6 +35,7 @@ class Client {
     #callId = 0
     #listeners = {}
     #sseAbort = null
+    #sseTimer = null
     /** 'unauthorized' fired for this session: further expired answers do not reset the login screen again */
     #expiredFired = false
     #sseTypes = new Set()
@@ -608,6 +609,8 @@ class Client {
      * Server-Sent Events for the given entity types. GO sends "state" events with
      * a map of entity name → state, plus "ping". EventSource can't be used in all
      * worker setups consistently, so the stream is read with fetch.
+     * The types of all calls within a short while go into one stream: a page that sets up many stores
+     * would else abort and open a stream per store.
      * @param {String[]} types entity names, e.g. ["Note", "NoteBook"]
      */
     watch(types) {
@@ -615,11 +618,13 @@ class Client {
         types.forEach(t => this.#sseTypes.add(t));
 
         if (this.#sseTypes.size !== before) {
-            this.#startPush()
+            clearTimeout(this.#sseTimer);
+            this.#sseTimer = setTimeout(() => this.#startPush(), 100)
         }
     }
 
     stopPush() {
+        clearTimeout(this.#sseTimer);
         this.#sseAbort?.abort();
         this.#sseAbort = null
     }
@@ -632,19 +637,24 @@ class Client {
         }
 
         const abort = this.#sseAbort = new AbortController(),
-              url   = this.apiUrl + 'sse.php?types=' + [...this.#sseTypes].join(',');
+              // POST body as the 26 client: the names in the query string hit the request line limit (414)
+              body  = JSON.stringify([...this.#sseTypes]);
 
         let retry = 0;
 
         while (!abort.signal.aborted) {
             try {
-                const response = await fetch(url, {
+                const token    = this.#csrfToken,
+                      response = await fetch(this.apiUrl + 'sse.php', {
+                    method     : 'POST',
+                    body,
                     credentials: 'same-origin',
-                    headers    : {Accept: 'text/event-stream'},
+                    headers    : {...this.#headers(), Accept: 'text/event-stream'},
                     signal     : abort.signal
                 });
 
-                if (response.status === 401) {
+                // a 401 for the token of a session another tab replaced meanwhile: retry with the new one
+                if (response.status === 401 && token === this.#csrfToken) {
                     this.#expired();
                     return
                 }
@@ -653,11 +663,9 @@ class Client {
                     throw new Error('SSE ' + response.status)
                 }
 
-                if (retry > 0) {
-                    // events may have been missed while disconnected
-                    this.fire('stateChange', {reconnect: true, changed: [...this.#sseTypes]})
-                }
-
+                // no reload after a reconnect: the stream's first event has the current states, #applyStates()
+                // fires stateChange only for the types that changed meanwhile (the server ends every stream
+                // after PushDispatcher::MAX_LIFE_TIME)
                 retry = 0;
                 await this.#readEvents(response.body, abort.signal)
             } catch (e) {
