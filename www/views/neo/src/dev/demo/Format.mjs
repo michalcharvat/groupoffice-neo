@@ -7,11 +7,11 @@ import {t} from '../../Translate.mjs';
 
 const now  = Date.now(),
       DATA = [
-          {id: 1, createdAt: new Date(now - 3600e3).toISOString(), dueDate: '2026-03-04', amount: 1234567.891,
+          {id: 1, createdAt: new Date(now - 3600e3).toISOString(), smart: new Date(now - 3600e3).toISOString(), dueDate: '2026-03-04', amount: 1234567.891,
               price: 1500, enabled: 1, expires: '2000-01-01T00:00:00Z', minutes: 90, country: 'NL', note: 'A long note that is cut at a word'},
-          {id: 2, createdAt: new Date(now - 40 * 86400e3).toISOString(), dueDate: '2025-12-31', amount: -0.5,
+          {id: 2, createdAt: new Date(now - 40 * 86400e3).toISOString(), smart: new Date(now - 40 * 86400e3).toISOString(), dueDate: '2025-12-31', amount: -0.5,
               price: 9.99, enabled: 0, expires: new Date(now + 86400e3).toISOString(), minutes: 5, country: 'cz', note: 'Short'},
-          {id: 3, createdAt: null, dueDate: null, amount: null, price: null, enabled: 2, expires: null, minutes: null, country: 'ZZ', note: ''}
+          {id: 3, createdAt: null, smart: null, dueDate: null, amount: null, price: null, enabled: 2, expires: null, minutes: null, country: 'ZZ', note: ''}
       ];
 
 /**
@@ -51,6 +51,8 @@ class FormatDemo extends Page {
                 columns: [
                     {dataField: 'createdAt', text: 'datecolumn', type: 'datecolumn'},
                     {dataField: 'dueDate', text: 'dateOnly', type: 'datecolumn', dateOnly: true},
+                    // GOUI datecolumn: smart date without the time, the full date-time as title, '-' when empty
+                    {dataField: 'smart', text: 'smartDate', type: 'datecolumn', smartDate: true, emptyText: '-'},
                     {dataField: 'amount', text: 'numbercolumn', type: 'numbercolumn', width: 140},
                     {dataField: 'price', text: 'valutacolumn', type: 'valutacolumn', width: 120},
                     {dataField: 'enabled', text: 'coloredYesNo', width: 110, renderer: ColumnRenderers.coloredYesNo},

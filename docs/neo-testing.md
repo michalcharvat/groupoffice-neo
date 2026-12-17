@@ -11,9 +11,10 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   `tasks`), core shell specs in `www/views/neo/e2e/`. Helpers and how to write one: `docs/neo-neural-link.md`.
 - Run, from the card worktree's `www/views/neo` (needs `node_modules` there: a symlink to the main checkout's,
   which go-cards mounts at the same path; and `npm run build-themes` once: without `resources/css` and
-  `dist` the layout breaks and clicks time out in every spec); when `build-themes` fails in a worktree (e.g. `autoprefixer` not found
-  through the symlinked `node_modules`), copy `dist/`, `resources/css/`, `resources/theme-map.json` and
-  `resources/theme-hooks.json` from the main checkout: without `theme-map.json` the page loads no CSS at all):
+  `dist` the layout breaks and clicks time out in every spec; when `build-themes` fails in a worktree ("Cannot find package
+  'autoprefixer'" through the symlinked node_modules), copy `resources/css`, `resources/theme-map.json`,
+  `resources/theme-hooks.json` and `dist` from the main checkout: without the two JSON files no theme CSS loads at all,
+  cells have no size and clicks fail with "element is not visible" / "outside of the viewport"):
 
   ```sh
   # run the neo browser specs against the card's go-cards instance (port printed by go-card.sh up), at most 3 runs at a time

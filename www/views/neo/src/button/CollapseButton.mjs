@@ -70,7 +70,8 @@ class CollapseButton extends Button {
      * @param {Object} data
      */
     onClick(data) {
-        this.setCollapsed(!this.isCollapsed());
+        // a double click collapses once (GOUI collapses in its guarded handler)
+        this.isRepeatClick(data) || this.setCollapsed(!this.isCollapsed());
         super.onClick(data)
     }
 

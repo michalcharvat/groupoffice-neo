@@ -131,6 +131,28 @@ class List extends Page {
                     jmapSort  : [{property: 'name', isAscending: true}]
                 }
             },
+            h3(t('Navigation list with a saved selection')),
+            p(t('GO.NavGrid with selectFirst, saveSelection and selectAllButton: false (classic go.NavGrid): no select-all box, the first row is checked when nothing is, the checks are saved under stateId and restored on the next visit.')),
+            {
+                module         : NavGrid,
+                reference      : 'navSaved',
+                ...card,
+                cls            : ['go-card', 'go-nav-check-list'],
+                heading        : t('Groups'),
+                selectFirst    : true,
+                saveSelection  : true,
+                selectAllButton: false,
+                stateId        : 'go-dev-demo-list-nav-saved',
+                store          : {
+                    module    : JmapStore,
+                    entity    : 'Group',
+                    model     : GroupModel,
+                    pageSize  : 5,
+                    scrollLoad: true,
+                    properties: ['id', 'name'],
+                    jmapSort  : [{property: 'name', isAscending: true}]
+                }
+            },
             h3(t('Navigation menu')),
             p(t('GO.NavMenu: the views of a module in its west panel (classic go.NavMenu), one selected; an icon in a colour, the name and a badge.')),
             {
@@ -183,6 +205,7 @@ class List extends Page {
             selectionChange: ({ids}) => me.log(`navSingle selectionChange: ${JSON.stringify(ids)}`),
             itemClick      : ({record}) => me.log(`navSingle itemClick: ${record.id}`)
         });
+        me.getReference('navSaved').on('selectionChange', ({ids}) => me.log(`navSaved selectionChange: ${JSON.stringify(ids)}`));
         me.getReference('navMenu').on('itemClick', ({record}) => me.log(`navMenu itemClick: ${record.id}`))
     }
 }

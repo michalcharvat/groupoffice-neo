@@ -1,4 +1,5 @@
 import Column from './Column.mjs';
+import MenuList from '../menu/List.mjs';
 import {t}    from '../Translate.mjs';
 
 /**
@@ -24,6 +25,9 @@ import {t}    from '../Translate.mjs';
  *
  *     {multiSelect: false, viewConfig: {selectionModel: {module: CheckboxSelectionModel}},
  *      columns: [{type: 'check', selection: true, headerCheck: true}, …]}
+ *
+ * A right click on a row's box of that column opens "Select all" / "Select none" / "Deselect others" (GOUI
+ * checkboxselectcolumn).
  * @class GO.grid.CheckColumn
  * @extends GO.grid.Column
  */
@@ -60,7 +64,7 @@ class CheckColumn extends Column {
      * @member {Object} selectionDefaults
      * @static
      */
-    static selectionDefaults = {dataField: 'goCheckSelection', sortable: false, hideable: false, text: ''}
+    static selectionDefaults = {dataField: 'goCheckSelection', sortable: false, hideable: false, text: '', cellCls: 'go-check-selection-cell'}
 
     /**
      * @summary Header defaults GO.grid.GridPanel.visibleColumns() puts under the config: the 60dp width, scaled by
@@ -84,6 +88,12 @@ class CheckColumn extends Column {
     clickListener = null
 
     /**
+     * The grid's contextmenu DOM listener of a `selection: true` column
+     * @member {Object|null} menuListener=null
+     */
+    menuListener = null
+
+    /**
      * @summary Listens to the grid's cell clicks.
      * @param {Object} config
      */
@@ -94,7 +104,55 @@ class CheckColumn extends Column {
 
         me.clickListener = me.selection ? null : me.parent?.on('cellClick', me.onCellClick, me) || null;
         // the grid makes its header buttons, store and selection model after its columns
-        me.headerCheck && me.timeout(0).then(() => me.isDestroyed || me.bindHeader())
+        me.headerCheck && me.timeout(0).then(() => me.isDestroyed || me.bindHeader());
+        me.selection && me.timeout(0).then(() => me.isDestroyed || me.bindSelectionMenu())
+    }
+
+    /**
+     * @summary A right click on a row's box opens the selection menu, not the browser's (nor the grid's row menu:
+     * GO.grid.GridPanel.onRowMenuEvent() skips the cell).
+     * @protected
+     */
+    bindSelectionMenu() {
+        const me   = this,
+              grid = me.parent;
+
+        if (!grid?.addDomListeners) {
+            return
+        }
+
+        me.menuListener = {contextmenu: me.onSelectionMenu, scope: me};
+        grid.addDomListeners(me.menuListener);
+        Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-check-selection-cell'], windowId: grid.windowId})
+    }
+
+    /**
+     * @summary The menu of a right click on a row's selection box: Select all, Select none, Deselect others.
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onSelectionMenu(data) {
+        const me     = this,
+              grid   = me.parent,
+              path   = data.path || [],
+              cell   = path.find(node => node.cls?.includes('go-check-selection-cell')),
+              row    = cell && path.find(node => node.cls?.includes('neo-grid-row') && node.data?.recordId),
+              record = row && grid?.store?.get(row.data.recordId);
+
+        if (me.isDestroyed || !record) {
+            return
+        }
+
+        MenuList.showAt({
+            appName : grid.appName,
+            windowId: grid.windowId,
+            target  : cell.id,
+            items   : [
+                {text: t('Select all'),      handler: () => grid.selectAllRecords()},
+                {text: t('Select none'),     handler: () => grid.clearSelection()},
+                {text: t('Deselect others'), handler: () => grid.selectTraitRecords([record])}
+            ]
+        })
     }
 
     /**
@@ -185,6 +243,7 @@ class CheckColumn extends Column {
 
         this.clickListener && parent && !parent.isDestroyed && parent.un('cellClick', this.clickListener);
         store && !store.isDestroyed && store.un(listen);
+        this.menuListener && parent && !parent.isDestroyed && parent.removeDomListeners(this.menuListener);
         model && !model.isDestroyed && model.un({selectionChange: this.syncHeader, scope: this});
         super.destroy(...args)
     }

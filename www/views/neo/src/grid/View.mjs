@@ -88,6 +88,7 @@ class View extends NeoView {
         }
 
         sm.anchorId != null && (sm.anchorId = newId(sm.anchorId));
+        sm.cursorId != null && (sm.cursorId = newId(sm.cursorId));
 
         // in order, and after the deselects: neo's single select model deselects the others on selectRow()
         const ids = sm.selectedRows.map(newId);

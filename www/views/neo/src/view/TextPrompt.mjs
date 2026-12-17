@@ -58,6 +58,11 @@ class TextPrompt extends Window {
          */
         multiline: false,
         /**
+         * Height of the text area in px (multiline), e.g. 480 for the HTML editor's source
+         * @member {Number} textHeight=120
+         */
+        textHeight: 120,
+        /**
          * Accept an empty text (e.g. to clear a description)
          * @member {Boolean} allowEmpty=false
          */
@@ -87,7 +92,7 @@ class TextPrompt extends Window {
             keys     : me.multiline ? null : {Enter: () => me.onOk()},
             items    : [{
                 module       : me.multiline ? TextArea : TextField,
-                ...(me.multiline ? {height: 120} : {}),
+                ...(me.multiline ? {height: me.textHeight} : {}),
                 name         : 'text',
                 reference    : 'text',
                 labelText    : me.label,
@@ -155,7 +160,7 @@ class TextPrompt extends Window {
     }
 
     /**
-     * @param {Object} config appName, windowId, title, message, label, value, select, validator, allowEmpty, multiline
+     * @param {Object} config appName, windowId, title, message, label, value, select, validator, allowEmpty, multiline, textHeight
      * @returns {Promise<String|null>}
      */
     static ask(config) {
