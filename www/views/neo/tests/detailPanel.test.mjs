@@ -409,6 +409,132 @@ describe('GO.detail.Panel push reload', () => {
     });
 });
 
+describe('GO.detail.Panel record destroyed elsewhere', () => {
+    const get = client.get;
+
+    afterEach(() => client.get = get);
+
+    /**
+     * A detail loaded by id (or filled by setRecord(): a grid selection) whose next fetch finds nothing,
+     * inside a stand-in ModulePanel (or none)
+     */
+    async function gonePanel(host, {bySelection = false} = {}) {
+        let gone = false;
+
+        client.get = async (entity, ids) => gone ? [] : [{id: ids[0], name: 'N', permissionLevel: 50}];
+
+        const panel = Neo.create(Panel, {appName: 'test', entityName: 'Note'});
+
+        panel.up = config => config?.isModulePanel ? host : null;
+        bySelection ? panel.setRecord({id: '5', name: 'N', permissionLevel: 50}) : await panel.load(5);
+        gone = true;
+        return panel
+    }
+
+    const leavingHost = (left, answer = true) => ({
+        async leaveDeletedRecords(entity, ids) {
+            left.push([entity, ids]);
+            return answer
+        }
+    });
+
+    it('a push reload hands the gone record to the ModulePanel', async () => {
+        const left  = [],
+              panel = await gonePanel(leavingHost(left));
+
+        client.fire('stateChange', {changed: ['Note']});
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(left, [['Note', ['5']]]);
+        panel.destroy()
+    });
+
+    it('a grid reload without the selected row (ModulePanel fetchIntoDetail()) hands it over too', async () => {
+        const left  = [],
+              panel = await gonePanel(leavingHost(left), {bySelection: true});
+
+        await panel.load('5');
+        assert.deepEqual(left, [['Note', ['5']]]);
+        panel.destroy()
+    });
+
+    it('empties the detail outside a ModulePanel or when the ModulePanel declines (hash moved on)', async () => {
+        for (const host of [null, leavingHost([], false)]) {
+            const panel = await gonePanel(host);
+
+            await panel.reload();
+            assert.equal(panel.requestedId, null);
+            assert.equal(panel.record, null);
+            assert.equal(panel.getReference('notFound').hidden, true);
+            panel.destroy()
+        }
+    });
+
+    it('keeps "Not found" for a deep link that never showed; a failed request keeps the record', async () => {
+        const left  = [],
+              panel = Neo.create(Panel, {appName: 'test', entityName: 'Note'});
+
+        panel.up = () => leavingHost(left);
+        client.get = async () => [];
+        await panel.load(7);
+        await panel.reload();
+        assert.equal(panel.requestedId, '7');
+        assert.equal(panel.getReference('notFound').hidden, false);
+
+        client.get = async (entity, ids) => [{id: ids[0], name: 'N', permissionLevel: 50}];
+        await panel.load(8);
+        client.get = async () => {throw new Error('offline')};
+        const error = console.error;
+        console.error = () => {};
+        try {
+            await panel.reload();
+        } finally {
+            console.error = error
+        }
+        assert.equal(panel.record.id, '8');
+        assert.deepEqual(left, []);
+        panel.destroy()
+    });
+
+    it('a second push while the ModulePanel still checks the route of the first does not stick on "Not found"', async () => {
+        let answer;
+        const host  = {leaveDeletedRecords: () => new Promise(resolve => answer = resolve)},
+              panel = await gonePanel(host);
+
+        const first  = panel.reload();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const decline = answer,
+              second  = panel.reload();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        decline(false);
+        answer(false);
+        await Promise.all([first, second]);
+        assert.equal(panel.requestedId, null);
+        assert.equal(panel.getReference('notFound').hidden, true);
+        panel.destroy()
+    });
+
+    it('a stale push reload of A that ends after the user went to B and back to A does not leave A', async () => {
+        const left  = [],
+              panel = await gonePanel(leavingHost(left));
+        let release;
+
+        client.get = () => new Promise(resolve => release = resolve);
+        const stale = panel.reload(),
+              first = release;
+
+        client.get = async (entity, ids) => ids[0] === '6' ? [{id: '6', name: 'B', permissionLevel: 50}] : [];
+        await panel.load(6);
+        // A again (a deep link): it never showed in this load, "Not found" stays
+        await panel.load(5);
+        first([]);
+        await stale;
+        assert.deepEqual(left, []);
+        assert.equal(panel.requestedId, '5');
+        assert.equal(panel.getReference('notFound').hidden, false);
+        panel.destroy()
+    });
+});
+
 describe('GO.detail.Panel ⋮ menu rebuilt on open', () => {
     /**
      * A stand-in for the ⋮ button: setting `menu` builds a hidden list right away
