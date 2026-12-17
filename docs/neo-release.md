@@ -3,42 +3,48 @@
 How we build and install a GroupOffice neo release (tar.gz and Debian package) without
 Intermesh's build infrastructure. Intermesh's own release script is `build/build.sh`
 (`docs/neo-switch.md` section 2); it needs their business and pro repositories and the
-SourceGuardian encoder, which we don't use.
+SourceGuardian encoder, which we don't use. The package holds core and the open-source modules of
+this repository (`go/modules/community`, `modules`), plus Intermesh's encoded
+`go/modules/business/license` (below), and needs no SourceGuardian loader.
 
 ## Pipeline
 
 1. **Upstream state.** `neo-ui` follows GroupOffice `master` (`docs/neo-upstream-sync.md`);
    `www/version.php` names the upstream release it contains (e.g. 26.0.62, merged tag `v26.0.62`).
-2. **Business and pro modules** come as shipped, SourceGuardian-encoded, from Intermesh's public
-   release tarball of that version (`groupoffice-<version>.tar.gz` on github.com/Intermesh/groupoffice).
-   The build checks it against the SHA-256 digest GitHub keeps for the asset. Not from
-   git.intermesh.nl: we may not ship their source unencoded and we don't encode.
-3. **Their neo UI** (owner decision 2026-12-10) lives in our own repository, one folder per
-   module: `<module>/views/neo`. The build copies only those `views/neo` folders over
-   `go/modules/business/<module>`; the encoded PHP is never changed. A module's neo tables go in
-   `views/neo/install/updates.php` (`docs/neo-upstream-sync.md`). The repository doesn't exist
-   yet; no business module has a neo UI so far.
+2. **No business and pro modules** (owner decision 2026-12-15): Intermesh's encoded modules are
+   not in the package. Where their function is needed we write our own community module (projects
+   first). Until 2026-12-17 the build took them from Intermesh's release tarball and could add their
+   neo views (`--business-neo`); that step is removed. The build fails if `www/go/modules` holds
+   anything besides `community`.
+   **Except `go/modules/business/license`** (4 encoded files), taken as shipped from Intermesh's
+   release tarball of the same version (`groupoffice-<version>.tar.gz` on
+   github.com/Intermesh/groupoffice, checked against the SHA-256 digest GitHub keeps for the asset).
+   Core can't run without it: `Environment::sourceIsEncoded()` reads `business/license/model/License.php`
+   (a missing file is a fatal error during install), and `install/install.php` and `upgrade.php` call
+   `License::isValid()` when the source is not encoded. With the encoded file and no loader core
+   sees an encoded installation without SourceGuardian and runs as the community edition, like
+   Intermesh's own release on a plain PHP: the installer shows the license page ("No thanks"), the
+   business modules are never loaded. The alternative, three guards in core (file exists,
+   `class_exists(License::class)`), also works (tested 2026-12-17) but is a core change for upstream.
+3. **sf/amd modules** are not in the package; they are deployed per customer as before.
 4. **Test**: the neo branch is tested as usual (phpunit, e2e); the package gets the smoke test below.
 5. **Build**: `build/build-neo.sh`.
 
 Decisions (owner, 2026-12-10):
 
-- Core only: our sf/amd modules are not in the package; they are deployed per customer as before.
-- The classic client stays in the package (`--webclient=all` steps). A neo-only package is not
-  possible yet: the business and pro modules have no neo UI, so `strip-classic.sh` would fail.
+- The classic client stays in the package (`--webclient=all` steps). Without the business and pro
+  modules `strip-classic.sh --check-only` passes (2026-12-17: every module with a classic UI has
+  `views/neo`), so a neo-only package is now possible when the owner wants one.
 - Debian package `groupoffice-neo` (Provides, Replaces and Conflicts `groupoffice`), version
   `<version>+neo.<n>`, so apt doesn't replace it with Intermesh's next `groupoffice`. The
   maintainer scripts keep `groupoffice` as the dbconfig-common and Apache conf name, so paths
   (`/usr/share/groupoffice`, `/etc/groupoffice/config.php`, `/var/lib/groupoffice`) stay the same.
-- Nothing is published yet (no apt repository, no GitHub release): the files are copied to the server.
 
 ## Building
 
 ```bash
 # from a checkout of this repository (a worktree works too); builds HEAD unless --ref is given
 build/build-neo.sh --release=1 --ref=neo-ui
-# with the neo views of business modules (a checkout of our repository, <module>/views/neo):
-build/build-neo.sh --release=1 --ref=neo-ui --business-neo=../business-neo
 ```
 
 Output in `build/deploy/neo/<version>+neo.<n>/`: `groupoffice-neo-<version>+neo.<n>.tar.gz` and
@@ -47,23 +53,33 @@ temporary `build/deploy/neo/source.*` folder (with submodules from GitHub) and u
 `scripts/` and `build/debian`, so uncommitted changes are not built. The tarball's files are owned by root.
 It needs git, curl, node, npm and composer; the Debian package is built with `debuild` when it is
 installed, otherwise in a `debian:12` container (works on a Mac with Docker). The build refuses a
-ref whose `version.php` doesn't contain the tag `v<version>` (when the tag is fetched locally) and
-a business neo folder for a module the upstream release doesn't have.
+ref whose `version.php` doesn't contain the tag `v<version>` (when the tag is fetched locally).
 
-The installation needs the SourceGuardian loader for the encoded modules, like an Intermesh install.
+The installation needs no SourceGuardian loader. An existing installation that has business or pro
+modules installed loses their files when it switches to this package; uninstall them first (not
+tested).
 
-## Smoke test (2026-12-10, 26.0.62+neo.1)
+## Smoke test (2026-12-17, 26.0.68+neo.1, without business and pro)
 
-The tarball was mounted as `/usr/local/share/groupoffice` in the `intermesh/groupoffice` image
-(PHP 8.4 with SourceGuardian) with MariaDB 11.8, the same way `build.sh run_tests()` does:
+`apt install ./groupoffice-neo_26.0.68+neo.1-1_all.deb` in a plain `debian:13` container (PHP 8.4,
+no SourceGuardian loader) with `mariadb-server`, `apache2` and `libapache2-mod-php`; dbconfig-common
+created the database non-interactively. Then, over HTTP:
 
-- browser installer (`install/install.php`) ran; `cli.php core/Neo/build` built the tree;
-- `app.mjs` and the neo.mjs workers are served as `text/javascript`;
-- the encoded business classes load (`business\finance\model\Debtor`, `business\license\model\License`);
-- login (with the forced password change) opens the neo start page without console errors.
+- `dpkg-deb -c`: `go/modules` holds `community` and `business/license` (4 files) only, no pro modules;
+- `install/install.php` POST installs and redirects to `license.php?install=true` (license page
+  with "No thanks", as in Intermesh's release on a plain PHP); `cli.php core/Neo/build` built the tree;
+- `api/auth.php` login of the admin returns an access token; JMAP `Module/get` lists core and the
+  22 installed community and legacy modules;
+- the start page answers 200; no PHP errors in the Apache log.
 
-The deb was checked with `dpkg-deb -f` (name, version, Provides/Replaces/Conflicts) and contains
-the encoded business and pro modules. Not tested yet: `apt install` of the deb, and replacing an
+Without `business/license` the same install dies in `Environment::sourceIsEncoded()` (see Pipeline).
+Not checked this time: the neo start page in a browser after login, and the "No thanks" submit.
+
+Earlier (2026-12-10, 26.0.62+neo.1, still with the encoded business modules): the tarball in the
+`intermesh/groupoffice` image with SourceGuardian; the browser installer, `text/javascript` for
+`app.mjs` and the workers, and login to the neo start page without console errors were checked.
+
+Not tested yet: replacing an
 installed Intermesh `groupoffice` package with `groupoffice-neo` (the old package's `prerm` runs
 dbconfig-common's remove step; the database and `/etc/groupoffice/config.php` should stay, as they
 are only removed on purge). Do that on a test VM before the first live upgrade.

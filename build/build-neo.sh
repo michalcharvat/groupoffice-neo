@@ -2,18 +2,19 @@
 #
 # GroupOffice neo release package (go-neo)
 #
-# Builds an installable tar.gz and Debian package of the neo branch. The business and pro modules
-# can't be built here (their source is Intermesh's and must ship encoded), so they are taken as
-# shipped from Intermesh's release tarball of the same version (www/version.php of the ref, e.g.
-# v26.0.62). Their neo UI comes unencoded from our own repository (--business-neo): only the
-# views/neo folder of each module is added, the encoded PHP stays as shipped.
+# Builds an installable tar.gz and Debian package of the neo branch: core and the open-source
+# modules of this repository (go/modules/community, modules). Intermesh's business and pro modules
+# are not in it (owner decision 2026-12-15), so it needs no SourceGuardian loader. Only
+# go/modules/business/license is added, as shipped (encoded) in Intermesh's release tarball of the
+# same version (www/version.php of the ref): core needs it to detect an encoded installation
+# (Environment::sourceIsEncoded()) and fails without it; without the loader core then runs as the
+# community edition, like Intermesh's own release does.
 #
-# Usage: build/build-neo.sh --release=<n> [--ref=neo-ui] [--business-neo=<dir>]
+# Usage: build/build-neo.sh --release=<n> [--ref=neo-ui]
 #
 #   --release       neo release number of this GroupOffice version: 26.0.62 + --release=1 builds
 #                   26.0.62+neo.1.
 #   --ref           Commit, branch or tag of this repository to build. (default: HEAD)
-#   --business-neo  Checkout of the business neo views, one folder per module: <module>/views/neo.
 #
 # Nothing is published. Output: build/deploy/neo/<version>/groupoffice-neo-<version>.tar.gz and
 # groupoffice-neo_<version>-1_all.deb. Needs git, curl, node, npm, composer and debuild or docker
@@ -27,13 +28,11 @@ UPSTREAM_REPO="Intermesh/groupoffice"
 
 REF=HEAD
 RELEASE=""
-BUSINESS_NEO=""
 
 for arg in "$@"; do
 	case "$arg" in
 		--ref=*) REF="${arg#*=}" ;;
 		--release=*) RELEASE="${arg#*=}" ;;
-		--business-neo=*) BUSINESS_NEO="$(cd "${arg#*=}" && pwd)" ;;
 		*) echo "Unknown argument: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -86,31 +85,12 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 cp -R "$SRC/www" "$PACKAGE_DIR"
 
-# Business modules and the pro modules (the legacy modules/<name> that aren't in this repository)
+# go/modules of this repository holds community only (no business, no sf/amd); fail if that changes
+extra="$(find "$PACKAGE_DIR/go/modules" -mindepth 1 -maxdepth 1 ! -name community)"
+[[ -z "$extra" ]] || die "Only go/modules/community may come from this repository, found: $extra"
 up="groupoffice-$VERSION"
-names="$(tar tzf "$UPSTREAM_TAR" | sed -nE "s#^$up/modules/([^/]+)/.*#\1#p" | sort -u)"
-[[ -n "$names" ]] || die "No modules in $UPSTREAM_TAR"
-pro=()
-for name in $names; do
-	[[ -e "$PACKAGE_DIR/modules/$name" ]] || pro+=("$up/modules/$name")
-done
-echo "From upstream: go/modules/business, pro modules: ${pro[*]#"$up/modules/"}"
-tar xzf "$UPSTREAM_TAR" -C "$PACKAGE_DIR" --strip-components=1 "$up/go/modules/business" "${pro[@]}"
-
-if [[ -n "$BUSINESS_NEO" ]]; then
-	log "Adding the neo views of business modules from $BUSINESS_NEO"
-	added=0
-	for views in "$BUSINESS_NEO"/*/views/neo; do
-		[[ -d "$views" ]] || continue
-		added=$((added + 1))
-		name="$(basename "$(dirname "$(dirname "$views")")")"
-		[[ -d "$PACKAGE_DIR/go/modules/business/$name" ]] || die "business/$name isn't in groupoffice-$VERSION"
-		echo "business/$name"
-		mkdir -p "$PACKAGE_DIR/go/modules/business/$name/views"
-		cp -R "$views" "$PACKAGE_DIR/go/modules/business/$name/views/"
-	done
-	[[ $added -gt 0 ]] || die "No <module>/views/neo folder in $BUSINESS_NEO"
-fi
+tar xzf "$UPSTREAM_TAR" -C "$PACKAGE_DIR" --strip-components=1 "$up/go/modules/business/license"
+echo "From upstream: go/modules/business/license"
 
 # The same steps as build_package() and build_tar() of build.sh with --webclient=all
 "$SRC/scripts/install-npm.sh" nodev "$PACKAGE_DIR"
