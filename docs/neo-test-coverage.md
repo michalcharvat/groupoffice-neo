@@ -385,6 +385,28 @@ e2e card, the S cards for `20261217-135323-neo-e2e-sf-specs-fail-to-load-cannot-
 | S05 | business integrations | `20261217-135336-sf-neo-coverage-s05-business-integration` |
 | S06 | admin and infrastructure (27 small sf modules) | `20261217-135342-sf-neo-coverage-s06-admin-and-infrastruc` |
 
+## After: M02 addressbook (2026-12-17)
+
+Measured with the module's specs only (as the coordinator asked, no full-suite run): `npm run coverage -- --
+--project=modules community/addressbook/views/neo/e2e` on go-cards :8036, plus every mocha unit test; 20 e2e tests
+passed. The drag and drop / Send e-mail test (`addressbookContacts.spec`) was added after this run and passed on its
+own (21 tests in all).
+
+| scope | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/addressbook, baseline | 28 | 27 | 3280 | 28.8 | 56.5 | 62.2 | 43.1 |
+| community/addressbook, after (module specs only) | 28 | 28 | 3283 | 31.3 | 81.8 | **86.9** | **78.9** |
+
+Checklist: `community/addressbook/views/neo/FEATURES.md` (73 behaviours). New specs `addressbookTree`, `addressbookContacts`,
+`addressbookDialogDetail`, `addressbookMore`, `addressbookSettings` (helpers in `e2e/helpers.mjs`), unit
+`tests/addressbookUtil.test.mjs`. Still low: `view/importOptions.mjs` (the CSV column mapping data, used only by a
+CSV/Excel import: core C10), `customFieldsAdmin.mjs` (field set filter through the field set dialog, FEATURES.md row 68).
+
+Gotchas found: the test user `neotest` has no `mayChangeAddressbooks`, so specs make their address books through an
+administrator's API session shared with it (`sharedBooks()`); a worktree needs `npm run build-themes` before any e2e
+run (else the app hangs at "Loading..." and every spec times out); the start page portlets load at login, so data for a
+portlet is made before a reload.
+
 ### After C04: core grid, button, toolbar, menu (2026-12-17)
 
 Run on the card instance :8039: unit + the `neo` and `modules` e2e projects (core and community specs, not amd/sf;
