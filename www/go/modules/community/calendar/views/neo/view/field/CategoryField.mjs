@@ -17,6 +17,8 @@ class CategoryField extends Chips {
         className : 'GO.calendar.field.CategoryField',
         name      : 'categoryIds',
         colorField: 'color',
+        // GOUI EventWindow categories: check boxes, the menu stays open
+        multiSelect: true,
         /**
          * Categories of this calendar (and global ones) are offered
          * @member {String|null} calendarId_=null
