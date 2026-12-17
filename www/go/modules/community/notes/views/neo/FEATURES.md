@@ -27,7 +27,7 @@ Paths: `N` = `views/neo/`, `C` = `www/views/neo/src/`, tests by file name (`view
 Column "26 = neo": the runtime diff of 2026-12-17 (`RUNTIME-DIFF.md`), the same user actions in GO 26's client and
 in neo on one server, per scenario (`s01` …): `=` same JMAP calls and end state, `= part` same, but part of the row
 was not observed, `≈` the same call in another form, `= N1` same except neo's missing `ifInState`, `≠` a difference
-with its finding (N = neo bug, U = 26 bug, D = decide, I = intended or known). Empty: no scenario for the row yet.
+with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended or known). Empty: no scenario for the row yet.
 
 ## Module entry points
 
@@ -151,7 +151,8 @@ From the 6.8 / 26 sources against neo (Codex review, 2026-12-17), file:line in t
   first creatable book even when it is not checked.
 - Row 30: 6.8 Import passes the first checked creatable book; neo's import dialog gets no book.
 - Row 21: 6.8 search knows `created:` / `modified:`; neo knows `createdat:` / `modifiedat:`, an unknown prefix is text.
-- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets.
+- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets. Observed in s27, decided as
+  intended (D1 in RUNTIME-DIFF.md).
 - Rows 45, 63: 6.8 warns when the saved default book is gone and clears the picker.
 - Rows 58, 60, 62: GOUI asks for the password when an encrypted note opens in the detail; neo tries the last
   password, else waits for a click. 6.8 detects old encryption by the content prefix, decrypts `{GOCRYPT}` in the

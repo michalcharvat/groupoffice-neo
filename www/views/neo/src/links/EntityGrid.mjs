@@ -42,7 +42,9 @@ class EntityGrid extends CheckList {
          */
         className   : 'GO.links.EntityGrid',
         baseCls     : ['go-link-entity-grid', 'go-check-list', 'neo-list'],
-        displayField: 'title'
+        displayField: 'title',
+        // GOUI EntityTypeTable, ExtJS simpleSelect: a click adds a type
+        clickToAdd  : true
     }
 
     /**
