@@ -133,7 +133,7 @@ class DetailPanel extends Card {
         }
 
         // a set with nothing but admin notes shows nothing
-        return valueRows ? rows.join('') : ''
+        return valueRows ? columnsHtml(rows, fieldSet.columns) : ''
     }
 
     /**
@@ -146,6 +146,33 @@ class DetailPanel extends Card {
 }
 
 const DetailPanelClass = Neo.setupClass(DetailPanel);
+
+/**
+ * @summary The rows in `columns` columns (the field set's "columns" setting), the first column takes the remainder,
+ * like GOUI DetailFieldset.addInColumns(); one column: the rows as they are.
+ * @param {String[]} rows
+ * @param {Number} [columns=1]
+ * @returns {String}
+ */
+export function columnsHtml(rows, columns = 1) {
+    columns = Math.min(parseInt(columns) || 1, rows.length);
+
+    if (columns < 2) {
+        return rows.join('')
+    }
+
+    const perColumn = Math.floor(rows.length / columns),
+          html      = [];
+    let start = 0;
+
+    for (let i = 0; i < columns; i++) {
+        const end = start + perColumn + (i === 0 ? rows.length % columns : 0);
+        html.push(`<div class="go-cf-detail-column">${rows.slice(start, end).join('')}</div>`);
+        start = end
+    }
+
+    return `<div class="go-cf-detail-columns">${html.join('')}</div>`
+}
 
 /**
  * @summary The custom field sets of an entity in a detail view, one card per set, hidden

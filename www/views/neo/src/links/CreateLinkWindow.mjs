@@ -23,7 +23,7 @@ const SORTS = [
  *
  * Pick items to link, like GOUI SelectSearchWindow / SelectSearchPanel and ExtJS go.links.CreateLinkWindow:
  * a search over the core `Search` entity, the link types on the left (GO.links.EntityGrid, none checked: all),
- * click rows to select, "Add" fires `select` {records, description} and closes. It searches while typing from
+ * click rows to select (or ArrowDown from the search field, then ↑ ↓ and Space; Enter adds in singleSelect), "Add" fires `select` {records, description} and closes. It searches while typing from
  * 3 characters or when the field is emptied, and on Enter for any text. The sort button orders the results by
  * name, id or modification date (newest first by default); choosing the current order again reverses it.
  *
@@ -74,6 +74,12 @@ class CreateLinkWindow extends Window {
     selected = new Map()
 
     /**
+     * Index of the keyboard cursor row in `records`, -1: none
+     * @member {Number} cursor=-1
+     */
+    cursor = -1
+
+    /**
      * Sort of the results: {property, isAscending}
      * @member {Object} sort
      */
@@ -121,7 +127,7 @@ class CreateLinkWindow extends Window {
                         hideLabel      : true,
                         autoComplete   : false,
                         placeholderText: t('Search') + '...',
-                        keys           : {Enter: (data, field) => me.search(field.value, true)}
+                        keys           : {Enter: (data, field) => me.search(field.value, true), Down: () => me.focusResults()}
                     }, {
                         module   : Button,
                         reference: 'sortButton',
@@ -134,6 +140,8 @@ class CreateLinkWindow extends Window {
                     reference: 'results',
                     cls      : ['go-select-search-results'],
                     flex     : 1,
+                    // keyboard pick (GOUI SelectSearchPanel table): focusResults(), onResultKeyDown()
+                    vdom     : {tabIndex: 0, role: 'listbox', 'aria-label': t('Search'), 'aria-multiselectable': !me.singleSelect},
                     html     : ''
                 }, {
                     module         : TextField,
@@ -184,6 +192,7 @@ class CreateLinkWindow extends Window {
         me.getReference('results').addDomListeners({
             click   : me.onResultClick,
             dblclick: me.onResultDoubleClick,
+            keydown : me.onResultKeyDown,
             scope   : me
         });
 
@@ -225,6 +234,7 @@ class CreateLinkWindow extends Window {
 
             const {exclude} = me;
 
+            me.cursor  = -1;
             me.records = list.filter(r => !(exclude && r.entity === exclude.entity && String(r.entityId) === String(exclude.entityId)));
             me.renderResults()
         } catch (e) {
@@ -242,7 +252,7 @@ class CreateLinkWindow extends Window {
             ? me.records.map((r, i) => {
                 const type = linkType(r.entity, r.filter);
 
-                return `<div class="go-select-search-row${me.selected.has(r.id) ? ' go-selected' : ''}" data-index="${i}">
+                return `<div class="go-select-search-row${me.selected.has(r.id) ? ' go-selected' : ''}${i === me.cursor ? ' go-cursor' : ''}" id="${me.id}__row-${i}" role="option" aria-selected="${me.selected.has(r.id)}" data-index="${i}">
                     <i class="go-icon go-select-search-check">${me.selected.has(r.id) ? 'check_box' : 'check_box_outline_blank'}</i>
                     <i class="go-icon" title="${escapeHtml(type.title)}">${escapeHtml(type.icon)}</i>
                     <span class="go-link-text"><b>${escapeHtml(r.name)}</b>${r.description ? `<small>${escapeHtml(r.description)}</small>` : ''}</span>
@@ -278,6 +288,99 @@ class CreateLinkWindow extends Window {
     }
 
     /**
+     * @summary Drops the keys focusResults() took from the browser.
+     */
+    destroy(...args) {
+        let me = this;
+
+        Neo.main.DomEvents?.unregisterPreventDefaultKeys?.({id: me.getReference('results')?.id, windowId: me.windowId})?.catch?.(() => {});
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary GOUI SelectSearchPanel: ArrowDown in the search field moves the focus to the results, the first row
+     * becomes the cursor.
+     */
+    focusResults() {
+        let me = this;
+
+        if (!me.records?.length) {
+            return
+        }
+
+        const {id} = me.getReference('results');
+
+        // the browser would scroll the list on these keys as well
+        Neo.main.DomEvents.registerPreventDefaultKeys({id, keys: [' ', 'ArrowDown', 'ArrowUp'], windowId: me.windowId}).catch(() => {});
+        me.moveCursor(Math.max(me.cursor, 0));
+        Neo.main.DomAccess.focus({id: me.getReference('results').id, windowId: me.windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary Marks the cursor row and scrolls it into view.
+     * @param {Number} index
+     */
+    moveCursor(index) {
+        let me = this;
+
+        const results = me.getReference('results');
+
+        me.cursor = index;
+        me.renderResults();
+        // screen readers announce the cursor row of the focused list
+        results.vdom['aria-activedescendant'] = `${me.id}__row-${index}`;
+        results.update?.();
+        Neo.main.DomAccess.scrollIntoView({id: `${me.id}__row-${index}`, behavior: 'auto', block: 'nearest', delay: 0, windowId: me.windowId}).catch(() => {})
+    }
+
+    /**
+     * @summary Keys in the results: ↑ ↓ move the cursor (↑ on the first row goes back to the search field), Space
+     * selects or unselects the cursor row, Enter too (singleSelect: adds it, as a double click).
+     * @param {Object} data neo DOM event
+     */
+    onResultKeyDown({key}) {
+        let me     = this,
+            last   = me.records.length - 1,
+            record = me.records[me.cursor];
+
+        if (key === 'ArrowDown') {
+            last >= 0 && me.moveCursor(Math.min(me.cursor + 1, last))
+        } else if (key === 'ArrowUp') {
+            if (me.cursor > 0) {
+                me.moveCursor(me.cursor - 1)
+            } else {
+                me.getReference('searchField').focus()
+            }
+        } else if ((key === ' ' || key === 'Enter') && record) {
+            if (key === 'Enter' && me.singleSelect) {
+                me.selected.clear();
+                me.selected.set(record.id, record);
+                me.onAdd();
+                return
+            }
+
+            me.toggleRecord(record)
+        }
+    }
+
+    /**
+     * @summary Selects or unselects a row (singleSelect: only that row).
+     * @param {Object} record
+     */
+    toggleRecord(record) {
+        let me = this;
+
+        if (me.selected.has(record.id)) {
+            me.selected.delete(record.id)
+        } else {
+            me.singleSelect && me.selected.clear();
+            me.selected.set(record.id, record)
+        }
+
+        me.renderResults()
+    }
+
+    /**
      * @summary The Search record of a clicked row.
      * @param {Object[]} path neo DOM event path
      * @returns {Object|undefined}
@@ -296,18 +399,10 @@ class CreateLinkWindow extends Window {
         let me     = this,
             record = me.recordAt(path);
 
-        if (!record) {
-            return
+        if (record) {
+            me.cursor = me.records.indexOf(record);
+            me.toggleRecord(record)
         }
-
-        if (me.selected.has(record.id)) {
-            me.selected.delete(record.id)
-        } else {
-            me.singleSelect && me.selected.clear();
-            me.selected.set(record.id, record)
-        }
-
-        me.renderResults()
     }
 
     /**

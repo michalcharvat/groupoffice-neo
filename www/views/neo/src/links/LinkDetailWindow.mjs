@@ -72,7 +72,8 @@ class LinkDetailWindow extends Window {
 
         const {default: detailClass} = await load();
 
-        return Neo.create(LinkDetailWindow, {...config, detailClass})
+        // GOUI: the size the user resized to, per entity
+        return Neo.create(LinkDetailWindow, {stateId: 'go-link-detail-' + entity, ...config, detailClass})
     }
 
     /**

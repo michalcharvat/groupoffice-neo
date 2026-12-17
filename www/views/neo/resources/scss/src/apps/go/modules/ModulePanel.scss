@@ -188,3 +188,14 @@
         }
     }
 }
+
+// openEastButton(): only while the details are closed; closeEastButton(): not on a phone (GOUI not-small-device)
+.go-module-panel:not(.go-east-hidden) .neo-button.go-open-east {
+    display: none;
+}
+
+@container (max-width: 576px) {
+    .go-module-panel .neo-button.go-close-east {
+        display: none;
+    }
+}

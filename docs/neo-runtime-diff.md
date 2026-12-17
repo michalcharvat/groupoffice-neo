@@ -40,6 +40,11 @@ gitignored), `--headed`. `--url` is required and must be a go-cards card (`http:
 changes data (a test user, books, notes), so the dev instances `:8026` / `:8027` and every other host are refused.
 A run of the 38 notes scenarios takes about 35 minutes.
 
+Core data layer: `e2e/diff/core.scenarios.mjs` (address book, notes, groups, tasks; report
+`docs/neo-runtime-diff-core.md`). `node e2e/diff/protocol.mjs <run dir> [--entities A,B] [--only id]` writes
+`<id>/protocol.md`: per request the protocol arguments (paging, total, `#ids`, `ifInState`, changes) and what the
+client fetched in the 15 s after a push (`ctx.info('pushAt', Date.now())`) or after its own first `/set`.
+
 Output per scenario: `<id>/classic.json` and `<id>/neo.json` (every captured JMAP request and response, the semantic
 calls, observations, end state, URL, errors), `<id>/diff.json`, screenshots `<id>-<client>-end.png`; and
 `results.json` / `results.md` for the run.
@@ -85,7 +90,7 @@ explicitly).
 | `prepare({api})` | once per run (admin API): test user, rights, custom fields |
 | `seed({api})` | before every scenario and client: the same data again; returns `{ids, names}`. Delete only what the run made (notes: books named `RD …` or made by the test user; a foreign book visible to the test user stops the run) |
 | `state({api, names})` | the end state, by name |
-| `scenarios` | `[{id, title, rows, phone, setup({api, ids}), steps(ctx) or classic(ctx) + neo(ctx), state}]` |
+| `scenarios` | `[{id, title, rows, phone, user, setup({api, ids}), steps(ctx) or classic(ctx) + neo(ctx), state}]`; `user` logs this scenario's browser in as another user (a credentials prefix); `ctx.api.user` stays the file's user |
 
 `ctx`: `client`, `page`, `api` (`api.admin`, `api.user`: JMAP over a Bearer token), `ids`, `names`, `route(hash)`,
 `goto(url)` (a full page load), `observe(key, value)`, `shot(label)`, `wait(ms)`. Write the story once in `steps`
@@ -95,6 +100,9 @@ with a small driver per client (notes: `driver(ctx)`), so the two clients do the
 
 - **Evidence holds every request and response**: the runner writes it with every non-empty value under a key like
   `password`, `CSRFToken` or `securityToken` replaced by `<redacted>`, and compares such values by presence only.
+  Form bodies and query strings of legacy calls (`security_token=…`) are redacted too. Besides JMAP and uploads the
+  runner records legacy calls (`index.php?r=`, the route in `query`) and each start of the push stream (`sse.php`,
+  `stream: true`, the watched types in `query`; the stream itself is not read).
   A scenario's `state()` must not return a password either (notes labels the fixture passwords).
 - **SAME is about what was observed**: a scenario that does not reach part of a behaviour proves nothing about that
   part. Say so in the report (`= part`).

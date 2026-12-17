@@ -1,13 +1,17 @@
 /**
- * Date helpers of the calendar (GOUI DateTime / DateInterval subset).
+ * Date helpers of the calendar (GOUI DateTime / DateInterval subset); parsing, durations and names live in neo core.
  *
  * A calendar date is a plain JS Date whose local fields are the wall time the user sees
  * (the user's GO time zone, see toUserTime()). JMAP dates are strings without an offset:
  * "Y-m-d" (all day) or "Y-m-dTH:i:s" in the event's time zone.
  */
 import {formatDate} from '../../../../../../../views/neo/src/Format.mjs';
-import {lookup, t}  from '../../../../../../../views/neo/src/Translate.mjs';
-import {tzOffset}   from '../../../../../../../views/neo/src/DateUtil.mjs';
+import {t}          from '../../../../../../../views/neo/src/Translate.mjs';
+import {parseDuration, tzOffset} from '../../../../../../../views/neo/src/DateUtil.mjs';
+
+// moved to neo core, re-exported for the calendar's views
+export {addDuration, diffDays, diffDuration, parseDate, parseDuration} from '../../../../../../../views/neo/src/DateUtil.mjs';
+export {monthName} from '../../../../../../../views/neo/src/Format.mjs';
 
 const pad = n => String(n).padStart(2, '0');
 
@@ -24,25 +28,6 @@ export const dateSettings = {
     /** User.timeFormat, e.g. "G:i" */
     timeFormat  : 'G:i'
 };
-
-/**
- * "Y-m-d" or "Y-m-dTH:i(:s)" (a trailing offset or Z is ignored) → local Date
- * @param {String|Date|null} value
- * @returns {Date|null}
- */
-export function parseDate(value) {
-    if (value instanceof Date) {
-        return new Date(value)
-    }
-
-    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(value ?? ''));
-
-    if (!m) {
-        return null
-    }
-
-    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0))
-}
 
 /**
  * @param {Date} date
@@ -113,16 +98,6 @@ export function addMinutes(date, minutes) {
 }
 
 /**
- * Whole days from a to b, by calendar day (DST safe)
- * @param {Date} a
- * @param {Date} b
- * @returns {Number}
- */
-export function diffDays(a, b) {
-    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / DAY_MS)
-}
-
-/**
  * @param {Date} date
  * @returns {Number} minutes since midnight
  */
@@ -179,108 +154,6 @@ export function format(date, format) {
  */
 export function formatTime(date) {
     return formatDate(date, dateSettings.timeFormat)
-}
-
-/**
- * Weekday names from the user's first weekday on
- * @param {Boolean} short
- * @returns {String[]}
- */
-export function dayNames(short = false) {
-    const names = lookup(short ? 'short_days' : 'full_days') || ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-    return Array.from({length: 7}, (_, i) => names[(i + dateSettings.firstWeekday) % 7])
-}
-
-/**
- * @param {Number} month 0-11
- * @returns {String}
- */
-export function monthName(month) {
-    return lookup('full_months')?.[month + 1] || formatDate(new Date(2000, month, 1), 'F')
-}
-
-/**
- * ISO 8601 duration, GOUI DateInterval: {invert, years, months, days, hours, minutes, seconds}.
- * Weeks count as 7 days.
- * @param {String} iso e.g. "P1D", "PT1H30M", "-PT15M", "P1W"
- * @returns {Object|null}
- */
-export function parseDuration(iso) {
-    const m = /^([+-])?P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(String(iso ?? ''));
-
-    if (!m) {
-        return null
-    }
-
-    return {
-        invert : m[1] === '-',
-        years  : +(m[2] || 0),
-        months : +(m[3] || 0),
-        days   : +(m[4] || 0) * 7 + +(m[5] || 0),
-        hours  : +(m[6] || 0),
-        minutes: +(m[7] || 0),
-        seconds: Math.floor(+(m[8] || 0))
-    }
-}
-
-/**
- * Adds an ISO duration to a date by its wall clock fields (like GOUI DateTime.add())
- * @param {Date} date
- * @param {String|Object} duration ISO string or parseDuration() result
- * @returns {Date} a new date
- */
-export function addDuration(date, duration) {
-    const d    = typeof duration === 'string' ? parseDuration(duration) : duration,
-          r    = new Date(date);
-
-    if (!d) {
-        return r
-    }
-
-    const sign = d.invert ? -1 : 1;
-
-    d.years   && r.setFullYear(r.getFullYear() + sign * d.years);
-    d.months  && r.setMonth(r.getMonth() + sign * d.months);
-    d.days    && r.setDate(r.getDate() + sign * d.days);
-    d.hours   && r.setHours(r.getHours() + sign * d.hours);
-    d.minutes && r.setMinutes(r.getMinutes() + sign * d.minutes);
-    d.seconds && r.setSeconds(r.getSeconds() + sign * d.seconds);
-
-    return r
-}
-
-/**
- * ISO duration from a to b (GOUI a.diff(b).toIso8601()): whole calendar days plus the
- * remaining time, e.g. "P1D", "PT1H30M", "P2DT2H"
- * @param {Date} a
- * @param {Date} b
- * @returns {String}
- */
-export function diffDuration(a, b) {
-    let invert = b < a;
-
-    invert && ([a, b] = [b, a]);
-
-    let days = diffDays(a, b),
-        rest = (b.getHours() * 3600 + b.getMinutes() * 60 + b.getSeconds()) - (a.getHours() * 3600 + a.getMinutes() * 60 + a.getSeconds());
-
-    if (rest < 0) {
-        days--;
-        rest += 86400
-    }
-
-    const h = Math.floor(rest / 3600),
-          m = Math.floor(rest % 3600 / 60),
-          s = rest % 60;
-
-    let iso = (invert ? '-' : '') + 'P' + (days ? days + 'D' : '');
-
-    if (h || m || s) {
-        iso += 'T' + (h ? h + 'H' : '') + (m ? m + 'M' : '') + (s ? s + 'S' : '')
-    }
-
-    return iso === 'P' || iso === '-P' ? 'PT0S' : iso
 }
 
 /**
