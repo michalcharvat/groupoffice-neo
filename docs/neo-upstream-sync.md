@@ -137,13 +137,13 @@ The merge usually brings database updates and a new `www/version.php`. Don't upg
   groupoffice_<name>`, a DB user of its own with grants on it only; the db26 copies of `groupoffice` and
   `groupoffice_neo` are stale since 2026-12-17), APFS-clone the data folder
   (`cp -Rc ~/Projects/docker/groupoffice26-neo/data <dir>/data`) and render a config with that `db_name` and the clone's own DB user and password (`db_host` go-db).
-- Run a container from the `go-php:8.4` image on networks `go-infra` (go-db) and `groupoffice26_go26` (db26, PHPUnit) with the worktree's
+- Run a container from the `go-php:8.4` image on network `go-infra` (go-db, also for PHPUnit) with the worktree's
   `www`, the module repos (business, nuw) from `~/Projects/groupoffice26/www/go/modules`, sf from
   `~/Projects/groupoffice26-neo-sf` and amd from `~/Projects/groupoffice26-neo-amd` (see "sf and amd modules for
   neo" below), the config, the
   data folder, and for PHPUnit `tests/` at `/usr/local/share/src/tests`, `www/` at `/usr/local/share/src/www` and
   `rendered/tests-config.go26.php` (from `~/Projects/go-docker`) over `tests/config.php`. Claim the cloned
-  database, the container and `db26:groupoffice_phpunit` on the board: in the `install` and `upgrade` modes (the
+  database, the container and `go-db:groupoffice_phpunit` on the board: in the `install` and `upgrade` modes (the
   default run) `tests/bootstrap.php` drops and creates the test config's `db_name` (it must start with
   `groupoffice_phpunit`, see `docs/neo-testing.md`), so a run on a shared name breaks another task's run. Copy `passwordHashCost = 4` from `tests/config.php` into the test
   config, or the three password hash cost tests fail.
