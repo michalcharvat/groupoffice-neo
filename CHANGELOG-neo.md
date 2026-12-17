@@ -1,6 +1,7 @@
 - Summary: in the new web client an announcement has a Permissions tab where you choose who may read it, as in the classic client
 - Core: in the new web client a new app password (My account, Account) needs at least one protocol: without one Save is refused with a message, as in GroupOffice 26
 - Core: in the new web client the categories of an event or a task are picked with check boxes in a list that stays open, so you can tick several at once and untick one to remove it, as in GroupOffice 26
+- Calendar: in the new web client a click on the month name of the small calendar opens the 12 months and a click on the year a list of years, to jump to a month without paging, as in GroupOffice 26
 - Core: in the new web client the recipient suggestions (e-mail, task and other recipient fields) offer every e-mail address of a contact, with its department and photo, and follow the order by the last e-mail you sent when that setting is on, as in the classic client
 - Core: in the new web client a list shows "Loading..." while a slow load runs and "Deleting..." while items are being deleted (a second delete meanwhile is ignored), Ctrl+A (Cmd+A on a Mac) in a list where you can select several items selects all of them instead of the page text, and a list sorted by a column the server no longer has (a removed custom field) loads unsorted instead of staying empty with an error, as in GroupOffice 26
 - Files: in the new web client the e-mails about changes in folders you subscribed to are sent while you are logged in, as in the classic client
