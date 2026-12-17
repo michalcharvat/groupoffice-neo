@@ -205,3 +205,26 @@ test.describe('email on a phone', () => {
 		}
 	});
 });
+
+// ExtJS EmailEditorPanel HtmlEditorImageInsert: the composer's editor uploads images and picks them in Files
+test('email: the composer inserts images (upload and "Add from GroupOffice")', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'email');
+
+	await app.callMethod(viewId, 'onCompose');
+
+	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+		  editorId   = await component(app, {reference: 'htmlField'}, {rootId: composerId});
+
+	try {
+		expect((await app.getComponent(editorId, ['imageUpload'])).imageUpload).toBe(true);
+		await expect(page.locator(`#${editorId} [data-cmd="image"]`)).toBeVisible();
+		await expect(page.locator(`#${editorId} [data-cmd="imageFromFiles"]`)).toBeVisible();
+		// the composer attaches Files its own way ("Add from personal folder"), not through the field's button
+		await expect(page.locator(`#${composerId} .go-attachmentsfield button[data-action="files"]`)).toHaveCount(0)
+	} finally {
+		await app.callMethod(composerId, 'close')
+	}
+});

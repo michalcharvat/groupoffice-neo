@@ -95,6 +95,7 @@ class HtmlEditor extends Base {
                 'focus',
                 'formatBlock',
                 'getValue',
+                'insertHtml',
                 'insertText',
                 'replaceValue',
                 'setImageBlob',
@@ -321,6 +322,35 @@ class HtmlEditor extends Base {
     }
 
     /**
+     * Inserts HTML at the last caret position, at the end when the editor never had the caret (insertText())
+     * @param {Object} data
+     * @param {String} data.id
+     * @param {String} data.html built by the worker, values escaped (GO.form.HtmlEditor#insertHtml())
+     * @returns {Boolean} false when the browser did not insert it (e.g. read-only)
+     */
+    insertHtml({id, html}) {
+        const item = this.map[id];
+
+        if (!item) {
+            return false
+        }
+
+        this.restoreRange(item);
+
+        if (!item.range) {
+            const selection = getSelection();
+            selection.selectAllChildren(item.editor);
+            selection.collapseToEnd()
+        }
+
+        // insertHTML keeps the browser's undo stack
+        const inserted = document.execCommand('insertHTML', false, String(html ?? ''));
+        this.saveRange(item);
+        this.sync(id);
+        return inserted
+    }
+
+    /**
      * @param {Object} data
      * @param {String} data.id
      * @param {Boolean} data.value
@@ -452,7 +482,9 @@ class HtmlEditor extends Base {
         const item   = this.map[id],
               images = [...transfer?.files || []].filter(file => file.type.startsWith('image/'));
 
-        if (!item || !images.length || item.editor.contentEditable === 'false') {
+        // pasted HTML with an image rendering (Word, a web page) pastes as usual: its text must not get lost (pasteImages too)
+        if (!item || !images.length || item.editor.contentEditable === 'false'
+            || (e.type === 'paste' && [...transfer.types || []].includes('text/html'))) {
             return
         }
 

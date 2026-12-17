@@ -1,5 +1,6 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import client from '../jmap/Client.mjs';
+import {canSelectFiles, selectFileBlobs} from './fileBlobs.mjs';
 import uploader from '../jmap/Uploader.mjs';
 import {clickedEditor, editorButtons, openBlobWith} from '../blobEditors.mjs';
 import {notifyError} from '../Notify.mjs';
@@ -20,6 +21,8 @@ import TextPrompt from '../view/TextPrompt.mjs';
  *
  * A file that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs) gets an
  * "Open with <editor>" button: a save there replaces the file's blob (not while the field is disabled).
+ *
+ * With the files module, "Add from GroupOffice" (addFromFiles) picks files there and adds blobs of them.
  */
 class AttachmentsField extends Field {
     static config = {
@@ -57,6 +60,12 @@ class AttachmentsField extends Field {
          * @member {Object[]} addButtons=[]
          */
         addButtons: [],
+        /**
+         * An "Add from GroupOffice" button when the files module is there (ExtJS AttachmentsField upload menu):
+         * the picked files become blobs. Off for a field whose owner adds files its own way (e-mail composer).
+         * @member {Boolean} addFromFiles=true
+         */
+        addFromFiles: true,
         /**
          * True makes an empty list invalid
          * @member {Boolean} required=false
@@ -104,7 +113,12 @@ class AttachmentsField extends Field {
         label.cn[0].multiple = me.multiple;
         me.multiple || (label.cn[2].text = t('Attach file'));
 
-        me.addButtons.length && me.vdom.cn.splice(3, 0, ...me.addButtons.map(({action, text, icon}) => ({
+        const buttons = [
+            ...me.addFromFiles && canSelectFiles() ? [{action: 'files', text: t('Add from Group-Office'), icon: 'folder'}] : [],
+            ...me.addButtons
+        ];
+
+        buttons.length && me.vdom.cn.splice(3, 0, ...buttons.map(({action, text, icon}) => ({
             tag: 'button', type: 'button', cls: ['go-attachmentsfield-add', 'go-attachmentsfield-extra'], 'data-action': action,
             cn : [{tag: 'span', cls: ['go-icon'], text: icon || 'add'}, {tag: 'span', cls: ['go-attachmentsfield-add-text'], text}]
         })));
@@ -211,14 +225,42 @@ class AttachmentsField extends Field {
     }
 
     /**
-     * @summary One of the `addButtons`: fires `addButtonClick` {action}
+     * @summary One of the `addButtons`: fires `addButtonClick` {action}; "Add from GroupOffice" adds the picked files
      * @param {Object} data neo DOM event
      * @protected
      */
     onAddButtonClick(data) {
         const action = data.path?.find(n => n.data?.action)?.data.action;
 
-        action && !this.disabled && this.fire('addButtonClick', {action})
+        if (!action || this.disabled) {
+            return
+        }
+
+        action === 'files' ? this.onAddFromFiles() : this.fire('addButtonClick', {action})
+    }
+
+    /**
+     * @summary "Add from GroupOffice": picks files of the files module and adds blobs of them
+     * @returns {Promise<void>}
+     */
+    async onAddFromFiles() {
+        let me    = this,
+            epoch = me.#epoch;
+
+        // flush() waits for it: a save right after Ok must not miss the files while createBlob runs
+        const pick = selectFileBlobs({appName: me.appName, windowId: me.windowId, title: t('Add from Group-Office'), single: !me.multiple});
+
+        me.uploads.add(pick);
+
+        try {
+            const blobs = await pick;
+
+            blobs && !me.isDestroyed && epoch === me.#epoch && me.addBlobs(blobs)
+        } catch (e) {
+            me.isDestroyed || notifyError(me, e)
+        } finally {
+            me.uploads.delete(pick)
+        }
     }
 
     /**
@@ -246,32 +288,42 @@ class AttachmentsField extends Field {
                 return
             }
 
-            const oldValue = me.value,
-                  added    = blobs.map(blob => me.blobToItem(blob));
-
-            // blobs are content hashes: the same content again keeps the existing entry
-            // (the custom field stores one row per blob and would drop its description)
-            const current = new Set((oldValue || []).map(a => a.blobId)),
-                  fresh   = added.filter((a, i) => !current.has(a.blobId) && added.findIndex(b => b.blobId === a.blobId) === i);
-
-            if (me.multiple && !fresh.length) {
-                return
-            }
-
-            // single: the chosen file replaces the current one, unless it has the same content
-            const last = added[added.length - 1];
-
-            if (!me.multiple && oldValue?.length === 1 && oldValue[0].blobId === last.blobId) {
-                return
-            }
-
-            me.value = me.multiple ? [...oldValue || [], ...fresh] : [last];
-            me.fireUserChangeEvent(me.value, oldValue)
+            me.addBlobs(blobs)
         } catch (e) {
             notifyError(me, e)
         } finally {
             me.uploads.delete(upload)
         }
+    }
+
+    /**
+     * @summary Adds blobs (blobToItem()), the same content only once; without `multiple` the last replaces the file.
+     * @param {Object[]} blobs [{blobId, name, ...}]
+     */
+    addBlobs(blobs) {
+        let me = this;
+
+        const oldValue = me.value,
+              added    = blobs.map(blob => me.blobToItem(blob));
+
+        // blobs are content hashes: the same content again keeps the existing entry
+        // (the custom field stores one row per blob and would drop its description)
+        const current = new Set((oldValue || []).map(a => a.blobId)),
+              fresh   = added.filter((a, i) => !current.has(a.blobId) && added.findIndex(b => b.blobId === a.blobId) === i);
+
+        if (me.multiple && !fresh.length) {
+            return
+        }
+
+        // single: the chosen file replaces the current one, unless it has the same content
+        const last = added[added.length - 1];
+
+        if (!me.multiple && oldValue?.length === 1 && oldValue[0].blobId === last.blobId) {
+            return
+        }
+
+        me.value = me.multiple ? [...oldValue || [], ...fresh] : [last];
+        me.fireUserChangeEvent(me.value, oldValue)
     }
 
     /**

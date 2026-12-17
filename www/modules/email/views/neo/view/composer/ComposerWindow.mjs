@@ -213,8 +213,9 @@ class ComposerWindow extends Window {
                 name     : 'htmlbody',
                 reference: 'htmlField',
                 cls      : ['go-email-composer-body'],
-                // pasted images become data: images, embedded by the server on send
-                pasteImages: true,
+                // images (pasted, dropped, uploaded or picked in Files: ExtJS HtmlEditorImageInsert) become blobs,
+                // embedded by the server on send (GO\Base\Mail\Message::_embedPastedImages())
+                imageUpload: true,
                 plugins  : [{module: HtmlEditorEmojiPlugin}],
                 flex     : 1,
                 hidden   : !me.isHtml
@@ -924,6 +925,10 @@ class ComposerWindow extends Window {
         try {
             // uploads still running; the editor sends its value delayed (typing then Ctrl+Enter)
             await me.getReference('attachmentsField').flush();
+            // until none is left: an image pasted while waiting must not go out as a local blob: URL
+            while (me.htmlField.uploads.size && !me.isDestroyed) {
+                await Promise.allSettled([...me.htmlField.uploads])
+            }
             await me.syncEditorValue();
 
             if (me.isDestroyed) {
