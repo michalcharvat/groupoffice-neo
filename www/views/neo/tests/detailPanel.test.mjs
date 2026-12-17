@@ -11,7 +11,8 @@ const {default: Panel}         = await import('../src/detail/Panel.mjs'),
       {default: Button}        = await import('../src/button/Button.mjs'),
       {default: client}        = await import('../src/jmap/Client.mjs'),
       {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs'),
-      {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs');
+      {default: ConfirmDialog} = await import('../src/view/ConfirmDialog.mjs'),
+      {default: activeItem}    = await import('../src/util/activeItem.mjs');
 
 const proto = Panel.prototype;
 
@@ -306,42 +307,46 @@ describe('GO.detail.Panel', () => {
         assert.equal(panel.fired[1].data.record.id, 3);
     });
 
-    it('showRecord() reports a newly shown item once (User/setActiveItem), not again on a reload', async () => {
-        const calls = [];
-        client.call = async (method, params) => (calls.push({method, params}), {success: true});
-        client.user = {id: 1};
-
-        const panel = fakePanel();
-
-        panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
-        panel.setRecord({id: 9, name: 'First, reloaded', permissionLevel: 50});
-        panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
-        // emptied, then the same item again: another panel may have reported its item meanwhile
-        panel.setRecord(null);
-        panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
-
-        assert.deepEqual(calls, [
-            {method: 'User/setActiveItem', params: {entity: 'Note', id: '9', title: 'First'}},
-            {method: 'User/setActiveItem', params: {entity: 'Note', id: '10', title: 'Second'}},
-            {method: 'User/setActiveItem', params: {entity: 'Note', id: '10', title: 'Second'}}
-        ]);
-    });
-
-    it('showRecord() reports the item again after a failed report', async () => {
-        let calls = 0;
-        client.call = async () => { calls++; throw new Error('offline') };
-        client.user = {id: 1};
-
-        const panel = fakePanel(), warn = console.warn;
-        console.warn = () => {};
+    it('showRecord() reports a newly shown item to activeItem, not on a reload (buffer, resend, business/mcp: activeItem.test.mjs)', () => {
+        const calls = [], set = activeItem.set;
+        activeItem.set = async (...args) => (calls.push(args), true);
 
         try {
+            const panel = fakePanel();
+
+            panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+            panel.setRecord({id: 9, name: 'First, reloaded', permissionLevel: 50});
+            panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
+            // emptied, then the same item again: reported again
+            panel.setRecord(null);
+            panel.setRecord({id: 10, title: 'Second', permissionLevel: 50});
+            assert.deepEqual(calls, [['Note', '9', 'First'], ['Note', '10', 'Second'], ['Note', '10', 'Second']]);
+        } finally {
+            activeItem.set = set
+        }
+    });
+
+    it('showRecord() reports the same item again after a failed report and after activeItem.resendAfter', async () => {
+        let calls = 0, ok = false;
+        const set = activeItem.set;
+        activeItem.set = async () => (calls++, ok);
+
+        try {
+            const panel = fakePanel();
+
+            panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+            await new Promise(r => setTimeout(r, 0));
+            ok = true;
             panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
             await new Promise(r => setTimeout(r, 0));
             panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
-            assert.equal(calls, 2);
+            assert.equal(calls, 2, 'retried once after the failure, then a reload');
+
+            panel.activeItemTime -= activeItem.resendAfter;
+            panel.setRecord({id: 9, name: 'First', permissionLevel: 50});
+            assert.equal(calls, 3, 'again after resendAfter');
         } finally {
-            console.warn = warn
+            activeItem.set = set
         }
     });
 
