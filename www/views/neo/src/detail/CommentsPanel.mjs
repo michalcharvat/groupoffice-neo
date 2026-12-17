@@ -12,6 +12,7 @@ import Card       from './Card.mjs';
 import {enableImageZoom} from '../view/ImageWindow.mjs';
 import {blobImages} from '../Markdown.mjs';
 import {fmt, t} from '../Translate.mjs';
+import {isMedia, viewFile} from '../util.mjs';
 
 /** CommentLabel colour: hex without "#" (GOUI colorfield) */
 const HEX = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
@@ -103,7 +104,9 @@ class CommentsPanel extends Card {
             domListeners: [{click: data => this.onListClick(data), delegate: '.go-comment-more'},
                 {keydown: data => ['Enter', ' '].includes(data.key) && this.onListClick(data), delegate: '.go-comment-more'},
                 {click: data => this.onAvatarClick(data), delegate: '.go-comment-avatar'},
-                {keydown: data => ['Enter', ' '].includes(data.key) && this.onAvatarClick(data), delegate: '.go-comment-avatar'}]
+                {keydown: data => ['Enter', ' '].includes(data.key) && this.onAvatarClick(data), delegate: '.go-comment-avatar'},
+                {click: data => this.onMediaClick(data), delegate: '.go-comment-media'},
+                {keydown: data => ['Enter', ' '].includes(data.key) && this.onMediaClick(data), delegate: '.go-comment-media'}]
         }, {
             module     : CommentEditor,
             reference  : 'input',
@@ -269,8 +272,12 @@ class CommentsPanel extends Card {
             const url  = client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId),
                   name = escapeHtml(a.name || a.blobId);
 
-            return `<div class="go-comment-attachment"><span class="go-icon">description</span>`
-                + `<a href="${escapeHtml(url)}&amp;inline=1" target="_blank" rel="noopener">${name}</a>`
+            // audio and video play in a window of this page (onMediaClick(), GOUI viewFile()), not a tab of their own
+            const open = isMedia(a.name)
+                ? `<a class="go-comment-media" role="button" tabindex="0" data-blob-id="${escapeHtml(String(a.blobId))}" data-name="${name}">${name}</a>`
+                : `<a href="${escapeHtml(url)}&amp;inline=1" target="_blank" rel="noopener">${name}</a>`;
+
+            return `<div class="go-comment-attachment"><span class="go-icon">description</span>${open}`
                 + `<a class="go-icon go-print-hide" href="${escapeHtml(url)}" download="${name}" title="${escapeHtml(t('Download'))}">download</a></div>`
         }).join('')}</div>` : ''
     }
@@ -282,6 +289,17 @@ class CommentsPanel extends Card {
      */
     static mayChange(comment) {
         return comment.permissionLevel >= LEVEL_DELETE
+    }
+
+    /**
+     * @summary A click on an audio or video attachment: plays it in a window (viewFile()).
+     * @param {Object} data neo DOM event
+     * @protected
+     */
+    onMediaClick(data) {
+        const {blobId, name} = data.path?.find(node => node.data?.blobId !== undefined)?.data || {};
+
+        blobId && viewFile(this, client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId) + '&inline=1', name)
     }
 
     /**
