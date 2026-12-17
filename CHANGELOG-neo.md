@@ -1,3 +1,4 @@
+- Core: in the new web client an open edit window (a contact, a note) warns as soon as someone else changes the item and asks whether to load their changes, also when you have not changed anything yet, as in the classic client; No keeps what is in the window
 - Core: in the new web client a save is no longer refused with "Someone else changed this data meanwhile" when someone else changed another item of the same kind (another contact, another note) shortly before, and a new group with a taken name shows "The property must be unique" instead of that message
 - Core: in the new web client a list you sorted (Notes) opens in your sort right away, with one request, instead of loading in the default order first
 - Core: the new web client opens one push connection instead of restarting it for every list it loads (up to 76 times when System settings opened), and it no longer reloads every open list each time that connection is renewed (every two minutes)
