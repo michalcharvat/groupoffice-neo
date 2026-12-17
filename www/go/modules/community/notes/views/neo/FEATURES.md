@@ -60,7 +60,7 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 | 12 | Select all books | N`view/Main.mjs:89`, `:405` | ✓ notesGridBooks.spec:241 (the box checks all, again none: "All notes"); moduleDeepLinks.spec:17 clicks it too | = s07 |
 | 13 | Search in the books | N`view/Main.mjs:98`, `:369` | ✓ notesGridBooks.spec:148 (search icon, typed, Enter; empty shows all again) | = s08 |
 | 14 | Add a book (+ → NoteBookDialog, save) | N`view/Main.mjs:104`, `:432` | ✓ notesGridBooks.spec:148 | = N1 s09 |
-| 15 | Edit a book (⋮ Edit, manage); share panel read-only without manage | N`view/Main.mjs:415`, N`view/NoteBookDialog.mjs:43`, C`form/Dialog.mjs:407` | ✓ notesGridBooks.spec:148 (⋮ Edit opens the book, saved), notesGridBooks.spec:195 (disabled without manage); share panel: notes.spec:155 (read-only book by method: ⋮ Edit is disabled for it) | = s10; = N1 s11 |
+| 15 | Edit a book (⋮ Edit, manage); share panel read-only without manage | N`view/Main.mjs:415`, N`view/NoteBookDialog.mjs:43`, C`form/Dialog.mjs:407` | ✓ notesGridBooks.spec:148 (⋮ Edit opens the book, saved), notesGridBooks.spec:195 (disabled without manage); share panel: notes.spec:171 (read-only book by method: ⋮ Edit is disabled for it) | = s10; = N1 s11 |
 | 16 | Delete a book (⋮ Delete: manage and `mayChangeNoteBooks`, confirm) | N`view/Main.mjs:424`, `:444` | ✓ notesGridBooks.spec:148 (⋮ Delete, confirm, gone on the server), notesGridBooks.spec:195 (disabled without manage or `mayChangeNoteBooks`) | = s10; = N1 s12 |
 | 17 | Drag notes onto a book moves them (write on the book; 6.8 only, GOUI dropped it) | N`view/Main.mjs:636`, N`view/NoteBookGrid.mjs:31` | ◐ notesGridBooks.spec:427 (mouse drag of one note and of a selection; no drop on a book without write not asserted: the test user writes in every book) | |
 | 18 | Saved filters (9 filter types), ANDed with books and search | N`view/Main.mjs:31`, `:113`, `:468` | ◐ notesGridBooks.spec:464 (a checked filter ANDed with book and search, each one narrowing; the filter made by JMAP, one of the 9 types) | |
@@ -73,12 +73,12 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 | 20 | More notes load on scroll | N`view/NoteGrid.mjs` | ✓ notesGridBooks.spec:494 (40, the mouse wheel loads the other 5) | |
 | 21 | Toolbar search, also `name:value` | N`view/Main.mjs:476` | ✓ notesGridBooks.spec:293 (text and `name:"…"`); notes.spec, moduleDeepLinks.spec search by the toolbar too | ≠ U1 s14 |
 | 22 | Table title with the count | N`view/Main.mjs:142` | ✓ notesGridBooks.spec:241, :494 ("1 note", "3 notes", "45 notes") | = s05 |
-| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ✓ notesGridBooks.spec:419 (starts in the checked book, not the first writable); notes.spec:109 (disabled without a checked book), :270 (enabled for a writable checked book; disabled for a read-only one only when the test user sees one) | ≠ N2, U2 s15; ≠ U2 s16 |
+| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ✓ notesGridBooks.spec:419 (starts in the checked book, not the first writable); notes.spec:125 (disabled without a checked book), :270 (enabled for a writable checked book; disabled for a read-only one only when the test user sees one) | ≠ N2, U2 s15; ≠ U2 s16 |
 | 24 | A new note is selected and shown after save | N`view/Main.mjs:566`, C`modules/ModulePanel.mjs:291` | ✓ notesGridBooks.spec:293 (the saved note in the detail and selected, no search by the test) | ≠ U2 s16 |
 | 25 | Row → detail and route | N`view/Main.mjs:488` | ✓ notesGridBooks.spec:293 (click: detail and `notes/note/<id>`) | = s17 |
 | 26 | Double click edits (write, not legacy encrypted) | N`view/Main.mjs:272` | ◐ notesGridBooks.spec:293 (opens the dialog; the refusals without write or for legacy encrypted notes not asserted) | = s18 |
 | 27 | Delete key deletes the selection | N`view/Main.mjs:258` | ✓ notesGridBooks.spec:293 (one note, then two selected: Yes, gone on the server, the third stays) | = N1 s19 |
-| 28 | Multi-select toolbar: delete | N`view/Main.mjs:172`, `:575` | ✓ notes.spec:57 (two rows selected with the mouse, the toolbar's delete button) | = N1 s20 |
+| 28 | Multi-select toolbar: delete | N`view/Main.mjs:172`, `:575` | ✓ notes.spec:66 (two rows selected with the mouse, the toolbar's delete button) | = N1 s20 |
 | 29 | Multi-select toolbar: batch edit (6.8) | N`view/Main.mjs:165` | ✓ notesGridBooks.spec:514 (custom text field on two of three notes) | |
 | 30 | ⋮ Import CSV / XLSX / JSON | N`view/Main.mjs:624`, `:700` | ◐ notesGridBooks.spec:569 (JSON only; no push for background imports, see above) | ≠ I s21 |
 | 31 | ⋮ Export XLSX / CSV / HTML / JSON of the shown query | N`view/Main.mjs:703` | ◐ notesGridBooks.spec:569 (JSON of the shown book downloaded; XLSX / CSV / HTML with the column dialog not) | ≠ I s21; ≈ s22 |
@@ -155,7 +155,7 @@ decides on save). Not changed here.
 | # | Behaviour | neo code | e2e | 26 = neo |
 |---|---|---|---|---|
 | 71 | Public route `#note/<id>` (6.8), an alias of `notes/note/<id>` | C`../apps/go/view/MainView.mjs:1288` | ✗ | |
-| 72 | Enter edits the selected note (6.8 `onNoteGridKeyPress`), same rules as double click | N`view/Main.mjs:277` | ✓ notes.spec:270 | |
+| 72 | Enter edits the selected note (6.8 `onNoteGridKeyPress`), same rules as double click | N`view/Main.mjs:277` | ✓ notes.spec:286 | |
 | 73 | Ctrl+Enter in the editor saves the note (6.8 `ctrlenter`) | **gap** (core HtmlEditor, PORTING Decisions) | ✗ | |
 | 74 | Emoji button in the HTML editor (6.8; GOUI has none) | N`view/NoteDialog.mjs:191` | ✗ | |
 | 75 | Modified column visible; sorted by name (GOUI; 6.8: newest first) | N`view/NoteGrid.mjs:66`, `:106` | ✗ | |
@@ -172,7 +172,7 @@ From the 6.8 / 26 sources against neo (Codex review, 2026-12-17). Each is decide
   **26**: opening with no book checked loads nothing and disables Add (RUNTIME-DIFF N2); unchecking the last book
   later sends `noteBookId: []`, which the server reads as all notes (26 does the same).
 - Row 23: Add with no creatable book checked: 6.8 disables it, GOUI uses the first checked book (U2).
-  **Fixed, 6.8**: Add needs a checked book the user may add to; the dialog starts in it. notes.spec:270.
+  **Fixed, 6.8**: Add needs a checked book the user may add to; the dialog starts in it. notes.spec:286.
 - Row 30: 6.8 Import passes the first checked creatable book. **Fixed, 6.8**: neo passes it as `values.noteBookId`,
   so every imported note goes to that book (the server applies `values` over the file's own `noteBookId`).
 - Row 21: 6.8 search knows `created:` / `modified:`. **Keep neo** (`createdat:` / `modifiedat:`): the server's
@@ -195,10 +195,10 @@ Found by the dialog, detail, settings and entry point tests (2026-12-17), not ch
 - Row 3: with a saved sf/workspaces workspace that holds no notes panel, a notes route (quick add's redirect) leaves
   the workspace's tab shown and no notes tab.
 - A note made by JMAP after the app loaded notes, with no push arriving, makes the app's next note save fail with
-  "Someone else changed this data meanwhile" (`ifInState`, as GO 26). Specs create their data before the app loads it.
+  "Someone else changed this data meanwhile" (`ifInState`, as GO 26). Specs that save or delete through the app create their data before the app loads it.
 
 ## Next
 
-The ✗ rows are on the board as e2e cards (encryption first: a wrong save loses the note's text). Making this list
+The remaining ✗ rows (71, 73-79) have no e2e yet. Making this list
 semi-automatic in `neo-structure-extract.mjs` (handlers, JMAP calls, routes, rights per module) waits for the
 extractor fixes card.
