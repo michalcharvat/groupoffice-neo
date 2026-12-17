@@ -31,7 +31,7 @@ No scenario showed neo losing or corrupting data.
 |---|---|---|---|
 | N1 | neo sends no `ifInState` with `/set` (26 sends the store's state on every set): no conflict check, a stale client overwrites a newer change without a `stateMismatch` | every set | **neo bug** (core `JmapStore`) |
 | N2 | No book checked (also "remember last" with an empty list): neo queries all notes and enables Add; 26 shows an empty grid (s15: queries `noteBookId: []`; s04: no query) and disables Add | s04, s15 | **neo bug** (parity) |
-| N3 | Clicking a book's name: 26 selects only that book, neo toggles it as the box does | s06 | **neo bug** (core CheckList parity) |
+| N3 | Clicking a book's name: 26 selects only that book, neo toggles it as the box does | s06 | **neo bug** (core CheckList parity), fixed: `CheckList` selects only the clicked row (`clickToAdd` toggles), e2e `notes.spec.mjs` |
 | N4 | Deleting the note shown in the detail: neo clears the detail but keeps `#notes/note/<deleted id>`; 26 goes back to `note` | s24 | **neo bug** (minor), fixed 2026-12-17: the module's delete calls `leaveDeletedRecords()` (also Address book, Tasks); e2e `notes.spec.mjs` |
 | U1 | Search `name:Alpha`: 26 sends it as plain text (no result); neo parses the prefix to a `name` filter like 6.8 | s14 | GO 26 bug |
 | U2 | 26's note dialog offers read-only books and presets one when only that book is checked; neo offers creatable books only | s15, s16 | GO 26 bug |

@@ -70,6 +70,8 @@ class Main extends ModulePanel {
                 module      : CheckList,
                 reference   : 'actionList',
                 flex        : 'none',
+                // GOUI: a checkbox per row, its label toggles it
+                clickToAdd  : true,
                 displayField: 'name',
                 store       : {keyProperty: 'id', data: ACTIONS.map(([id, text]) => ({id, name: coreT(text)}))}
             }, {
@@ -80,6 +82,8 @@ class Main extends ModulePanel {
                 module      : CheckList,
                 reference   : 'typeList',
                 flex        : 'none',
+                // GOUI: a checkbox per row, its label toggles it
+                clickToAdd  : true,
                 displayField: 'name',
                 store       : {keyProperty: 'id', data: []}
             }]

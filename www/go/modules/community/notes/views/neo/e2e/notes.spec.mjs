@@ -156,3 +156,48 @@ test('notes: the permissions of a note book are read-only without manage', async
 		await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close')
 	}
 });
+
+// RUNTIME-DIFF N3: a click on a book's name selects only that book as GOUI's RowSelect; its box and Ctrl/Cmd toggle
+test('notes: a click on a book name selects only that book, its box adds it', async ({neuralLink, page}) => {
+	const prefix = `e2e book ${Date.now()}`;
+
+	await login(page);
+
+	// the clicks below save the checked books when the user has "remember last items": put them back after
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}]] = await jmap(page, [['User/get', {ids: [userId], properties: ['notesSettings']}, 'u']]);
+
+	try {
+		const [[, {created}]] = await jmap(page, [['NoteBook/set', {create: {a: {name: prefix + ' A'}, b: {name: prefix + ' B'}}}, 's']]),
+			  [a, b] = [created.a.id, created.b.id].map(String),
+			  app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'notes'),
+			  listId = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId}),
+			  row    = suffix => page.locator(`#${listId} .neo-list-item`, {hasText: `${prefix} ${suffix}`}),
+			  checked = async () => (await app.callMethod(listId, 'getCheckedIds')).map(String).sort(),
+			  filter  = async () => ((await app.getComponent(gridId, ['store.jmapFilter']))['store.jmapFilter'].noteBookId || []).map(String).sort();
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await until(async () => (await row('B').count()) === 1, 'both new books in the list');
+
+		// the boxes add both books to what is checked
+		await row('A').locator('.go-check').click();
+		await row('B').locator('.go-check').click();
+		await until(async () => (await checked()).includes(a) && (await checked()).includes(b), 'both books checked by their boxes');
+
+		// the name: only that book, the notes of that book alone
+		await row('A').locator('.go-check-list-text').click();
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([a]), 'only book A checked');
+		await until(async () => JSON.stringify(await filter()) === JSON.stringify([a]), 'the grid filtered on book A');
+
+		// Ctrl/Cmd + name adds, the box removes
+		await row('B').locator('.go-check-list-text').click({modifiers: ['ControlOrMeta']});
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([a, b].sort()), 'Ctrl/Cmd adds book B');
+		await row('A').locator('.go-check').click();
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([b]), 'the box removes book A');
+	} finally {
+		await cleanUp(page, 'NoteBook', 'name', prefix, {filter: {}});
+		await jmap(page, [['User/set', {update: {[userId]: {notesSettings: {lastNoteBookIds: notesSettings?.lastNoteBookIds ?? []}}}}, 's']])
+	}
+});
