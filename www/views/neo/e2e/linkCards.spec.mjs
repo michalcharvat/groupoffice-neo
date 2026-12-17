@@ -26,7 +26,7 @@ async function createItems(page, notes) {
 	return {noteId: ids[0], taskId: tasks.t.id}
 }
 
-test('link cards: Links and Incomplete tasks are grids: 5 rows, Show more, count, ⋮ unlink, row opens', async ({neuralLink, page}) => {
+test('link cards: Links and Incomplete tasks are grids: 5 rows, Show more, count, ⋮ unlink asks to unlink, row opens', async ({neuralLink, page}) => {
 	await login(page);
 
 	const {noteId, taskId} = await createItems(page, 7),
@@ -56,9 +56,18 @@ test('link cards: Links and Incomplete tasks are grids: 5 rows, Show more, count
 	// the ⋮ column is locked at the row's end (a body of its own): its first button is row 0's
 	await card.locator('.go-row-action').first().click();
 	await page.locator('.go-menu').getByText('Unlink', {exact: true}).click();
+
+	// GO 26 (LinksDetailPanel) asks to unlink, not to delete the linked item
+	const question = await app.getComponent(await component(app, {className: 'GO.view.ConfirmDialog'}), ['title', 'message']);
+
+	expect([question.title, question.message]).toEqual(['Delete', 'Are you sure you want to unlink this item?']);
 	await confirm(app);
 	await until(async () => !(await records(app, gridId)).some(r => r.id === first.id), 'the unlinked row gone');
 	await expect(card.locator('h3')).toHaveText('Links (5)');
+
+	const [[, {notFound}]] = await jmap(page, [['Link/get', {ids: [first.id]}, 'g']]);
+
+	expect(notFound.map(String)).toEqual([String(first.id)]);
 
 	// a row click opens the linked note
 	const [next] = await records(app, gridId);

@@ -1,4 +1,4 @@
-import {cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, saveDialog, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
 
 const name = `e2e comments ${Date.now()}`,
 	  dir  = process.env.NEO_SCREENSHOTS;
@@ -68,6 +68,73 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 		await confirm(app);
 		await expect(card.locator('.go-comment')).toHaveCount(0)
 	});
+}
+
+test('comments: a right click on a comment opens Edit / Delete (GO 26), not the browser menu; disabled on a comment of another', async ({neuralLink, page, baseURL}) => {
+	await login(page, credentials());
+
+	const noteId = await createNote(page),
+		  admin  = await apiSession(baseURL, credentials('admin_'));
+	let theirId;
+
+	try {
+		// another user's comment: the user may read it, not change it
+		theirId = (await admin.call([['Comment/set', {create: {c: {entity: 'Note', entityId: noteId, text: '<p>their comment</p>'}}}, 's']]))[0][1].created.c.id;
+		await rightClickMenu(page, neuralLink, noteId)
+	} finally {
+		// the user may not delete it; the note's cleanup would leave it to the garbage collector
+		try {
+			theirId && await admin.call([['Comment/set', {destroy: [theirId]}, 'd']])
+		} finally {
+			await admin.dispose()
+		}
+	}
+});
+
+/**
+ * The user's own comment beside another's on the note: right clicks, menu state, Delete
+ */
+async function rightClickMenu(page, neuralLink, noteId) {
+	const [[, {created}]] = await jmap(page, [['Comment/set', {create: {c: {entity: 'Note', entityId: noteId, text: '<p>my comment</p>'}}}, 's']]),
+		  app        = await neuralLink.connectToApp('go'),
+		  detailId   = await openDetail(app, 'notes/note/' + noteId),
+		  commentsId = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: detailId}),
+		  card       = page.locator('#' + commentsId),
+		  theirs     = card.locator('.go-comment').filter({hasText: 'their comment'}),
+		  mine       = card.locator('.go-comment').filter({hasText: 'my comment'}),
+		  menu       = page.locator('.go-menu'),
+		  // the right click reaches the window unprevented only when the browser would show its own menu
+		  rightClick = async locator => {
+			  await page.evaluate(() => window.addEventListener('contextmenu', e => { window.e2eContextMenu = e.defaultPrevented }, {once: true}));
+			  await locator.click({button: 'right'});
+			  expect(await page.evaluate(() => window.e2eContextMenu), 'the browser menu prevented').toBe(true)
+		  },
+		  menuItems = async () => (await until(async () => {
+			  const items = await records(app, await component(app, {className: 'GO.menu.List'}));
+			  return items.length && items
+		  }, 'the comment menu')).map(({text, disabled}) => [text, !!disabled]);
+
+	await expect(card.locator('.go-comment')).toHaveCount(2);
+	await expect(theirs.locator('.go-comment-more')).toHaveCount(0);
+
+	await rightClick(theirs.locator('.go-comment-text'));
+	await expect(menu).toBeVisible();
+	expect(await menuItems()).toEqual([['Edit', true], ['Delete', true]]);
+	await page.keyboard.press('Escape');
+	await expect(menu).toHaveCount(0);
+
+	// the own comment: Delete asks, then removes it on the server
+	await rightClick(mine.locator('.go-comment-text'));
+	await expect(menu).toBeVisible();
+	expect(await menuItems()).toEqual([['Edit', false], ['Delete', false]]);
+	await menu.getByText('Delete', {exact: true}).click();
+	await confirm(app);
+	await expect(card.locator('.go-comment')).toHaveCount(1);
+	await expect(theirs).toHaveCount(1);
+
+	const [[, {list, notFound}]] = await jmap(page, [['Comment/get', {ids: [created.c.id]}, 'g']]);
+
+	expect([list.length, notFound.map(String)]).toEqual([0, [String(created.c.id)]])
 }
 
 test('comments: files attached with "Attach file" and the toolbar button are saved with the comment and listed', async ({neuralLink, page}) => {
