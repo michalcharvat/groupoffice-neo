@@ -26,6 +26,9 @@ and checks that each row of a module's `views/neo/PORTING.md` actually holds.
 3. **Record.** Findings go below, under the module, and the module's status in the table. Fixes, map corrections
    (`PORTING.md`, README) included, go on the board as one card per module; a finding marked "decide" needs the
    owner's answer first.
+4. **Behaviour coverage (pilot: notes, 2026-12-17).** List every behaviour of 26 and 6.8 (handlers, JMAP calls,
+   routes, rights, permission checks), give each its neo file:line and the e2e test that asserts it, and count
+   ✓ / ◐ / ✗. The share of ✓ rows is the "surely ported" figure. Template: `go/modules/community/notes/views/neo/FEATURES.md`.
 
 Kinds: **6.8-dropped** (26 removed it), **neo-missing**, **neo-differs**, **map-wrong** (`PORTING.md` or the
 module's README does not match the code). Refs: `G` = `views/goui/script/`, `E` = `views/extjs3/` (26),
