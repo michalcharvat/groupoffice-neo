@@ -1157,7 +1157,12 @@ class Main extends ModulePanel {
                 groups.includes(groupId) && (update[c.id] = {groups: groups.filter(id => id !== groupId)})
             });
 
-            Object.keys(update).length && await client.set('Contact', {update});
+            if (Object.keys(update).length) {
+                await client.set('Contact', {update});
+                // an own change patches the records, it does not requery: shown group, they leave its list (ExtJS store.remove())
+                this.isDestroyed || String(this.groupFilter?.id) !== groupId || this.getReference('grid').store.load({keepCount: true}).catch(() => {})
+            }
+
             return true
         } catch (e) {
             this.isDestroyed || this.showError(e);
