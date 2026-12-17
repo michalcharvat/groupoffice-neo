@@ -1,0 +1,114 @@
+# neo runtime diff: the same story in the classic client and in neo
+
+A module's e2e specs prove what they assert. The runtime diff asks something else: does neo do **the same** as
+GO 26 when a user does the same thing? It runs every scenario of a module in both clients and compares what reached
+the server and what the user sees. Pilot: notes (`go/modules/community/notes/views/neo/RUNTIME-DIFF.md`, evidence in `views/neo/test-results/runtime-diff/notes-final`).
+
+## One instance, both clients
+
+The neo branch keeps the classic client: `?webclient=classic` renders it for that page (`docs/neo-switch.md`). A
+go-cards card therefore serves GO 26's client (ExtJS shell + the module's GOUI bundle) and neo **on one database and
+one server**: the same rights and settings, and no server difference can hide in the result. The data is seeded again
+before every scenario and client, so both start from equal data with other ids; the comparison uses names. Before using it, check that the
+module's `views/goui` and its backend equal master (`git diff --stat master HEAD -- <module>`); for notes they are
+identical, and the GOUI bundle the card serves is byte-identical to the one `:8026` serves.
+
+Card setup (once per card, the files are gitignored build output, copied from the main checkout):
+
+```sh
+# build output the classic client needs in a card worktree $W (main checkout $M = ~/Projects/groupoffice26-neo/www)
+cd $M && find . -path ./node_modules -prune -o -type d -path '*views/goui/dist' -print | while read d; do mkdir -p "$W/$d"; rsync -a "$d/" "$W/$d/"; done
+cp $M/views/Extjs3/themes/Paper/style.css $M/views/Extjs3/themes/Paper/htmleditor.css $W/views/Extjs3/themes/Paper/
+cp $M/go/modules/community/addressbook/views/extjs3/themes/default/style.css $W/go/modules/community/addressbook/views/extjs3/themes/default/
+cp $M/go/modules/community/oauth2client/views/extjs3/themes/default/style.css $W/go/modules/community/oauth2client/views/extjs3/themes/default/
+# neo: node_modules link and themes (docs/neo-testing.md)
+cd $W/views/neo && rmdir node_modules && ln -s $M/views/neo/node_modules node_modules && npm run build-themes
+```
+
+Without `style.css` the classic page is an error page ("filemtime(): stat failed").
+
+## Run
+
+```sh
+# run all scenarios of a module against card port 8030 (max 3 e2e runs at a time)
+cd www/views/neo && ~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+  node e2e/diff/runtimeDiff.mjs --scenarios ../../go/modules/community/notes/views/neo/e2e/runtimeDiff.scenarios.mjs --url http://localhost:8030/
+```
+
+Options: `--only id,id`, `--clients classic,neo`, `--out <dir>` (default `views/neo/test-results/runtime-diff/<module>`,
+gitignored), `--headed`. `--url` is required and must be a go-cards card (`http://localhost:8030`-`8039`): the run
+changes data (a test user, books, notes), so the dev instances `:8026` / `:8027` and every other host are refused.
+A run of the 38 notes scenarios takes about 35 minutes.
+
+Output per scenario: `<id>/classic.json` and `<id>/neo.json` (every captured JMAP request and response, the semantic
+calls, observations, end state, URL, errors), `<id>/diff.json`, screenshots `<id>-<client>-end.png`; and
+`results.json` / `results.md` for the run.
+
+## What is compared
+
+- **Semantic calls**: every `/set` and custom method with its arguments and whether it failed (`=> FAILED`), in order
+  and with repeats; every `/query` with filter and sort, counted once (stores reload); on the scenario file's
+  `module.entities`. `/get` and `/changes` are evidence only (caching differs). Filters are canonical: an `AND` of
+  conditions with distinct keys is merged into one object, `AND` / `OR` conditions are sorted. Ids become names
+  (`Note:Alpha note`): the method's own entity for `id`, `ids`, `update`, `destroy`, the key for `…Id`/`…Ids`
+  (`defaultNoteBookId` → NoteBook, the longest entity name the key ends with), `entity` for custom methods such as
+  `User/setActiveItem {entity, id}`; records the run made are named from the `/set` responses. State preconditions
+  (`ifInState`, `sinceState`) keep their presence as `<state>`, not their value. Dropped: volatile keys (`position`,
+  `limit`, dates, `aclId`), empty `create`/`update`/`destroy` (classic sends them), `isAscending: true` and a trailing
+  ascending `id` tie-breaker in sorts (JMAP defaults). Creates become `#new1`, `#new2`, ordered by payload.
+- **End state**: what the scenario file's `state()` reads after the run, by name (no ids).
+- **Observations**: what the scenario observes in the UI (`ctx.observe(key, value)`): texts, lists, enabled
+  states, the route with ids as names. Layout is not compared: observe what a user can do or read, not where it is.
+
+Changes (everything but queries) are also compared in order: the same calls in another order are DIFFERENT
+(`order` in `diff.json`). A failed call carries `=> FAILED <type>` and so never equals a successful one.
+
+SAME = no difference in all three. DIFFERENT lists the differences in `diff.json`; each one is then classified by
+hand (neo bug / intended / 26 bug / equivalent) in the module's `RUNTIME-DIFF.md`. CHECK = no difference, but a page
+error, a failed request or a request still open after 10 s (an incomplete trace): look before calling it SAME.
+ERROR = a client could not do a step (the scenario's control is missing or the driver is wrong).
+
+Two exceptions are the scenario file's, listed in `diff.json` and in the report: `module.ignore`
+(`[{call: RegExp, client, reason}]`, a call classified once for all scenarios, only in that client's trace, never a
+failed one) and
+`module.equivalent(method, args)` (removes payload differences with the same result, e.g. a server default sent
+explicitly).
+
+## Scenario file
+
+`views/neo/e2e/runtimeDiff.scenarios.mjs` of the module exports:
+
+| Export | |
+|---|---|
+| `module` | `{name, entities}` |
+| `users` | `{admin: 'admin_', user: 'prefix' or {username, password}}`: credential prefixes in the credentials file, or a user `prepare()` makes |
+| `prepare({api})` | once per run (admin API): test user, rights, custom fields |
+| `seed({api})` | before every scenario and client: the same data again; returns `{ids, names}`. Delete only what the run made (notes: books named `RD …` or made by the test user; a foreign book visible to the test user stops the run) |
+| `state({api, names})` | the end state, by name |
+| `scenarios` | `[{id, title, rows, phone, setup({api, ids}), steps(ctx) or classic(ctx) + neo(ctx), state}]` |
+
+`ctx`: `client`, `page`, `api` (`api.admin`, `api.user`: JMAP over a Bearer token), `ids`, `names`, `route(hash)`,
+`goto(url)` (a full page load), `observe(key, value)`, `shot(label)`, `wait(ms)`. Write the story once in `steps`
+with a small driver per client (notes: `driver(ctx)`), so the two clients do the same user actions.
+
+## Traps found in the pilot
+
+- **Evidence holds every request and response**: the runner writes it with every non-empty value under a key like
+  `password`, `CSRFToken` or `securityToken` replaced by `<redacted>`, and compares such values by presence only.
+  A scenario's `state()` must not return a password either (notes labels the fixture passwords).
+- **SAME is about what was observed**: a scenario that does not reach part of a behaviour proves nothing about that
+  part. Say so in the report (`= part`).
+- **neo's JMAP runs in the App SharedWorker.** Playwright reports no SharedWorker traffic; the runner reads it through
+  a browser CDP session (`Network` domain on the worker target). An attached session keeps the old worker alive over a
+  page load and the new page then hangs on "Loading...": use `ctx.goto()`, which detaches first and loads
+  `about:blank` in between (a fresh document). Browser-level auto-attach, which could hold a new worker until its
+  network capture is on, needs flattened CDP sessions that Playwright can't address; so the new worker is attached when
+  it appears, and its very first request can in theory be missed (it would show as a classic-only query).
+- **neo updates lists by push**, a moment after the call: read lists until two reads agree (`stable()` in the notes
+  file), or a fresh book seems missing.
+- **neo's virtual grid keeps hidden rows** with old content in the DOM: read visible rows only
+  (`checkVisibility()`), or rows appear twice.
+- **neo takes focus a moment after a click** (the worker sets it): type into the field itself (`fill()`), not with
+  `keyboard.type()` right after the click.
+- Escape closes the note dialog in both clients, also with a picker open.
+- 26's Markdown editor `textarea` is covered by its own layer: `focus()` it.
