@@ -1,3 +1,4 @@
+- Core: in the new web client a double click on a button runs its action once (a double click on Add in Notes opened two note dialogs), and with a toolbar menu open, moving the pointer to another menu button of the toolbar opens its menu, as in GroupOffice 26
 - Core: in the new web client a list you sorted (Notes) opens in your sort right away, with one request, instead of loading in the default order first
 - Core: the new web client opens one push connection instead of restarting it for every list it loads (up to 76 times when System settings opened), and it no longer reloads every open list each time that connection is renewed (every two minutes)
 - Core: in the new web client saving right after another save of the same kind of items (a new note book, then editing it; an encrypted note) is no longer refused with "Someone else changed this data meanwhile" when nobody else changed anything
