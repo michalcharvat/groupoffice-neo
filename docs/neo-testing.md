@@ -49,6 +49,8 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   (`getBoundingClientRect()`), because a `transform: scale()` leaves the computed `font-size` unchanged; neo's own
   float (70 % of 14px) once made every filled dialog's labels 9.8px. Core spec: `e2e/floatedLabels.spec.mjs`.
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
+- Parity of a whole module with GO 26 (the same user story in the classic client and in neo, JMAP calls and end
+  state compared): the runtime diff runner, `docs/neo-runtime-diff.md`.
 
 # PHPUnit in neo cards
 
