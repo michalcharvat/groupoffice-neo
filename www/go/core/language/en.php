@@ -584,4 +584,5 @@ If you did not request a new password please delete this mail.',
   'Menu' => 'Menu',
   'Phone bottom bar' => 'Phone bottom bar',
   'Item {number}' => 'Item {number}',
+  'Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.' => 'Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.',
 );

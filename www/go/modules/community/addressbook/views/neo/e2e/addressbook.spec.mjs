@@ -41,6 +41,9 @@ test('addressbook: create, show, edit and delete a contact through the UI', asyn
 	await confirm(app);
 	await deleting;
 	await until(async () => !(await records(app, gridId)).some(r => r.id === contact.id), 'the contact to leave the grid');
+	// the detail empties and the hash goes back to the module root, not the deleted record's route
+	await until(async () => new URL(page.url()).hash === '#addressbook', 'the hash back to #addressbook');
+	expect((await app.getComponent(detailId, ['record'])).record).toBeFalsy();
 });
 
 test.afterEach(({page}) => cleanUp(page, 'AddressBookGroup', 'name', lastName, {filter: {}}));

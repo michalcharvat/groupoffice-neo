@@ -50,6 +50,9 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	await app.callMethod(detailId, 'onDelete');
 	await confirm(app);
 	await until(async () => !(await records(app, gridId)).some(r => r.id === note.id), 'the note to leave the grid');
+	// the detail empties and the hash goes back to the module root, not the deleted record's route
+	await until(async () => new URL(page.url()).hash === '#notes', 'the hash back to #notes');
+	expect((await app.getComponent(detailId, ['record'])).record).toBeFalsy();
 });
 
 // NEO_SCREENSHOTS=<folder> also saves the selected rows before the delete in the light and the dark theme.

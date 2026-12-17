@@ -1195,6 +1195,35 @@ filter itself (`defineFilters()` / a Filters listener). Classic's `boolean` filt
 - Notes, tasks and addressbook put the toolbar search in `'search'` and the custom filters in `'savedFilter'`;
   west filters stay in `jmapFilter`. Tests: `tests/jmapStoreSourceFilter.test.mjs`.
 
+## Entity/set sends ifInState (2026-12-17)
+
+`jmap/Client.mjs` adds `ifInState` to every `<Entity>/set` it sends, as GO 26's `JmapDataSource` (ExtJS
+`go.data.EntityStore.set()` has it commented out), so the server (`EntityController::defaultSet()`) refuses a set
+made from data older than the type's state with `stateMismatch`.
+
+- The state sent is `#setStates`, not the push baseline `#states`: it also moves on the client's own sets (a
+  set's `newState` when its `oldState` is the known one), so a second save before the push does not conflict,
+  while the push of the own change still reloads the lists (`#baseState()`). States an own set moved past are
+  remembered (`#passedStates`, the last 50): a push or `checkState()` that answers late with one does not move it back.
+- Only for types in `client.watch()`: push (and `checkState()`) keeps their state current; for a type nobody
+  watches the known state is the first fetch, which another user's change would make refuse every set.
+- A later set of the same type in one batched request, after a set that carried a state, gets `'#ifInState': {resultOf: <previous set>, path:
+  '/newState'}` (`Router::resolveResultReferences()`): it starts from the state the one before left, and fails
+  (`invalidResultReference`, shown as the conflict when that one was a conflict) when that one failed. A caller's
+  own `ifInState` or `#ifInState` is kept (`client.set()` passes them on). A set without a known state (a type not
+  watched or not fetched yet) is sent without one and starts no chain.
+- On `stateMismatch` the call rejects with "Someone else changed this data meanwhile, so your change was not
+  saved..." (a form shows it and keeps the user's input) and `checkState([entity])` reads the state, which fires
+  `stateChange`: the lists reload (a `JmapStore` with unsaved edits waits), the next save passes. No automatic
+  retry (GOUI retries silently, which overwrites after all).
+- A restore of the same user's session (another tab, shared worker) keeps `#states` and `#setStates`; a user change
+  clears them.
+- Limits: the state is per type, not per record (as 26), so a change to another record of the type refuses the
+  save too, and a change that reached the client by push before the save (lists reloaded, an open dialog still
+  stale) is not detected. Two sets of one type in separate requests in flight at once (no batch) send the same
+  state: the second is refused although nobody else changed anything.
+- Tests `tests/clientIfInState.test.mjs`.
+
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
 
 `src/data/JsonStore.mjs`, ExtJS `GO.data.JsonStore`: a neo Store that calls `client.legacy(url, params)`
