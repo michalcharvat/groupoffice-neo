@@ -53,8 +53,8 @@ export async function selectRow(grid, recordId, onSelected) {
     // only this row, also in a multi select grid (GO.grid.RowSelectionModel)
     [...sm.selectedRows].forEach(id => id !== recordId && sm.deselectRow(id));
     sm.isSelectedRow(recordId) || sm.selectRow(recordId);
-    // a click on the row before a load replaced it left the anchor (GO.grid.RowSelectionModel) on its old row id
-    sm.anchorId != null && entityOf(sm.anchorId) === String(key) && (sm.anchorId = recordId);
+    // the arrow keys move from this row (GO.grid.RowSelectionModel): not from an anchor on another or an old row id
+    'anchorId' in sm && (sm.anchorId = sm.cursorId = recordId);
     // a deep link on a phone: the list marks the row too
     grid.syncPhoneSelection?.();
     onSelected?.();

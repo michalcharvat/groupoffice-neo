@@ -1,0 +1,20 @@
+// GO.form.DisplayField: GOUI .goui-display-field, a value to read: the label above it, no input box
+.neo-theme-go .go-display-field {
+    .go-field-box {
+        background-color: transparent;
+        border          : 0;
+        min-height      : 0;
+        padding         : 0;
+    }
+
+    .go-field-label {
+        background: none;
+        left      : 0;
+        padding   : 0;
+        position  : static;
+    }
+
+    &:focus-within .go-field-label {
+        color: var(--fg-secondary-text);
+    }
+}

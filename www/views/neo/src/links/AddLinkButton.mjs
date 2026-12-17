@@ -92,10 +92,11 @@ class AddLinkButton extends Button {
     /**
      * @summary Opens the menu of "Existing item" and the new items, or the search dialog when there are none.
      */
-    onClick() {
+    onClick(data) {
         let me = this;
 
-        if (!me.target) {
+        // a double click opens one dialog or menu
+        if (!me.target || me.isRepeatClick(data)) {
             return
         }
 

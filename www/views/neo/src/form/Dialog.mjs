@@ -139,8 +139,8 @@ class Dialog extends Window {
          */
         redirectOnSave: false,
         /**
-         * A change by someone else (push) of the open entity loads it again; when the user changed fields it asks
-         * first (classic go.form.EntityPanel loadExternalChanges)
+         * A change by someone else (push) of the open entity asks whether to load it again (classic
+         * go.form.EntityPanel loadExternalChanges)
          * @member {Boolean} loadExternalChanges=true
          */
         loadExternalChanges: true
@@ -834,8 +834,8 @@ class Dialog extends Window {
 
     /**
      * @summary Push of the entity type: when the open entity changed (not by our own save, whose result the form
-     * already holds) an untouched form loads it again; with changes of the user it asks first (classic
-     * go.form.EntityPanel onChanges). A full form.load(): the load hooks of the dialog (decryption, alert rows, end
+     * already holds) it asks whether to load it again, changed form or not (classic go.form.EntityPanel onChanges);
+     * No keeps the user's values. A full form.load(): the load hooks of the dialog (decryption, alert rows, end
      * of an event) run as on opening.
      * @returns {Promise<void>}
      * @protected
@@ -867,7 +867,7 @@ class Dialog extends Window {
                 return
             }
 
-            // rich text editors report typing debounced
+            // rich text editors report typing debounced, an upload in progress ends first
             await me.flushFields();
 
             if (me.isDestroyed || form.currentId !== id || me.isLoading) {
@@ -875,24 +875,23 @@ class Dialog extends Window {
                 return
             }
 
-            if (await me.isModified()) {
-                const load = await ConfirmDialog.ask({
-                    appName : me.appName,
-                    windowId: me.windowId,
-                    title   : t('Warning'),
-                    message : t('The entity has been modified by someone else. Do you want to discard your changes and load the changes in this form?')
-                });
+            // asked whether or not the form was changed, as classic go.form.EntityPanel onChanges
+            const load = await ConfirmDialog.ask({
+                appName : me.appName,
+                windowId: me.windowId,
+                title   : t('Warning'),
+                message : t('The entity has been modified by someone else. Do you want to discard your changes and load the changes in this form?')
+            });
 
-                if (me.isDestroyed || form.currentId !== id) {
-                    return
-                }
+            if (me.isDestroyed || form.currentId !== id) {
+                return
+            }
 
-                if (!load || me.isLoading) {
-                    // declined: this revision asks no more (the user's save overwrites it)
-                    !load && (form.serverJson = JSON.stringify(entity));
-                    me.isLoading && (me.externalPending = true);
-                    return
-                }
+            if (!load || me.isLoading) {
+                // declined: the user's values stay and this revision asks no more (the user's save overwrites it)
+                !load && (form.serverJson = JSON.stringify(entity));
+                me.isLoading && (me.externalPending = true);
+                return
             }
 
             // the fetched entity: no second request in which typing would be lost without the question

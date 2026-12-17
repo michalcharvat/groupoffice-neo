@@ -1,3 +1,4 @@
+import {LEVEL_READ}     from '../Acl.mjs';
 import {conditionValue} from './conditions.mjs';
 import customFields from './customFields.mjs';
 import FormFieldSet from './FormFieldSet.mjs';
@@ -42,6 +43,9 @@ export function topLevelFieldSets(fieldSets) {
  * condition (relatedFieldCondition) become required or hidden while it matches,
  * checked on load and when a field the condition reads changes.
  *
+ * Sets the user may only read (permissionLevel <= LEVEL_READ) are left out, so their
+ * fields are neither shown nor submitted.
+ *
  * With `fieldSetId` only that set is shown, in the general tab without its legend
  * (GO.customfields.EditFieldSetDialog edits one set from the detail).
  *
@@ -65,6 +69,8 @@ export async function addCustomFieldsTo(win, {fieldSetId = null} = {}) {
     }
 
     const fieldSets = customFields.getFieldSets(entity)
+        // sets the user may only read stay out of the dialog (ExtJS form/Dialog.js getCustomFieldSets())
+        .filter(fs => (fs.permissionLevel || 0) > LEVEL_READ)
         .filter(fs => fieldSetId == null || String(fs.id) === String(fieldSetId));
 
     if (!fieldSets.length || win.isDestroyed) {

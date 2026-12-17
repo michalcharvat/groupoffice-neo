@@ -988,6 +988,22 @@ class JmapStore extends Store {
      * @returns {Promise<Object[]|null>}
      */
     async load(opts={}) {
+        // a grid applies its saved sort first (GridPanel sets loadHold): the latest load asked meanwhile runs, once
+        // (an empty scope empties at once, see below; it supersedes the held ones too)
+        const asked = this.heldLoads = (this.heldLoads || 0) + 1;
+
+        while (this.loadHold && this.hasScope()) {
+            const hold = this.loadHold;
+
+            await hold;
+            // another grid of the store may have set its own hold meanwhile
+            this.loadHold === hold && (this.loadHold = null);
+
+            if (asked !== this.heldLoads || this.isDestroyed) {
+                return null
+            }
+        }
+
         if (!this.hasScope()) {
             this.emptyScope();
             return []

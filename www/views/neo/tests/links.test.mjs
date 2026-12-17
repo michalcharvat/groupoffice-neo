@@ -149,7 +149,7 @@ describe('links: types, detail views, create and render', () => {
         const showAt = MenuList.showAt,
               menus  = [],
               texts  = record => {
-                  AddLinkButton.prototype.onClick.call({target: {entity: 'Note', entityId: 1, record}, getMenuItems: null, id: 'b'});
+                  AddLinkButton.prototype.onClick.call({target: {entity: 'Note', entityId: 1, record}, getMenuItems: null, id: 'b', isRepeatClick: () => false});
                   return menus.pop().items.map(item => item.text)
               };
 

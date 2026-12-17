@@ -11,7 +11,10 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   `tasks`), core shell specs in `www/views/neo/e2e/`. Helpers and how to write one: `docs/neo-neural-link.md`.
 - Run, from the card worktree's `www/views/neo` (needs `node_modules` there: a symlink to the main checkout's,
   which go-cards mounts at the same path; and `npm run build-themes` once: without `resources/css` and
-  `dist` the layout breaks and clicks time out in every spec):
+  `dist` the layout breaks and clicks time out in every spec; when `build-themes` fails in a worktree ("Cannot find package
+  'autoprefixer'" through the symlinked node_modules), copy `resources/css`, `resources/theme-map.json`,
+  `resources/theme-hooks.json` and `dist` from the main checkout: without the two JSON files no theme CSS loads at all,
+  cells have no size and clicks fail with "element is not visible" / "outside of the viewport"):
 
   ```sh
   # run the neo browser specs against the card's go-cards instance (port printed by go-card.sh up), at most 3 runs at a time
@@ -51,6 +54,8 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
 - Parity of a whole module with GO 26 (the same user story in the classic client and in neo, JMAP calls and end
   state compared): the runtime diff runner, `docs/neo-runtime-diff.md`.
+- What no test runs yet (unit and e2e JS coverage per file, core folder and module): `npm run coverage`,
+  `docs/neo-test-coverage.md`.
 
 # PHPUnit in neo cards
 

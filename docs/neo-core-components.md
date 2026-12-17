@@ -172,6 +172,7 @@ still inside the field: the first Tab lands there).
 | Checkbox, Radio, Color, Range, Time, Date | form/field/* | neo (`GO.component.CheckBox`) |
 | ComboBox, Select | form/field/ComboBox | GO.neo (`ComboBox` remote, `LocalCombo`, `SelectField`); `ComboBox` `allowNew` (classic, entity combos): typed text that is no entry's text (case-insensitive) offers "Create new: …" above the list (`TextList` `createText`, event `createClick`), a click or Enter when nothing matches creates the entity (`displayField` = text, plus the values of an `allowNew` object) and selects it, with a `createDialog` that dialog opens with those values; `mayCreate: false` / read-only offer nothing; `minChars` (classic): shorter typed text does not query and drops a running query, the trigger lists all; `selectOnFocus` on every text field (`form/textSelectOnFocus.mjs`, classic TextField): entering an editable field selects its text; tests `tests/jmapComboAllowNew.test.mjs` |
 | Fieldset, Form | form/Fieldset, form/Container | GO.neo `GO.form.Fieldset` via `fieldset(legend, items, {collapsible, collapsed})` (`src/form/fieldset.mjs`; neo's Neo.form.Fieldset disables folded fields, ours keeps them): settable `title`, legend is a button when collapsible, `Fieldset.toggleAll(container)` = ExtJS form builder Collapse all; demo `#dev/form/Fieldset`, tests `tests/fieldset.test.mjs` |
+| DisplayField (`displayfield()`, `displaydatefield()`, `displaycheckboxfield()`) | form/field/Display (read-only text, no renderer) | GO.neo `GO.form.DisplayField` (`src/form/DisplayField.mjs`): `renderer(value, field)` → string, vdom or Promise ("Loading..." meanwhile), `htmlEncode`, `hideWhenEmpty`, `tagName`; helpers `displayDateField({withTime})`, `displayCheckboxField()`; leave it unnamed when the form must not submit it; tests `tests/displayField.test.mjs` |
 | DataSourceForm (load/save an entity) | – | GO.neo (`GO.form.EntityPanel`); `save` event `{data, isNew, created}`, `created` = what Foo/set returned for a new entity (API key token) |
 | DateField, DateTimeField, DateRangeField, DurationField | form/field/Date (native input + picker) | GO.neo (`GO.form.*`; DateRangeField: custom range/from/until in a dialog instead of picker submenus) |
 | HtmlField (rich text) | – | GO.neo (`HtmlEditor`, main-thread addon; `HtmlEditorMentionPlugin`: "@name" suggestions at the caret, owned by the addon, provider in the worker; the query takes Unicode letters and words after a space ("@Jane D"), a query without matches shows "No results found" in comments and hides the list in the chat composer (`submitOnEnter`), where the "@" stays live (marked `empty`): longer text asks nothing, a Backspace correction asks again; a space only continues a live "@" (suggestions open or asked) one typed or deleted character at a time, so words after a picked mention or in text the caret moved into ask nothing. Legacy parity in the default toolbar: font size ± (`<font size>` 1–7), `insertTable` opens a table bar in the link bar row (rows, columns, padding, spacing, alignment, borders, caption; edits the table at the caret); clicking an image or table shows a resize frame in `body` (drag, or Tab from a selected image / table cell to the handle and arrow keys; images get width/height attributes). DOM helpers in `src/main/htmlEditorTable.mjs`: the addon imports `DomAccess`, which mocha cannot load. Chat composer mode (sf/chat MessageComposer): `compact` hides the toolbar, `submitOnEnter` fires `submit {value}` on Enter (Shift+Enter = new line, also with suggestions open; Enter on open mention suggestions picks one; without `submitOnEnter` Shift+Enter picks a suggestion as before), `dropFiles` uploads dropped files and fires `filesDropped {blobs}` instead of inserting them; the mention plugin fires `mentionPick {id, name}`, and `HtmlEditorMentionPlugin.userIdProvider` gives value = user id with the display name inserted (`insert` on a suggestion). After a send, clear the sent text with `replaceIfUnchanged(sentHtml, {text: rest})` (addon `replaceValue`: compare and replace in one main-thread step, so a keystroke after the last `flush()` is not lost; `{replaced: false, value}` → compute the rest from `value` and call again; it waits for an editor that is closing and rejects when that one did not hand back its HTML, appends the text without taking the focus when the editor doesn't have it, and rejects when the editor is gone), not `flush()` + `value = ''`. Demo: the second editor of `#dev/form/HtmlField`; open it from another dev page, a deep link to it races the editor's mount ("HtmlEditor: node not found", also on neo-ui)). GOUI HtmlField commands for a custom `toolbar` (the comment editor): `style` (a worker `GO.menu.List` of paragraph / heading 1–4 / pre, addon `formatBlock`), `code` (inline `<code>` toggle in the addon, a zero-width space when nothing is selected, as GOUI), `justifyLeft/Center/Right`, and `attach`: a label for the file input with the id in `attachInputId` (`AttachmentsField#getInputId()`), left out without one). `Format.sanitizeHtml()` keeps of a `style` only `text-align` keywords and `color` / `background-color` as hex or `rgb()`, so aligned and coloured text from the editor survives in comments and other sanitised HTML |
@@ -1207,10 +1208,11 @@ made from data older than the type's state with `stateMismatch`.
   set's `newState` when its `oldState` is the known one), so a second save before the push does not conflict,
   while the push of the own change still reloads the lists (`#baseState()`). States an own set moved past are
   remembered (`#passedStates`, the last 50): a push or `checkState()` that answers late with one does not move it back.
-- A push does not set the sent state: it marks the type (`#pushed`, with the push's number) and the answer of the
-  next `<Entity>/get` of it made after that push (the lists reloading on `stateChange`, `checkState()`) gives the
-  state, unless an own set moved past it; a get made before the push leaves the mark. Only a type with no state yet
-  takes the push's. The state a
+- Every `<Entity>/get` answer gives the sent state (`#afterGet()`, as 26's data source state follows its reads),
+  unless an own set moved past it; before 2026-12-17 only the first fetch did, and a later ACL change (the ACL part
+  of the state) left a state no read returned, which refused a new group (runtime diff C2, c31). A push does not set
+  it: the lists reloading on its `stateChange` read the new state. Only a type with no state yet takes the push's.
+  The state a
   push carries can differ from the one of a JMAP request: GO core's `PushDispatcher::checkChanges()` clears only
   the entity type's cache, so for an ACL entity (`AclEntity::getState()`, `<modSeq>:<userModSeq>:<ACL modSeq>`)
   the SSE process keeps an old ACL part after a change that made an ACL (a new note book), and a save with that
@@ -1222,16 +1224,27 @@ made from data older than the type's state with `stateMismatch`.
   (`invalidResultReference`, shown as the conflict when that one was a conflict) when that one failed. A caller's
   own `ifInState` or `#ifInState` is kept (`client.set()` passes them on). A set without a known state (a type not
   watched or not fetched yet) is sent without one and starts no chain.
-- On `stateMismatch` the call rejects with "Someone else changed this data meanwhile, so your change was not
-  saved..." (a form shows it and keeps the user's input) and `checkState([entity])` reads the state, which fires
-  `stateChange`: the lists reload (a `JmapStore` with unsaved edits waits), the next save passes. No automatic
-  retry (GOUI retries silently, which overwrites after all).
+- On `stateMismatch` of a set whose state the client added, `#retry()` reads `<Entity>/changes` since the sent
+  state, which fires `stateChange` (the lists reload; a `JmapStore` with unsaved edits waits). When none of the
+  set's records (`update` keys, `destroy` ids; a create has none) are among the changed ones and the changes are
+  complete (`hasMoreChanges` false; an incomplete page's state is a cursor and is not taken), the sets of the type
+  from that request are sent once more, the first with exactly the state the changes were read to, the others
+  chained on it:
+  a change of another record within the push latency (1-20 s) is no conflict (runtime diff C1, c10), and a create
+  shows its real error (`notCreated`, c31). Not sent again: a set chained on one with the caller's own state, a
+  call with extra headers, a set naming an id of its request (`#…`, a creation id would not resolve in a new one).
+  Otherwise, on a second refusal, a caller's own `ifInState`, or when
+  `/changes` fails (then `checkState()`), the call rejects with "Someone else changed this data meanwhile, so your
+  change was not saved..." (a form shows it and keeps the user's input). GOUI's `JmapDataSource` retries always,
+  which overwrites a change of the same record.
 - A restore of the same user's session (another tab, shared worker) keeps `#states` and `#setStates`; a user change
   clears them.
-- Limits: the state is per type, not per record (as 26), so a change to another record of the type refuses the
-  save too, and a change that reached the client by push before the save (lists reloaded, an open dialog still
+- Limits: the sent state follows every read of the type, so a stale form of record A saved after a read of record B
+  (which already saw someone else's change to A) passes; and a get answering late with an older state moves it
+  back, which can make the retry find a change. An open dialog warning about its own entity's change covers the
+  first. A change that reached the client by push before the save (lists reloaded, an open dialog still
   stale) is not detected. Two sets of one type in separate requests in flight at once (no batch) send the same
-  state: the second is refused although nobody else changed anything.
+  state: the second is refused, then sent again when the first changed other records.
 - Tests `tests/clientIfInState.test.mjs`.
 
 ## JmapStore: own changes patch, hidden lists wait (2026-12-17)
