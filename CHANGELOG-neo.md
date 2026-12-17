@@ -1,3 +1,4 @@
+- Core: in the new web client a selection field can refuse some of its items (they stay unpicked when clicked, as inactive cost codes in the classic client) and can preselect its first item, as in GroupOffice 26
 - Core: in the new web client the "Add link" button of an item you may only read is disabled, as in the classic client
 - Core: in the new web client Ctrl+Shift+F (Cmd+Shift+F on a Mac) opens the search at the top and Escape closes it, the down arrow key moves into the results, where the arrow keys pick one and Enter or Space opens it, and "No items found" is translated, as in GroupOffice 26; a closed search no longer shows the old text when it is opened again
 - Core: in the new web client a list no longer reloads after a change you saved in it (an edited cell, a ticked box) nor after the server reports your own save, and a list on a module tab or card you do not see reloads only once you go back to it, which saves server and network load
