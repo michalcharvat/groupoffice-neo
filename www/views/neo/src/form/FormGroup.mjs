@@ -3,6 +3,7 @@ import ComponentManager from '../../node_modules/neo.mjs/src/manager/Component.m
 import FormContainer   from './FormContainer.mjs';
 import {dropIndex, enableDragDrop} from '../component/dragDrop.mjs';
 import {isFormField}    from './nestedFields.mjs';
+import {focusWithoutTooltip} from '../tooltip.mjs';
 import {t}              from '../Translate.mjs';
 
 /**
@@ -46,6 +47,11 @@ import {t}              from '../Translate.mjs';
  * empty row (addValue()), `pad: true` gives the rows a dp(8) inset and a divider between them.
  *
  *     {module: FormGroup, name: 'notifications', pad: true, addButtonText: t('Add notification'), buildField: ...}
+ *
+ * The Add button focuses the new row. `startWithItem: true` (implied by `required`, ExtJS startWithItem) keeps
+ * a ready empty row: an empty FormGroup shows one, it is no value (not submitted, not validated) until edited, and
+ * editing the last row adds the next empty one, so Tab from an edited last row lands in a new row (ExtJS added it
+ * on tabbing out, checkForNewRow). With a ready row waiting, Add focuses it instead of adding another.
  */
 class FormGroup extends FormContainer {
     static config = {
@@ -79,6 +85,11 @@ class FormGroup extends FormContainer {
          * @member {String|null} addButtonText=null
          */
         addButtonText: null,
+        /**
+         * Keep a ready empty row (see the class summary); null: when required
+         * @member {Boolean|null} startWithItem=null
+         */
+        startWithItem: null,
         /**
          * Rows with a dp(8) inset and a divider between them (ExtJS pad)
          * @member {Boolean} pad_=false
@@ -160,6 +171,7 @@ class FormGroup extends FormContainer {
             cls  : ['go-icon', 'go-arrayfield-handle'],
             text : 'drag_indicator',
             flex : 'none',
+            tooltip: t('Drag to sort'),
             ...config
         }
     }
@@ -178,8 +190,10 @@ class FormGroup extends FormContainer {
             text   : me.addButtonText,
             cls    : ['go-arrayfield-add'],
             flex   : 'none',
-            handler: () => me.addValue()
+            handler: () => me.focusRow(me.starterRow() || me.addValue())
         }));
+
+        me.addStarterRow();
 
         if (me.isSortable()) {
             // the direct rows only: an FormGroup in a row sorts its own (its own group too)
@@ -257,13 +271,13 @@ class FormGroup extends FormContainer {
 
         row = source.getRows()[source.rowIndex(sourceId)];
 
-        // never into a FormGroup inside the dragged row itself
-        if (!row || ComponentManager.getParents(me).includes(row)) {
+        // never into a FormGroup inside the dragged row itself; an untouched ready row is no value to move
+        if (!row || row === source.starterRow() || ComponentManager.getParents(me).includes(row)) {
             return
         }
 
         if (me.isOwnRoot(targetId)) {
-            index = me.getRows().length
+            index = me.getValueRows().length
         } else {
             index = me.rowIndex(targetId);
 
@@ -308,7 +322,8 @@ class FormGroup extends FormContainer {
         let me   = this,
             rows = me.getRows();
 
-        if (!rows[fromIndex] || !rows[toIndex] || fromIndex === toIndex) {
+        // the ready row (startWithItem) stays last
+        if (!rows[fromIndex] || !rows[toIndex] || fromIndex === toIndex || [rows[fromIndex], rows[toIndex]].includes(me.starterRow())) {
             return
         }
 
@@ -342,12 +357,104 @@ class FormGroup extends FormContainer {
         return (this.items || []).filter(isFormField)
     }
 
+    /**
+     * @summary Whether this FormGroup keeps a ready empty row (startWithItem, or required).
+     * @returns {Boolean}
+     */
+    hasStarterRow() {
+        return this.startWithItem ?? !!this.required
+    }
+
+    /**
+     * @summary The ready empty row: the last row while it still has the value it was added with.
+     * @returns {Neo.component.Base|null}
+     */
+    starterRow() {
+        const row = this.getRows().at(-1);
+
+        return row && Object.hasOwn(row, 'starterValue') && Neo.isEqual(row.getSubmitValue(), row.starterValue) ? row : null
+    }
+
+    /**
+     * @summary Adds the ready empty row when there is no row, or the last row was edited.
+     * @protected
+     */
+    addStarterRow() {
+        let me = this,
+            row;
+
+        if (!me.hasStarterRow() || me.isDestroyed || me.starterRow() || (me.getRows().length && !me.lastRowEdited)) {
+            return
+        }
+
+        const suspended = me.suspendChange;
+
+        me.lastRowEdited = false;
+        // its fields' own changes while it is built are no edit
+        me.suspendChange = true;
+
+        try {
+            row = me.addRow(undefined, false);
+            row.starterValue = Neo.clone(row.getSubmitValue(), true)
+        } finally {
+            me.suspendChange = suspended
+        }
+
+        me.update()
+    }
+
+    /**
+     * @summary Adds the next ready row once the last row is edited (startWithItem).
+     * @param {Object} data
+     * @protected
+     */
+    onChildChange(data) {
+        super.onChildChange(data);
+
+        let me   = this,
+            last = me.getRows().at(-1);
+
+        if (!me.suspendChange && last && me.hasStarterRow() && !me.starterRow()
+            && (data.component === last || ComponentManager.getParents(data.component).includes(last))) {
+            me.lastRowEdited = true;
+            me.addStarterRow()
+        }
+    }
+
+    /**
+     * @summary Focuses the first focusable item of a row once it is in the DOM (ExtJS focusNewField).
+     * @param {Neo.component.Base} row
+     * @returns {Promise<void>}
+     */
+    async focusRow(row) {
+        // the FormGroup may be destroyed meanwhile (the dialog closed)
+        await this.promiseUpdate().catch(() => {});
+        row.isDestroyed || await focusWithoutTooltip(row, {id: row.id, children: true})
+    }
+
+    /**
+     * @returns {Neo.component.Base[]} the rows that make the value: all but an untouched ready row
+     */
+    getValueRows() {
+        const starter = this.starterRow();
+
+        return this.getRows().filter(row => row !== starter)
+    }
+
     getChildFields() {
-        return this.getRows()
+        return this.getValueRows()
+    }
+
+    /**
+     * @summary Waits for the fields of every row, the ready row too: an upload started there makes it a value.
+     * @returns {Promise<void>}
+     */
+    async flush() {
+        await Promise.all(this.getRows().filter(row => typeof row.flush === 'function').map(row => row.flush()))
     }
 
     getSubmitValue() {
-        return this.getRows().map(row => row.getSubmitValue())
+        return this.getValueRows().map(row => row.getSubmitValue())
     }
 
     applyValue(value, reset = false) {
@@ -357,6 +464,8 @@ class FormGroup extends FormContainer {
 
         me.getRows().forEach(row => me.remove(row, true, true));
         (Array.isArray(value) ? value : []).forEach(v => me.addRow(v, reset));
+        me.lastRowEdited = false;
+        me.addStarterRow();
         me.update();
 
         if (reset) {
@@ -377,7 +486,8 @@ class FormGroup extends FormContainer {
     addRow(value, reset, index) {
         let me     = this,
             config = {...me.buildField(value), ...(reset ? {} : {value})},
-            before = index >= 0 && me.getRows()[index] || me.addButton,
+            // a new row goes before the ready row (startWithItem), which stays last
+            before = index >= 0 && me.getRows()[index] || me.starterRow() || me.addButton,
             row    = before ? me.insert(me.items.indexOf(before), config, true) : me.add(config, true);
 
         // the drag selector of a sortable FormGroup; go-arrayfield-item for the pad look
@@ -413,6 +523,7 @@ class FormGroup extends FormContainer {
 
         if (me.getRows().includes(row)) {
             me.remove(row, true);
+            me.addStarterRow();
             me.fireChange()
         }
     }
@@ -444,7 +555,7 @@ class FormGroup extends FormContainer {
     }
 
     isEmptyAndRequired() {
-        return this.required && !this.getRows().length
+        return this.required && !this.getValueRows().length
     }
 
     isValid() {

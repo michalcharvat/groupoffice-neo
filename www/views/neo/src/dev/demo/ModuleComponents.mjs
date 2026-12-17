@@ -31,7 +31,7 @@ const MODEL = {keyProperty: 'id', fields: [
  * @summary Dev demo of the core components from the module style audits, batch 2: detail heading, name
  * header, equal columns, clickable cells, tags, principals, Notice, toolbar items and toggles, link, round and
  * plain buttons, card row, QR code, GridPanel tints / disabled rows / action column / renderers, FormGroup
- * pad and Add button, Radio/CheckboxGroup columns, divided fieldsets.
+ * pad, Add button and ready row (startWithItem), Radio/CheckboxGroup columns, divided fieldsets.
  * @class GO.dev.demo.ModuleComponents
  * @extends GO.dev.demo.Page
  */
@@ -166,6 +166,16 @@ class ModuleComponents extends Page {
                         buildField: () => FormGroup.row([FormGroup.dragHandle(),
                             {module: TextField, name: 'name', hideLabel: true, placeholderText: 'Name', flex: 1, style: {minWidth: '180px'}},
                             {module: TextField, name: 'email', hideLabel: true, placeholderText: 'E-mail', flex: 1, style: {minWidth: '180px'}},
+                            FormGroup.removeButton()])
+                    }, {
+                        // startWithItem: a ready empty row that is no value until edited
+                        module       : FormGroup,
+                        name         : 'phones',
+                        reference    : 'starterRows',
+                        startWithItem: true,
+                        addButtonText: 'Add phone',
+                        buildField   : () => FormGroup.row([
+                            {module: TextField, name: 'number', hideLabel: true, placeholderText: 'Phone', flex: 1},
                             FormGroup.removeButton()])
                     }]),
                     fieldset('Options from the sf ports', [
