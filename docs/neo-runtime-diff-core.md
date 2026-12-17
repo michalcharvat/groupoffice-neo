@@ -89,6 +89,28 @@ c08 in bytes (request + response JSON): 26 8.6 kB, neo 37.4 kB. Selection and sc
 push of that save: `#states` keeps the baseline on purpose (see `#baseState()`), so a push of the own change still
 reports the type as changed.
 
+### After the JmapStore card (`20261217-110740`, 2026-12-17)
+
+Same scenarios on card port 8034 (fresh seed), Contact entities read, neo before → after (26 unchanged):
+
+| Scenario | Trigger | neo before | neo after | What changed |
+|---|---|---|---|---|
+| c05 edit in the dialog | own update | 84 (2 reloads) | 43 (1 query) | the push of the own save reloads nothing: its state is the one the address book's reload after the dialog loaded |
+| c06 create | own create | 88 | 46 | as c05; a create still needs the reload |
+| c13 photo | own update | 84 | 43 | as c05 |
+| c07 delete | own destroy | 40 | 40 | a destroy still reloads (GOUI too) |
+| c08 / c11 / c12 | other session | 42 / 43 / 57 | 42 / 43 / 57 | a foreign change still reloads the page (`Entity/changes` is the follow-up) |
+
+c05's number is from the first of two runs (`core` under the card's `test-results`): in the second the driver's
+dialog edit did not register and no `Contact/set` was sent. The address book dialog passes no `origin` (it can change
+the book and the sorted name), so it keeps one reload; a grid save of a field the list neither sorts nor filters by
+patches without any reload (e2e `jmapStoreOwnChange.spec.mjs`: 0 loads in 12 s including its push). c11: the
+address book view in the shell stays mounted as an inactive card; the store now waits for it (`neo-inactive-item`)
+and reloads once on return, the same 43 as before, which the runtime diff cannot tell apart (it counts after the
+return); the e2e proves nothing loads while hidden. **Scroll position (c12) proven:** `scrollTop` of the grid is
+the same before and after the push reload in both clients (neo 1848 px, 26 1607 px; observation `scrollTopKept`,
+added to the scenario).
+
 ## Shared entity cache and `Entity/changes`: cost and benefit
 
 26 keeps every fetched entity in IndexedDB per type and state; on a push it asks `Entity/changes` (changed and

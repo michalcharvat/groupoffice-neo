@@ -1,0 +1,94 @@
+import {apiSession, cleanUp, component, credentials, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
+
+// GO.data.JmapStore (docs/neo-core-components.md, "JmapStore: own changes patch, hidden lists wait"): an own grid save
+// of a field the list does not sort or filter by patches its row, and the push of that save reloads nothing; a save of
+// the sorted name reloads once; a push while the list is hidden reloads it once when it shows again. Counts the
+// store's loads by its loadGeneration (every load() moves it). Push latency on a card is up to 6 s. A note book of
+// its own: no text search, which would make every edit reload.
+const name = `e2e own change ${Date.now()}`,
+	  PUSH = 12000;
+
+test.afterEach(async ({page}) => {
+	await cleanUp(page, 'Note', 'name', name);
+	await cleanUp(page, 'NoteBook', 'name', name)
+});
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('JmapStore: an own grid save patches, a hidden list reloads once when shown', async ({neuralLink, page, baseURL}) => {
+	test.setTimeout(120000);
+	await login(page);
+
+	// made before the app loads notes (the app's Note state then includes it)
+	const [[, {created: {b: {id: bookId}}}]] = await jmap(page, [['NoteBook/set', {create: {b: {name}}}, 'b']]),
+		  [[, {created}]] = await jmap(page, [['Note/set', {create: {a: {name, noteBookId: bookId, content: ''}}}, 's']]),
+		  id              = String(created.a.id);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
+
+	const {'store.id': storeId} = await app.getComponent(gridId, ['store.id']),
+		  loads = async () => (await app.getComponent(storeId, ['loadGeneration'])).loadGeneration;
+
+	// the view's loads have settled (the checked book, remembered settings): no load for 3 s
+	let last = await loads();
+	await until(async () => {
+		await pause(3000);
+		const now = await loads(), quiet = now === last && !(await app.getComponent(storeId, ['isLoading'])).isLoading;
+		last = now;
+		return quiet
+	}, 'the list to settle', 30000);
+
+	const index = await until(async () => {
+		const i = (await records(app, gridId)).findIndex(r => String(r.id) === id);
+		return i > -1 ? i + 1 : 0
+	}, 'the note in the grid') - 1;
+
+	// a cell edit: record.set() on a store with trackChanges, then save() (GO.grid.CheckColumn, editing grids)
+	await app.setProperties(storeId, {trackChanges: true});
+
+	const before = await loads(),
+		  {loadedState} = await app.getComponent(storeId, ['loadedState']);
+
+	await app.callMethod(storeId, `items.${index}.set`, [{content: '<p>edited</p>'}]);
+	await app.callMethod(storeId, 'save');
+	await pause(PUSH);
+
+	expect(await loads(), 'no reload after the own save nor its push').toBe(before);
+	expect((await app.getComponent(storeId, ['loadedState'])).loadedState, 'the store took the set\'s new state').not.toBe(loadedState);
+	expect((await jmap(page, [['Note/get', {ids: [id], properties: ['content']}, 'g']]))[0][1].list[0].content).toBe('<p>edited</p>');
+
+	// the name sorts the list: its save reloads once, the push of it nothing more
+	await app.callMethod(storeId, `items.${index}.set`, [{name: name + ' edited'}]);
+	await app.callMethod(storeId, 'save');
+	await pause(PUSH);
+	expect(await loads(), 'one reload for a sorted field').toBe(before + 1);
+	await expect(page.locator('#' + gridId).getByText(name + ' edited', {exact: true}).first()).toBeAttached();
+
+	// hidden: another module shows, another session changes the note
+	await openModule(app, 'addressbook');
+
+	const other = await apiSession(baseURL, credentials());
+
+	try {
+		const hidden = await loads();
+
+		await other.call([['Note/set', {update: {[id]: {name: name + ' elsewhere'}}}, 's']]);
+		// the push marks it dirty (latency up to 6 s, at times more), then a few seconds more to see that nothing loads
+		await until(async () => (await app.getComponent(storeId, ['dirty'])).dirty, 'the push to mark the hidden store dirty', 30000);
+		await pause(3000);
+		expect(await loads(), 'nothing while hidden').toBe(hidden);
+
+		await openModule(app, 'notes');
+		await until(async () => await loads() === hidden + 1, 'one reload when the list shows again');
+		await expect(page.locator('#' + gridId).getByText(name + ' elsewhere', {exact: true}).first()).toBeAttached();
+		await pause(3000);
+		expect(await loads(), 'reloaded once').toBe(hidden + 1)
+	} finally {
+		await other.dispose()
+	}
+});

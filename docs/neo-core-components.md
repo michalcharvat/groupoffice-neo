@@ -1234,6 +1234,67 @@ made from data older than the type's state with `stateMismatch`.
   state: the second is refused although nobody else changed anything.
 - Tests `tests/clientIfInState.test.mjs`.
 
+## JmapStore: own changes patch, hidden lists wait (2026-12-17)
+
+Before, every `stateChange` of a watched type reloaded the page (`Entity/query` + `Entity/get` of every row), also
+for the store's own save and for lists nobody saw. Ported from GOUI `DataSourceStore` (`onDSChange()`,
+`isOwnChange()`, `isOnlyPatched()`, `applyPatches()`, `watchForVisibility()`; goui 11c35b8, 27c988d), which neo's
+first port missed because it took the ExtJS wrapper as source.
+
+- **Client `change` event.** After every successful `<Entity>/set` the client fires `change` with
+  `{entity, changes: {created, updated, destroyed, oldState, newState}, origin, patches, serverUpdated}` (GOUI
+  `AbstractDataSource` `change`). `patches`: per sent id the sent properties with the server's `updated` diff over
+  them; `serverUpdated`: the server's part alone; `sent`: the sent `update` object itself. `origin` comes from
+  `client.call(method, args, {origin})` or `client.set(entity, args, origin)`. `queryGet()` also returns the
+  `Entity/get` state, or undefined when the query's `queryState` differs (another request committed between the two:
+  the ids may be older than the state). Limit: on the type's first fetch the client's push baseline (`#baseState()`)
+  still takes the get's state then, so the push of that change can be missed; the next change or a pull to refresh
+  repairs it.
+- **Own update.** `JmapStore.loadedState` is the state of the load's `Entity/get`. A `change` of the store's entity
+  patches the records in place (`record.set()`, not tracked as an edit) and takes `newState` when, as in GOUI: the
+  store is loaded and not loading, `origin` is set, `oldState === loadedState`, nothing was created or destroyed,
+  every updated id has a patch (an entity the server updated besides the sent ones fails this), and the origin is
+  the store or holds every component bound to it (`Neo.manager.Component.hasParent()`). Extra to GOUI (GOUI leaves
+  these to whoever passes the origin): no patch with `toRecords`; nor when, for any updated id (loaded or not: a row
+  may come in), a changed field is a key of `getJmapFilter()` or a sort property (`getJmapSort()`, also through
+  `serverSortProperties`; a dotted sort compares its top level part), a filter key or sort property is no field of
+  the records (a text search, `hasEmailAddresses`, a sort by a related `category`: they may depend on any field) or
+  no sort is set (the server's default order), since the list's membership or order may change (`affectsQuery()`);
+  nor when a patch key is a JSON pointer (`a/b`) or the id of a relation the store resolves (the record shows the
+  related entity, sent or not); nor when the server answered `updated[id]: null` (no diff, or the user can no longer
+  read it after a move: GO does not tell them apart); nor while the store shows rows of another query than its
+  current one (`showsCurrentQuery()`, a failed reload), which also keeps a push of a known state from being skipped. The store's own `save()` (told by
+  `sent === lastSent`, not by the origin alone, which a dialog may pass too) applies only `serverUpdated`: its records
+  show the sent values; when a load replaced the records while it ran (`dropCount`) it patches nothing. A field edited
+  again while the save ran keeps the newer value (it is in `changes`, the next save sends it). Anything else waits for
+  the push and reloads as before.
+- **Push of a known state.** A `stateChange` whose only watched type is the store's entity and whose state is
+  `loadedState`, or one a patched own change moved past (`passedStates`, reset by a load), reloads nothing: the push
+  of the own save (patched, or reloaded by the module after it as the address book does after its dialog), or a
+  late push from before it (the last 50, as the client's `#passedStates`). A push without states (reconnect) still
+  reloads.
+- **Who passes an origin.** `save()` (trackChanges: editing grids, `GO.grid.CheckColumn`) passes the store.
+  `GO.form.Dialog` / `GO.form.EntityPanel` have an `origin` config, unset by default: set it to a store only when
+  the dialog cannot change which records that store lists or their order (GOUI's rule; GOUI itself passes one only
+  in `CalendarList`). The contact dialog does not set it: it changes the address book and the sorted name.
+- **Hidden.** On a push while the store has bound components (`Neo.manager.Component` items with `store === this`)
+  and none shows (`JmapStore.shows()`: it and its parents mounted, not hidden and not an inactive card, since the
+  shell's module tabs and several dialogs keep inactive cards in the DOM with `neo-inactive-item`), the store is
+  marked `dirty` and observes `mounted`, `hidden` and `wrapperCls` of those components and their parents; the first
+  time one shows it reloads once (`pushReload()`, so unsaved edits still wait). A load cancels the wait. A store
+  without bound components reloads as before. `reloadWhenHidden: true` opts out (a count on a button that depends on
+  a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
+  Limit: the observers cover the components bound when the push came; a list that binds the dirty store later and
+  shows right away waits for one of those to show (none of GO's screens does this; bind-time tracking would fix it).
+- Kept: `trackChanges` waiting (`pushPending`), `scopeKeys`, relations reloading, `loadMore()` (a page read at
+  another state clears `loadedState`: no patch until the next load), the client's `ifInState` tracking.
+- Tests: `tests/jmapStoreOwnChange.test.mjs` (both paths, state gap, foreign update, create/destroy, foreign origin,
+  late old push, hidden and inactive card → one reload, opt-out, filter/sort/text guard, a field edited again during
+  the save, a dialog origin); e2e `e2e/jmapStoreOwnChange.spec.mjs` (Notes, a book of its own: an own grid save of
+  `content` reloads nothing within 12 s including its push, one of the sorted `name` reloads once; a push while
+  Address book is shown marks the hidden Notes list dirty and loads nothing, returning reloads it once). Numbers
+  (own dialog update 84 → 43 Contacts read): `docs/neo-runtime-diff-core.md`, "After the JmapStore card".
+
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
 
 `src/data/JsonStore.mjs`, ExtJS `GO.data.JsonStore`: a neo Store that calls `client.legacy(url, params)`

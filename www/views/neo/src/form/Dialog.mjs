@@ -153,6 +153,12 @@ class Dialog extends Window {
     readyPromise = null
 
     /**
+     * Passed to the form (GO.form.EntityPanel origin): the store that patches an update saved here instead of reloading
+     * @member {Object|null} origin=null
+     */
+    origin = null
+
+    /**
      * The entity is loaded (or prepared): saving is allowed
      * @member {Boolean} formReady=false
      */
@@ -196,6 +202,7 @@ class Dialog extends Window {
             reference : 'form',
             entity    : me.entityName,
             properties: me.properties,
+            origin    : me.origin,
             flex      : 1,
             layout    : {ntype: 'vbox', align: 'stretch'},
             listeners : {
