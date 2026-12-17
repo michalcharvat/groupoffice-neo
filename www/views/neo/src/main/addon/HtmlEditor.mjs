@@ -29,6 +29,7 @@ import {isSubmitEnter} from '../htmlEditorKeys.mjs';
  * Chat composer: with submitOnEnter, Enter (not Shift+Enter, not while the mention
  * suggestions show; while they are asked it waits for the answer) sends the HTML and then "htmlSubmit"; with dropFiles, files dropped
  * on the editor go to the worker as "htmlDropFiles" {files} instead of into the text.
+ * Ctrl/Cmd+Enter sends the HTML and then "htmlCtrlEnter" (always, not only with submitOnEnter).
  * A picked mention is reported as "mentionPick" {value, display}.
  */
 
@@ -927,6 +928,13 @@ class HtmlEditor extends Base {
             return
         }
 
+        // Ctrl/Cmd+Enter: "htmlCtrlEnter", e.g. a dialog saves (6.8 go.form.HtmlEditor ctrlenter); open mention suggestions take it first
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+            e.preventDefault();
+            e.repeat || this.submit(id, 'htmlCtrlEnter');
+            return
+        }
+
         if (item.submitOnEnter && isSubmitEnter(e)) {
             e.preventDefault();
             this.submit(id);
@@ -941,10 +949,11 @@ class HtmlEditor extends Base {
     }
 
     /**
-     * @summary Chat composer: sends the HTML, then "htmlSubmit".
+     * @summary Sends the HTML, then "htmlSubmit" (chat composer Enter) or "htmlCtrlEnter".
      * @param {String} id
+     * @param {String} [type='htmlSubmit']
      */
-    submit(id) {
+    submit(id, type = 'htmlSubmit') {
         const item = this.map[id];
 
         // the worker gets the HTML before the submit
@@ -952,7 +961,7 @@ class HtmlEditor extends Base {
         DomEvents.sendMessageToApp({
             id,
             path: DomEvents.getPathFromElement(item.root).map(el => DomEvents.getTargetData(el)),
-            type: 'htmlSubmit'
+            type
         })
     }
 

@@ -1,3 +1,4 @@
+- Notes: in the new web client Ctrl+Enter (Cmd+Enter on a Mac) in the note text saves the note, as in the classic client, and after switching between the HTML and the Markdown editor the cursor is in the new editor
 - Core: in the new web client on a phone the browser's back button from an opened item (a note, a contact) to the module shows the list again instead of leaving the item on the screen
 - Core: in the new web client selecting several rows while the search of a grid toolbar is open shows the selection toolbar (delete, batch edit) again; the open search covered it and its buttons could not be clicked
 - Notes: in the new web client the Add button needs a checked note book you may add notes to (as in the classic client), Import puts the notes in that book, Enter opens the selected note for editing, the note editor has the emoji button again, and old server-encrypted notes are recognised by their content and keep their line breaks when decrypted

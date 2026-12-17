@@ -154,12 +154,12 @@ decides on save). Not changed here.
 |---|---|---|---|---|
 | 71 | Public route `#note/<id>` (6.8), an alias of `notes/note/<id>` | C`../apps/go/view/MainView.mjs:1288` | ✗ | |
 | 72 | Enter edits the selected note (6.8 `onNoteGridKeyPress`), same rules as double click | N`view/Main.mjs:277` | ✓ notes.spec:270 | |
-| 73 | Ctrl+Enter in the editor saves the note (6.8 `ctrlenter`) | **gap** (core HtmlEditor, PORTING Decisions) | ✗ | |
+| 73 | Ctrl+Enter in the editor saves the note (6.8 `ctrlenter`) | N`view/NoteDialog.mjs:193`, C`form/HtmlEditor.mjs` `ctrlenter` | ✓ notes.spec:331 (typed text saved, the dialog closes) | |
 | 74 | Emoji button in the HTML editor (6.8; GOUI has none) | N`view/NoteDialog.mjs:191` | ✗ | |
 | 75 | Modified column visible; sorted by name (GOUI; 6.8: newest first) | N`view/NoteGrid.mjs:66`, `:106` | ✗ | |
 | 76 | Batch edit hidden without Note custom field sets | C`grid/BatchEditButton.mjs:70` | ✗ | |
 | 77 | Phone: deleting the shown note goes back to the list | C`modules/ModulePanel.mjs:479` | ✗ | |
-| 78 | The editor has the focus after a type switch (GOUI) | **gap** (PORTING Decisions) | ✗ | |
+| 78 | The editor has the focus after a type switch (GOUI) | N`view/NoteDialog.mjs:458`, C`form/HtmlEditor.mjs` focus() once mounted | ✓ notes.spec:331 (Markdown, then HTML again) | |
 | 79 | Image upload: progress panel when slow, a message per failed file (GOUI: mask while uploading) | C`form/HtmlEditor.mjs:768`, C`jmap/Uploader.mjs:101` | ✗ | |
 
 ## Differences found (decided 2026-12-17)
