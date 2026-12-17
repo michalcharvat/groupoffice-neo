@@ -575,14 +575,21 @@ class Main extends ModulePanel {
     async onDeleteSelected() {
         let me    = this,
             grid  = me.getReference('grid'),
-            notes = grid.getSelectedRecords().filter(note => note.permissionLevel >= LEVEL_DELETE);
+            notes = grid.getSelectedRecords().filter(note => note.permissionLevel >= LEVEL_DELETE),
+            result = await destroyEntities(me, 'Note', notes);
 
-        if (!await destroyEntities(me, 'Note', notes) || me.isDestroyed) {
+        if (!result || me.isDestroyed) {
+            return
+        }
+
+        // detail emptied and the hash back to "notes" when it showed a deleted note; before the selection clears it
+        await me.leaveDeletedRecords('Note', result.destroyed);
+
+        if (me.isDestroyed) {
             return
         }
 
         grid.view.selectionModel.clear();
-        me.showInDetail(null);
         grid.store.load().catch(() => {}) // loadError shows it
     }
 
@@ -611,8 +618,9 @@ class Main extends ModulePanel {
 
         try {
             await client.set('Note', {destroy: [note.id]});
-            me.showInDetail(null);
-            me.getReference('grid').store.load().catch(() => {}) // loadError shows it
+            // detail emptied and the hash back to "notes" when it showed this note
+            await me.leaveDeletedRecords('Note', [note.id]);
+            me.isDestroyed || me.getReference('grid').store.load().catch(() => {}) // loadError shows it
         } catch (e) {
             me.showError(e)
         }
