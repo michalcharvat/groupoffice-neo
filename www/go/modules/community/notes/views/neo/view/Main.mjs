@@ -537,7 +537,7 @@ class Main extends ModulePanel {
         }
 
         user?.notesSettings && (me.notesSettings = user.notesSettings);
-        me.openDialog(null)
+        return me.openDialog(null)
     }
 
     /**
@@ -546,7 +546,8 @@ class Main extends ModulePanel {
     async onQuickAdd() {
         // a fresh view still loads its note books (the default book of the new note)
         await this.initialLoad;
-        this.isDestroyed || this.onNew()
+        // the dialog: MainView says "Success" once it is saved
+        return this.isDestroyed ? null : this.onNew()
     }
 
     /**
@@ -585,7 +586,9 @@ class Main extends ModulePanel {
 
             me.pendingRecordId = id;
             me.getReference('grid').store.load().catch(() => {}) // loadError shows it
-        })
+        });
+
+        return dialog
     }
 
     /**

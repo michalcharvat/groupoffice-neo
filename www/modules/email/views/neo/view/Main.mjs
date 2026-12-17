@@ -2060,14 +2060,15 @@ class Main extends ModulePanel {
     }
 
     onCompose() {
-        compose({appName: this.appName, windowId: this.windowId, accountId: this.accountId})
+        return compose({appName: this.appName, windowId: this.windowId, accountId: this.accountId})
     }
 
     /**
      * Header "+" menu (GO.view.MainView)
      */
     onQuickAdd() {
-        this.onCompose()
+        // the composer: MainView says "Success" once it is sent
+        return this.onCompose()
     }
 
     showError(error) {
