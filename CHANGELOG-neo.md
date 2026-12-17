@@ -1,3 +1,4 @@
+- Core: in the new web client a save is no longer refused with "Someone else changed this data meanwhile" when someone else changed another item of the same kind (another contact, another note) shortly before, and a new group with a taken name shows "The property must be unique" instead of that message
 - Core: in the new web client saving right after another save of the same kind of items (a new note book, then editing it; an encrypted note) is no longer refused with "Someone else changed this data meanwhile" when nobody else changed anything
 - Notes: in the new web client Ctrl+Enter (Cmd+Enter on a Mac) in the note text saves the note, as in the classic client, and after switching between the HTML and the Markdown editor the cursor is in the new editor
 - Core: in the new web client a custom field set with more than one column shows its fields in columns in the detail of an item, as in GroupOffice 26 (one column on a phone)

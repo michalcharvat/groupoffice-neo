@@ -44,12 +44,6 @@ class Client {
     #setStates = {}
     /** entity type → Set of states the client's own sets moved past: a late push or check of one must not move #setStates back */
     #passedStates = {}
-    /** entity type → number of the push that moved it: the sent state waits for the answer of an Entity/get made
-     * after that push, because the state of a push can differ from the one a JMAP request gives (the SSE process
-     * keeps an old ACL part of an ACL entity's state, GO core `PushDispatcher::checkChanges()`), and the server
-     * compares ifInState with the latter */
-    #pushed = new Map()
-    #pushCount = 0
 
     get apiUrl() {
         return this.baseUrl + 'api/'
@@ -263,20 +257,28 @@ class Client {
      */
     call(method, args={}, {headers=null}={}) {
         return new Promise((resolve, reject) => {
-            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, pushCount: this.#pushCount};
+            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, headers};
 
             if (headers) {
                 this.#send([call], headers);
                 return
             }
 
-            this.#queue.push(call);
-
-            if (!this.#flushScheduled) {
-                this.#flushScheduled = true;
-                queueMicrotask(() => this.#flush())
-            }
+            this.#enqueue(call)
         })
+    }
+
+    /**
+     * @summary Queues a call for the next request (one per tick).
+     * @param {Object} call
+     */
+    #enqueue(call) {
+        this.#queue.push(call);
+
+        if (!this.#flushScheduled) {
+            this.#flushScheduled = true;
+            queueMicrotask(() => this.#flush())
+        }
     }
 
     /**
@@ -739,7 +741,9 @@ class Client {
     /**
      * @summary Moves the known states to the server's and fires 'stateChange' for the types that changed.
      * @param {Object} states entity type => state
-     * @param {Boolean} [push] from the push connection: the sent state moves with the next Entity/get answer
+     * @param {Boolean} [push] from the push connection: the sent state moves with the next Entity/get answer, the
+     * state of a push can differ from the one a JMAP request gives (the SSE process keeps an old ACL part of an ACL
+     * entity's state, GO core `PushDispatcher::checkChanges()`), and the server compares ifInState with the latter
      * @returns {String[]} the changed types
      */
     #applyStates(states, push = false) {
@@ -751,7 +755,6 @@ class Client {
             // the lists reload on stateChange: the client's data is at this state now, unless an own set
             // already moved past it (a push or check that answered late)
             if (push) {
-                this.#states[entity] !== state && this.#pushed.set(entity, ++this.#pushCount);
                 // no state known yet (no get since the login): the push's is better than none
                 entity in this.#setStates || (this.#setStates[entity] = state)
             } else {
@@ -786,7 +789,7 @@ class Client {
     /**
      * @summary Adds ifInState to the Entity/set calls of a request (as GO 26's JmapDataSource): the server
      * refuses the set with stateMismatch when the type changed since the client's data, so a stale client
-     * does not overwrite a newer change unnoticed. A later set of the same type in the request takes the
+     * does not overwrite a newer change unnoticed (see #retry()). A later set of the same type in the request takes the
      * state the one before it left (a result reference): it fails when that one failed.
      * @param {Object[]} calls
      */
@@ -804,11 +807,16 @@ class Client {
 
             if (!own && previous[entity]) {
                 c.args       = {...c.args, '#ifInState': {resultOf: previous[entity], path: '/newState'}};
-                c.chainedOn  = previous[entity]
+                c.chainedOn  = previous[entity];
+                c.autoState  = true
             // only watched types: push keeps their state current, another type's state would refuse every set
             } else if (!own && this.#sseTypes.has(entity) && this.#setStates[entity] !== undefined) {
-                c.args = {...c.args, ifInState: this.#setStates[entity]}
+                c.args      = {...c.args, ifInState: this.#setStates[entity]};
+                c.autoState = true
             }
+
+            // names an id of its request (`#…`): a retry in a new request could not resolve it
+            c.autoState && (c.namesRef = JSON.stringify({...c.args, '#ifInState': undefined}).includes('"#'));
 
             // a set without a state (unwatched type) starts no chain
             (c.args.ifInState !== undefined || c.args['#ifInState'] !== undefined) && (previous[entity] = c.id)
@@ -816,19 +824,59 @@ class Client {
     }
 
     /**
-     * @summary After a push of the type: the answer of an Entity/get made after it (the lists reloading,
-     * checkState()) gives the state to send, unless an own set already moved past it. A get made before the push
-     * read an older state and leaves the mark.
+     * @summary The answer of every Entity/get gives the state to send (as GO 26's data source state follows its
+     * reads), unless an own set already moved past it: a stale state would refuse the next set as a conflict.
      * @param {Object} call the queued call
      * @param {Object} args the answer
      */
     #afterGet(call, args) {
         const entity = /^(\w+)\/get$/.exec(call.method)?.[1];
 
-        if (entity && call.pushCount >= this.#pushed.get(entity) && args?.state !== undefined) {
-            this.#pushed.delete(entity);
+        if (entity && args?.state !== undefined) {
             this.#passedStates[entity]?.has(args.state) || (this.#setStates[entity] = args.state)
         }
+    }
+
+    /**
+     * @summary The sets of a type refused with stateMismatch, with the state the client added (GO 26's
+     * JmapDataSource retries the same way): reads what changed since that state, which reloads the lists of the
+     * type, and sends the sets once more when none of their records changed (a create, or a change to another
+     * record). Otherwise, or when the changes can't be read, they reject: the user decides. The first set is sent
+     * with exactly the state the changes were read to, the others chain on it: an own set in the meantime must not
+     * let it pass unchecked.
+     * @param {String} entity
+     * @param {Object[]} calls the refused calls in request order; the first one carried the state
+     * @param {String} conflictText
+     */
+    async #retry(entity, calls, conflictText) {
+        const sinceState = calls[0].args.ifInState;
+
+        try {
+            const ids     = calls.flatMap(({args}) => [...Object.keys(args.update ?? {}), ...(args.destroy ?? [])].map(String)),
+                  changes = await this.call(entity + '/changes', {sinceState}),
+                  touched = new Set([...changes.updated ?? [], ...changes.destroyed ?? []].map(String));
+
+            // an incomplete page's state is only a cursor: the lists reload from the server state
+            if (changes.hasMoreChanges || changes.newState === undefined) {
+                throw new Error('more changes')
+            }
+
+            this.#applyStates({[entity]: changes.newState});
+
+            if (!ids.some(id => touched.has(id))) {
+                calls.forEach((c, i) => {
+                    const {ifInState, '#ifInState': ref, ...args} = c.args;
+                    i === 0 && (args.ifInState = changes.newState);
+                    // fresh ids: the chain in the new request must not name a call of the old one
+                    this.#enqueue({...c, args, id: 'c' + (++this.#callId), chainedOn: undefined, autoState: i > 0, retried: true})
+                });
+                return
+            }
+        } catch (e) {
+            this.checkState([entity]).catch(e => console.warn('checkState', e))
+        }
+
+        calls.forEach(c => c.reject(Object.assign(new Error(conflictText), {type: 'stateMismatch'})))
     }
 
     /**
@@ -894,8 +942,7 @@ class Client {
         if (previousUserId !== session.userId) {
             this.#states       = {};
             this.#setStates    = {};
-            this.#passedStates = {};
-            this.#pushed.clear()
+            this.#passedStates = {}
         }
 
         // one request; the state is in place before setUser() lets State.mjs read it
@@ -977,7 +1024,10 @@ class Client {
         }
 
         const byId      = {},
-              conflicts = new Set();
+              conflicts = new Set(),
+              retries   = {},
+              retrying  = new Set();
+        const conflictText = t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.');
         responses.forEach(([method, args, id]) => byId[id] = {method, args});
 
         calls.forEach(c => {
@@ -991,10 +1041,19 @@ class Client {
                 // a chained set fails with invalidResultReference when the set before it failed: a conflict only when that one was
                 const conflict = r.args?.type === 'stateMismatch' || (conflicts.has(c.chainedOn) && r.args?.type === 'invalidResultReference'),
                       text     = conflict
-                    ? t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.')
+                    ? conflictText
                     : [r.args?.message, r.args?.type].find(v => typeof v === 'string' && v) || 'JMAP error';
 
                 conflict && conflicts.add(c.id);
+
+                // a state the client added and a first refusal: #retry() decides. Not a set chained on one that is
+                // not retried (a caller's own state), with extra headers, or naming an id of this request
+                if (conflict && c.autoState && !c.retried && !c.headers && !c.namesRef && (!c.chainedOn || retrying.has(c.chainedOn))) {
+                    retrying.add(c.id);
+                    (retries[/^(\w+)\//.exec(c.method)[1]] ??= []).push(c);
+                    return
+                }
+
                 this.#afterSet(c.method, r.args, true);
                 c.reject(Object.assign(new Error(text), {type: r.args?.type}))
             } else {
@@ -1002,7 +1061,10 @@ class Client {
                 this.#afterGet(c, r.args);
                 c.resolve(r.args)
             }
-        })
+        });
+
+        // the first of each type carried the state: a chained one joins only the retry of the set it chains on
+        Object.entries(retries).forEach(([entity, refused]) => this.#retry(entity, refused, conflictText))
     }
 }
 
