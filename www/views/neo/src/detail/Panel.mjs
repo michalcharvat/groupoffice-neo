@@ -4,6 +4,7 @@ import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import Button          from '../button/Button.mjs';
 import EmptyState      from '../component/EmptyState.mjs';
 import {writeText}     from '../clipboard.mjs';
+import activeItem      from '../util/activeItem.mjs';
 import DetailFieldsets from '../customfields/DetailFieldsets.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {download}      from '../download.mjs';
@@ -524,19 +525,13 @@ class Panel extends Container {
             more.menuList && (more.menuList.hidden = true)
         }
 
-        // classic go.detail.Panel: the item the user has open, for AI assistants (not again on a reload of the same one;
-        // after the detail emptied, showing it again reports it again: another panel may have reported its item meanwhile)
+        // classic go.detail.Panel: the item the user has open, for AI assistants (buffered). Not on a reload of the same
+        // one: a push reload of a panel in the background would take the place of the item open in another panel
         record || (me.activeItemKey = null);
 
-        if (record && id && client.user && key(record) !== me.activeItemKey) {
-            const itemKey = me.activeItemKey = key(record);
-
-            client.call('User/setActiveItem', {entity, id, title: String(record.name || record.title || record.subject || '')})
-                .catch(e => {
-                    // the next showing of this item tries again
-                    me.activeItemKey === itemKey && (me.activeItemKey = null);
-                    console.warn('User/setActiveItem', e)
-                })
+        if (record && id && key(record) !== me.activeItemKey) {
+            me.activeItemKey = key(record);
+            activeItem.set(entity, id, record.name || record.title || record.subject || '')
         }
 
         me.record = record;
