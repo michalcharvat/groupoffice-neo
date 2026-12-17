@@ -427,8 +427,8 @@ Map row: map:242, map status before this diff: done. Verdict: done
 ### util.js — go.util, go.lookupPrincipal, go.print, go.reload, go.Colors → src/util.mjs, src/Format.mjs, src/clipboard.mjs, src/Mail.mjs, src/download.mjs, src/print.mjs, src/export/exportEntities.mjs, src/import/importFile.mjs
 Map row: map:245, map status before this diff: done. Verdict: done
 - REPLACED: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification).
-- HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:422`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
-- HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:440`.
+- HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:472`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
+- HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:490`.
 
 ### data/EntityStore.js — go.data.EntityStore → src/jmap/Client.mjs
 Map row: map:246, map status before this diff: done. Verdict: done
@@ -885,10 +885,10 @@ Map row: map:341, map status before this diff: done. Verdict: done.
 - NOT NEEDED: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()).
 
 ### import/CsvMappingDialog.js — go.import.CsvMappingDialog → src/import/CsvMappingDialog.mjs
-Map row: map:342, map status before this diff: done. Verdict: partial.
-- GAP: profile menu "Copy as…" ("Copy profile as" window: save the chosen column profile under a new name, the original stays) — ExtJS `import/CsvMappingDialog.js:56-63`, `:305`; neo: nothing (looked in `src/import/CsvMappingDialog.mjs:102-128`, `:253`: once a profile is picked the save always goes to its `mappingId`, :430; the profile combo has no clear); used by: user-visible.
-- REPLACED: "Rename…" / "Rename profile" / "Ok" — ExtJS `import/CsvMappingDialog.js:22-48`, `:317` → neo `src/import/CsvMappingDialog.mjs:123`, `:430-432` (editable Name field saved with the chosen profile on import, ExtJS also saved the rename on import).
-- REPLACED: "Sorry, an unknown error occurred." / "Error" — ExtJS `import/CsvMappingDialog.js:296`, `:619` → neo `src/import/CsvMappingDialog.mjs:225-227`, `:443-445` (notifyError with the server message).
+Map row: map:346, map status before this diff: done. Verdict: done.
+- FIXED: profile menu "Copy as…" ("Copy profile as" window: save the chosen column profile under a new name, the original stays) — ExtJS `import/CsvMappingDialog.js:56-63`, `:305` → neo `src/import/CsvMappingDialog.mjs:126-133` (Copy as… button beside Delete, enabled with a chosen profile, :279; clearing the profile combo lets go of it, :124), `copyProfile()` :324 (TextPrompt "Copy profile as" with the current name; OK lets go of the chosen profile, so the import sends no `mappingId` and `Spreadsheet::saveMapping()` creates a new ImportMapping under the new name; a late answer for the profile picked before is dropped, `profileRequest` :86). Tests `www/views/neo/tests/csvMappingCopyProfile.test.mjs`, `www/views/neo/e2e/csvMappingCopyProfile.spec.mjs`; card 20261217-110825.
+- REPLACED: "Rename…" / "Rename profile" / "Ok" — ExtJS `import/CsvMappingDialog.js:22-48`, `:317` → neo `src/import/CsvMappingDialog.mjs:143`, `:480-482` (editable Name field saved with the chosen profile on import, ExtJS also saved the rename on import).
+- REPLACED: "Sorry, an unknown error occurred." / "Error" — ExtJS `import/CsvMappingDialog.js:296`, `:619` → neo `src/import/CsvMappingDialog.mjs:245-247`, `:493-495` (notifyError with the server message).
 - HERE: "Fixed value" — neo `src/import/MappingEditor.mjs:132`.
 Card: `20261217-110825-neo-core-csvmappingdialog-copy-as-profil`
 
