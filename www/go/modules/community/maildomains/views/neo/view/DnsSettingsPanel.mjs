@@ -5,6 +5,7 @@ import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import DisplayField from '../../../../../../../views/neo/src/form/DisplayField.mjs';
 import {fieldset}   from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt}        from '../../../../../../../views/neo/src/Translate.mjs';
@@ -63,11 +64,13 @@ class DnsSettingsPanel extends Container {
                         text     : ''
                     }]
                 }, {
-                    ntype    : 'component',
-                    reference: name + 'Status',
-                    cls      : ['go-md-dns-status'],
-                    flex     : 'none',
-                    html     : ''
+                    // GOUI displayfield name + 'Status': empty (hidden) until a domain is shown
+                    module    : DisplayField,
+                    reference : name + 'Status',
+                    cls       : ['go-md-dns-status'],
+                    flex      : 'none',
+                    htmlEncode: false,
+                    renderer  : v => v === null ? '' : statusIcon(v)
                 }]
             }))
         }, fieldset(t('DKIM keys'), [{
@@ -177,7 +180,7 @@ class DnsSettingsPanel extends Container {
             field.value  = value;
             error.text   = text;
             error.hidden = !text;
-            me.getReference(name + 'Status').html = domain ? statusIcon(ok) : ''
+            me.getReference(name + 'Status').value = domain ? ok : null
         })
     }
 
@@ -218,10 +221,12 @@ class DnsSettingsPanel extends Container {
                     disabled  : !mayWrite,
                     listeners : {change: ({value}) => me.setEnabled(key.selector, value)}
                 }, {
-                    ntype: 'component',
-                    cls  : ['go-md-dns-status'],
-                    flex : 'none',
-                    html : statusIcon(!!key.status)
+                    module    : DisplayField,
+                    cls       : ['go-md-dns-status'],
+                    flex      : 'none',
+                    htmlEncode: false,
+                    value     : !!key.status,
+                    renderer  : statusIcon
                 }, {
                     module  : Button,
                     icon    : 'delete',

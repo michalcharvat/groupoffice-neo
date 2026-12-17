@@ -26,7 +26,7 @@ name its card.
 | `www/go/core/views/extjs3` | 273 | 208 | 34 | 0 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 33 | 11 | 0 | 154 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
-| GOUI `goui/script` | 102 | 57 | 16 | 0 | 29 |
+| GOUI `goui/script` | 102 | 58 | 15 | 0 | 29 |
 | GOUI `groupoffice-core/script` | 58 | 32 | 11 | 0 | 15 |
 
 ## Proposed cards
@@ -682,7 +682,7 @@ read it in the main checkout). neo counterparts are neo classes (`src/...`) or t
 | `component/form/DateField.ts` | `DateField`, `datefield()` | `GO.form.DateField` (`src/form/DateField.mjs`) | done | min/max = minValue/maxValue, user date format |
 | `component/form/DateRangeField.ts` | `DateRangeField`, `daterangefield()` | `GO.form.DateRangeField` (`src/form/DateRangeField.mjs`) | done | history filter |
 | `component/form/DateTimeField.ts` | `DateTimeField`, `datetimefield()` | `GO.form.DateTimeField` (`src/form/DateTimeField.mjs`) | done | withTime, withTimeZone, defaultTime, min/max |
-| `component/form/DisplayField.ts` | `DisplayField`, `displayfield()`, `displaydatefield()`, `displaycheckboxfield()` | `neo.mjs:form/field/Display.mjs`; detail views: `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`) | partial | neo Display is a read-only text field: no renderer, htmlEncode:false, hideWhenEmpty, async "Loading...", date/check variants; ports hand-roll components Card `20261217-111936-neo-core-core-display-field-renderer-htm`. |
+| `component/form/DisplayField.ts` | `DisplayField`, `displayfield()`, `displaydatefield()`, `displaycheckboxfield()` | `GO.form.DisplayField` (`src/form/DisplayField.mjs`, `displayDateField()`, `displayCheckboxField()`); detail views: `GO.detail.PropertyList` (`src/detail/PropertyList.mjs`) | done | renderer (string, vdom, Promise with "Loading..."), htmlEncode, hideWhenEmpty, tagName; maildomains DNS status and davclient lastError use it; tests `tests/displayField.test.mjs` |
 | `component/form/DurationField.ts` | `DurationField`, `durationfield()` | `GO.form.DurationField` (`src/form/DurationField.mjs`) | done | outputFormat, min/max = minValue/maxValue |
 | `component/form/Field.ts` | `Field` (abstract), `FieldConfig`, `FieldEventMap` | `GO.form.Field` (`src/form/Field.mjs`), `neo.mjs:form/field/Base.mjs` / `Text.mjs` | partial | label/name/required/hint/readOnly/reset/isValid HERE; buttons = triggers, prefix/suffix = `GO.form.AffixTrigger`; no leading `icon` Card `20261217-111936-neo-core-form-details-from-goui-chips-ke`. |
 | `component/form/Fieldset.ts` | `Fieldset`, `fieldset()` | `GO.form.Fieldset` (`src/form/fieldset.mjs`) | done | legend, cls, flex |
