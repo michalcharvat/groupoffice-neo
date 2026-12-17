@@ -57,8 +57,9 @@ export function flattenOptions(options = [], prefix = '', withDisabled = false) 
 }
 
 function optionText(field, id) {
+    // a disabled option still names the values saved with it (ExtJS Select.findRecursiveOption())
     // eslint-disable-next-line eqeqeq
-    return flattenOptions(field.dataType?.options).find(o => o.id == id)?.text ?? null
+    return flattenOptions(field.dataType?.options, '', true).find(o => o.id == id)?.text ?? null
 }
 
 /**
@@ -315,7 +316,9 @@ const TYPES = {
     },
     Select: {
         formField : f => localCombo(f, flattenOptions(f.dataType?.options).map(o => ({id: o.id, name: o.text}))),
-        detailHtml: (f, v) => text(optionText(f, v))
+        // ExtJS Select.renderDetailView(): in the option's colours; getColumn(): a cell only in render mode "cell"
+        detailHtml: (f, v) => optionHtml(f, v),
+        cellHtml  : (f, v) => optionHtml(f, v, true)
     },
     MultiSelect: {
         // ExtJS MultiSelect.createFormFieldConfig(): chips of the options; a disabled one keeps its chip
@@ -493,21 +496,50 @@ export function rowStyle(field, value) {
         return null
     }
 
-    const option = findOption(field.dataType?.options, value),
-          hex    = color => /^[0-9a-f]{3,8}$/i.test(String(color || '')) ? '#' + color : null;
+    const option = findOption(field.dataType?.options, value);
 
     if (option?.renderMode !== 'row') {
         return null
     }
 
     const style = {},
-          fg    = hex(option.foregroundColor),
-          bg    = hex(option.backgroundColor);
+          fg    = hexColor(option.foregroundColor),
+          bg    = hexColor(option.backgroundColor);
 
     fg && (style.color = fg);
     bg && (style.backgroundColor = bg);
 
     return fg || bg ? style : null
+}
+
+/**
+ * A GO option colour (hex without '#') as CSS, null for none or anything else
+ * @param {*} color
+ * @returns {String|null}
+ */
+function hexColor(color) {
+    return /^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(color || '')) ? '#' + color : null
+}
+
+/**
+ * HTML of a Select value in its option's colours (ExtJS Select.renderDetailView() and the "cell" render mode of
+ * getColumn()): the foreground as the text colour, a background as a go-cf-status chip.
+ * @param {Object} field GO Field entity
+ * @param {*} value option id
+ * @param {Boolean} [cell=false] a grid cell: colours only for render mode "cell" ("row" colours the row, rowStyle())
+ * @returns {String|null}
+ */
+export function optionHtml(field, value, cell = false) {
+    const html   = text(optionText(field, value)),
+          option = html && findOption(field.dataType?.options, value),
+          fg     = hexColor(option?.foregroundColor),
+          bg     = hexColor(option?.backgroundColor);
+
+    if (!option || (!fg && !bg) || (cell && option.renderMode !== 'cell')) {
+        return html
+    }
+
+    return `<div${bg ? ' class="go-cf-status"' : ''} style="${fg ? 'color:' + fg + ';' : ''}${bg ? 'background-color:' + bg + ';' : ''}">${html}</div>`
 }
 
 /**

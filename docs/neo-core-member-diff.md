@@ -310,8 +310,8 @@ Map row: map:202, map status before this diff: done. Verdict: done
 - REPLACED: config `entityStore`, method `initFormItems` (addressbook adds its field set options) — `FieldSetDialog.js:4,22` → neo `src/customfields/FieldSetDialog.mjs:14-24` `registerFieldSetExtension(entity, extension)` (used by go/modules/community/addressbook/views/neo/customFieldsAdmin.mjs:3).
 
 ### customfields/FormFieldSet.js — go.customfields.FormFieldSet → src/customfields/FormFieldSet.mjs
-Map row: map:203, map status before this diff: done. Verdict: partial
-- GAP: edge `phone` — on mobile/tablet ExtJS sets `fieldSet.columns = 1` — ExtJS `FormFieldSet.js:9-11`; neo: nothing (looked in `src/customfields/FormFieldSet.mjs:59,83-101`: the columns are an hbox of `fieldSet.columns` (up to 4) containers, and `resources/scss/src/apps/go/customfields/FormFieldSet.scss` has no media query); a field set with 2-4 columns stays side by side on a phone, fields get squeezed; used by: user-visible.
+Map row: map:203, map status before this diff: done. Verdict: done
+- FIXED (2026-12-17): edge `phone` — ExtJS `FormFieldSet.js:9-11` sets `fieldSet.columns = 1` on mobile/tablet; neo `resources/scss/src/apps/go/customfields/FormFieldSet.scss:31` stacks `.go-cf-columns` into one column (in their order, full width) at `max-width: 576px` (`PHONE_WIDTH` of `src/util/device.mjs:12`). A media query, not `watchPhone()`: a dialog's field set has no viewport above it, so `watchPhone()` never fires there, and CSS also follows a rotated phone. A tablet keeps its columns (differs from ExtJS on purpose: a tablet is wide enough). Tests: `www/views/neo/tests/customFieldPhoneSelectColors.test.mjs`, `www/views/neo/e2e/customFieldPhoneSelectColors.spec.mjs`.
 Card: `20261217-110825-neo-core-custom-fields-on-phone-one-colu`
 
 ### customfields/SystemSettingsPanel.js — go.customfields.SystemSettingsPanel → src/customfields/SystemSettingsPanel.mjs
@@ -326,7 +326,7 @@ Map row: map:205, map status before this diff: done. Verdict: done
 ### customfields/type/Checkbox.js — go.customfields.type.Checkbox → src/customfields/types.mjs
 Map row: map:207, map status before this diff: done. Verdict: done
 - HERE: text "Checkbox" (type label) — neo `src/customfields/fieldTypes.mjs:151`.
-- HERE: text "Checked" (detail label) — neo `src/customfields/types.mjs:309` (detail shows the field name with "Yes"; reworded).
+- HERE: text "Checked" (detail label) — neo `src/customfields/types.mjs:310` (detail shows the field name with "Yes"; reworded).
 
 ### customfields/type/CheckboxDialog.js — go.customfields.type.CheckboxDialog → src/customfields/fieldTypes.mjs
 Map row: map:208, map status before this diff: done. Verdict: done
@@ -361,9 +361,9 @@ Map row: map:220, map status before this diff: done. Verdict: done
 Map row: map:222, map status before this diff: done. Verdict: done
 - HERE: `label`, `iconCls`, text `Multi Select` — neo `src/customfields/fieldTypes.mjs:178-180` (label + Material `icon`).
 - REPLACED: `getDialog` — ExtJS `customfields/type/MultiSelect.js:16` → neo `src/customfields/fieldTypes.mjs:178-182` (the type's `items` give the options fieldset of the shared FieldDialog).
-- REPLACED: `renderDetailView`, `getFieldDefinition` (convert to text) — ExtJS `customfields/type/MultiSelect.js:28`, `:85` → neo `src/customfields/types.mjs:323` (`detailHtml`; grids use it via `cellHtml()` `types.mjs:469`).
-- REPLACED: `createFormFieldConfig` (chips over the options) — ExtJS `customfields/type/MultiSelect.js:53` → neo `src/customfields/types.mjs:322` (`formField`: GO.form.Chips with `options`).
-- HERE: `getColumn` sortable false — neo `src/customfields/types.mjs:325` (`column: {sortable: false}`).
+- REPLACED: `renderDetailView`, `getFieldDefinition` (convert to text) — ExtJS `customfields/type/MultiSelect.js:28`, `:85` → neo `src/customfields/types.mjs:326` (`detailHtml`; grids use it via `cellHtml()` `types.mjs:472`).
+- REPLACED: `createFormFieldConfig` (chips over the options) — ExtJS `customfields/type/MultiSelect.js:53` → neo `src/customfields/types.mjs:325` (`formField`: GO.form.Chips with `options`).
+- HERE: `getColumn` sortable false — neo `src/customfields/types.mjs:328` (`column: {sortable: false}`).
 - HERE: `getFilter` (select, multiple, wildcards) — neo `src/filter/filterTypes.mjs:609-611` (customFieldFilter()).
 - REPLACED: module VesselMultiSelect extends this class — amd `vessels/views/extjs3/customfield/VesselMultiSelect.js` → amd `vessels/views/neo/customFieldTypes.mjs:96` (registerType('VesselMultiSelect', …)).
 
@@ -380,14 +380,14 @@ Map row: map:226, map status before this diff: done. Verdict: done
 - HERE: type label `Number` — neo `src/customfields/fieldTypes.mjs:145-146`.
 
 ### customfields/type/Select.js — go.customfields.type.Select → src/customfields/types.mjs
-Map row: map:229, map status before this diff: done. Verdict: partial
+Map row: map:229, map status before this diff: done. Verdict: done
 - HERE: `label`, `iconCls` — neo `src/customfields/fieldTypes.mjs:166-168`.
 - REPLACED: `getDialog` — ExtJS `customfields/type/Select.js:16` → neo `src/customfields/fieldTypes.mjs:166-177` (Options card with SelectOptionsField in the shared FieldDialog).
-- REPLACED: `createFormFieldConfig` (treeselectfield) — ExtJS `customfields/type/Select.js:103` → neo `src/customfields/types.mjs:317` (one LocalCombo of flattened "A > B" options).
+- REPLACED: `createFormFieldConfig` (treeselectfield) — ExtJS `customfields/type/Select.js:103` → neo `src/customfields/types.mjs:318` (one LocalCombo of flattened "A > B" options).
 - NOT NEEDED: `getFieldType` ("int") — ExtJS `customfields/type/Select.js:111` (Ext.data.Store field typing; neo stores keep raw JMAP values).
 - HERE: `getFilter` — neo `src/filter/filterTypes.mjs:609-611` (select with the flattened options, multiple + wildcards).
 - NOT NEEDED: module user `www/modules/files/CustomField.js` (type "File") — its `registerType()` is commented out (`modules/files/CustomField.js:60`), so no classic client offers it either (see `modules/files/views/neo/PORTING.md:36`).
-- GAP (not listed): option colours are not shown in the detail view nor in grid cells of render mode "cell" — ExtJS `customfields/type/Select.js:28-51` (renderDetailView wraps the text in a coloured `div.status`) and `:163-182` (getColumn renderer, renderMode "cell"); neo: nothing (looked in `src/customfields/types.mjs:316-318`, detailHtml is plain `text(optionText())`; only renderMode "row" is handled, `types.mjs:491-511`); used by: user-visible (admin sets foreground/background colour per option in OptionDialog).
+- FIXED (2026-12-17, not listed): option colours — ExtJS `customfields/type/Select.js:28-51` (renderDetailView) and `:163-182` (getColumn renderer, renderMode "cell") → neo `src/customfields/types.mjs:532` `optionHtml()`: the foreground as text colour, a background as a `go-cf-status` chip (`resources/scss/src/apps/go/Viewport.scss:13`, ExtJS Paper `.status`); the detail view (`TYPES.Select.detailHtml`, `types.mjs:320`) always, a grid cell (`cellHtml`) only in render mode "cell"; "row" stays `rowStyle()` (`types.mjs:494`). Only valid hex colours (3, 4, 6 or 8 digits) are written (`hexColor()` :520), and a value saved with an option that was disabled later keeps its text and colours (`optionText()` :59 also looks at disabled options, which fixes the MultiSelect detail as well). Tests: `www/views/neo/tests/customFieldPhoneSelectColors.test.mjs`, `www/views/neo/e2e/customFieldPhoneSelectColors.spec.mjs` (detail chip).
 Card: `20261217-110825-neo-core-custom-fields-on-phone-one-colu`
 
 ### customfields/type/TemplateField.js — go.customfields.type.TemplateField → src/customfields/types.mjs
@@ -402,10 +402,10 @@ Map row: map:234, map status before this diff: done. Verdict: done
 - REPLACED: `renderDetailView` (sync or async via detailComponent.setValue) — ExtJS `customfields/type/Text.js:37` → neo `detailHtml` (may return a Promise) `src/customfields/types.mjs:265`, awaited in `src/customfields/DetailFieldsets.mjs:125`.
 - REPLACED: `createFormFieldConfig` (label with prefix, hint, maxLength, validationRegex, relatedFieldCondition) — ExtJS `customfields/type/Text.js:48-110` → neo `baseConfig()` `src/customfields/types.mjs:69-95` + `formField` `:264`; conditions `src/customfields/form.mjs:141-178`.
 - NOT NEEDED: `getFieldType`, `getFieldDefinition` — ExtJS `customfields/type/Text.js:310`, `:321` (Ext.data.Store field definitions; neo columns read `customFields.<databaseName>` directly, `src/customfields/gridColumns.mjs:37-44`).
-- REPLACED: `getRelations` (store relations for names) — ExtJS `customfields/type/Text.js:335` → neo `nameEntity` + loaded names `src/customfields/types.mjs:330,335,359`, `src/customfields/gridColumns.mjs:74`.
+- REPLACED: `getRelations` (store relations for names) — ExtJS `customfields/type/Text.js:335` → neo `nameEntity` + loaded names `src/customfields/types.mjs:333,338,362`, `src/customfields/gridColumns.mjs:74`.
 - REPLACED: `getColumn` (header, hiddenInGrid, sortable) — ExtJS `customfields/type/Text.js:345` → neo `src/customfields/gridColumns.mjs:37-44` (`hidden: !!field.hiddenInGrid`) and per type `column`.
 - HERE: `getFilter` (string, wildcards, multiple) — neo `src/filter/filterTypes.mjs:597-600`.
-- REPLACED: module subclasses (amd Port, Vessel, sf epo Document/Contact) — neo `registerType()` `src/customfields/types.mjs:437` with `filter`, `formField`, `detailHtml`…; registered by amd `vessels/views/neo/customFieldTypes.mjs:84,96`, amd `ports/views/neo/customFieldTypes.mjs`, sf `epo/views/neo/customFieldTypes.mjs`.
+- REPLACED: module subclasses (amd Port, Vessel, sf epo Document/Contact) — neo `registerType()` `src/customfields/types.mjs:440` with `filter`, `formField`, `detailHtml`…; registered by amd `vessels/views/neo/customFieldTypes.mjs:84,96`, amd `ports/views/neo/customFieldTypes.mjs`, sf `epo/views/neo/customFieldTypes.mjs`.
 
 ### customfields/type/TextArea.js — go.customfields.type.TextArea → src/customfields/types.mjs
 Map row: map:235, map status before this diff: done. Verdict: done
@@ -422,7 +422,7 @@ Map row: map:241, map status before this diff: done. Verdict: done
 
 ### customfields/type/YesNoDialog.js — go.customfields.type.YesNoDialog → src/customfields/fieldTypes.mjs
 Map row: map:242, map status before this diff: done. Verdict: done
-- HERE: Default combo `Yes` / `No` — neo `src/customfields/fieldTypes.mjs:163` (defaultField('YesNo') renders `src/customfields/types.mjs:313`, `[{id: 1, name: t('Yes')}, {id: -1, name: t('No')}]`).
+- HERE: Default combo `Yes` / `No` — neo `src/customfields/fieldTypes.mjs:163` (defaultField('YesNo') renders `src/customfields/types.mjs:314`, `[{id: 1, name: t('Yes')}, {id: -1, name: t('No')}]`).
 
 ### util.js — go.util, go.lookupPrincipal, go.print, go.reload, go.Colors → src/util.mjs, src/Format.mjs, src/clipboard.mjs, src/Mail.mjs, src/download.mjs, src/print.mjs, src/export/exportEntities.mjs, src/import/importFile.mjs
 Map row: map:245, map status before this diff: done. Verdict: done
@@ -1747,8 +1747,8 @@ Card: `20261217-111937-neo-core-custom-field-detail-columns-fil`
 ### core:customfields/Types.ts — custom field types → src/customfields/types.mjs
 - NOT NEEDED: `File` type (path text, link to the file) — GOUI `core:customfields/Types.ts:635`. Neither add-field menu offers it: the ExtJS registration is commented out since 2019 (`www/modules/files/CustomField.js:60`, commit f31535a968), so the field type menu of System settings → Custom fields (`go/core/views/extjs3/customfields/EntityPanel.js:414`, `getTypes()`) lacks it, as does the neo add menu (`src/customfields/fieldTypes.mjs`, used by `EntityDialog.mjs`); the server still knows the type (`go/core/customfield/Base.php:445`) for fields from older versions or a field set JSON import (`go/core/controller/FieldSet.php:252` keeps the type); classic GO 26 does not render them (`CustomFields.js` `getType()` returns null), neo shows the path as text (unknown types fall back to text, `src/customfields/types.mjs`). Not worth a type until a module registers File again.
 - NOT NEEDED: `Project` type (link `#project/<id>`) — GOUI `core:customfields/Types.ts:466`; its server type belongs to business projects, which the neo package does not ship (no projects module in `www/modules`, `go/modules`); a projects module for neo would register its own type through `customFieldTypes`.
-- REPLACED: GOUI key `Template` (`core:customfields/Types.ts:124`, map `CustomFields.ts`) — neo `TemplateField` (`src/customfields/types.mjs:417`) matches the server class `www/go/core/customfield/TemplateField.php:8`.
-- REPLACED: Select as cascading `treeselect` (`core:customfields/Types.ts:268`) — neo one combo over `flattenOptions()` (`src/customfields/types.mjs:316-318`).
+- REPLACED: GOUI key `Template` (`core:customfields/Types.ts:124`, map `CustomFields.ts`) — neo `TemplateField` (`src/customfields/types.mjs:420`) matches the server class `www/go/core/customfield/TemplateField.php:8`.
+- REPLACED: Select as cascading `treeselect` (`core:customfields/Types.ts:268`) — neo one combo over `flattenOptions()` (`src/customfields/types.mjs:317-321`).
 Card: `20261217-111937-neo-core-custom-field-detail-columns-fil`
 
 ### core:jmap/Client.ts — Client → src/jmap/Client.mjs
