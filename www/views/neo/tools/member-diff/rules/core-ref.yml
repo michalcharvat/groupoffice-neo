@@ -1,0 +1,9 @@
+# GOUI code an ExtJS class delegates to: window.groupofficeCore.jmapds -> the GOUI export jmapds.
+id: core-ref
+language: typescript
+severity: hint
+rule:
+  kind: member_expression
+  all:
+    - has: {field: object, regex: '(^|\.)groupofficeCore$'}
+    - has: {field: property, pattern: $P}

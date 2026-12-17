@@ -156,7 +156,8 @@ lifecycle methods. The status per item is one of these:
 - **not needed**: the map row is not needed, or the module has no neo views.
 
 The output is a markdown checklist. A revision that does not resolve stops the run (exit 2). A submodule added or
-removed in the range is only reported as a warning.
+removed in the range is only reported as a warning. The extraction needs `ast-grep` on the PATH (rules and how to add
+one: `docs/neo-core-member-diff.md`, "Extraction rules").
 
 Every unchecked item gets judged. Each "needs a neo port" item, and each change neo has to follow, goes on a board card
 (the fix with a neo unit test, and an e2e test when it is user-visible). Group a class's items into one card. Matching
@@ -170,6 +171,9 @@ there is nothing to do. The 2026-12-12 sync (`e436224adb`) gives 6 files. Its "n
 that sync under other names: PasswordGeneratorField `getGeneratedPasswordLength` (`PasswordGeneratorField.mjs:105`)
 and the email `sendfailure` event with its smime listener (the `sendFailure` composer plugin hook). That is why each
 item is judged by hand.
+
+Upstream's `.github/workflows/semgrep.yml` and `scripts/semgrep.sh` scan with `groupoffice.yml`; neo-ui adds
+`--config scripts/semgrep/neo.yml` to both. When the merge conflicts there, keep upstream's change and the neo config.
 
 ## Checks
 

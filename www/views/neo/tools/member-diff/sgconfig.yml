@@ -1,0 +1,7 @@
+# ast-grep project for buildScripts/coreMemberDiff.mjs: every rule extracts one kind of item (member, event,
+# JMAP call, key, text, ...) from ExtJS, GOUI and neo files. Run: ast-grep scan -c sgconfig.yml --json=stream <files>
+# All rules are written for the typescript grammar, which also parses the .js / .mjs files (no error nodes on the
+# core, neo and GOUI trees, checked 2026-12-17), so one rule covers all three stacks.
+ruleDirs: [rules]
+languageGlobs:
+  typescript: ["*.js", "*.mjs", "*.ts"]

@@ -1,0 +1,14 @@
+# Legacy controller routes: GO.url('notes/note/export'), client.legacy('x/y/z'), {url: 'x/y/z'}.
+# coreMemberDiff.mjs keeps the ones that look like a route.
+id: rpc-url
+language: typescript
+severity: hint
+rule:
+  any:
+    - pattern: $F($A $$$)
+    - pattern: $F<$$$T>($A $$$)
+    - kind: pair
+      all: [{has: {field: key, regex: '^["''`]?url["''`]?$'}}, {has: {field: value, any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}], pattern: $A}}]
+constraints:
+  F: {regex: '^GO\.url$|(^|\.)(legacy|legacyUrl)$'}
+  A: {any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}]}

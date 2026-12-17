@@ -1,0 +1,24 @@
+# Class fields and TypeScript constructor parameter properties (constructor(public buildField)); class methods come
+# from object-member. $K the name, $FV set for a field holding a function. The modifiers (private, protected,
+# static, get, set) are read from the text before $K; the class is the innermost class around the match.
+id: class-member
+language: typescript
+severity: hint
+utils:
+  function-value: {any: [{kind: function_expression}, {kind: arrow_function}, {kind: generator_function}]}
+rule:
+  any:
+    - kind: public_field_definition
+      all:
+        - has: {field: name, pattern: $K}
+        - has: {field: value, matches: function-value, pattern: $FV}
+    - kind: public_field_definition
+      has: {field: name, pattern: $K}
+      not: {has: {field: value, matches: function-value}}
+    - any: [{kind: required_parameter}, {kind: optional_parameter}]
+      regex: '^(@\S+\s+)*(public|private|protected|readonly|override)\b'
+      has: {field: pattern, kind: identifier, pattern: $K}
+      inside:
+        kind: formal_parameters
+        stopBy: neighbor
+        inside: {kind: method_definition, stopBy: neighbor, has: {field: name, regex: '^constructor$'}}

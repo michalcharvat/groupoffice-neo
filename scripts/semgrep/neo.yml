@@ -1,0 +1,64 @@
+# GroupOffice neo (www/views/neo, modules' views/neo) rules: gaps that were fixed in the neo client and can be
+# expressed as a pattern, so they don't come back. Run them with scripts/semgrep.sh or:
+#
+#   semgrep scan --config scripts/semgrep/neo.yml www
+#
+# Test them with `semgrep --test scripts/semgrep` (neo.js next to this file). The member-level comparison of the
+# classic core with neo is coreMemberDiff.mjs (docs/neo-core-member-diff.md); a gap it found that a pattern can
+# catch belongs here.
+
+rules:
+
+  - id: neo-jmap-request-outside-client
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      A JMAP request that does not go through jmap/Client.mjs: Client.mjs adds ifInState to an Entity/set of a type
+      whose state it follows (the server then refuses to overwrite a newer change), chains it from an earlier set in
+      the request, follows the states for push and handles errors.
+      Use client.set() / client.get() / client.call() / client.request() instead.
+    metadata:
+      category: correctness
+      fixed: "97f2a5f452 neo core: Entity/set sends ifInState (notes runtime diff N1)"
+    paths:
+      include:
+        - "**/views/neo/**"
+        - "**/scripts/semgrep/neo.js" # the test cases
+      exclude:
+        - "**/node_modules/**"
+        - "**/views/neo/src/jmap/Client.mjs"
+        # tests and e2e specs talk to the API directly on purpose
+        - "**/views/neo/tests/**"
+        - "**/e2e/**"
+    patterns:
+      - pattern-either:
+          - pattern: fetch($URL, ...)
+          - pattern: new Request($URL, ...)
+          - pattern: navigator.sendBeacon($URL, ...)
+          - pattern: $XHR.open($METHOD, $URL, ...)
+      - metavariable-regex:
+          metavariable: $URL
+          regex: (?s).*jmap\.php
+
+  - id: neo-toast-unknown-position
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      neo.mjs only knows the toast positions top-start, top-center, top-end, bottom-start, bottom-center and
+      bottom-end; with another one (the old 'tc', 'bc') the toast is not shown at all.
+    metadata:
+      category: correctness
+      fixed: "87f5351d73 neo core: toasts show again (neo.mjs 14 position names)"
+    paths:
+      include:
+        - "**/views/neo/**"
+        - "**/scripts/semgrep/neo.js" # the test cases
+      exclude:
+        - "**/node_modules/**"
+    patterns:
+      - pattern-either:
+          - pattern: 'Neo.toast({..., position: "$P", ...})'
+          - pattern: '$MANAGER.createToast({..., position: "$P", ...})'
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?!(top|bottom)-(start|center|end)$)

@@ -1,4 +1,4 @@
-# Runs the GroupOffice Semgrep rules (scripts/semgrep/groupoffice.yml) and their tests on every push and pull request.
+# Runs the GroupOffice Semgrep rules (scripts/semgrep/groupoffice.yml, neo.yml) and their tests on every push and pull request.
 # Make "Semgrep" a required check in the branch protection settings to block merging pull requests with findings.
 name: Semgrep
 
@@ -21,5 +21,6 @@ jobs:
 
       # One job: with parallel jobs Semgrep 1.157 missed some go-acl-bypass-not-restored findings at random. 1.184 looks
       # fixed, but one job only takes about 15 seconds.
+      # neo.yml: the neo client's rules (neo-ui fork only)
       - name: Scan
-        run: semgrep scan -j 1 --error --metrics=off --config scripts/semgrep/groupoffice.yml www
+        run: semgrep scan -j 1 --error --metrics=off --config scripts/semgrep/groupoffice.yml --config scripts/semgrep/neo.yml www

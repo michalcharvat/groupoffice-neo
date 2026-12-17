@@ -1,0 +1,313 @@
+{
+	"ext.js": {
+		"members": {
+			"entityStore": {
+				"line": 3,
+				"kind": "config",
+				"owner": "go.fixture.NoteGrid"
+			},
+			"autoReload": {
+				"line": 9,
+				"kind": "config",
+				"owner": "go.fixture.NoteGrid"
+			},
+			"reload": {
+				"line": 10,
+				"kind": "method",
+				"owner": "go.fixture.NoteGrid"
+			},
+			"onKey": {
+				"line": 19,
+				"kind": "method",
+				"owner": "go.fixture.NoteGrid"
+			},
+			"format": {
+				"line": 28,
+				"kind": "method",
+				"owner": "go.fixture.util"
+			},
+			"extend": {
+				"line": 31,
+				"kind": "config",
+				"owner": "go.fixture.Defined"
+			},
+			"title": {
+				"line": 31,
+				"kind": "config",
+				"owner": "go.fixture.Defined"
+			},
+			"url": {
+				"line": 35,
+				"kind": "config",
+				"owner": "go.fixture.Commented"
+			},
+			"entity": {
+				"line": 36,
+				"kind": "config",
+				"owner": "go.fixture.Commented"
+			},
+			"commented": {
+				"line": 37,
+				"kind": "method",
+				"owner": "go.fixture.Commented"
+			}
+		},
+		"events": {
+			"select": {
+				"line": 5,
+				"name": "select"
+			},
+			"rowdblclick": {
+				"line": 5,
+				"name": "rowdblclick"
+			},
+			"saved": {
+				"line": 17,
+				"name": "saved"
+			},
+			"opened": {
+				"line": 38,
+				"name": "opened"
+			}
+		},
+		"jmap": {
+			"Note/set": {
+				"line": 14
+			},
+			"Entity/get": {
+				"line": 15
+			}
+		},
+		"args": {
+			"ifInState": {
+				"line": 14
+			},
+			"#ids": {
+				"line": 14
+			},
+			"calculateTotal": {
+				"line": 39
+			}
+		},
+		"entities": {
+			"Note": {
+				"line": 3
+			},
+			"NoteBook": {
+				"line": 15
+			}
+		},
+		"rpc": {
+			"notes/note/export": {
+				"line": 16
+			},
+			"notes/note/list": {
+				"line": 35
+			}
+		},
+		"keys": {
+			"Enter": {
+				"line": 20
+			},
+			"Escape": {
+				"line": 21
+			},
+			"Delete": {
+				"line": 21
+			},
+			"ArrowLeft": {
+				"line": 40
+			},
+			"ArrowDown": {
+				"line": 40
+			},
+			"Home": {
+				"line": 40
+			}
+		},
+		"texts": {
+			"Delete": {
+				"line": 22
+			},
+			"Nothing selected": {
+				"line": 22
+			},
+			"Notes": {
+				"line": 31
+			},
+			"Café": {
+				"line": 41
+			}
+		},
+		"edges": {
+			"permission": {
+				"line": 11,
+				"cond": "this.permissionLevel < go.permissionLevels.write"
+			},
+			"selection": {
+				"line": 22,
+				"cond": "this.getSelectionModel().getSelections().length"
+			},
+			"phone": {
+				"line": 23,
+				"cond": "GO.util.isMobileOrTablet()"
+			}
+		},
+		"core": []
+	},
+	"goui.ts": {
+		"members": {
+			"title": {
+				"line": 5,
+				"kind": "config"
+			},
+			"KIND": {
+				"line": 8,
+				"kind": "config"
+			},
+			"onLoad": {
+				"line": 9,
+				"kind": "method"
+			},
+			"entity": {
+				"line": 11,
+				"kind": "config"
+			},
+			"load": {
+				"line": 17,
+				"kind": "method"
+			},
+			"count": {
+				"line": 27,
+				"kind": "method"
+			},
+			"Delete": {
+				"line": 33,
+				"kind": "method"
+			}
+		},
+		"events": {
+			"load": {
+				"line": 14,
+				"name": "load"
+			}
+		},
+		"jmap": {
+			"Entity/set": {
+				"line": 18
+			}
+		},
+		"args": {
+			"update": {
+				"line": 18
+			},
+			"ifInState": {
+				"line": 18
+			}
+		},
+		"entities": {
+			"Note": {
+				"line": 13
+			}
+		},
+		"rpc": {},
+		"keys": {
+			"Escape": {
+				"line": 21
+			},
+			"Space": {
+				"line": 23
+			}
+		},
+		"texts": {},
+		"edges": {},
+		"core": []
+	},
+	"neo.mjs": {
+		"members": {},
+		"events": {
+			"saved": {
+				"line": 21,
+				"name": "saved"
+			}
+		},
+		"jmap": {
+			"Entity/set": {
+				"line": 20
+			}
+		},
+		"args": {
+			"update": {
+				"line": 20
+			}
+		},
+		"entities": {
+			"Note": {
+				"line": 20
+			}
+		},
+		"rpc": {},
+		"keys": {
+			"Enter": {
+				"line": 11
+			}
+		},
+		"texts": {
+			"Delete": {
+				"line": 22
+			}
+		},
+		"edges": {},
+		"core": [],
+		"neoMembers": {
+			"className": {
+				"line": 8,
+				"kind": "config"
+			},
+			"entity": {
+				"line": 9,
+				"kind": "config"
+			},
+			"title": {
+				"line": 10,
+				"kind": "config"
+			},
+			"keys": {
+				"line": 11,
+				"kind": "config"
+			},
+			"#state": {
+				"line": 14,
+				"kind": "field"
+			},
+			"count": {
+				"line": 15,
+				"kind": "field"
+			},
+			"afterSetEntity": {
+				"line": 17,
+				"kind": "method"
+			},
+			"reload": {
+				"line": 19,
+				"kind": "method"
+			},
+			"formats": {
+				"line": 26,
+				"kind": "export"
+			},
+			"date": {
+				"line": 26,
+				"kind": "export"
+			},
+			"number": {
+				"line": 26,
+				"kind": "export"
+			},
+			"noteTitle": {
+				"line": 27,
+				"kind": "export"
+			}
+		}
+	}
+}

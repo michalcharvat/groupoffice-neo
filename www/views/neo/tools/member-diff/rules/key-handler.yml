@@ -1,0 +1,36 @@
+# Keyboard keys handled. One metavariable per form, coreMemberDiff.mjs normalises the key (13 -> Enter, ESC -> Escape):
+#   $KEY   {key: Ext.EventObject.ENTER} / {key: 13} / {key: 'a'}: the value
+#   $EV    e.ENTER, Ext.EventObject.ESC: the constant
+#   $CMP   e.key === 'Enter', ev.code != 'Space': the string
+#   $CASE  case 'Escape': (in a switch)
+#   $MAP   a key map member {Enter() {...}, 'Escape': fn}: its name
+id: key-handler
+language: typescript
+severity: hint
+rule:
+  any:
+    - kind: pair
+      all: [{has: {field: key, regex: '^key$'}}, {has: {field: value, pattern: $KEY}}]
+    - kind: member_expression
+      all:
+        - has: {field: object, regex: '^(e|ev|event|evt|Ext\.EventObject|Ext\.EventManager)$'}
+        - has: {field: property, regex: '^[A-Z_0-9]+$', pattern: $EV}
+    - kind: binary_expression
+      all:
+        - has: {field: operator, regex: '^[!=]=+$'}
+        - has: {regex: '\.(key|code)$', any: [{kind: member_expression}, {kind: subscript_expression}]}
+        - has: {kind: string, pattern: $CMP}
+    - kind: string
+      inside: {kind: switch_case, field: value, stopBy: neighbor}
+      regex: "^['\"](Enter|Escape|Delete|Backspace|Arrow\\w+|Tab|Home|End|Page\\w+|F\\d+)['\"]$"
+      pattern: $CASE
+    # a key map member: an object's, not a class method named Delete
+    - kind: pair
+      inside: {kind: object, stopBy: neighbor}
+      has: {field: key, regex: "^['\"]?(Enter|Escape|Delete|Backspace|Arrow\\w+|Tab|Home|End|PageUp|PageDown|F2|Space)['\"]?$", pattern: $MAP}
+    - kind: method_definition
+      inside: {kind: object, stopBy: neighbor}
+      has: {field: name, regex: "^['\"]?(Enter|Escape|Delete|Backspace|Arrow\\w+|Tab|Home|End|PageUp|PageDown|F2|Space)['\"]?$", pattern: $MAP}
+    - kind: shorthand_property_identifier
+      regex: "^(Enter|Escape|Delete|Backspace|Arrow\\w+|Tab|Home|End|PageUp|PageDown|F2|Space)$"
+      pattern: $MAP

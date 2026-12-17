@@ -1,0 +1,6 @@
+# A part of a file the grammar could not parse: its items may be missing, so coreMemberDiff.mjs warns.
+id: parse-error
+language: typescript
+severity: hint
+rule:
+  kind: ERROR

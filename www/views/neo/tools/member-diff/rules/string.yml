@@ -1,0 +1,12 @@
+# Every string literal (and template without substitutions): JMAP method names ("Note/set") and the texts and
+# names the neo side is searched for.
+id: string
+language: typescript
+severity: hint
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+      not: {has: {kind: template_substitution}}
+  # not a type: type Allowed = "Note/set" is no JMAP call
+  not: {inside: {kind: literal_type, stopBy: neighbor}}

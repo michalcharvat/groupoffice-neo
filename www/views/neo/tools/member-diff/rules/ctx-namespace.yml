@@ -1,0 +1,9 @@
+# A namespace object: go.Jmap = {...}, GO.util.format = {...}. Its members count as the class members of $OWNER.
+id: ctx-namespace
+language: typescript
+severity: hint
+rule:
+  pattern: $OWNER = $BODY
+constraints:
+  OWNER: {regex: '^(go|GO)\.[\w$]+(\.[\w$]+)*$'}
+  BODY: {kind: object}

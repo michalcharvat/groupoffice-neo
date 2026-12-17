@@ -1,0 +1,14 @@
+# Declared events: this.addEvents('a', 'b') or this.addEvents({a: true}). $A a string argument, $BODY an object one.
+id: event-add
+language: typescript
+severity: hint
+rule:
+  any:
+    - any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}]
+      pattern: $A
+    - kind: object
+      pattern: $BODY
+  inside:
+    kind: arguments
+    stopBy: neighbor
+    inside: {kind: call_expression, stopBy: neighbor, has: {field: function, regex: '(^|\.)addEvents$'}}
