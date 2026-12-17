@@ -19,16 +19,17 @@ describe('activeItem (GOUI util/ActiveItem.ts)', () => {
         calls = [];
         client.call    = async (method, params) => (calls.push({method, params}), {});
         client.user    = {id: 1};
-        client.session = {capabilities: {'go:business:mcp': {mayRead: true}}};
+        client.session = {userId: 1, capabilities: {'go:business:mcp': {mayRead: true}}};
         Object.assign(activeItem, {delay: 20, lastKey: null, lastTime: 0, resendAfter: 10 * 60 * 1000})
     });
 
     afterEach(() => Object.assign(client, {session, user, call}));
 
     it('sends only the last item when the user clicks through a list', async () => {
-        activeItem.set('Note', '1', 'One');
+        const replaced = activeItem.set('Note', '1', 'One');
         activeItem.set('Note', '2', 'Two');
         activeItem.set('Note', '3', 'Three');
+        assert.equal(await replaced, true);
         await wait(40);
         assert.deepEqual(calls, [{method: 'User/setActiveItem', params: {entity: 'Note', id: '3', title: 'Three'}}]);
     });
@@ -54,10 +55,12 @@ describe('activeItem (GOUI util/ActiveItem.ts)', () => {
     });
 
     it('drops a pending item when another user logged in meanwhile, and reports the same item for the new user', async () => {
-        activeItem.set('Note', '3', 'Three');
-        client.user = {id: 2};
-        await wait(40);
+        const first = activeItem.set('Note', '3', 'Three');
+        // the new session is in place before client.user follows
+        client.session = {...client.session, userId: 2};
+        assert.equal(await first, false);
         assert.equal(calls.length, 0);
+        client.user = {id: 2};
 
         activeItem.set('Note', '3', 'Three');
         await wait(40);
@@ -70,8 +73,7 @@ describe('activeItem (GOUI util/ActiveItem.ts)', () => {
         client.call = async () => { calls.push(1); throw new Error('offline') };
 
         try {
-            activeItem.set('Note', '3', 'Three');
-            await wait(40);
+            assert.equal(await activeItem.set('Note', '3', 'Three'), false);
             activeItem.set('Note', '3', 'Three');
             await wait(40);
             assert.equal(calls.length, 2);

@@ -24,6 +24,7 @@ class ActiveItem {
     lastKey = null
     lastTime = 0
     timer = null
+    pending = null
 
     /**
      * @summary Whether the server should be told about opened items: business/mcp is available to the user.
@@ -38,6 +39,7 @@ class ActiveItem {
      * @param {String} entity e.g. 'Contact'
      * @param {String|Number|Object} id
      * @param {String} [title=''] a title like the subject, never the content
+     * @returns {Promise<Boolean>} false when the request failed (the caller may report the item again), true otherwise
      */
     set(entity, id, title = '') {
         let me = this;
@@ -45,38 +47,51 @@ class ActiveItem {
         // a side feature must never break opening the item
         try {
             if (!client.user || !me.isEnabled()) {
-                return
+                return Promise.resolve(true)
             }
 
-            // the user in the key: another account logged in from another tab (shared worker) reports its own items
-            const userId = client.user.id,
+            // the user in the key: another account logged in from another tab (shared worker) reports its own items;
+            // the session's user, during an account switch client.user is still the previous one
+            const userId = client.session?.userId ?? client.user.id,
                   key    = userId + ':' + entity + ':' + JSON.stringify(id),
-                  now = Date.now();
+                  now    = Date.now();
 
             // reloads of the open item (e.g. after a change by the assistant) need no request
             if (key === me.lastKey && now - me.lastTime < me.resendAfter) {
-                return
+                return Promise.resolve(true)
             }
 
             me.lastKey  = key;
             me.lastTime = now;
 
+            // a newer item replaces the pending one
             clearTimeout(me.timer);
-            me.timer = setTimeout(() => {
-                // logged out or another user meanwhile: not this user's item
-                if (client.user?.id !== userId) {
-                    me.lastKey === key && (me.lastKey = null);
-                    return
-                }
+            me.pending?.(true);
 
-                client.call('User/setActiveItem', {entity, id, title: String(title ?? '')}).catch(e => {
+            return new Promise(resolve => {
+                const failed = e => {
                     // the next showing of this item tries again
                     me.lastKey === key && (me.lastKey = null);
-                    console.warn('User/setActiveItem', e)
-                })
-            }, me.delay)
+                    e && console.warn('User/setActiveItem', e);
+                    resolve(false)
+                };
+
+                me.pending = resolve;
+                me.timer   = setTimeout(() => {
+                    me.pending = null;
+
+                    // logged out or another user meanwhile: not this user's item
+                    if (!client.user || (client.session?.userId ?? client.user.id) !== userId) {
+                        failed();
+                        return
+                    }
+
+                    client.call('User/setActiveItem', {entity, id, title: String(title ?? '')}).then(() => resolve(true), failed)
+                }, me.delay)
+            })
         } catch (e) {
-            console.warn('User/setActiveItem', e)
+            console.warn('User/setActiveItem', e);
+            return Promise.resolve(false)
         }
     }
 }

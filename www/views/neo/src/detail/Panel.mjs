@@ -526,12 +526,17 @@ class Panel extends Container {
         }
 
         // classic go.detail.Panel: the item the user has open, for AI assistants (buffered). Not on a reload of the same
-        // one: a push reload of a panel in the background would take the place of the item open in another panel
+        // one within activeItem.resendAfter: a push reload of a panel in the background would take the place of the item
+        // open in another panel. After the detail emptied, showing it again reports it again.
         record || (me.activeItemKey = null);
 
-        if (record && id && key(record) !== me.activeItemKey) {
-            me.activeItemKey = key(record);
+        if (record && id && (key(record) !== me.activeItemKey || Date.now() - me.activeItemTime >= activeItem.resendAfter)) {
+            const itemKey = me.activeItemKey = key(record);
+
+            me.activeItemTime = Date.now();
             activeItem.set(entity, id, record.name || record.title || record.subject || '')
+                // failed: the next showing of this item tries again
+                .then(ok => ok || me.activeItemKey !== itemKey || (me.activeItemKey = null))
         }
 
         me.record = record;
