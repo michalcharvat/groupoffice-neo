@@ -112,10 +112,26 @@ Replaced one `neo-card-*` container per card (~350 MB each, all on the shared de
   hog, not the cards. Specs that read mail in the shared mailpit must filter by recipient (API search `to:<addr>`).
 - Dev instances (since 2026-12-17): `groupoffice26` (:8026) and `groupoffice26-neo` (:8027) use go-db (databases
   `groupoffice` and `groupoffice_neo`, DB users `go26` and `go26neo` with grants on their own database only; the
-  rendered configs in `~/Projects/go-docker/rendered/`) and also join network `go-infra`. db26 keeps stale copies of
-  both databases as a backup: don't read or change them.
-- Not moved yet: on db26 the PHPUnit and module test databases outside go-cards (`groupoffice_phpunit` of :8026, `*_test_*`, user `gotest`,
-  `run-module-db-tests.sh`), db68*/dbmcp (68c/68m/68r wait for the owner); the dev instances still send mail to
-  their own mailpit; sockudo (rtm in a card still points at localhost:6001), a scheduled GarbageCollection in the dev instances. The
-  gosync e2e stack (`amd/sync/tests/e2e/stack`) never restarts its DBs; it is a throwaway master/replica pair per
-  run and can keep its own.
+  rendered configs in `~/Projects/go-docker/rendered/`) and also join network `go-infra`. They send mail to
+  go-mailpit (core settings `smtpHost` go-mailpit, `smtpPort` 1025, like the card template).
+- Test databases outside go-cards are on go-db too: PHPUnit of :8026 uses `groupoffice_phpunit` (user `go26test`,
+  grants on that database only, `rendered/tests-config.go26.php`); module DB tests
+  (`~/.claude/scripts/neo-coord/run-module-db-tests.sh`) use user `gotest` (only `*_test_*` databases, credentials in
+  `~/.config/go-tests/go-db.env`). `neo-coord/go-db-test-user.sh` creates both users and rotates their passwords.
+- db26 is stopped (2026-12-17). Its volume keeps the stale copies of `groupoffice`/`groupoffice_neo` and the old
+  scratch and `*_test_*` databases; `docker compose -f docker-compose.go26.yml --profile db26-backup up -d db26`
+  starts it again. Don't read its copies as current data.
+- sf/rtm in cards: `go-sockudo` shares go-cards' network namespace (`docker-compose.go-cards.yml`), with one app per
+  card port (`go-card-8030` … `go-card-8039`, `config/sockudo/go-cards.json`). `go-card.sh up` sets the card's rtm
+  settings: host `localhost`, `port` 6001 (PHP, inside go-cards), `wsPort`/`wssPort` = the card port; `apache.conf`
+  proxies the browser's websocket `/app/` on every card port to go-sockudo. Cards made before this keep the dev
+  app of :8027: their browser still reaches sockudo-neo, but their PHP reaches go-sockudo, which does not know that
+  app, so server pushes fail until `go-card.sh rm` + `up`. Each open websocket holds one of the 24 Apache workers.
+- GarbageCollection of the dev instances: `~/.claude/scripts/go-dev-gc.sh` daily at 03:15 (launchd
+  `local.go-dev-gc`, log `~/Library/Logs/go-dev-gc.log`); only that job, since the containers run no cron.
+- Not moved yet: db68 (the 6.8 dev instance; about 370 files of the 6.8 module tests use `127.0.0.1:33068` and clone
+  its `groupoffice`, so moving it means changing those harnesses) and the 6.8 e2e stacks `db68e`/`dbmcp` (owner
+  decides, as for the 68c/68m/68r compose files). `new-instance.sh` and `docker-compose.template.yml` still render an
+  own DB per instance (owner WIP uncommitted there). The old per-instance mailpit `groupoffice26-mailpit` (:8126)
+  is no longer used. The gosync e2e stack (`amd/sync/tests/e2e/stack`) never restarts its DBs; it is a throwaway
+  master/replica pair per run and can keep its own.

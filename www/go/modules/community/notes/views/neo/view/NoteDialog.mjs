@@ -1,6 +1,7 @@
 import Container    from '../../../../../../../views/neo/node_modules/neo.mjs/src/container/Base.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import HtmlEditor    from '../../../../../../../views/neo/src/form/HtmlEditor.mjs';
+import HtmlEditorEmojiPlugin from '../../../../../../../views/neo/src/form/HtmlEditorEmojiPlugin.mjs';
 import MarkdownField from '../../../../../../../views/neo/src/form/MarkdownField.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Dialog   from '../../../../../../../views/neo/src/form/Dialog.mjs';
@@ -186,7 +187,8 @@ class NoteDialog extends Dialog {
             labelText: t('Content'),
             flex     : 1,
             // pasted, dropped and chosen images are uploaded as blobs (GOUI NoteDialog insertimage)
-            ...type === 'markdown' ? {} : {imageUpload: true}
+            // 6.8 NoteDialog: emoji button
+            ...type === 'markdown' ? {} : {imageUpload: true, plugins: [{module: HtmlEditorEmojiPlugin}]}
         }
     }
 

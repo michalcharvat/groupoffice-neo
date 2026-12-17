@@ -1,0 +1,9 @@
+# Entity store calls: go.Db.store("Note").get(ids), this.entityStore.set(...), store.query(...).
+id: jmap-store-call
+language: typescript
+severity: hint
+rule:
+  pattern: $OBJ.$M($$$)
+constraints:
+  M: {regex: '^(set|save|destroy|get|single|query|getUpdates)$'}
+  OBJ: {regex: '(entityStore|store|Db\.store\(.*\))$'}

@@ -1,0 +1,6 @@
+# Every object literal: only its range counts (the members inside it belong to the innermost one).
+id: object
+language: typescript
+severity: hint
+rule:
+  kind: object

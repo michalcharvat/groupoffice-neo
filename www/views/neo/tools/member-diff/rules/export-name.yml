@@ -1,0 +1,18 @@
+# Names a neo file exports: classes, functions, consts. $BODY is set for `export const x = {...}`: its keys count
+# too. Not `export default` (as the acorn extractor before).
+id: export-name
+language: typescript
+severity: hint
+utils:
+  exported: {inside: {kind: export_statement, stopBy: neighbor, not: {regex: '^export\s+default\b'}}}
+rule:
+  any:
+    - any: [{kind: class_declaration}, {kind: abstract_class_declaration}, {kind: function_declaration}, {kind: generator_function_declaration}]
+      matches: exported
+      has: {field: name, pattern: $N}
+    - kind: variable_declarator
+      inside: {any: [{kind: lexical_declaration}, {kind: variable_declaration}], stopBy: neighbor, matches: exported}
+      has: {field: name, kind: identifier, pattern: $N}
+      any:
+        - has: {field: value, kind: object, pattern: $BODY}
+        - not: {has: {field: value, kind: object}}

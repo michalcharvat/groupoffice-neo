@@ -148,6 +148,8 @@ class Main extends ModulePanel {
                         module   : SplitButton,
                         icon     : 'add',
                         reference: 'newButton',
+                        // until the note books loaded and one is checked (syncNewButton)
+                        disabled : true,
                         tooltip  : t('Add'),
                         handler  : 'up.onNew'
                     }, {
@@ -269,12 +271,10 @@ class Main extends ModulePanel {
             me.showInDetail(record);
             me.activatePanel('east')
         });
-        // GO: double click edits (same rules as the detail's Edit button)
-        grid.on('rowDoubleClick', ({record}) => {
-            if (record && !isLegacyEncrypted(record) && record.permissionLevel >= LEVEL_WRITE) {
-                me.openDialog(record)
-            }
-        });
+        // GO: double click and Enter (6.8 onNoteGridKeyPress) edit, same rules as the detail's Edit button
+        const edit = record => record && !isLegacyEncrypted(record) && record.permissionLevel >= LEVEL_WRITE && me.openDialog(record);
+        grid.on('rowDoubleClick', ({record}) => edit(record));
+        grid.on('enterKey', ({records}) => records.length === 1 && edit(records[0]));
         // a deep link's or a new note's row, else keeps the detail in step
         noteStore.on('load', me.selectPendingRecord, me);
         me.getReference('tableTitle').store = noteStore;
@@ -330,7 +330,8 @@ class Main extends ModulePanel {
             bookList.selectionModel.select(records); // fires selectionChange: loads the notes
             me.restoringNoteBooks = false
         } else {
-            me.getReference('grid').store.load().catch(() => {})
+            // GO 26: nothing checked loads no notes; later loads send noteBookId [] (the server reads that as all notes)
+            me.getReference('grid').store.jmapFilter = {noteBookId: []}
         }
     }
 
@@ -359,7 +360,7 @@ class Main extends ModulePanel {
         }
 
         if (!me.isDestroyed) {
-            me.getReference('newButton').disabled = !me.noteBooks.some(b => b.permissionLevel >= LEVEL_CREATE);
+            me.syncNewButton();
             me.syncSelectAll();
             // the notebook line of the phone list reads the names
             me.getReference('grid').getPhoneList()?.refreshTiles()
@@ -387,8 +388,29 @@ class Main extends ModulePanel {
         // more notebooks: the phone list shows each note's notebook on a third line
         me.getReference('grid').getPhoneList()?.set({lines: ids.length > 1 ? 3 : 2});
 
-        // nothing checked: no restriction, all notes (same as the server and GOUI)
-        me.getReference('grid').store.setFilter({noteBookId: ids.length ? ids : undefined}).catch(() => {})
+        me.syncNewButton();
+        // GO 26 sends [] when nothing is checked (the server returns all notes)
+        me.getReference('grid').store.setFilter({noteBookId: ids}).catch(() => {})
+    }
+
+    /**
+     * @summary The first checked book the user may add notes to (6.8 MainPanel addNoteBookId)
+     * @returns {String|null}
+     */
+    getCheckedCreatableBookId() {
+        const list = this.getReference('noteBookList');
+
+        // the list's record first: noteBooks is not refreshed while the list is searched
+        return list.getCheckedIds()
+            .map(id => list.store.get(id) || this.noteBooks.find(b => String(b.id) === String(id)))
+            .find(b => b?.permissionLevel >= LEVEL_CREATE)?.id || null
+    }
+
+    /**
+     * @summary Add needs a checked book the user may add notes to (6.8; GO 26 enables it for a read-only one).
+     */
+    syncNewButton() {
+        this.getReference('newButton').disabled = !this.getCheckedCreatableBookId()
     }
 
     syncSelectAll() {
@@ -532,10 +554,8 @@ class Main extends ModulePanel {
      */
     openDialog(note) {
         let me        = this,
-            writable  = me.noteBooks.filter(b => b.permissionLevel >= LEVEL_CREATE),
-            list      = me.getReference('noteBookList'),
-            checked   = list.selectionModel.getSelection().map(itemId => String(list.getItemRecordId(itemId))),
-            defaultId = writable.find(b => checked.includes(b.id))?.id || writable[0]?.id;
+            // header + → Note opens it without a checked book: the first one the user may add to
+            defaultId = me.getCheckedCreatableBookId() || me.noteBooks.find(b => b.permissionLevel >= LEVEL_CREATE)?.id;
 
         let dialog;
 
@@ -632,11 +652,15 @@ class Main extends ModulePanel {
     async openImport() {
         const {default: ImportFileDialog} = await import('../../../../../../../views/neo/src/import/ImportFileDialog.mjs');
 
+        const noteBookId = this.getCheckedCreatableBookId();
+
         Neo.create(ImportFileDialog, {
             appName : this.appName,
             windowId: this.windowId,
             entity  : 'Note',
-            accept  : '.csv,.json,.xlsx'
+            accept  : '.csv,.json,.xlsx',
+            // 6.8: every imported note goes to the first checked book the user may add to (values override the file's)
+            values  : noteBookId ? {noteBookId} : {}
         })
     }
 

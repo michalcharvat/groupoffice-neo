@@ -1,0 +1,10 @@
+# Every class: $B its body (the range its members lie in), $N its name (none for an anonymous class expression).
+id: class
+language: typescript
+severity: hint
+rule:
+  any:
+    - {kind: class_declaration, all: [{has: {field: name, pattern: $N}}, {has: {field: body, pattern: $B}}]}
+    - {kind: abstract_class_declaration, all: [{has: {field: name, pattern: $N}}, {has: {field: body, pattern: $B}}]}
+    - {kind: class, all: [{has: {field: name, pattern: $N}}, {has: {field: body, pattern: $B}}]}
+    - {kind: class, has: {field: body, pattern: $B}, not: {has: {field: name, regex: '.'}}}

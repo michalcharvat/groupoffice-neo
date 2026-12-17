@@ -393,7 +393,7 @@ class SwipeActions extends NeoSwipeActions {
                 action  : {text: t('Undo'), handler: receipt.undo},
                 appName : me.owner.appName,
                 msg     : receipt.message || text,
-                position: 'bc',
+                position: 'bottom-center',
                 windowId: me.owner.windowId
             })
         };

@@ -1,0 +1,18 @@
+# Objects that carry JMAP arguments: the object arguments of request-like calls
+# (go.Jmap.request({...}), client.set('Note', {...}), store.load({params: {...}})) and the value of a
+# params / baseParams / queryParams / jmapParams member. coreMemberDiff.mjs keeps the known JMAP argument keys.
+id: ctx-jmap-args
+language: typescript
+severity: hint
+rule:
+  kind: object
+  pattern: $BODY
+  any:
+    - inside:
+        kind: arguments
+        stopBy: neighbor
+        inside: {kind: call_expression, stopBy: neighbor, has: {field: function, regex: '(^|\.)(request|jmap|set|get|query|queryGet|call|single|save|legacy|load|reload)$'}}
+    - inside:
+        kind: pair
+        stopBy: neighbor
+        has: {field: key, regex: '^["'']?(params|baseParams|queryParams|jmapParams)["'']?$'}

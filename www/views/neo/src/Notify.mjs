@@ -14,7 +14,7 @@ export function notify(component, msg, {title=null, iconCls='fa fa-circle-info',
         closable,
         maxWidth: 400,
         // GOUI 26 (.goui-alert): at the top, centred
-        position: 'tc'
+        position: 'top-center'
     })
 }
 

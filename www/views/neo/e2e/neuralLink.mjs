@@ -260,6 +260,27 @@ export async function clickRow(page, app, gridId, recordId) {
 }
 
 /**
+ * Searches like a user with the search icon of a toolbar (GO.toolbar.SearchButton): opens its field, types `text` and
+ * presses Enter. `siblingId` is any component in that toolbar (e.g. the grid's add button); '' empties the search.
+ * @param {Object} page A Playwright `Page`
+ * @param {Object} app
+ * @param {String} siblingId
+ * @param {String} text
+ */
+export async function searchToolbar(page, app, siblingId, text) {
+	const {parentId} = await app.getComponent(siblingId, ['parentId']),
+		  buttonId   = await component(app, {className: 'GO.toolbar.SearchButton'}, {rootId: parentId}),
+		  field      = page.locator(`#${parentId} .go-toolbar-overlay input`);
+
+	if (!await field.isVisible()) {
+		await page.locator('#' + buttonId).click()
+	}
+
+	await field.fill(text);
+	await field.press('Enter')
+}
+
+/**
  * Opens System settings like its header menu item and returns the dialog's id (`GO.systemsettings.Dialog`).
  * @param {Object} app
  * @param {String} [card] e.g. `ntfy`: the card to show
@@ -325,11 +346,13 @@ export async function openDetail(app, route, property = 'record') {
 
 /**
  * Fills the open dialog of `className` (a `GO.form.Dialog`) once it is ready, saves it and waits until it closes.
+ * With `page` it clicks the Save button like a user; without it calls `submit()`.
  * @param {Object} app
  * @param {String} className e.g. `GO.notes.view.NoteDialog`
  * @param {Object} values form values by field name
+ * @param {Object} [page] A Playwright `Page`: click Save
  */
-export async function saveDialog(app, className, values) {
+export async function saveDialog(app, className, values, page = null) {
 	const dialogId = await component(app, {className}),
 		  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
@@ -337,7 +360,7 @@ export async function saveDialog(app, className, values) {
 	// the save button is enabled once the entity is loaded or prepared
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, `${className} ready`);
 	await app.callMethod(formId, 'setValues', [values]);
-	await app.callMethod(dialogId, 'submit');
+	page ? await page.locator('#' + saveId).click() : await app.callMethod(dialogId, 'submit');
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, `${className} to close after save`)
 }
 

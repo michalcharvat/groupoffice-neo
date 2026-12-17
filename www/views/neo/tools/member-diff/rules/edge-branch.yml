@@ -1,0 +1,15 @@
+# Branches on permission level, phone width or the selection: $C the condition of an if (the rule matches the
+# condition only, not the whole branch) or a ternary. coreMemberDiff.mjs sorts it into permission / phone /
+# selection; the regex is their union.
+id: edge-branch
+language: typescript
+severity: hint
+rule:
+  any:
+    - kind: parenthesized_expression
+      inside: {kind: if_statement, field: condition, stopBy: neighbor}
+      pattern: $C
+    - kind: ternary_expression
+      has: {field: condition, pattern: $C}
+constraints:
+  C: {regex: '(?i)permissionLevel|PERMISSION_|mayChange|canCreate|canUpdate|isAdmin|hasPermission|userRights|write_permission|manage_permission|isMobile|isPhone|isNarrow|isTablet|phone|mobile|narrow|screen\.width|innerWidth|getSelections|getSelected|selections?\.length|getSelectionModel|selectedRecords|selected.*length|hasSelection'}
