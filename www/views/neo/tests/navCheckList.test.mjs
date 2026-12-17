@@ -613,3 +613,198 @@ describe('GO.NavGrid singleSelect', () => {
         assert.deepEqual(nav.getCheckedIds(), [])
     });
 });
+
+describe('GO.NavGrid selectFirst, saveSelection, selectAllButton', () => {
+    let getComponent, read, write, saved, writes, navs;
+
+    const create = (config, rows = ROWS) => {
+        const nav    = Neo.create(NavCheckList, {appName: 'test', store: {module: FakeStore}, ...config}),
+              events = [];
+
+        navs.push(nav);
+        nav.on('selectionChange', ({ids}) => events.push([...ids].sort()));
+        rows && nav.list.store.show(rows);
+        return {nav, events}
+    };
+
+    beforeEach(() => {
+        getComponent = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        read = NavCheckList.prototype.readState;
+        write = NavCheckList.prototype.writeState;
+        saved = {};
+        writes = [];
+        NavCheckList.prototype.readState = function() {
+            return Promise.resolve(saved[this.stateId])
+        };
+        NavCheckList.prototype.writeState = function(state) {
+            writes.push([this.stateId, state]);
+            return Promise.resolve()
+        };
+        navs = []
+    });
+
+    afterEach(() => {
+        navs.forEach(nav => nav.destroy());
+        NavCheckList.prototype.readState = read;
+        NavCheckList.prototype.writeState = write;
+        Neo.getComponent = getComponent
+    });
+
+    it('selectAllButton false: no select-all box', () => {
+        assert.equal(create({selectAllButton: false}).nav.getReference('selectAll'), null);
+        assert.ok(create({}).nav.getReference('selectAll'))
+    });
+
+    it('selectFirst: checks the first row after a load when nothing is checked, with selectionChange', async () => {
+        const {nav, events} = create({selectFirst: true});
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(events, [['1']]);
+
+        // a later load keeps a check the user made
+        nav.setCheckedIds(['2']);
+        nav.list.store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['2'])
+    });
+
+    it('selectFirst: "uncheck all" leaves the first row checked; the user unchecking the last row leaves none', async () => {
+        const {nav, events} = create({selectFirst: true});
+
+        await settle();
+        nav.onSelectAll(true);
+        nav.onSelectAll(false);
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(events.at(-1), ['1']);
+
+        nav.list.selectionModel.deselect(nav.list.getItemId('1'));
+        assert.deepEqual(nav.getCheckedIds(), [])
+    });
+
+    it('selectFirst: a deleted checked row gives way to the first row', async () => {
+        const {nav} = create({selectFirst: true, singleSelect: true});
+
+        await settle();
+        nav.setCheckedIds(['3']);
+        nav.list.store.show([['1', 'One'], ['2', 'Two']]);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
+    });
+
+    it('without selectFirst nothing is checked after a load', async () => {
+        const {nav} = create({});
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), [])
+    });
+
+    it('saveSelection: restores the saved ids with selectionChange, without writing them back', async () => {
+        saved.things = {ids: ['2', 3]};
+
+        const {nav, events} = create({saveSelection: true, stateId: 'things', selectFirst: true});
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds().sort(), ['2', '3']);
+        assert.deepEqual(events, [['2', '3']]);
+        assert.deepEqual(writes, [])
+    });
+
+    it('saveSelection: a restore that comes after the load also checks the loaded rows', async () => {
+        let resolve;
+
+        saved.things = {ids: ['2']};
+        NavCheckList.prototype.readState = () => new Promise(r => resolve = r);
+
+        const {nav} = create({saveSelection: true, stateId: 'things', selectFirst: true});
+
+        // selectFirst waits for the saved checks
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        resolve(saved.things);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        assert.ok(nav.list.selectionModel.isSelected(nav.list.getItemId('2')))
+    });
+
+    it('saveSelection: saves a change of the checks under stateId', async () => {
+        const {nav} = create({saveSelection: true, stateId: 'things'});
+
+        await settle();
+        nav.list.selectionModel.select(nav.list.getItemId('1'));
+        nav.onSelectAll(false);
+        assert.deepEqual(writes, [['things', {ids: ['1']}], ['things', {ids: []}]])
+    });
+
+    it('saveSelection: saved rows that are gone are dropped, then selectFirst checks the first row', async () => {
+        saved.things = {ids: ['9']};
+
+        const {nav, events} = create({saveSelection: true, stateId: 'things', selectFirst: true});
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1']);
+        assert.deepEqual(events, [['9'], [], ['1']]);
+        assert.deepEqual(writes.at(-1), ['things', {ids: ['1']}])
+    });
+
+    it('saveSelection: the owner changing the checks while the saved ones are read wins, also a clear', async () => {
+        let resolve;
+
+        NavCheckList.prototype.readState = () => new Promise(r => resolve = r);
+
+        const {nav} = create({saveSelection: true, stateId: 'things'});
+
+        nav.setCheckedIds(['2']);
+        nav.setCheckedIds([]);
+        resolve({ids: ['1']});
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), []);
+        assert.deepEqual(writes.at(-1), ['things', {ids: []}])
+    });
+
+    it('saveSelection with singleSelect restores one id', async () => {
+        saved.things = {ids: ['1', '2']};
+
+        const {nav} = create({saveSelection: true, stateId: 'things', singleSelect: true});
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
+    });
+
+    it('selectFirst skips a header and a disabled row', async () => {
+        const {nav} = create({selectFirst: true, listConfig: {useHeaders: true}}, null);
+
+        nav.list.store.add([{id: 'h', name: 'Group', isHeader: true}, {id: '1', name: 'One', disabled: true}, {id: '2', name: 'Two'}]);
+        nav.onStoreLoad();
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        nav.onSelectAll(false);
+        assert.deepEqual(nav.getCheckedIds(), ['2'])
+    });
+
+    it('a store passed in with its rows already loaded gets selectFirst and drops gone saved ids', async () => {
+        saved.things = {ids: ['9']};
+
+        const store = Neo.create(FakeStore);
+
+        store.show(ROWS);
+
+        const {nav} = create({saveSelection: true, stateId: 'things', selectFirst: true, autoLoad: false, store}, null);
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['1'])
+    });
+
+    it('saveSelection: a restore before the first load keeps the saved ids (autoLoad false)', async () => {
+        saved.things = {ids: ['2']};
+
+        const {nav} = create({saveSelection: true, stateId: 'things', autoLoad: false}, null);
+
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        nav.list.store.show(ROWS);
+        await settle();
+        assert.deepEqual(nav.getCheckedIds(), ['2'])
+    });
+});

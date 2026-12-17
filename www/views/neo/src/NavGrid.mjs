@@ -4,6 +4,7 @@ import SearchButton from './toolbar/SearchButton.mjs';
 import CheckBox     from './component/CheckBox.mjs';
 import client       from './jmap/Client.mjs';
 import {notifyError} from './Notify.mjs';
+import {getState, setState} from './State.mjs';
 import {t}          from './Translate.mjs';
 import CheckList    from './list/CheckList.mjs';
 import ListModel    from './list/ListModel.mjs';
@@ -28,7 +29,11 @@ import ListModel    from './list/ListModel.mjs';
  *      listeners: {selectionChange: ({ids}) => grid.store.setFilter({categoryId: ids.length ? ids : undefined})}}
  *
  * Search sets the store's JMAP `text` filter; a store with `scrollLoad` gets "Show more...".
- * Saved checks: `setCheckedIds(ids, true)` before the grid's first load.
+ * Saved checks: `saveSelection: true` with a `stateId` (classic go.NavGrid saveSelection) keeps the checked ids
+ * in State and restores them on construction with a selectionChange; or the owner calls `setCheckedIds(ids, true)` before the grid's first load.
+ * `selectFirst: true` (classic): when nothing is checked after a load, or after "uncheck all", the first row is
+ * checked (selectionChange); after the restore of saved checks, also when the saved rows are gone.
+ * `selectAllButton: false` (classic): no select-all box.
  * Events: selectionChange {ids} after the user checked or unchecked rows, or checked rows were dropped;
  * itemClick {record} when the user clicks a row (also the selected one: a phone then shows the module's grid),
  * after the selection change of that click; not for a click on the row's check box, which only checks.
@@ -90,10 +95,30 @@ class NavGrid extends Container {
          */
         rowMenu: null,
         /**
+         * Saves the checked ids under stateId and restores them on construction (classic go.NavGrid saveSelection)
+         * @member {Boolean} saveSelection=false
+         */
+        saveSelection: false,
+        /**
+         * Shows the select-all box (not with singleSelect)
+         * @member {Boolean} selectAllButton=true
+         */
+        selectAllButton: true,
+        /**
+         * Checks the first row when nothing is checked after a load or "uncheck all" (classic go.NavGrid selectFirst)
+         * @member {Boolean} selectFirst=false
+         */
+        selectFirst: false,
+        /**
          * One selected row without checks instead of checks (classic go.NavGrid singleSelect)
          * @member {Boolean} singleSelect=false
          */
         singleSelect: false,
+        /**
+         * State id of the saved checks (saveSelection)
+         * @member {String|null} stateId=null
+         */
+        stateId: null,
         /**
          * With singleSelect: a click on the selected row clears the selection (classic simpleSelect), selectionChange
          * {ids: []} before its itemClick
@@ -139,7 +164,7 @@ class NavGrid extends Container {
         me.items = [{
             module: Toolbar,
             flex  : 'none',
-            items : [...me.singleSelect ? [] : [{
+            items : [...me.singleSelect || !me.selectAllButton ? [] : [{
                 module   : CheckBox,
                 reference: 'selectAll',
                 flex     : 'none',
@@ -209,8 +234,64 @@ class NavGrid extends Container {
         // before the selection model (priority 1): the clicked record as it is now, fired after the selection
         me.list.addDomListeners({click: {fn: me.onRowClick, priority: 2, scope: me}});
         store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
-        store.on('loadError', ({error}) => me.isDestroyed || notifyError(me, error));
+        // a failed loadMore: the page already loaded still gets its first row (selectFirst)
+        store.on('loadError', ({error}) => me.isDestroyed || (notifyError(me, error), me.settle()));
+        me.saveSelection && me.stateId && me.restoreSelection();
+        // a store passed in with its rows already loaded
+        store.getCount() && me.onStoreLoad();
         me.autoLoad && store.load().catch(() => {})
+    }
+
+    /**
+     * @summary saveSelection: checks the saved ids with a selectionChange, unless the owner checked rows meanwhile;
+     * then drops the gone ones and checks the first row (selectFirst). Loads may finish before or after it.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async restoreSelection() {
+        const me = this;
+
+        me.restorePending = true;
+        me.checksTouched  = false;
+
+        let ids = [];
+
+        try {
+            ids = (await me.readState())?.ids || []
+        } catch (e) {
+            // nothing saved
+        }
+
+        me.restorePending = false;
+
+        if (me.isDestroyed) {
+            return
+        }
+
+        // the owner changed the checks meanwhile (also to none): theirs win
+        Array.isArray(ids) && ids.length && !me.checksTouched
+            && me.applyChecks(new Set(ids.slice(0, me.singleSelect ? 1 : undefined).map(String)), false, false);
+        // before the first load an empty store would drop every saved id, and a load's pending timer settles itself
+        me.loadGeneration && !me.dropTimer && !me.list.store.isLoading && me.settle()
+    }
+
+    /**
+     * @summary The saved checks of stateId.
+     * @returns {Promise<Object>} {ids}
+     * @protected
+     */
+    readState() {
+        return getState(this.stateId, this.windowId)
+    }
+
+    /**
+     * @summary Saves the checks under stateId.
+     * @param {Object} state {ids}
+     * @returns {Promise<void>}
+     * @protected
+     */
+    writeState(state) {
+        return setState(this.stateId, state, this.windowId)
     }
 
     /**
@@ -304,7 +385,33 @@ class NavGrid extends Container {
         me.syncList();
         // neo's store fires load per mutation too (clear, then add): check once it settled
         clearTimeout(me.dropTimer);
-        me.dropTimer = setTimeout(() => me.dropMissing(), 50)
+        me.dropTimer = setTimeout(() => {
+            me.dropTimer = null;
+            me.settle()
+        }, 50)
+    }
+
+    /**
+     * @summary After a load or the restore: drops the checked rows that are gone, then checks the first row (selectFirst).
+     * @returns {Promise<void>}
+     * @protected
+     */
+    settle() {
+        return this.dropMissing().then(() => this.checkFirst())
+    }
+
+    /**
+     * @summary selectFirst: checks the first loaded row when nothing is checked (not while the saved checks are read).
+     * @protected
+     */
+    checkFirst() {
+        const me    = this,
+              first = me.firstRow(),
+              store = me.list?.store;
+
+        if (me.selectFirst && first && !me.isDestroyed && !me.restorePending && !store.isLoading && !me.checkedIds.size) {
+            me.applyChecks(new Set([String(first.id)]))
+        }
     }
 
     /**
@@ -397,8 +504,19 @@ class NavGrid extends Container {
     }
 
     /**
-     * @summary The select-all box: checks every loaded row, or clears all checks; also clears
-     * when checking adds nothing (a half checked box over hidden checks only, e.g. a search without hits).
+     * @summary The first loaded row a user can check: not a header (useHeaders) or a disabled row.
+     * @returns {Object|undefined} the record
+     * @protected
+     */
+    firstRow() {
+        const list = this.list;
+
+        return list?.store.items.find(record => !(list.useHeaders && record.isHeader) && !record.disabled)
+    }
+
+    /**
+     * @summary The select-all box: checks every loaded row, or clears all checks (selectFirst: all but the first
+     * loaded row); also clears when checking adds nothing (a half checked box over hidden checks only, e.g. a search without hits).
      * @param {Boolean} checked
      * @protected
      */
@@ -406,28 +524,33 @@ class NavGrid extends Container {
         const me  = this,
               ids = new Set([...me.getCheckedIds(), ...me.list.store.items.map(record => String(record.id))]);
 
-        me.applyChecks(checked && ids.size > me.checkedIds.size ? ids : new Set())
+        const first = me.selectFirst && me.firstRow();
+
+        me.applyChecks(checked && ids.size > me.checkedIds.size ? ids : new Set(first ? [String(first.id)] : []))
     }
 
     /**
      * @summary Sets the checked ids, selects them in the list, then fires selectionChange when they changed.
      * @param {Set<String>} ids
      * @param {Boolean} [silent=false]
+     * @param {Boolean} [save=true] saveSelection: false for the restored ids
      * @protected
      */
-    applyChecks(ids, silent = false) {
+    applyChecks(ids, silent = false, save = true) {
         const me      = this,
               // a pending single-select clear compares with the ids before it
               before  = me.clearFrom || me.checkedIds,
               changed = ids.size !== before.size || [...ids].some(id => !before.has(id));
 
-        me.clearToken = null;
-        me.clearFrom  = null;
-        me.checkedIds = ids;
+        me.clearToken    = null;
+        me.clearFrom     = null;
+        me.checkedIds    = ids;
+        me.checksTouched = true;
         [...me.seen.keys()].forEach(id => ids.has(id) || me.seen.delete(id));
         me.list.store.items.forEach(record => ids.has(String(record.id)) && me.seen.set(String(record.id), record));
         me.syncList();
 
+        changed && save && me.saveSelection && me.stateId && me.writeState({ids: me.getCheckedIds()}).catch(() => {});
         changed && !silent && me.fire('selectionChange', {ids: me.getCheckedIds()})
     }
 
