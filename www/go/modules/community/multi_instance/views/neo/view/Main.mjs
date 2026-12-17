@@ -10,7 +10,7 @@ import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import {fmt, t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import {postForm}     from '../../../../../../../views/neo/src/postForm.mjs';
 import InstanceDialog from './InstanceDialog.mjs';
 
@@ -136,6 +136,7 @@ class Main extends Container {
                 handler  : () => me.deleteSelected()
             }, {
                 module   : SearchButton,
+                filters  : () => suggestedFilters(INSTANCE_FILTERS),
                 listeners: {search: ({text}) => me.onSearch(text)}
             }, {
                 module : SplitButton,

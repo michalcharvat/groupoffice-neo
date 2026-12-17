@@ -5,7 +5,7 @@ import SearchButton    from '../toolbar/SearchButton.mjs';
 import {exportMenuItem} from '../export/exportEntities.mjs';
 import MenuList        from '../menu/List.mjs';
 import {t}             from '../Translate.mjs';
-import {searchFilter}  from '../filter/filterTypes.mjs';
+import {searchFilter, suggestedFilters} from '../filter/filterTypes.mjs';
 import BatchEditButton from './BatchEditButton.mjs';
 import MultiSelectToolbar, {bindGridRef} from './MultiSelectToolbar.mjs';
 
@@ -154,6 +154,7 @@ class ListToolbar extends Container {
             cls   : me.toolbarCls,
             items : [...me.startItems, '->', ...me.searchFilters ? [{
                 module   : SearchButton,
+                filters  : () => suggestedFilters(me.searchFilters, me.grid?.store?.entity),
                 ...me.searchConfig,
                 listeners: {search: ({text}) => me.search(text)}
             }] : [], ...me.endItems, {
