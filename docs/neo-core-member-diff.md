@@ -1647,8 +1647,9 @@ Card: `20261217-111936-neo-core-grid-shift-arrow-range-row-chec`
 - REPLACED: `route` → `neo.mjs:button/Base.mjs:176` `route_`; `beforeshowmenu` → `beforeShowMenu()` hook `src/button/Button.mjs:65`.
 Card: `20261217-111937-neo-core-button-double-click-guard-and-h`
 
-### goui:component/CollapseButton.ts — CollapseButton → src/detail/Card.mjs
-- GAP: a collapse button for any target component (function target, toggles `hidden`, saves the target state) — GOUI `goui:component/CollapseButton.ts:12-45`; neo: only the detail card's own collapse (`src/detail/Card.mjs:36-42`), no stand-alone button; used by: calendar Main.ts:179 (category list; neo calendar builds its own, `calendar/views/neo/view/Main.mjs:263`), comments CommentsPanel.ts:133 (stateId "comments-collapser"), history HistoryDetailPanel.ts:29.
+### goui:component/CollapseButton.ts — CollapseButton → src/button/CollapseButton.mjs
+- HERE: stand-alone collapse button — neo `src/button/CollapseButton.mjs:15` (`target` component or function, toggles its `hidden`, `stateId` saved and restored, `setCollapsed()` :80); calendar's category list uses it (`calendar/views/neo/view/Main.mjs:262`); comments and history are detail cards with their own collapse and stateId (`src/detail/Card.mjs:36-42`). Test `tests/coreDateIntervalPatch.test.mjs`.
+- was GAP: a collapse button for any target component (function target, toggles `hidden`, saves the target state) — GOUI `goui:component/CollapseButton.ts:12-45`; neo: only the detail card's own collapse (`src/detail/Card.mjs:36-42`), no stand-alone button; used by: calendar Main.ts:179 (category list; neo calendar builds its own, `calendar/views/neo/view/Main.mjs:263`), comments CommentsPanel.ts:133 (stateId "comments-collapser"), history HistoryDetailPanel.ts:29.
 Card: `20261217-111937-neo-core-lift-calendar-s-local-date-patc`
 
 ### goui:component/Window.ts — Window → src/Window.mjs
@@ -1662,18 +1663,23 @@ Card: `20261217-111937-neo-core-lift-calendar-s-local-date-patc`
 - GAP: `updateFromServer()` with Foo/changes sinceState and a `change` event carrying the changed/destroyed ids — GOUI `goui:data/AbstractDataSource.ts:820`, `:886`; neo: no Foo/changes call, `checkState()` reads the state with Foo/get ids [] and stores reload (`src/jmap/Client.mjs:715`); used by: GO 26 core (3 calls), `change` listeners in modules (data layer: card 20261217-105128).
 - REPLACED: `confirmDestroy(ids)` (35 calls) → `confirmDelete()` / `destroyEntities()` (`src/data/destroyEntities.mjs:41/:76`).
 
-### goui:util/DateInterval.ts — DateInterval → calendar neo util/date.mjs
-- GAP: ISO 8601 duration class in core (parse, add to a date, diff of two dates, format) — GOUI `goui:util/DateInterval.ts:73`, `:165`, `:185`; neo: nothing in `src/DateUtil.mjs`, module-local `parseDuration()`/`addDuration()`/`diffDuration()` (`calendar/views/neo/util/date.mjs:209-291`); used by: calendar EventWindow.ts:99, CalendarItem.ts:159, WeekView.ts:105, AlertField.ts:103, tasks TaskDialog.ts:190.
+### goui:util/DateInterval.ts — DateInterval → src/DateUtil.mjs
+- HERE: ISO 8601 durations in core — neo `src/DateUtil.mjs:402` `parseDuration()`, `:426` `addDuration()`, `:453` `diffDuration()` (moved from calendar, which re-exports them, `calendar/views/neo/util/date.mjs:13`); the readable text stays calendar's `durationText()` (`util/date.mjs:164`, alert texts of its own). Test `tests/coreDateIntervalPatch.test.mjs`.
+- was GAP: ISO 8601 duration class in core (parse, add to a date, diff of two dates, format) — GOUI `goui:util/DateInterval.ts:73`, `:165`, `:185`; neo: nothing in `src/DateUtil.mjs`, module-local `parseDuration()`/`addDuration()`/`diffDuration()` (`calendar/views/neo/util/date.mjs:209-291`); used by: calendar EventWindow.ts:99, CalendarItem.ts:159, WeekView.ts:105, AlertField.ts:103, tasks TaskDialog.ts:190.
 Card: `20261217-111937-neo-core-lift-calendar-s-local-date-patc`
 
 ### goui:util/DateTime.ts — DateTime → src/DateUtil.mjs
-- GAP: `createFromFormat(str, format)` for any PHP-style format — GOUI `goui:util/DateTime.ts:1087`; neo: only `parseYmd()` (`src/DateUtil.mjs:153`) and `userDateToYmd()` (`:318`), calendar `parseDate()` module-local (`calendar/views/neo/util/date.mjs:33`); used by: calendar EventWindow.ts:128, Main.ts:807, WeekView.ts:326, CalendarItem.ts:145, AvailabilityWindow.ts:197.
-- GAP: `diff()` / `add(DateInterval)` — GOUI `goui:util/DateTime.ts:598`, `:868`; neo: nothing in `src/DateUtil.mjs` (calendar `util/date.mjs:233/:260`); used by: calendar EventWindow.ts:129, CalendarView.ts:114.
-- GAP: static `dayNames` / `monthNames` in the user's language and first weekday (`staticInit`) — GOUI `goui:util/DateTime.ts:383-397`; neo: `DAY_KEYS` only (`src/DateUtil.mjs:309`), calendar `dayNames()`/`monthName()` module-local (`calendar/views/neo/util/date.mjs:189/:199`); used by: calendar MonthView.ts:114, YearView.ts:55, core RecurrenceField.ts:104.
+- HERE: JMAP date / local date-time parsing — neo `src/DateUtil.mjs:176` `parseDate()` (moved from calendar). NOT NEEDED: a parser for any PHP format: the GOUI calls listed below parse JMAP "Y-m-d" / "Y-m-dTH:i:s" values, which `parseDate()` reads, except WeekView.ts:326 (compact "Ymd" keys of its own day columns; neo WeekView keys its columns by "Y-m-d", `calendar/views/neo/view/WeekView.mjs:226`); user-format texts are read by `userDateToYmd()` (`:338`) and `userTimeToHi()` (`:368`).
+- HERE: `diff()` / `add(DateInterval)` — neo `src/DateUtil.mjs:453` `diffDuration()`, `:426` `addDuration()`, `:393` `diffDays()`.
+- HERE: `dayNames` / `monthNames` — neo `src/Format.mjs:810` `dayNames(short, firstWeekday)` (default the user's first weekday), `:802` `monthName()`; calendar MonthView/YearView use them. Core RecurrenceField keeps its lookup by JMAP day key (`src/form/RecurrenceField.mjs:24`), which needs no week order. Test `tests/coreDateIntervalPatch.test.mjs`.
+- was GAP: `createFromFormat(str, format)` for any PHP-style format — GOUI `goui:util/DateTime.ts:1087`; neo: only `parseYmd()` (`src/DateUtil.mjs:153`) and `userDateToYmd()` (`:318`), calendar `parseDate()` module-local (`calendar/views/neo/util/date.mjs:33`); used by: calendar EventWindow.ts:128, Main.ts:807, WeekView.ts:326, CalendarItem.ts:145, AvailabilityWindow.ts:197.
+- was GAP: `diff()` / `add(DateInterval)` — GOUI `goui:util/DateTime.ts:598`, `:868`; neo: nothing in `src/DateUtil.mjs` (calendar `util/date.mjs:233/:260`); used by: calendar EventWindow.ts:129, CalendarView.ts:114.
+- was GAP: static `dayNames` / `monthNames` in the user's language and first weekday (`staticInit`) — GOUI `goui:util/DateTime.ts:383-397`; neo: `DAY_KEYS` only (`src/DateUtil.mjs:309`), calendar `dayNames()`/`monthName()` module-local (`calendar/views/neo/util/date.mjs:189/:199`); used by: calendar MonthView.ts:114, YearView.ts:55, core RecurrenceField.ts:104.
 Card: `20261217-111937-neo-core-lift-calendar-s-local-date-patc`
 
 ### goui:util/ObjectUtil.ts — ObjectUtil → src/util/Object.mjs
-- GAP: `patch(doc, patch)` with JSON pointer keys (RFC 6901, JMAP patch objects) — GOUI `goui:util/ObjectUtil.ts:132`; neo: `applyPath()` takes dot paths only (`src/util/Object.mjs:29`), calendar has a module-local `applyPatch()` (`calendar/views/neo/CalendarItem.mjs:53`); used by: calendar CalendarItem.ts:138 (recurrence overrides).
+- HERE: `patch()` — neo `src/util/Object.mjs:89` `applyPatch()` (JSON pointer keys with `~1`/`~0` decoding, null removes, no prototype keys; moved from calendar CalendarItem.mjs, which imports it and encodes the participant keys it writes). Test `tests/coreDateIntervalPatch.test.mjs`.
+- was GAP: `patch(doc, patch)` with JSON pointer keys (RFC 6901, JMAP patch objects) — GOUI `goui:util/ObjectUtil.ts:132`; neo: `applyPath()` takes dot paths only (`src/util/Object.mjs:29`), calendar has a module-local `applyPatch()` (`calendar/views/neo/CalendarItem.mjs:53`); used by: calendar CalendarItem.ts:138 (recurrence overrides).
 Card: `20261217-111937-neo-core-lift-calendar-s-local-date-patc`
 
 ### core:components/DetailPanel.ts — DetailPanel → src/detail/Panel.mjs

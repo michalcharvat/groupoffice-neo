@@ -77,3 +77,35 @@ export function fetchPath(target, path) {
 
     return target ?? null
 }
+
+/**
+ * @summary Applies a JMAP patch object (GOUI ObjectUtil.patch()): keys are JSON pointers without the leading
+ * slash (RFC 6901, "~1" = "/", "~0" = "~"), null removes the key, missing objects on the way are created.
+ * @example applyPatch({}, {'participants/u1/participationStatus': 'accepted'})
+ * @param {Object} target changed in place
+ * @param {Object|null} patch
+ * @returns {Object} target
+ */
+export function applyPatch(target, patch) {
+    Object.entries(patch || {}).forEach(([path, value]) => {
+        const keys = path.split('/').map(key => key.replace(/~1/g, '/').replace(/~0/g, '~')),
+              last = keys.pop();
+        let obj = target;
+
+        // a patch from the server must not reach Object.prototype
+        if ([...keys, last].some(key => UNSAFE.includes(key))) {
+            return
+        }
+
+        for (const key of keys) {
+            if (obj[key] === null || typeof obj[key] !== 'object') {
+                obj[key] = {}
+            }
+            obj = obj[key]
+        }
+
+        value === null ? delete obj[last] : (obj[last] = value)
+    });
+
+    return target
+}
