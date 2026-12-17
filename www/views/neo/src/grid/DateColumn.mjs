@@ -7,7 +7,9 @@ import {parseYmd} from '../DateUtil.mjs';
  * @description `type: 'datecolumn'` in GO.grid.GridPanel. `dateOnly: true` shows a "Y-m-d" value as a date; otherwise
  * the value is an instant shown in the user's time zone, short ("Today 10:00", GO.Format smartDateTime) with the
  * full date-time as its title when `shortDate` is true, the full one otherwise. `shortDate: null` follows the user's
- * setting "Short date in lists". A column with its own `renderer` keeps it.
+ * setting "Short date in lists". `smartDate: true` is GOUI's `datecolumn`: the smart date without the time ("Today",
+ * "Monday", "17 Dec") with the full date (-time) as its title; GOUI ports also set `emptyText: '-'`. A column with its
+ * own `renderer` keeps it.
  * @class GO.grid.DateColumn
  * @extends GO.grid.Column
  */
@@ -24,7 +26,17 @@ class DateColumn extends Column {
          * True: smart short date-time, false: the full one, null: the user's "Short date in lists"
          * @member {Boolean|null} shortDate=null
          */
-        shortDate: null
+        shortDate: null,
+        /**
+         * Smart date without the time, the full value as title (GOUI datecolumn)
+         * @member {Boolean} smartDate=false
+         */
+        smartDate: false,
+        /**
+         * Shown for an empty value (GOUI datecolumn / datetimecolumn: '-')
+         * @member {String} emptyText=''
+         */
+        emptyText: ''
     }
 
     /**
@@ -35,11 +47,11 @@ class DateColumn extends Column {
      */
     static columnDefaults(config) {
         const short = config.shortDate ?? userFormat.shortDateInList;
-        return {cellAlign: 'right', width: config.dateOnly || short ? 128 : 190}
+        return {cellAlign: 'right', width: config.dateOnly || config.smartDate || short ? 128 : 190}
     }
 
     /**
-     * @summary The date (dateOnly) or date-time in the user's format, '' when empty.
+     * @summary The date (dateOnly) or date-time in the user's format, emptyText when empty.
      * @param {Object} data
      * @param {GO.grid.DateColumn} data.column
      * @param {*} data.value
@@ -47,7 +59,16 @@ class DateColumn extends Column {
      */
     cellRenderer({column, value}) {
         if (!value) {
-            return ''
+            return escapeHtml(column.emptyText || '')
+        }
+
+        if (column.smartDate) {
+            const date  = column.dateOnly ? parseYmd(value) : null,
+                  title = column.dateOnly ? (date ? formatDate(date, userFormat.dateFormat) : '') : formatUserDateTime(value),
+                  // a "Y-m-d" as a floating wall time: no time zone shift of the day
+                  smart = column.dateOnly ? (date ? smartDateTime(formatDate(date, 'Y-m-d') + ' 00:00', false) : '') : smartDateTime(value, false);
+
+            return smart ? `<span title="${escapeHtml(title)}">${escapeHtml(smart)}</span>` : ''
         }
 
         if (column.dateOnly) {

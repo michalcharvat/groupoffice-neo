@@ -933,7 +933,7 @@ class GridPanel extends GridContainer {
 
         if (sm.setSelection) {
             sm.setSelection(records.map(record => me.view.getRecordId(record)));
-            sm.anchorId = null
+            sm.anchorId = sm.cursorId = null
         } else if (!records.length && sm.selectedRows?.length) {
             sm.deselectAllRows?.()
         }
@@ -3036,7 +3036,9 @@ class GridPanel extends GridContainer {
      */
     onRowMenuEvent(data) {
         const row    = data.path?.find(node => node.cls?.includes('neo-grid-row') && node.data?.recordId),
-              record = row && this.store.get(row.data.recordId);
+              // the selection check box has its own menu (GO.grid.CheckColumn.onSelectionMenu())
+              onBox  = data.type === 'contextmenu' && data.path.some(node => node.cls?.includes('go-check-selection-cell')),
+              record = row && !onBox && this.store.get(row.data.recordId);
 
         // a right click on the header has its own menu
         // align to the nearest node with an id: renderer markup (<b>, an icon) has none and would park the menu off-screen
@@ -3260,7 +3262,7 @@ class GridPanel extends GridContainer {
             const now     = me.view.selectionModel,
                   current = now.selectedRows || [],
                   // read before the selection changes below: clear() also resets the anchor
-                  anchor  = now.anchorId,
+                  ends    = {anchorId: now.anchorId, cursorId: now.cursorId},
                   rows    = me.store !== store ? null : [...new Set(current.map(entityId))]
                       .filter(id => id != null && !goneIds.has(id)).map(id => store.get(id)).filter(Boolean)
                       .map(record => me.view.getRecordId(record));
@@ -3278,13 +3280,15 @@ class GridPanel extends GridContainer {
                 }
             }
 
-            // arrow keys move from the anchor: to its row's new id, not from a row that is gone
-            if (rows && anchor != null) {
-                const anchorId = entityId(anchor),
-                      record   = anchorId != null && !goneIds.has(anchorId) ? store.get(anchorId) : null;
+            // arrow keys move from the anchor (shift + arrow from the cursor): to its row's new id, not from a row that is gone
+            rows && Object.entries(ends).forEach(([key, end]) => {
+                if (end != null) {
+                    const id     = entityId(end),
+                          record = id != null && !goneIds.has(id) ? store.get(id) : null;
 
-                now.anchorId = record ? me.view.getRecordId(record) : null
-            }
+                    now[key] = record ? me.view.getRecordId(record) : null
+                }
+            })
 
             // another store meanwhile: its row with the same id is not the next one; a row the user
             // picked during the reload stays selected (a deleted row picked again does not count);
