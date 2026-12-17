@@ -39,6 +39,19 @@ class LocalCombo extends ComboBox {
     }
 
     /**
+     * neo.mjs Text.reset() turns '' into the empty value: an option with the id '' ("None" of an encryption) is a
+     * value, so a loaded '' shows that option
+     * @param {*} [value=null]
+     */
+    reset(value = null) {
+        const record = value === '' && this.store?.items?.find(r => r[this.valueField] === '');
+
+        super.reset(record || value);
+        // neo set the dirty class against the record, before the baseline became its submit value (null)
+        record && this.toggleCls('neo-is-dirty', this.isDirty)
+    }
+
+    /**
      * @see clearCombo()
      */
     clear() {
