@@ -15,7 +15,8 @@ import {t}    from '../Translate.mjs';
  *     {module: BlobField, name: 'logo', labelText: t('Logo'), accept: 'image/*'}
  *
  * Without `labelText` the field has no label element (a file in a row of other fields); `clearable: false`
- * drops the remove button, so a file can only be replaced.
+ * drops the remove button, so a file can only be replaced; `idOnly: true` submits only the blob id (a
+ * `blobId` property, ExtJS idOnly).
  *
  * A file that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs) gets an
  * "Open with <editor>" button: a save there replaces the field's blob (not while the field is disabled).
@@ -47,6 +48,11 @@ class BlobField extends Field {
          * @member {String|null} accept=null
          */
         accept: null,
+        /**
+         * Submit only the blob id instead of the blob object
+         * @member {Boolean} idOnly=false
+         */
+        idOnly: false,
         /**
          * @member {Object|null} value=null
          */
@@ -114,7 +120,9 @@ class BlobField extends Field {
     }
 
     getSubmitValue() {
-        return this.value?.id ? this.value : null
+        const value = this.value?.id ? this.value : null;
+
+        return this.idOnly ? value?.id ?? null : value
     }
 
     /**
