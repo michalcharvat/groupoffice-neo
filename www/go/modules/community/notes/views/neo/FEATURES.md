@@ -10,15 +10,15 @@ and a test for each. Line numbers as of that date.
 | | rows | share |
 |---|---|---|
 | neo code present | 70 | 100 % |
-| e2e asserts it through the UI (✓) | 26 | **37 %** |
+| e2e asserts it through the UI (✓) | 33 | **47 %** |
 | e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 19 | 27 % |
-| no e2e (✗) | 25 | 36 % |
+| no e2e (✗) | 18 | 26 % |
 
-So "surely ported" (proven by a test end to end) is 37 %, 64 % counting the partial rows. The code is there for every
+So "surely ported" (proven by a test end to end) is 47 %, 74 % counting the partial rows. The code is there for every
 row; the rest is ported but not verified. A first pass said 30 %; the Codex review showed that 13 of those tests
 call `submit()`, `onDelete()` and the like instead of the control, or assert only part of the row, which the legend
 counts as ◐. The note book and grid rows 8-31 and row 66 took the module from 11 % to 37 % on 2026-12-17 (`notesGridBooks.spec`, the specs
-now click the search, select all, ⋮ and delete controls).
+now click the search, select all, ⋮ and delete controls); with the encryption rows 56-62 (`notesEncryption.spec`) it is 47 %.
 
 Found on the way (2026-12-17): with the grid toolbar's search open, selecting rows left the multi select toolbar under
 the search field (fixed in `MultiSelectToolbar.scss`); and a background import (`Entity/import`, a CLI process) sends
@@ -33,7 +33,7 @@ Paths: `N` = `views/neo/`, `C` = `www/views/neo/src/`, tests by file name (`view
 Column "26 = neo": the runtime diff of 2026-12-17 (`RUNTIME-DIFF.md`), the same user actions in GO 26's client and
 in neo on one server, per scenario (`s01` …): `=` same JMAP calls and end state, `= part` same, but part of the row
 was not observed, `≈` the same call in another form, `= N1` same except neo's missing `ifInState`, `≠` a difference
-with its finding (N = neo bug, U = 26 bug, D = decide, I = intended or known). Empty: no scenario for the row yet.
+with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended or known). Empty: no scenario for the row yet.
 
 ## Module entry points
 
@@ -119,13 +119,13 @@ with its finding (N = neo bug, U = 26 bug, D = decide, I = intended or known). E
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 56 | Lock: password and confirmation, "Passwords do not match" | N`view/NoteDialog.mjs:225`, `:361` | ✗ | ≠ D2 s31 |
-| 57 | Content encrypted in the browser on save, readable by 26 GOUI (`{ENCRYPTED}`) | N`view/NoteDialog.mjs:342`, N`view/Encrypt.mjs:76` | ✗ | ≠ D2 s31 |
-| 58 | Encrypted note in the dialog: last password, else asks; wrong password | N`view/NoteDialog.mjs:251` | ✗ | ≠ U5 s35 |
-| 59 | Lock turned off: saved unencrypted | N`view/NoteDialog.mjs:379` | ✗ | ≠ U5 s35 |
-| 60 | Detail: lock, click to decrypt, wrong password | N`view/NoteDetail.mjs:74`, `:110`, `:134` | ✗ | ≠ I s32; ≠ I s33 |
-| 61 | Phone tile never shows encrypted content | N`view/Main.mjs:216` | ✗ | = part s39 |
-| 62 | Old server-encrypted notes (`{GOCRYPT}`): `Note/decrypt`, read-only | N`view/Encrypt.mjs:52`, `:113`, N`view/NoteDetail.mjs:56` | ✗ | ≠ U4 s34 |
+| 56 | Lock: password and confirmation, "Passwords do not match" | N`view/NoteDialog.mjs:225`, `:361` | ✓ notesEncryption.spec:85 | ≠ D2 s31 |
+| 57 | Content encrypted in the browser on save, readable by 26 GOUI (`{ENCRYPTED}`) | N`view/NoteDialog.mjs:342`, N`view/Encrypt.mjs:76` | ✓ notesEncryption.spec:85 (decrypted with GOUI `aesGcmDecrypt`) | ≠ D2 s31 |
+| 58 | Encrypted note in the dialog: last password, else asks; wrong password | N`view/NoteDialog.mjs:251` | ✓ notesEncryption.spec:85 | ≠ U5 s35 |
+| 59 | Lock turned off: saved unencrypted | N`view/NoteDialog.mjs:379` | ✓ notesEncryption.spec:85 | ≠ U5 s35 |
+| 60 | Detail: lock, click to decrypt, wrong password | N`view/NoteDetail.mjs:74`, `:110`, `:134` | ✓ notesEncryption.spec:85 (found: no neo toast showed, `Notify.mjs` used neo 13 position names; fixed) | ≠ I s32; ≠ I s33 |
+| 61 | Phone tile never shows encrypted content | N`view/Main.mjs:216` | ✓ notesEncryption.spec:226 | = part s39 |
+| 62 | Old server-encrypted notes (`{GOCRYPT}`): `Note/decrypt`, read-only | N`view/Encrypt.mjs:52`, `:113`, N`view/NoteDetail.mjs:56` | ✓ notesEncryption.spec:180 (`{GOCRYPT2}` fixture; the older `{GOCRYPT}` format not tested) | ≠ U4 s34 |
 
 ## Settings and rights
 
@@ -157,7 +157,8 @@ From the 6.8 / 26 sources against neo (Codex review, 2026-12-17), file:line in t
   first creatable book even when it is not checked.
 - Row 30: 6.8 Import passes the first checked creatable book; neo's import dialog gets no book.
 - Row 21: 6.8 search knows `created:` / `modified:`; neo knows `createdat:` / `modifiedat:`, an unknown prefix is text.
-- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets.
+- Row 52: GOUI puts every Note custom-field set on a tab; neo only `isTab` sets. Observed in s27, decided as
+  intended (D1 in RUNTIME-DIFF.md).
 - Rows 45, 63: 6.8 warns when the saved default book is gone and clears the picker.
 - Rows 58, 60, 62: GOUI asks for the password when an encrypted note opens in the detail; neo tries the last
   password, else waits for a click. 6.8 detects old encryption by the content prefix, decrypts `{GOCRYPT}` in the

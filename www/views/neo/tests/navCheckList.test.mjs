@@ -143,6 +143,28 @@ describe('GO.NavGrid', () => {
         assert.equal(box().checked, true)
     });
 
+    it('a click on a name keeps only that row, also the checks a search hides go', async () => {
+        client.get = async (entity, ids) => ids.map(id => ({id}));
+        clickRow('1');
+        clickRow('2');
+        store.show([['2', 'Two'], ['3', 'Three']], {text: 't'});
+        await settle();
+        assert.deepEqual(nav.getCheckedIds().sort(), ['1', '2']);
+
+        // the already checked row: the list does not change, the hidden one goes
+        const name = id => nav.list.selectionModel.onListClick({currentTarget: nav.list.getItemId(id), detail: 1,
+            path: [{cls: ['go-check-list-text']}, {id: nav.list.getItemId(id), cls: ['neo-list-item']}]});
+
+        events.length = 0;
+        name('2');
+        assert.deepEqual(nav.getCheckedIds(), ['2']);
+        assert.deepEqual(events, [['2']]);
+
+        name('3');
+        assert.deepEqual(nav.getCheckedIds(), ['3']);
+        assert.deepEqual(events, [['2'], ['3']])
+    });
+
     it('drops checked rows that are gone after an unfiltered complete load', async () => {
         clickRow('1');
         clickRow('3');

@@ -80,7 +80,7 @@ class List extends Page {
                 store        : {keyProperty: 'id', sorters: [{property: 'group', direction: 'ASC'}, {property: 'name', direction: 'ASC'}], data: FOOD}
             },
             h3(t('Check list')),
-            p(t('GO.list.CheckList: a checkbox per row, a click toggles the row; rowMenu adds a ⋮ menu per row (e.g. the note books of the notes module).')),
+            p(t('GO.list.CheckList: a checkbox per row, a click on the box toggles the row, a click on the name selects only that row; rowMenu adds a ⋮ menu per row (e.g. the note books of the notes module).')),
             {
                 module      : CheckList,
                 reference   : 'checks',

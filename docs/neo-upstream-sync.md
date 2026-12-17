@@ -128,6 +128,49 @@ and after the commit and lists the change config by config, the to-do of the fol
 (`docs/neo-converter-study.md`, "A later classic change"). `--delta` runs them; on the whole amd neo history
 (429 files) that takes about 5 minutes, a merge that brought 82 commits about 2.
 
+### Member port list (core, GOUI and modules)
+
+`neo-port-check.sh` leaves out the core and GOUI, and lists modules per file. After every sync merge, also run
+the member diff over the upstream side of the merge:
+
+```bash
+cd www/views/neo
+node buildScripts/coreMemberDiff.mjs --merge <sync merge commit> --md /tmp/port-list.md   # merge-base(^1,^2)..^2
+node buildScripts/coreMemberDiff.mjs --range <A>..<B> --md /tmp/port-list.md             # any upstream range
+```
+
+It covers the classic core (`go/core/views/extjs3`, `views/Extjs3/javascript`), the GOUI submodules (when the merge
+moved a pointer; both commits must be in a local checkout of the submodule) and module `views/extjs3` / `views/goui`
+files. For each changed file it lists the members (config options, methods, lifecycle methods with the changed lines),
+events, JMAP calls, entity names and arguments, legacy routes, keys, t() strings and permission/phone/selection
+branches that were added, changed or removed, with the neo side: the row of `docs/neo-core-map.md` for core and GOUI,
+the module's `views/neo` otherwise. Members are per class (`Class#member`) and include private helpers and
+lifecycle methods. The status per item is one of these:
+- **needs a neo port**: added upstream, and neo has nothing of that name.
+- **check the change**: changed upstream. The label says whether neo has a member of that name, has no same-named
+  member, or the member is a lifecycle method.
+- **in neo by name only: check**: the name occurs in neo, but only as a mention.
+- **already in neo**.
+- **removed upstream**: check whether neo still has it.
+- **check: changed, no member-level item**: the extractor found no item, so read the diff.
+- **not needed**: the map row is not needed, or the module has no neo views.
+
+The output is a markdown checklist. A revision that does not resolve stops the run (exit 2). A submodule added or
+removed in the range is only reported as a warning.
+
+Every unchecked item gets judged. Each "needs a neo port" item, and each change neo has to follow, goes on a board card
+(the fix with a neo unit test, and an e2e test when it is user-visible). Group a class's items into one card. Matching
+is by name, so "already in neo" can be wrong when the meaning changed: read the changed lines.
+
+Example: the 2026-12-15 sync (`aed272fa70`) gives 2 files and 3 items to check. AppPasswordDialog `initFormItems`
+gets `+ allowBlank: false` (at least one protocol). neo still accepts an app password without a protocol, so it needs a
+port (card `20261217-111325-neo-core-app-password-requires-a-protoco`). maildomains `createMailboxesTab` /
+`createAliasTab` rename the entities `Mailbox`/`Alias` to `MailBox`/`MailAlias`. neo already uses the new names, so
+there is nothing to do. The 2026-12-12 sync (`e436224adb`) gives 6 files. Its "needs a neo port" items were ported by
+that sync under other names: PasswordGeneratorField `getGeneratedPasswordLength` (`PasswordGeneratorField.mjs:105`)
+and the email `sendfailure` event with its smime listener (the `sendFailure` composer plugin hook). That is why each
+item is judged by hand.
+
 ## Checks
 
 The merge usually brings database updates and a new `www/version.php`. Don't upgrade the shared dev database
@@ -137,13 +180,13 @@ The merge usually brings database updates and a new `www/version.php`. Don't upg
   groupoffice_<name>`, a DB user of its own with grants on it only; the db26 copies of `groupoffice` and
   `groupoffice_neo` are stale since 2026-12-17), APFS-clone the data folder
   (`cp -Rc ~/Projects/docker/groupoffice26-neo/data <dir>/data`) and render a config with that `db_name` and the clone's own DB user and password (`db_host` go-db).
-- Run a container from the `go-php:8.4` image on networks `go-infra` (go-db) and `groupoffice26_go26` (db26, PHPUnit) with the worktree's
+- Run a container from the `go-php:8.4` image on network `go-infra` (go-db, also for PHPUnit) with the worktree's
   `www`, the module repos (business, nuw) from `~/Projects/groupoffice26/www/go/modules`, sf from
   `~/Projects/groupoffice26-neo-sf` and amd from `~/Projects/groupoffice26-neo-amd` (see "sf and amd modules for
   neo" below), the config, the
   data folder, and for PHPUnit `tests/` at `/usr/local/share/src/tests`, `www/` at `/usr/local/share/src/www` and
   `rendered/tests-config.go26.php` (from `~/Projects/go-docker`) over `tests/config.php`. Claim the cloned
-  database, the container and `db26:groupoffice_phpunit` on the board: in the `install` and `upgrade` modes (the
+  database, the container and `go-db:groupoffice_phpunit` on the board: in the `install` and `upgrade` modes (the
   default run) `tests/bootstrap.php` drops and creates the test config's `db_name` (it must start with
   `groupoffice_phpunit`, see `docs/neo-testing.md`), so a run on a shared name breaks another task's run. Copy `passwordHashCost = 4` from `tests/config.php` into the test
   config, or the three password hash cost tests fail.

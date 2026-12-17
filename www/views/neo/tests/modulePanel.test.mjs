@@ -72,6 +72,18 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/5'}]);
     });
 
+    it('forgets a deep link still waiting for its row when that record is deleted, keeps another one', async () => {
+        const panel = fakePanel(null);
+
+        panel.pendingRecordId = '5';
+        await panel.leaveDeletedRecords('Supplier', [5]);
+        assert.equal(panel.pendingRecordId, null);
+
+        panel.pendingRecordId = '6';
+        await panel.leaveDeletedRecords('Supplier', ['5']);
+        assert.equal(panel.pendingRecordId, '6');
+    });
+
     it('showCenter(): the center, and the module root while the hash is still the shown record', async () => {
         const shown = fakeDetail('Supplier', {requestedId: '5'}),
               empty = fakeDetail('Supplier'),

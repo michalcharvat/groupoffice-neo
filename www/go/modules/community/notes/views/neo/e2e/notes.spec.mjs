@@ -15,6 +15,12 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	// the view's first load (lists, defaults of a new item)
 	await app.callMethod(viewId, 'initialLoad.then');
 
+	// Add needs a checked book (GO 26)
+	if (!(await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'getCheckedIds')).length) {
+		const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 20}, limit: 1}, 'q']]);
+		await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]])
+	}
+
 	// create through the New button and the dialog
 	const newId = await component(app, {reference: 'newButton'}, {rootId: viewId});
 	await page.locator('#' + newId).click();
@@ -51,6 +57,9 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	await app.callMethod(detailId, 'onDelete');
 	await confirm(app);
 	await until(async () => !(await records(app, gridId)).some(r => r.id === note.id), 'the note to leave the grid');
+	// the detail empties and the hash goes back to the module root, not the deleted record's route
+	await until(async () => new URL(page.url()).hash === '#notes', 'the hash back to #notes');
+	expect((await app.getComponent(detailId, ['record'])).record).toBeFalsy();
 });
 
 // NEO_SCREENSHOTS=<folder> also saves the selected rows before the delete in the light and the dark theme.
@@ -94,6 +103,51 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 
 	const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
 	expect(notFound.map(String).sort()).toEqual([...ids].sort())
+});
+
+// GO 26 (RUNTIME-DIFF N2): no book checked queries noteBookId [] and disables Add; a checked book enables it again.
+test('notes: no note book checked filters by no book and disables Add', async ({neuralLink, page}) => {
+	await login(page);
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}], , [, {list: books}]] = await jmap(page, [
+			  ['User/get', {ids: [String(userId)], properties: ['notesSettings']}, 'u'],
+			  ['NoteBook/query', {filter: {permissionLevel: 20}}, 'q'],
+			  ['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id']}, 'g']
+		  ]);
+
+	test.skip(!books.length, 'the test user needs a note book to add notes to');
+
+	const app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'notes'),
+		  gridId   = await component(app, {reference: 'grid'}, {rootId: viewId}),
+		  listId   = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+		  buttonId = await component(app, {reference: 'newButton'}, {rootId: viewId}),
+		  gridState = () => app.getComponent(gridId, ['store.jmapFilter', 'store.isLoading']),
+		  bookId   = String(books[0].id);
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const checked = await app.callMethod(listId, 'getCheckedIds'),
+		  loaded  = async ids => {
+			  const {'store.jmapFilter': {noteBookId}, 'store.isLoading': loading} = await gridState();
+			  return !loading && JSON.stringify((noteBookId || []).map(String)) === JSON.stringify(ids)
+		  };
+
+	try {
+		// from a checked book, so the uncheck really changes the filter
+		await app.callMethod(listId, 'setCheckedIds', [[bookId]]);
+		await until(() => loaded([bookId]), 'the grid filtered by the checked book');
+		await until(async () => (await app.getComponent(buttonId, ['disabled'])).disabled === false, 'Add enabled with a book checked');
+
+		await app.callMethod(listId, 'setCheckedIds', [[]]);
+		await until(() => loaded([]), 'the grid filtered by no note book (noteBookId [])');
+		expect((await app.getComponent(buttonId, ['disabled'])).disabled).toBe(true);
+	} finally {
+		await app.callMethod(listId, 'setCheckedIds', [checked]);
+		// "remember last" saved the checks of this test: put the stored list back
+		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
+	}
 });
 
 // GO.form.Dialog addSharePanel() default 'manage': without manage the levels are text and the check boxes disabled.
@@ -164,5 +218,50 @@ test('notes: the permissions of a note book are read-only without manage', async
 
 		await app.callMethod(dialogId, 'close');
 		await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close')
+	}
+});
+
+// RUNTIME-DIFF N3: a click on a book's name selects only that book as GOUI's RowSelect; its box and Ctrl/Cmd toggle
+test('notes: a click on a book name selects only that book, its box adds it', async ({neuralLink, page}) => {
+	const prefix = `e2e book ${Date.now()}`;
+
+	await login(page);
+
+	// the clicks below save the checked books when the user has "remember last items": put them back after
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}]] = await jmap(page, [['User/get', {ids: [userId], properties: ['notesSettings']}, 'u']]);
+
+	try {
+		const [[, {created}]] = await jmap(page, [['NoteBook/set', {create: {a: {name: prefix + ' A'}, b: {name: prefix + ' B'}}}, 's']]),
+			  [a, b] = [created.a.id, created.b.id].map(String),
+			  app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'notes'),
+			  listId = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId}),
+			  row    = suffix => page.locator(`#${listId} .neo-list-item`, {hasText: `${prefix} ${suffix}`}),
+			  checked = async () => (await app.callMethod(listId, 'getCheckedIds')).map(String).sort(),
+			  filter  = async () => ((await app.getComponent(gridId, ['store.jmapFilter']))['store.jmapFilter'].noteBookId || []).map(String).sort();
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await until(async () => (await row('B').count()) === 1, 'both new books in the list');
+
+		// the boxes add both books to what is checked
+		await row('A').locator('.go-check').click();
+		await row('B').locator('.go-check').click();
+		await until(async () => (await checked()).includes(a) && (await checked()).includes(b), 'both books checked by their boxes');
+
+		// the name: only that book, the notes of that book alone
+		await row('A').locator('.go-check-list-text').click();
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([a]), 'only book A checked');
+		await until(async () => JSON.stringify(await filter()) === JSON.stringify([a]), 'the grid filtered on book A');
+
+		// Ctrl/Cmd + name adds, the box removes
+		await row('B').locator('.go-check-list-text').click({modifiers: ['ControlOrMeta']});
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([a, b].sort()), 'Ctrl/Cmd adds book B');
+		await row('A').locator('.go-check').click();
+		await until(async () => JSON.stringify(await checked()) === JSON.stringify([b]), 'the box removes book A');
+	} finally {
+		await cleanUp(page, 'NoteBook', 'name', prefix, {filter: {}});
+		await jmap(page, [['User/set', {update: {[userId]: {notesSettings: {lastNoteBookIds: notesSettings?.lastNoteBookIds ?? []}}}}, 's']])
 	}
 });

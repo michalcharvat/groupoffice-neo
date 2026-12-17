@@ -485,6 +485,9 @@ class ModulePanel extends Container {
               // an east panel may keep a detail per entity (one shown at a time): try every match
               details = (me.panels.east?.down?.({isDetailPanel: true}, false) || []).filter(detail => detail.entityName === entity);
 
+        // a deep link still waiting for its row: the next grid load would fetch the deleted record again ("Not found")
+        ids.some(id => String(id) === String(me.pendingRecordId)) && (me.pendingRecordId = null);
+
         for (const detail of details) {
             if (!isGone(detail)) {
                 continue
