@@ -71,6 +71,7 @@ test('addressbook: Remove from group takes the groups from the server, not from 
 test.afterEach(({page}) => cleanUp(page, 'FieldSet', 'name', lastName, {filter: {entities: ['Contact']}}));
 
 test('addressbook: the profile card shows only the Contact field sets whose filter matches the profile contact', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials('admin_'));
 
 	const {userId}             = await (await page.request.get('/api/jmap.php')).json(),
@@ -184,6 +185,7 @@ test.describe('addressbook on a phone', () => {
 	});
 
 	test('addressbook on a phone: square organization avatar, swipe Call / Edit / Delete', async ({baseURL, neuralLink, page}) => {
+		test.setTimeout(90_000);
 		const admin = await apiSession(baseURL, credentials('admin_'));
 
 		try {

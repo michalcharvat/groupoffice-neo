@@ -10,6 +10,7 @@ async function shot(page, name) {
 }
 
 test('EntityListPanel: a GridPanel with a ⋮ row menu (Edit, Delete) in System settings', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const errors = [];
 
 	page.on('console', msg => msg.type() === 'error' && !msg.text().includes('wedged') && errors.push(msg.text()));

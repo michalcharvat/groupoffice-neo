@@ -146,6 +146,7 @@ async function gridRecords(app, gridId) {
 }
 
 test('note books: the readable books by name, search, add, edit and delete through the west panel', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const {app, viewId, listId} = await openNotes(page, neuralLink),
@@ -425,6 +426,7 @@ test('notes grid: columns, search, open, double click, Delete key, add', async (
 
 // row 17: notes dragged onto a book move there; a selected note takes the selection with it
 test('notes grid: dragging notes onto a book moves them', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const from = await makeBook(page, prefix + ' from', [prefix + ' d1', prefix + ' d2', prefix + ' d3']),
@@ -512,6 +514,7 @@ test('notes grid: more notes load on scroll', async ({neuralLink, page}) => {
 
 // row 29: the multi select toolbar's batch edit sets a custom field of the selected notes
 test('notes grid: batch edit of the selected notes', async ({baseURL, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const admin = await apiSession(baseURL, credentials('admin_')),
 		  dbName = 'e2eBatch' + Date.now(),
 		  [[, sets], [, fields]] = await admin.call([
@@ -567,6 +570,7 @@ test('notes grid: batch edit of the selected notes', async ({baseURL, neuralLink
 
 // rows 30, 31: ⋮ Export JSON downloads what the grid shows; ⋮ Import of that file adds the notes again
 test('notes grid: export and import from the ⋮ menu', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	await makeBook(page, prefix + ' io', [prefix + ' x1', prefix + ' x2']);

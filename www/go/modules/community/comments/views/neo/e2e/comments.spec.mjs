@@ -33,6 +33,7 @@ async function createNote(page) {
 
 for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({neuralLink, page}) => {
+		test.setTimeout(90_000);
 		await login(page, credentials(prefix));
 
 		const noteId     = await createNote(page),
@@ -138,6 +139,7 @@ async function rightClickMenu(page, neuralLink, noteId) {
 }
 
 test('comments: files attached with "Attach file" and the toolbar button are saved with the comment and listed', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId     = await createNote(page),

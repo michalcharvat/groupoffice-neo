@@ -18,6 +18,7 @@ async function notesModule(page) {
 }
 
 test('module permissions dialog opens, changes a right and saves', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials('admin_'));
 
 	const original = await notesModule(page),

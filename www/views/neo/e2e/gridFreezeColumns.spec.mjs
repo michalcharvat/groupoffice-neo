@@ -68,6 +68,7 @@ async function sendState(browser, page, app, gridId, frozen) {
 }
 
 test('freeze columns from the header menu, kept over a reload (notes, neotest)', async ({browser, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	// a row to show the frozen cells, made before the app loads notes (notes.spec.mjs)

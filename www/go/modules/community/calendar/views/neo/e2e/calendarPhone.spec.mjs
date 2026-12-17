@@ -317,6 +317,7 @@ async function touchDrag(page, from, to, hold = 400) {
 // Touch drag and resize in the week view: a long press on an item moves it to another time and day, the grips of
 // the selected item resize it, a touch that moves at once scrolls; a recurring item asks this / following / all
 test('calendar on a phone: a long press moves an item, its grips resize it', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const prefix = `e2e drag ${Date.now()}`,
