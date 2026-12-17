@@ -1283,12 +1283,20 @@ class Main extends ModulePanel {
             }
         }
 
-        if (!await destroyEntities(me, 'Contact', deletable, {confirm: !group}) || me.isDestroyed) {
+        const result = await destroyEntities(me, 'Contact', deletable, {confirm: !group});
+
+        if (!result || me.isDestroyed) {
+            return
+        }
+
+        // detail emptied and the hash back to "addressbook" when it showed a deleted contact; before the selection clears it
+        await me.leaveDeletedRecords('Contact', result.destroyed);
+
+        if (me.isDestroyed) {
             return
         }
 
         me.getReference('grid').view.selectionModel.clear();
-        me.showInDetail(null);
         me.getReference('grid').store.load().catch(() => {})
     }
 
