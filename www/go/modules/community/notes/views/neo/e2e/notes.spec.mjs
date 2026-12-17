@@ -35,7 +35,7 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 		return value && books.some(b => String(b.id) === String(value.id) && b.name === value.name)
 	}, 'a writable note book, by its name, in the dialog');
 
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'});
+	await saveDialog(app, 'GO.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'}, page);
 
 	// the grid pages: search for it like the toolbar's search button
 	await app.callMethod(viewId, 'onSearch', [name]);
@@ -49,7 +49,7 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 
 	// edit through the detail's edit button
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name: name + ' edited'});
+	await saveDialog(app, 'GO.notes.view.NoteDialog', {name: name + ' edited'}, page);
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name + ' edited', 'the edited name in the detail');
 
 	// delete like the detail's More > Delete, confirm
@@ -65,43 +65,59 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 test('notes: delete two selected notes from the multi select toolbar', async ({neuralLink, page}) => {
 	await login(page);
 
-	const app    = await neuralLink.connectToApp('go'),
-		  viewId = await openModule(app, 'notes'),
-		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+	// setCheckedIds() below saves the checked books when the user has "remember last items": put them back after
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}]] = await jmap(page, [['User/get', {ids: [String(userId)], properties: ['notesSettings']}, 'u']]);
 
-	await app.callMethod(viewId, 'initialLoad.then');
+	try {
 
-	// in the note book the grid shows
-	const {'store.jmapFilter': {noteBookId: [bookId]}} = await app.getComponent(gridId, ['store.jmapFilter']),
-		  [[, {created}]] = await jmap(page, [['Note/set', {create: {
-			  a: {name: name + ' bulk A', noteBookId: bookId, content: ''},
-			  b: {name: name + ' bulk B', noteBookId: bookId, content: ''}
-		  }}, 's']]),
-		  ids = [created.a.id, created.b.id].map(String);
+		// made before the app loads notes: a Note/set by JMAP after that leaves the app's Note state behind until a push
+		// comes, and the app's delete is refused (ifInState, as GO 26)
+		const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 50}, limit: 1}, 'q']]),
+			  [[, {created}]] = await jmap(page, [['Note/set', {create: {
+				  a: {name: name + ' bulk A', noteBookId: bookId, content: ''},
+				  b: {name: name + ' bulk B', noteBookId: bookId, content: ''}
+			  }}, 's']]),
+			  ids = [created.a.id, created.b.id].map(String);
 
-	await app.callMethod(viewId, 'onSearch', [name + ' bulk']);
-	await until(async () => (await records(app, gridId)).filter(r => ids.includes(String(r.id))).length === 2, 'both notes in the grid');
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'notes'),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
 
-	// select both like a user: a click, then Ctrl/Cmd + click
-	await clickRow(page, app, gridId, ids[0]);
-	const index = (await records(app, gridId)).findIndex(r => String(r.id) === ids[1]);
-	await page.locator(`#${gridId} [role=row][data-row-id="${index}"]`).click({modifiers: ['ControlOrMeta']});
+		await app.callMethod(viewId, 'initialLoad.then');
+		// the notes' book checked
+		await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
 
-	if (process.env.NEO_SCREENSHOTS) {
-		await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notes-bulk-light.png`});
-		await page.evaluate(() => document.body.classList.add('dark'));
-		await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notes-bulk-dark.png`});
-		await page.evaluate(() => document.body.classList.remove('dark'))
+		await app.callMethod(viewId, 'onSearch', [name + ' bulk']);
+		// the search applied: only these two (the book's other notes were there before it)
+		await until(async () => {
+			const shown = await records(app, gridId);
+			return shown.length === 2 && shown.every(r => ids.includes(String(r.id)))
+		}, 'both notes alone in the grid');
+
+		// select both like a user: a click, then Ctrl/Cmd + click
+		await clickRow(page, app, gridId, ids[0]);
+		const index = (await records(app, gridId)).findIndex(r => String(r.id) === ids[1]);
+		await page.locator(`#${gridId} [role=row][data-row-id="${index}"]`).click({modifiers: ['ControlOrMeta']});
+
+		if (process.env.NEO_SCREENSHOTS) {
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notes-bulk-light.png`});
+			await page.evaluate(() => document.body.classList.add('dark'));
+			await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/notes-bulk-dark.png`});
+			await page.evaluate(() => document.body.classList.remove('dark'))
+		}
+
+		// it resolves after the confirmation (confirm() waits for the question)
+		const deleting = app.callMethod(viewId, 'onDeleteSelected');
+		await confirm(app);
+		await deleting;
+		await until(async () => !(await records(app, gridId)).some(r => ids.includes(String(r.id))), 'both notes to leave the grid');
+
+		const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
+		expect(notFound.map(String).sort()).toEqual([...ids].sort())
+	} finally {
+		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
 	}
-
-	// it resolves after the confirmation (confirm() waits for the question)
-	const deleting = app.callMethod(viewId, 'onDeleteSelected');
-	await confirm(app);
-	await deleting;
-	await until(async () => !(await records(app, gridId)).some(r => ids.includes(String(r.id))), 'both notes to leave the grid');
-
-	const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
-	expect(notFound.map(String).sort()).toEqual([...ids].sort())
 });
 
 // GO 26 (RUNTIME-DIFF N2): no book checked queries noteBookId [] and disables Add; a checked book enables it again.

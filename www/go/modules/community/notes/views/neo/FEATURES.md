@@ -10,11 +10,12 @@ and a test for each. Line numbers as of that date.
 | | rows | share |
 |---|---|---|
 | neo code present | 70 | 100 % |
-| e2e asserts it through the UI (✓) | 15 | **21 %** |
-| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 23 | 33 % |
-| no e2e (✗) | 32 | 46 % |
+| e2e asserts it through the UI (✓) | 42 | **60 %** |
+| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 14 | 20 % |
+| no e2e (✗) | 14 | 20 % |
 
-So "surely ported" (proven by a test end to end) is 21 %, 54 % counting the partial rows. The code is there for every
+So "surely ported" (proven by a test end to end) is 60 %, 80 % counting the partial rows (21 % and 54 % before the
+dialog, detail, settings and entry point tests of 2026-12-17). The code is there for every
 row; the rest is ported but not verified. A first pass said 30 %; the Codex review showed that 13 of those tests
 call `submit()`, `onDelete()` and the like instead of the control, or assert only part of the row, which the legend
 counts as ◐.
@@ -35,11 +36,11 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 |---|---|---|---|---|
 | 1 | Capability gate, module opens | N`Index.mjs:11` | ◐ notes.spec:12 (opens; no test without the capability) | = s01 |
 | 2 | Route `notes/note/<id>`, also a note outside the grid's page | N`Index.mjs:17`, C`modules/ModulePanel.mjs:165`, `:231` | ✓ moduleDeepLinks.spec:17 | = s02 |
-| 3 | Header "+" → Note (quick add) | N`Index.mjs:15`, N`view/Main.mjs:524` | ✗ | ≠ U6 s36 |
-| 4 | Header search result opens the note | N`Index.mjs:17`, C`search/SearchField.mjs:245` | ✗ | |
-| 5 | Note detail outside the module (link detail window) | N`Index.mjs:20` | ✗ (linkCards.spec:29 opens the row in the same detail, not a window) | |
-| 6 | "Add link" → Note on another item: default book, default editor, linked on save | N`linkWindow.mjs:14` | ✗ | |
-| 7 | My account → Notes card | N`Index.mjs:24` | ✗ | ≠ I s38 |
+| 3 | Header "+" → Note (quick add) | N`Index.mjs:15`, N`view/Main.mjs:524` | ✓ notesEntryPoints.spec:33 (header "+" → Note, Save, the note in its detail and route) | ≠ U6 s36 |
+| 4 | Header search result opens the note | N`Index.mjs:17`, C`search/SearchField.mjs:245` | ✓ notesEntryPoints.spec:33 (header search, typed text, click on the result: route and detail) | |
+| 5 | Note detail outside the module (link detail window) | N`Index.mjs:20` | ✓ notesEntryPoints.spec:33 (a task's Links card ⋮ → Open: NoteDetail in GO.links.LinkDetailWindow) | |
+| 6 | "Add link" → Note on another item: default book, default editor, linked on save | N`linkWindow.mjs:14` | ✓ notesEntryPoints.spec:33 (a task's "+" → Note: default book and editor, Save, Task→Note link) | |
+| 7 | My account → Notes card | N`Index.mjs:24` | ✓ notesEntryPoints.spec:118 (avatar menu → My account → Notes tab) | ≠ I s38 |
 
 ## Note books (west)
 
@@ -79,35 +80,35 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 32 | Name and HTML content, sanitised | N`view/NoteDetail.mjs:64`, C`Markdown.mjs:40`; server sanitises (`model/Note.php:123`) | ◐ notes.spec:40 (name only) | = s17 |
-| 33 | Markdown content rendered | N`view/NoteDetail.mjs:81` | ✗ | = s17 |
-| 34 | Image opens large on click | N`view/NoteDetail.mjs:100` | ✗ | |
-| 35 | Edit by write level | N`view/NoteDetail.mjs:56`, C`detail/Panel.mjs` | ◐ notes.spec:42 (writable note only; read-only test is the phone swipe, row 69) | = s23; = N1 s26 |
-| 36 | ⋮ Delete by delete level, confirm | C`detail/Panel.mjs:349`, `:639`, N`view/Main.mjs:602` | ◐ notes.spec:47 (onDelete by method, ⋮ not opened) | = s23; ≠ N4 s24 |
-| 37 | ⋮ Print | C`detail/Panel.mjs:343`, `:731` | ✗ | |
+| 32 | Name and HTML content, sanitised | N`view/NoteDetail.mjs:64`, C`Markdown.mjs:40`; server sanitises (`model/Note.php:123`) | ✓ notesDetailDialog.spec:111 (name, HTML; `onerror` and `<script>` gone, none ran) | = s17 |
+| 33 | Markdown content rendered | N`view/NoteDetail.mjs:81` | ✓ notesDetailDialog.spec:111 (heading and bold rendered, inline handler dropped) | = s17 |
+| 34 | Image opens large on click | N`view/NoteDetail.mjs:100` | ✓ notesDetailDialog.spec:111 (click on a blob image opens GO.view.ImageWindow with its URL) | |
+| 35 | Edit by write level | N`view/NoteDetail.mjs:56`, C`detail/Panel.mjs` | ✓ notesDetailDialog.spec:167 (Edit disabled on a read book, enabled on a write book and opens the note) | = s23; = N1 s26 |
+| 36 | ⋮ Delete by delete level, confirm | C`detail/Panel.mjs:349`, `:639`, N`view/Main.mjs:602` | ✓ notesDetailDialog.spec:111, :167 (⋮ Delete: No keeps, Yes deletes; dimmed without delete level) | = s23; ≠ N4 s24 |
+| 37 | ⋮ Print | C`detail/Panel.mjs:343`, `:731` | ✓ notesDetailDialog.spec:111 (⋮ Print: the print frame holds the note) | |
 | 38 | Add (+) menu: E-mail files | C`links/AddLinkButton.mjs:104` | ✓ notesEmailFiles.spec:11 | |
-| 39 | Files button and card | C`detail/Panel.mjs:195`, C`detail/FilesPanel.mjs:124` | ◐ files.spec:249 (Browse in the files card; toolbar filesButton not) | = part s25 |
-| 40 | Custom fields card | N`view/NoteDetail.mjs:32` | ✗ | = part s25 |
+| 39 | Files button and card | C`detail/Panel.mjs:195`, C`detail/FilesPanel.mjs:124` | ✓ files.spec:249 (Browse in the files card), notesDetailDialog.spec:218 (toolbar Files button: the note folder in the file browser window) | = part s25 |
+| 40 | Custom fields card | N`view/NoteDetail.mjs:32` | ✓ notesDetailDialog.spec:218 (set name and value in the card) | = part s25 |
 | 41 | Comments card | N`view/NoteDetail.mjs:32` | ✓ comments.spec:73, :113 | = part s25 |
-| 42 | Links card, link browse | N`view/NoteDetail.mjs:32`, C`detail/Panel.mjs:195` | ◐ linkCards.spec:29 (Links card asserted; link browse button not) | = part s25 |
+| 42 | Links card, link browse | N`view/NoteDetail.mjs:32`, C`detail/Panel.mjs:195` | ✓ notesDetailDialog.spec:218 (Links card: linkCards.spec:29; toolbar link browser lists the linked note) | = part s25 |
 | 43 | History card | N`view/NoteDetail.mjs:32` | ✓ history.spec:8 | = part s25 |
-| 44 | Phone: back to the list | N`view/Main.mjs:283` | ◐ notesPhone.spec:98 (method call) | = part s39 |
+| 44 | Phone: back to the list | N`view/Main.mjs:283` | ✓ notesDetailDialog.spec:218 (phone: the detail's back button shows the list) | = part s39 |
 
 ## Note dialog
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 45 | Name required; book picker lists creatable books, shows a preset id by name | N`view/NoteDialog.mjs:129`, N`form/NoteBookCombo.mjs:33`, C`form/ComboBox.mjs:638` | ◐ notes.spec:22 (some creatable book by name; options, required name not asserted) | ≠ U2 s16 |
-| 46 | Move an existing note to another book (write on both) | N`view/NoteDialog.mjs:129`; both books checked by the server (`AclItemEntity.php:402`) | ✗ | |
-| 47 | Edit and save | N`view/NoteDialog.mjs` | ◐ notes.spec:44 (saveDialog() calls submit(), not the Save button) | ≠ U2 s16; = N1 s26 |
-| 48 | Editor of a new note from the settings | N`view/NoteDialog.mjs:112` | ◐ debugSwitch.spec:48 (HTML editor shown; preference not set) | ≠ U3 s28 |
-| 49 | HTML ↔ Markdown switch of a new note, clearing asks first | N`view/NoteDialog.mjs:431` | ✗ | = N1 s29 |
-| 50 | Existing note keeps its type (switch hidden); prefilled content is HTML | N`view/NoteDialog.mjs:200` | ◐ notes.spec:44 (edits an existing note; type not checked) | = N1 s26 |
-| 51 | Pasted / dropped images uploaded as blobs | N`view/NoteDialog.mjs:189` | ✗ | |
-| 52 | Custom field tabs | C`form/Dialog.mjs:551` | ✗ | ≠ D1 s27 |
-| 53 | Links of a new note | N`view/NoteDialog.mjs:37` | ✗ | |
-| 54 | Size, maximise; closes with the module | N`view/NoteDialog.mjs:39`, C`Window.mjs:660`, N`view/Main.mjs:238` | ◐ window.spec:6, :84 (maximise asserted; module close by method) | |
-| 55 | Discard-changes question, encryption changes included | N`view/NoteDialog.mjs:391` | ✗ | = s30 |
+| 45 | Name required; book picker lists creatable books, shows a preset id by name | N`view/NoteDialog.mjs:129`, N`form/NoteBookCombo.mjs:33`, C`form/ComboBox.mjs:638` | ✓ notesDetailDialog.spec:298 (preset checked book by name; picker options = creatable books; empty name keeps the dialog open) | ≠ U2 s16 |
+| 46 | Move an existing note to another book (write on both) | N`view/NoteDialog.mjs:129`; both books checked by the server (`AclItemEntity.php:402`) | ✓ notesDetailDialog.spec:298 (picker → other book, Save: noteBookId moved; a create-only book is not offered) | |
+| 47 | Edit and save | N`view/NoteDialog.mjs` | ✓ notes.spec:8, notesDetailDialog.spec (saveDialog() with `page` clicks Save) | ≠ U2 s16; = N1 s26 |
+| 48 | Editor of a new note from the settings | N`view/NoteDialog.mjs:112` | ✓ notesEntryPoints.spec:118 (default editor Markdown set in My account → Add opens the Markdown field) | ≠ U3 s28 |
+| 49 | HTML ↔ Markdown switch of a new note, clearing asks first | N`view/NoteDialog.mjs:431` | ✓ notesDetailDialog.spec:373 (empty: no question; with text: No keeps it, Yes clears; saved as markdown) | = N1 s29 |
+| 50 | Existing note keeps its type (switch hidden); prefilled content is HTML | N`view/NoteDialog.mjs:200` | ◐ notesDetailDialog.spec:373 (existing Markdown note: switch hidden, saved as markdown; prefilled HTML of a new note not tested) | = N1 s26 |
+| 51 | Pasted / dropped images uploaded as blobs | N`view/NoteDialog.mjs:189` | ✓ notesDetailDialog.spec:438 (pasted and dropped PNG: two blob images saved) | |
+| 52 | Custom field tabs | C`form/Dialog.mjs:551` | ✓ notesDetailDialog.spec:218 (an `isTab` set is a dialog tab; its field saved by Save) | ≠ D1 s27 |
+| 53 | Links of a new note | N`view/NoteDialog.mjs:37` | ✓ notesDetailDialog.spec:438 (link picked before the first save, created with the note) | |
+| 54 | Size, maximise; closes with the module | N`view/NoteDialog.mjs:39`, C`Window.mjs:660`, N`view/Main.mjs:238` | ◐ notesDetailDialog.spec:438, window.spec:6, :84 (maximise / restore by the header tool; module close by method: a modal dialog covers the tab menu) | |
+| 55 | Discard-changes question, encryption changes included | N`view/NoteDialog.mjs:391` | ✓ notesDetailDialog.spec:438 (Close with a change: No keeps, Yes discards; the lock alone asks too) | = s30 |
 
 ## Encryption
 
@@ -125,9 +126,9 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 63 | Default note book | N`view/SettingsPanel.mjs:22` | ✗ | ≠ I s38 |
-| 64 | Start in the default or the last book (26: radio, neo: check box) | N`view/SettingsPanel.mjs:27` | ✗ | = N1 s03; ≠ I s38 |
-| 65 | Default editor | N`view/SettingsPanel.mjs:32` | ✗ | ≠ I s38 |
+| 63 | Default note book | N`view/SettingsPanel.mjs:22` | ✓ notesEntryPoints.spec:118 (combo pick by name, Save; the default book checked in a fresh view) | ≠ I s38 |
+| 64 | Start in the default or the last book (26: radio, neo: check box) | N`view/SettingsPanel.mjs:27` | ✓ notesEntryPoints.spec:118 (off: starts in the default book; on: the last checked book comes back) | = N1 s03; ≠ I s38 |
+| 65 | Default editor | N`view/SettingsPanel.mjs:32` | ✓ notesEntryPoints.spec:118 (Markdown picked, saved, used by Add) | ≠ I s38 |
 | 66 | `mayChangeNoteBooks` disables Delete of a book (moduleRights.spec:21 only flips the right) | N`view/Main.mjs:44`, `:427` | ✗ | = part s13 |
 
 Difference found: 6.8 hid the "+" for a new book without `mayChangeNoteBooks`; GOUI and neo show it (the server
@@ -162,6 +163,16 @@ Not in the list yet (6.8 or GOUI behaviour, neo code not checked): the public `#
 `apps/go/view/MainView.mjs:1288`), Enter edits the selected note, Ctrl+Enter saves the dialog, emoji button in the
 6.8 editor, Modified column visible and newest first in 6.8, Batch edit hidden without custom field sets, phone
 returns to the list after a delete, editor focus after a type switch, upload mask and per-file message.
+
+Found by the dialog, detail, settings and entry point tests (2026-12-17), not changed:
+
+- Row 64: an open notes view keeps the `rememberLastItems` it loaded (`Main.notesSettings`); turned on in My account,
+  checks are remembered only after the next load of the view.
+- Row 54: the maximise tool keeps its `aria-label` "Maximize" when it restores (only the tooltip changes, `Window.mjs:660`).
+- Row 3: with a saved sf/workspaces workspace that holds no notes panel, a notes route (quick add's redirect) leaves
+  the workspace's tab shown and no notes tab.
+- A note made by JMAP after the app loaded notes, with no push arriving, makes the app's next note save fail with
+  "Someone else changed this data meanwhile" (`ifInState`, as GO 26). Specs create their data before the app loads it.
 
 ## Next
 
