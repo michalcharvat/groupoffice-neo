@@ -29,7 +29,7 @@ New in this card: unit `mailComposer`, `badges`, `popup`, `formatRootGaps`, `mod
 | go.Window → Window | `closeAction` → close always destroys; owner closes its dialogs | tests/windowBase; e2e/window |
 | go.Window → Window | `autoSize`, phone: larger than the page → moved and shrunk to fit, centred | e2e/window (1280x800 and 420x700); tests/windowBase (centring) |
 | go.Window → Window | `maximizable`: Maximize tool and header double-click | e2e/windowTools |
-| go.Window → Window | `keys` merge (inherited Escape kept, null drops a binding) | tests/windowBase; Escape with the focus on body and after a cancelled drag have no test yet (C06) |
+| go.Window → Window | `keys` merge (inherited Escape kept, null drops a binding) | tests/windowBase; Escape during a resize cancels it without closing, the next Escape closes: e2e/windowTools (C06); Escape with the focus on the body has no test yet |
 | GOUI Window → Window | `beforeclose` → `close()` overrides; `Window.alert/confirm/prompt` → ConfirmDialog; `Window.error` → `notifyError()` | tests/confirmDialog, detailPanel, entityActions; tests/clientTransportErrors (toast) |
 | go.util → util / Mail / Format | `showComposer` (e-mail composer or mailto:, desktop composer setting, loadUrl) | tests/mailComposer |
 | go.util → util | `callto`, `streetAddress` map URL per platform, `parseEmail` | tests/coreHelpers |

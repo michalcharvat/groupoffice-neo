@@ -145,3 +145,44 @@ async function resizeAndReopen(neuralLink, page) {
 
 	await closeWindow(app, page, winId)
 }
+
+test('GO.Window: Escape during a resize cancels it and leaves the window open; the next Escape closes it', async ({neuralLink, page}) => {
+	await page.setViewportSize({width: 1280, height: 800});
+	await login(page);
+
+	const app      = await neuralLink.connectToApp('go'),
+		  detailId = await openDetail(app, 'notes/note/' + await linkedNotes(page)),
+		  winId    = await openLinkWindow(app, page, detailId),
+		  box      = await page.locator('#' + winId).boundingBox(),
+		  open     = async () => (await app.queryComponent({id: winId}, ['id'])).length === 1;
+
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4, {steps: 5});
+	await expect(page.locator(`#${winId} .neo-resizable`).first()).toBeAttached();
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width + 60, box.y + box.height + 40, {steps: 10});
+
+	// the resize runs: its proxy follows the pointer
+	const proxy = page.locator('.neo-dragproxy');
+
+	await until(async () => {
+		const p = await proxy.first().boundingBox().catch(() => null);
+		return p && p.width - box.width >= 40
+	}, 'the resize proxy wider than the window');
+
+	await page.keyboard.press('Escape');
+	await expect(proxy).toHaveCount(0);
+	await page.mouse.up();
+
+	// the window keeps its size and stays open
+	await until(async () => {
+		const now = await page.locator('#' + winId).boundingBox();
+		return Math.abs(now.width - box.width) <= 2 && Math.abs(now.height - box.height) <= 2
+	}, 'the size before the resize');
+	expect(await open(), 'the Escape that cancelled the resize does not close the window').toBe(true);
+
+	// a later Escape is the user's own: it closes the window
+	await page.locator('#' + winId).click({position: {x: 40, y: Math.round(box.height / 2)}});
+	await page.keyboard.press('Escape');
+	await until(async () => !(await open()), 'the window closed by Escape')
+});
