@@ -18,19 +18,25 @@
         grid-column: 1 / -1;
     }
 
-    // a phone: one column, like classic go.customfields.DetailPanel (same breakpoint as detail/Card.scss)
-    @container (max-width: 576px) {
-        .go-cf-detail-columns {
-            flex-direction: column;
-        }
-    }
-
     .go-cf-detail-column {
         display  : flex;
         flex     : 1 1 18rem;
         flex-direction: column;
         gap      : 1.2rem;
         min-width: 0;
+    }
+
+    // a phone: one column, like classic go.customfields.DetailPanel (same breakpoint as detail/Card.scss);
+    // after the rules above, which it overrides
+    @container (max-width: 576px) {
+        .go-cf-detail-columns {
+            flex-direction: column;
+        }
+
+        // the 18rem basis would be the height in a column
+        .go-cf-detail-column {
+            flex-basis: auto;
+        }
     }
 
     .go-cf-detail-notes {
