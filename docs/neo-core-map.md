@@ -23,7 +23,7 @@ name its card.
 
 | Folder | Files | done | partial | missing | not needed |
 |---|---|---|---|---|---|
-| `www/go/core/views/extjs3` | 273 | 210 | 32 | 0 | 31 |
+| `www/go/core/views/extjs3` | 273 | 212 | 30 | 0 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 34 | 10 | 0 | 154 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
 | GOUI `goui/script` | 102 | 60 | 13 | 0 | 29 |
@@ -166,7 +166,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `Mail.js` | `go.showComposer` | function module (`src/Mail.mjs`) | done | showComposer(cfg), mailto/mailtoUrl fallback without email module |
 | `Module.js` | core `go.Modules.register` (entities, customFieldTypes), header search, `go.util.search`, Ctrl+P | `apps/go/view/MainView.mjs`, `GO.search.SearchField` (`src/search/SearchField.mjs`) | partial | header search done; Ctrl/Cmd+P prints the active module: its view's `print()`, else `printDetail()` of its first shown panel marked `isDetailPanel` (GO.detail.Panel, addressbook ContactDetail, email MessagePanel; `MainView.printActiveModule()`, core hotKeys); page-wide file drop guard not found Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-global-search-keyboard-ctrl-shi` |
 | `Modules.js` | `go.Modules` | function module (`src/ModuleRegistry.mjs`, `client.hasCapability`) | done | register/getAvailable; `userRights(pkg, name)` / `isAvailable(pkg, name, right)` from the session capabilities, `getSettings(pkg, name)` loads Module settings (users/password.mjs) |
-| `NavGrid.js` | `go.NavGrid` | `GO.NavGrid` (`src/NavGrid.mjs`) | partial | select all, search, rowMenu (ExtJS moreMenu), Show more (the CheckList's `showMore` item, GO.grid.GridTrait), checked ids survive reloads Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-navgrid-selectfirst-saveselecti` |
+| `NavGrid.js` | `go.NavGrid` | `GO.NavGrid` (`src/NavGrid.mjs`) | done | select all (`selectAllButton: false` hides it), search, rowMenu (ExtJS moreMenu), Show more (the CheckList's `showMore` item, GO.grid.GridTrait), checked ids survive reloads, `selectFirst`, `saveSelection` + `stateId` (member diff: `docs/neo-core-member-diff.md`), card `20261217-110824-neo-core-navgrid-selectfirst-saveselecti` |
 | `NavMenu.js` | `go.NavMenu` | `GO.NavMenu` (`src/NavMenu.mjs`) | done | single-select icon list for west views: icon in a hue (`color`), name, `badge`; the view is the record id (ExtJS `inputValue`). Addressbook uses it, tasks `ScheduleList` extends it; 12 amd/sf files use go.NavMenu |
 | `Notifier.js` | `go.Notifier` | function module (`src/alerts/NotificationCenter.mjs`, `src/Notify.mjs`, `src/Badges.mjs`) | done | messages with progress/persistent/snooze/desktop notification; toasts via notify(); no addStatusIcon/toggleIcon API - counts go to Badges on module tabs; showNotifications() is `notificationCenter.show()` (opens the area in the main view that attached last, 2026-11-29, `tests/notificationCenter.test.mjs`) |
 | `PasswordPrompt.js` | `go.PasswordPrompt` | `GO.PasswordPrompt` (`src/PasswordPrompt.mjs`) | done | PasswordPrompt.ask() resolves password or null |
