@@ -40,8 +40,9 @@ class SelectCountry extends LocalCombo {
      */
     construct(config) {
         super.construct({
-            labelText: t('Country'),
-            store    : {keyProperty: 'id', data: countryOptions()},
+            labelText      : t('Country'),
+            placeholderText: t('No country selected'),
+            store          : {keyProperty: 'id', data: countryOptions()},
             ...config
         })
     }

@@ -10,6 +10,7 @@ import client        from '../../../src/jmap/Client.mjs';
 import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
 import {submitOnEnter} from '../../../src/form/submitOnEnter.mjs';
 import {sanitizeHtml} from '../../../src/Format.mjs';
+import {notify}      from '../../../src/Notify.mjs';
 import {fmt, t} from '../../../src/Translate.mjs';
 
 /**
@@ -24,7 +25,8 @@ import {fmt, t} from '../../../src/Translate.mjs';
  * GO.login.AuthenticatorPanel) until api/auth.php answers with the session. Core's own steps
  * (CORE_LOGIN_PANELS) need no module.
  *
- * The login message of System settings (Neo.config.goLoginMessage) shows below the window.
+ * The login message of System settings (Neo.config.goLoginMessage) shows below the window, and with
+ * $config['debug'] (Neo.config.goDebug) a toast warns that debug mode is on.
  */
 const CORE_LOGIN_PANELS = {
     forcepasswordchange: () => import('../../../src/login/ForcePasswordChangePanel.mjs')
@@ -255,6 +257,20 @@ class LoginView extends Container {
             align: {edgeAlign: 't100-b100'},
             items: [item(t('My selected language'), ''), {separator: true},
                 ...(Neo.config.goLanguages || []).map(([lang, text]) => item(text, lang))]
+        }
+    }
+
+    /** the debug mode toast was shown (once per view) */
+    debugWarned = false
+
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        // go.login.LoginPanel: debug mode slows the installation down, admins should know it is on
+        if (value && Neo.config.goDebug && !this.debugWarned) {
+            this.debugWarned = true;
+            notify(this, t("Use $config['debug']=true; only with development and problem solving. It slows {product_name} down."),
+                {title: t('Warning! Debug mode enabled'), iconCls: 'fa fa-triangle-exclamation', closable: true})
         }
     }
 

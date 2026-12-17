@@ -22,7 +22,9 @@ class TaskCategoryChips extends Chips {
         name     : 'categories',
         entity   : 'TaskCategory',
         jmapSort : [{property: 'name', isAscending: true}],
-        labelText: t('Categories')
+        labelText: t('Categories'),
+        // GOUI TaskCategoryChips: check boxes, the menu stays open
+        multiSelect: true
     }
 }
 

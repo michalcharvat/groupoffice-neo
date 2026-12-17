@@ -675,8 +675,8 @@ Map row: map:298, map status before this diff: done. Verdict: done.
 - REPLACED: text `Sorry, you don't have permissions to update this item` — ExtJS `form/EntityPanel.js:199` → neo `src/form/EntityPanel.mjs:408` (`describeError()` shows the SetError description, which the server sets to "Permission denied", go/core/jmap/EntityController.php:934).
 
 ### form/FileButtonField.js — go.form.FileButtonField → src/form/BlobField.mjs
-Map row: map:299, map status before this diff: done. Verdict: partial.
-- GAP: `idOnly` (submit only the blob id instead of the blob object) — ExtJS `form/FileButtonField.js:16`, `:150`; neo: nothing, `getSubmitValue()` always returns the object (looked in `src/form/BlobField.mjs:116-118`); used by: amd:formbuilder/views/extjs3/fields/ImageStatic.js:45 (`name: 'options.blobId', idOnly: true`).
+Map row: map:299, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: `idOnly` (submit only the blob id instead of the blob object) — ExtJS `form/FileButtonField.js:16`, `:150` → neo `src/form/BlobField.mjs` (`idOnly: true`: `getSubmitValue()` returns the id, null for none); used by: amd:formbuilder/views/extjs3/fields/ImageStatic.js:45. Tests: `tests/formFieldDetails.test.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - NOT NEEDED: `showFileName` — ExtJS `form/FileButtonField.js:8` (neo shows the file as a link; amd:portcall DocumentSetDialog.js:35 only hides the name on the button, cosmetic).
 - HERE: `showClearButton` — neo `src/form/BlobField.mjs:38` (`clearable`).
 - HERE: `autoUpload` — neo `src/form/BlobField.mjs:210` (always uploads on select).
@@ -750,8 +750,8 @@ Map row: map:311, map status before this diff: done. Verdict: done.
 - NOT NEEDED: `serverFormats` — ExtJS `form/NumberField.js:2` (legacy flag for posting localized strings; neo always submits a Number, `src/form/NumberField.mjs:213`).
 
 ### form/PasswordGeneratorField.js — go.form.PasswordGeneratorField → src/form/PasswordGeneratorField.mjs
-Map row: map:312, map status before this diff: done. Verdict: partial.
-- GAP: the generate trigger has no "Generate password" tooltip / accessible name — ExtJS `form/PasswordGeneratorField.js:6-11` (`'ext:qtip': t("Generate password")`); neo: nothing (looked in `src/form/PasswordGeneratorField.mjs:13-23`, icon-only trigger); used by: user-visible (users, usersettings, sf ntfy).
+Map row: map:312, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: the generate trigger's "Generate password" tooltip and accessible name — ExtJS `form/PasswordGeneratorField.js:6-11` → neo `src/form/PasswordGeneratorField.mjs` (GenerateTrigger `title` and `aria-label`). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - REPLACED: `triggerConfig` — ExtJS `form/PasswordGeneratorField.js:6` → neo `src/form/PasswordGeneratorField.mjs:69` (`triggers: [GenerateTrigger]`); sf:ntfy/views/extjs3/TopicField.js:12 extends Ext.form.TriggerField, not this class.
 Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
@@ -843,8 +843,8 @@ Map row: map:330, map status before this diff: partial. Verdict: done.
 - HERE: collapsing groups — neo `src/grid/GridPanel.mjs:83`, `:341` (`collapsibleGroups`); the map note "no collapsing groups" is stale.
 
 ### groups/GroupCombo.js — go.groups.GroupCombo, go.groups.GroupComboReset → src/groups/GroupCombo.mjs
-Map row: map:334, map status before this diff: done. Verdict: partial.
-- GAP (cosmetic): empty-field hint "Please select..." — ExtJS `groups/GroupCombo.js:5`; neo: nothing (looked in `src/groups/GroupCombo.mjs:10-23`, no placeholderText); used by: user-visible (otp, yubicoauthenticator, pwned system settings).
+Map row: map:334, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: empty-field hint "Please select..." — ExtJS `groups/GroupCombo.js:5` → neo `src/groups/GroupCombo.mjs` construct (`placeholderText` unless the caller gives one). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - HERE: `fieldLabel` — neo `src/groups/GroupCombo.mjs:22` (`labelText`, default t('Group')).
 - HERE: `hiddenName` — neo `src/groups/GroupCombo.mjs:14` (`name: 'groupId'`).
 - HERE: `allowBlank` — inherited neo.mjs field `required` (neo default not required = ExtJS GroupComboReset; a port of GroupCombo sets `required: true` where ExtJS relied on allowBlank:false).
@@ -963,8 +963,8 @@ Map row: map:360, map status before this diff: done. Verdict: done.
 - REPLACED: "Recovery e-mail sent" notification — ExtJS `login/ForgotDialog.js:66` → neo `apps/go/view/LoginView.mjs:481` (same description text shown in the card).
 
 ### login/LoginPanel.js — go.login.LoginPanel → apps/go/view/LoginView.mjs
-Map row: map:363, map status before this diff: done. Verdict: partial.
-- GAP: debug mode warning ("Warning! Debug mode enabled", "Use $config['debug']=true; only with development … slows product_name down.") flyout when `GO.settings.config.debug` — ExtJS `login/LoginPanel.js:85-89`; neo: nothing (looked in `apps/go/view/LoginView.mjs`, `apps/go/app.mjs:95` uses debug only for dev demos); used by: user-visible (admins don't see that debug is on).
+Map row: map:363, map status before this diff: done. Verdict: done.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): with `$config['debug']` (`Neo.config.goDebug`, `go/core/webclient/Neo.php`) the login screen shows a closable warning toast once (`apps/go/view/LoginView.mjs` afterSetMounted(), `notify()`); tests `tests/settingsDetails.test.mjs`, e2e `e2e/settingsDetails.spec.mjs`. Was: debug mode warning ("Warning! Debug mode enabled", "Use $config['debug']=true; only with development … slows product_name down.") flyout when `GO.settings.config.debug` — ExtJS `login/LoginPanel.js:85-89`; neo: nothing (looked in `apps/go/view/LoginView.mjs`, `apps/go/app.mjs:95` uses debug only for dev demos); used by: user-visible (admins don't see that debug is on).
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### login/RecoveryDialog.js — go.login.RecoveryDialog → apps/go/view/LoginView.mjs
@@ -1045,11 +1045,11 @@ Map row: map:385, map status before this diff: done. Verdict: done
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### smtp/AccountCombo.js — go.smtp.AccountCombo → src/smtp/AccountCombo.mjs
-Map row: map:386, map status before this diff: done. Verdict: partial
+Map row: map:386, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed)
 - HERE: `fieldLabel` → `labelText` default "Account (SMTP)" — neo `src/smtp/AccountCombo.mjs` construct (`config.labelText || (this.labelText = t('Account (SMTP)'))`).
 - HERE: `hiddenName: 'smtpAccountId'` → `name: 'smtpAccountId'`; `store` (gostore SmtpAccount) → `entity: 'SmtpAccount'` — neo `src/smtp/AccountCombo.mjs` static config; sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:2,39 already uses it.
-- NOT NEEDED: `emptyText` "Please select..." — ExtJS `smtp/AccountCombo.js:7` (neo combos have no placeholder core-wide; the field has its label).
-- GAP (not listed): the option text is only the e-mail address (`displayField: 'fromEmail'`), ExtJS shows "fromName: fromEmail" — ExtJS `smtp/AccountCombo.js:17`; neo `src/smtp/AccountCombo.mjs` (displayField fromEmail); two accounts with the same address and different sender names cannot be told apart; used by: sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:39 (user-visible).
+- NOT NEEDED: `emptyText` "Please select..." — ExtJS `smtp/AccountCombo.js:7` (the field has its label; ExtJS shows it only while empty).
+- FIXED: the option text "fromName: fromEmail" (only the address without a sender name) — ExtJS `smtp/AccountCombo.js:17` → neo `src/smtp/AccountCombo.mjs` (`displayRenderer`; typing searches the server's `text` filter: host name, sender name and address); used by: sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:39. Tests: `tests/formFieldDetails.test.mjs` (no SMTP account in the e2e data) (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
 ### smtp/AccountDialog.js — go.smtp.AccountDialog → src/smtp/AccountDialog.mjs
@@ -1084,10 +1084,10 @@ Map row: map:392, map status before this diff: done. Verdict: done
 - REPLACED: edge `phone` (no first card auto-selected on tablet width) — ExtJS `systemsettings/Dialog.js:200` → neo `src/tab/SettingsCards.mjs:8-9,69-78` (phone layout shows the card list first, a card page with a back button).
 
 ### systemsettings/GeneralPanel.js — go.systemsettings.GeneralPanel → src/systemsettings/GeneralPanel.mjs
-Map row: map:393, map status before this diff: done. Verdict: partial
+Map row: map:393, map status before this diff: done. Verdict: done
 - HERE: "Language" — neo `src/systemsettings/GeneralPanel.mjs:28` (LanguageCombo, its own label).
-- GAP: the "Download spreadsheet to translate" button next to the language combo (calls `community/dev/Language/export` with the chosen language and downloads the blob; "Exporting..." mask) — ExtJS `systemsettings/GeneralPanel.js:46-50,127-140`; neo: nothing (looked in `src/systemsettings/GeneralPanel.mjs:25-31`, no `Language/export` in src); used by: user-visible (admin, System settings → General).
-- GAP: the "PDF font" combo (`pdfFont`: Automatic, Kozuka Gothic/Mincho Japanese, STSong Chinese Simplified, MSung Chinese Traditional, HYSMyeongJo Korean) with its hint — ExtJS `systemsettings/GeneralPanel.js:53-82`; neo: nothing (no `pdfFont` in src); an admin cannot set the font of generated PDFs (CJK installs) in neo; used by: user-visible.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): a `cloud_download` button beside the language combo (`src/systemsettings/GeneralPanel.mjs` exportLanguage(): "Exporting..." mask, `community/dev/Language/export`, download of the blob); hidden without the dev module's capability `go:community:dev` (ExtJS shows it and the call fails); tests as above. Was: the "Download spreadsheet to translate" button next to the language combo (calls `community/dev/Language/export` with the chosen language and downloads the blob; "Exporting..." mask) — ExtJS `systemsettings/GeneralPanel.js:46-50,127-140`; neo: nothing (looked in `src/systemsettings/GeneralPanel.mjs:25-31`, no `Language/export` in src); used by: user-visible (admin, System settings → General).
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `settings.pdfFont` combo with ExtJS's list (`PDF_FONTS` in `src/systemsettings/GeneralPanel.mjs`: Automatic, DejaVu Sans, FreeSans, FreeSerif, Helvetica, Times and the CJK fonts) and its hint; locked like other settings when config.php sets it (readOnlyKeys); tests as above. Was: the "PDF font" combo (`pdfFont`: Automatic, Kozuka Gothic/Mincho Japanese, STSong Chinese Simplified, MSung Chinese Traditional, HYSMyeongJo Korean) with its hint — ExtJS `systemsettings/GeneralPanel.js:53-82`; neo: nothing (no `pdfFont` in src); an admin cannot set the font of generated PDFs (CJK installs) in neo; used by: user-visible.
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### systemsettings/NotificationsPanel.js — go.systemsettings.NotificationsPanel → src/systemsettings/NotificationsPanel.mjs
@@ -1107,7 +1107,7 @@ Map row: map:396, map status before this diff: done. Verdict: done
 - HERE: title "Search" — neo `src/systemsettings/cards.mjs:17`.
 
 ### toolbar/SearchButton.js — go.toolbar.SearchField, go.toolbar.SearchButton → src/toolbar/SearchButton.mjs
-Map row: map:397, map status before this diff: done. Verdict: partial
+Map row: map:397, map status before this diff: done. Verdict: done (2026-12-17: Escape and the filter-name suggestions added).
 - NOT NEEDED: configs `name`, `valueField`, `displayField`, `mode` — ExtJS `toolbar/SearchButton.js:4-7` (they belong to the internal go.toolbar.SearchField combo, not set by modules on tbsearch; the module list is name noise).
 - HERE: `iconCls` / tooltip "Search" — neo `src/toolbar/SearchButton.mjs` static config (`icon: 'search'`, `tooltip: t('Search')`).
 - REPLACED: `store`, `lookupStore()`, `bindStore()`, `filters` (auto-binding to the parent grid store/tree loader and parsing "name:value" with the entity filters) — ExtJS `toolbar/SearchButton.js:126-200` → neo `src/grid/ListToolbar.mjs:80-82,155` (ListToolbar wires the button to its grid and runs the text through `searchFilters` / `parseQuery()`, `src/filter/filterTypes.mjs:752`); tree modules (amd:tasks/views/extjs3/TasklistTree.js:209, amd:pms/views/extjs3/ComponentTree.js:255) already use their own `search` listeners.
@@ -1116,8 +1116,8 @@ Map row: map:397, map status before this diff: done. Verdict: partial
 - HERE: `back()` and event `close` → `close()` firing `toggle {open: false}` — neo `src/toolbar/SearchButton.mjs:93-100`.
 - HERE: `getValue()` → `value` (`:36`); `setValue()` and config `query` (start with a search) → `showSearch(text)` (`:84`); `reset()` → `clearSearch()` (`:107`); `search()` → `searchNow()` (`:145`).
 - REPLACED: event `reset` — ExtJS `toolbar/SearchButton.js:311` → neo `src/toolbar/SearchButton.mjs` onSearchChange/fireSearch (emptying the field fires `search` with '' — `src/form/searchWhileTyping.mjs` returns true for ''), listeners clear their filter on empty text.
-- GAP: Escape in the search field closes the search bar — ExtJS `toolbar/SearchButton.js:114-117`; neo: the overlay SearchField binds only Enter (`src/toolbar/SearchButton.mjs:69`), Escape does nothing; used by: user-visible (every list toolbar).
-- GAP (not listed): filter-name suggestions: the ExtJS search field is a ComboBoxMulti whose store lists every entity filter as "Title" / "Title (-)" inserting `name:` / `-name:` (dates prefilled `>today`), so users discover the "name:value" syntax — ExtJS `toolbar/SearchButton.js:1-9,86-97,258-271`; neo: plain SearchField, no suggestion list (looked in `src/toolbar/SearchButton.mjs:60-72`, `src/grid/ListToolbar.mjs`); used by: user-visible (every entity list with tbsearch filters).
+- FIXED: Escape in the search field closes the search bar — ExtJS `toolbar/SearchButton.js:114-117` → neo `src/toolbar/SearchButton.mjs:159,189` (`onEscape()`: an open suggestion list closes first, then the bar as the back chevron does; the field's `ownsEscapeKey()` `:68` keeps a dialog around the list open, GO.Window onEscape()).
+- FIXED: filter-name suggestions (ExtJS ComboBoxMulti of the entity filters "Title" / "Title (-)" inserting `name:` / `-name:`, dates prefilled `>today`) — ExtJS `toolbar/SearchButton.js:1-9,86-97,258-271` → neo config `filters` `src/toolbar/SearchButton.mjs:102`, `suggest()` `:254`, `filterSuggestions()` / `insertSuggestion()` `:32,52` (last word from 2 characters, title prefix; ArrowDown moves into the list; the definitions are read once per open bar). Differs: the word is always the last one of the text, ExtJS takes the one at the caret (editing in the middle of a query gets no suggestions). The lists pass `filters: () => suggestedFilters(FILTERS, entity)` (`src/filter/filterTypes.mjs:850`: the list's own, then other modules' and custom fields' filters, like ExtJS lists all entity filters): `src/grid/ListToolbar.mjs` (EntityList, system settings lists), notes, tasks, addressbook, multi_instance `views/neo/view/Main.mjs`. Search buttons without name:value parsing (NavGrid, GridField, RecipientPicker, smtp / email template grids, side lists) get no suggestions, as their ExtJS buttons had no entity store.
 Card: `20261217-110825-neo-core-list-searchbutton-escape-and-fi`
 
 ### tools/SystemSettingsTools.js — Ext.ux.IFrameComponent, go.tools.SystemSettingsTools → src/tools/SystemSettingsTools.mjs
@@ -1193,10 +1193,10 @@ Map row: map:414, map status before this diff: done. Verdict: done
 - HERE: edge `permission` (only the owner creates; owner or admin sees the list) — neo `src/usersettings/AppPasswordsPanel.mjs:54-58`.
 
 ### usersettings/LookAndFeelPanel.js — go.usersettings.LookAndFeelPanel → src/usersettings/LookAndFeelPanel.mjs
-Map row: map:415, map status before this diff: done. Verdict: partial
+Map row: map:415, map status before this diff: done. Verdict: done
 - REPLACED: rpc `maintenance/resetState` — ExtJS `usersettings/LookAndFeelPanel.js:368-381` → neo `src/usersettings/LookAndFeelPanel.mjs:166-169,299-313` ("Reset windows and grids" button, confirm, `resetServerState()` from `src/State.mjs` + local state).
 - HERE: "Look & feel" — card title `src/usersettings/UserSettingsDialog.mjs:139`.
-- GAP: the hint under "Show confirmation dialog on move" ("When this is on and items are moved by dragging, confirmation is requested") — ExtJS `usersettings/LookAndFeelPanel.js:167`; neo: the checkbox has no hint (`src/usersettings/LookAndFeelPanel.mjs:163`; the text exists only in `src/users/UserDefaultsWindow.mjs:53`); used by: user-visible (My account → Look & feel).
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `hint()` below the checkbox (`src/usersettings/LookAndFeelPanel.mjs`); tests as above. Was: the hint under "Show confirmation dialog on move" ("When this is on and items are moved by dragging, confirmation is requested") — ExtJS `usersettings/LookAndFeelPanel.js:167`; neo: the checkbox has no hint (`src/usersettings/LookAndFeelPanel.mjs:163`; the text exists only in `src/users/UserDefaultsWindow.mjs:53`); used by: user-visible (My account → Look & feel).
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### usersettings/NotificationPanel.js — go.usersettings.NoticiationPanel → src/usersettings/NotificationPanel.mjs
@@ -1255,8 +1255,8 @@ Map row: map:466, map status before this diff: done. Verdict: done.
 - NOT NEEDED: `timeAgo` texts ("just now", "{0} seconds ago" … "1 week ago") — ExtJS `legacy:base/util/Format.js:52-80` (no caller of `format.timeAgo` in core, www/modules, go/modules, sf or amd; neo relative dates are `smartDateTime`, `src/Format.mjs:229`).
 
 ### checker.js — GO.Checker (GO.checker) → src/alerts/Reminders.mjs
-Map row: map:472, map status before this diff: done. Verdict: partial.
-- GAP: no generic periodic server poll (`registerRequest` batched into `core/multiRequest`): the files module's `files/notification/unsent` poll, which is what sends the "folder changed" notification mails (`FolderNotification::notifyUser()`, otherwise only by the legacy cron `modules/files/cron/NotifyFolderChanges.php` which is not scheduled on install), has no neo counterpart — ExtJS `legacy:checker.js:197,212`; neo: nothing (looked in `src/alerts/Reminders.mjs`, `modules/files/views/neo` — no `notification/unsent`, no folder notification at all); used by: `modules/files/FileBrowser.js:2234` (email's `checkUnseen` poll is ported: `modules/email/views/neo/checker.mjs:13,130`).
+Map row: map:472, map status before this diff: done. Verdict: done.
+- FIXED: generic periodic server poll (`registerRequest`) — a module's `poll` config (`src/ModuleRegistry.mjs:71`) runs on the Reminders checker timer (`src/alerts/Reminders.mjs:67,133`, every `checker_interval`, only modules the user has access to, each failure logged on its own, a poll still running skipped; one request each instead of one `core/multiRequest` batch). files registers `poll: files/notification/unsent` (`modules/files/views/neo/Index.mjs:27`), which mails the folder change notifications (`FolderNotification::notifyUser()`; the cron `modules/files/cron/NotifyFolderChanges.php` is not installed by any files install/update script, so it does not cover them). Test `www/views/neo/tests/modulePoll.test.mjs`. Email's `checkUnseen` keeps its own poll (`modules/email/views/neo/checker.mjs`).
 - NOT NEEDED: event `alert` — ExtJS `legacy:checker.js:11` (no listener in any module).
 - REPLACED: `loginstatus` (`core/auth/checkclient`, redirect to login) — ExtJS `legacy:checker.js:6,264` → neo `src/jmap/Client.mjs:38,77` (a 401 fires 'unauthorized' once and shows the login).
 - HERE: snooze times "Minutes/Hour/Hours/Day/Days", "Snooze", "Dismiss" — neo `src/alerts/NotificationPanel.mjs:14-16,189,198`.
@@ -1311,8 +1311,8 @@ Map row: map:533, map status before this diff: done. Verdict: done.
 - NOT NEEDED: Tab / Enter keys — ExtJS `legacy:form/DateTime.js:445,457` (move focus date→time and commit; neo uses two native inputs, Enter submits via `src/form/submitOnEnter.mjs`).
 
 ### form/HtmlEditor.js — GO.form.HtmlEditor (xhtmleditor) → src/form/HtmlEditor.mjs
-Map row: map:538, map status before this diff: done. Verdict: partial.
-- GAP (not listed): user setting "Capital after punctuation" (`auto_punctuation`) has no effect: ExtJS capitalizes the first letter after ". ", "! ", "? " or Enter (Space key) — ExtJS `legacy:form/HtmlEditor.js:582-611` (`initPunctuationCorrection`, `correctPunctuation`); neo: nothing (looked in `src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`), although neo offers the checkbox at `src/usersettings/LookAndFeelPanel.mjs:162`; used by: user-visible.
+Map row: map:538, map status before this diff: done. Verdict: done.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `punctuationKey()` (`src/main/htmlEditorKeys.mjs`, ExtJS correctPunctuation() rules; keys with Ctrl/Alt/Meta (Ctrl+Enter, Ctrl+A) and Shift pass without changing the state; unlike legacy the first letter is a capital only in an empty editor, and a click or a new value starts over, `resetCapitals()`; an open editor keeps the setting it was created with) in the addon's onKeyDown() (`src/main/addon/HtmlEditor.mjs`, `autoPunctuation` of createInstance()), from `client.user.auto_punctuation` (now in USER_PROPERTIES, `src/jmap/Client.mjs`); tests as above. Was: user setting "Capital after punctuation" (`auto_punctuation`) has no effect: ExtJS capitalizes the first letter after ". ", "! ", "? " or Enter (Space key) — ExtJS `legacy:form/HtmlEditor.js:582-611` (`initPunctuationCorrection`, `correctPunctuation`); neo: nothing (looked in `src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`), although neo offers the checkbox at `src/usersettings/LookAndFeelPanel.mjs:162`; used by: user-visible.
 - HERE: `allowBlank` — neo `required`, `src/form/HtmlEditor.mjs:890`.
 - NOT NEEDED: `grow` — ExtJS `legacy:form/HtmlEditor.js:513` (the only listed user, `amd:chartering/views/extjs3/EnquiryDialog.js:89`, sets `grow` on a textarea, not the editor; its neo port gives the editor a height, `amd:chartering/views/neo/view/EnquiryDialog.mjs:94-95`).
 - REPLACED: event `ctrlenter` — ExtJS `legacy:form/HtmlEditor.js:181` → container `keys: {Enter: data => (data.ctrlKey||data.metaKey) && …}` (e.g. `modules/email/views/neo/view/composer/ComposerWindow.mjs:187`); plain-Enter submit is `submitOnEnter`, `src/form/HtmlEditor.mjs:138,697`.
@@ -1343,8 +1343,8 @@ Map row: map:542, map status before this diff: done. Verdict: done.
 - REPLACED: event `reset` — ExtJS `legacy:form/SearchField.js:39` → neo `src/toolbar/SearchButton.mjs:124` (close fires `toggle {open:false}`; emptying fires `search {text:''}`).
 
 ### form/SelectCountry.js — GO.form.SelectCountry → src/form/SelectCountry.mjs
-Map row: map:543, map status before this diff: done. Verdict: partial.
-- GAP: placeholder "No country selected" in the empty country combo — ExtJS `legacy:form/SelectCountry.js:63`; neo: nothing (looked in `src/form/SelectCountry.mjs`, `src/form/LocalCombo.mjs`: no placeholderText); used by: user-visible (cosmetic; addressbook addresses).
+Map row: map:543, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: placeholder "No country selected" — ExtJS `legacy:form/SelectCountry.js:63` → neo `src/form/SelectCountry.mjs` construct (`placeholderText`, a caller config overrides). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - HERE: `fieldLabel` "Country" default — neo `src/form/SelectCountry.mjs:43` (`labelText`).
 - HERE: `forceSelection` — inherited `neo.mjs/src/form/field/ComboBox.mjs:92` (default true).
 - HERE: `value` / `getValue` — neo `value` (ISO code), `src/form/SelectCountry.mjs:5`.
@@ -1466,18 +1466,18 @@ Map row: map:628, map status before this diff: done. Verdict: done.
 - HERE: texts `E-mail`, `Search` — columns/search of the multiselect field.
 
 ### legacy:windows/TabbedFormDialog.js — GO.dialog.TabbedFormDialog → src/dialog/TabbedFormDialog.mjs
-Map row: map:630, map status before this diff: partial. Verdict: partial.
-- GAP: `addPermissionsPanel` (Permissions tab over the record's acl_id) — ExtJS `legacy:windows/TabbedFormDialog.js:872`; neo: no helper in `src/dialog/TabbedFormDialog.mjs` (site builds its own SharePanel card, modules/site/views/neo/view/SiteDialog.mjs); used by: modules/summary/AnnouncementDialog.js:57 — neo modules/summary/views/neo/view/AnnouncementDialog.mjs has no Permissions card ("which the classic UI edits", line 17), so who may read an announcement cannot be set in neo (user-visible).
-- HERE: `enableApplyButton` + text `Apply` — neo `src/form/Dialog.mjs:104-106,263` (`applyButton`; TabbedFormDialog.submit honours closeOnSave, `src/dialog/TabbedFormDialog.mjs:108`).
+Map row: map:630, map status before this diff: partial. Verdict: done.
+- DONE: `addPermissionsPanel` (Permissions tab over the record's acl_id) — ExtJS `legacy:windows/TabbedFormDialog.js:872` → neo `src/dialog/TabbedFormDialog.mjs:86` `addPermissionsPanel()` (SharePanel over `aclId`, which open() takes from the load answer's `acl_id`; read-only without manage; submit() saves the changed levels with `saveAclLevels()`, `:184`). Users: modules/summary/views/neo/view/AnnouncementDialog.mjs (now a TabbedFormDialog), modules/site/views/neo/view/SiteDialog.mjs:83 (its own card replaced). A new record has no ACL until saved, so it gets no tab (legacy showed it disabled). Tests: `www/views/neo/tests/tabbedFormDialogPermissions.test.mjs`, e2e modules/summary/views/neo/e2e/summary.spec.mjs "the Permissions tab saves a group". Card: `20261217-110826-neo-core-permissions-tab-helper-for-lega`
+- HERE: `enableApplyButton` + text `Apply` — neo `src/form/Dialog.mjs:104-106,263` (`applyButton`; TabbedFormDialog.submit honours closeOnSave, `src/dialog/TabbedFormDialog.mjs:185`).
 - REPLACED: `enableOkButton`, `enableCloseButton`, `closeAction`, `show`, texts `Close` / `Saving...` / `Error` / invalid-form message / `New` — ExtJS `legacy:windows/TabbedFormDialog.js:120-138,688` → neo `src/form/Dialog.mjs` (fixed Cancel/Save bar, close destroys, error line `go-form-error`, `src/form/Dialog.mjs:941`).
-- REPLACED: `loadOnNewModel`, `remoteModelIdName`, `beforeLoad`, `afterLoad`, `afterShowAndLoad` — ExtJS `legacy:windows/TabbedFormDialog.js:24,77,605,606,807` → neo `src/dialog/TabbedFormDialog.mjs:45-68` (static open() loads, loadValues() hook; reminders passes new-record values to open(), reminders PORTING.md:30).
-- REPLACED: `updateAction`, `createAction`, `getSubmitParams`, `addBaseParam`, `submitForm`, `afterSubmit`, `fileUpload` — ExtJS `legacy:windows/TabbedFormDialog.js:34,43,341,884,500,607,113` → neo `src/dialog/TabbedFormDialog.mjs:137` (subclass save(modified, values) with its own legacy calls, e.g. modules/site/views/neo/view/MenuDialog.mjs:61-71 create/update; sieve VacationDialog not ported: unused).
+- REPLACED: `loadOnNewModel`, `remoteModelIdName`, `beforeLoad`, `afterLoad`, `afterShowAndLoad` — ExtJS `legacy:windows/TabbedFormDialog.js:24,77,605,606,807` → neo `src/dialog/TabbedFormDialog.mjs:63-143` (static open() loads, loadValues() hook; reminders passes new-record values to open(), reminders PORTING.md:30).
+- REPLACED: `updateAction`, `createAction`, `getSubmitParams`, `addBaseParam`, `submitForm`, `afterSubmit`, `fileUpload` — ExtJS `legacy:windows/TabbedFormDialog.js:34,43,341,884,500,607,113` → neo `src/dialog/TabbedFormDialog.mjs:214` (subclass save(modified, values) with its own legacy calls, e.g. modules/site/views/neo/view/MenuDialog.mjs:61-71 create/update; sieve VacationDialog not ported: unused).
 - HERE: `titleField` — neo `src/form/Dialog.mjs:134`.
 - REPLACED: `customFieldType` — ExtJS `legacy:windows/TabbedFormDialog.js:90` → neo modules/site/views/neo/view/SiteDialog.mjs:23,147 (custom fields card, saved as customFieldsJSON).
 - REPLACED: `addPanel`, `buildForm` — ExtJS `legacy:windows/TabbedFormDialog.js:851,881` → neo Dialog cards (items/cards of GO.form.Dialog).
 - REPLACED: `focus` — ExtJS `legacy:windows/TabbedFormDialog.js:256` → neo `src/form/Dialog.mjs:957` (focusFirstInvalid; neo.mjs autofocus).
 - NOT NEEDED: `refreshActiveDisplayPanels` — ExtJS `legacy:windows/TabbedFormDialog.js:270` (ExtJS display-panel refresh; files ExpireDateDialog became DownloadLinkDialog, files PORTING.md:20).
-- REPLACED: event `submit` — ExtJS `legacy:windows/TabbedFormDialog.js:252` → neo `src/dialog/TabbedFormDialog.mjs:107` (`save`).
+- REPLACED: event `submit` — ExtJS `legacy:windows/TabbedFormDialog.js:252` → neo `src/dialog/TabbedFormDialog.mjs:184` (`save`).
 - NOT NEEDED: `helppage` + text `Help` (header help tool) — ExtJS `legacy:windows/TabbedFormDialog.js:68,163` (GO 26 go.form.Dialog has no help tool; global Help in apps/go/view/MainView.mjs:529).
 Card: `20261217-110826-neo-core-permissions-tab-helper-for-lega`
 
@@ -1561,7 +1561,7 @@ the separate store-improvements card:
 - REPLACED: `itemContainerCls` — GOUI `goui:component/form/ArrayField.ts:55` → neo `pad` / `go-arrayfield-item` (`src/form/FormGroup.mjs:87`, `:384`); styling only (comments `CommentEditor.ts:105` sets "").
 
 ### goui:component/form/AutocompleteChips.ts — AutocompleteChips → src/form/Chips.mjs
-- GAP: multi-select list (checkbox column, `rowSelectionConfig: {multiSelect: true}`): the menu stays open, ticking adds, unticking removes, applied on hide (patchValue / syncSelection) — GOUI `goui:component/form/AutocompleteChips.ts:78-91`, `:95-107`, `:228-252`; neo: one click adds one value and closes, the chosen ones are left out of the menu (looked in `src/form/Chips.mjs:356-430`); used by: calendar `www/go/modules/community/calendar/views/goui/script/EventWindow.ts:339` (categories), tasks `www/go/modules/community/tasks/views/goui/script/TaskCategoryChips.ts:21`.
+- DONE: multi-select list (checkbox column, `rowSelectionConfig: {multiSelect: true}`) — GOUI `goui:component/form/AutocompleteChips.ts:78-91`, `:95-107`, `:228-252` → neo `multiSelect` config (`src/form/Chips.mjs`): `showMenu()` (:377) lists the chosen ones too as `keepOpen` check items, ticked; the menu stays open (neo's checkable command, `src/menu/List.mjs:158`, GO's check box icon); `applyChecked()` (:467, GOUI patchValue) applies the ticks the user changed when the menu closes (also when closed by code), values not in the menu stay. Set in calendar `www/go/modules/community/calendar/views/neo/view/field/CategoryField.mjs` and tasks `www/go/modules/community/tasks/views/neo/form/TaskCategoryChips.mjs`. Tests `www/views/neo/tests/chipsMultiSelect.test.mjs`, `www/go/modules/community/tasks/views/neo/e2e/taskCategoryMultiSelect.spec.mjs`; card 20261217-111936.
 - REPLACED: event `autocomplete` {input} + a module-supplied list/store — GOUI `goui:component/form/AutocompleteChips.ts:16`, `:275` → neo `entity` / `jmapFilter` / `query()` (`src/form/Chips.mjs:48-89`, `:286`).
 - HERE: ▾ button (`src/form/Chips.mjs:315-322`), ArrowDown opens (`:333-341`), `pickerRecordToValue` (`:94`), `valueToKey` = `valueKey()` (`:431`).
 Card: `20261217-111936-neo-core-autocompletechips-multi-select`
@@ -1578,7 +1578,7 @@ Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 - REPLACED: `filter` → `jmapFilter` (`src/form/ComboBox.mjs:130`), `storeConfig.sort` → `jmapSort` (`:135`), `renderer` → `displayRenderer` (`:200`), scroll paging → `pageSize` + scroll load (`:160`, `:864`).
 
 ### goui:component/form/ContainerField.ts — ContainerField → src/form/FormContainer.mjs
-- GAP: `keepUnknownValues` (default true: the value keeps the properties of the set object that no child field has) — GOUI `goui:component/form/ContainerField.ts:55`, `:225`; neo: getSubmitValue() builds the object from the child fields only (looked in `src/form/FormContainer.mjs:125-150`); used by: every `containerfield()` (17 in modules) with the default, e.g. tasks `TaskDialog.ts:281` (alert trigger; the neo port adds HiddenFields for id/action/acknowledged, `tasks/views/neo/view/TaskDialog.mjs:191-206`); core sets it false in `customfields/FormFieldset.ts:25`, `DetailFieldset.ts:24`. Risk: properties dropped on save when a port maps a containerfield 1:1 (not user-visible until data is lost).
+- FIXED: `keepUnknownValues` (default true: the value keeps the properties of the set object that no child field has) — GOUI `goui:component/form/ContainerField.ts:55`, `:225` → neo `src/form/FormContainer.mjs:42` (`keepUnknownValues`), `applyValue()` :180 keeps a deep copy of the set object (`setValueObject`), `getSubmitValue()` :139 starts from it and writes the child fields over it by path, so a dotted child (`geo.lat`) keeps its unknown siblings (`geo.lng`); a new value or `reset(null)` forgets it. The tasks alert rows dropped their HiddenFields for id/action/acknowledged/offset/relativeTo (`tasks/views/neo/view/TaskDialog.mjs:186`), so `relatedTo` is kept now as well. Not needed: `false` for several containerfields with one name (GOUI custom fields `FormFieldset.ts:25`, `DetailFieldset.ts:24`): neo has no same-name containers (dotted names, next line), neo custom fields use no FormContainer. Tests `www/views/neo/tests/formContainerKeepUnknown.test.mjs`, `www/go/modules/community/tasks/views/neo/e2e/alertsKeepProperties.spec.mjs` (fails without the fix: the alerts come back with new ids); card 20261217-111936.
 - REPLACED: several containerfields with the same name merge their values — GOUI `goui:component/form/ContainerField.ts:216-218` → neo dotted child names (`src/form/FormContainer.mjs:6-17`).
 Card: `20261217-111936-neo-core-formcontainer-keeps-unknown-val`
 
@@ -1624,8 +1624,8 @@ Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 - REPLACED: tasks `ContinueTaskDialog.ts:51` timefield → `DateTimeField` (`tasks/views/neo/view/ContinueTaskDialog.mjs:41`); the GOUI time menu (`goui:component/form/TimeField.ts:28`), `step`, `twelveHour` have no other GO 26 user.
 
 ### goui:component/picker/DatePicker.ts — DatePicker → src/component/DatePicker.mjs
-- GAP: month and year lists: a click on the month name opens the 12 months, on the year a scrolling list of years (-100..+50), to jump without paging — GOUI `goui:component/picker/DatePicker.ts:70-78,86-109`; neo: nothing, the title button goes to today (looked in `src/component/DatePicker.mjs:88-95` onNavClick, `:227-229` render); used by: calendar `www/go/modules/community/calendar/views/goui/script/Main.ts:132` (side picker), tasks `ContinueTaskDialog.ts:42`; user-visible.
-- GAP: week numbers column (`showWeekNbs`, default true) — GOUI `goui:component/picker/DatePicker.ts:35,63,200-232`; neo: nothing (looked in `src/component/DatePicker.mjs:187-229`); used by: GOUI DateRangeField's pickers with the default (`goui:component/form/DateRangeField.ts:46,53,64,70`); calendar and tasks set it false. Low priority.
+- DONE: month and year lists — GOUI `goui:component/picker/DatePicker.ts:70-78,86-109` → neo `src/component/DatePicker.mjs:98` onNavClick (the month name and the year open or close their list, ‹ › and `setValue` close it; the years scroll to the shown one), `:132` onListClick (a month or year shows that month, picks no day), `:118` centerYear (scrolls only the list, not the sidebar), `:297` renderList (buttons, so Tab and Enter pick; 12 months; 150 years from 100 before this year as GOUI (-100..+49), the shown one selected, the current one outlined). The title no longer jumps to today (GOUI has no such title; the calendar has its own Today button). Tests `www/views/neo/tests/datePicker.test.mjs`, `www/views/neo/e2e/datePickerLists.spec.mjs`; card 20261217-111936. Tasks `ContinueTaskDialog.ts:42` is no user: its neo port uses a date field (`tasks/views/neo/view/ContinueTaskDialog.mjs`).
+- DONE: week numbers column (`showWeekNbs`, default true) — GOUI `goui:component/picker/DatePicker.ts:35,63,200-232` → neo `src/component/DatePicker.mjs:38` config, `:246` an ISO week number cell in front of each week (`weekOfYear()` of the row's 4th day, right for a Monday and a Sunday first weekday), `:271` cls `go-datepicker-weeknbs` widens the picker; the calendar side picker turns it off as GOUI does (`calendar/views/neo/view/Main.mjs:160`). Same tests; card 20261217-111936.
 - REPLACED: event `select-range` → `selectRange` (`src/component/DatePicker.mjs:154`); `picker.value` (calendar `Main.ts:479`) → `start`/`end` members.
 Card: `20261217-111936-neo-core-datepicker-month-year-lists-and`
 

@@ -861,3 +861,17 @@ export async function searchFilter(input, filters, entity=null) {
 
     return filter?.operator ? {text: undefined, search: filter} : {text: filter?.text, search: undefined}
 }
+
+/**
+ * @summary The filter names the toolbar search suggests (SearchButton `filters`): the list's own definitions, then
+ * those of the entity's other modules and custom fields (ExtJS lists all filters of the entity).
+ *
+ *     {module: SearchButton, filters: () => suggestedFilters(FILTERS, 'Note')}
+ *
+ * @param {Object[]} filters the list's filter definitions
+ * @param {String|null} [entity] e.g. "Note"
+ * @returns {Promise<Object[]>}
+ */
+export async function suggestedFilters(filters, entity=null) {
+    return [...filters, ...entity ? (await extraFilters(entity, filters)).filters : []]
+}

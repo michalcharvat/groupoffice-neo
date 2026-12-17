@@ -1,6 +1,5 @@
 import RangeField   from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Range.mjs';
 import TextArea     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/TextArea.mjs';
-import HiddenField  from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Hidden.mjs';
 import TextField    from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -182,15 +181,12 @@ class TaskDialog extends Dialog {
                 name      : 'alerts',
                 reference : 'alerts',
                 flex      : 'none',
-                // Alert properties without an input ride along in hidden fields: a relative
-                // alert (trigger offset/relativeTo, from other clients) keeps its trigger
+                // the containers keep the alert properties without an input (id, action,
+                // acknowledged, relatedTo, trigger offset/relativeTo from other clients)
                 buildField: () => ({
                     module: FormContainer,
                     cls   : ['go-tasks-row'],
-                    items : [
-                        {module: HiddenField, name: 'id'},
-                        {module: HiddenField, name: 'action'},
-                        {module: HiddenField, name: 'acknowledged'}, {
+                    items : [{
                         module: FormContainer,
                         name  : 'trigger',
                         flex  : 1,
@@ -199,12 +195,6 @@ class TaskDialog extends Dialog {
                             name     : 'when',
                             labelText: t('When'),
                             flex     : 1
-                        }, {
-                            module: HiddenField,
-                            name  : 'offset'
-                        }, {
-                            module: HiddenField,
-                            name  : 'relativeTo'
                         }]
                     }, FormGroup.removeButton()]
                 })

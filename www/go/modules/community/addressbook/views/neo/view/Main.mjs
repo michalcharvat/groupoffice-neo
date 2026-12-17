@@ -17,7 +17,7 @@ import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
 import {downloadUrl, settings, t, userRights} from '../util.mjs';
@@ -140,6 +140,7 @@ class Main extends ModulePanel {
                         title    : t('All contacts')
                     }, '->', {
                         module   : SearchButton,
+                        filters  : () => suggestedFilters(CONTACT_FILTERS, 'Contact'),
                         listeners: {search: ({text}) => me.onSearch(text)}
                     }, {
                         module   : SplitButton,

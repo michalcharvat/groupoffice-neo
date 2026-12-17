@@ -1,10 +1,8 @@
 import TextField        from '../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox     from '../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client           from '../../../../../views/neo/src/jmap/Client.mjs';
-import SharePanel       from '../../../../../views/neo/src/permissions/SharePanel.mjs';
 import TabbedFormDialog from '../../../../../views/neo/src/dialog/TabbedFormDialog.mjs';
-import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
-import {loadAcl, saveAcl} from '../../../../../views/neo/src/permissions/legacyAcl.mjs';
+import {translator}     from '../../../../../views/neo/src/Translate.mjs';
 
 const t = translator('legacy', 'site');
 
@@ -13,7 +11,7 @@ const FIELDS = ['name', 'domain', 'base_path', 'language', 'ssl', 'mod_rewrite',
 
 /**
  * @summary Properties of a site (GO.site.SiteDialog, site/site/load|submit) with a Permissions tab for
- * the site's ACL (GO.grid.PermissionsPanel over core/aclGroup).
+ * the site's ACL (TabbedFormDialog.addPermissionsPanel()).
  *
  *     SiteDialog.open({appName, windowId, id}) // → the dialog, after loading
  */
@@ -29,19 +27,8 @@ class SiteDialog extends TabbedFormDialog {
          * Site id
          * @member {String|Number|null} siteId=null
          */
-        siteId: null,
-        /**
-         * The site's ACL
-         * @member {Number|null} aclId=null
-         */
-        aclId: null
+        siteId: null
     }
-
-    /**
-     * {groupId: level} of the ACL as loaded
-     * @member {Object|null} aclValue=null
-     */
-    aclValue = null
 
     /**
      * Loads the site, then shows the dialog
@@ -93,43 +80,8 @@ class SiteDialog extends TabbedFormDialog {
 
     onConstructed() {
         const result = super.onConstructed();
-        this.addPermissionsCard();
+        this.addPermissionsPanel();
         return result
-    }
-
-    /**
-     * "Permissions" tab: the site's ACL, read-only without manage permission
-     */
-    addPermissionsCard() {
-        let me = this;
-
-        if (!me.aclId) {
-            return
-        }
-
-        me.addCard({
-            header: {text: coreT('Permissions')},
-            items : [{module: SharePanel, reference: 'sharePanel', flex: 1, name: 'aclLevels'}]
-        });
-
-        me.on('formReady', async () => {
-            const panel = me.getReference('sharePanel');
-
-            if (!panel) {
-                return
-            }
-
-            try {
-                const {value, manage} = await loadAcl(me.aclId);
-
-                me.aclValue    = value;
-                panel.readOnly = !manage;
-                await panel.setAclId(me.aclId, value);
-                me.isDestroyed || me.form.setOriginalValue('aclLevels', panel.getSubmitValue())
-            } catch (e) {
-                console.error('SharePanel', e)
-            }
-        })
     }
 
     async save(modified, values) {
@@ -147,10 +99,6 @@ class SiteDialog extends TabbedFormDialog {
         'customFields' in modified && (params.customFieldsJSON = JSON.stringify(modified.customFields || {}));
 
         Object.keys(params).length > 1 && await client.legacy('site/site/submit', params);
-
-        if (modified.aclLevels && me.aclId && me.aclValue) {
-            await saveAcl(me.aclId, me.aclValue, values.aclLevels || {})
-        }
 
         return {id: me.siteId}
     }
