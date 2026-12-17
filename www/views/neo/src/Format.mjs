@@ -797,3 +797,18 @@ export function plainText(content, type = 'html') {
 
     return text.replace(/\s+/g, ' ').trim()
 }
+
+// monthName(month 0-11): the month's name in the user's language (GOUI DateTime.monthNames)
+export {monthName};
+
+/**
+ * Weekday names in the user's language from the first weekday on (GOUI DateTime.dayNames)
+ * @param {Boolean} [short=false] the language's short names ("Mo")
+ * @param {Number} [firstWeekday=userFormat.firstWeekday] 0 = Sunday, 1 = Monday
+ * @returns {String[]}
+ */
+export function dayNames(short=false, firstWeekday=userFormat.firstWeekday) {
+    const names = (short && lookup('short_days')) || Array.from({length: 7}, (_, i) => short ? dayName(i).substring(0, 2) : dayName(i));
+
+    return Array.from({length: 7}, (_, i) => names[(i + Number(firstWeekday)) % 7])
+}

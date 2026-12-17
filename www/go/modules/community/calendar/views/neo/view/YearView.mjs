@@ -1,6 +1,6 @@
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {dayNames, escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import calendarData from '../data.mjs';
-import {addDays, dayNames, dayNumber, formatTime, monthName, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {addDays, dateSettings, dayNumber, formatTime, monthName, weekOfYear, weekStart, ymd} from '../util/date.mjs';
 import CalendarView from './CalendarView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
@@ -47,7 +47,7 @@ class YearView extends CalendarView {
             rows     = [],
             day      = weekStart(first);
 
-        const header = {tag: 'tr', cn: [weekNbs ? {tag: 'td'} : null, ...dayNames().map(name => ({tag: 'th', text: name[0]}))].filter(Boolean)};
+        const header = {tag: 'tr', cn: [weekNbs ? {tag: 'td'} : null, ...dayNames(false, dateSettings.firstWeekday).map(name => ({tag: 'th', text: name[0]}))].filter(Boolean)};
 
         for (let week = 0; week < 6 && (week === 0 || day.getMonth() === month); week++) {
             const cells = weekNbs ? [{tag: 'td', cls: ['weeknb'], 'data-date': ymd(day), 'data-action': 'weekClick', text: String(weekOfYear(day))}] : [];

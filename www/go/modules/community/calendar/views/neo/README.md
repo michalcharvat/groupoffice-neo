@@ -12,7 +12,7 @@ Styles: theme-go, `www/views/neo/resources/scss/src/apps/go/calendar/` (class
 |---|---|---|
 | `Index.mjs` | `Index.ts` | ModuleRegistry entry: routes (`CalendarEvent` → `event/<id>`), quick add, My account card |
 | `data.mjs` | `Index.ts` stores | user (`calendarPreferences`, time zone, first weekday, e-mail aliases), module rights (session capability), subscribed calendars (+ owner principals), categories, views, resource groups; reloads on push, fires `change` |
-| `util/date.mjs` | `DateTime`, `DateInterval` | local "wall time" dates, ISO durations (`addDuration`, `diffDuration`), ISO weeks, user time zone conversion (`toUserTime`) |
+| `util/date.mjs` | `DateTime`, `DateInterval` | local "wall time" dates, ISO weeks, user time zone conversion (`toUserTime`); parsing (`parseDate`), ISO durations (`addDuration`, `diffDuration`) and day/month names come from neo core `src/DateUtil.mjs` / `src/Format.mjs` |
 | `util/Recurrence.mjs` | core `Recurrence` (ical.js) | own RRULE expander: daily/weekly/monthly/yearly, interval, count, until, byDay (nth), byMonthDay, byMonth, byYearDay, byWeekNo, bySetPosition |
 | `CalendarItem.mjs` | `CalendarItem.ts` | view model: expand recurrences/overrides, permissions (`mayChange`, `mayMove`, `calendarPrincipal`), save/patch (this / this and future / all), schedule question, delete, RSVP, cut/copy/paste. Dialogs via `CalendarItem.ui` (set by Main) |
 | `CalendarAdapter.mjs` | `CalendarAdapter.ts` + `Main.registerProviders()` | providers event, holiday, task, birthday; tasks/birthdays open through the other module's route |
