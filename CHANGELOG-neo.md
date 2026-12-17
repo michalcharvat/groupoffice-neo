@@ -1,3 +1,4 @@
+- Core: in the new web client a custom field set with more than one column shows its fields in one column on a phone, and a select custom field shows the colours its option has (in the detail of an item, and in a list column when the option colours the cell); a value whose option was disabled later still shows its name, as in the classic client
 - Core: in the new web client the "Add link" button of an item you may only read is disabled, as in the classic client
 - Core: in the new web client a list no longer reloads after a change you saved in it (an edited cell, a ticked box) nor after the server reports your own save, and a list on a module tab or card you do not see reloads only once you go back to it, which saves server and network load
 - Core: in the new web client the edit window of an item (a contact, a note) no longer shows custom fields of a field set you may only read, as in the classic client

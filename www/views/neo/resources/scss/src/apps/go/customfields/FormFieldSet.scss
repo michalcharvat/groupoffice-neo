@@ -25,3 +25,12 @@
         margin-top: 1.6rem;
     }
 }
+
+// a phone-wide window (util/device.mjs PHONE_WIDTH): the columns stack into one, in their order (ExtJS
+// FormFieldSet sets fieldSet.columns = 1 on mobile)
+@media (max-width: 576px) {
+    .neo-theme-go .go-cf-columns {
+        align-items   : stretch;
+        flex-direction: column;
+    }
+}

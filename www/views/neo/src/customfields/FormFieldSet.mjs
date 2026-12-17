@@ -15,6 +15,9 @@ import {createFormItem, getType} from './types.mjs';
  *
  * Field sets whose parentFieldSetId is this set (a tab) are added below its fields
  * (ExtJS FormFieldSet), each with its own filter, conditions and read-only values.
+ *
+ * In a phone-wide window the columns stack into one (FormFieldSet.scss), as ExtJS sets `fieldSet.columns = 1` on a
+ * mobile device.
  */
 class FormFieldSet extends Container {
     static config = {
