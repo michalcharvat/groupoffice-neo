@@ -27,5 +27,8 @@ export function notifyError(component, error) {
     }
 
     console.error(error);
-    notify(component, error?.message || String(error), {title: t('Error'), iconCls: 'fa fa-triangle-exclamation', closable: true})
+    // shown: the app's handler of uncaught rejections does not show it again (apps/go/app.mjs)
+    error && typeof error === 'object' && (error.notified = true);
+    // a request that timed out or failed carries its own title, "Request error" (GO.jmap.Client)
+    notify(component, error?.message || String(error), {title: error?.title || t('Error'), iconCls: 'fa fa-triangle-exclamation', closable: true})
 }

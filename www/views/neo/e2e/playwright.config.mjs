@@ -1,6 +1,7 @@
 import {defineConfig, devices} from '@playwright/test';
 import path                    from 'node:path';
 import {fileURLToPath}         from 'node:url';
+import {cdpPort}               from './coverage.mjs';
 
 /**
  * neo browser tests against a running GroupOffice (docs/neo-testing.md). GO_URL is the instance, e.g. a card
@@ -42,6 +43,8 @@ export default defineConfig({
 		viewport: {width: 1600, height: 1000},
 		trace   : 'retain-on-failure',
 		// a real WebRTC call (sf/webrtc): fake camera and microphone, getUserMedia() allowed without asking
-		launchOptions: {args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}
+		launchOptions: {args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+			// coverage of the SharedWorker App worker (e2e/coverage.mjs)
+			...(process.env.NEO_COVERAGE ? [`--remote-debugging-port=${cdpPort()}`] : [])]}
 	}
 });

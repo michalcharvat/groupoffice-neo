@@ -235,7 +235,8 @@ export async function imapUsernames() {
  * @returns {Promise<Object>} {total}
  */
 export function moveOldMail(params) {
-    return client.legacy('email/message/moveOld', params)
+    // classic MoveOldMailDialog waited without limit (its form timeout is in seconds: 120000)
+    return client.legacy('email/message/moveOld', params, {timeout: 0})
 }
 
 /**
@@ -251,7 +252,7 @@ export function copyMailTo(messages, targetAccountId, targetMailboxPath, move=fa
         srcMessages      : JSON.stringify(messages),
         targetAccountId,
         targetMailboxPath
-    })
+    }, {timeout: 300000})
 }
 
 // legacy ACL of an account (accountApi.loadAcl / saveAcl)

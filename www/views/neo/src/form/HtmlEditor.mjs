@@ -1,4 +1,5 @@
 import Field                from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
+import FocusManager         from '../../node_modules/neo.mjs/src/manager/Focus.mjs';
 import Toolbar              from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button               from '../button/Button.mjs';
 import {openInput}          from '../component/FileInput.mjs';
@@ -9,6 +10,7 @@ import {notifyError}        from '../Notify.mjs';
 import {escapeHtml}         from '../Format.mjs';
 import MenuList             from '../menu/List.mjs';
 import {t}                  from '../Translate.mjs';
+import TextPrompt           from '../view/TextPrompt.mjs';
 
 /**
  * Rich text field, port of GOUI HtmlField (contenteditable + toolbar).
@@ -40,15 +42,22 @@ import {t}                  from '../Translate.mjs';
  * adds a line, Enter on open mention suggestions picks one), dropFiles uploads dropped
  * files and fires "filesDropped" {blobs} instead of inserting them, the mention plugin
  * fires "mentionPick" {id, name}.
+ *
+ * Ctrl/Cmd+Enter fires "ctrlenter" {component, value} (6.8 go.form.HtmlEditor), e.g. a dialog saves on it.
+ * focus() before the editor is ready (just inserted, addon loading) focuses it once it is.
  */
 
-/** GOUI default toolbar, minus image, code and source edit, plus the legacy font size and table buttons */
+/** GOUI HtmlField default toolbar (image only with imageUpload), plus the legacy font size and table buttons */
 const DEFAULT_TOOLBAR = [
-    'bold', 'italic', 'underline', 'strikeThrough', '-',
+    'style', '-',
+    'bold', 'italic', 'underline', 'strikeThrough', 'code', '-',
     'decreaseFontSize', 'increaseFontSize', '-',
-    'foreColor', 'backColor', '-',
-    'insertOrderedList', 'insertUnorderedList', 'indent', 'outdent', '-',
-    'createLink', 'insertTable', 'removeFormat'
+    'foreColor', 'backColor', 'removeFormat', '-',
+    'justifyLeft', 'justifyCenter', 'justifyRight', '-',
+    'insertOrderedList', 'insertUnorderedList', '-',
+    'indent', 'outdent', '-',
+    'createLink', 'insertTable', '-',
+    'sourceEdit'
 ];
 
 /** Blocks of the "style" menu (GOUI HtmlField styles): tag, icon, title */
@@ -93,7 +102,9 @@ const COMMANDS = {
     mention            : {icon: 'alternate_email',        title: 'Mention user'},
     // added by GO.form.HtmlEditorEmojiPlugin, which opens its menu on a click (cls)
     emoji              : {icon: 'sentiment_satisfied',    title: 'Emoji', cls: 'go-htmleditor-emoji'},
-    removeFormat       : {icon: 'format_clear',           title: 'Remove formatting'}
+    removeFormat       : {icon: 'format_clear',           title: 'Remove formatting'},
+    // HTML source in a dialog (GOUI SourceEditWindow), opened by the worker
+    sourceEdit         : {icon: 'html',                   title: 'Edit source'}
 };
 
 
@@ -184,6 +195,11 @@ class HtmlEditor extends Field {
      */
     #editorWindowId = null
     /**
+     * A focus() that came before the editor was ready: its options and the window's last focus entry then
+     * @member {Object|null} #pendingFocus=null
+     */
+    #pendingFocus = null
+    /**
      * Increased on every mount / unmount: a late createInstance reply of an old mount is ignored
      * @member {Number} #generation=0
      */
@@ -202,6 +218,12 @@ class HtmlEditor extends Field {
      */
     #valueSource = null
 
+    /**
+     * The source dialog is open (onSourceEditClick())
+     * @member {Boolean} #sourceEditing=false
+     * @private
+     */
+    #sourceEditing = false
     /**
      * Uploads running (flush() waits for them)
      * @member {Set} uploads=new Set()
@@ -274,6 +296,7 @@ class HtmlEditor extends Field {
             htmlDropFiles: me.onHtmlDropFiles,
             htmlFiles    : me.onHtmlFiles,
             htmlSubmit   : me.onHtmlSubmit,
+            htmlCtrlEnter: me.onHtmlCtrlEnter,
             scope        : me
         });
     }
@@ -297,6 +320,48 @@ class HtmlEditor extends Field {
             items   : STYLES.map(({tag, icon, title}) => ({text: t(title), icon,
                 handler: () => me.addon.formatBlock({id: me.id, tag, windowId}).catch(() => {})}))
         })
+    }
+
+    /**
+     * @summary The toolbar's source button: edits the HTML in a dialog (GOUI SourceEditWindow), Ok replaces the content.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async onSourceEditClick() {
+        let me       = this,
+            editable = () => !me.isDestroyed && !me.readOnly && !me.disabled;
+
+        // one dialog at a time, also while flush() waits for uploads
+        if (!editable() || me.#sourceEditing) {
+            return
+        }
+
+        me.#sourceEditing = true;
+
+        try {
+            const value = await me.flush();
+
+            if (!editable()) {
+                return
+            }
+
+            // windowId after the flush: the editor may have moved to a popout meanwhile
+            const html = await TextPrompt.ask({
+                appName     : me.appName,
+                windowId    : me.windowId,
+                title       : t('Edit source'),
+                value,
+                multiline   : true,
+                textHeight  : 480,
+                allowEmpty  : true,
+                wrapperStyle: {width: '1000px', maxWidth: '95vw'}
+            });
+
+            // null: cancelled; source null: afterSetValue sends the value to the editor
+            html !== null && editable() && me.applyEditorValue(html, null)
+        } finally {
+            me.#sourceEditing = false
+        }
     }
 
     /**
@@ -419,6 +484,10 @@ class HtmlEditor extends Field {
 
         if (cmd === 'style') {
             return {...button, handler: () => me.onStyleClick()}
+        }
+
+        if (cmd === 'sourceEdit') {
+            return {...button, handler: () => me.onSourceEditClick()}
         }
 
         // colour: opens the native colour picker of its input, which shows the colour below the icon
@@ -604,7 +673,18 @@ class HtmlEditor extends Field {
 
                 // uploads that finished while there was no editor
                 me.#uploadedImages.forEach((blobId, token) =>
-                    me.addon.setImageBlob({id: me.id, token, blobId, windowId}).catch(() => {}))
+                    me.addon.setImageBlob({id: me.id, token, blobId, windowId}).catch(() => {}));
+
+                // focus() asked before the editor existed, unless the user went into another field since
+                // (a button, e.g. the one that swapped the editor, may keep the focus meanwhile)
+                if (me.#pendingFocus) {
+                    const {entry, restoreFrom} = me.#pendingFocus,
+                          top     = FocusManager.history[windowId]?.[0],
+                          focused = top !== entry && Neo.getComponent(top?.componentPath?.[0]);
+
+                    me.#pendingFocus = null;
+                    (focused instanceof Field && focused !== me) || me.focus({restoreFrom})
+                }
             } else {
                 // unmounted, moved or destroyed meanwhile: destroyEditor() did not know
                 // this instance yet, remove it from its window
@@ -623,6 +703,8 @@ class HtmlEditor extends Field {
     destroyEditor() {
         let me       = this,
             windowId = me.#editorWindowId;
+
+        me.#pendingFocus = null;
 
         if (!windowId) {
             return
@@ -696,6 +778,20 @@ class HtmlEditor extends Field {
 
         if (data.id === me.id && me.submitOnEnter && !me.readOnly) {
             me.fire('submit', {component: me, value: me.value || ''})
+        }
+    }
+
+    /**
+     * @summary Ctrl/Cmd+Enter in the editor: fires "ctrlenter" with the editor's HTML (6.8 go.form.HtmlEditor).
+     * @param {Object} data
+     * @param {String} data.id
+     */
+    onHtmlCtrlEnter(data) {
+        let me = this;
+
+        // not from an old window's editor that is still closing
+        if (data.id === me.id && me.#editorWindowId && !me.readOnly) {
+            me.fire('ctrlenter', {component: me, value: me.value || ''})
         }
     }
 
@@ -781,7 +877,7 @@ class HtmlEditor extends Field {
     }
 
     /**
-     * @summary Focuses the editor
+     * @summary Focuses the editor, or does once it is ready (the addon still mounting it)
      * @param {Object|String} [data={}] neo's focus() options: only restoreFrom is used, the id of a departing
      *     component handing the focus back (revertFocusOnDeparture()): focus the editor only if the focus got lost meanwhile
      */
@@ -789,7 +885,12 @@ class HtmlEditor extends Field {
         let {windowId}    = this,
             {restoreFrom} = Neo.isObject(data) ? data : {};
 
-        this.#editorWindowId && this.addon.focus({id: this.id, restoreFrom, windowId}).catch(() => {})
+        if (!this.#editorWindowId) {
+            this.#pendingFocus = {entry: FocusManager.history[windowId]?.[0], restoreFrom};
+            return
+        }
+
+        this.addon.focus({id: this.id, restoreFrom, windowId}).catch(() => {})
     }
 
     /**

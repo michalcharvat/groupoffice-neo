@@ -444,14 +444,20 @@ export const scenarios = [
 			await d.scrollToEnd();
 			await d.row('Contact 50').click();
 			await ctx.wait(1500);
-			const before = await d.names();
+			const before = await d.names(),
+				  // the grid's scrolled element (classic: its scroller, neo: its vertical scrollbar), in pixels
+				  scrollTop = () => d.grid().evaluate(grid => Math.max(0, ...[grid, ...grid.querySelectorAll('*')].map(el => el.scrollTop)));
+			const topBefore = await scrollTop();
 			ctx.info('visibleBefore', before);
 			ctx.info('pushAt', Date.now());
 			await other(ctx).call([['Contact/set', {update: {[C.c50]: {jobTitle: 'Changed while scrolled'}}}, 's']]);
 			await ctx.wait(6000);
 			const after = await d.names();
 			ctx.info('visibleAfter', after);
+			ctx.info('scrollTop', {before: topBefore, after: await scrollTop()});
 			ctx.observe('scrollKept', after.includes('RDC Contact 50'));
+			// the push reload keeps the scroll offset (within a row's height of rounding)
+			ctx.observe('scrollTopKept', topBefore > 0 && Math.abs(await scrollTop() - topBefore) < 40);
 			ctx.observe('rowText', (await stable(() => lines(d.row('Contact 50')))).filter(l => /scrolled|Job/i.test(l)));
 			ctx.observe('selected', await d.selected())
 		}

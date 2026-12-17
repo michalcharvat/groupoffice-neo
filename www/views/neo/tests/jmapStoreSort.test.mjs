@@ -120,4 +120,33 @@ describe('JmapStore server sort names', () => {
             assert.deepEqual(await loaded({autoSort: true}), ['b', 'c', 'a'])
         });
     });
+    it('holds the first load for the saved sort (loadHold): one query, with the saved sort', async () => {
+        const queryGet = client.queryGet,
+              sorts    = [];
+        let release;
+
+        client.queryGet = async (entity, {sort}) => (sorts.push(sort), {list: [], total: 0});
+
+        const store = Neo.create(JmapStore, {
+            entity  : 'Note',
+            autoLoad: false,
+            model   : {fields: [{name: 'id'}, {name: 'name'}]},
+            sorters : [{property: 'name', direction: 'ASC'}]
+        });
+
+        try {
+            store.loadHold = new Promise(resolve => release = resolve);
+
+            const first = store.load();                                // the module's setFilter()
+            store.sorters = [{property: 'name', direction: 'DESC'}];   // the grid's restoreSortState() reloads
+            release();
+
+            assert.equal(await first, null);
+            await new Promise(resolve => setTimeout(resolve, 10));
+            assert.deepEqual(sorts, [[{property: 'name', isAscending: false}]])
+        } finally {
+            client.queryGet = queryGet;
+            store.destroy()
+        }
+    });
 });

@@ -49,6 +49,14 @@ class EntityPanel extends FormContainer {
     currentId = null
 
     /**
+     * The store or component that shows the saved entity and needs no reload for an update made here: a
+     * GO.data.JmapStore patches its records (client 'change'). Only when an update can't change which records
+     * that store lists, or their order
+     * @member {Object|null} origin=null
+     */
+    origin = null
+
+    /**
      * Last loaded or saved entity / initial values
      * @member {Object} entityData={}
      */
@@ -360,7 +368,7 @@ class EntityPanel extends FormContainer {
             if (isNew || Object.keys(event.data).length) {
                 const response = await client.call(me.entity + '/set', isNew
                         ? {create: {new: event.data}}
-                        : {update: {[id]: event.data}}),
+                        : {update: {[id]: event.data}}, {origin: me.origin}),
                       error    = isNew ? response.notCreated?.new : response.notUpdated?.[id];
 
                 if (error) {

@@ -342,3 +342,125 @@ test('notes: Add needs a checked creatable book; Enter edits the selected note',
 		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
 	}
 });
+
+// FEATURES 73, 78: the editor has the focus after a type switch (GOUI), Ctrl+Enter in it saves (6.8 ctrlenter)
+test('notes: a type switch focuses the new editor; Ctrl+Enter in the HTML editor saves', async ({neuralLink, page}) => {
+	await login(page);
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}], [, {list: books}]] = await jmap(page, [
+			  ['User/get', {ids: [String(userId)], properties: ['notesSettings']}, 'u'],
+			  ['NoteBook/get', {properties: ['id', 'permissionLevel']}, 'g']
+		  ]),
+		  // create permission is enough for a new note
+		  writable = books.find(b => b.permissionLevel >= 20);
+
+	test.skip(!writable, 'the test user needs a note book to add notes to');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  listId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const checked = await app.callMethod(listId, 'getCheckedIds');
+
+	try {
+		await app.callMethod(listId, 'setCheckedIds', [[String(writable.id)]]);
+		const addId = await component(app, {reference: 'newButton'}, {rootId: viewId});
+		await until(async () => (await app.getComponent(addId, ['disabled'])).disabled === false, 'Add enabled');
+		await page.locator('#' + addId).click();
+
+		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+			  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
+			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
+			  typeId   = await component(app, {reference: 'typeButton'}, {rootId: dialogId}),
+			  content  = async () => {
+				  const id = await component(app, {reference: 'content'}, {rootId: dialogId}),
+						{className} = await app.getComponent(id, ['className']);
+				  return {id, markdown: className === 'GO.form.MarkdownField'}
+			  },
+			  // the focus is in the content field's own editor: its textarea (Markdown) or its contenteditable (HTML)
+			  focusIn  = ({id, markdown}) => page.evaluate(([id, markdown]) => {
+				  const el = document.activeElement;
+				  return !!el?.closest('#' + id) && (markdown ? el.tagName === 'TEXTAREA' : el.id === id + '__editor')
+			  }, [id, markdown]),
+			  // the type button swaps the editor, which then has the focus
+			  switchType = async (confirmed = false) => {
+				  const before = await content();
+
+				  await page.locator('#' + typeId).click();
+				  confirmed && await confirm(app);
+
+				  const after = await until(async () => {
+					  const c = await content();
+					  return c.id !== before.id && c
+				  }, 'the other editor');
+
+				  expect(after.markdown).toBe(!before.markdown);
+				  await until(() => focusIn(after), `the focus in the ${after.markdown ? 'Markdown' : 'HTML'} editor after the switch`);
+				  return after
+			  };
+
+		await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the dialog ready');
+
+		// an empty new note switches without asking; the click takes the focus off the editor
+		await switchType();
+		let field = await switchType();
+
+		// with content the switch asks first
+		await page.keyboard.type('cleared by the switch');
+		await switchType(true);
+		field = await switchType();
+
+		// the user's default type may be Markdown: end in the HTML editor
+		field.markdown && (field = await switchType());
+
+		await app.callMethod(formId, 'setValues', [{name}]);
+		await page.locator('#' + field.id + '__editor').click();
+		await page.keyboard.type('saved by Ctrl+Enter');
+		await page.keyboard.press('Control+Enter');
+
+		await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close after Ctrl+Enter');
+
+		const [, [, {list: [note]}]] = await jmap(page, [['Note/query', {filter: {text: name}}, 'q'],
+			['Note/get', {'#ids': {resultOf: 'q', name: 'Note/query', path: '/ids'}, properties: ['name', 'content']}, 'g']]);
+
+		expect(note?.content).toContain('saved by Ctrl+Enter');
+		expect(note?.content).not.toContain('cleared by the switch');
+	} finally {
+		await app.callMethod(listId, 'setCheckedIds', [checked]);
+		// "remember last" saved the checks of this test: put the stored list back
+		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
+	}
+});
+
+test('notes: a note deleted elsewhere empties its detail and leaves its route', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	// a book the user may delete notes in (Acl::LEVEL_DELETE)
+	const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 40}, limit: 1}, 'q']]),
+		  [[, {created: {a: {id}}}]] = await jmap(page, [['Note/set', {create: {a: {name, noteBookId: bookId, content: ''}}}, 's']]),
+		  detailId = await openDetail(app, 'notes/note/' + id);
+
+	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name, 'the note in the detail');
+
+	// destroyed outside this client: only the push (stateChange) tells the detail
+	const [[, {destroyed}]] = await jmap(page, [['Note/set', {destroy: [id]}, 'd']]);
+	expect(destroyed.map(String)).toContain(String(id));
+
+	// GOUI DetailPanel: the hash goes back to the module root and the detail empties (no "Not found"); a grid selection
+	// (grid reload without the row) and a record loaded by id (push reload) both end here
+	const notFoundId = await component(app, {reference: 'notFound'}, {rootId: detailId});
+
+	await until(async () => new URL(page.url()).hash === '#notes', 'the hash back to #notes');
+	await until(async () => {
+		const {record, requestedId} = await app.getComponent(detailId, ['record', 'requestedId']);
+		return !record && !requestedId && (await app.getComponent(notFoundId, ['hidden'])).hidden === true
+	}, 'the detail empty, without "Not found"');
+});

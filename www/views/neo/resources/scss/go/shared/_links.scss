@@ -112,6 +112,16 @@
         background-color: var(--bg-selected);
     }
 
+    // keyboard cursor (CreateLinkWindow onResultKeyDown()), shown while the results have the focus
+    .go-select-search-results:focus-visible {
+        outline: none;
+    }
+
+    .go-select-search-results:focus .go-select-search-row.go-cursor {
+        outline       : 2px solid var(--fg-main);
+        outline-offset: -2px;
+    }
+
     .go-select-search-check {
         color: var(--fg-secondary-text);
     }

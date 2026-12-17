@@ -1,4 +1,5 @@
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
+import {LEVEL_READ} from '../Acl.mjs';
 import {escapeHtml} from '../Format.mjs';
 import customFields, {matchesFilter} from './customFields.mjs';
 import {conditionFieldNames, evaluateCondition, parseCondition} from './conditions.mjs';
@@ -246,13 +247,15 @@ class FormFieldSet extends Container {
 }
 
 /**
- * Field sets of the same entity nested in a field set (ExtJS FormFieldSet)
+ * Field sets of the same entity nested in a field set (ExtJS FormFieldSet), without the sets
+ * the user may only read: those stay out of the form (addCustomFieldsTo())
  * @param {Object} fieldSet
  * @returns {Object[]}
  */
 export function getChildFieldSets(fieldSet) {
-    // eslint-disable-next-line eqeqeq
-    return customFields.getFieldSets(fieldSet.entity).filter(fs => fs.parentFieldSetId && fs.parentFieldSetId == fieldSet.id)
+    return customFields.getFieldSets(fieldSet.entity).filter(fs =>
+        // eslint-disable-next-line eqeqeq
+        fs.parentFieldSetId && fs.parentFieldSetId == fieldSet.id && (fs.permissionLevel || 0) > LEVEL_READ)
 }
 
 /**

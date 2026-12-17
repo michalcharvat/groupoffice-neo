@@ -12,11 +12,19 @@ const {default: client} = await import('../src/jmap/Client.mjs');
  * A fake api/jmap.php: one state per type, Entity/set checks ifInState as EntityController::defaultSet() does.
  */
 describe('client: Entity/set sends ifInState (conflict check)', () => {
-    let fetchBefore, server, sent, events, off;
+    let fetchBefore, server, sent, events, off, push;
 
     before(() => {
         fetchBefore  = globalThis.fetch;
-        globalThis.fetch = async (url, {body}) => {
+        globalThis.fetch = async (url, {body, signal}) => {
+            // the push connection (sse.php): a stream the test writes events to, closed when the client aborts it
+            if (String(url).includes('sse.php')) {
+                return {ok: true, status: 200, body: new ReadableStream({start: c => {
+                    push = c;
+                    signal?.addEventListener('abort', () => c.close())
+                }})}
+            }
+
             const calls = JSON.parse(body);
             sent.push(...calls);
 
@@ -35,6 +43,12 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
                         return answered[id] = ['error', {type: 'invalidResultReference'}, id]
                     }
                     args = {...args, ifInState: ref[1].newState}
+                }
+
+                // Entity/changes: the test names the records someone else changed (server.changed)
+                if (verb === 'changes') {
+                    return [method, {oldState: args.sinceState, newState: server[entity], hasMoreChanges: false,
+                        created: [], updated: server.changed?.[entity] ?? [], destroyed: []}, id]
                 }
 
                 if (verb === 'get') {
@@ -83,19 +97,87 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
         assert.equal(events.length, 0, 'own sets fire no stateChange; the push of the change does')
     });
 
-    it('a change by someone else: rejects with a message, reads the state, the lists reload, a retry passes', async () => {
-        server = {IfBook: 'b1'};
+    it('a change by someone else to the saved record: rejects with a message, the lists reload, a retry passes', async () => {
+        server = {IfBook: 'b1', changed: {IfBook: ['1']}};
         client.watch(['IfBook']);
         await client.get('IfBook', []);
         server.IfBook = 'b2'; // another client saved, no push yet
 
         await assert.rejects(client.set('IfBook', {update: {1: {name: 'x'}}}), /Someone else changed/);
-        await new Promise(resolve => setTimeout(resolve, 0)); // checkState() runs after the rejection
 
         assert.deepEqual(events.map(e => e.changed), [['IfBook']]);
+        assert.equal(sent.filter(([method]) => method === 'IfBook/changes')[0][1].sinceState, 'b1');
 
         await client.set('IfBook', {update: {1: {name: 'x'}}});
         assert.equal(setsOf('IfBook').at(-1).ifInState, 'b2')
+    });
+
+    it('a change by someone else to another record or a create: the lists reload and the sets are sent again with the new state', async () => {
+        server = {IfContact: 'k1', changed: {IfContact: ['7']}};
+        client.watch(['IfContact']);
+        await client.get('IfContact', []);
+        server.IfContact = 'k2'; // contact 7 changed elsewhere, no push yet
+
+        await Promise.all([
+            client.set('IfContact', {update: {6: {name: 'x'}}}),
+            client.set('IfContact', {create: {n: {name: 'y'}}})
+        ]);
+
+        const sets = setsOf('IfContact');
+        assert.deepEqual(sets.map(a => a.ifInState), ['k1', undefined, 'k2', undefined]);
+        assert.equal(sets[3]['#ifInState'].path, '/newState', 'the second set chains on the first again');
+        assert.equal(server.IfContact, 'k2++');
+        assert.deepEqual(events.map(e => e.changed), [['IfContact']]);
+
+        // refused again: the user decides, no endless loop
+        server.changed = {};
+        let count = 0;
+        const fetchOk = globalThis.fetch;
+        globalThis.fetch = async (url, init) => {
+            const calls = JSON.parse(init.body);
+            if (calls.some(([method]) => method === 'IfContact/set')) {
+                count++;
+                return {ok: true, status: 200, json: async () => calls.map(([, , id]) => ['error', {type: 'stateMismatch'}, id])}
+            }
+            return fetchOk(url, init)
+        };
+        try {
+            await assert.rejects(client.set('IfContact', {update: {6: {name: 'z'}}}), /Someone else changed/);
+            assert.equal(count, 2)
+        } finally {
+            globalThis.fetch = fetchOk
+        }
+    });
+
+    it('a set chained on one with the caller\'s own refused state is not sent again, nor one naming an id of its request', async () => {
+        server = {IfMixed: 'm1', changed: {IfMixed: ['9']}};
+        client.watch(['IfMixed']);
+        await client.get('IfMixed', []);
+        server.IfMixed = 'm2';
+
+        const results = await Promise.allSettled([
+            client.set('IfMixed', {update: {1: {name: 'a'}}}),
+            client.set('IfMixed', {update: {2: {name: 'b'}}, ifInState: 'stale'}),
+            client.set('IfMixed', {update: {3: {name: 'c'}}})
+        ]);
+
+        assert.deepEqual(results.map(r => r.status), ['fulfilled', 'rejected', 'rejected']);
+        assert.equal(server.IfMixed, 'm2+', 'only the first was sent again')
+
+        server.IfMixed = 'm3';
+        await assert.rejects(client.set('IfMixed', {update: {5: {book: '#newBook'}}}), /Someone else changed/);
+        assert.equal(server.IfMixed, 'm3', 'a creation id of the old request would not resolve in a new one')
+    });
+
+    it('every Entity/get answer moves the state that is sent', async () => {
+        server = {IfGroup: 'g1'};
+        client.watch(['IfGroup']);
+        await client.get('IfGroup', []);
+        server.IfGroup = 'g1 new acl'; // e.g. an ACL change, no push
+
+        await client.get('IfGroup', []);
+        await client.set('IfGroup', {create: {n: {name: 'a'}}});
+        assert.equal(setsOf('IfGroup')[0].ifInState, 'g1 new acl')
     });
 
     it('a push moves the state that is sent', async () => {
@@ -136,7 +218,7 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
     });
 
     it('when the first set of a request is refused, the later sets of the type in it are refused too', async () => {
-        server = {IfChain: 'c1'};
+        server = {IfChain: 'c1', changed: {IfChain: ['2']}};
         client.watch(['IfChain']);
         await client.get('IfChain', []);
         server.IfChain = 'c2';
@@ -175,6 +257,56 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
 
         await client.set('IfLate', {update: {1: {name: 'b'}}});
         assert.equal(setsOf('IfLate').at(-1).ifInState, 'l1+')
+    });
+
+    it('a push state is not sent: an Entity/get answer gives the state, the push may carry an old ACL part', async () => {
+        const session = client.session,
+              state   = data => push.enqueue(new TextEncoder().encode('event: state\ndata: ' + JSON.stringify(data) + '\n\n')),
+              changed = async count => {
+                  while (events.length < count) {
+                      await new Promise(resolve => setTimeout(resolve, 5))
+                  }
+              };
+
+        server = {IfAclBook: 'a1'};
+        push   = null;
+        // watching a new type opens a new push connection, only with a session that has push
+        client.session = {...session, eventSourceUrl: 'sse'};
+
+        try {
+            client.watch(['IfAclBook']);
+            await client.get('IfAclBook', []);
+            while (!push) {
+                await new Promise(resolve => setTimeout(resolve, 5))
+            }
+
+            await client.set('IfAclBook', {create: {n: {name: 'a'}}});
+            // the SSE process reports the own change with the ACL part it had before (GO core PushDispatcher)
+            state({IfAclBook: 'a1+ old acl'});
+            await changed(1);
+
+            await client.set('IfAclBook', {update: {1: {name: 'b'}}});
+            assert.equal(setsOf('IfAclBook').at(-1).ifInState, 'a1+', 'still the state of the own set');
+
+            // the lists reload on the push
+            await client.get('IfAclBook', []);
+
+            // someone else changed it; the push of that, then the lists reload
+            server.IfAclBook = 'a3';
+            state({IfAclBook: 'a3 old acl'});
+            await changed(2);
+            await client.set('IfAclBook', {update: {1: {name: 'c'}}});
+            assert.deepEqual(setsOf('IfAclBook').slice(-2).map(a => a.ifInState), ['a1++', 'a3'],
+                'before the reload: the last known state, not the push\'s; refused, it is sent again with the state of the changes');
+
+            server.IfAclBook = 'a4';
+            await client.get('IfAclBook', []);
+            await client.set('IfAclBook', {update: {1: {name: 'd'}}});
+            assert.equal(setsOf('IfAclBook').at(-1).ifInState, 'a4', 'the state of the reload')
+        } finally {
+            client.stopPush();
+            client.session = session
+        }
     });
 
     it('a malformed set call rejects alone, the other calls of the request still answer', async () => {

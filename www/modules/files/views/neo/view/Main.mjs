@@ -1192,7 +1192,7 @@ class Main extends ModulePanel {
             destination_folder_id: folderId,
             archive_name         : name,
             utf8                 : '0'
-        }))
+        }, {timeout: 300000}))
     }
 
     /**
@@ -1206,7 +1206,7 @@ class Main extends ModulePanel {
         await me.runArchiveCall(t('Decompress'), () => client.legacy('files/folder/decompress', {
             decompress_sources: JSON.stringify([record.path]),
             working_folder_id : me.folderId
-        }))
+        }, {timeout: 300000}))
     }
 
     /**
@@ -1246,7 +1246,7 @@ class Main extends ModulePanel {
 
         try {
             result = await WaitDialog.run({appName: me.appName, windowId: me.windowId, title: t('Download selected'), text: t('Processing...'), icon: 'cloud_download', successText: null},
-                () => client.legacy('files/folder/compressAndDownload', {sources: JSON.stringify(records.map(r => r.path)), archive_name: name, utf8: '0'}))
+                () => client.legacy('files/folder/compressAndDownload', {sources: JSON.stringify(records.map(r => r.path)), archive_name: name, utf8: '0'}, {timeout: 300000}))
         } catch (e) {
             return
         }

@@ -27,6 +27,8 @@ class Client {
     session = null
     /** Logged-in core User (USER_PROPERTIES) */
     user = null
+    /** Milliseconds a JMAP, legacy or login request may take, like ExtJS Ext.Ajax.timeout (overrides.js); 0: none */
+    timeout = 30000
 
     #csrfToken = null
     #securityToken = null
@@ -35,6 +37,7 @@ class Client {
     #callId = 0
     #listeners = {}
     #sseAbort = null
+    #sseTimer = null
     /** 'unauthorized' fired for this session: further expired answers do not reset the login screen again */
     #expiredFired = false
     #sseTypes = new Set()
@@ -72,17 +75,17 @@ class Client {
      * @returns {Promise<Object|null>} the session, or null when not logged in
      */
     async restoreSession() {
-        const response = await fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
+        const response = await this.#fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
 
         if (response.status === 401) {
             return null
         }
 
         if (!response.ok) {
-            throw new Error(`Session request failed: ${response.status} ${response.statusText}`)
+            throw Client.#serverError(response)
         }
 
-        await this.#setSession(await response.json());
+        await this.#setSession(await Client.#read(response, 'json'));
         return this.session
     }
 
@@ -95,13 +98,13 @@ class Client {
     async reloadAuthDomains() {
         // an older answer arriving last must not bring back a removed domain
         const seq      = ++this.#authDomainsSeq,
-              response = await fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
+              response = await this.#fetch(this.apiUrl + 'jmap.php', {credentials: 'same-origin'});
 
         if (!response.ok) {
-            throw new Error(`Session request failed: ${response.status} ${response.statusText}`)
+            throw Client.#serverError(response)
         }
 
-        const domains = (await response.json()).auth?.domains || [];
+        const domains = (await Client.#read(response, 'json')).auth?.domains || [];
 
         if (seq !== this.#authDomainsSeq) {
             return domains
@@ -141,7 +144,7 @@ class Client {
      * @returns {Promise<Object>}
      */
     async #authRequest(body) {
-        const response = await fetch(this.apiUrl + 'auth.php', {
+        const response = await this.#fetch(this.apiUrl + 'auth.php', {
             method     : 'POST',
             credentials: 'same-origin',
             headers    : {'Content-Type': 'application/json'},
@@ -153,7 +156,10 @@ class Client {
         try {
             data = await response.json()
         } catch (e) {
-            // empty or non-JSON error body
+            // empty or non-JSON error body; a body cut off by the timeout is a timeout
+            if (e?.name === 'TimeoutError') {
+                throw Client.#transportError(e)
+            }
         }
 
         if (response.status === 201) {
@@ -169,6 +175,11 @@ class Client {
 
         if (response.status === 503) {
             return {success: false, message: t("Sorry, maintenance mode is enabled and you can't login right now. Please come back later or contact your system administrator")}
+        }
+
+        // account disabled, IP filter or allow group: the reason is only in the status text, which HTTP/2 drops
+        if (response.status === 403) {
+            return {success: false, message: response.statusText ? t('Account disabled') + ': ' + t(response.statusText) : t('Account disabled')}
         }
 
         return {success: false, message: data?.validationErrors ? t('Wrong username or password.') : (response.statusText || t('Login failed'))}
@@ -250,27 +261,38 @@ class Client {
      * `X-Bakalari-Credentials`): such a call goes in a request of its own, so no other call carries them.
      *
      *     client.call('SfBakalariAccount/connect', params, {headers: {'X-Bakalari-Credentials': encoded}})
+     *
+     * `origin`, with an Entity/set: the store or component that made the change and already shows it (see the
+     * 'change' event).
      * @param {String} method e.g. "Note/get"
      * @param {Object} args
-     * @param {Object} [options] {headers}
+     * @param {Object} [options] {headers, origin}
      * @returns {Promise<Object>} the method response arguments
      */
-    call(method, args={}, {headers=null}={}) {
+    call(method, args={}, {headers=null, origin=null}={}) {
         return new Promise((resolve, reject) => {
-            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject};
+            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, origin, headers};
 
             if (headers) {
                 this.#send([call], headers);
                 return
             }
 
-            this.#queue.push(call);
-
-            if (!this.#flushScheduled) {
-                this.#flushScheduled = true;
-                queueMicrotask(() => this.#flush())
-            }
+            this.#enqueue(call)
         })
+    }
+
+    /**
+     * @summary Queues a call for the next request (one per tick).
+     * @param {Object} call
+     */
+    #enqueue(call) {
+        this.#queue.push(call);
+
+        if (!this.#flushScheduled) {
+            this.#flushScheduled = true;
+            queueMicrotask(() => this.#flush())
+        }
     }
 
     /**
@@ -293,7 +315,9 @@ class Client {
 
         this.#baseState(entity, g.state);
 
-        return {list: g.list, total: q.total, ids: q.ids}
+        // state: what the list is at, for GO.data.JmapStore's own change check. Unknown when the type changed between
+        // the query and the get (another request committed in between): the ids may be older than the get's state
+        return {list: g.list, total: q.total, ids: q.ids, state: q.queryState === undefined || q.queryState === g.state ? g.state : undefined}
     }
 
     async get(entity, ids, properties) {
@@ -304,10 +328,13 @@ class Client {
 
     /**
      * @summary Entity/set with errors turned into exceptions (`error.response` holds the set response).
+     * @param {String} entity
+     * @param {Object} args
+     * @param {Object} [origin] the store or component that already shows the change (see call())
      * @returns {Promise<Object>} the set response
      */
-    async set(entity, {create, update, destroy, ifInState, '#ifInState': ifInStateRef}) {
-        const response = await this.call(entity + '/set', {create, update, destroy, ifInState, '#ifInState': ifInStateRef}),
+    async set(entity, {create, update, destroy, ifInState, '#ifInState': ifInStateRef}, origin = null) {
+        const response = await this.call(entity + '/set', {create, update, destroy, ifInState, '#ifInState': ifInStateRef}, {origin}),
               errors   = {...response.notCreated, ...response.notUpdated, ...response.notDestroyed},
               first    = Object.values(errors)[0];
 
@@ -412,18 +439,21 @@ class Client {
      * @param {Object} [options]
      * @param {String} [options.method='POST'] 'GET' for actions that save on POST and load on GET
      *     (the AbstractModelController update/create forms, e.g. core/cron/update)
+     * @param {Number} [options.timeout=this.timeout] milliseconds, 0: none (classic GO.request `timeout`, e.g.
+     *     5 minutes for files/folder/compress)
      * @returns {Promise<Object>} the JSON response; success: false becomes an exception with the
      *     response as `error.response`
      */
-    async legacy(route, params={}, {method='POST'}={}) {
-        const response = await this.#legacyFetch(route, params, method);
+    async legacy(route, params={}, {method='POST', timeout=this.timeout}={}) {
+        const response = await this.#legacyFetch(route, params, method, timeout),
+              text     = await Client.#read(response, 'text');
 
         let data;
 
         try {
-            data = Client.parseLegacyJson(await response.text())
+            data = Client.parseLegacyJson(text)
         } catch (e) {
-            throw new Error(`${route} failed: ${response.status} ${response.statusText}`)
+            throw response.ok ? new Error(`${route} failed: ${response.status} ${response.statusText}`) : Client.#serverError(response)
         }
 
         // legacy controllers answer a session without user with 200 + redirectToLogin, not 401
@@ -432,8 +462,10 @@ class Client {
         }
 
         if (!response.ok || data.success === false) {
+            const message = data.feedback || data.message;
+
             // the response goes along, e.g. for its validationErrors
-            throw Object.assign(new Error(data.feedback || data.message || `${route} failed`), {response: data})
+            throw Object.assign(message ? new Error(message) : (response.ok ? new Error(`${route} failed`) : Client.#serverError(response)), {response: data})
         }
 
         return data
@@ -448,7 +480,7 @@ class Client {
      */
     async legacyText(route, params={}) {
         const response = await this.#legacyFetch(route, params),
-              text     = await response.text();
+              text     = await Client.#read(response, 'text');
 
         // a session without user answers 200 with JSON (see legacy())
         if (response.ok && text.trimStart().startsWith('{')) {
@@ -466,16 +498,16 @@ class Client {
         }
 
         if (!response.ok) {
-            let message = `${route} failed: ${response.status} ${response.statusText}`;
+            let message = null;
 
             try {
                 const data = Client.parseLegacyJson(text);
-                message = data.feedback || data.message || message
+                message = data.feedback || data.message
             } catch (e) {
                 // not JSON
             }
 
-            throw new Error(message)
+            throw message ? new Error(message) : Client.#serverError(response)
         }
 
         return text
@@ -503,9 +535,10 @@ class Client {
      * @param {String} route
      * @param {Object|FormData} params form parameters, a FormData as multipart
      * @param {String} [method='POST']
+     * @param {Number} [timeout=this.timeout] milliseconds, 0: none
      * @returns {Promise<Response>}
      */
-    async #legacyFetch(route, params, method='POST') {
+    async #legacyFetch(route, params, method='POST', timeout=this.timeout) {
         const get      = method === 'GET',
               // a FormData goes as multipart (an upload into $_FILES); fetch sets its Content-Type with the boundary
               form     = params instanceof FormData,
@@ -513,14 +546,15 @@ class Client {
 
         form && delete headers['Content-Type'];
 
-        const response = await fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
+        // an upload (FormData) may take longer than a request: ExtJS forms had no timeout there either
+        const response = await this.#fetch(get ? this.legacyUrl(route, params) : this.legacyUrl(route), {
             method,
             credentials: 'same-origin',
             // the session needs the CSRF token like JMAP (else Access denied); as an AJAX
             // request GO answers errors with JSON instead of its HTML exception page
             headers,
             ...get ? {} : {body: form ? params : new URLSearchParams(params)}
-        });
+        }, form ? 0 : timeout);
 
         if (response.status === 401) {
             throw this.#expired()
@@ -600,6 +634,8 @@ class Client {
      * Server-Sent Events for the given entity types. GO sends "state" events with
      * a map of entity name → state, plus "ping". EventSource can't be used in all
      * worker setups consistently, so the stream is read with fetch.
+     * The types of all calls within a short while go into one stream: a page that sets up many stores
+     * would else abort and open a stream per store.
      * @param {String[]} types entity names, e.g. ["Note", "NoteBook"]
      */
     watch(types) {
@@ -607,11 +643,13 @@ class Client {
         types.forEach(t => this.#sseTypes.add(t));
 
         if (this.#sseTypes.size !== before) {
-            this.#startPush()
+            clearTimeout(this.#sseTimer);
+            this.#sseTimer = setTimeout(() => this.#startPush(), 100)
         }
     }
 
     stopPush() {
+        clearTimeout(this.#sseTimer);
         this.#sseAbort?.abort();
         this.#sseAbort = null
     }
@@ -624,19 +662,24 @@ class Client {
         }
 
         const abort = this.#sseAbort = new AbortController(),
-              url   = this.apiUrl + 'sse.php?types=' + [...this.#sseTypes].join(',');
+              // POST body as the 26 client: the names in the query string hit the request line limit (414)
+              body  = JSON.stringify([...this.#sseTypes]);
 
         let retry = 0;
 
         while (!abort.signal.aborted) {
             try {
-                const response = await fetch(url, {
+                const token    = this.#csrfToken,
+                      response = await fetch(this.apiUrl + 'sse.php', {
+                    method     : 'POST',
+                    body,
                     credentials: 'same-origin',
-                    headers    : {Accept: 'text/event-stream'},
+                    headers    : {...this.#headers(), Accept: 'text/event-stream'},
                     signal     : abort.signal
                 });
 
-                if (response.status === 401) {
+                // a 401 for the token of a session another tab replaced meanwhile: retry with the new one
+                if (response.status === 401 && token === this.#csrfToken) {
                     this.#expired();
                     return
                 }
@@ -645,11 +688,9 @@ class Client {
                     throw new Error('SSE ' + response.status)
                 }
 
-                if (retry > 0) {
-                    // events may have been missed while disconnected
-                    this.fire('stateChange', {reconnect: true, changed: [...this.#sseTypes]})
-                }
-
+                // no reload after a reconnect: the stream's first event has the current states, #applyStates()
+                // fires stateChange only for the types that changed meanwhile (the server ends every stream
+                // after PushDispatcher::MAX_LIFE_TIME)
                 retry = 0;
                 await this.#readEvents(response.body, abort.signal)
             } catch (e) {
@@ -702,7 +743,7 @@ class Client {
             return
         }
 
-        this.#applyStates(JSON.parse(data))
+        this.#applyStates(JSON.parse(data), true)
     }
 
     /**
@@ -733,9 +774,12 @@ class Client {
     /**
      * @summary Moves the known states to the server's and fires 'stateChange' for the types that changed.
      * @param {Object} states entity type => state
+     * @param {Boolean} [push] from the push connection: the sent state moves with the next Entity/get answer, the
+     * state of a push can differ from the one a JMAP request gives (the SSE process keeps an old ACL part of an ACL
+     * entity's state, GO core `PushDispatcher::checkChanges()`), and the server compares ifInState with the latter
      * @returns {String[]} the changed types
      */
-    #applyStates(states) {
+    #applyStates(states, push = false) {
         const changed = [];
 
         // only pushes and checks move known states (see #baseState()); a type never fetched yet
@@ -743,7 +787,12 @@ class Client {
         Object.entries(states).forEach(([entity, state]) => {
             // the lists reload on stateChange: the client's data is at this state now, unless an own set
             // already moved past it (a push or check that answered late)
-            this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state);
+            if (push) {
+                // no state known yet (no get since the login): the push's is better than none
+                entity in this.#setStates || (this.#setStates[entity] = state)
+            } else {
+                this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state)
+            }
 
             if (!(entity in this.#states)) {
                 this.#states[entity] = state
@@ -773,7 +822,7 @@ class Client {
     /**
      * @summary Adds ifInState to the Entity/set calls of a request (as GO 26's JmapDataSource): the server
      * refuses the set with stateMismatch when the type changed since the client's data, so a stale client
-     * does not overwrite a newer change unnoticed. A later set of the same type in the request takes the
+     * does not overwrite a newer change unnoticed (see #retry()). A later set of the same type in the request takes the
      * state the one before it left (a result reference): it fails when that one failed.
      * @param {Object[]} calls
      */
@@ -791,15 +840,76 @@ class Client {
 
             if (!own && previous[entity]) {
                 c.args       = {...c.args, '#ifInState': {resultOf: previous[entity], path: '/newState'}};
-                c.chainedOn  = previous[entity]
+                c.chainedOn  = previous[entity];
+                c.autoState  = true
             // only watched types: push keeps their state current, another type's state would refuse every set
             } else if (!own && this.#sseTypes.has(entity) && this.#setStates[entity] !== undefined) {
-                c.args = {...c.args, ifInState: this.#setStates[entity]}
+                c.args      = {...c.args, ifInState: this.#setStates[entity]};
+                c.autoState = true
             }
+
+            // names an id of its request (`#…`): a retry in a new request could not resolve it
+            c.autoState && (c.namesRef = JSON.stringify({...c.args, '#ifInState': undefined}).includes('"#'));
 
             // a set without a state (unwatched type) starts no chain
             (c.args.ifInState !== undefined || c.args['#ifInState'] !== undefined) && (previous[entity] = c.id)
         })
+    }
+
+    /**
+     * @summary The answer of every Entity/get gives the state to send (as GO 26's data source state follows its
+     * reads), unless an own set already moved past it: a stale state would refuse the next set as a conflict.
+     * @param {Object} call the queued call
+     * @param {Object} args the answer
+     */
+    #afterGet(call, args) {
+        const entity = /^(\w+)\/get$/.exec(call.method)?.[1];
+
+        if (entity && args?.state !== undefined) {
+            this.#passedStates[entity]?.has(args.state) || (this.#setStates[entity] = args.state)
+        }
+    }
+
+    /**
+     * @summary The sets of a type refused with stateMismatch, with the state the client added (GO 26's
+     * JmapDataSource retries the same way): reads what changed since that state, which reloads the lists of the
+     * type, and sends the sets once more when none of their records changed (a create, or a change to another
+     * record). Otherwise, or when the changes can't be read, they reject: the user decides. The first set is sent
+     * with exactly the state the changes were read to, the others chain on it: an own set in the meantime must not
+     * let it pass unchecked.
+     * @param {String} entity
+     * @param {Object[]} calls the refused calls in request order; the first one carried the state
+     * @param {String} conflictText
+     */
+    async #retry(entity, calls, conflictText) {
+        const sinceState = calls[0].args.ifInState;
+
+        try {
+            const ids     = calls.flatMap(({args}) => [...Object.keys(args.update ?? {}), ...(args.destroy ?? [])].map(String)),
+                  changes = await this.call(entity + '/changes', {sinceState}),
+                  touched = new Set([...changes.updated ?? [], ...changes.destroyed ?? []].map(String));
+
+            // an incomplete page's state is only a cursor: the lists reload from the server state
+            if (changes.hasMoreChanges || changes.newState === undefined) {
+                throw new Error('more changes')
+            }
+
+            this.#applyStates({[entity]: changes.newState});
+
+            if (!ids.some(id => touched.has(id))) {
+                calls.forEach((c, i) => {
+                    const {ifInState, '#ifInState': ref, ...args} = c.args;
+                    i === 0 && (args.ifInState = changes.newState);
+                    // fresh ids: the chain in the new request must not name a call of the old one
+                    this.#enqueue({...c, args, id: 'c' + (++this.#callId), chainedOn: undefined, autoState: i > 0, retried: true})
+                });
+                return
+            }
+        } catch (e) {
+            this.checkState([entity]).catch(e => console.warn('checkState', e))
+        }
+
+        calls.forEach(c => c.reject(Object.assign(new Error(conflictText), {type: 'stateMismatch'})))
     }
 
     /**
@@ -828,6 +938,113 @@ class Client {
         } else if (args?.type === 'stateMismatch') {
             this.checkState([entity]).catch(e => console.warn('checkState', e))
         }
+    }
+
+    /**
+     * @summary Fires 'change' after a successful Entity/set (GOUI AbstractDataSource 'change'): {entity, changes:
+     * {created, updated, destroyed, oldState, newState}, origin, patches, serverUpdated, sent}. `patches`: per updated id the
+     * properties sent with those the server set merged over them (sent ids only); `serverUpdated`: the server's part alone. A
+     * GO.data.JmapStore that is the origin, or whose components all belong to it, patches its records instead of
+     * reloading.
+     * @param {Object} call the queued call
+     * @param {Object} args the answer
+     */
+    #fireChange(call, args) {
+        const entity = /^(\w+)\/set$/.exec(call.method)?.[1];
+
+        if (!entity || !args) {
+            return
+        }
+
+        const sent    = call.args?.update || {},
+              updated = args.updated || {},
+              patches = {};
+
+        // the ids sent only: an entity the server updated besides them (a related one) has no known patch
+        Object.keys(sent).forEach(id => patches[id] = {...sent[id], ...updated[id]});
+
+        try {
+            this.fire('change', {
+                entity,
+                changes: {
+                    created  : Object.values(args.created || {}).map(c => c?.id),
+                    updated  : Object.keys(updated),
+                    destroyed: args.destroyed || [],
+                    oldState : args.oldState,
+                    newState : args.newState
+                },
+                origin       : call.origin || null,
+                patches,
+                // the sent update object itself: a store tells its own save() by it
+                sent         : call.args?.update || null,
+                serverUpdated: updated
+            })
+        } catch (e) {
+            // a listener must not keep the call from answering
+            console.error('change', e)
+        }
+    }
+
+    /**
+     * @summary fetch() with the request timeout; a timeout or an unreachable server rejects with a
+     * translated message (Client.#transportError())
+     * @param {String} url
+     * @param {Object} init fetch options
+     * @param {Number} [timeout=this.timeout] milliseconds, 0: none
+     * @returns {Promise<Response>}
+     */
+    async #fetch(url, init, timeout=this.timeout) {
+        try {
+            return await fetch(url, timeout ? {...init, signal: AbortSignal.timeout(timeout)} : init)
+        } catch (e) {
+            // fetch() itself rejects with a TypeError only when the request could not be sent
+            throw Client.#transportError(e, e instanceof TypeError)
+        }
+    }
+
+    /**
+     * Translated error of a request that timed out or could not be sent (ExtJS Jmap.js, StoreTrait,
+     * common.js), titled "Request error"; `transport: true` lets the app show it when no caller catches it
+     * @param {Error} e
+     * @param {Boolean} [unreachable=false] the request was not sent (no connection)
+     * @returns {Error} the translated error, or e itself when it is another error
+     */
+    static #transportError(e, unreachable=false) {
+        if (e?.transport) {
+            return e
+        }
+
+        const message = e?.name === 'TimeoutError' ? t('The request timed out. The server took too long to respond. Please try again.') :
+            unreachable ? t('Failed to send the request to the server. Please check your internet connection.') : null;
+
+        return message ? Object.assign(new Error(message, {cause: e}), {title: t('Request error'), transport: true}) : e
+    }
+
+    /**
+     * Reads the body of a response; the request timeout can also fire while it is read
+     * @param {Response} response
+     * @param {String} method 'json' or 'text'
+     * @returns {Promise<*>}
+     */
+    static async #read(response, method) {
+        try {
+            return await response[method]()
+        } catch (e) {
+            throw Client.#transportError(e)
+        }
+    }
+
+    /**
+     * A server answer with an HTTP error and no message of its own (ExtJS legacy JsonStore)
+     * @param {Response} response
+     * @returns {Error}
+     */
+    static #serverError(response) {
+        // without the query: a legacy URL carries the security token
+        console.warn('Request failed', String(response.url).split('?')[0], response.status, response.statusText);
+
+        return Object.assign(new Error(t('An error occurred on the webserver. Contact your system administrator and supply the detailed error.')),
+            {title: t('Request error'), transport: true, status: response.status})
     }
 
     #headers() {
@@ -919,7 +1136,7 @@ class Client {
               extra   = Object.fromEntries(Object.entries(headers || {}).filter(([name]) => !taken.has(name.toLowerCase())));
 
         try {
-            const response = await fetch(this.apiUrl + 'jmap.php', {
+            const response = await this.#fetch(this.apiUrl + 'jmap.php', {
                 method     : 'POST',
                 credentials: 'same-origin',
                 headers    : {...extra, ...session},
@@ -931,7 +1148,7 @@ class Client {
             }
 
             if (!response.ok) {
-                throw new Error(`JMAP request failed: ${response.status} ${response.statusText}`)
+                throw Client.#serverError(response)
             }
 
             responses = await response.json();
@@ -942,12 +1159,17 @@ class Client {
                 throw new Error(t('Malformed response from the server'))
             }
         } catch (e) {
-            calls.forEach(c => c.reject(e));
+            // the timeout can also fire while the body is read
+            const error = Client.#transportError(e);
+            calls.forEach(c => c.reject(error));
             return
         }
 
         const byId      = {},
-              conflicts = new Set();
+              conflicts = new Set(),
+              retries   = {},
+              retrying  = new Set();
+        const conflictText = t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.');
         responses.forEach(([method, args, id]) => byId[id] = {method, args});
 
         calls.forEach(c => {
@@ -961,17 +1183,31 @@ class Client {
                 // a chained set fails with invalidResultReference when the set before it failed: a conflict only when that one was
                 const conflict = r.args?.type === 'stateMismatch' || (conflicts.has(c.chainedOn) && r.args?.type === 'invalidResultReference'),
                       text     = conflict
-                    ? t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.')
+                    ? conflictText
                     : [r.args?.message, r.args?.type].find(v => typeof v === 'string' && v) || 'JMAP error';
 
                 conflict && conflicts.add(c.id);
+
+                // a state the client added and a first refusal: #retry() decides. Not a set chained on one that is
+                // not retried (a caller's own state), with extra headers, or naming an id of this request
+                if (conflict && c.autoState && !c.retried && !c.headers && !c.namesRef && (!c.chainedOn || retrying.has(c.chainedOn))) {
+                    retrying.add(c.id);
+                    (retries[/^(\w+)\//.exec(c.method)[1]] ??= []).push(c);
+                    return
+                }
+
                 this.#afterSet(c.method, r.args, true);
                 c.reject(Object.assign(new Error(text), {type: r.args?.type}))
             } else {
                 this.#afterSet(c.method, r.args, false);
+                this.#afterGet(c, r.args);
+                this.#fireChange(c, r.args);
                 c.resolve(r.args)
             }
-        })
+        });
+
+        // the first of each type carried the state: a chained one joins only the retry of the set it chains on
+        Object.entries(retries).forEach(([entity, refused]) => this.#retry(entity, refused, conflictText))
     }
 }
 

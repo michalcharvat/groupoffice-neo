@@ -3,6 +3,15 @@
 What happened and why in the neo web client core: incidents, investigations, verdicts.
 Code changes are in CHANGELOG-neo.md; current rules in docs/neo-*.md; open work on the session board.
 
+## 2026-12-17 — Data layer: neo reads 20-80× more data than GO 26 after a change
+- **Where:** `src/data/JmapStore.mjs` (stateChange → `pushReload()`), `src/jmap/Client.mjs`; measured on contacts in a go-cards instance, GO 26 `?webclient=classic` vs neo
+- **Refs:** [neo-runtime-diff-core.md](neo-runtime-diff-core.md) (card 20261217-105128, d40cbd503e) · cards 20261217-110740 (patch own updates), 20261217-120825 (one push stream)
+- **Measured** (entities read after the trigger, 26 / neo): own update 0 / 84, own create 2 / 88, delete 0 / 40, foreign change 3 / 42 (8.6 kB / 37.4 kB), page 2 scrolled 2 / 57, module hidden 3 while hidden / 0 while hidden and 43 on return. Selection kept in both; scroll position not proven.
+- **Cause:** (1) neo does not ask what changed: a state change of a watched type reloads the whole page, where 26 calls `Entity/changes` and gets the few changed ids; (2) no shared entity cache: every reload is `query` + `get` of all rows of the page, where 26 queries ids and gets only uncached or changed ones from GOUI `JmapDataSource`; (3) an own save is not recognised: neo reloads after the save and again 4-5 s later on the push of that same save (84 = 2 × ~42), where 26's `DataSourceStore.onDSChange` patches the row (`isOwnChange` / `applyPatches`) and loads nothing.
+- **Why it happened:** `JmapStore` (8ca06e6f1a, 2026-10-15) was ported from the ExtJS `go.data.Store` / `EntityStore`, which in GO 26 are thin wrappers over GOUI `JmapDataSource`; the GOUI logic (IndexedDB cache 2023, hidden-store postponement 2026-09-25, own-update patch 2026-10-08) was never read, and "reload the page on any change" was chosen as always correct without measuring its cost. `docs/neo-core-map.md` did not list the GOUI core at all until 2026-12-17.
+- **Correction:** the assumption that GO 26 ExtJS dialogs send no `ifInState` (`EntityStore.js:251` commented out) did not hold: every traced 26 contact save sent it.
+- **Decision (owner):** reduce the traffic. Order: own update patch + skip the own-save push reload (20261217-110740), one push stream (20261217-120825), then `Entity/changes` + `get` of only the changed ids for foreign changes (needs only the last state per type, not an IndexedDB cache). A full shared entity cache is not planned until these are measured.
+
 ## 2026-12-16 — Phone list on neo.mjs 14.2: compatibility check
 - **Where:** `src/list/PhoneList.mjs`, card container, notes on a phone, `#dev/mobilelist`
 - **Refs:** [neo-core-components.md: Phone list](neo-core-components.md#phone-list-gogridgridpanel-phonelist-golistlisttile-2026-12-16)

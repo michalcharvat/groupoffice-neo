@@ -27,7 +27,14 @@ export function markdownToHtml(markdown) {
         // task list items: the sanitiser drops <input>, show the state as a character
         .replace(/<input\b[^>]*\btype="checkbox"[^>]*>/g, input => /\bchecked\b/.test(input) ? '☑' : '☐');
 
-    return sanitizeHtml(html)
+    // GOUI Markdown.styleImage(): fit the width, and the size from addImageSize() so the text does not jump while the
+    // image loads (after the sanitiser, which drops these attributes on img; the values are digits only)
+    return sanitizeHtml(html).replace(/<img src="([^"]*)"/g, (tag, src) => {
+        const size = /(?:[?&]|&amp;)w=(\d+)&(?:amp;)?h=(\d+)/.exec(src);
+        return size
+            ? `<img width="${size[1]}" height="${size[2]}" style="max-width: 100%; height: auto; aspect-ratio: ${size[1]} / ${size[2]}" src="${src}"`
+            : `<img style="max-width: 100%; height: auto" src="${src}"`
+    })
 }
 
 /**
