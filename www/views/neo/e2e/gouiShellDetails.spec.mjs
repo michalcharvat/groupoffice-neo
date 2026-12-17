@@ -97,10 +97,8 @@ test('link search: ArrowDown moves into the results, ↓ and Space pick rows by 
 		  addId    = await component(app, {className: 'GO.links.AddLinkButton'}, {rootId: detailId});
 
 	await page.locator('#' + addId).click();
-	// a menu when modules add new item types: "Existing item" opens the search
-	const existing = page.locator('.go-menu').getByText('Existing item', {exact: true});
-
-	await existing.isVisible().then(shown => shown && existing.click());
+	// the notes module adds new item types, so "+" is a menu: "Existing item" opens the search
+	await page.locator('.go-menu').getByText('Existing item', {exact: true}).click();
 
 	const winId    = await component(app, {className: 'GO.links.CreateLinkWindow'}),
 		  searchId = await component(app, {reference: 'searchField'}, {rootId: winId}),
