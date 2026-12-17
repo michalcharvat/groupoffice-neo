@@ -18,7 +18,7 @@ import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
 import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
-import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
+import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {replaceRoute} from '../../../../../../../views/neo/src/history.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
@@ -264,6 +264,7 @@ class Main extends ModulePanel {
                         handler  : 'up.toggleView'
                     }, {
                         module   : SearchButton,
+                        filters  : () => suggestedFilters(TASK_FILTERS, 'Task'),
                         listeners: {search: ({text}) => this.onSearch(text)}
                     }, {
                         module   : SplitButton,
