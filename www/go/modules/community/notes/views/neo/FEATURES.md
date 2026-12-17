@@ -10,11 +10,11 @@ and a test for each. Line numbers as of that date.
 | | rows | share |
 |---|---|---|
 | neo code present | 70 | 100 % |
-| e2e asserts it through the UI (✓) | 8 | **11 %** |
+| e2e asserts it through the UI (✓) | 15 | **21 %** |
 | e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 23 | 33 % |
-| no e2e (✗) | 39 | 56 % |
+| no e2e (✗) | 32 | 46 % |
 
-So "surely ported" (proven by a test end to end) is 11 %, 44 % counting the partial rows. The code is there for every
+So "surely ported" (proven by a test end to end) is 21 %, 54 % counting the partial rows. The code is there for every
 row; the rest is ported but not verified. A first pass said 30 %; the Codex review showed that 13 of those tests
 call `submit()`, `onDelete()` and the like instead of the control, or assert only part of the row, which the legend
 counts as ◐.
@@ -113,13 +113,13 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 56 | Lock: password and confirmation, "Passwords do not match" | N`view/NoteDialog.mjs:225`, `:361` | ✗ | ≠ D2 s31 |
-| 57 | Content encrypted in the browser on save, readable by 26 GOUI (`{ENCRYPTED}`) | N`view/NoteDialog.mjs:342`, N`view/Encrypt.mjs:76` | ✗ | ≠ D2 s31 |
-| 58 | Encrypted note in the dialog: last password, else asks; wrong password | N`view/NoteDialog.mjs:251` | ✗ | ≠ U5 s35 |
-| 59 | Lock turned off: saved unencrypted | N`view/NoteDialog.mjs:379` | ✗ | ≠ U5 s35 |
-| 60 | Detail: lock, click to decrypt, wrong password | N`view/NoteDetail.mjs:74`, `:110`, `:134` | ✗ | ≠ I s32; ≠ I s33 |
-| 61 | Phone tile never shows encrypted content | N`view/Main.mjs:216` | ✗ | = part s39 |
-| 62 | Old server-encrypted notes (`{GOCRYPT}`): `Note/decrypt`, read-only | N`view/Encrypt.mjs:52`, `:113`, N`view/NoteDetail.mjs:56` | ✗ | ≠ U4 s34 |
+| 56 | Lock: password and confirmation, "Passwords do not match" | N`view/NoteDialog.mjs:225`, `:361` | ✓ notesEncryption.spec:85 | ≠ D2 s31 |
+| 57 | Content encrypted in the browser on save, readable by 26 GOUI (`{ENCRYPTED}`) | N`view/NoteDialog.mjs:342`, N`view/Encrypt.mjs:76` | ✓ notesEncryption.spec:85 (decrypted with GOUI `aesGcmDecrypt`) | ≠ D2 s31 |
+| 58 | Encrypted note in the dialog: last password, else asks; wrong password | N`view/NoteDialog.mjs:251` | ✓ notesEncryption.spec:85 | ≠ U5 s35 |
+| 59 | Lock turned off: saved unencrypted | N`view/NoteDialog.mjs:379` | ✓ notesEncryption.spec:85 | ≠ U5 s35 |
+| 60 | Detail: lock, click to decrypt, wrong password | N`view/NoteDetail.mjs:74`, `:110`, `:134` | ✓ notesEncryption.spec:85 (found: no neo toast showed, `Notify.mjs` used neo 13 position names; fixed) | ≠ I s32; ≠ I s33 |
+| 61 | Phone tile never shows encrypted content | N`view/Main.mjs:216` | ✓ notesEncryption.spec:226 | = part s39 |
+| 62 | Old server-encrypted notes (`{GOCRYPT}`): `Note/decrypt`, read-only | N`view/Encrypt.mjs:52`, `:113`, N`view/NoteDetail.mjs:56` | ✓ notesEncryption.spec:180 (`{GOCRYPT2}` fixture; the older `{GOCRYPT}` format not tested) | ≠ U4 s34 |
 
 ## Settings and rights
 
