@@ -400,6 +400,23 @@ checklist). The scope grew since the baseline (27 files, 3885 code lines: the me
 Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
 (either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
 
+### After C08: core detail, links, comments, preview (2026-12-18)
+
+Run on the card instance :8035: unit (2,353 passing) + only the scope's e2e specs (coordinator, 2026-12-17: no full
+suite while the e2e queue is the bottleneck): `addLinkButtonPermission`, `linkBrowserPreview`, `linkCards`,
+`formGouiDetails`, `gouiShellDetails`, `splitButton`, `windowTools`, `detailLinks`, `detailReadMore`, and the
+comments, history, notes, addressbook, tasks, email and files specs (94 tests: 86 passed, 8 failed: `detailLinks`
+"⋮ Open" (Delete timing under coverage, since waited for), comments "add, edit and delete (user)", and known failing
+notes / tasks / email / files specs). Fewer specs than the baseline's full suite, so the e2e column is a lower bound.
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 37 | 3722 | 60.6 | 71.1 | 82.0 | 64.8 |
+| after (scope specs) | 37 | 3914 | 65.8 | 82.0 | 91.2 | 77.5 |
+
+Per folder after: detail 90.9 / 76.8, links 90.4 / 77.4 (was 72.3 / 54.5), comments 91.9 / 73.7, preview 95.2 / 82.7
+(either % of lines / functions). Checklist (behaviour → test) and the two fixes: `docs/neo-test-coverage-c08.md`.
+
 ## After: M01 notes (2026-12-17)
 
 Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
