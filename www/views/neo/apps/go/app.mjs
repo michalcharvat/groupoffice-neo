@@ -2,6 +2,7 @@ import client from '../../src/jmap/Client.mjs';
 import {replaceRoute} from '../../src/history.mjs';
 import ModuleRegistry from '../../src/ModuleRegistry.mjs';
 import {load}  from '../../src/Translate.mjs';
+import {notifyError} from '../../src/Notify.mjs';
 import '../../src/form/textAutoComplete.mjs';
 import '../../src/form/textReadOnly.mjs';
 import '../../src/form/textTrim.mjs';
@@ -30,7 +31,26 @@ client.baseUrl = Neo.config.goBaseUrl || '/';
 globalThis.addEventListener('error', e => console.error(e.error || e.message));
 // neo prevents rejections nobody has to handle (destroyed instance, reply lost
 // to a closed window's port)
-globalThis.addEventListener('unhandledrejection', e => e.defaultPrevented || console.error(e.reason));
+globalThis.addEventListener('unhandledrejection', e => {
+    if (e.defaultPrevented) {
+        return
+    }
+
+    // notifyError() logs a transport error
+    e.reason?.transport ? showTransportError(e.reason) : console.error(e.reason)
+});
+
+// A request that timed out or could not reach the server and that no caller caught shows a toast in every
+// window, like the ExtJS error dialog (Jmap.js, common.js). The calls of one batch share the error, and one a
+// component showed already (notifyError() marks it) is not shown again.
+// shortcut: every window, ExtJS only in a visible tab; ask the main thread for the visibility if that bothers
+function showTransportError(error) {
+    if (error.notified) {
+        return
+    }
+
+    Object.entries(Neo.apps || {}).forEach(([windowId, app]) => notifyError({appName: app.name, windowId}, error))
+}
 
 // One shared App worker serves all GO windows (Neo.config.useSharedWorkers).
 // neo keeps a closed window's components alive: destroy its app and views.

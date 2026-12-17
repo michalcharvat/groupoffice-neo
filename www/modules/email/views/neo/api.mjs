@@ -114,7 +114,8 @@ export function setFlag(accountId, mailbox, uids, flag, clear=false) {
  * @returns {Promise<{messages?: Number[], progress?: Number}>}
  */
 export function moveToAccount(params) {
-    return client.legacy('email/message/move', {...params, messages: JSON.stringify(params.messages)})
+    // classic AccountsTree.js: 5 minutes, a batch of a big move takes long
+    return client.legacy('email/message/move', {...params, messages: JSON.stringify(params.messages)}, {timeout: 300000})
 }
 
 /**
