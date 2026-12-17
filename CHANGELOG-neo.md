@@ -1,4 +1,5 @@
 - Core: in the new web client a list you sorted (Notes) opens in your sort right away, with one request, instead of loading in the default order first
+- Core: the new web client opens one push connection instead of restarting it for every list it loads (up to 76 times when System settings opened), and it no longer reloads every open list each time that connection is renewed (every two minutes)
 - Core: in the new web client saving right after another save of the same kind of items (a new note book, then editing it; an encrypted note) is no longer refused with "Someone else changed this data meanwhile" when nobody else changed anything
 - Notes: in the new web client Ctrl+Enter (Cmd+Enter on a Mac) in the note text saves the note, as in the classic client, and after switching between the HTML and the Markdown editor the cursor is in the new editor
 - Core: in the new web client a custom field set with more than one column shows its fields in columns in the detail of an item, as in GroupOffice 26 (one column on a phone)
