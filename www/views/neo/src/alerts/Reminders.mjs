@@ -1,4 +1,5 @@
 import client from '../jmap/Client.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import {escapeHtml} from '../Format.mjs';
 import {resolveRoute, linkType} from '../links/linkTypes.mjs';
 import notificationCenter from './NotificationCenter.mjs';
@@ -10,6 +11,8 @@ const PREFIX = 'go-reminder-';
  * legacy modules), polled like the ExtJS GO.Checker: reminder/store every
  * $config['checker_interval'] seconds (120 by default), with Snooze (reminder/snooze) and
  * Dismiss (reminder/dismiss). Events and tasks remind through core alerts (Alerts.mjs).
+ * The same timer runs the `poll` of every module the user has access to (ExtJS
+ * GO.checker.registerRequest(), e.g. files/notification/unsent, which mails the folder notifications).
  */
 class Reminders {
     #userId = null
@@ -17,6 +20,8 @@ class Reminders {
     #listeners = []
     /** reminder id → JSON of the record last shown */
     #shown  = new Map()
+    /** polls whose request is still running */
+    #polling = new Set()
 
     start() {
         let me = this;
@@ -58,6 +63,8 @@ class Reminders {
         if (!me.#userId || globalThis.navigator?.onLine === false) {
             return
         }
+
+        me.#poll();
 
         let results;
 
@@ -117,6 +124,26 @@ class Reminders {
             snooze   : seconds => me.#task('reminder/snooze', record.id, {snooze_time: seconds}),
             onDismiss: () => me.#task('reminder/dismiss', record.id)
         }
+    }
+
+    /**
+     * the `poll` of every accessible module, each on its own: one failing does not stop the others; a poll
+     * still running is skipped (two files/notification/unsent at once could mail the same change twice)
+     */
+    #poll() {
+        let me = this;
+
+        ModuleRegistry.getConfigs('poll').forEach(poll => {
+            if (me.#polling.has(poll)) {
+                return
+            }
+
+            me.#polling.add(poll);
+
+            (async () => poll())()
+                .catch(e => console.warn('Module poll failed', e))
+                .finally(() => me.#polling.delete(poll))
+        })
     }
 
     async #task(route, id, params = {}) {
