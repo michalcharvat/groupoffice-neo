@@ -21,6 +21,8 @@ and go:neo-port.
 | `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Note |
 | store `fields` per grid | `Index.ts` `Note`, `NoteBook` interfaces | `model/Note.mjs`, `model/NoteBook.mjs` (`Neo.data.Model`) | NoteGrid, NoteBookGrid |
 
+Behaviours and which e2e test proves each: `FEATURES.md`.
+
 ## Decisions
 
 - **Note book permission level.** 6.8 `NoteBookCombo` lists books with write permission everywhere, GOUI lists all
