@@ -261,14 +261,17 @@ class Client {
      * `X-Bakalari-Credentials`): such a call goes in a request of its own, so no other call carries them.
      *
      *     client.call('SfBakalariAccount/connect', params, {headers: {'X-Bakalari-Credentials': encoded}})
+     *
+     * `origin`, with an Entity/set: the store or component that made the change and already shows it (see the
+     * 'change' event).
      * @param {String} method e.g. "Note/get"
      * @param {Object} args
-     * @param {Object} [options] {headers}
+     * @param {Object} [options] {headers, origin}
      * @returns {Promise<Object>} the method response arguments
      */
-    call(method, args={}, {headers=null}={}) {
+    call(method, args={}, {headers=null, origin=null}={}) {
         return new Promise((resolve, reject) => {
-            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, headers};
+            const call = {method, args, id: 'c' + (++this.#callId), resolve, reject, origin, headers};
 
             if (headers) {
                 this.#send([call], headers);
@@ -312,7 +315,9 @@ class Client {
 
         this.#baseState(entity, g.state);
 
-        return {list: g.list, total: q.total, ids: q.ids}
+        // state: what the list is at, for GO.data.JmapStore's own change check. Unknown when the type changed between
+        // the query and the get (another request committed in between): the ids may be older than the get's state
+        return {list: g.list, total: q.total, ids: q.ids, state: q.queryState === undefined || q.queryState === g.state ? g.state : undefined}
     }
 
     async get(entity, ids, properties) {
@@ -323,10 +328,13 @@ class Client {
 
     /**
      * @summary Entity/set with errors turned into exceptions (`error.response` holds the set response).
+     * @param {String} entity
+     * @param {Object} args
+     * @param {Object} [origin] the store or component that already shows the change (see call())
      * @returns {Promise<Object>} the set response
      */
-    async set(entity, {create, update, destroy, ifInState, '#ifInState': ifInStateRef}) {
-        const response = await this.call(entity + '/set', {create, update, destroy, ifInState, '#ifInState': ifInStateRef}),
+    async set(entity, {create, update, destroy, ifInState, '#ifInState': ifInStateRef}, origin = null) {
+        const response = await this.call(entity + '/set', {create, update, destroy, ifInState, '#ifInState': ifInStateRef}, {origin}),
               errors   = {...response.notCreated, ...response.notUpdated, ...response.notDestroyed},
               first    = Object.values(errors)[0];
 
@@ -933,6 +941,51 @@ class Client {
     }
 
     /**
+     * @summary Fires 'change' after a successful Entity/set (GOUI AbstractDataSource 'change'): {entity, changes:
+     * {created, updated, destroyed, oldState, newState}, origin, patches, serverUpdated, sent}. `patches`: per updated id the
+     * properties sent with those the server set merged over them (sent ids only); `serverUpdated`: the server's part alone. A
+     * GO.data.JmapStore that is the origin, or whose components all belong to it, patches its records instead of
+     * reloading.
+     * @param {Object} call the queued call
+     * @param {Object} args the answer
+     */
+    #fireChange(call, args) {
+        const entity = /^(\w+)\/set$/.exec(call.method)?.[1];
+
+        if (!entity || !args) {
+            return
+        }
+
+        const sent    = call.args?.update || {},
+              updated = args.updated || {},
+              patches = {};
+
+        // the ids sent only: an entity the server updated besides them (a related one) has no known patch
+        Object.keys(sent).forEach(id => patches[id] = {...sent[id], ...updated[id]});
+
+        try {
+            this.fire('change', {
+                entity,
+                changes: {
+                    created  : Object.values(args.created || {}).map(c => c?.id),
+                    updated  : Object.keys(updated),
+                    destroyed: args.destroyed || [],
+                    oldState : args.oldState,
+                    newState : args.newState
+                },
+                origin       : call.origin || null,
+                patches,
+                // the sent update object itself: a store tells its own save() by it
+                sent         : call.args?.update || null,
+                serverUpdated: updated
+            })
+        } catch (e) {
+            // a listener must not keep the call from answering
+            console.error('change', e)
+        }
+    }
+
+    /**
      * @summary fetch() with the request timeout; a timeout or an unreachable server rejects with a
      * translated message (Client.#transportError())
      * @param {String} url
@@ -1148,6 +1201,7 @@ class Client {
             } else {
                 this.#afterSet(c.method, r.args, false);
                 this.#afterGet(c, r.args);
+                this.#fireChange(c, r.args);
                 c.resolve(r.args)
             }
         });

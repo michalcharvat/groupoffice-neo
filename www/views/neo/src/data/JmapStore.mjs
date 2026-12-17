@@ -38,6 +38,15 @@ import {setDataAndFireLoad} from './setData.mjs';
  * Not with trackChanges (its changes are keyed by row):
  *
  *     toRecords(list) {return list.flatMap(m => m.attachments.map((a, i) => ({id: m.id + ':' + i, ...a})))}
+ *
+ * Own changes (GOUI DataSourceStore): an Entity/set made by this store (save()) or by an `origin` that holds all its
+ * components (client.set(entity, args, origin), GO.form.Dialog `origin`) patches the records in place instead of a
+ * reload, when it only updated records of which the patch is known and the store was at the set's oldState. A push
+ * whose state the store already holds (that of its own change, or of a reload after it) reloads nothing.
+ *
+ * Hidden: a push while none of the store's components is visible (GO tabs and cards unmount the inactive ones) marks
+ * the store dirty; it reloads once when one becomes visible. `reloadWhenHidden` reloads right away, for a store that
+ * more than its components depend on (a count on a button).
  */
 class JmapStore extends Store {
     static config = {
@@ -124,8 +133,31 @@ class JmapStore extends Store {
          * null: one row per entity (see the class docs)
          * @member {Function|null} toRecords=null
          */
-        toRecords: null
+        toRecords: null,
+        /**
+         * Reload on a push also when none of the store's components is visible (see the class docs)
+         * @member {Boolean} reloadWhenHidden=false
+         */
+        reloadWhenHidden: false
     }
+
+    /**
+     * The entity state the loaded records are at (Entity/get), moved on by a patched own change
+     * @member {String|null} loadedState=null
+     */
+    loadedState = null
+
+    /**
+     * States the loaded records moved past by patched own changes: a push of one came late and brings nothing new
+     * @member {Set<String>} passedStates
+     */
+    passedStates = new Set()
+
+    /**
+     * A push came while no component was visible: reload when one becomes visible
+     * @member {Boolean} dirty=false
+     */
+    dirty = false
 
     /**
      * Entities behind the loaded rows (toRecords): where loadMore() continues the query
@@ -188,13 +220,30 @@ class JmapStore extends Store {
         me.watchedTypes = watch;
 
         me.on('recordChange', me.onTrackedRecordChange, me);
+        me.removeChangeListener = client.on('change', event => me.isDestroyed || me.onClientChange(event));
 
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
-            if (!changed.some(e => watch.includes(e))) {
+        me.removeStateListener = client.on('stateChange', ({changed, states}) => {
+            const types = changed.filter(e => watch.includes(e));
+
+            if (!types.length) {
+                return
+            }
+
+            const state = states?.[me.entity];
+
+            if (me.showsCurrentQuery() && types.length === 1 && types[0] === me.entity && me.loadedState !== null &&
+                state !== undefined && (state === me.loadedState || me.passedStates.has(state))) {
+                // the records are at this state or past it: the push of an own change (patched or reloaded after it),
+                // or a late one from before it
                 return
             }
 
             if (me.isLoaded) {
+                if (!me.reloadWhenHidden && me.isHidden()) {
+                    me.postponeReload();
+                    return
+                }
+
                 // a pull to refresh waits for it
                 me.pushLoad = me.pushReload()
             } else if (me.isLoading) {
@@ -206,7 +255,232 @@ class JmapStore extends Store {
 
     destroy(...args) {
         this.removeStateListener?.();
+        this.removeChangeListener?.();
+        this.cancelPostponedReload();
         super.destroy(...args)
+    }
+
+    /**
+     * @summary The components showing this store (a grid and its body, a list, a combo's picker).
+     * @returns {Neo.component.Base[]}
+     * @protected
+     */
+    boundComponents() {
+        return Neo.manager.Component.items.filter(c => c.store === this && !c.isDestroyed)
+    }
+
+    /**
+     * @summary Whether the store has components and none of them is visible (GOUI DataSourceStore hasVisibleComponent()).
+     * @returns {Boolean}
+     * @protected
+     */
+    isHidden() {
+        const components = this.boundComponents();
+
+        return components.length > 0 && !components.some(c => JmapStore.shows(c))
+    }
+
+    /**
+     * @summary Whether a component shows: it and its parents mounted, not hidden and no inactive card (GO's module
+     * tabs and dialog cards keep their inactive cards in the DOM, `removeInactiveCards: false`, hidden by CSS).
+     * @param {Neo.component.Base} component
+     * @returns {Boolean}
+     */
+    static shows(component) {
+        for (let c = component; c; c = c.parent) {
+            if (!c.mounted || c.hidden || c.wrapperCls?.includes('neo-inactive-item')) {
+                return false
+            }
+        }
+
+        return true
+    }
+
+    /**
+     * @summary Marks the store dirty and reloads it once when one of its components becomes visible: watches what
+     * shows() reads on the components and their parents.
+     * @protected
+     */
+    postponeReload() {
+        let me = this;
+
+        me.dirty = true;
+
+        if (me.visibilityCleanups) {
+            return
+        }
+
+        const check = () => {
+            if (me.dirty && !me.isDestroyed && !me.isHidden()) {
+                me.cancelPostponedReload();
+                me.pushLoad = me.pushReload()
+            }
+        };
+
+        const watched = new Set();
+
+        me.boundComponents().forEach(c => {
+            for (; c; c = c.parent) {
+                watched.add(c)
+            }
+        });
+
+        me.visibilityCleanups = [...watched].flatMap(c => ['mounted', 'hidden', 'wrapperCls'].map(name => me.observeConfig(c, name, check)))
+    }
+
+    /**
+     * @summary Drops a reload postponeReload() waits with: a load runs anyway.
+     * @protected
+     */
+    cancelPostponedReload() {
+        this.dirty = false;
+        this.visibilityCleanups?.forEach(fn => fn?.());
+        this.visibilityCleanups = null
+    }
+
+    /**
+     * @summary Patches the records with an own change instead of reloading (GOUI DataSourceStore onDSChange()); other
+     * changes wait for their push.
+     * @param {Object} event client 'change': {entity, changes, origin, patches, serverUpdated}
+     * @protected
+     */
+    onClientChange({entity, changes, origin, patches, serverUpdated, sent}) {
+        let me = this;
+
+        // showsCurrentQuery(): not the rows of a query whose reload failed (the push retries it)
+        if (entity !== me.entity || !me.showsCurrentQuery() || !me.isOwnChange({changes, origin, patches})) {
+            return
+        }
+
+        // save() of this store: its records show the sent values already (relations resolved), only the server's are new
+        const fromSave = origin === me && !!sent && sent === me.lastSent,
+              values   = {};
+
+        // a load replaced the records while the save ran: they show the old values, the push reloads
+        if (fromSave && me.dropCount !== me.lastSentDrops) {
+            return
+        }
+
+        // the list may change: membership (filter) or order (sort), also by an id that is not loaded (it may come in);
+        // a relation id the record shows resolved
+        // updated[id] null: no server diff, or the user can no longer read it (moved to another container): unknown
+        if (changes.updated.some(id => serverUpdated[id] === null || me.affectsQuery(Object.keys(patches[id])) || !me.isPatchable(patches[id]))) {
+            return
+        }
+
+        for (const id of changes.updated) {
+            const record = me.findRecord(id);
+
+            if (!record) {
+                continue
+            }
+
+            // a field edited again while the save ran keeps the newer value, the next save sends it
+            const edited = me.changes.get(record[me.getKeyProperty()]) || new Set();
+
+            values[id] = {record, patch: Object.fromEntries(Object.entries(fromSave ? serverUpdated[id] || {} : patches[id])
+                .filter(([key]) => !edited.has(key)))}
+        }
+
+        me.patching = true;
+
+        try {
+            Object.values(values).forEach(({record, patch}) => Object.keys(patch).length && record.set(patch))
+        } finally {
+            me.patching = false
+        }
+
+        // the last 50, as the client's #passedStates: a push later than that reloads
+        me.passedStates.size >= 50 && me.passedStates.delete(me.passedStates.values().next().value);
+        me.passedStates.add(changes.oldState);
+        me.loadedState = changes.newState
+    }
+
+    /**
+     * @summary Whether changed fields can move records in or out of the query or change their order: a field the
+     * filter or the sort uses; any field when a filter key is no field of the records (a text search, a derived filter
+     * such as hasEmailAddresses) or the server's default order applies (no sort).
+     * @param {String[]} fields
+     * @returns {Boolean}
+     * @protected
+     */
+    affectsQuery(fields) {
+        const me     = this,
+              keys   = new Set(),
+              map    = me.serverSortProperties || {},
+              sample = (me.allItems || me).getAt?.(0),
+              walk   = value => value && typeof value === 'object' && (Array.isArray(value) ? value.forEach(walk) :
+                  Object.entries(value).forEach(([key, v]) => {key !== 'operator' && key !== 'conditions' && keys.add(key); walk(v)})),
+              sort   = me.getJmapSort();
+
+        walk(me.getJmapFilter());
+
+        // a filter or sort that is no field of the records (text, hasEmailAddresses, a sort by the related `category`)
+        // may depend on any field, and so does the server's default order (no sort)
+        const unknown = key => !me.model?.getField?.(key) && sample?.[key] === undefined,
+              sorted  = new Set(sort?.map(s => s.property.split('.')[0]));
+
+        if (!sort?.length || [...keys].some(unknown) || [...sorted].some(unknown)) {
+            return true
+        }
+
+        return fields.some(field => keys.has(field) || sorted.has(field) || [].concat(map[field] || []).some(property => sorted.has(property)))
+    }
+
+    /**
+     * @summary A loaded record by entity id (a key of the set response, always a string).
+     * @param {String} id
+     * @returns {Object|null}
+     * @protected
+     */
+    findRecord(id) {
+        const items = this.allItems || this;
+
+        return items.get(id) || items.get(Number(id)) || null
+    }
+
+    /**
+     * @summary Whether record.set() can apply a patch: top level properties, none of them the id of a relation the
+     * store resolves (the record shows the related entity).
+     * @param {Object} patch
+     * @returns {Boolean}
+     * @protected
+     */
+    isPatchable(patch) {
+        const fks = (this.relations || []).map(rel => relations.find(this.entity, rel.name || rel)).filter(Boolean)
+            .map(rel => (rel.path + rel.fk).split('.')[0]);
+
+        return Object.keys(patch).every(key => !key.includes('/') && !fks.includes(key))
+    }
+
+    /**
+     * @summary The change was made by this store or a component holding all of its components, and nothing else
+     * changed since the store loaded (GOUI DataSourceStore isOwnChange(), isOnlyPatched()).
+     * @param {Object} event
+     * @returns {Boolean}
+     * @protected
+     */
+    isOwnChange({changes, origin, patches}) {
+        let me = this;
+
+        if (!origin || !patches || !me.loadedState || changes.oldState !== me.loadedState || !changes.newState || me.toRecords) {
+            return false
+        }
+
+        // only updates of which the patch is known: a create or destroy changes the list
+        if (changes.created?.length || changes.destroyed?.length || !(changes.updated || []).every(id => id in patches)) {
+            return false
+        }
+
+        if (origin === me) {
+            return true
+        }
+
+        // every component must belong to the origin, else another one would keep showing old data
+        const components = me.boundComponents();
+
+        return components.length > 0 && components.every(c => c === origin ||
+            (origin.id && Neo.manager.Component.hasParent(c.id, origin.id)))
     }
 
     /**
@@ -222,7 +496,8 @@ class JmapStore extends Store {
         // a dotted field (customFields.x) is sent as its whole top level property; a calculated one is no property
         const names = (fields || []).filter(({name}) => !me.model?.getField?.(name)?.calculate).map(({name}) => name.split('.')[0]);
 
-        if (!me.trackChanges || !names.length) {
+        // patching an own change: the server's values, no edit
+        if (!me.trackChanges || !names.length || me.patching) {
             return
         }
 
@@ -335,7 +610,10 @@ class JmapStore extends Store {
         }
 
         try {
-            const response = await client.set(me.entity, {update});
+            // this store is the origin: its own change patches it (onClientChange()) instead of a reload
+            me.lastSent      = update;
+            me.lastSentDrops = me.dropCount;
+            const response = await client.set(me.entity, {update}, me);
 
             saved(Object.keys(update));
             return response
@@ -659,7 +937,7 @@ class JmapStore extends Store {
         me.isLoading = true;
 
         try {
-            const {list, total, ids} = await client.queryGet(me.entity, {
+            const {list, total, ids, state} = await client.queryGet(me.entity, {
                 filter    : me.getJmapFilter(),
                 sort      : me.getJmapSort(),
                 position,
@@ -682,6 +960,8 @@ class JmapStore extends Store {
 
             added.forEach(record => data.has(String(record.id)) && me.relationData.set(String(record.id), data.get(String(record.id))));
             me.totalCount  = total;
+            // pages of two states: no own change check until the next load
+            state !== me.loadedState && (me.loadedState = null, me.passedStates = new Set());
             // the query's ids: Entity/get may leave out some of them
             me.entityCount = position + (ids || list).length;
             // before add(): the grid asks for more (scrollEdge) while it renders the new rows
@@ -751,6 +1031,7 @@ class JmapStore extends Store {
 
         // this load queries after any push so far, unless a save needs the reload after it
         !me.changes.size && !me.saving && (me.pushPending = false);
+        me.cancelPostponedReload();
         me.isLoading = true;
         me.fire('beforeLoad', {});
 
@@ -759,7 +1040,7 @@ class JmapStore extends Store {
             // Inside try: if building it throws, finally still clears isLoading
             const queryKey = me.queryKey();
 
-            const {list, total, ids} = await client.queryGet(me.entity, {
+            const {list, total, ids, state} = await client.queryGet(me.entity, {
                 filter    : me.getJmapFilter(),
                 sort      : me.getJmapSort(),
                 position,
@@ -815,6 +1096,8 @@ class JmapStore extends Store {
 
             me.dropChanges();
             me.relationData   = data;
+            me.loadedState    = state ?? null;
+            me.passedStates   = new Set();
             me.loadedQueryKey = queryKey;
             me.loadedPosition = position;
             // fires the load event, also for an empty list or records equal to the old ones
