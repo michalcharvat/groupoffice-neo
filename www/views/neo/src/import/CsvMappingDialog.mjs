@@ -10,6 +10,7 @@ import {applyPath}   from '../util/Object.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {fmt, t}      from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
+import TextPrompt    from '../view/TextPrompt.mjs';
 import Window        from '../Window.mjs';
 import MappingEditor, {FIXED, NOT_MAPPED} from './MappingEditor.mjs';
 
@@ -76,6 +77,14 @@ class CsvMappingDialog extends Window {
     /**
      * @summary Builds the column mapping of the import.
      */
+    /**
+     * Counts profile requests: a late answer to an older one (setProfile(), loadProfile()) is dropped, so it cannot undo
+     * a later choice such as Copy as…
+     * @member {Number} profileRequest=0
+     * @protected
+     */
+    profileRequest = 0
+
     construct(config) {
         super.construct(config);
 
@@ -109,7 +118,18 @@ class CsvMappingDialog extends Window {
                     labelPosition: 'inline',
                     flex         : 1,
                     // user picks only (neo fires select from the list, {value: record})
-                    listeners    : {select: ({value}) => value?.id && me.loadProfile(value.id)}
+                    listeners    : {
+                        select: ({value}) => value?.id && me.loadProfile(value.id),
+                        // cleared by the user: nothing to copy or delete
+                        change: ({value}) => value || me.getReference('deleteProfile')?.disabled || me.setProfile(null)
+                    }
+                }, {
+                    module   : Button,
+                    reference: 'copyProfile',
+                    icon     : 'content_copy',
+                    tooltip  : t('Copy as') + '…',
+                    disabled : true,
+                    handler  : () => me.copyProfile()
                 }, {
                     module   : Button,
                     reference: 'deleteProfile',
@@ -251,15 +271,17 @@ class CsvMappingDialog extends Window {
      * @param {String} [fallbackName]
      */
     async setProfile(id, fallbackName) {
-        let me    = this,
-            combo = me.getReference('profile');
+        let me      = this,
+            combo   = me.getReference('profile'),
+            request = ++me.profileRequest;
 
         combo.value = id || null;
+        me.getReference('copyProfile').disabled   = !id;
         me.getReference('deleteProfile').disabled = !id;
 
         if (id) {
             const [profile] = await client.get('ImportMapping', [id], ['id', 'name']);
-            me.isDestroyed || (me.getReference('saveName').value = profile?.name || fallbackName || '')
+            me.isDestroyed || request !== me.profileRequest || (me.getReference('saveName').value = profile?.name || fallbackName || '')
         }
     }
 
@@ -268,12 +290,16 @@ class CsvMappingDialog extends Window {
      * @param {String} id
      */
     async loadProfile(id) {
-        let me = this;
+        let me      = this,
+            request = ++me.profileRequest;
+
+        // not copied before its mapping is here
+        me.getReference('copyProfile').disabled = true;
 
         try {
             const response = await client.call(me.entity + '/importCSVMapping', {id});
 
-            if (me.isDestroyed) {
+            if (me.isDestroyed || request !== me.profileRequest) {
                 return
             }
 
@@ -289,6 +315,30 @@ class CsvMappingDialog extends Window {
         } catch (e) {
             notifyError(me, e)
         }
+    }
+
+    /**
+     * Copy as… (copyTo()): the import saves the mapping as a new profile under the asked name,
+     * the chosen profile stays as it is
+     */
+    async copyProfile() {
+        let me = this;
+
+        const name = await TextPrompt.ask({
+            appName : me.appName,
+            windowId: me.windowId,
+            title   : t('Copy profile as'),
+            label   : t('Name'),
+            value   : me.getReference('saveName').value || ''
+        });
+
+        if (!name || me.isDestroyed) {
+            return
+        }
+
+        // no mappingId: Spreadsheet::saveMapping() creates a new ImportMapping
+        me.setProfile(null);
+        me.getReference('saveName').value = name
     }
 
     async deleteProfile() {
