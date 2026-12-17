@@ -1,3 +1,4 @@
+- Core: in the new web client a right click on a column header of a list offers "Freeze up to here" and "Unfreeze columns": the frozen columns stay in view when the list scrolls sideways, and the list remembers it, as in GroupOffice 26
 - Summary: in the new web client an announcement has a Permissions tab where you choose who may read it, as in the classic client
 - Core: in the new web client a new app password (My account, Account) needs at least one protocol: without one Save is refused with a message, as in GroupOffice 26
 - Core: in the new web client the categories of an event or a task are picked with check boxes in a list that stays open, so you can tick several at once and untick one to remove it, as in GroupOffice 26
