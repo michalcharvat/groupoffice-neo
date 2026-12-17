@@ -1,3 +1,4 @@
+- Core: in the new web client the text editor (notes, e-mail, announcements, HTML custom fields) has the toolbar of GroupOffice 26: a style menu for headings, inline code, left/centre/right alignment and an "Edit source" button to change the HTML directly
 - Core: in the new web client a list you sorted (Notes) opens in your sort right away, with one request, instead of loading in the default order first
 - Core: the new web client opens one push connection instead of restarting it for every list it loads (up to 76 times when System settings opened), and it no longer reloads every open list each time that connection is renewed (every two minutes)
 - Core: in the new web client saving right after another save of the same kind of items (a new note book, then editing it; an encrypted note) is no longer refused with "Someone else changed this data meanwhile" when nobody else changed anything
