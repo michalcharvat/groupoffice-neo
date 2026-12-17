@@ -3,6 +3,7 @@ import MenuList   from '../menu/List.mjs';
 import client     from '../jmap/Client.mjs';
 import {parseAddress} from '../Mail.mjs';
 import {t}        from '../Translate.mjs';
+import {thumbUrl} from '../Format.mjs';
 
 /** "user@example.com" */
 export const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
@@ -12,7 +13,7 @@ const SUGGEST_DELAY = 250;
 
 /**
  * @summary E-mail recipients as chips (GOUI goui-docs RecipientsField, an AutocompleteChips): typing
- * suggests users and contacts (Principal) with an e-mail address in a GO.menu.List below the box, as
+ * suggests the e-mail addresses of users and contacts (Search/email) in a GO.menu.List below the box, as
  * GO.form.AutocompleteField: Enter or Tab picks the first one, ArrowDown moves into the list (arrow keys,
  * Enter; Escape back to the input), a click picks one. Typed addresses ("john@example.com", "John Doe <john@example.com>") become
  * chips on Enter, "," or ";". The trigger button opens GO.view.RecipientPicker.
@@ -29,7 +30,7 @@ class RecipientCombo extends ChipsField {
         // many recipients: inside the box, as in every mail client
         chipsBelow: false,
         /**
-         * Suggestions while typing
+         * Suggestions while typing. shortcut: at most 20 (one Search/email page), page with `position` if more is needed
          * @member {Number} limit=10
          */
         limit: 10,
@@ -308,7 +309,8 @@ class RecipientCombo extends ChipsField {
             cls     : ['go-menu', 'go-autocomplete-menu', 'go-recipients-menu'],
             items   : me.suggestions.map((s, index) => ({
                 text   : s.name || s.email,
-                ...s.name && {detail: s.email},
+                ...(s.name || s.extra) && {detail: [s.name && s.email, s.extra && `(${s.extra})`].filter(Boolean).join(' ')},
+                ...s.photoBlobId && {image: thumbUrl(s.photoBlobId, 40)},
                 icon   : s.entity === 'User' ? 'person' : 'contact_mail',
                 handler: () => me.pick(index)
             }))
@@ -321,29 +323,25 @@ class RecipientCombo extends ChipsField {
     }
 
     /**
-     * Users and contacts matching the typed text
+     * Users and contacts matching the typed text, from Search/email like the ExtJS combo: every address of a
+     * contact, ordered by the last mail to it (e-mail setting), the department, the modules' searchemail hooks
      * @param {String} text
-     * @returns {Promise<Object[]>} [{name, email, entity}]
+     * @returns {Promise<Object[]>} [{name, email, entity, photoBlobId, extra}]
      */
     async suggest(text) {
-        const {list} = await client.queryGet('Principal', {
-            filter    : {text, type: 'individual', preferUser: true},
-            limit     : this.limit,
-            // no "entity": Principal/get answers an unknown property with all ids notFound
-            properties: ['id', 'name', 'email']
-        });
+        const {list} = await client.call('Search/email', {filter: {text}}),
+              seen   = new Set();
 
-        const seen = new Set();
-
-        // users first (preferUser): a user's own contact with the same address is left out
-        return list.filter(p => {
-            const key = String(p.email || '').toLowerCase();
+        // a user and their own contact share the address: the first one in the server order is kept
+        return list.filter(r => {
+            const key = String(r.email || '').toLowerCase();
             return key && !seen.has(key) && seen.add(key)
-        }).map(p => ({
-            name  : p.name || '',
-            email : p.email,
-            // user ids are numbers, other principals "Contact:12"
-            entity: /^\d+$/.test(String(p.id)) ? 'User' : String(p.id).split(':')[0]
+        }).slice(0, this.limit).map(r => ({
+            name       : r.name || '',
+            email      : r.email,
+            entity     : r.entity,
+            photoBlobId: r.photoBlobId || null,
+            extra      : r.extra || ''
         }))
     }
 
