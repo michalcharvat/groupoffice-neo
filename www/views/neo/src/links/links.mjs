@@ -232,8 +232,9 @@ export function renderLinks(items, {id, unlink=true, groups=true, edit=false}={}
  * @param {Object} [callbacks]
  * @param {Function} [callbacks.onChange] called once the menu edited or deleted a link
  * @param {Function} [callbacks.onOpen] called when a link is opened (the row or the menu's Open)
+ * @param {Function} [callbacks.onRow] a row click calls it first with the item; true: handled, the row does not open
  */
-export function onLinkListClick(owner, items, path, {onChange, onOpen} = {}) {
+export function onLinkListClick(owner, items, path, {onChange, onOpen, onRow} = {}) {
     const row  = path.find(node => node.cls?.includes('go-link')),
           item = row && items[Number(row.data?.index)],
           more = path.find(node => node.cls?.includes('go-link-more')),
@@ -246,7 +247,7 @@ export function onLinkListClick(owner, items, path, {onChange, onOpen} = {}) {
     }
 
     if (!more) {
-        open();
+        onRow?.(item) || open();
         return
     }
 

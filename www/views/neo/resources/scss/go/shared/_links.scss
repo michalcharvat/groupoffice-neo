@@ -104,6 +104,12 @@
         font-size: 1.8rem;
     }
 
+    // GO.links.LinkBrowser preview(): the clicked item's detail view
+    .go-link-browser-preview {
+        border-left: 1px solid var(--fg-line);
+        min-width  : 0;
+    }
+
     .go-select-search-description {
         margin: .8rem 1.6rem;
     }

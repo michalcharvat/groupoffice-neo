@@ -166,3 +166,18 @@ export function linkTypeOptions() {
 
     return options.sort((a, b) => a.title.localeCompare(b.title))
 }
+
+/**
+ * @summary The link types of linkTypeOptions() whose items have a files folder (the server's
+ * EntityType `supportsFiles`), plus File and Folder (ExtJS go.links.EntityGrid `supportsFiles`)
+ * @returns {Promise<Object[]>} [{id, entity, filter, title, icon}]
+ */
+export async function fileLinkTypeOptions() {
+    // the server needs package and name to compute entities ("Typed property Module::$package")
+    const {list} = await client.queryGet('Module', {properties: ['id', 'package', 'name', 'entities']}),
+          withFiles = new Set(['File', 'Folder']);
+
+    list.forEach(module => Object.entries(module.entities || {}).forEach(([name, info]) => info?.supportsFiles && withFiles.add(name)));
+
+    return linkTypeOptions().filter(o => withFiles.has(o.entity))
+}

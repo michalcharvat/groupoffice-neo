@@ -909,13 +909,12 @@ Map row: map:346, map status before this diff: done. Verdict: done.
 - HERE: "Links", "Name", "Description" — neo `src/links/CreateLinkButton.mjs:29` (label), list via LinkGridCard/links.mjs.
 
 ### links/CreateLinkWindow.js — go.links.CreateLinkWindow → src/links/CreateLinkWindow.mjs
-Map row: map:347, map status before this diff: done. Verdict: partial.
-- GAP: `supportsFiles` (type list limited to entities with a files folder, plus File/Folder) — ExtJS `links/CreateLinkWindow.js:12`, `:103` → `links/EntityGrid.js:39`; neo: nothing (looked in `src/links/CreateLinkWindow.mjs`, `src/links/EntityGrid.mjs`; no `supportsFiles` anywhere in src); used by: www/modules/email/LinkAttachmentDialog.js:7, ported as modules/email/views/neo/view/message/attachments.mjs:260 which opens the dialog with every type, so "Save to item" offers items without a files folder.
+Map row: map:347, map status before this diff: done. Verdict: done (2026-12-17).
+- HERE (was GAP): `supportsFiles` (type list limited to entities with a files folder, plus File/Folder) — neo `src/links/CreateLinkWindow.mjs` `supportsFiles` → `src/links/EntityGrid.mjs` `supportsFiles` (types from `fileLinkTypeOptions()` in `src/links/linkTypes.mjs`: the server's Module `entities[].supportsFiles`); none checked searches the listed types only (ExtJS `CreateLinkWindow.js` search()). Set by the e-mail "Save to item" (`modules/email/views/neo/view/message/attachments.mjs` saveToItem(), a picked File saves into its folder) and the composer's "Add from item" (`ComposerWindow.mjs` pickItem()). Tests: `tests/links.test.mjs` (fileLinkTypeOptions, supportsFiles search), `modules/email/views/neo/e2e/email.spec.mjs` ("Add from item" offers only items with a files folder).
 - REPLACED: link() (Link/set create, "Saving...", "Error") — ExtJS `links/CreateLinkWindow.js:139-170` → neo `src/links/CreateLinkWindow.mjs:166` (Add returns the picks; the caller creates links with `src/links/links.mjs` createLinks()).
 - HERE: no type checked = search all types (selection edge) — neo `src/links/CreateLinkWindow.mjs:216`.
 - HERE: `stateId` — inherited `src/Window.mjs:195` (CreateLinkWindow does not set it, so its size is not remembered; trivial).
 - HERE: "Create link", "Ok" — neo `src/links/CreateLinkWindow.mjs:42`, `:166` (reworded "Add link", "Add").
-Card: `20261217-110825-neo-core-links-createlinkwindow-supports`
 
 ### links/EntityCombo.js — go.links.EntityCombo → src/links/linkTypes.mjs
 Map row: map:349, map status before this diff: done. Verdict: done.
@@ -926,12 +925,11 @@ Map row: map:350, map status before this diff: done. Verdict: done.
 - NOT NEEDED: "Name" column header — ExtJS `links/EntityGrid.js:67` (grid had `hideHeaders: true` at :13; neo check list `src/links/EntityGrid.mjs:86-87` has no header either).
 
 ### links/LinkBrowser.js — go.links.LinkBrowser → src/links/LinkBrowser.mjs
-Map row: map:352, map status before this diff: partial. Verdict: partial.
-- GAP (not listed): preview pane (detail of the selected link shown inside the browser, `getPreviewPanel()`) — ExtJS `links/LinkBrowser.js:198`; neo: nothing (looked in `src/links/LinkBrowser.mjs`: a click opens the item in its module, `src/links/links.mjs:236-240`); used by: user-visible (map row already names it).
-- NOT NEEDED: phone back tool (`GO.util.isMobileOrTablet()` branch) — ExtJS `links/LinkBrowser.js:201` (switches between list and preview pane; without the preview pane there is nothing to switch).
+Map row: map:352, map status before this diff: partial. Verdict: done (2026-12-17).
+- HERE (was GAP): preview pane (`getPreviewPanel()`) — neo `src/links/LinkBrowser.mjs` preview(): a row click shows the detail view the item's module registers (ModuleRegistry `detailViews`, the neo `linkDetail`: notes, tasks, comments) in a pane right of the list, wired like LinkDetailWindow (`wireLinkDetail()` in `src/links/LinkDetailWindow.mjs`: home / Edit open the item in its module and close the browser, Delete hides the pane); items without a detail view still open in their module (`src/links/links.mjs` onLinkListClick() `onRow`), "Open" in the row menu always does. Tests: `tests/links.test.mjs` (onRow, preview()), `e2e/linkBrowserPreview.spec.mjs`.
+- NOT NEEDED: phone back tool (`GO.util.isMobileOrTablet()` branch) — ExtJS `links/LinkBrowser.js:201` (switches between list and preview pane; neo shows the pane beside the list, shortcut: on a phone the pane shares the width, a list/preview switch is a follow-up when phones use the Links window).
 - REPLACED: "Name", "Type", "Modified at" columns — ExtJS `links/LinkBrowser.js:131-167` → neo `src/links/links.mjs:193-216` (list grouped by type, name and modified date per row).
 - REPLACED: "Delete" row action (destroys the link) — ExtJS `links/LinkBrowser.js:276` → neo `src/links/links.mjs:260` (Unlink in the row menu, with confirmation at :101).
-Card: `20261217-110825-neo-core-links-createlinkwindow-supports`
 
 ### links/LinkBrowserMenuItem.js — go.links.LinkBrowserMenuItem, go.links.LinkBrowserButton → src/links/LinkBrowserButton.mjs
 Map row: map:353, map status before this diff: done. Verdict: done.
@@ -1708,7 +1706,7 @@ Card: `20261217-111937-neo-core-detail-of-an-entity-deleted-els`
 - HERE: `addLinkOnSave()` — neo `src/form/Dialog.mjs:327`; `addSharePanel()` — `:379`; custom field tabs (isTab) — `src/customfields/form.mjs:105`; discard prompt — `src/form/Dialog.mjs:1044-1047`; invalid → reveal field — `src/form/Dialog.mjs:940`; card menu only with >1 card — `:528`; maximize — `src/Window.mjs:183`.
 
 ### core:components/links/LinkBrowser.ts — LinkBrowser → src/links/LinkBrowser.mjs
-- GAP: preview pane (selecting a row loads the type's linkDetail() in a 500px pane inside the browser) — GOUI `core:components/links/LinkBrowser.ts:130-131`, `:223-234`, `:250-268`; neo: nothing (looked in `src/links/LinkBrowser.mjs:18`, "Not ported from GOUI: the preview pane"); used by: user-visible (link browse button in notes/tasks/calendar/comments details). Same gap as ExtJS row links/LinkBrowser.js, card `20261217-110825-neo-core-links-createlinkwindow-supports`.
+- HERE (was GAP): preview pane (selecting a row loads the type's linkDetail() in a pane inside the browser) — GOUI `core:components/links/LinkBrowser.ts:130-131`, `:223-234`, `:250-268` → neo `src/links/LinkBrowser.mjs` preview() (ModuleRegistry `detailViews`), see ExtJS row links/LinkBrowser.js.
 - REPLACED: "Select all" checkbox over the type list — GOUI `core:components/links/LinkBrowser.ts:56-62` → neo none checked = all types (`src/links/EntityGrid.mjs` class doc).
 - REPLACED: "Open" opens LinkDetailWindow — GOUI `core:components/links/LinkBrowser.ts:195-198`, `:237-247` → neo opens by route, else LinkDetailWindow (`src/links/links.mjs:130-149`, menu `:258`).
 

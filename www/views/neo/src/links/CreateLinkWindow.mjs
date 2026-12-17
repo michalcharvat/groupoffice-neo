@@ -28,7 +28,8 @@ const SORTS = [
  * name, id or modification date (newest first by default); choosing the current order again reverses it.
  *
  * `showDescription` adds the "Optional description" field of the new links; `singleSelect` keeps one
- * selected row (a click replaces it, a double click adds it right away).
+ * selected row (a click replaces it, a double click adds it right away). `supportsFiles` offers only items
+ * with a files folder, plus files and folders (ExtJS: e-mail "Save to item").
  *
  * @class GO.links.CreateLinkWindow
  * @extends GO.Window
@@ -54,6 +55,11 @@ class CreateLinkWindow extends Window {
          * @member {Boolean} singleSelect=false
          */
         singleSelect: false,
+        /**
+         * Only items with a files folder, plus files and folders (GO.links.EntityGrid supportsFiles)
+         * @member {Boolean} supportsFiles=false
+         */
+        supportsFiles: false,
         /**
          * Item that gets the links, excluded from the results: {entity, entityId}
          * @member {Object|null} exclude=null
@@ -108,6 +114,7 @@ class CreateLinkWindow extends Window {
                 reference: 'entityGrid',
                 cls      : ['go-select-search-types'],
                 flex     : 'none',
+                supportsFiles: me.supportsFiles,
                 listeners: {entitiesChange: ({entities}) => {
                     me.entities = entities;
                     me.search(me.getReference('searchField').value, true)
@@ -220,9 +227,36 @@ class CreateLinkWindow extends Window {
             return
         }
 
+        let {entities} = me;
+
+        if (me.supportsFiles && !entities.length) {
+            // none checked = every listed type (ExtJS), not every type
+            const grid = me.getReference('entityGrid');
+
+            await grid.typesLoaded;
+
+            if (me.isDestroyed || generation !== me.searchGeneration) {
+                return
+            }
+
+            if (grid.typesError) {
+                me.records = [];
+                me.getReference('results').html = `<div class="go-empty">${escapeHtml(grid.typesError.message || String(grid.typesError))}</div>`;
+                return
+            }
+
+            entities = grid.getEntities(true);
+
+            if (!entities.length) {
+                me.records = [];
+                me.renderResults();
+                return
+            }
+        }
+
         try {
             const {list} = await client.queryGet('Search', {
-                filter    : {...text ? {text} : {}, ...me.entities.length ? {entities: me.entities} : {}},
+                filter    : {...text ? {text} : {}, ...entities.length ? {entities} : {}},
                 sort      : [{...me.sort}],
                 limit     : 40,
                 properties: ['id', 'name', 'description', 'entity', 'entityId', 'filter', 'modifiedAt']

@@ -1,4 +1,4 @@
-import {attachPageSharedAppWorker, component, expect, login, openModule, openMyAccount, records, test, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, cleanUp, component, expect, jmap, login, openModule, openMyAccount, records, test, until} from 'go-neo-e2e';
 
 // The e-mail components (PORTING.md): MessagesGrid in Main, the address book pickers of
 // UnknownRecipientsDialog, SelectAccount in the sync settings. Needs an e-mail account for the composer.
@@ -226,5 +226,56 @@ test('email: the composer inserts images (upload and "Add from GroupOffice")', a
 		await expect(page.locator(`#${composerId} .go-attachmentsfield button[data-action="files"]`)).toHaveCount(0)
 	} finally {
 		await app.callMethod(composerId, 'close')
+	}
+});
+
+test('email: "Add from item" offers only items with a files folder (ExtJS LinkAttachmentDialog supportsFiles)', async ({neuralLink, page}) => {
+	const name = `e2e supportsfiles ${Date.now()}`;
+
+	await login(page);
+
+	try {
+		const [, [, {list: [book]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q'],
+			['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id']}, 'g']]);
+
+		await jmap(page, [['Note/set', {create: {n: {name, noteBookId: book.id, content: ''}}}, 's']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'email');
+
+		await app.callMethod(viewId, 'onCompose');
+
+		const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+
+		try {
+			// the attachments field's add menu → "Add from item"; it settles when the picker closes
+			const picking = app.callMethod(composerId, 'onAttachFrom', ['item']).catch(() => {});
+
+			const winId  = await component(app, {className: 'GO.links.CreateLinkWindow'}),
+				  gridId = await component(app, {reference: 'entityGrid'}, {rootId: winId}),
+				  win    = page.locator('#' + winId);
+
+			expect((await app.getComponent(winId, ['supportsFiles'])).supportsFiles).toBe(true);
+
+			// Note, File and Folder have a files folder; Comment has none
+			await until(async () => (await records(app, gridId)).some(r => r.entity === 'Folder'), 'the types with files listed');
+
+			const entities = (await records(app, gridId)).map(r => r.entity);
+
+			expect(entities).toEqual(expect.arrayContaining(['Note', 'File', 'Folder']));
+			expect(entities).not.toContain('Comment');
+			await expect(win.locator('.go-link-entity-grid').getByText('Comment', {exact: true})).toHaveCount(0);
+
+			// the search finds the note; every result is of a listed type
+			await win.getByRole('textbox').first().fill(name);
+			await until(async () => (await app.getComponent(winId, ['records'])).records?.some(r => r.name === name), 'the note found');
+			expect((await app.getComponent(winId, ['records'])).records.every(r => entities.includes(r.entity))).toBe(true);
+			await app.callMethod(winId, 'close');
+			await picking
+		} finally {
+			await app.callMethod(composerId, 'close')
+		}
+	} finally {
+		await cleanUp(page, 'Note', 'name', name)
 	}
 });

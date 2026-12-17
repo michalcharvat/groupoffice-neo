@@ -681,7 +681,7 @@ class ComposerWindow extends Window {
         const {default: SelectSearchDialog} = await import('../../../../../../views/neo/src/links/CreateLinkWindow.mjs');
 
         return new Promise(resolve => {
-            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item'), singleSelect: true});
+            const dialog = Neo.create(SelectSearchDialog, {appName: this.appName, windowId: this.windowId, title: t('Add from item'), singleSelect: true, supportsFiles: true});
 
             dialog.on('select', ({records}) => resolve(records?.[0] || null));
             dialog.on('close', () => resolve(null))
