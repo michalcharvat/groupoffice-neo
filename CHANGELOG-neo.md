@@ -1,3 +1,4 @@
+- Core: in the new web client on a phone the browser's back button from an opened item (a note, a contact) to the module shows the list again instead of leaving the item on the screen
 - Notes: in the new web client with no note book checked the Add button is disabled and opening Notes with an empty remembered selection shows no notes, as in the classic client
 - Core: in the new web client a click on the name of a note book, task list, category or saved filter in the sidebar shows only that one, as in the classic client; a click on its check box, or with Ctrl/Cmd, adds it to or removes it from the others
 - Core: in the new web client a save no longer silently overwrites a change someone else made to the same kind of items before it reached your screen: the save is refused with a message, so you can check the current data and save again (as in GroupOffice 26)

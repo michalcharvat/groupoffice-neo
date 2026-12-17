@@ -67,7 +67,7 @@ test in `www/views/neo/tests` and an e2e spec when the gap is user-visible. The 
 | `20261217-111325-neo-core-app-password-requires-a-protoco` | neo core: app password requires a protocol (found by the upstream-sync mode on the 2026-12-15 sync) |
 
 Map corrections besides the new partial rows: `grid/GroupingView.js` is done (collapsible groups at
-`src/grid/GridPanel.mjs:83,341`). `modules/ModulePanel.js` stays partial: `routeDefault` has no neo counterpart (card
+`src/grid/GridPanel.mjs:83,341`). `modules/ModulePanel.js` stayed partial: `routeDefault` had no neo counterpart (done 2026-12-17, card
 `20261217-112731-neo-core-modulepanel-root-route-shows-th`). The `legacy:windows/TabbedFormDialog.js` note "no apply button" is out of date
 (`Dialog.applyButton`). `go.Window` on a phone: replaced by `resources/scss/go/dialog/Base.scss:79-94`.
 
@@ -934,7 +934,7 @@ Map row: map:368, map status before this diff: done. Verdict: done.
 ### modules/ModulePanel.js — go.modules.ModulePanel → src/modules/ModulePanel.mjs
 Map row: map:369, map status before this diff: partial. Verdict: done.
 - NOT NEEDED: setTitle() / `titlechange` — ExtJS `modules/ModulePanel.js:4-8` (kept the panel header empty while updating the tab; the listed module user amd:stabilityvalidator/views/extjs3/MainPanel.js:529 calls setTitle on its own windows, not on the module panel; neo takes the tab title from ModuleRegistry `title`, `src/modules/ModulePanel.mjs:616-626`).
-- GAP (Codex review): routeDefault() shows the first panel of a responsive layout for the module root — ExtJS `modules/ModulePanel.js:12-16`; neo `src/modules/ModulePanel.mjs:167` sends '' to onUnknownRoute(''), empty by default (`:326`); `showCenter()` (`:525`) is not called. Modules may override it (sf:bakalari, sf:invoices). Card `20261217-112731-neo-core-modulepanel-root-route-shows-th` (verify on a phone first).
+- REPLACED (2026-12-17, was a GAP found by the Codex review): routeDefault() shows the first panel of a responsive layout for the module root — ExtJS `modules/ModulePanel.js:12-16`; neo `src/modules/ModulePanel.mjs:167` sends '' to onUnknownRoute(''), whose default drops the pending record and activates the center while the east is shown (`:328`; a phone on the west stays there): on a phone the browser's back from `#notes/note/1` to `#notes` showed the detail still, now the list. Modules that override onUnknownRoute() (calendar, email) keep their own root view. Tests: `tests/modulePanel.test.mjs`, `e2e/moduleRootRoutePhone.spec.mjs`. Card `20261217-112731-neo-core-modulepanel-root-route-shows-th`.
 - HERE: route selects the grid row if not selected (selection edge) — neo `src/modules/ModulePanel.mjs:223` (showRecord(): east panel, row selected, pending record selected when it shows up, :117).
 
 ### modules/SystemSettingsModuleGrid.js — go.modules.SystemSettingsModuleGrid → src/modules/SystemSettingsModuleGrid.mjs
