@@ -675,8 +675,8 @@ Map row: map:298, map status before this diff: done. Verdict: done.
 - REPLACED: text `Sorry, you don't have permissions to update this item` — ExtJS `form/EntityPanel.js:199` → neo `src/form/EntityPanel.mjs:408` (`describeError()` shows the SetError description, which the server sets to "Permission denied", go/core/jmap/EntityController.php:934).
 
 ### form/FileButtonField.js — go.form.FileButtonField → src/form/BlobField.mjs
-Map row: map:299, map status before this diff: done. Verdict: partial.
-- GAP: `idOnly` (submit only the blob id instead of the blob object) — ExtJS `form/FileButtonField.js:16`, `:150`; neo: nothing, `getSubmitValue()` always returns the object (looked in `src/form/BlobField.mjs:116-118`); used by: amd:formbuilder/views/extjs3/fields/ImageStatic.js:45 (`name: 'options.blobId', idOnly: true`).
+Map row: map:299, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: `idOnly` (submit only the blob id instead of the blob object) — ExtJS `form/FileButtonField.js:16`, `:150` → neo `src/form/BlobField.mjs` (`idOnly: true`: `getSubmitValue()` returns the id, null for none); used by: amd:formbuilder/views/extjs3/fields/ImageStatic.js:45. Tests: `tests/formFieldDetails.test.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - NOT NEEDED: `showFileName` — ExtJS `form/FileButtonField.js:8` (neo shows the file as a link; amd:portcall DocumentSetDialog.js:35 only hides the name on the button, cosmetic).
 - HERE: `showClearButton` — neo `src/form/BlobField.mjs:38` (`clearable`).
 - HERE: `autoUpload` — neo `src/form/BlobField.mjs:210` (always uploads on select).
@@ -750,8 +750,8 @@ Map row: map:311, map status before this diff: done. Verdict: done.
 - NOT NEEDED: `serverFormats` — ExtJS `form/NumberField.js:2` (legacy flag for posting localized strings; neo always submits a Number, `src/form/NumberField.mjs:213`).
 
 ### form/PasswordGeneratorField.js — go.form.PasswordGeneratorField → src/form/PasswordGeneratorField.mjs
-Map row: map:312, map status before this diff: done. Verdict: partial.
-- GAP: the generate trigger has no "Generate password" tooltip / accessible name — ExtJS `form/PasswordGeneratorField.js:6-11` (`'ext:qtip': t("Generate password")`); neo: nothing (looked in `src/form/PasswordGeneratorField.mjs:13-23`, icon-only trigger); used by: user-visible (users, usersettings, sf ntfy).
+Map row: map:312, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: the generate trigger's "Generate password" tooltip and accessible name — ExtJS `form/PasswordGeneratorField.js:6-11` → neo `src/form/PasswordGeneratorField.mjs` (GenerateTrigger `title` and `aria-label`). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - REPLACED: `triggerConfig` — ExtJS `form/PasswordGeneratorField.js:6` → neo `src/form/PasswordGeneratorField.mjs:69` (`triggers: [GenerateTrigger]`); sf:ntfy/views/extjs3/TopicField.js:12 extends Ext.form.TriggerField, not this class.
 Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
@@ -843,8 +843,8 @@ Map row: map:330, map status before this diff: partial. Verdict: done.
 - HERE: collapsing groups — neo `src/grid/GridPanel.mjs:83`, `:341` (`collapsibleGroups`); the map note "no collapsing groups" is stale.
 
 ### groups/GroupCombo.js — go.groups.GroupCombo, go.groups.GroupComboReset → src/groups/GroupCombo.mjs
-Map row: map:334, map status before this diff: done. Verdict: partial.
-- GAP (cosmetic): empty-field hint "Please select..." — ExtJS `groups/GroupCombo.js:5`; neo: nothing (looked in `src/groups/GroupCombo.mjs:10-23`, no placeholderText); used by: user-visible (otp, yubicoauthenticator, pwned system settings).
+Map row: map:334, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: empty-field hint "Please select..." — ExtJS `groups/GroupCombo.js:5` → neo `src/groups/GroupCombo.mjs` construct (`placeholderText` unless the caller gives one). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - HERE: `fieldLabel` — neo `src/groups/GroupCombo.mjs:22` (`labelText`, default t('Group')).
 - HERE: `hiddenName` — neo `src/groups/GroupCombo.mjs:14` (`name: 'groupId'`).
 - HERE: `allowBlank` — inherited neo.mjs field `required` (neo default not required = ExtJS GroupComboReset; a port of GroupCombo sets `required: true` where ExtJS relied on allowBlank:false).
@@ -1045,11 +1045,11 @@ Map row: map:385, map status before this diff: done. Verdict: done
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### smtp/AccountCombo.js — go.smtp.AccountCombo → src/smtp/AccountCombo.mjs
-Map row: map:386, map status before this diff: done. Verdict: partial
+Map row: map:386, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed)
 - HERE: `fieldLabel` → `labelText` default "Account (SMTP)" — neo `src/smtp/AccountCombo.mjs` construct (`config.labelText || (this.labelText = t('Account (SMTP)'))`).
 - HERE: `hiddenName: 'smtpAccountId'` → `name: 'smtpAccountId'`; `store` (gostore SmtpAccount) → `entity: 'SmtpAccount'` — neo `src/smtp/AccountCombo.mjs` static config; sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:2,39 already uses it.
-- NOT NEEDED: `emptyText` "Please select..." — ExtJS `smtp/AccountCombo.js:7` (neo combos have no placeholder core-wide; the field has its label).
-- GAP (not listed): the option text is only the e-mail address (`displayField: 'fromEmail'`), ExtJS shows "fromName: fromEmail" — ExtJS `smtp/AccountCombo.js:17`; neo `src/smtp/AccountCombo.mjs` (displayField fromEmail); two accounts with the same address and different sender names cannot be told apart; used by: sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:39 (user-visible).
+- NOT NEEDED: `emptyText` "Please select..." — ExtJS `smtp/AccountCombo.js:7` (the field has its label; ExtJS shows it only while empty).
+- FIXED: the option text "fromName: fromEmail" (only the address without a sender name) — ExtJS `smtp/AccountCombo.js:17` → neo `src/smtp/AccountCombo.mjs` (`displayRenderer`; typing searches the server's `text` filter: host name, sender name and address); used by: sf:mailqueue/views/neo/view/SystemSettingsPanel.mjs:39. Tests: `tests/formFieldDetails.test.mjs` (no SMTP account in the e2e data) (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
 ### smtp/AccountDialog.js — go.smtp.AccountDialog → src/smtp/AccountDialog.mjs
@@ -1343,8 +1343,8 @@ Map row: map:542, map status before this diff: done. Verdict: done.
 - REPLACED: event `reset` — ExtJS `legacy:form/SearchField.js:39` → neo `src/toolbar/SearchButton.mjs:124` (close fires `toggle {open:false}`; emptying fires `search {text:''}`).
 
 ### form/SelectCountry.js — GO.form.SelectCountry → src/form/SelectCountry.mjs
-Map row: map:543, map status before this diff: done. Verdict: partial.
-- GAP: placeholder "No country selected" in the empty country combo — ExtJS `legacy:form/SelectCountry.js:63`; neo: nothing (looked in `src/form/SelectCountry.mjs`, `src/form/LocalCombo.mjs`: no placeholderText); used by: user-visible (cosmetic; addressbook addresses).
+Map row: map:543, map status before this diff: done. Verdict: done (2026-12-17, gaps fixed).
+- FIXED: placeholder "No country selected" — ExtJS `legacy:form/SelectCountry.js:63` → neo `src/form/SelectCountry.mjs` construct (`placeholderText`, a caller config overrides). Tests: `tests/formFieldDetails.test.mjs`, `e2e/formFieldDetails.spec.mjs` (card `20261217-110825-neo-core-small-form-field-details-blobfi`).
 - HERE: `fieldLabel` "Country" default — neo `src/form/SelectCountry.mjs:43` (`labelText`).
 - HERE: `forceSelection` — inherited `neo.mjs/src/form/field/ComboBox.mjs:92` (default true).
 - HERE: `value` / `getValue` — neo `value` (ISO code), `src/form/SelectCountry.mjs:5`.

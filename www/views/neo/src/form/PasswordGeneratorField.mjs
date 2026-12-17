@@ -22,6 +22,12 @@ class GenerateTrigger extends Trigger {
         type     : 'generate'
     }
 
+    construct(config) {
+        super.construct(config);
+        // icon only: tooltip, role and accessible name
+        Object.assign(this.vdom, {role: 'button', title: t('Generate password'), 'aria-label': t('Generate password')})
+    }
+
     /**
      * @summary Generates a password into the field.
      * @protected

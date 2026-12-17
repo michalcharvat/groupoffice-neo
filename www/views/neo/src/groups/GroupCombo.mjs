@@ -19,7 +19,8 @@ class GroupCombo extends ComboBox {
 
     construct(config) {
         super.construct(config);
-        config.labelText || (this.labelText = t('Group'))
+        config.labelText || (this.labelText = t('Group'));
+        'placeholderText' in config || (this.placeholderText = t('Please select...'))
     }
 }
 
