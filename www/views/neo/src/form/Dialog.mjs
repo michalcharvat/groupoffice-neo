@@ -56,6 +56,12 @@ import {resolveRoute} from '../links/linkTypes.mjs';
  * - saveerror {error, validationErrors}
  */
 class Dialog extends Window {
+    /**
+     * Found by HtmlEditor (up({isFormDialog: true})): Ctrl/Cmd+Enter in the editor saves (GOUI Form)
+     * @returns {Boolean}
+     */
+    get isFormDialog() {return true}
+
     static config = {
         className: 'GO.form.Dialog',
         /**
@@ -725,7 +731,8 @@ class Dialog extends Window {
 
         me.setSaveDisabled(true);
         me.showError('');
-        me.isLoading = true;
+        // ExtJS EntityPanel submit: the dialog under a "Saving..." mask
+        me.isLoading = t('Saving...');
 
         try {
             await me.flushFields();

@@ -152,6 +152,28 @@ The "files run" column counts files of which at least one line ran.
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
 
+### After the coverage cards
+
+Each card reruns `npm run coverage` (unit + every e2e spec) on its own instance and adds its scope here; baseline
+from the table above.
+
+| card | scope | files | code lines | unit % | e2e % | either % | functions either % | run |
+|---|---|---|---|---|---|---|---|---|
+| C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
+| C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
+
+### After C03: core data layer (2026-12-17)
+
+Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/jmap | 907 | 93.3 | 74.2 | 96.7 | 98.5 | 86.6 / 86.2 |
+| core/data | 991 | 96.3 | 85.0 | 96.3 | 95.0 | 97.7 / 95.3 |
+| scope (jmap + data) | 1898 | 94.8 | 79.8 | 96.5 | 96.6 | 91.8 / 90.7 |
+
 ### Modules (notes, then community, legacy, amd, sf; largest uncovered first)
 
 | module | files | files run | code lines | unit % | e2e % | either % | functions either % |
@@ -294,6 +316,14 @@ The "files run" column counts files of which at least one line ran.
 | sf/cnbrates | 1 | 1 | 10 | 0.0 | 100.0 | 100.0 | – |
 | sf/rtm | 2 | 2 | 60 | 0.0 | 100.0 | 100.0 | 100.0 |
 
+### After the coverage cards
+
+One row per card, its scope next to the baseline above. "Run" says what the after numbers measured.
+
+| card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
+|---|---|---|---|---|---|---|
+| C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+
 ## Target
 
 Proposed from the baseline: the core is at 74 % of code lines and 64 % of functions, the community modules at 60 / 41 %,
@@ -369,3 +399,19 @@ checklist). The scope grew since the baseline (27 files, 3885 code lines: the me
 
 Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
 (either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
+
+## After: M01 notes (2026-12-17)
+
+Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
+`views/neo/e2e`; not the core specs, so less than the baseline's full suite: core specs such as moduleDeepLinks.spec
+also open notes).
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/notes, baseline | 13 | 12 | 1213 | 26.4 | 90.5 | 90.5 | 80.3 |
+| community/notes, after M01 | 13 | 13 | 1216 | 26.3 | 95.1 | 95.2 | 88.6 |
+
+Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6 ◐, 1 ✗ (row 79, core); new spec
+`notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
+(`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
+checked book (`Main.mjs:560`).

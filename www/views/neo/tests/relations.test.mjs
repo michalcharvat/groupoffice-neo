@@ -196,7 +196,8 @@ describe('GO.Relations', () => {
                   relations     : ['creator'],
                   record        : null,
                   showRecord    : record => {shown.push(record); panel.record = record},
-                  setRecord     : Panel.prototype.setRecord
+                  setRecord     : Panel.prototype.setRecord,
+                  hideLoadMask  : Panel.prototype.hideLoadMask
               },
               host  = {id: '7', createdBy: 2, customFields: {x: 1}};
 

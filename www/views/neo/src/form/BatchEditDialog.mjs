@@ -399,6 +399,8 @@ class BatchEditDialog extends Window {
         }
 
         button.disabled = true;
+        // ExtJS BatchEditDialog: masked "Saving..." while Entity/set runs
+        me.isLoading    = t('Saving...');
 
         try {
             const update   = Object.fromEntries(me.ids.map(id => [id, values])),
@@ -420,6 +422,8 @@ class BatchEditDialog extends Window {
                 button.disabled = false;
                 notifyError(me, e)
             }
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 }

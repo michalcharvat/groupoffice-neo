@@ -1,6 +1,6 @@
 import client from '../jmap/Client.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../Format.mjs';
-import {fmt, t} from '../Translate.mjs';
+import {t} from '../Translate.mjs';
 import ConfirmDialog from '../view/ConfirmDialog.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import EditLinkDialog from './EditLinkDialog.mjs';
@@ -93,18 +93,18 @@ export async function createLinks(fromEntity, fromId, targets, description='') {
 }
 
 /**
- * Asks, then deletes a link (GOUI linkDS.confirmDestroy())
+ * Asks "unlink this item?" (classic LinksDetailPanel), then deletes a link
  * @param {Neo.component.Base} owner for appName / windowId of the dialog
  * @param {Object} item {link, to}
  * @returns {Promise<Boolean>} true when deleted
  */
-export async function confirmUnlink(owner, {link, to}) {
+export async function confirmUnlink(owner, {link}) {
     const confirmed = await ConfirmDialog.ask({
         appName : owner.appName,
         windowId: owner.windowId,
-        message : to?.name
-            ? fmt(t("Are you sure you want to delete '{item}'?"), {item: t('Link') + ': ' + to.name})
-            : t('Are you sure you want to delete the selected item?')
+        // classic LinksDetailPanel
+        title   : t('Delete'),
+        message : t('Are you sure you want to unlink this item?')
     });
 
     if (!confirmed) {

@@ -177,7 +177,7 @@ class AccountDialog extends Dialog {
             return
         }
 
-        me.isLoading = true;
+        me.isLoading = t('Sync') + '…';
 
         try {
             const response = await client.call('DavAccount/sync', {accountId: me.form.currentId, collectionId: collection.id});

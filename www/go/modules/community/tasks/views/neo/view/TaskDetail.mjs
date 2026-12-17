@@ -164,11 +164,18 @@ class TaskDetail extends Panel {
             return
         }
 
+        const mask = t('Saving...');
+
+        me.isLoading = mask;
+
         try {
             await client.set('Task', {update: {[me.record.id]: values}})
             // the grid reloads on the push and shows the task again
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            // the reload after the push may mask "Loading..." meanwhile: only take our own away
+            me.isDestroyed || me.isLoading !== mask || (me.isLoading = false)
         }
     }
 

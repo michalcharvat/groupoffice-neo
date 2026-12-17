@@ -25,7 +25,7 @@ describe('davclient AccountsPanel sync (GOUI masks the list while it syncs)', ()
 
         const first = AccountsPanel.prototype.onAction.call(panel, 'sync', {id: 4});
 
-        assert.equal(panel.isLoading, true);
+        assert.equal(panel.isLoading, 'Sync…');
         await AccountsPanel.prototype.onAction.call(panel, 'sync', {id: 4});
         assert.equal(calls.length, 1);
 

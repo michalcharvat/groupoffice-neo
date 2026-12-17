@@ -4,6 +4,7 @@ import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window        from '../../../../../views/neo/src/Window.mjs';
 import AnnouncementDialog from './AnnouncementDialog.mjs';
@@ -87,7 +88,8 @@ class AnnouncementsDialog extends Window {
         let me = this;
 
         try {
-            const {results = []} = await client.legacy('summary/announcement/store', {sort: 'id', dir: 'DESC', limit: 500});
+            // ExtJS AnnouncementsGrid loadMask
+            const {results = []} = await withMask(me.getReference('table'), coreT('Loading...'), () => client.legacy('summary/announcement/store', {sort: 'id', dir: 'DESC', limit: 500}));
             me.isDestroyed || (me.getReference('table').records = results)
         } catch (e) {
             notifyError(me, e)

@@ -1,5 +1,5 @@
 // One loader everywhere: the page before neo starts (Neo.php .go-boot), GO.view.Viewport / MainView cards
-// (.go-loading) and every neo load mask (isLoading: System settings, login) show the same ring and text
+// (.go-loading) and every neo load mask (isLoading: dialogs, grids, System settings, login) show the same ring
 @mixin spinner {
     animation       : go-loading-spin .8s linear infinite;
     border          : 3px solid var(--fg-line);
@@ -29,19 +29,48 @@
         }
     }
 
-    // store masks (StoreLoading: .neo-store-load-mask, also the corner indicator) too; the wrapper in the
-    // selector outweighs neo's own gap rule (the mask sits in the vdom root, the class on the wrapper: descendant)
-    :is(.neo-masked, .neo-store-loading) :is(.neo-load-mask, .neo-store-load-mask) > .neo-load-mask-body {
-        color: var(--fg-secondary-text);
-        gap  : 12px;
+    // Load masks look like classic ExtJS (.ext-el-mask, .ext-el-mask-msg): a translucent grey veil over the
+    // content, which stays visible but takes no clicks, and the text in a centred box. isLoading: true (no text)
+    // shows the ring alone. Store masks (StoreLoading: .neo-store-load-mask) too, also with items (neo's
+    // non-blocking corner indicator becomes the veil, as a classic grid loadMask over its rows). The wrapper in the
+    // selector outweighs neo's own rules (the mask sits in the vdom root, the class on the wrapper: descendant).
+    :is(.neo-masked, .neo-store-loading) :is(.neo-load-mask, .neo-store-load-mask) {
+        // classic .ext-el-mask: --bg-dim, as the modal mask of a dialog (dialog/Base.scss)
+        background-color: color-mix(in srgb, var(--bg-dim) 50%, transparent);
+        cursor          : wait;
+        inset           : 0;
+        pointer-events  : auto;
 
-        // neo's spinner node (loadingSpinnerCls, Font Awesome by default) gives way to the GO ring
-        > :first-child:not(.neo-loading-message) {
-            display: none;
-        }
+        > .neo-load-mask-body {
+            background-color: transparent;
+            border-radius   : 0;
+            color           : var(--fg-secondary-text);
+            gap             : 12px;
+            padding         : 0;
 
-        &::before {
-            @include spinner;
+            // neo's spinner node (loadingSpinnerCls, Font Awesome by default) gives way to the GO ring
+            > :first-child:not(.neo-loading-message) {
+                display: none;
+            }
+
+            &::before {
+                @include spinner;
+            }
+
+            // classic .ext-el-mask-msg: the text in a raised box on the surface colour
+            &:has(> .neo-loading-message) {
+                background-color: var(--bg-low);
+                border          : 1px solid var(--fg-line);
+                border-radius   : 1.2rem;
+                box-shadow      : 0 .4rem 1.6rem rgba(0, 0, 0, .2);
+                color           : var(--fg-text);
+                font-size       : 1.8rem;
+                padding         : 2rem 4rem;
+            }
+
+            > .neo-loading-message {
+                white-space: nowrap;
+            }
         }
     }
 }

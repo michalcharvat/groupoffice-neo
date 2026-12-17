@@ -290,7 +290,7 @@ Map row: map:198, map status before this diff: done. Verdict: done
 - HERE: text "Import fieldsets from JSON-file" (import button) — neo `src/customfields/EntityDialog.mjs:63-71` (UploadButton "Import", admin only, `importJson()`; reworded).
 - HERE: text "Importing..." — neo `src/customfields/EntityDialog.mjs:504` `importJson()` (feedback "Import messages" at :519).
 - HERE: text "No items to display" — neo `src/grid/GridPanel.mjs:378`.
-- REPLACED: text "Deleting..." (mask) — `EntityPanel.js:462` → neo `src/customfields/EntityDialog.mjs:488-494` (`saving` flag while the delete runs).
+- DONE: text "Deleting..." (mask) — `EntityPanel.js:462` → neo `src/customfields/EntityDialog.mjs:488-494` (`saving` flag while the delete runs). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### customfields/ExportDialog.js — go.customfields.ExportDialog, go.customfields.ExportPanel → src/customfields/ExportDialog.mjs
 Map row: map:199, map status before this diff: done. Verdict: done
@@ -426,7 +426,7 @@ Map row: map:242, map status before this diff: done. Verdict: done
 
 ### util.js — go.util, go.lookupPrincipal, go.print, go.reload, go.Colors → src/util.mjs, src/Format.mjs, src/clipboard.mjs, src/Mail.mjs, src/download.mjs, src/print.mjs, src/export/exportEntities.mjs, src/import/importFile.mjs
 Map row: map:245, map status before this diff: done. Verdict: done
-- REPLACED: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification).
+- DONE: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:472`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
 - HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:490`.
 
@@ -574,7 +574,7 @@ Map row: map:288, map status before this diff: done. Verdict: done
 - REPLACED: `createFieldSet` (overridden by sf invoices InvoiceBatchEditDialog) — ExtJS `form/BatchEditDialog.js:38` → neo hooks `createFormItems()` / `restrictRows()` / `wrapItems()` / `createRow()` `src/form/BatchEditDialog.mjs:265-305`.
 - HERE: `setIds` → `ids` config — neo `src/form/BatchEditDialog.mjs:71`.
 - HERE: `submit` → `save()` with `Entity/set` update — neo `src/form/BatchEditDialog.mjs:387-420`.
-- REPLACED: `Saving...` mask — ExtJS `form/BatchEditDialog.js:117` → neo save button disabled while saving `src/form/BatchEditDialog.mjs:401`.
+- DONE: `Saving...` mask — ExtJS `form/BatchEditDialog.js:117` → neo save button disabled while saving `src/form/BatchEditDialog.mjs:401`. Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### form/CheckboxGroup.js — go.form.CheckboxGroup → src/form/CheckboxGroup.mjs
 Map row: map:289, map status before this diff: done. Verdict: done
@@ -671,7 +671,7 @@ Map row: map:298, map status before this diff: done. Verdict: done.
 - HERE: JMAP `Entity/get` — neo `src/form/EntityPanel.mjs:109`, `:376`.
 - HERE: JMAP `Entity/set` — neo `src/form/EntityPanel.mjs:361`.
 - HERE: texts `Warning` / `The entity has been modified by someone else…` — neo `src/form/Dialog.mjs:875-876`.
-- REPLACED: text `Saving...` (mask) — ExtJS `form/EntityPanel.js:167` → neo `src/form/Dialog.mjs:721` (`isLoading` while saving, Save disabled).
+- DONE: text `Saving...` (mask) — ExtJS `form/EntityPanel.js:167` → neo `src/form/Dialog.mjs:721` (`isLoading` while saving, Save disabled). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - REPLACED: text `Sorry, you don't have permissions to update this item` — ExtJS `form/EntityPanel.js:199` → neo `src/form/EntityPanel.mjs:408` (`describeError()` shows the SetError description, which the server sets to "Permission denied", go/core/jmap/EntityController.php:934).
 
 ### form/FileButtonField.js — go.form.FileButtonField → src/form/BlobField.mjs
@@ -883,7 +883,7 @@ Map row: map:340, map status before this diff: done. Verdict: done.
 Map row: map:341, map status before this diff: done. Verdict: done.
 - HERE: delete preset with confirmation ("Confirm", "Are you sure you want to delete this item?") — neo `src/import/ColumnSelectDialog.mjs:264-268` (reworded "Confirm delete" / "…delete '{item}'?").
 - REPLACED: "Create new preset" (+ prompt for a name) — ExtJS `import/ColumnSelectDialog.js:120` → neo `src/import/ColumnSelectDialog.mjs:88-96`, `:225` (Name field + Save: a changed name saves a new preset).
-- NOT NEEDED: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()).
+- DONE: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### import/CsvMappingDialog.js — go.import.CsvMappingDialog → src/import/CsvMappingDialog.mjs
 Map row: map:346, map status before this diff: done. Verdict: done.
@@ -899,7 +899,7 @@ Map row: map:343, map status before this diff: done. Verdict: done.
 
 ### license/LicenseDialog.js — go.license.LicenseDialog → src/license/LicenseDialog.mjs
 Map row: map:345, map status before this diff: done. Verdict: done.
-- REPLACED: "Saving..." mask — ExtJS `license/LicenseDialog.js:65` → neo `src/license/LicenseDialog.mjs:144` (field and save buttons locked while saving).
+- DONE: "Saving..." mask — ExtJS `license/LicenseDialog.js:65` → neo `src/license/LicenseDialog.mjs:144` (field and save buttons locked while saving). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### links/CreateLinkButton.js — go.links.CreateLinkButton → src/links/CreateLinkButton.mjs
 Map row: map:346, map status before this diff: done. Verdict: done.
@@ -950,7 +950,7 @@ Map row: map:356, map status before this diff: done. Verdict: done.
 ### login/BaseLoginPanel.js — go.login.BaseLoginPanel → src/login/AuthenticatorPanel.mjs
 Map row: map:357, map status before this diff: done. Verdict: done.
 - REPLACED: `success` event — ExtJS `login/BaseLoginPanel.js:6` → neo `src/login/AuthenticatorPanel.mjs:82` (`next` event; LoginView authenticates and advances, `apps/go/view/LoginView.mjs:350`). Users (sf:yubicoauthenticator) port to AuthenticatorPanel.
-- REPLACED: "loading..." mask — ExtJS `login/BaseLoginPanel.js:54` → neo `apps/go/view/LoginView.mjs:381` (`panel.isLoading = true`).
+- DONE: "loading..." mask — ExtJS `login/BaseLoginPanel.js:54` → neo `apps/go/view/LoginView.mjs:381` (`panel.isLoading = true`). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### login/ForcePasswordChangePanel.js — go.login.ForcePasswordChangePanel → src/login/ForcePasswordChangePanel.mjs
 Map row: map:359, map status before this diff: done. Verdict: done.
@@ -1002,7 +1002,7 @@ Map row: map:369, map status before this diff: partial. Verdict: done.
 Map row: map:371, map status before this diff: done. Verdict: done.
 - REPLACED: rpc `modules/module/updateModuleModel` (enable/disable of a non-refactored module) — ExtJS `modules/SystemSettingsModuleGrid.js:342` → neo `src/modules/SystemSettingsModuleGrid.mjs:227` (legacy `modules/module/update`; refactored modules Module/set at :220; the sort-order editor that also used it is commented out in ExtJS :205-210).
 - HERE: "Modules", "No modules available", "Check your installation folder…", "Author", "Disable"/"Enable"/"Install" — neo `src/systemsettings/ModuleTiles.mjs:129-183`.
-- NOT NEEDED: "Saving..." mask, "Error" alert — ExtJS `modules/SystemSettingsModuleGrid.js:305`, `:397` (neo awaits the call and reports through notifyError).
+- DONE: "Saving..." mask, "Error" alert — ExtJS `modules/SystemSettingsModuleGrid.js:305`, `:397` (neo awaits the call and reports through notifyError). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### oauth/ClientGrid.js — go.oauth.ClientGrid → src/oauth/SystemSettingsPanel.mjs
 Map row: map:373, map status before this diff: done. Verdict: done.
@@ -1054,7 +1054,7 @@ Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 
 ### smtp/AccountDialog.js — go.smtp.AccountDialog → src/smtp/AccountDialog.mjs
 Map row: map:387, map status before this diff: done. Verdict: done
-- REPLACED: "Sending..." mask while the test message is sent — ExtJS `smtp/AccountDialog.js:115` → neo `src/smtp/AccountDialog.mjs:125,133` (the test button is disabled during SmtpAccount/test).
+- DONE: "Sending..." mask while the test message is sent — ExtJS `smtp/AccountDialog.js:115` → neo `src/smtp/AccountDialog.mjs:125,133` (the test button is disabled during SmtpAccount/test). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 - REPLACED: "Failed" alert title — ExtJS `smtp/AccountDialog.js:132` → neo `src/smtp/AccountDialog.mjs:131` (notifyError with title "Error" and the same "Failed to send message to {email}" text + server description).
 
 ### smtp/GridPanel.js — go.smtp.GridPanel → src/smtp/GridPanel.mjs
@@ -1093,7 +1093,7 @@ Card: `20261217-110830-neo-core-settings-details-debug-warning`
 ### systemsettings/NotificationsPanel.js — go.systemsettings.NotificationsPanel → src/systemsettings/NotificationsPanel.mjs
 Map row: map:394, map status before this diff: done. Verdict: done
 - HERE: title "Notifications" — neo `src/systemsettings/cards.mjs:15`.
-- REPLACED: "Sending..." mask and "Failed" alert of "Send test message" — ExtJS `systemsettings/NotificationsPanel.js:109,128` → neo `src/systemsettings/NotificationsPanel.mjs:69-78` (button disabled while core/Settings/sendTestMessage runs; notify/notifyError, `:6`).
+- DONE: "Sending..." mask and "Failed" alert of "Send test message" — ExtJS `systemsettings/NotificationsPanel.js:109,128` → neo `src/systemsettings/NotificationsPanel.mjs:69-78` (button disabled while core/Settings/sendTestMessage runs; notify/notifyError, `:6`). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
 
 ### systemsettings/Panel.js — go.systemsettings.Panel → src/systemsettings/Panel.mjs
 Map row: map:395, map status before this diff: done. Verdict: done
@@ -1570,7 +1570,7 @@ Card: `20261217-111936-neo-core-autocompletechips-multi-select`
 - REPLACED: event `autocomplete` + `list` — GOUI `goui:component/form/AutocompleteField.ts:26`, `:75` → neo `entity` / `fetch` (`src/form/AutocompleteField.mjs:57`, `:91`); `valueToTextField` → `valueToText` (`:102`); `freeInput` → `forceSelection: false` (`:111`).
 
 ### goui:component/form/ChipsField.ts — ChipsField → src/form/ChipsField.mjs
-- GAP: keyboard chip selection: ArrowLeft/ArrowRight select a chip, Delete/Backspace removes the selected chip — GOUI `goui:component/form/ChipsField.ts:146-180`; neo: only Enter/Tab add and Backspace in an empty input removes the last chip (looked in `src/form/ChipsField.mjs:350-367`); used by: every chips field, e.g. calendar `EventWindow.ts:332`, maildomains `AliasDialog.ts:44`, core `CreateLinkField.ts:13` (user-visible).
+- FIXED (was GAP): keyboard chip selection: ArrowLeft/ArrowRight select a chip, Delete/Backspace removes the selected chip — GOUI `goui:component/form/ChipsField.ts:146-180` → neo `src/form/ChipsField.mjs:374` (`onKeyDown()`, `selectChip()` :363): in the empty input ArrowLeft selects the last chip and then the one before, ArrowRight the next and past the last back to the input, Delete/Backspace remove the selected chip and select the next one (GOUI); with no chip selected Backspace still removes the last chip at once (neo's existing behaviour, GOUI selects it first); any other key ends the selection (Chips' ArrowDown that opens the menu too, `src/form/Chips.mjs`), a value change drops it; a `role="status"` region in the box announces the selected chip to a screen reader (the focus stays in the input). The selected chip has `go-chip-selected` (`resources/scss/src/apps/go/form/ChipsField.scss`: selected background, an outline for coloured chips). Subclasses (Chips, CreateLinkField, RecipientCombo, AutocompleteChips) inherit it. Tests `www/views/neo/tests/formGouiDetails.test.mjs`, e2e `www/views/neo/e2e/formGouiDetails.spec.mjs`; card 20261217-111936-neo-core-form-details-from-goui-chips-ke.
 Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 
 ### goui:component/form/ComboBox.ts — ComboBox → src/form/ComboBox.mjs
@@ -1593,16 +1593,16 @@ Card: `20261217-111936-neo-core-formcontainer-keeps-unknown-val`
 - FIXED: `GO.form.DisplayField` — neo `src/form/DisplayField.mjs` (a `GO.form.Field` without input box, SCSS `resources/scss/src/apps/go/form/DisplayField.scss`): `renderer(value, field)` returning a string, a vdom Object/Array (the neo form of GOUI's Component) or a Promise of those with "Loading..." meanwhile (a Promise overtaken by a newer value is dropped), `htmlEncode` (default true; `escapeValue` is GOUI's deprecated alias, not ported), `hideWhenEmpty` (default true), `tagName` (not 'label': only that tag with the value), `displayDateField({withTime})` and `displayCheckboxField()`; tests `tests/displayField.test.mjs`.
 - FIXED: ports switched to it — maildomains DNS/DKIM status icons (`maildomains/views/neo/view/DnsSettingsPanel.mjs`, references `<name>Status` and the DKIM row), davclient `lastError` (`davclient/views/neo/view/AccountDialog.mjs:53`); both unnamed, so the form does not submit them.
 - REPLACED: core `customfields/Types.ts` detail display fields — neo `src/customfields/types.mjs` `detailHtml(field, value)` per type, listed by `src/customfields/DetailFieldsets.mjs:124-125` (detail views are a label/value list, not a form).
-- NOT NEEDED: GOUI `icon` on `displaydatefield()` ("today") — GO.form.Field has no leading icon (separate GAP under Field.ts); the core detail views drop it too (`customfields/Types.ts:151` passes `icon: undefined`).
+- NOT NEEDED: GOUI `icon` on `displaydatefield()` ("today") — GO.form.Field has no leading icon (text fields have `icon()`, see Field.ts); the core detail views drop it too (`customfields/Types.ts:151` passes `icon: undefined`).
 Card: `20261217-111936-neo-core-core-display-field-renderer-htm`
 
 ### goui:component/form/Field.ts — Field → src/form/Field.mjs / neo.mjs:form/field/Text.mjs
-- GAP: leading `icon` in a field — GOUI `goui:component/form/Field.ts:559-572`; neo: no icon config in neo.mjs Text/Base (looked in `neo.mjs:form/field/Text.mjs` config list) nor in GO.form.Field (`src/form/Field.mjs:20-50`); used by: maildomains `MailboxDialog.ts:45` ("alternate_email"), core `components/links/SelectSearchPanel.ts:87` ("search") (user-visible, cosmetic).
+- FIXED (was GAP): leading `icon` in a field — GOUI `goui:component/form/Field.ts:559-572` → neo `GO.form.IconTrigger` and `icon(name)` in `src/form/AffixTrigger.mjs:143`, `:191`: a decorative (aria-hidden) Material icon in neo's start trigger slot, as `prefix()`, for any neo text field: `triggers: [icon('search')]`; an empty inline-label field moves its label (the placeholder) after the icon (`resources/scss/src/apps/go/form/AffixTrigger.scss`). Used where GOUI has it: the link search `src/links/CreateLinkWindow.mjs:139` ("search", GOUI SelectSearchPanel) and maildomains `maildomains/views/neo/view/MailboxDialog.mjs:149` ("alternate_email"). GO.form.Field (composite fields) gets none: no GOUI user of `icon` on such a field. Tests `www/views/neo/tests/formGouiDetails.test.mjs`, e2e `www/views/neo/e2e/formGouiDetails.spec.mjs`; card 20261217-111936-neo-core-form-details-from-goui-chips-ke.
 - REPLACED: `buttons` → neo.mjs triggers (`src/form/textTriggers.mjs`); `prefix`/`suffix` (`goui:component/form/Field.ts:471`, `:912`) → `GO.form.AffixTrigger` (`src/form/AffixTrigger.mjs`); `hint` → GO.form.Field `hint` (`src/form/Field.mjs:30`) / neo.mjs `subLabelText`.
 Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 
 ### goui:component/form/Form.ts — Form → neo.mjs:form/Container.mjs + src/form/Dialog.mjs
-- GAP: Ctrl/⌘+Enter submits the form from any field (text area, HTML field) — GOUI `goui:component/form/Form.ts:121-130`; neo: Enter submits from an input only, any Ctrl/Meta key is skipped (looked in `src/form/submitOnEnter.mjs:44-47`; no Ctrl+Enter elsewhere in `src/form/Dialog.mjs`, `src/form/HtmlEditor.mjs`); used by: every GOUI form window (core `components/FormWindow.ts`), e.g. notes NoteDialog with its HTML content (user-visible).
+- FIXED (was GAP): Ctrl/⌘+Enter submits the form from any field (text area, HTML field) — GOUI `goui:component/form/Form.ts:121-130` → neo `src/form/submitOnEnter.mjs:45` (`isSubmitEnter()`): Ctrl/Cmd+Enter (not with Shift/Alt, not an IME Enter) submits from any field of a GO.form.Dialog, a text area too, not from a button (Cancel) or link; a component that binds Enter itself keeps it (picker, the mail composer's own Ctrl+Enter send), ChipsField releases Ctrl+Enter (`ownsEnterKey(data)`, `src/form/ChipsField.mjs:354`; its `flush()` turns typed text into a chip before the save). The HTML editor runs in the main thread and reports Ctrl+Enter as `ctrlenter`: `src/form/HtmlEditor.mjs:804` (`onHtmlCtrlEnter()`) now also saves the dialog it is in (`up({isFormDialog: true})`, `src/form/Dialog.mjs:63`), so notes' own listener is gone (`notes/views/neo/view/NoteDialog.mjs`). The Markdown field inherits the HTML editor's `ownsEnterKey()` but sends no `ctrlenter`: it releases Ctrl/Cmd+Enter to the form (`src/form/MarkdownField.mjs` `ownsEnterKey(data)`). Tests `www/views/neo/tests/formGouiDetails.test.mjs`, e2e `www/views/neo/e2e/formGouiDetails.spec.mjs`; card 20261217-111936-neo-core-form-details-from-goui-chips-ke.
 - REPLACED: invalid form → `Notifier.error()` toast — GOUI `goui:component/form/Form.ts:219`, `:225-227` → message in the dialog (`src/form/Dialog.mjs:941`).
 Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 
@@ -1614,7 +1614,9 @@ Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 Card: `20261217-111936-neo-core-htmleditor-default-toolbar-and`
 
 ### goui:component/form/RadioField.ts — RadioField → src/form/RadioGroup.mjs
-- GAP: `type` "button" (segmented toggle buttons) and "list" — GOUI `goui:component/form/RadioField.ts:56`; neo: radio buttons only, no type (looked in `src/form/RadioGroup.mjs:27-54`); used by: calendar `EventWindow.ts:365` (freeBusyStatus; neo uses a SelectField, `calendar/views/neo/view/EventDialog.mjs:198`), calendar `CalendarView.ts:51` ("list"), core `permissions/SharePanel.ts:208` (user-visible, look only).
+- FIXED (was GAP): `type` "button" (segmented toggle buttons) — GOUI `goui:component/form/RadioField.ts:56` → neo `src/form/RadioGroup.mjs:65` (`type: 'box' | 'button'`; 'button' puts the shared `.go-segments` frame on the options, `:91`, and `resources/scss/src/apps/go/form/RadioGroup.scss` hides the radio circles and gives the checked option the pressed background); used now by calendar `calendar/views/neo/view/EventDialog.mjs:200` (freeBusyStatus Busy / Free, was a SelectField; GOUI `EventWindow.ts:365`). Tests `www/views/neo/tests/formGouiDetails.test.mjs`, e2e `www/views/neo/e2e/formGouiDetails.spec.mjs`; card 20261217-111936-neo-core-form-details-from-goui-chips-ke.
+- REPLACED: `type` "list" — GOUI calendar `CalendarView.ts:51` (participation status in the event menu) → menu items with a radio icon, `calendar/views/neo/view/CalendarView.mjs:814`; no other GOUI user.
+- REPLACED: core `permissions/SharePanel.ts:208` (type "button" as a toolbar filter, not a form value) → `.go-segments` buttons, `src/permissions/SharePanel.mjs:167`.
 Card: `20261217-111936-neo-core-form-details-from-goui-chips-ke`
 
 ### goui:component/form/SelectField.ts — SelectField → src/form/SelectField.mjs
@@ -1636,7 +1638,7 @@ Card: `20261217-111936-neo-core-datepicker-month-year-lists-and`
 Card: `20261217-111936-neo-core-grid-shift-arrow-range-row-chec`
 
 ### goui:component/table/Table.ts — Table → src/grid/GridPanel.mjs
-- GAP: freeze columns at runtime: a right click on a header offers "Freeze up to here" / "Unfreeze columns", frozen columns stick on horizontal scroll and `frozenColumn` is kept in the state (on by default, `freezeColumns = true`, not with `fit`) — GOUI `goui:component/table/Table.ts:274-279,833-841,1170-1215,390`; neo: the header context menu has sort and group only (looked in `src/grid/GridPanel.mjs:2429-2470`; `:79` "columns locked at runtime" not supported); used by: every GOUI table with headers and without `fit`, e.g. notes `NoteGrid.ts`, tasks `TaskGrid.ts`, history `LogEntryGrid.ts`, maildomains `MailboxTable.ts`; user-visible.
+- DONE (was GAP): freeze columns at runtime: a right click on a header offers "Freeze up to here" / "Unfreeze columns", frozen columns stick on horizontal scroll and `frozenColumn` is kept in the state (on by default, `freezeColumns = true`, not with `fit`) — GOUI `goui:component/table/Table.ts:274-279,833-841,1170-1215,390`; neo: the header context menu has sort and group only (looked in `src/grid/GridPanel.mjs:2429-2470`; `:79` "columns locked at runtime" not supported); used by: every GOUI table with headers and without `fit`, e.g. notes `NoteGrid.ts`, tasks `TaskGrid.ts`, history `LogEntryGrid.ts`, maildomains `MailboxTable.ts`; user-visible. Fixed: `src/grid/GridPanel.mjs` `freezeColumns` (default true) / `frozenColumn` configs, `freezeUpTo(key)`; the right-click header menu (`showHeaderMenu()`) adds "Freeze up to here" / "Unfreeze columns" (not with `forceFit`, not on a column locked by its config, disabled on the last center column); `visibleColumns()` gives the columns up to the frozen one (a header group whole, `frozenEnd()`) `locked: 'start'` with a fixed width, neo then creates the locked start body (`View.updateBodies()`, hooked by `hookBodies()` for group bands, so the old "columns locked at runtime" note is gone). A center column always stays; as GOUI, columns wider than 75% of the grid are refused with "The frozen columns are too wide for the available space". State: `frozenColumn` saved (null overrides a configured one, as GOUI), restored, reset by `switchState()`. As GOUI, a flex column keeps the width it had when frozen (saved as a dragged width) and sizes as configured again once unfrozen (`autoWidth: true` in the state); the 75% check counts end-locked columns too; a drag across the boundary keeps the last column shown frozen as `frozenColumn` (`syncColumnOrder()`); encrypted custom field cells copy on click also in the new start body (`applyColumns()`). Tests: `tests/gridFreezeColumns.test.mjs`, `e2e/gridFreezeColumns.spec.mjs` (notes, neotest).
 - REPLACED: `getVisibleColumnButton()` / `getVisibleColumnMenu()` (notes `Main.ts:242`, history `Main.ts:168`, maildomains `DomainDetail.ts:246,338`) → `showColumnMenu(targetId)` from the module's button (`src/grid/GridPanel.mjs:46-58`).
 Card: `20261217-111936-neo-core-freeze-grid-columns-from-the-he`
 

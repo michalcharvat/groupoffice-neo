@@ -17,6 +17,7 @@ import AttachmentsField from './field/AttachmentsField.mjs';
 import CategoryField from './field/CategoryField.mjs';
 import LocationField from './field/LocationField.mjs';
 import ParticipantField from './field/ParticipantField.mjs';
+import RadioGroup    from '../../../../../../../views/neo/src/form/RadioGroup.mjs';
 import SelectField   from '../../../../../../../views/neo/src/form/SelectField.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
@@ -195,10 +196,12 @@ class EventDialog extends Dialog {
             calendarId: item.data.calendarId || null,
             flex      : 'none'
         }, row([{
-            module   : SelectField,
+            // GOUI EventWindow: segmented toggle buttons
+            module   : RadioGroup,
             name     : 'freeBusyStatus',
+            type     : 'button',
             flex     : 1,
-            options  : [{value: 'busy', text: t('Busy')}, {value: 'free', text: t('Free')}]
+            options  : [{value: 'busy', label: t('Busy')}, {value: 'free', label: t('Free')}]
         }, {
             module   : SelectField,
             name     : 'privacy',

@@ -3480,3 +3480,67 @@ filter so paging counts the rest). Tasks: `TaskLinkCard` puts the module's `Task
 exported from TaskGrid.mjs; list, progress and categories hidden as in classic). Tests `tests/linkGridCard.test.mjs`.
 `links.mjs` `renderLinks()` / `onLinkListClick()` remain for the LinkBrowser list only.
 
+
+## Load masks: the classic veil and text (owner decision 2026-12-17)
+
+Masks look like the classic client: a translucent grey veil over the content (the content stays visible, clicks land
+on the veil) with the text in a centred box: "Loading...", "Saving...", "Deleting...", "Sending...". Not the opaque
+layer neo draws by default. Every inventory row, also the modules and GOUI: `docs/neo-load-masks-inventory.md`.
+
+![Note dialog saving, light](images/neo-load-mask-light.png) ![Note dialog saving, dark](images/neo-load-mask-dark.png)
+
+- **API: neo's `isLoading`, with a text.** `cmp.isLoading = t('Saving...')` masks the component, `false` removes it.
+  `true` (no text) shows the GO ring on the veil without a box: give core and module masks a text. Clear it in a
+  `finally` (success and error), guarded by `isDestroyed`. A mask set after a delay only removes its own mask
+  (`loadMasked` flag), never another one (`GO.grid.GridPanel` loadMask, `GO.detail.Panel` load vs "Deleting...").
+- **One request under a mask: `withMask(cmp, t('Loading...'), () => request())`** (`src/util/withMask.mjs`): sets the
+  text, clears it in `finally`, only when the mask is still its own; overlapping calls on one component (tree levels
+  loading at once) keep it until the last ends. Modules use it for the classic `GO.request({maskEl})` and tree loader
+  masks.
+- **Theme**: `resources/scss/go/shared/_loading.scss` under `.neo-theme-go`, for `.neo-load-mask` and
+  `.neo-store-load-mask` (StoreLoading, also with items: the veil instead of neo's corner indicator). Veil
+  `color-mix(--bg-dim 50%, transparent)`, as the dialog's modal mask (classic `.ext-el-mask` is `--bg-dim`), box on
+  `--bg-low` with a `--fg-line` border, radius and shadow (classic `.ext-el-mask-msg`), `cursor: wait`. The GO ring
+  stops with `prefers-reduced-motion`. `dialog/Base.scss` keeps a masked dialog `position: fixed`.
+- **Tests**: `tests/loadMasks.test.mjs` (text while it runs, removed on success and on error, per core container),
+  `e2e/loadMaskVeil.spec.mjs` (a note dialog saving against a slowed `Note/set`: veil translucent, "Saving..." box
+  centred, a click on a field hits the veil, light and dark; `NEO_SCREENSHOTS=<folder>` saves the two pictures above).
+
+### Core masks: ExtJS vs neo
+
+| ExtJS (GO 26) | Text | Trigger | neo |
+|---|---|---|---|
+| form/EntityPanel.js:58 | Loading... | go.form.Dialog loads | `form/EntityPanel.mjs` `isLoading` |
+| form/EntityPanel.js:167 | Saving... | go.form.Dialog submit | `form/Dialog.mjs` submit() (every entity dialog, UserSettingsDialog) |
+| windows/TabbedFormDialog.js waitMsg | Saving... | legacy dialog submit | `dialog/TabbedFormDialog.mjs` submit() |
+| form/BatchEditDialog.js:117 | Saving... | batch edit | `form/BatchEditDialog.mjs` save() |
+| grid/GridPanel.js loadMask | Loading... | store load | `grid/GridPanel.mjs` loadMask, after 300 ms |
+| grid/GridTrait.js:428 | Deleting... | delete rows | `data/destroyEntities.mjs` (grids, details) |
+| panels/DisplayPanel.js:471 (GOUI DetailPanel spinner) | Loading... | detail load | `detail/Panel.mjs` load(), after 300 ms (`LOAD_MASK_DELAY`) |
+| (no mask in ExtJS) | Loading... / Saving... | settings load / save | `systemsettings/Dialog.mjs` |
+| systemsettings/NotificationsPanel.js:109 | Sending... | test mail | `systemsettings/NotificationsPanel.mjs` sendTestMessage() |
+| smtp/AccountDialog.js:115 | Sending... | test mail | `smtp/AccountDialog.mjs` sendTestMessage() |
+| license/LicenseDialog.js:65,94 | Saving... | save / decline | `license/LicenseDialog.mjs` save() |
+| users/UserDefaultsWindow.js:177 | (none) | save | `users/UserDefaultsWindow.mjs` submit(), "Saving..." |
+| users/SelectDialogPanel.js:159 | Loading... | "add all" | `view/RecipientPicker.mjs` addAll() |
+| defaultpermissions/ShareWindow.js:49,82 | Changing permissions... | Acl/reset (page) | `defaultpermissions/ShareWindow.mjs` reset(); submit() "Saving..." |
+| customfields/EntityPanel.js:77 | Importing... | import field sets | `customfields/EntityDialog.mjs` importJson() |
+| customfields/EntityPanel.js:462,472 | Deleting... | delete field (set) | `customfields/EntityDialog.mjs` remove() |
+| modules/SystemSettingsModuleGrid.js:10 | Loading... | module list | `modules/SystemSettingsModuleGrid.mjs` load() |
+| modules/SystemSettingsModuleGrid.js:305-497 | Saving... | enable, install, uninstall | `modules/SystemSettingsModuleGrid.mjs` busy() (until the list reloads) |
+| import/ColumnSelectDialog.js:166 | Saving... | export preset | `import/ColumnSelectDialog.mjs` savePreset() |
+| import/CsvMappingDialog.js:243,567 | Loading... / Importing... | mapping, import | `import/CsvMappingDialog.mjs` setStatus() (footer text and mask) |
+| util.js:495 | Exporting... | export (page) | `export/exportEntities.mjs`: the owner while the ids load and the server takes the job |
+| util.js:569 | Importing... | direct import (page) | `import/importFile.mjs`: the owner while Entity/import runs |
+| permissions/AclOverviewGrid.js:40 | (loadMask) | load | `permissions/AclOverviewDialog.mjs` |
+| login/UsernamePanel.js:126, BaseLoginPanel.js:54, ForgotDialog.js:52 | (none) / loading... | login, 2nd factor, forgot | `apps/go/view/LoginView.mjs`, "Loading..." on each form |
+| usersettings/LookAndFeelPanel.js:371 | Loading... | reset state | `usersettings/LookAndFeelPanel.mjs` resetState() (until the reload) |
+| MainLayout.js:1025 | Loading... | demo data (page) | `apps/go/view/MainView.mjs`: the main view |
+| links/CreateLinkWindow.js:157 | Saving... | create links | none needed: the neo window closes at once, the caller links |
+| AuthenticationManager.js:129 | Loading... | logout (page) | none: the page reloads to the login |
+| systemsettings/GeneralPanel.js:129 | Exporting... | language export | not ported (community/dev) |
+| form/KeyValueEditorGrid.js:57; legacy GO.request maskEl, multiselect Panel, UploadFile | Loading... | legacy | no neo counterpart; legacy module ports mask themselves |
+
+Module masks (each module's own operations, e.g. addressbook export, files, e-mail, sf/amd dialogs) are follow-ups,
+one card per repository: core-repo modules, sf, amd (lists in `docs/neo-load-masks-inventory.md`, "Module
+follow-ups"). A module that sets `isLoading = true` today shows the ring on the veil and should pass its classic text.

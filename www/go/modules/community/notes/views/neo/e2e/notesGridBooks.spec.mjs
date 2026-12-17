@@ -1,4 +1,4 @@
-import {apiSession, cleanUp, component, credentials, expect, jmap, login, openModule, records, saveDialog, searchToolbar, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, credentials, expect, jmap, login, openModule, records, saveDialog, searchToolbar, stopPush, test, until} from 'go-neo-e2e';
 
 /**
  * Answers the open confirm dialog with a click on its Yes button.
@@ -511,7 +511,7 @@ test('notes grid: more notes load on scroll', async ({neuralLink, page}) => {
 });
 
 // row 29: the multi select toolbar's batch edit sets a custom field of the selected notes
-test('notes grid: batch edit of the selected notes', async ({baseURL, neuralLink, page}) => {
+test('notes grid: batch edit of the selected notes', async ({baseURL, browser, neuralLink, page}) => {
 	const admin = await apiSession(baseURL, credentials('admin_')),
 		  dbName = 'e2eBatch' + Date.now(),
 		  [[, sets], [, fields]] = await admin.call([
@@ -549,12 +549,16 @@ test('notes grid: batch edit of the selected notes', async ({baseURL, neuralLink
 
 		await row.locator('.go-batch-edit-check').click();
 		await row.locator('input:not([type=checkbox])').fill('batched');
+		// the grid shows the new values by its own reload after the save (Main's BatchEditButton save listener), not a push
+		await stopPush(browser, page);
 		await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: dialogId})).click();
 
 		await untilEqual(async () => {
 			const [[, {list}]] = await jmap(page, [['Note/get', {ids: noteIds, properties: ['name', 'customFields']}, 'g']]);
 			return list.map(n => [n.name.replace(prefix + ' ', ''), n.customFields?.[dbName] || null]).sort()
-		}, [['b1', 'batched'], ['b2', 'batched'], ['b3', null]], 'b1 and b2 batched, b3 untouched')
+		}, [['b1', 'batched'], ['b2', 'batched'], ['b3', null]], 'b1 and b2 batched, b3 untouched');
+		await untilEqual(async () => (await records(app, gridId)).filter(n => n.customFields?.[dbName] === 'batched').map(n => n.name.replace(prefix + ' ', '')).sort(),
+			['b1', 'b2'], 'the grid records with the batched values')
 	} finally {
 		const created = sets.created?.s?.id;
 		if (created) {
