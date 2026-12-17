@@ -2,7 +2,7 @@ import Base      from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 import DomAccess from '../../../node_modules/neo.mjs/src/main/DomAccess.mjs';
 import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
 import {MIN_RESIZE, TABLE_LIMITS, applyTable, readTable, resizeElement} from '../htmlEditorTable.mjs';
-import {isSubmitEnter} from '../htmlEditorKeys.mjs';
+import {isSubmitEnter, punctuationKey} from '../htmlEditorKeys.mjs';
 
 /**
  * Main thread side of GO.form.HtmlEditor: the contenteditable editor and
@@ -140,9 +140,10 @@ class HtmlEditor extends Base {
      * @param {String} [data.blobUrl] download URL of a blob without its id ("…/download.php?blob=")
      * @param {Boolean} [data.submitOnEnter] Enter sends "htmlSubmit", Shift+Enter adds a line
      * @param {Boolean} [data.dropFiles] dropped files go to the worker ("htmlDropFiles"), not into the text
+     * @param {Boolean} [data.autoPunctuation] capital after ". ", "! ", "? " and Enter (user setting auto_punctuation)
      * @returns {Boolean} false when the field's DOM is missing
      */
-    createInstance({id, value = '', labels = {}, readOnly = false, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false}) {
+    createInstance({id, value = '', labels = {}, readOnly = false, token = null, mentions = false, pasteImages = false, uploadImages = false, blobUrl = '', submitOnEnter = false, dropFiles = false, autoPunctuation = false}) {
         let me   = this,
             root = DomAccess.getElement(id);
 
@@ -157,6 +158,8 @@ class HtmlEditor extends Base {
 
         const item = me.map[id] = {
             blobUrl,
+            // punctuationKey() state, null when the user setting is off; capNext is set by fill() and clicks
+            capitals : autoPunctuation ? {capNext: false, lastKey: null} : null,
             id,
             editor   : DomAccess.getElement(id + '__editor'),
             labels,
@@ -173,6 +176,7 @@ class HtmlEditor extends Base {
         };
 
         me.fill(item.editor, value, blobUrl);
+        me.resetCapitals(item);
         // the field renders the node locked until it is filled; unlocked here, in the same step as the
         // toolbar, not later by the field's vdom update: a command or focus in between would miss the editor
         me.setReadOnly({id, value: readOnly});
@@ -193,6 +197,8 @@ class HtmlEditor extends Base {
         });
         // resize handle on a clicked image or table (legacy HtmlEditorImageResize, NEWTablePlugin)
         on(item.editor, 'click', e => me.onEditorClick(item, e));
+        // the caret moved: what was typed before it no longer says whether a sentence starts
+        on(item.editor, 'mousedown', () => me.resetCapitals(item));
         // the handle follows its image when the editor or the page scrolls
         on(document, 'scroll', () => me.positionResize(item), true);
         on(window, 'resize', () => me.positionResize(item));
@@ -374,6 +380,7 @@ class HtmlEditor extends Base {
             // the "@name" and an Enter held for it belong to the replaced text
             this.hideMentions(item);
             this.fill(item.editor, value, item.blobUrl);
+            this.resetCapitals(item);
             this.updateToolbar(id)
         }
     }
@@ -960,6 +967,15 @@ class HtmlEditor extends Base {
             return
         }
 
+        const capital = item.capitals && punctuationKey(item.capitals, e);
+
+        if (capital) {
+            e.preventDefault();
+            // insertText keeps the browser's undo stack; its input event syncs the value
+            document.execCommand('insertText', false, capital);
+            return
+        }
+
         // Ctrl/Cmd+Enter: "htmlCtrlEnter", e.g. a dialog saves (6.8 go.form.HtmlEditor ctrlenter); open mention suggestions take it first
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
             e.preventDefault();
@@ -978,6 +994,15 @@ class HtmlEditor extends Base {
             e.preventDefault();
             this.exec(id, e.shiftKey ? 'outdent' : 'indent')
         }
+    }
+
+    /**
+     * @summary Capital after punctuation starts over: a capital first only in an empty editor (legacy capitalized
+     * the first letter anywhere, also mid-sentence in loaded text).
+     * @param {Object} item
+     */
+    resetCapitals(item) {
+        item.capitals && Object.assign(item.capitals, {capNext: !item.editor.textContent.trim(), lastKey: null})
     }
 
     /**

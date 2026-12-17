@@ -104,6 +104,20 @@ describe('JmapStore: own changes patch, hidden stores wait (GOUI DataSourceStore
         assert.equal(store.loadedState, '2')
     });
 
+    it('does not patch a new id of a relation the store resolves (the row shows the related name), nor a JMAP patch path', () => {
+        // creator (Principal by createdBy) needs no declaration
+        store.relations = ['creator'];
+
+        client.fire('change', change({patches: {1: {createdBy: '5'}}}));
+        assert.equal(store.loadedState, '1', 'relation id: the push reloads the row with its new creator');
+
+        client.fire('change', change({patches: {1: {'customFields/color': 'red'}}}));
+        assert.equal(store.loadedState, '1', 'patch path');
+
+        client.fire('change', change());
+        assert.equal(store.get('1').name, 'x', 'another field of the same store is still patched')
+    });
+
     it('does not patch a change of a field the filter or the sort uses, or any field during a text search', () => {
         store.jmapFilter = {name: 'a'};
         asLoaded();

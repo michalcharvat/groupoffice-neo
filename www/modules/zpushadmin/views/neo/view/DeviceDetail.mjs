@@ -158,11 +158,18 @@ class DeviceDetail extends Panel {
             return
         }
 
+        const mask = coreT('Loading...');
+
+        me.isLoading = mask;
+
         try {
             await client.legacy('zpushadmin/admin/resyncDevice', {deviceId: device.device_id, username: device.username});
             notify(me, t('Resync Device') + ': ' + device.device_id)
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            // the detail's own load mask may have come meanwhile: only take ours away
+            me.isDestroyed || me.isLoading !== mask || (me.isLoading = false)
         }
     }
 }

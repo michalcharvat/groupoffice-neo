@@ -16,7 +16,7 @@ import {t}          from '../Translate.mjs';
 export const USER_PROPERTIES = ['id', 'username', 'displayName', 'avatarId', 'dateFormat', 'timeFormat', 'language',
     'start_module', 'theme', 'themeColorScheme', 'isAdmin', 'mute_sound', 'mute_reminder_sound',
     'mute_new_mail_sound', 'confirmOnMove', 'timezone', 'firstWeekday', 'decimalSeparator', 'thousandsSeparator',
-    'currency', 'shortDateInList'];
+    'currency', 'shortDateInList', 'auto_punctuation'];
 
 class Client {
     /** Web root of Group Office, e.g. "/" */

@@ -6,6 +6,7 @@ import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
 import {t}           from '../../util.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import * as accountApi from './accountApi.mjs';
 import ImapAclUserDialog from './ImapAclUserDialog.mjs';
 import {centered}    from './RecordDialog.mjs';
@@ -100,7 +101,8 @@ class ImapAclDialog extends Window {
         let me = this;
 
         try {
-            const records = await accountApi.imapAcl(me.accountId, me.mailbox, deleteIdentifiers);
+            // ExtJS ImapAclDialog grid loadMask
+            const records = await withMask(me.getReference('table'), coreT('Loading...'), () => accountApi.imapAcl(me.accountId, me.mailbox, deleteIdentifiers));
             me.isDestroyed || (me.getReference('table').records = records)
         } catch (e) {
             notifyError(me, e)

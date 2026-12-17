@@ -4,6 +4,8 @@ import client  from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import TreePanel    from '../../../../../../views/neo/src/tree/TreePanel.mjs';
 import Window, {headerTools} from '../../../../../../views/neo/src/Window.mjs';
+import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import {t, unescapeHtml} from '../../util.mjs';
 
 /**
@@ -59,7 +61,8 @@ class PortletFoldersDialog extends Window {
             reference   : 'tree',
             flex        : 1,
             defaultIcon : 'folder',
-            nodeProvider: async node => (await client.legacy('email/portlet/portletTree', {node: node?.id ?? 'root'})).map(treeNode),
+            // ExtJS: the loader masks the dialog
+            nodeProvider: async node => (await withMask(me, coreT('Loading...'), () => client.legacy('email/portlet/portletTree', {node: node?.id ?? 'root'}))).map(treeNode),
             listeners   : {checkChange: ({node, checked}) => me.onCheckChange(node, checked)}
         }, {
             module: Toolbar,
@@ -82,8 +85,8 @@ class PortletFoldersDialog extends Window {
         let me = this;
 
         try {
-            await client.legacy(checked ? 'email/portlet/enablePortletFolder' : 'email/portlet/disablePortletFolder',
-                {account_id: node.accountId, mailbox: node.mailbox})
+            await withMask(me, coreT('Loading...'), () => client.legacy(checked ? 'email/portlet/enablePortletFolder' : 'email/portlet/disablePortletFolder',
+                {account_id: node.accountId, mailbox: node.mailbox}))
         } catch (e) {
             if (!me.isDestroyed) {
                 notifyError(me, e);

@@ -76,8 +76,10 @@ modules lower than their specs would give:
 
 - **sf**: all 61 sf specs that ran failed before their first step with `Cannot find package '@playwright/test'
   imported from …/e2e/playwright.config.mjs`, also from the main checkout, so the sf e2e numbers come only from
-  what the shell loads (every module's `Index.mjs`, settings cards, start page). Card
-  "neo e2e: sf specs fail to load" fixes it; the sf coverage cards wait for it.
+  what the shell loads (every module's `Index.mjs`, settings cards, start page). Not an sf problem: another
+  session's `npm install` through a symlinked `node_modules` had broken the shared `www/views/neo/node_modules`
+  during the run (sf runs last), restored at 13:56 (docs/neo-testing.md). After that the ntfy, chat and invoices
+  documents specs passed on a card instance; the full sf coverage run is still to be done.
 - **amd**: 26 amd specs failed on the card's data or timing (timeouts waiting for a view or a deleted row);
   their numbers are partial.
 
@@ -149,6 +151,28 @@ The "files run" column counts files of which at least one line ran.
 | 49 | core/model | 0 | 3 | 3 | 49 | 100.0 | 100.0 | 100.0 | – |
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
+
+### After the coverage cards
+
+Each card reruns `npm run coverage` (unit + every e2e spec) on its own instance and adds its scope here; baseline
+from the table above.
+
+| card | scope | files | code lines | unit % | e2e % | either % | functions either % | run |
+|---|---|---|---|---|---|---|---|---|
+| C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
+| C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
+
+### After C03: core data layer (2026-12-17)
+
+Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/jmap | 907 | 93.3 | 74.2 | 96.7 | 98.5 | 86.6 / 86.2 |
+| core/data | 991 | 96.3 | 85.0 | 96.3 | 95.0 | 97.7 / 95.3 |
+| scope (jmap + data) | 1898 | 94.8 | 79.8 | 96.5 | 96.6 | 91.8 / 90.7 |
 
 ### Modules (notes, then community, legacy, amd, sf; largest uncovered first)
 
@@ -291,6 +315,14 @@ The "files run" column counts files of which at least one line ran.
 | sf/meilisearch | 2 | 2 | 51 | 0.0 | 86.3 | 86.3 | 66.7 |
 | sf/cnbrates | 1 | 1 | 10 | 0.0 | 100.0 | 100.0 | – |
 | sf/rtm | 2 | 2 | 60 | 0.0 | 100.0 | 100.0 | 100.0 |
+
+### After the coverage cards
+
+One row per card, its scope next to the baseline above. "Run" says what the after numbers measured.
+
+| card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
+|---|---|---|---|---|---|---|
+| C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
 
 ## Target
 

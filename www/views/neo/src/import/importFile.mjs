@@ -1,8 +1,9 @@
 import client   from '../jmap/Client.mjs';
 import uploader from '../jmap/Uploader.mjs';
+import {t}      from '../Translate.mjs';
 
 /**
- * CSV and Excel files need a column mapping, other formats (vCard, JSON, iCalendar) import directly
+ * @summary CSV and Excel files need a column mapping, other formats (vCard, JSON, iCalendar) import directly
  * @param {String} name file name
  * @returns {Boolean}
  */
@@ -41,5 +42,14 @@ export async function importFile(component, file, entity, values = {}, options =
         })}
     }
 
-    return {response: await client.call(entity + '/import', {blobId: blob.blobId, values})}
+    // ExtJS go.util.importFile: "Importing..." over the page while the server imports; not over another mask,
+    // and only its own taken away
+    const text = t('Importing...'),
+          own  = !component.isDestroyed && !component.isLoading && (component.isLoading = text);
+
+    try {
+        return {response: await client.call(entity + '/import', {blobId: blob.blobId, values})}
+    } finally {
+        own && !component.isDestroyed && component.isLoading === text && (component.isLoading = false)
+    }
 }

@@ -178,7 +178,7 @@ class SystemSettingsModuleGrid extends Container {
     }
 
     /**
-     * Runs a request for one module with its buttons disabled
+     * @summary Runs a request for one module with its buttons disabled and the list under a "Saving..." mask
      * @param {Object} record
      * @param {Function} fn async
      * @protected
@@ -189,6 +189,8 @@ class SystemSettingsModuleGrid extends Container {
             key   = ModuleTiles.key(record);
 
         tiles.busy = [...tiles.busy, key];
+        // ExtJS SystemSettingsModuleGrid: the list under "Saving..." until it reloads (load() takes the mask over)
+        me.isLoading = t('Saving...');
 
         try {
             await fn();

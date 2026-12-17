@@ -27,6 +27,19 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   `NEO_E2E_MODULES=<folder>` after `env` (colon separated list of module folders); for an amd/sf card that is the
   card's worktree (`/Users/mcharvat/Projects/groupoffice26-neo-amd/.claude/worktrees/task-<id>`), since test discovery
   skips `.claude` worktrees under the main module checkout.
+- `Cannot find package '@playwright/test' imported from …/e2e/playwright.config.mjs` on every spec means the
+  `node_modules` the config resolves has no `@playwright/test`; it is never caused by a spec or a module folder.
+  On 2026-12-17 every sf spec of the coverage baseline failed this way: `npm install` in a card worktree whose
+  `node_modules` was the symlink to the main checkout's rewrote the shared folder mid-run and left the package as an
+  npm temp folder (`node_modules/@playwright/.test-*`). The amd specs ran before that and loaded.
+  - Never run `npm install` / `npm ci` through the symlink: `rm node_modules` (the link) first, then install; the
+    worktree then has its own copy. If the shared one is broken, restore it with `npm install` in the main
+    checkout's `www/views/neo` after `board claim neo-node_modules`.
+  - After `go-card.sh up`, `node_modules` in the worktree can be an empty directory (a mount point), and `ln -s`
+    then puts the link *inside* it. Link it with
+    `rmdir node_modules && ln -s /Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/node_modules node_modules`;
+    if the link already landed inside, `test -L node_modules/node_modules && rm node_modules/node_modules` first.
+    `ls -la node_modules` must show a link (`node_modules -> …`), not a directory.
 - A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card's
   database is a clone that lives as long as the card, and a spec must also pass on a second run.
 - A spec that changes the App worker before the login (`attachPageSharedAppWorker()` + `worker.evaluate()`, e.g.

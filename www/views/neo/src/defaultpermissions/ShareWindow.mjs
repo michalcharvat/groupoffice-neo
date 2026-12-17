@@ -129,7 +129,7 @@ class ShareWindow extends Window {
     }
 
     /**
-     * Saves the default ACL
+     * @summary Saves the default ACL under a "Saving..." mask.
      * @returns {Promise<Boolean>}
      */
     async submit() {
@@ -141,6 +141,7 @@ class ShareWindow extends Window {
         }
 
         button.disabled = true;
+        me.isLoading    = t('Saving...');
 
         try {
             const response = await client.call('Module/set', {update: {[me.moduleId]: {
@@ -161,7 +162,10 @@ class ShareWindow extends Window {
             me.isDestroyed || notifyError(me, e);
             return false
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false
+            }
         }
     }
 
@@ -195,7 +199,7 @@ class ShareWindow extends Window {
     }
 
     /**
-     * Acl/reset over all items of the entity, after saving
+     * @summary Acl/reset over all items of the entity, after saving, under a "Changing permissions..." mask.
      * @param {Boolean} add true: add the default groups, false: replace the permissions
      */
     async reset(add) {
@@ -214,11 +218,16 @@ class ShareWindow extends Window {
             return
         }
 
+        // ExtJS masked the page while Acl/reset runs
+        me.isLoading = t('Changing permissions...');
+
         try {
             await client.call('Acl/reset', {add, entity: me.forEntity});
             me.isDestroyed || notify(me, t('Changing permissions...') + ' ✓')
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 }

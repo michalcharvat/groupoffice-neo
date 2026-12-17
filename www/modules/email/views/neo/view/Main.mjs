@@ -12,6 +12,7 @@ import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notify, notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
 import {watchPhone}  from '../../../../../views/neo/src/util/device.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import {fmt, t as coreT} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import ModulePanel from '../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -1048,7 +1049,8 @@ class Main extends ModulePanel {
             return
         }
 
-        await me.changeFlag(records, 'Seen', !seen, record => record.seen = seen)
+        // silent: marked read on opening, which ExtJS doesn't mask
+        await me.changeFlag(records, 'Seen', !seen, record => record.seen = seen, !silent)
     }
 
     /**
@@ -1099,19 +1101,23 @@ class Main extends ModulePanel {
      * @param {String} flag
      * @param {Boolean} clear
      * @param {Function} apply changes a record once the server did
+     * @param {Boolean} [mask=true] "Loading..." while it runs (ExtJS flagMessages(): GO.request maskEl)
      * @protected
      */
-    async changeFlag(records, flag, clear, apply) {
-        let me = this;
+    async changeFlag(records, flag, clear, apply, mask=true) {
+        let me  = this,
+            run = async () => {
+                for (const [mailbox, group] of me.groupByMailbox(records)) {
+                    const accountId = group[0].account_id,
+                          response  = await api.setFlag(accountId, mailbox, group.map(r => r.uid), flag, clear);
+
+                    group.forEach(apply);
+                    response.unseen !== undefined && me.setUnseen(accountId, mailbox, response.unseen)
+                }
+            };
 
         try {
-            for (const [mailbox, group] of me.groupByMailbox(records)) {
-                const accountId = group[0].account_id,
-                      response  = await api.setFlag(accountId, mailbox, group.map(r => r.uid), flag, clear);
-
-                group.forEach(apply);
-                response.unseen !== undefined && me.setUnseen(accountId, mailbox, response.unseen)
-            }
+            await (mask ? withMask(me, coreT('Loading...'), run) : run())
         } catch (e) {
             me.showError(e)
         }
@@ -1377,12 +1383,13 @@ class Main extends ModulePanel {
         let me = this;
 
         try {
-            await accountApi.copyMailTo(records.map(r => ({
+            // ExtJS AccountsTree drop: GO.request maskEl, "Loading..." (the picker's copy says "Processing...")
+            await withMask(me, coreT('Loading...'), () => accountApi.copyMailTo(records.map(r => ({
                 accountId  : r.account_id,
                 mailboxPath: r.mailbox,
                 mailUid    : r.uid,
                 seen       : r.seen ?? null
-            })), accountId, mailbox);
+            })), accountId, mailbox));
         } catch (e) {
             me.showError(e);
             return
@@ -1776,7 +1783,7 @@ class Main extends ModulePanel {
         }
 
         try {
-            await api.createFolder(accountId, parent, name);
+            await withMask(me, coreT('Loading...'), () => api.createFolder(accountId, parent, name));
             await me.reloadTree();
             me.getReference('tree').expand(node.id).catch(() => {})
         } catch (e) {
@@ -1795,7 +1802,7 @@ class Main extends ModulePanel {
         }
 
         try {
-            await api.renameFolder(node.accountId, node.mailbox, name);
+            await withMask(me, coreT('Loading...'), () => api.renameFolder(node.accountId, node.mailbox, name));
 
             // the open folder (or one below it) has a new name: open the INBOX
             me.isOpenFolderIn(node) && (me.accountId = null)
@@ -1835,7 +1842,7 @@ class Main extends ModulePanel {
         let me = this;
 
         try {
-            await api.moveFolder(node.accountId, node.mailbox, targetMailbox);
+            await withMask(me, coreT('Loading...'), () => api.moveFolder(node.accountId, node.mailbox, targetMailbox));
 
             me.isOpenFolderIn(node) && (me.accountId = null);
 
@@ -1861,7 +1868,7 @@ class Main extends ModulePanel {
         }
 
         try {
-            await api.markFolderRead(node.accountId, node.mailbox);
+            await withMask(me, coreT('Loading...'), () => api.markFolderRead(node.accountId, node.mailbox));
             me.setUnseen(node.accountId, node.mailbox, 0);
 
             if (me.accountId === node.accountId && me.mailbox === node.mailbox) {
@@ -1886,7 +1893,7 @@ class Main extends ModulePanel {
         }
 
         try {
-            await api.truncateFolder(node.accountId, node.mailbox);
+            await withMask(me, coreT('Loading...'), () => api.truncateFolder(node.accountId, node.mailbox));
             me.setUnseen(node.accountId, node.mailbox, 0);
 
             if (me.accountId === node.accountId && me.mailbox === node.mailbox) {
@@ -1922,7 +1929,7 @@ class Main extends ModulePanel {
         }
 
         try {
-            await api.deleteFolder(node.accountId, node.mailbox, trashable);
+            await withMask(me, coreT('Loading...'), () => api.deleteFolder(node.accountId, node.mailbox, trashable));
 
             me.isOpenFolderIn(node) && (me.accountId = null)
 

@@ -146,6 +146,7 @@ class LabelsDialog extends Window {
             button = me.getReference('downloadButton');
 
         button.disabled = true;
+        me.isLoading    = t('Exporting...');
 
         try {
             const values = await me.getReference('form').getSubmitValues();
@@ -160,7 +161,7 @@ class LabelsDialog extends Window {
         } catch (e) {
             notifyError(me, e)
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            me.isDestroyed || (button.disabled = false, me.isLoading = false)
         }
     }
 }
