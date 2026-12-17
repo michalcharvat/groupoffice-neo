@@ -56,10 +56,13 @@ async function verify(panel, data, bar) {
     const button = bar.getReference('button');
 
     button && (button.disabled = true);
+    panel.isLoading = t('Loading...');
 
     try {
         const cert   = await api.verify({email: data.sender, message: panel.message}),
               result = api.checkCert(data.sender, cert);
+
+        panel.isDestroyed || (panel.isLoading = false);
 
         if (bar.isDestroyed) {
             return
@@ -73,7 +76,8 @@ async function verify(panel, data, bar) {
         bar.isDestroyed || bar.setState({state: 'invalid', icon: 'close', text: t('The certificate is invalid!')});
         notifyError(panel, e)
     } finally {
-        button && !button.isDestroyed && (button.disabled = false)
+        button && !button.isDestroyed && (button.disabled = false);
+        panel.isDestroyed || (panel.isLoading = false)
     }
 }
 

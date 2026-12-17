@@ -87,7 +87,8 @@ class OtpSettingsPanel extends Container {
                       appName : me.appName,
                       windowId: me.windowId,
                       userId  : me.user.id,
-                      enforced: isEnforced(user || {}, settings)
+                      enforced: isEnforced(user || {}, settings),
+                      mask    : me
                   });
 
             enabled && !me.isDestroyed && me.showState(true)

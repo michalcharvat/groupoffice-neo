@@ -6,6 +6,7 @@ import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {t as coreT}  from '../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {t}           from '../../util.mjs';
+import {withMask}    from '../../../../../../views/neo/src/util/withMask.mjs';
 import * as accountApi from './accountApi.mjs';
 
 /**
@@ -166,7 +167,8 @@ class RecordsPanel extends Container {
         }
 
         try {
-            const records = await accountApi.store(me.legacyController, me.accountId);
+            // ExtJS AliasesGrid / FilterGrid loadMask
+            const records = await withMask(me.table, coreT('Loading...'), () => accountApi.store(me.legacyController, me.accountId));
             me.isDestroyed || (me.table.records = records)
         } catch (e) {
             notifyError(me, e)

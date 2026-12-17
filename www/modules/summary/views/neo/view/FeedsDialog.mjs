@@ -8,6 +8,7 @@ import ActionTable   from '../../../../../views/neo/src/list/ActionTable.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
+import {withMask}    from '../../../../../views/neo/src/util/withMask.mjs';
 import Window        from '../../../../../views/neo/src/Window.mjs';
 
 const t = translator('legacy', 'summary');
@@ -146,7 +147,8 @@ class FeedsDialog extends Window {
         let me = this;
 
         try {
-            const {results = []} = await client.legacy('summary/rssFeed/store');
+            // ExtJS WebFeedsGrid loadMask
+            const {results = []} = await withMask(me.getReference('table'), coreT('Loading...'), () => client.legacy('summary/rssFeed/store'));
 
             me.feeds = results.map((feed, i) => ({id: feed.id, title: feed.title, url: feed.url, summary: !!Number(feed.summary), key: i + 1}));
             me.isDestroyed || me.showFeeds()

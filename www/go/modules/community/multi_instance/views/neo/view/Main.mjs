@@ -305,6 +305,7 @@ class Main extends Container {
         // one login at a time: a late answer must not replace the instance picked after it
         me.loginPending = true;
         me.onSelectionChange();
+        me.isLoading = t('Loading...');
 
         try {
             const {accessToken} = await client.call('community/multi_instance/Instance/login', {id: record.id}),
@@ -316,7 +317,7 @@ class Main extends Container {
             notifyError(me, e)
         } finally {
             me.loginPending = false;
-            me.isDestroyed || me.onSelectionChange()
+            me.isDestroyed || (me.isLoading = false, me.onSelectionChange())
         }
     }
 
@@ -328,11 +329,15 @@ class Main extends Container {
             return
         }
 
+        me.isLoading = t('Loading...');
+
         try {
             await client.set('Instance', {update: {[record.id]: {enabled: !record.enabled}}});
             me.getReference('grid').store.load({keepCount: true}).catch(() => {})
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 

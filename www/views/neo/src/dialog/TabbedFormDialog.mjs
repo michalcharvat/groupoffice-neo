@@ -165,7 +165,8 @@ class TabbedFormDialog extends Dialog {
 
         button.disabled = true;
         me.showError('');
-        me.isLoading = true;
+        // ExtJS TabbedFormDialog waitMsg
+        me.isLoading = t('Saving...');
 
         try {
             await me.flushFields();

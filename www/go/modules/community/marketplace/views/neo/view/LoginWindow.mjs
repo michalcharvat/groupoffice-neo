@@ -98,7 +98,7 @@ class LoginWindow extends Window {
             return
         }
 
-        me.isLoading = t('Loading…');   // before the first await: a second click must not pass
+        me.isLoading = t('Please wait...');   // before the first await: a second click must not pass
 
         if (!await form.validate()) {
             me.isDestroyed || (me.isLoading = false);
@@ -151,7 +151,7 @@ class LoginWindow extends Window {
             return
         }
 
-        me.isLoading = t('Loading…');
+        me.isLoading = t('Please wait...');
 
         try {
             await client.call('MarketplaceRepository/resendVerification', {url: me.url, email});

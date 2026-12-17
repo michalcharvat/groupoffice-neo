@@ -211,7 +211,7 @@ class EnableAuthenticatorDialog extends Window {
     /**
      * Requests a new secret (asks for the password unless the user is an administrator)
      * and shows the dialog.
-     * @param {Object} config appName, windowId, userId, enforced, block, countDown
+     * @param {Object} config appName, windowId, userId, enforced, block, countDown, mask (masked while the secret loads)
      * @returns {Promise<Boolean>} enabled
      */
     static async start(config) {
@@ -224,7 +224,8 @@ class EnableAuthenticatorDialog extends Window {
             message : sentences(config.enforced ? t('Your system administrator requires you to setup two factor authentication') : '',
                       t('Provide your current password before you can enable OTP Authenticator.')),
             askFirst: !client.isAdmin,
-            closable: !config.block && !config.countDown
+            closable: !config.block && !config.countDown,
+            mask    : config.mask
         });
 
         if (!updated) {

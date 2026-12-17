@@ -111,6 +111,9 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 		// the delete button of the multi select toolbar, which covers the grid's toolbar while rows are selected; Yes
 		await page.locator('#' + await component(app, {reference: 'deleteSelectedButton'}, {rootId: viewId})).click();
 		const confirmId = await component(app, {className: 'GO.view.ConfirmDialog'});
+		// several records: their count, not a name (destroyEntities.mjs confirmDelete())
+		await expect(page.locator('#' + confirmId)).toContainText('Confirm delete');
+		await expect(page.locator('#' + confirmId)).toContainText('Are you sure you want to delete the 2 items?');
 		await page.locator('#' + await component(app, {reference: 'default-button'}, {rootId: confirmId})).click();
 		await until(async () => !(await records(app, gridId)).some(r => ids.includes(String(r.id))), 'both notes to leave the grid');
 

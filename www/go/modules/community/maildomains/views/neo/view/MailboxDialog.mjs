@@ -2,6 +2,7 @@ import NumberField   from '../../../../../../../views/neo/node_modules/neo.mjs/s
 import PasswordField from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Password.mjs';
 import TextField     from '../../../../../../../views/neo/node_modules/neo.mjs/src/form/field/Text.mjs';
 import BoolCheckBox  from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
+import {icon}        from '../../../../../../../views/neo/src/form/AffixTrigger.mjs';
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import Dialog    from '../../../../../../../views/neo/src/form/Dialog.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
@@ -144,6 +145,8 @@ class MailboxDialog extends Dialog {
                     name     : 'username',
                     reference: 'username',
                     labelText: t('Username'),
+                    // GOUI MailboxDialog: alternate_email icon
+                    triggers : [icon('alternate_email')],
                     required : true,
                     flex     : 1
                 }), {

@@ -179,7 +179,7 @@ class RepositoryDialog extends Dialog {
                 return false
             }
 
-            me.isLoading = true;
+            me.isLoading = t('Please wait...');
 
             try {
                 const response = await client.call('MarketplaceRepository/validate', {url, token});

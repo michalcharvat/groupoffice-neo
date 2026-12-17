@@ -276,10 +276,18 @@ class TaskGrid extends GridPanel {
             return
         }
 
+        const me   = this,
+              mask = t('Saving...');
+
+        me.isLoading = mask;
+
         try {
             await client.set('Task', {update: {[task.id]: {progress: task.progress === 'completed' ? 'needs-action' : 'completed'}}})
         } catch (e) {
-            this.isDestroyed || notifyError(this, e)
+            me.isDestroyed || notifyError(me, e)
+        } finally {
+            // a grid load mask may have come meanwhile: only take our own away
+            me.isDestroyed || me.isLoading !== mask || (me.isLoading = false)
         }
     }
 }

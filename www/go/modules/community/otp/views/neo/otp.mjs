@@ -39,9 +39,11 @@ export function isEnforced(user, settings) {
  * @param {String} opts.message prompt text
  * @param {Boolean} [opts.askFirst] ask before the first try (GO: not for administrators)
  * @param {Boolean} [opts.closable=true] false: cancelling the prompt asks again
+ * @param {Neo.component.Base} [opts.mask] masked "Loading..." while a request runs (ExtJS requestSecret()), not while
+ * the password prompt is open
  * @returns {Promise<Object|null>} the updated properties the server returns, null when cancelled
  */
-export async function saveWithPassword({appName, windowId, userId, data, title, message, askFirst = false, closable = true}) {
+export async function saveWithPassword({appName, windowId, userId, data, title, message, askFirst = false, closable = true, mask = null}) {
     let password = null,
         ask      = askFirst,
         wrong    = false;
@@ -61,9 +63,19 @@ export async function saveWithPassword({appName, windowId, userId, data, title, 
             }
         }
 
-        const update   = password ? {...data, currentPassword: password} : data,
-              response = await client.call('User/set', {update: {[userId]: update}}),
-              error    = response.notUpdated?.[userId];
+        const update = password ? {...data, currentPassword: password} : data;
+        let response;
+
+        // the panel may be gone while the password prompt was open
+        mask && !mask.isDestroyed && (mask.isLoading = t('Loading...'));
+
+        try {
+            response = await client.call('User/set', {update: {[userId]: update}})
+        } finally {
+            mask && !mask.isDestroyed && (mask.isLoading = false)
+        }
+
+        const error = response.notUpdated?.[userId];
 
         if (!error) {
             return response.updated?.[userId] || {}

@@ -219,7 +219,7 @@ class Dialog extends Window {
     }
 
     /**
-     * Validates all cards, saves them and closes
+     * @summary Validates all cards, saves them under a "Saving..." mask and closes
      * @returns {Promise<Boolean>}
      */
     async submit() {
@@ -251,6 +251,9 @@ class Dialog extends Window {
                 return false
             }
 
+            // the classic look of a save: the dialog under a "Saving..." mask
+            me.isLoading = t('Saving...');
+
             // one HTTP request: the client batches calls of the same tick
             const saving  = panels.filter(panel => panel.save),
                   results = await Promise.all(saving.map(panel => panel.save().catch(e => {
@@ -277,7 +280,10 @@ class Dialog extends Window {
             me.close();
             return true
         } finally {
-            me.isDestroyed || (button.disabled = false)
+            if (!me.isDestroyed) {
+                button.disabled = false;
+                me.isLoading    = false
+            }
         }
     }
 

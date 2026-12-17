@@ -11,7 +11,9 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: CommentEditor}  = await import('../src/comments/CommentEditor.mjs'),
       {default: CommentsPanel}  = await import('../src/detail/CommentsPanel.mjs'),
       {default: LinkDetailWindow} = await import('../src/links/LinkDetailWindow.mjs'),
-      {openEntity}              = await import('../src/links/links.mjs'),
+      {confirmUnlink, openEntity} = await import('../src/links/links.mjs'),
+      {default: MenuList}       = await import('../src/menu/List.mjs'),
+      {default: ConfirmDialog}  = await import('../src/view/ConfirmDialog.mjs'),
       {default: TaskDialog}     = await import('../../../go/modules/community/tasks/views/neo/view/TaskDialog.mjs');
 const {default: uploader}       = await import('../src/jmap/Uploader.mjs'),
       {sanitizeHtml}            = await import('../src/Format.mjs');
@@ -88,6 +90,63 @@ describe('GO.detail.CommentsPanel edit and delete', () => {
         assert.deepEqual(Object.keys(panel.comments), ['7', '8']);
         // no labels on this load: the editor hides its labels field
         assert.equal(list.shown, false)
+    });
+});
+
+describe('GO.detail.CommentsPanel menu: ⋮ and right click (GOUI CommentList contextmenu)', () => {
+    let showAt;
+
+    beforeEach(() => { showAt = MenuList.showAt });
+    afterEach(() => { MenuList.showAt = showAt });
+
+    it('Edit / Delete on the clicked comment, disabled and inert when the user may not change it', () => {
+        let shown;
+        const done  = [],
+              panel = {appName: 'test', windowId: 1, comments: {7: {id: 7, permissionLevel: 50}, 8: {id: 8, permissionLevel: 20}},
+                  editComment: c => done.push(['edit', c.id]), deleteComment: c => done.push(['delete', c.id])},
+              click = id => CommentsPanel.prototype.onListClick.call(panel, {path: [{id: 'x'}, {id: 'c' + id, data: {commentId: String(id)}}]});
+
+        MenuList.showAt = config => { shown = config };
+
+        click(7);
+        assert.equal(shown.target, 'c7');
+        assert.deepEqual(shown.items.map(i => [i.text, i.disabled]), [['Edit', false], ['Delete', false]]);
+        shown.items.forEach(i => i.handler());
+        assert.deepEqual(done, [['edit', 7], ['delete', 7]]);
+
+        click(8);
+        assert.deepEqual(shown.items.map(i => i.disabled), [true, true]);
+        shown.items.forEach(i => i.handler());
+        assert.equal(done.length, 2);
+
+        // outside a comment: no menu
+        shown = null;
+        CommentsPanel.prototype.onListClick.call(panel, {path: [{id: 'x'}]});
+        assert.equal(shown, null)
+    });
+});
+
+describe('links confirmUnlink(): classic LinksDetailPanel question, then Link/set destroy', () => {
+    let ask, set;
+
+    beforeEach(() => { ask = ConfirmDialog.ask; set = client.set });
+    afterEach(() => { ConfirmDialog.ask = ask; client.set = set });
+
+    it('asks "unlink this item?", destroys the link only on yes', async () => {
+        const asked = [], destroyed = [];
+        let answer = false;
+
+        ConfirmDialog.ask = async config => (asked.push(config), answer);
+        client.set = async (entity, params) => destroyed.push([entity, params]);
+
+        assert.equal(await confirmUnlink({appName: 'test', windowId: 1}, {link: {id: 3}, to: {name: 'RDC Alpha'}}), false);
+        assert.deepEqual(destroyed, []);
+        assert.equal(asked[0].title, 'Delete');
+        assert.equal(asked[0].message, 'Are you sure you want to unlink this item?');
+
+        answer = true;
+        assert.equal(await confirmUnlink({appName: 'test', windowId: 1}, {link: {id: 3}}), true);
+        assert.deepEqual(destroyed, [['Link', {destroy: [3]}]])
     });
 });
 

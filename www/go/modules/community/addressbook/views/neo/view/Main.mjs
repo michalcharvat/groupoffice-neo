@@ -16,6 +16,7 @@ import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import ConfirmDialog    from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
+import {withMask}        from '../../../../../../../views/neo/src/util/withMask.mjs';
 import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
@@ -652,10 +653,14 @@ class Main extends ModulePanel {
             return
         }
 
+        me.isLoading = t('Loading...');
+
         try {
             await client.set('AddressBook', {destroy: [addressBook.id]})
         } catch (e) {
             me.showError(e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 
@@ -1210,7 +1215,8 @@ class Main extends ModulePanel {
         let me = this;
 
         try {
-            const response = await client.call('Contact/export', {extension: 'vcf', ids: records.map(r => r.id)});
+            // the mask covers the export only, not the composer opening
+            const response = await withMask(me, t('Exporting...'), () => client.call('Contact/export', {extension: 'vcf', ids: records.map(r => r.id)}));
 
             if (!response?.blob) {
                 throw new Error(t('Sorry, an unknown error occurred'))
@@ -1240,15 +1246,23 @@ class Main extends ModulePanel {
             return
         }
 
+        me.isLoading = t('Saving...');
+
         try {
             const result = await client.call('Contact/merge', {ids});
 
             me.getReference('grid').view.selectionModel.clear();
             me.pendingRecordId = String(result.id);
             await me.getReference('grid').store.load();
-            me.openDialog({id: result.id})
+
+            if (!me.isDestroyed) {
+                me.isLoading = false;
+                me.openDialog({id: result.id})
+            }
         } catch (e) {
             me.showError(e)
+        } finally {
+            me.isDestroyed || (me.isLoading = false)
         }
     }
 
