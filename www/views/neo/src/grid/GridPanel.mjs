@@ -3036,7 +3036,9 @@ class GridPanel extends GridContainer {
      */
     onRowMenuEvent(data) {
         const row    = data.path?.find(node => node.cls?.includes('neo-grid-row') && node.data?.recordId),
-              record = row && this.store.get(row.data.recordId);
+              // the selection check box has its own menu (GO.grid.CheckColumn.onSelectionMenu())
+              onBox  = data.type === 'contextmenu' && data.path.some(node => node.cls?.includes('go-check-selection-cell')),
+              record = row && !onBox && this.store.get(row.data.recordId);
 
         // a right click on the header has its own menu
         // align to the nearest node with an id: renderer markup (<b>, an icon) has none and would park the menu off-screen
