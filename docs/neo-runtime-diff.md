@@ -41,7 +41,9 @@ changes data (a test user, books, notes), so the dev instances `:8026` / `:8027`
 A run of the 38 notes scenarios takes about 35 minutes.
 
 Core data layer: `e2e/diff/core.scenarios.mjs` (address book, notes, groups, tasks; report
-`docs/neo-runtime-diff-core.md`). `node e2e/diff/protocol.mjs <run dir> [--entities A,B] [--only id]` writes
+`docs/neo-runtime-diff-core.md`). Core components (grid, dialog, detail, links, comments, files, custom fields,
+share panel, search, filters, check list, row menus, batch edit, import/export): `e2e/diff/components.scenarios.mjs`,
+same report, section "Components". `node e2e/diff/protocol.mjs <run dir> [--entities A,B] [--only id]` writes
 `<id>/protocol.md`: per request the protocol arguments (paging, total, `#ids`, `ifInState`, changes) and what the
 client fetched in the 15 s after a push (`ctx.info('pushAt', Date.now())`) or after its own first `/set`.
 
@@ -92,7 +94,7 @@ explicitly).
 | `state({api, names})` | the end state, by name |
 | `scenarios` | `[{id, title, rows, phone, user, setup({api, ids}), steps(ctx) or classic(ctx) + neo(ctx), state}]`; `user` logs this scenario's browser in as another user (a credentials prefix); `ctx.api.user` stays the file's user |
 
-`ctx`: `client`, `page`, `api` (`api.admin`, `api.user`: JMAP over a Bearer token), `ids`, `names`, `route(hash)`,
+`ctx`: `client`, `page`, `api` (`api.admin`, `api.user`: JMAP over a Bearer token), `ids`, `names`, `dialogs` (native `alert`/`confirm` texts so far; the runner answers them with Cancel), `route(hash)`,
 `goto(url)` (a full page load), `observe(key, value)`, `shot(label)`, `wait(ms)`. Write the story once in `steps`
 with a small driver per client (notes: `driver(ctx)`), so the two clients do the same user actions.
 

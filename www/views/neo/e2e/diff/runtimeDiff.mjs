@@ -516,9 +516,11 @@ async function runOne(browser, scenario, client, api, dir) {
 		  errors   = [];
 
 	page.on('pageerror', e => errors.push(String(e.message).slice(0, 300)));
-	page.on('dialog', d => d.dismiss().catch(() => {}));
+	// native alert/confirm (26's dirty-close question is a window.confirm): answered "Cancel", listed for the scenario
+	const dialogs = [];
+	page.on('dialog', d => { dialogs.push(d.type() + ': ' + d.message()); d.dismiss().catch(() => {}) });
 
-	const result = {client, form, observed, shots, errors};
+	const result = {client, form, observed, shots, errors, dialogs};
 	let capture;
 
 	try {
@@ -526,7 +528,7 @@ async function runOne(browser, scenario, client, api, dir) {
 		capture = await startCapture(browser, context, page);
 
 		const ctx = {
-			client, page, api, names, seeded, form,
+			client, page, api, names, seeded, form, dialogs,
 			ids: seeded.ids,
 			route: hash => route(page, client, hash),
 			/** a full page load (a link opened in a new load), without the worker capture keeping the old worker */

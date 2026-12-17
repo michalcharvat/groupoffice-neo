@@ -160,9 +160,10 @@ Map row: map:162, map status before this diff: done. Verdict: done
 Card: `20261217-110824-neo-core-request-timeout-and-translated`
 
 ### Module.js — core go.Modules.register (entities, customFieldTypes), header search, go.util.search, Ctrl+P → apps/go/view/MainView.mjs, src/search/SearchField.mjs
-Map row: map:164, map status before this diff: partial. Verdict: partial
+Map row: map:164, map status before this diff: partial. Verdict: done (the map row stays partial for the page-wide file drop guard, outside this diff)
 - HERE: key Ctrl/Cmd+P prints the active module — neo `apps/go/view/MainView.mjs:1008-1009` (`printActiveModule()`).
-- GAP: key Ctrl+Shift+F opens the header search — ExtJS `Module.js:199-207`; neo: nothing (looked in `apps/go/view/MainView.mjs` hotKeys, only `Ctrl+KeyP`/`Meta+KeyP` at :1009, and `src/search/SearchField.mjs`); used by: user-visible. (The `go.util.search(query)` accessor at `Module.js:211` is also absent; its only user is the legacy email address context menu, modules/email/AddressContextMenu.js:68, which matters only when that menu is ported.)
+- HERE: key Ctrl+Shift+F opens the header search — ExtJS `Module.js:199-207` → neo `apps/go/view/MainView.mjs:1011` (core hotKeys `Ctrl+Shift+KeyF` and `Shift+Meta+KeyF`, the order of `GO.main.addon.HotKeys.comboOf()`: ExtJS `ctrl` matches Cmd on a Mac too).
+- NOT NEEDED (until the email address context menu is ported): the `go.util.search(query)` accessor — ExtJS `Module.js:211`; its only user is the legacy `modules/email/AddressContextMenu.js:68`.
 - NOT NEEDED: User entity filter titles "Comment", "Commented at", "Modified at", "Modified by", "Created at", "Created by", "Username", "Display name", "E-mail" — `Module.js:29-76` (the only 26.x user of these definitions is the user grid's search, which offers just `text`, `users/SystemSettingsUserGrid.js:139-142`).
 - HERE: text "Custom field set" (entity title of FieldSet) — neo `src/systemsettings/moduleTitles.mjs:20` (`entityTitle()` derives "Field set" from the entity name; reworded).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
@@ -426,8 +427,8 @@ Map row: map:242, map status before this diff: done. Verdict: done
 ### util.js — go.util, go.lookupPrincipal, go.print, go.reload, go.Colors → src/util.mjs, src/Format.mjs, src/clipboard.mjs, src/Mail.mjs, src/download.mjs, src/print.mjs, src/export/exportEntities.mjs, src/import/importFile.mjs
 Map row: map:245, map status before this diff: done. Verdict: done
 - REPLACED: `Exporting...` body mask — ExtJS `util.js:495` → neo `src/export/exportEntities.mjs:89` (background export with the "Export in progress" notification).
-- HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:422`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
-- HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:440`.
+- HERE: `Importing...` — neo `src/import/CsvMappingDialog.mjs:472`, addressbook `go/modules/community/addressbook/views/neo/view/ImportDialog.mjs:123`.
+- HERE: `Importing is in progress in the background…` — neo `src/import/ImportFileDialog.mjs:138` (direct import) and `src/import/CsvMappingDialog.mjs:490`.
 
 ### data/EntityStore.js — go.data.EntityStore → src/jmap/Client.mjs
 Map row: map:246, map status before this diff: done. Verdict: done
@@ -459,14 +460,14 @@ Map row: map:256, map status before this diff: done. Verdict: done
 - HERE: `Select an entity to manage the default permissions when new items are created.` — neo `src/defaultpermissions/DefaultPermissionsPanel.mjs:30`.
 
 ### detail/AddButton.js — go.detail.addButton → src/links/AddLinkButton.mjs
-Map row: map:257, map status before this diff: partial. Verdict: partial
-- HERE: `iconCls` — neo `src/links/AddLinkButton.mjs:32` (`icon: 'add_link'`).
-- REPLACED: `menu` (buildMenu: Existing item, linkWindows, E-mail files) — ExtJS `detail/AddButton.js:14,143-264` → neo `onClick()` `src/links/AddLinkButton.mjs:96-125` (Existing item, E-mail, E-mail files, ModuleRegistry `linkWindows`, the detail's `addMenuItems`).
-- REPLACED: `detailView` — ExtJS `detail/AddButton.js:15` → neo GO.detail.Panel creates the button itself and calls `setEntity(entity, id, record)` `src/detail/Panel.mjs:194,555`.
-- HERE: entity `Link` create and `Could not create link` / `Error` — neo `src/links/links.mjs:68-92` (Link/set, code 11 "already linked" ignored, other refusals thrown with the server's reason and shown by notifyError `src/links/AddLinkButton.mjs:147`).
+Map row: map:257, map status before this diff: partial. Verdict: done
+- HERE: `iconCls` — neo `src/links/AddLinkButton.mjs:33` (`icon: 'add_link'`).
+- REPLACED: `menu` (buildMenu: Existing item, linkWindows, E-mail files) — ExtJS `detail/AddButton.js:14,143-264` → neo `onClick()` `src/links/AddLinkButton.mjs:98-128` (Existing item, E-mail, E-mail files, ModuleRegistry `linkWindows`, the detail's `addMenuItems`).
+- REPLACED: `detailView` — ExtJS `detail/AddButton.js:15` → neo GO.detail.Panel creates the button itself and calls `setEntity(entity, id, record)` `src/detail/Panel.mjs:201,589`.
+- HERE: entity `Link` create and `Could not create link` / `Error` — neo `src/links/links.mjs:68-92` (Link/set, code 11 "already linked" ignored, other refusals thrown with the server's reason and shown by notifyError `src/links/AddLinkButton.mjs:273`).
 - NOT NEEDED: `E-mail from template`, `Document from template` — ExtJS `detail/AddButton.js:44,65` (legacy documenttemplates module: not in this repo `www/modules/`, and the neo package ships no business/pro modules).
 - NOT NEEDED: `Workflow` — ExtJS `detail/AddButton.js:99` (legacy workflow pro module, absent; only for File/Folder/Order).
-- GAP: the button is not disabled below write permission — ExtJS `detail/AddButton.js:112-120` (`setDisabled(pl < go.permissionLevels.write)` on detail load); neo: nothing (looked in `src/links/AddLinkButton.mjs:62`, enabled whenever a target is set, and `src/detail/Panel.mjs:549`, which checks canEdit() for Edit only); used by: user-visible (read-only users get an active "Add link" menu).
+- FIXED: disabled below write permission — ExtJS `detail/AddButton.js:112-120` (`setDisabled(pl < go.permissionLevels.write)` on detail load) → neo `setEntity()` `src/links/AddLinkButton.mjs:60-67`: a record whose `permissionLevel` (or legacy `permission_level`) is below write disables the button; without a level (GO.links.LinkBrowser passes no record) it stays enabled, as ExtJS (`undefined < write` is false; a null level disables, as there). GO.detail.Panel passes the record `src/detail/Panel.mjs:589`. Tests `www/views/neo/tests/links.test.mjs`, `www/views/neo/e2e/addLinkButtonPermission.spec.mjs`; card 20261217-110825.
 Card: `20261217-110825-neo-core-add-link-button-disabled-below`
 
 ### detail/CreateModifyPanel.js — go.detail.CreateModifyPanel → src/detail/CreateModifyPanel.mjs
@@ -597,17 +598,17 @@ Map row: map:290, map status before this diff: done. Verdict: done
 - NOT NEEDED: `Please select...` emptyText — ExtJS `form/Chips.js:330` (neo shows the label inline in the field, `placeholder` stays empty by design, `src/form/ChipsField.mjs:54-56,252-253`; hypothesis: matches GO 26 GOUI chips).
 
 ### form/ComboBox.js — go.form.ComboBox → src/form/ComboBox.mjs
-Map row: map:291, map status before this diff: done. Verdict: partial.
-- GAP: `selectFirst()` (load the store and take its first record as the value) — ExtJS `form/ComboBox.js:132`; neo: nothing (looked in `src/form/ComboBox.mjs`); used by: sf:invoices/views/extjs3/PurchaseDialog.js:68, sf:invoices/views/extjs3/InvoiceDialog.js:56. The sf neo ports work around it with their own `client.queryGet(..., limit: 1)` (sf:invoices/views/neo/view/PaymentOrderDialog.mjs:170-185, PurchaseDialog.mjs:332, TaxProfileDialog.mjs:247): every further port repeats that code.
-- GAP: no `beforeselect` veto (a listener returns false and the pick does not happen) — ExtJS `form/ComboBox.js:71`; neo: only `select` after the fact (node_modules/neo.mjs/src/form/field/ComboBox.mjs:774); used by: amd:invoices/views/extjs3/CostCodeCombo.js:43 (inactive cost codes cannot be picked: `return record.get('active')`), amd:esbjobs/views/extjs3/JobDialog.js:69 and sf:sqlmanager/views/extjs3/SettingsQueryDialog.js:421 (only remember the previous value, which `change` {oldValue} covers).
+Map row: map:291, map status before this diff: done. Verdict: done (2026-12-17: selectFirst() and the beforeSelect veto added).
+- HERE: `selectFirst()` (load the store and take its first record as the value) — ExtJS `form/ComboBox.js:132` → neo `src/form/ComboBox.mjs:866` (loads when the store is not loaded or a load runs, so the first record is of the current filter; resolves to the record, not its id as ExtJS, since the neo value is the record; null when there is none; the sf callers do not use the result). The sf invoices ports can drop their own `client.queryGet(..., limit: 1)` (sf:invoices/views/neo/view/PaymentOrderDialog.mjs:170-185, PurchaseDialog.mjs:332); TaxProfileDialog.mjs:272 already loads the combo's store. Tests: `tests/jmapComboSelectFirst.test.mjs`, `e2e/comboSelectFirstBeforeSelect.spec.mjs`.
+- REPLACED: `beforeselect` veto (a listener returns false and the pick does not happen) — ExtJS `form/ComboBox.js:71` → neo `beforeSelect(record, combo)` hook `src/form/ComboBox.mjs:246`, asked in `onListItemSelectionChange()` `:839` (false: the value stays, the list stays open and marks the value again) and on a forceSelection leave `:921` (a refused focused record is not taken). A hook, not an event: neo.mjs `fire()` drops listener results (node_modules/neo.mjs/src/core/Observable.mjs:286); same pattern as `Button.beforeShowMenu`. amd:invoices CostCodeCombo ports as `beforeSelect: record => record.active`; amd:esbjobs JobDialog.js:69 and sf:sqlmanager SettingsQueryDialog.js:421 only remember the previous value: `change` {oldValue}. Tests: as above.
 - NOT NEEDED: `collapseOnSelect` — ExtJS `form/ComboBox.js:58` (every module sets it to the default `true`, e.g. go/modules/community/addressbook/views/extjs3/ContactCombo.js:138; the neo list closes on a pick).
 - HERE: `groupField` (group headers in the list) — neo `src/list/TextList.mjs:65` via `listConfig: {groupField, groupRenderer}` (`src/form/ComboBox.mjs:205`).
-- REPLACED: `preInitComp` / `postInitComp` (build the XTemplate list and the allowNew wiring) — ExtJS `form/ComboBox.js:80`, `:149` → neo `src/form/ComboBox.mjs:200,205` (`displayRenderer` / `listConfig` for the list look; allowNew is set up in `construct()` at `:244`).
-- REPLACED: allowNew "Create new" record, `addCreateNewRecord`, `createNew`, event `beforecreatenew`, text `Create new` — ExtJS `form/ComboBox.js:181`, `:245`, `:253`, `:95` → neo `src/form/ComboBox.mjs:365` (`createFromText()`: Entity/set create or `createDialog` with the typed text) and `src/list/TextList.mjs:336` ("Create new: …" button). No module listens to `beforecreatenew` (grep core/sf/amd).
-- REPLACED: `assertValue` (blur keeps a valid record or clears) — ExtJS `form/ComboBox.js:207` → neo `src/form/ComboBox.mjs:845` (`onFocusLeave()` on neo.mjs forceSelection).
-- REPLACED: `resolveEntity` (fetch the entity of a preset id; amd CurrencyCombo / pms DocumentCombo override it) — ExtJS `form/ComboBox.js:307` → neo `src/form/ComboBox.mjs:632` (`resolveValue(id)`, overridable; "Not found or no access!" + `valueNotFound` at `:656-658`).
-- HERE: `setValue` (id → record, placeholder until loaded) — neo `src/form/ComboBox.mjs:567` (`beforeSetValue()`).
-- HERE: `clearValue` — neo `src/form/ComboBox.mjs:834` (`clear()`).
+- REPLACED: `preInitComp` / `postInitComp` (build the XTemplate list and the allowNew wiring) — ExtJS `form/ComboBox.js:80`, `:149` → neo `src/form/ComboBox.mjs:200,205` (`displayRenderer` / `listConfig` for the list look; allowNew is set up in `construct()` at `:251`).
+- REPLACED: allowNew "Create new" record, `addCreateNewRecord`, `createNew`, event `beforecreatenew`, text `Create new` — ExtJS `form/ComboBox.js:181`, `:245`, `:253`, `:95` → neo `src/form/ComboBox.mjs:371` (`createFromText()`: Entity/set create or `createDialog` with the typed text) and `src/list/TextList.mjs:336` ("Create new: …" button). No module listens to `beforecreatenew` (grep core/sf/amd).
+- REPLACED: `assertValue` (blur keeps a valid record or clears) — ExtJS `form/ComboBox.js:207` → neo `src/form/ComboBox.mjs:915` (`onFocusLeave()` on neo.mjs forceSelection).
+- REPLACED: `resolveEntity` (fetch the entity of a preset id; amd CurrencyCombo / pms DocumentCombo override it) — ExtJS `form/ComboBox.js:307` → neo `src/form/ComboBox.mjs:639` (`resolveValue(id)`, overridable; "Not found or no access!" + `valueNotFound` at `:663-665`).
+- HERE: `setValue` (id → record, placeholder until loaded) — neo `src/form/ComboBox.mjs:574` (`beforeSetValue()`).
+- HERE: `clearValue` — neo `src/form/ComboBox.mjs:904` (`clear()`).
 - REPLACED: `getParams` (text filter + `calculateTotal`) — ExtJS `form/ComboBox.js:444` → neo `src/form/ComboBox.mjs:145` (`filterName`, default "text") and `src/jmap/Client.mjs:282` (queryGet always sends `calculateTotal: true`).
 - HERE: event `select` — neo node_modules/neo.mjs/src/form/field/ComboBox.mjs:774.
 Card: `20261217-110825-neo-core-combobox-selectfirst-and-before`
@@ -706,9 +707,9 @@ Map row: map:301, map status before this diff: done. Verdict: done.
 - REPLACED: event `setvalue` — ExtJS `form/FormContainer.js:126` → neo `change` (`src/form/FormContainer.mjs:63`).
 
 ### form/FormGroup.js — go.form.FormGroup, go.form.FormGroupItemContainer → src/form/FormGroup.mjs
-Map row: map:302, map status before this diff: done. Verdict: partial.
-- GAP: `startWithItem` with `checkForNewRow` (an empty starter row that is not submitted until edited; tabbing out of the last edited row adds the next empty row; `required` implies it) — ExtJS `form/FormGroup.js:69`, `:316`, `:229-235`; neo: nothing (looked in `src/form/FormGroup.mjs`, rows only via `addValue()`); used by: go/modules/community/tasks/views/extjs3/AlertFields.js, amd:amdmaps/views/extjs3/PointField.js, amd:amdmaps/views/extjs3/RadiiField.js (17 modules, 15 set it true). User-visible: empty list instead of a ready row.
-- GAP: Add does not focus the new row, and the drag handle has no "Drag to sort" tooltip — ExtJS `form/FormGroup.js:271` (`focusNewField`), `:437` (tooltip); neo: nothing (looked in `src/form/FormGroup.mjs:156-166` `dragHandle()`, `:398-405` `addValue()`); used by: user-visible (every FormGroup with an Add button / sortable rows).
+Map row: map:302, map status before this diff: done. Verdict: done (2026-12-17, card `20261217-110825-neo-core-formgroup-starter-row-focus-on`).
+- DONE: `startWithItem` with `checkForNewRow` — ExtJS `form/FormGroup.js:69`, `:316`, `:229-235` → neo `src/form/FormGroup.mjs` `startWithItem` (`required` implies it), `starterRow()`, `addStarterRow()`, `onChildChange()`, `getValueRows()`: an empty FormGroup shows a ready row that is no value (not submitted, not validated, not dirty) until edited; editing the last row adds the next ready row at once (ExtJS on tabbing out), so Tab from it lands in the new row; `addValue()` and a foreign drop go before the ready row; Add focuses a waiting ready row instead of adding one. Core tasks AlertFields sets it false (neo default); the amd users get it when their ports set `startWithItem: true`. Tests `www/views/neo/tests/formGroupStarterRow.test.mjs`, `www/views/neo/e2e/formGroupStarterRow.spec.mjs` (demo `#dev/modulecomponents`, "Add phone").
+- DONE: Add focuses the new row (ExtJS `form/FormGroup.js:271` `focusNewField`) → neo `src/form/FormGroup.mjs` `focusRow()` (first focusable item, no tooltip shown); the drag handle has the "Drag to sort" tooltip (`:437`) → neo `FormGroup.dragHandle()` `tooltip`. Same tests.
 - HERE: `dirty` — neo `src/form/FormGroup.mjs:442` (`isDirty`).
 - NOT NEEDED: `hideLabel` — ExtJS `form/FormGroup.js:56` (neo FormGroup has no label).
 - REPLACED: `hideBbar`, `btnCfg`, `initBbar` — ExtJS `form/FormGroup.js:58`, `:61`, `:249` → neo `src/form/FormGroup.mjs:174-181` (`addButtonText`: no text, no button).
@@ -884,10 +885,10 @@ Map row: map:341, map status before this diff: done. Verdict: done.
 - NOT NEEDED: "Saving..." mask — ExtJS `import/ColumnSelectDialog.js:166` (short Entity/set; neo awaits it in savePreset()).
 
 ### import/CsvMappingDialog.js — go.import.CsvMappingDialog → src/import/CsvMappingDialog.mjs
-Map row: map:342, map status before this diff: done. Verdict: partial.
-- GAP: profile menu "Copy as…" ("Copy profile as" window: save the chosen column profile under a new name, the original stays) — ExtJS `import/CsvMappingDialog.js:56-63`, `:305`; neo: nothing (looked in `src/import/CsvMappingDialog.mjs:102-128`, `:253`: once a profile is picked the save always goes to its `mappingId`, :430; the profile combo has no clear); used by: user-visible.
-- REPLACED: "Rename…" / "Rename profile" / "Ok" — ExtJS `import/CsvMappingDialog.js:22-48`, `:317` → neo `src/import/CsvMappingDialog.mjs:123`, `:430-432` (editable Name field saved with the chosen profile on import, ExtJS also saved the rename on import).
-- REPLACED: "Sorry, an unknown error occurred." / "Error" — ExtJS `import/CsvMappingDialog.js:296`, `:619` → neo `src/import/CsvMappingDialog.mjs:225-227`, `:443-445` (notifyError with the server message).
+Map row: map:346, map status before this diff: done. Verdict: done.
+- FIXED: profile menu "Copy as…" ("Copy profile as" window: save the chosen column profile under a new name, the original stays) — ExtJS `import/CsvMappingDialog.js:56-63`, `:305` → neo `src/import/CsvMappingDialog.mjs:126-133` (Copy as… button beside Delete, enabled with a chosen profile, :279; clearing the profile combo lets go of it, :124), `copyProfile()` :324 (TextPrompt "Copy profile as" with the current name; OK lets go of the chosen profile, so the import sends no `mappingId` and `Spreadsheet::saveMapping()` creates a new ImportMapping under the new name; a late answer for the profile picked before is dropped, `profileRequest` :86). Tests `www/views/neo/tests/csvMappingCopyProfile.test.mjs`, `www/views/neo/e2e/csvMappingCopyProfile.spec.mjs`; card 20261217-110825.
+- REPLACED: "Rename…" / "Rename profile" / "Ok" — ExtJS `import/CsvMappingDialog.js:22-48`, `:317` → neo `src/import/CsvMappingDialog.mjs:143`, `:480-482` (editable Name field saved with the chosen profile on import, ExtJS also saved the rename on import).
+- REPLACED: "Sorry, an unknown error occurred." / "Error" — ExtJS `import/CsvMappingDialog.js:296`, `:619` → neo `src/import/CsvMappingDialog.mjs:245-247`, `:493-495` (notifyError with the server message).
 - HERE: "Fixed value" — neo `src/import/MappingEditor.mjs:132`.
 Card: `20261217-110825-neo-core-csvmappingdialog-copy-as-profil`
 
@@ -1031,17 +1032,17 @@ Map row: map:380, map status before this diff: done. Verdict: done
 - REPLACED: `levelLabels` default-label branch (edge `permission`) — ExtJS `permissions/SharePanel.js:282-291` → neo `src/permissions/SharePanel.mjs:320-327` (`levels` [{value, name}] config with the same default labels; a module passes its own labels, `src/form/Dialog.mjs:366`).
 
 ### search/Panel.js — go.search.Panel → src/search/SearchField.mjs
-Map row: map:382, map status before this diff: done. Verdict: partial
-- REPLACED: event `select` (result chosen) — ExtJS `search/Panel.js:73` → neo `src/search/SearchField.mjs:253` (onResultClick opens the entity directly via openEntity/resolveRoute; nothing outside listened to the event).
-- REPLACED: event `searchexception` — ExtJS `search/Panel.js:121` → neo `src/search/SearchField.mjs:181-182,206-207` (catch shows the error in the results panel).
-- GAP: keyboard opening of a result: Space/Enter on the selected result row — ExtJS `search/Panel.js:16-21`; neo: the results are a plain HTML list with click only, no focusable rows or key handler (looked in `src/search/SearchField.mjs:113-117,215+`); used by: user-visible (global search by keyboard).
+Map row: map:382, map status before this diff: done. Verdict: done
+- REPLACED: event `select` (result chosen) — ExtJS `search/Panel.js:73` → neo `src/search/SearchField.mjs:344,355` (onResultClick opens the entity directly via openEntity/resolveRoute; nothing outside listened to the event).
+- REPLACED: event `searchexception` — ExtJS `search/Panel.js:121` → neo `src/search/SearchField.mjs:273,299` (catch shows the error in the results panel).
+- HERE: keyboard opening of a result: Space/Enter on the selected result row — ExtJS `search/Panel.js:16-21` → neo `src/search/SearchField.mjs:185` (`onResultKeyDown()`: the focusable result list, ↑ ↓ move a cursor row, Enter/Space open it, Escape and ↑ on the first row go back to the field).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### search/SearchField.js — go.search.SearchField → src/search/SearchField.mjs
-Map row: map:385, map status before this diff: done. Verdict: partial
-- GAP: keys Escape (closes the results) and ArrowDown (moves focus into the result list) in the global search field — ExtJS `search/SearchField.js:93-109`; neo: only Enter is bound (`src/search/SearchField.mjs:66`), no Escape/ArrowDown anywhere in `src/search/` or `apps/go`; used by: user-visible.
-- REPLACED: text "Invalid search query" (markInvalid on a failed query) — ExtJS `search/SearchField.js:62` → neo `src/search/SearchField.mjs:181-182,206-207` (the server's error message is shown in the results panel instead of the fixed text).
-- GAP (not listed): the empty-result text "No items found" is a hard-coded English string, not `t()` — neo `src/search/SearchField.mjs:211`; used by: user-visible (non-English users see English).
+Map row: map:385, map status before this diff: done. Verdict: done
+- HERE: keys Escape (closes the results) and ArrowDown (moves focus into the result list) in the global search field — ExtJS `search/SearchField.js:93-109` → neo `src/search/SearchField.mjs:72-73,149` (Escape closes the whole search, as ExtJS does through the panel's collapse listener, `Module.js:148-150`; `focusResults()`).
+- REPLACED: text "Invalid search query" (markInvalid on a failed query) — ExtJS `search/SearchField.js:62` → neo `src/search/SearchField.mjs:273,299` (the server's error message is shown in the results panel instead of the fixed text).
+- HERE (not listed): the empty-result text "No items found" — neo `src/search/SearchField.mjs:305` (`t()`, the core translation).
 Card: `20261217-110824-neo-core-global-search-keyboard-ctrl-shi`
 
 ### smtp/AccountCombo.js — go.smtp.AccountCombo → src/smtp/AccountCombo.mjs
