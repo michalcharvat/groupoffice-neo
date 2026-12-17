@@ -191,14 +191,15 @@ class FilterPanel extends Container {
             // edited to another filter: the values were for the old one
             oldDefs.get(record.id) && oldDefs.get(record.id).name !== def.name && me.variableValues.delete(record.id);
 
-            const field  = variableField(def, me.scope),
-                  values = me.variableValues.get(record.id) || [];
+            const field   = variableField(def, me.scope),
+                  values  = me.variableValues.get(record.id) || [],
+                  onValue = value => me.onVariableChange(record.id, field.goSingle ? [value].filter(v => v !== null && v !== undefined) : value);
 
             rows.push({
                 module: Container,
                 cls   : ['go-variable-filter'],
                 layout: {ntype: 'hbox', align: 'center'},
-                items : [{
+                items : [field.goEditor ? {...field.goEditor(values[0] ?? null, onValue), flex: 1, goFilterId: record.id} : {
                     ...field,
                     labelText    : def.title || def.name,
                     labelPosition: 'inline',
@@ -206,7 +207,7 @@ class FilterPanel extends Container {
                     goFilterId   : record.id,
                     // a date range is one value, the chips fields take a list
                     value        : field.goSingle ? values[0] ?? null : values,
-                    listeners    : {...field.listeners, userChange: ({value}) => me.onVariableChange(record.id, field.goSingle ? [value].filter(v => v !== null && v !== undefined) : value)}
+                    listeners    : {...field.listeners, userChange: ({value}) => onValue(value)}
                 }, {
                     module : Button,
                     icon   : 'more_vert',
