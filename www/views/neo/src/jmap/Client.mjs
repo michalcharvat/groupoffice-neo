@@ -39,6 +39,11 @@ class Client {
     #expiredFired = false
     #sseTypes = new Set()
     #states = {}
+    /** entity type → the state the client's data is at, sent as ifInState with Entity/set: moves on the
+     * client's own sets too, which #states must not (see #baseState()) */
+    #setStates = {}
+    /** entity type → Set of states the client's own sets moved past: a late push or check of one must not move #setStates back */
+    #passedStates = {}
 
     get apiUrl() {
         return this.baseUrl + 'api/'
@@ -301,8 +306,8 @@ class Client {
      * @summary Entity/set with errors turned into exceptions (`error.response` holds the set response).
      * @returns {Promise<Object>} the set response
      */
-    async set(entity, {create, update, destroy}) {
-        const response = await this.call(entity + '/set', {create, update, destroy}),
+    async set(entity, {create, update, destroy, ifInState, '#ifInState': ifInStateRef}) {
+        const response = await this.call(entity + '/set', {create, update, destroy, ifInState, '#ifInState': ifInStateRef}),
               errors   = {...response.notCreated, ...response.notUpdated, ...response.notDestroyed},
               first    = Object.values(errors)[0];
 
@@ -736,6 +741,10 @@ class Client {
         // only pushes and checks move known states (see #baseState()); a type never fetched yet
         // has no store to reload
         Object.entries(states).forEach(([entity, state]) => {
+            // the lists reload on stateChange: the client's data is at this state now, unless an own set
+            // already moved past it (a push or check that answered late)
+            this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state);
+
             if (!(entity in this.#states)) {
                 this.#states[entity] = state
             } else if (this.#states[entity] !== state) {
@@ -757,7 +766,68 @@ class Client {
      * @param {String} state
      */
     #baseState(entity, state) {
-        state !== undefined && !(entity in this.#states) && (this.#states[entity] = state)
+        state !== undefined && !(entity in this.#states) && (this.#states[entity] = state);
+        state !== undefined && !(entity in this.#setStates) && (this.#setStates[entity] = state)
+    }
+
+    /**
+     * @summary Adds ifInState to the Entity/set calls of a request (as GO 26's JmapDataSource): the server
+     * refuses the set with stateMismatch when the type changed since the client's data, so a stale client
+     * does not overwrite a newer change unnoticed. A later set of the same type in the request takes the
+     * state the one before it left (a result reference): it fails when that one failed.
+     * @param {Object[]} calls
+     */
+    #addIfInState(calls) {
+        const previous = {};
+
+        calls.forEach(c => {
+            const entity = /^(\w+)\/set$/.exec(c.method)?.[1];
+
+            if (!entity || !c.args || typeof c.args !== 'object') {
+                return
+            }
+
+            const own = c.args.ifInState !== undefined || c.args['#ifInState'] !== undefined;
+
+            if (!own && previous[entity]) {
+                c.args       = {...c.args, '#ifInState': {resultOf: previous[entity], path: '/newState'}};
+                c.chainedOn  = previous[entity]
+            // only watched types: push keeps their state current, another type's state would refuse every set
+            } else if (!own && this.#sseTypes.has(entity) && this.#setStates[entity] !== undefined) {
+                c.args = {...c.args, ifInState: this.#setStates[entity]}
+            }
+
+            // a set without a state (unwatched type) starts no chain
+            (c.args.ifInState !== undefined || c.args['#ifInState'] !== undefined) && (previous[entity] = c.id)
+        })
+    }
+
+    /**
+     * @summary Follows an Entity/set answer: the state it left when it started from the known one;
+     * on stateMismatch reads the server state, which reloads the lists of the type (stateChange).
+     * @param {String} method
+     * @param {Object} args the answer, or the error arguments
+     * @param {Boolean} failed
+     */
+    #afterSet(method, args, failed) {
+        const entity = /^(\w+)\/set$/.exec(method)?.[1];
+
+        if (!entity) {
+            return
+        }
+
+        if (!failed) {
+            if (args?.newState !== undefined && args.oldState === this.#setStates[entity]) {
+                const passed = this.#passedStates[entity] ??= new Set();
+
+                // the last 50 (a Set keeps insertion order), enough for the pushes still on their way
+                passed.size >= 50 && passed.delete(passed.values().next().value);
+                passed.add(args.oldState);
+                this.#setStates[entity] = args.newState
+            }
+        } else if (args?.type === 'stateMismatch') {
+            this.checkState([entity]).catch(e => console.warn('checkState', e))
+        }
     }
 
     #headers() {
@@ -790,7 +860,13 @@ class Client {
             session.installedModules = this.session.installedModules
         }
         this.session = session;
-        this.#states = {};
+        // another tab of the same user keeps the data of this one: keep its states, or the first push would
+        // take a foreign change without a stateChange and the next set would send it
+        if (previousUserId !== session.userId) {
+            this.#states       = {};
+            this.#setStates    = {};
+            this.#passedStates = {}
+        }
 
         // one request; the state is in place before setUser() lets State.mjs read it
         const [[user], webclientState] = await Promise.all([
@@ -835,6 +911,8 @@ class Client {
     async #send(calls, headers=null) {
         let responses;
 
+        this.#addIfInState(calls);
+
         // header names are case-insensitive: an extra "content-type" must not join the session's Content-Type
         const session = this.#headers(),
               taken   = new Set(Object.keys(session).map(name => name.toLowerCase())),
@@ -868,7 +946,8 @@ class Client {
             return
         }
 
-        const byId = {};
+        const byId      = {},
+              conflicts = new Set();
         responses.forEach(([method, args, id]) => byId[id] = {method, args});
 
         calls.forEach(c => {
@@ -879,10 +958,17 @@ class Client {
             } else if (r.method === 'error') {
                 // type: JMAP error type, e.g. 'unauthorized'
                 // only strings: a message object would throw in new Error() and leave the other calls pending
-                const text = [r.args?.message, r.args?.type].find(v => typeof v === 'string' && v) || 'JMAP error';
+                // a chained set fails with invalidResultReference when the set before it failed: a conflict only when that one was
+                const conflict = r.args?.type === 'stateMismatch' || (conflicts.has(c.chainedOn) && r.args?.type === 'invalidResultReference'),
+                      text     = conflict
+                    ? t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.')
+                    : [r.args?.message, r.args?.type].find(v => typeof v === 'string' && v) || 'JMAP error';
 
+                conflict && conflicts.add(c.id);
+                this.#afterSet(c.method, r.args, true);
                 c.reject(Object.assign(new Error(text), {type: r.args?.type}))
             } else {
+                this.#afterSet(c.method, r.args, false);
                 c.resolve(r.args)
             }
         })

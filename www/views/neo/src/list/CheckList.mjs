@@ -7,7 +7,8 @@ import {t} from '../Translate.mjs';
 /**
  * @summary GOUI table with a checkbox select column, a name and a row menu column, without
  * headers and row lines (e.g. the notebooks in the notes module's west panel).
- * Clicking a row toggles it.
+ * A click on a row's name selects only that row, as GOUI's RowSelect; a click on its box, with Ctrl/Cmd or Shift,
+ * or Enter toggles it. `clickToAdd: true` (GOUI's name) toggles on any click (the link types, a list of filter options).
  *
  *     {module: CheckList, displayField: 'name', rowMenu: record => [{text: 'Edit', icon: 'edit', handler}]}
  *
@@ -66,6 +67,11 @@ class CheckList extends TextList {
          * @reactive
          */
         checkOnClick_: true,
+        /**
+         * True: a click on the name toggles the row as the box does; false: it selects only that row
+         * @member {Boolean} clickToAdd=false
+         */
+        clickToAdd: false,
         /**
          * Id of the row highlighted apart from the checks (go-active), null for none
          * @member {String|null} activeId_=null
@@ -153,6 +159,18 @@ class CheckList extends TextList {
         }
 
         return super.getInteractiveItemIndex(path)
+    }
+
+    /**
+     * @summary A plain click on the name of a row selects only that row (GOUI RowSelect without clickToAdd).
+     * @param {Object} data The delegated DOM click
+     * @returns {Boolean}
+     */
+    isSelectOnlyClick(data) {
+        // detail 0: Enter (neo's Navigator clicks the row) toggles, the box takes no focus. shortcut: Shift toggles,
+        // GOUI's range select is not ported
+        return !this.clickToAdd && !this.selectionModel.singleSelect && !data.ctrlKey && !data.metaKey && !data.shiftKey &&
+            data.detail !== 0 && !data.path?.some(node => node.cls?.includes('go-check'))
     }
 
     /**

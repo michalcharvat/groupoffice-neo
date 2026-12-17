@@ -20,6 +20,7 @@ import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEn
 import FilterPanel   from '../../../../../../../views/neo/src/filter/FilterPanel.mjs';
 import {searchFilter} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
+import {replaceRoute} from '../../../../../../../views/neo/src/history.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskCategoryGrid from './TaskCategoryGrid.mjs';
 import TaskGrid, {PAGE_SIZE, taskTile} from './TaskGrid.mjs';
@@ -69,7 +70,11 @@ class Main extends ModulePanel {
          * The classic client's "#tasks/5" (docs/neo-switch.md, D5); "#tasks/task/5" is the ModuleRegistry route
          * @member {Object} pathRoutes
          */
-        pathRoutes: {'^(\\d+)$': function([, id]) {return this.showRecord(id, 'Task')}},
+        pathRoutes: {'^(\\d+)$': function([, id]) {
+            // the ModuleRegistry route in its place, so leaving a deleted task (leaveDeletedRecords()) knows the hash
+            replaceRoute(this.windowId, this.recordRoute(id, 'Task'), {ifHash: `${this.moduleName}/${id}`}).catch(() => {});
+            return this.showRecord(id, 'Task')
+        }},
         cls      : ['go-tasks'],
         // GOUI's id: the panel widths are shared with the GOUI tasks module
         stateName: 'tasks',
@@ -1053,12 +1058,15 @@ class Main extends ModulePanel {
 
         tasks = tasks.filter(task => task.permissionLevel >= LEVEL_DELETE);
 
-        if (!await destroyEntities(me, 'Task', tasks, {displayField: 'title'}) || me.isDestroyed) {
+        const result = await destroyEntities(me, 'Task', tasks, {displayField: 'title'});
+
+        if (!result || me.isDestroyed) {
             return
         }
 
-        me.getReference('grid').view.selectionModel.clear();
-        me.showInDetail(null)
+        // detail emptied and the hash back to "tasks" when it showed a deleted task; before the selection clears it
+        await me.leaveDeletedRecords('Task', result.destroyed);
+        me.isDestroyed || me.getReference('grid').view.selectionModel.clear()
         // the grid reloads on the push
     }
 

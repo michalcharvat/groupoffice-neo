@@ -36,8 +36,18 @@ test('tasks: create, show, edit and delete a task through the UI', async ({neura
 	await saveDialog(app, 'GO.tasks.TaskDialog', {title: title + ' edited'});
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.title === title + ' edited', 'the edited title in the detail');
 
+	// the classic client's link #tasks/<id> becomes the neo route, so the delete below can leave it
+	const {windowId} = await app.getComponent(await component(app, {className: 'GO.view.MainView'}), ['windowId']);
+
+	await app.setRoute('tasks/' + task.id, windowId);
+	await until(async () => new URL(page.url()).hash === '#tasks/task/' + task.id, 'the classic #tasks/<id> replaced by #tasks/task/<id>');
+	await until(async () => String((await app.getComponent(detailId, ['record'])).record?.id) === String(task.id), 'the task in the detail again');
+
 	// delete like the detail's More > Delete, confirm
 	await app.callMethod(detailId, 'onDelete');
 	await confirm(app);
 	await until(async () => !(await records(app, gridId)).some(r => r.id === task.id), 'the task to leave the grid');
+	// the detail empties and the hash goes back to the module root, not the deleted record's route
+	await until(async () => new URL(page.url()).hash === '#tasks', 'the hash back to #tasks');
+	expect((await app.getComponent(detailId, ['record'])).record).toBeFalsy();
 });
