@@ -313,6 +313,27 @@ One row per card, its scope next to the baseline above. "Run" says what the afte
 | card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
 |---|---|---|---|---|---|---|
 | C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+| C06 | core view, component, dialog, tab, plugin, 33 files | 72.1 / 62.0 | 91.5 / 85.4 | 70.1 / 66.9 | 2026-12-17, go-cards :8038: unit (2,357 passing) + 20 scope spec files (42 tests, 38 passed; scope specs only) | `docs/neo-test-coverage-c06.md` |
+
+### After C06: core view, component, dialog, tab, plugin (2026-12-17)
+
+Scope specs only (coordinator, 2026-12-17: no full-suite runs): the unit tests (2,357 passing) and 20 spec files on go-cards
+:8038: the new `aboutDialog`, `oauthConsentExpired`, `splitterState`, `appLauncherKeys`, `recipientPickerSelect` and
+the scope's carriers (`appPasswordProtocol`, `windowTools`, `window`, `settingsCardsPhone`, `confirmDialogKeys`,
+`datePickerLists`, `realComponentControls`, `basicChart`, `coreGapsInvoices`, `mainLayoutShortcutsOffline`,
+`moduleComponents3`, notes `notesDetailDialog`, addressbook `recipientPicker`, summary, files): 42 tests, 38 passed;
+`coreGapsInvoices`, `mainLayoutShortcutsOffline` and one files test fail as in the baseline (triage card
+20261217-181529), `recipientPickerSelect` failed in that run and passes after a fix. Checklist:
+docs/neo-test-coverage-c06.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/view | 1569 | 56.5 | 66.1 | 88.6 | 80.5 | 64.3 / 53.3 |
+| core/component | 1294 | 89.5 | 63.1 | 93.7 | 88.5 | 82.7 / 70.3 |
+| core/dialog | 207 | 62.8 | 82.6 | 95.2 | 100.0 | 55.6 / 55.6 |
+| core/tab | 62 | 48.4 | 100.0 | 100.0 | 90.9 | 100.0 / 90.9 |
+| core/plugin | 27 | 44.4 | 100.0 | 100.0 | 100.0 | 70.4 / 50.0 |
+| scope (33 files) | 3159 | 70.1 | 66.9 | 91.5 | 85.4 | 72.1 / 62.0 |
 
 ## Target
 
