@@ -2341,4 +2341,5 @@ Pokud jste o nové heslo nežádali, tento e-mail prosím smažte.',
   'Tertiary color' => 'Terciární barva',
   'Accent color' => 'Barva zvýraznění',
   'Delete?' => 'Smazat?',
+  'Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.' => 'Data mezitím změnil někdo jiný, proto vaše změna nebyla uložena. Zkontrolujte aktuální data a uložte znovu.',
 );
