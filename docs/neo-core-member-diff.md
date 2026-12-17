@@ -624,8 +624,8 @@ Map row: map:294, map status before this diff: done. Verdict: done.
 - HERE: texts `Start` / `End` (labels of the custom range pickers) — neo `src/form/DateRangeField.mjs:295-296` (reworded "From" / "Until" in the custom range dialog).
 
 ### form/Dialog.js — go.form.Dialog → src/form/Dialog.mjs
-Map row: map:296, map status before this diff: done. Verdict: partial.
-- GAP: custom field sets the user may only read are still put in the edit dialog — ExtJS `form/Dialog.js:206` skips `fs.fieldSet.permissionLevel <= 10`; neo: nothing (looked in `src/customfields/form.mjs:67-113`, `addCustomFieldsTo()` filters only by fieldSetId); used by: user-visible (every entity dialog with a read-only custom field set shows editable fields whose save the server refuses or ignores).
+Map row: map:296, map status before this diff: done. Verdict: done (2026-12-17: the gap below is fixed).
+- FIXED (2026-12-17): custom field sets the user may only read are left out of the edit dialog, as ExtJS `form/Dialog.js:206` (`fs.fieldSet.permissionLevel <= 10`) — neo `src/customfields/form.mjs:73` (`addCustomFieldsTo()` drops sets with `permissionLevel <= LEVEL_READ`, also for `fieldSetId` and the new-entity defaults, and `getChildFieldSets()` in `src/customfields/FormFieldSet.mjs` drops read-only child sets, so their fields are neither shown nor submitted). Differs from ExtJS on purpose: ExtJS still nests a read-only child set in a writable one and drops a writable child of a read-only set; neo leaves out the read-only child and shows the writable one at the top level (`topLevelFieldSets()`: a set without a parent in the form). Tests: `tests/customFieldReadOnlySets.test.mjs`, `e2e/customFieldReadOnlySets.spec.mjs`.
 - HERE: `maximizable` — neo `src/Window.mjs:183` (header tool 'maximize' by default).
 - REPLACED: `entityStore` — ExtJS `form/Dialog.js:16` → neo `src/form/Dialog.mjs:82` (`entityName`).
 - REPLACED: `showCustomfields` — ExtJS `form/Dialog.js:26` → neo `src/form/Dialog.mjs:353` (override `addCustomFields()` to skip).
