@@ -346,11 +346,13 @@ export async function openDetail(app, route, property = 'record') {
 
 /**
  * Fills the open dialog of `className` (a `GO.form.Dialog`) once it is ready, saves it and waits until it closes.
+ * With `page` it clicks the Save button like a user; without it calls `submit()`.
  * @param {Object} app
  * @param {String} className e.g. `GO.notes.view.NoteDialog`
  * @param {Object} values form values by field name
+ * @param {Object} [page] A Playwright `Page`: click Save
  */
-export async function saveDialog(app, className, values) {
+export async function saveDialog(app, className, values, page = null) {
 	const dialogId = await component(app, {className}),
 		  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
@@ -358,7 +360,7 @@ export async function saveDialog(app, className, values) {
 	// the save button is enabled once the entity is loaded or prepared
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, `${className} ready`);
 	await app.callMethod(formId, 'setValues', [values]);
-	await app.callMethod(dialogId, 'submit');
+	page ? await page.locator('#' + saveId).click() : await app.callMethod(dialogId, 'submit');
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, `${className} to close after save`)
 }
 

@@ -155,6 +155,12 @@ class Panel extends Container {
     requestedId = null
 
     /**
+     * Id of a gone record whose leaveGoneRecord() still runs, null: none
+     * @member {String|null} leavingId=null
+     */
+    leavingId = null
+
+    /**
      * The record of the last setRecord() while `relations` resolve onto a copy of it, null: none
      * @member {Object|null} hostRecord=null
      */
@@ -430,6 +436,10 @@ class Panel extends Container {
         me.requestedId = id != null && id !== '' ? String(id) : null;
         me.hostRecord  = null;
 
+        // the shown record loaded again (a push reload, a grid reload without its row): nothing found means it is gone
+        // (also while an earlier load of it is still leaving it: the record is null meanwhile)
+        const shown = me.requestedId && (String(me.record?.id) === me.requestedId || me.leavingId === me.requestedId);
+
         // another record: the shown one must not stay actionable while the new one loads
         if (!me.requestedId || String(me.record?.id) !== me.requestedId) {
             me.showRecord(null)
@@ -449,10 +459,34 @@ class Panel extends Container {
             }
 
             me.showRecord(record || null, !record);
+            !record && shown && await me.leaveGoneRecord(generation);
             return record || null
         } catch (e) {
             !me.isDestroyed && generation === me.loadGeneration && notifyError(me, e);
             return null
+        }
+    }
+
+    /**
+     * @summary The shown record is gone (destroyed elsewhere, GOUI DetailPanel `destroyed`): the ModulePanel around
+     * leaves it as after its own delete (leaveDeletedRecords(): the detail empties, the hash goes back to the module
+     * root); when there is none or it declines (the hash is no longer the record's), the detail empties.
+     * A deep link to a record that never showed keeps "Not found".
+     * @param {Number} generation the load that found it gone
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async leaveGoneRecord(generation) {
+        const me   = this,
+              id   = me.leavingId = me.requestedId,
+              host = me.up({isModulePanel: true});
+
+        try {
+            const left = host && await host.leaveDeletedRecords(me.entityName, [id]);
+
+            !left && !me.isDestroyed && generation === me.loadGeneration && await me.load(null)
+        } finally {
+            me.leavingId === id && (me.leavingId = null)
         }
     }
 

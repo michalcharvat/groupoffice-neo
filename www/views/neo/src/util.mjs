@@ -1,5 +1,6 @@
 import {notifyError} from './Notify.mjs';
 import {fmt, t}      from './Translate.mjs';
+import {previewKindOf} from './preview/previewKinds.mjs';
 
 /**
  * Links out of GroupOffice (ExtJS go.util.callto(), streetAddress(), viewFile()).
@@ -84,11 +85,33 @@ export function streetAddress(owner, address) {
 }
 
 /**
- * @summary Opens a file URL (download.php inline, a preview) in a new browser tab.
- * @param {Object} owner {windowId}
+ * @summary Whether a file plays as audio or video (GOUI mediaKind()), by its name or content type.
+ * @param {String} [name]
+ * @param {String} [type] content type like "audio/mpeg"
+ * @returns {Boolean}
+ */
+export function isMedia(name, type) {
+    return ['audio', 'video'].includes(previewKindOf({name, type}))
+}
+
+/**
+ * @summary Opens a file URL (download.php inline, a preview) in a new browser tab; audio and video play in a
+ * GO.preview.FilePreviewWindow of this page instead (GOUI viewFile() / MediaWindow).
+ *
+ * Safari fetches a media URL opened in its own tab with AppleCoreMedia, which doesn't send the login cookie.
+ * @param {Object} owner {appName, windowId}
  * @param {String} url
+ * @param {String} [name] file name, the window title and to detect audio and video
+ * @param {String} [type] content type like "audio/mpeg"
  * @returns {Promise<Boolean>}
  */
-export function viewFile(owner, url) {
+export async function viewFile(owner, url, name, type) {
+    if (isMedia(name, type)) {
+        const {default: FilePreviewWindow} = await import('./preview/FilePreviewWindow.mjs');
+
+        FilePreviewWindow.show({appName: owner.appName, windowId: owner.windowId, files: [{src: url, name, contentType: type}]});
+        return true
+    }
+
     return open(owner, url)
 }
