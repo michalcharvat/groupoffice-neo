@@ -273,7 +273,7 @@ class LoginView extends Container {
         const {username, password, rememberLogin} = await form.getValues();
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
         me.showError(null);
 
         me.rememberLogin = !!rememberLogin;
@@ -378,7 +378,7 @@ class LoginView extends Container {
         panel.authenticatorId === 'forcepasswordchange' && (data.currentPassword = me.password);
 
         panel.setBusy(true);
-        panel.isLoading = true;
+        panel.isLoading = t('Loading...');
         panel.showError(null);
 
         try {
@@ -450,7 +450,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.ForgotDialog.submit(): api/auth.php {action: 'forgotten'}
+     * @summary go.login.ForgotDialog.submit(): api/auth.php {action: 'forgotten'}, the form masked "Loading...".
      */
     async onSendForgot() {
         let me     = this,
@@ -464,7 +464,7 @@ class LoginView extends Container {
         const {email} = await form.getValues();
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
 
         try {
             const response = await fetch(client.apiUrl + 'auth.php', {
@@ -504,7 +504,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.RecoveryDialog.show(): the "set a new password" card of a recovery link
+     * @summary go.login.RecoveryDialog.show(): the "set a new password" card of a recovery link, masked while the link is checked
      * (docs/neo-switch.md, D5). The Viewport calls it before it restores the session.
      * @param {String} hash 40 hex digits
      * @param {String} [redirect] still URL encoded, as User::sendRecoveryMail() wrote it
@@ -526,7 +526,7 @@ class LoginView extends Container {
         let result = {};
 
         // no submit before the link is checked
-        me.getReference('recoverForm').isLoading = true;
+        me.getReference('recoverForm').isLoading = t('Loading...');
 
         try {
             result = await me.postAuth({action: 'recover', hash})
@@ -548,7 +548,7 @@ class LoginView extends Container {
     }
 
     /**
-     * go.login.RecoveryDialog.submit()
+     * @summary go.login.RecoveryDialog.submit(), the form masked "Loading...".
      */
     async onSaveRecover() {
         let me     = this,
@@ -567,7 +567,7 @@ class LoginView extends Container {
         }
 
         button.disabled = true;
-        form.isLoading  = true;
+        form.isLoading  = t('Loading...');
 
         try {
             const result = await me.postAuth({action: 'recover', hash: me.recoverHash, newPassword});

@@ -837,10 +837,16 @@ class MainView extends Container {
 
                 await save({demoDataAsked: true});
 
-                if (yes) {
-                    notify(me, t('Loading...'));
-                    await client.call('core/System/demo', {});
-                    notify(me, t('Done'))
+                if (yes && !me.isDestroyed) {
+                    // ExtJS MainLayout: the page under "Loading..." while the data is made (a minute or two)
+                    me.isLoading = t('Loading...');
+
+                    try {
+                        await client.call('core/System/demo', {});
+                        notify(me, t('Done'))
+                    } finally {
+                        me.isDestroyed || (me.isLoading = false)
+                    }
                 }
             }
         } catch (e) {

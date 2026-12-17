@@ -843,9 +843,10 @@ class GridPanel extends GridContainer {
         clearTimeout(me.loadMaskTimer);
         me.loadMaskTimer = null;
 
+        // still its own: another operation may have masked meanwhile ("Deleting...")
         if (me.loadMasked) {
             me.loadMasked = false;
-            me.isDestroyed || (me.isLoading = false)
+            me.isDestroyed || me.isLoading !== t('Loading...') || (me.isLoading = false)
         }
     }
 

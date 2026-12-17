@@ -725,7 +725,8 @@ class Dialog extends Window {
 
         me.setSaveDisabled(true);
         me.showError('');
-        me.isLoading = true;
+        // ExtJS EntityPanel submit: the dialog under a "Saving..." mask
+        me.isLoading = t('Saving...');
 
         try {
             await me.flushFields();

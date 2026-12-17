@@ -530,7 +530,7 @@ class RecipientPicker extends Window {
     }
 
     /**
-     * Everything the tab's filter finds (GOUI: after a confirm with the count)
+     * @summary Everything the tab's filter finds (GOUI: after a confirm with the count), loaded under a "Loading..." mask
      */
     async addAll() {
         let me     = this,
@@ -563,6 +563,9 @@ class RecipientPicker extends Window {
 
             const records = [];
 
+            // ExtJS SelectDialogPanel: "Loading..." while every page of the results loads
+            me.isLoading = t('Loading...');
+
             for (let position = 0; position < total; position += PAGE) {
                 const {list} = await client.queryGet(source.entity, {
                     filter,
@@ -582,6 +585,8 @@ class RecipientPicker extends Window {
             me.isDestroyed || me.finish(records.map(source.toRecipient))
         } catch (e) {
             notifyError(me, e)
+        } finally {
+            me.isDestroyed || me.isLoading !== t('Loading...') || (me.isLoading = false)
         }
     }
 }

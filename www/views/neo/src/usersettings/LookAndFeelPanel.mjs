@@ -309,10 +309,17 @@ class LookAndFeelPanel extends Container {
         const userId = client.user?.id;
 
         if (ok && !me.isDestroyed && userId === client.session?.userId) {
+            // ExtJS: "Loading..." until the page reloads
+            me.isLoading = t('Loading...');
             // the copy that follows the user to other browsers too (first: before anything else is awaited)
-            await resetServerState().catch(e => console.warn('Server state not reset', e));
-            await clearState(me.windowId, userId);
-            Neo.Main.reloadWindow({windowId: me.windowId})
+            try {
+                await resetServerState().catch(e => console.warn('Server state not reset', e));
+                await clearState(me.windowId, userId);
+                await Neo.Main.reloadWindow({windowId: me.windowId})
+            } catch (e) {
+                me.isDestroyed || (me.isLoading = false);
+                throw e
+            }
         }
     }
 }

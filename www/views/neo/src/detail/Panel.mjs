@@ -71,6 +71,12 @@ const CARDS = {
  * @extends Neo.container.Base
  */
 class Panel extends Container {
+    /**
+     * ms a load() runs before its "Loading..." mask shows
+     * @member {Number} LOAD_MASK_DELAY=300
+     */
+    static LOAD_MASK_DELAY = 300
+
     static config = {
         /**
          * @member {String} className='GO.detail.Panel'
@@ -294,6 +300,7 @@ class Panel extends Container {
      */
     destroy(...args) {
         this.removeStateListener?.();
+        clearTimeout(this.loadMaskTimer);
         super.destroy(...args)
     }
 
@@ -446,8 +453,19 @@ class Panel extends Container {
         }
 
         if (!me.requestedId) {
+            me.hideLoadMask();
             return null
         }
+
+        // as GOUI DetailPanel and the classic DisplayPanel: "Loading..." over the detail, from LOAD_MASK_DELAY ms on
+        // (a fast load or a push reload does not flash it), not over another mask ("Deleting...")
+        clearTimeout(me.loadMaskTimer);
+        me.loadMaskTimer = setTimeout(() => {
+            if (!me.isDestroyed && generation === me.loadGeneration && !me.isLoading) {
+                me.loadMasked = true;
+                me.isLoading  = t('Loading...')
+            }
+        }, Panel.LOAD_MASK_DELAY);
 
         try {
             const record = await me.fetchRecord(me.requestedId);
@@ -464,6 +482,25 @@ class Panel extends Container {
         } catch (e) {
             !me.isDestroyed && generation === me.loadGeneration && notifyError(me, e);
             return null
+        } finally {
+            generation === me.loadGeneration && me.hideLoadMask()
+        }
+    }
+
+    /**
+     * @summary Ends the "Loading..." mask of load() (only its own, not another one such as "Deleting...").
+     * @protected
+     */
+    hideLoadMask() {
+        const me = this;
+
+        clearTimeout(me.loadMaskTimer);
+        me.loadMaskTimer = null;
+
+        // still its own: another operation may have masked meanwhile ("Deleting...")
+        if (me.loadMasked) {
+            me.loadMasked = false;
+            me.isDestroyed || me.isLoading !== t('Loading...') || (me.isLoading = false)
         }
     }
 
@@ -520,6 +557,8 @@ class Panel extends Container {
 
         me.requestedId = null;
         me.hostRecord  = record && me.relations?.length ? record : null;
+        // a load() it supersedes no longer ends its mask
+        me.hideLoadMask();
 
         if (!me.hostRecord) {
             me.showRecord(record);
