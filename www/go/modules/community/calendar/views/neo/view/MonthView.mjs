@@ -1,6 +1,7 @@
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import calendarData from '../data.mjs';
-import {addDays, dayNames, dayNumber, diffDays, format, parseDate, startOfDay, weekDay, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {addDays, dateSettings, dayNumber, diffDays, format, parseDate, startOfDay, weekDay, weekOfYear, weekStart, ymd} from '../util/date.mjs';
+import {dayNames} from '../../../../../../../views/neo/src/Format.mjs';
 import {groupByDay, scheduleRows} from '../util/schedule.mjs';
 import CalendarView from './CalendarView.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
@@ -187,7 +188,7 @@ class MonthView extends CalendarView {
         return {
             tag: 'ul',
             id : this.id + '__head',
-            cn : dayNames().map((name, i) => ({tag: 'li', cls: current && weekDay(now) === i ? ['current'] : [], text: name.substring(0, 2)}))
+            cn : dayNames(false, dateSettings.firstWeekday).map((name, i) => ({tag: 'li', cls: current && weekDay(now) === i ? ['current'] : [], text: name.substring(0, 2)}))
         }
     }
 

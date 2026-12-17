@@ -18,7 +18,7 @@ const EXTENSIONS = {
     markdown: ['md', 'markdown'],
     text    : ['txt', 'csv', 'json', 'xml', 'html', 'htm', 'css', 'js', 'mjs', 'ts', 'php', 'sql', 'sh', 'bash', 'yaml',
                'yml', 'ini', 'conf', 'cfg', 'log', 'env', 'htaccess'],
-    audio   : ['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a', 'wma', 'opus'],
+    audio   : ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus', 'weba'],
     video   : ['mp4', 'webm', 'ogv', 'mov', 'avi', 'mkv', 'm4v']
 };
 

@@ -81,7 +81,9 @@ const SECRET = /password|token|secret/i;
  * `<redacted>`. For error messages and the evidence files (they hold every request and response).
  */
 function redacted(value, space) {
-	return JSON.stringify(value, (k, v) => SECRET.test(k) && typeof v === 'string' && v !== '' ? '<redacted>' : v, space)
+	return JSON.stringify(value, (k, v) => typeof v !== 'string' || v === '' ? v : SECRET.test(k) ? '<redacted>'
+		// form bodies and query strings of legacy calls: security_token=…, password=…
+		: v.replace(/((?:^|[?&])[\w%]*(?:password|token|secret)[\w%]*=)[^&\s]*/gi, '$1<redacted>'), space)
 }
 
 async function apiSession(login) {
@@ -131,17 +133,23 @@ async function apiSession(login) {
 async function startCapture(browser, context, page) {
 	const calls  = [],
 		  open   = new Set(),
-		  wanted = url => /\/api\/(jmap|upload)\.php/.test(url),
+		  // JMAP, uploads, legacy controllers (index.php?r=) and the push stream (sse.php: its start only, it never ends)
+		  wanted = url => /\/api\/(jmap|upload|sse)\.php|\/index\.php\?(.*&)?r=/.test(url),
 		  parse  = text => { try { return JSON.parse(text) } catch { return text } };
 
 	// one entry per request, filled in when its response (or failure) arrives
 	const begin = (url, method, postData) => {
 		const entry = {t: Date.now(), url: new URL(url).pathname, method, request: parse(postData), status: null, response: null};
 		calls.push(entry);
-		open.add(entry);
+		// the stream's query names the watched types
+		/sse\.php/.test(url) ? Object.assign(entry, {stream: true, query: new URL(url).search}) : open.add(entry);
+		// a legacy call's route (index.php?r=…)
+		/index\.php/.test(url) && (entry.query = new URL(url).search);
 		return entry
 	};
 	const finish = (entry, status, body, failed) => {
+		// a push stream ends when the page goes: not a failure
+		if (entry.stream) { entry.status = status; return }
 		Object.assign(entry, {status, response: parse(body), ...failed ? {failed} : {}});
 		open.delete(entry)
 	};
@@ -514,7 +522,7 @@ async function runOne(browser, scenario, client, api, dir) {
 	let capture;
 
 	try {
-		await login(page, client, spec.users.user);
+		await login(page, client, scenario.user ?? spec.users.user);
 		capture = await startCapture(browser, context, page);
 
 		const ctx = {
@@ -557,6 +565,8 @@ async function runOne(browser, scenario, client, api, dir) {
 		if (capture) {
 			// requests still open after the wait: the trace is incomplete, which the verdict reports
 			result.captureOpen = await capture.stop();
+			// the capture's end: how long after a change the trace still saw requests (protocol.mjs)
+			result.endedAt = Date.now();
 			result.calls = capture.calls;
 		}
 		// names first (state() names what is left, the /set responses what was made), then the calls

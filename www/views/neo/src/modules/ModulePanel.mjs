@@ -7,6 +7,7 @@ import {exportMenuItem} from '../export/exportEntities.mjs';
 import {selectRow} from '../grid/selectRow.mjs';
 import {replaceRoute} from '../history.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
+import {getState, setState} from '../State.mjs';
 import {t} from '../Translate.mjs';
 
 /**
@@ -35,6 +36,9 @@ import {t} from '../Translate.mjs';
  * A view whose east panel is empty until a record opens (e.g. a planning board) sets
  * `eastHidden: true`: the center takes the free width, activatePanel('east') shows the east again
  * and setEastHidden(true) hides it once more.
+ *
+ * A sidebar or details panel the user closed (hideWestButton(), closeEastButton()) stays closed after a reload:
+ * the hidden flag is saved under GOUI's state ids "main-3-col-<stateName>-west" / "-east" ({hidden}), see setRegionHidden().
  *
  * A GO.grid.EntityList in the panel that deleted the record its detail (the GO.detail.Panel in the east)
  * shows, with no row left to open, calls leaveDeletedRecords(): the detail empties, the hash goes back
@@ -131,6 +135,34 @@ class ModulePanel extends Container {
      * @member {Number} routeSeq=0
      */
     routeSeq = 0
+
+    /**
+     * @member {Boolean} regionStateRestored=false
+     */
+    regionStateRestored = false
+
+    /**
+     * Regions shown or hidden since construction (setRegionHidden(), activatePanel('east')): restoreRegionState() leaves them
+     * @member {Set<String>} regionsChanged
+     */
+    regionsChanged = new Set()
+
+    /**
+     * @summary The first mount restores the closed west / east (restoreRegionState()).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     * @protected
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        let me = this;
+
+        if (value && me.stateName && !me.regionStateRestored) {
+            me.regionStateRestored = true;
+            me.restoreRegionState()
+        }
+    }
 
     /**
      * @summary Shows "#<module>/<path>": a `pathRoutes` match, else a record of the module's ModuleRegistry `routes`
@@ -375,7 +407,7 @@ class ModulePanel extends Container {
                 // hidden until showWestButton()
                 const rect = await this.getDomRect();
 
-                rect?.width > 1200 && this.setWestHidden(true);
+                rect?.width > 1200 && this.setRegionHidden('west', true);
                 this.activatePanel('center')
             }
         }
@@ -419,9 +451,41 @@ class ModulePanel extends Container {
             cls    : ['small', 'go-show-west'],
             tooltip: t('Show sidebar'),
             handler: () => {
-                this.setWestHidden(false);
+                this.setRegionHidden('west', false);
                 this.activatePanel('west')
             }
+        }
+    }
+
+    /**
+     * @summary GOUI closeEastButton() "Close details" for the east toolbar: hides the east, the center
+     * takes the free width, and the east stays closed after a reload until a record opens or openEastButton().
+     *
+     * Not on a phone (CSS), where showCenterButton() goes back instead.
+     * @returns {Object}
+     */
+    closeEastButton() {
+        return {
+            module : Button,
+            icon   : 'right_panel_close',
+            cls    : ['small', 'go-close-east'],
+            tooltip: t('Close details'),
+            handler: () => this.setRegionHidden('east', true)
+        }
+    }
+
+    /**
+     * @summary GOUI openEastButton() "Show details" for the center toolbar: shown while the east is closed (CSS).
+     * @returns {Object}
+     */
+    openEastButton() {
+        return {
+            module : Button,
+            icon   : 'right_panel_open',
+            cls    : ['small', 'go-open-east'],
+            tooltip: t('Show details'),
+            // also the card shown on a phone
+            handler: () => this.activatePanel('east')
         }
     }
 
@@ -468,7 +532,8 @@ class ModulePanel extends Container {
             return
         }
 
-        name === 'east' && me.eastHidden && me.setEastHidden(false);
+        // GOUI activatePanel(): a closed east opens and stays open; a state read still on its way no longer closes it
+        name === 'east' && me.regionsChanged.add('east') && me.eastHidden && me.setRegionHidden('east', false);
 
         ['west', 'center', 'east'].forEach(panel => {
             me.panels[panel]?.toggleCls('go-active', panel === name)
@@ -573,6 +638,48 @@ class ModulePanel extends Container {
     }
 
     /**
+     * @summary Hides or shows the west or east panel by the user's choice and saves it (GOUI west/east saveState()).
+     * @param {'west'|'east'} name
+     * @param {Boolean} hidden
+     */
+    setRegionHidden(name, hidden) {
+        let me    = this,
+            panel = me.panels[name];
+
+        if (!panel || !!panel.hidden === hidden) {
+            return
+        }
+
+        me.regionsChanged.add(name);
+        name === 'west' ? me.setWestHidden(hidden) : me.setEastHidden(hidden);
+        me.stateName && setState(`main-3-col-${me.stateName}-${name}`, {hidden}, me.windowId)
+    }
+
+    /**
+     * @summary Closes the west or east panel the user closed before (state of setRegionHidden()).
+     *
+     * Only a saved `hidden: true` counts for the east: a view that starts with `eastHidden` keeps it.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async restoreRegionState() {
+        let me = this;
+
+        for (const name of ['west', 'east']) {
+            if (!me.panels[name]) {
+                continue
+            }
+
+            const {hidden} = await getState(`main-3-col-${me.stateName}-${name}`, me.windowId);
+
+            // a region the user or a route changed while the state loaded keeps that
+            if (!me.isDestroyed && !me.regionsChanged.has(name) && typeof hidden === 'boolean' && (hidden || name === 'west')) {
+                name === 'west' ? me.setWestHidden(hidden) : me.setEastHidden(hidden)
+            }
+        }
+    }
+
+    /**
      * @summary Hides or shows the east panel and the center splitter.
      *
      * Hidden, the center takes the free width; shown again, it gets back its fixed (saved) width.
@@ -594,6 +701,8 @@ class ModulePanel extends Container {
 
         me.eastHidden = hidden;
         east.hidden   = hidden;
+        // shows the openEastButton() (CSS)
+        me.toggleCls('go-east-hidden', hidden);
         me.getReference('centerSplitter').hidden = hidden;
         center.wrapperStyle = {...centerStyle, flex: hidden ? '1 1 0%' : me.centerFlex ?? null};
 
@@ -709,6 +818,8 @@ class ModulePanel extends Container {
         me._items = items.map(([item]) => item);
 
         super.createItems();
+
+        me.eastHidden && me.addCls('go-east-hidden');
 
         me._panels = {};
         // a plugin may have appended items (a popover) after these

@@ -91,8 +91,9 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   DOM carries its store index `data-row-id`, not the record id; the row must be rendered, so search the list down first),
   `searchToolbar(page, app, siblingId, text)` (the search icon of the toolbar that holds `siblingId`, types, Enter; use it
   instead of calling a view's `onSearch()`), `openDetail(app, 'notes/note/5')`,
-  `saveDialog(app, className, values)` (fills a `GO.form.Dialog`, saves, waits for it to close), `confirm(app)`
-  (answers `GO.view.ConfirmDialog`), `openSystemSettings(app, card)` / `openMyAccount(app)` (the dialog's id),
+  `saveDialog(app, className, values, page)` (fills a `GO.form.Dialog`, clicks Save, waits for it to close; without
+  `page` it calls `submit()`, which a feature checklist counts as a method call, not the control), `confirm(app)`
+  (answers `GO.view.ConfirmDialog` by its `answer`, not a button), `openSystemSettings(app, card)` / `openMyAccount(app)` (the dialog's id),
   `mainViewExtension(app, property)` (`{mainId, path}` of the main view extension that has the data property `property`, e.g.
   sf/workspaces `saveQueue`; read it as `app.getComponent(mainId, [path + '.workspaces.length'])`), `until(fn,
   message)`, `jmap(page, calls)`, `apiSession(baseURL, credentials())` (a second user's session over
