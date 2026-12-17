@@ -47,6 +47,8 @@ class Client {
     #setStates = {}
     /** entity type → Set of states the client's own sets moved past: a late push or check of one must not move #setStates back */
     #passedStates = {}
+    /** "entity\nsinceState" → the running Entity/changes call: the stores of one type share it on a push */
+    #changeCalls = new Map()
 
     get apiUrl() {
         return this.baseUrl + 'api/'
@@ -318,6 +320,42 @@ class Client {
         // state: what the list is at, for GO.data.JmapStore's own change check. Unknown when the type changed between
         // the query and the get (another request committed in between): the ids may be older than the get's state
         return {list: g.list, total: q.total, ids: q.ids, state: q.queryState === undefined || q.queryState === g.state ? g.state : undefined}
+    }
+
+    /**
+     * @summary Entity/query alone (ids, total, queryState), as queryGet() asks it.
+     * @param {String} entity
+     * @param {Object} [opts] {filter, sort, position, limit, queryArgs}
+     * @returns {Promise<Object>} the query response
+     */
+    query(entity, {filter, sort, position=0, limit, queryArgs: extra}={}) {
+        return this.call(entity + '/query', {...extra, filter, sort, position, calculateTotal: true, ...limit ? {limit} : {}})
+    }
+
+    /**
+     * @summary Entity/changes since a state (GOUI AbstractDataSource updateFromServer()); calls running for the same
+     * entity and state are shared, so the stores of a type ask once per push.
+     * @param {String} entity
+     * @param {String} sinceState
+     * @returns {Promise<{created: String[], updated: String[], destroyed: String[], newState: String}>} rejects on
+     * cannotCalculateChanges and when not all changes fit in one answer (hasMoreChanges): the caller reloads
+     */
+    changes(entity, sinceState) {
+        const key = entity + '\n' + sinceState;
+
+        if (!this.#changeCalls.has(key)) {
+            const promise = this.call(entity + '/changes', {sinceState}).then(changes => {
+                if (changes.hasMoreChanges || changes.newState === undefined) {
+                    throw Object.assign(new Error('more changes'), {type: 'cannotCalculateChanges'})
+                }
+                return changes
+            });
+
+            this.#changeCalls.set(key, promise);
+            promise.catch(() => {}).finally(() => this.#changeCalls.delete(key))
+        }
+
+        return this.#changeCalls.get(key)
     }
 
     async get(entity, ids, properties) {
