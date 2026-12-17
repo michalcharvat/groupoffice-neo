@@ -1,14 +1,19 @@
 import client from '../jmap/Client.mjs';
 import relations from '../Relations.mjs';
+import RecordFactory from '../../node_modules/neo.mjs/src/data/RecordFactory.mjs';
 import Store  from '../../node_modules/neo.mjs/src/data/Store.mjs';
 import {setDataAndFireLoad} from './setData.mjs';
 
 /**
  * @summary neo.mjs Store backed by a Group Office JMAP entity.
  *
- * load() runs Entity/query + Entity/get for the current page. When the server
- * pushes a state change for the entity the current page is reloaded, which keeps
- * creations, filter membership, sorting and paging correct without patching.
+ * load() runs Entity/query + Entity/get for the current page. When the server pushes a state change of the entity
+ * the store asks what changed since its records (Entity/changes, GOUI JmapDataSource) and gets only the changed
+ * records (pushUpdate()): a create, a destroy, an updated record not on the page or a change of a filter or sort field
+ * queries the ids again and gets only those not loaded; the page is then replaced as a refresh load (beforeLoad, load
+ * with keepPosition: the grid keeps selection and scroll). When the changes can't be read (cannotCalculateChanges,
+ * hasMoreChanges), the answers are of a newer state than the changes, a `watch` or related type changed, rows are made
+ * by `toRecords`, the load state is not known or the last load failed, the page reloads.
  *
  * `scopeKeys`: filter keys of which one must hold a value (PHP empty(): not 0, '0', '', false,
  * null, []). Without one load() empties the store, drops the answer of a running load and stops
@@ -238,14 +243,17 @@ class JmapStore extends Store {
                 return
             }
 
+            // a change of another watched type (a relation): which records show it is not known
+            const own = types.length === 1 && types[0] === me.entity;
+
             if (me.isLoaded) {
                 if (!me.reloadWhenHidden && me.isHidden()) {
-                    me.postponeReload();
+                    me.postponeReload(!own);
                     return
                 }
 
                 // a pull to refresh waits for it
-                me.pushLoad = me.pushReload()
+                me.pushLoad = own ? me.pushUpdate() : me.pushReload()
             } else if (me.isLoading) {
                 // the first load may have queried before this change: load() reloads once after it
                 me.pushPending = true
@@ -299,12 +307,14 @@ class JmapStore extends Store {
     /**
      * @summary Marks the store dirty and reloads it once when one of its components becomes visible: watches what
      * shows() reads on the components and their parents.
+     * @param {Boolean} [full] a change of another type than the entity: the whole page reloads
      * @protected
      */
-    postponeReload() {
+    postponeReload(full = false) {
         let me = this;
 
         me.dirty = true;
+        me.dirtyFull ||= full;
 
         if (me.visibilityCleanups) {
             return
@@ -312,8 +322,10 @@ class JmapStore extends Store {
 
         const check = () => {
             if (me.dirty && !me.isDestroyed && !me.isHidden()) {
+                const full = me.dirtyFull;
+
                 me.cancelPostponedReload();
-                me.pushLoad = me.pushReload()
+                me.pushLoad = full ? me.pushReload() : me.pushUpdate()
             }
         };
 
@@ -333,7 +345,7 @@ class JmapStore extends Store {
      * @protected
      */
     cancelPostponedReload() {
-        this.dirty = false;
+        this.dirty = this.dirtyFull = false;
         this.visibilityCleanups?.forEach(fn => fn?.());
         this.visibilityCleanups = null
     }
@@ -538,6 +550,217 @@ class JmapStore extends Store {
 
         promise.catch(() => {});
         return promise
+    }
+
+    /**
+     * @summary Follows a push of the entity with only the changed records (see the class docs): Entity/changes since
+     * the loaded state, Entity/get of the updated records on the page; Entity/query of the ids when the list may
+     * change, then Entity/get of the ids not loaded; the page is replaced as a refresh load. Falls back to pushReload() when the changes can't be followed.
+     * A push while it runs is followed once it is done.
+     * @returns {Promise<Object[]|null>|undefined} the records; null when a load replaced the update
+     * @protected
+     */
+    pushUpdate() {
+        let me = this;
+
+        if (me.updating) {
+            me.updatePending = true;
+            return me.updating
+        }
+
+        // shortcut: toRecords rows and unsaved edits reload the page (pushReload() waits for the save); so does a failed
+        // load (its page is not the one the store shows) and a page that is not the one loaded
+        if (!me.loadedState || me.toRecords || me.changes.size || me.saving || me.loadFailed || !me.showsCurrentQuery() ||
+            (!me.scrollLoad && me.pageSize && me.loadedPosition !== (me.currentPage - 1) * me.pageSize)) {
+            return me.pushReload()
+        }
+
+        // done, in the same microtask (a push right after pushLoad must start a new pass); a push that came meanwhile is
+        // followed from the state this one left
+        const settle = () => {
+            me.updating === run && (me.updating = null);
+
+            if (me.updatePending && !me.isDestroyed) {
+                me.updatePending = false;
+                return me.pushUpdate()
+            }
+        };
+
+        const run = me.updating = me.followChanges().then(items => settle() || items, e => settle() || Promise.reject(e));
+
+        run.catch(() => {});
+        return run
+    }
+
+    /**
+     * @summary pushUpdate() itself.
+     * @returns {Promise<Object[]|null>}
+     * @protected
+     */
+    async followChanges() {
+        let me          = this,
+            generation  = me.loadGeneration = (me.loadGeneration || 0) + 1,
+            // owner of isLoading, as in load(): no loadMore() appends to the page while it changes
+            token       = me.loadToken = {},
+            changeCount = me.changeCount,
+            fetched     = new Map(),
+            data        = new Map(),
+            // the states the answers were read at: all must be the changes' newState
+            states      = new Set(),
+            // the reload stale() started for an edit made meanwhile
+            abandoned   = null;
+
+        // a load replaced the update, or a record was edited meanwhile: then the page reloads after its save, as load() does
+        const stale = () => {
+            if (me.isDestroyed || generation !== me.loadGeneration) {
+                return true
+            }
+
+            if (changeCount !== me.changeCount) {
+                me.isLoading = false;
+                abandoned    = me.pushReload();
+                return true
+            }
+
+            return false
+        };
+
+        // Entity/get of ids, relations resolved; false when the server left some out (deleted, no longer readable)
+        const fetch = async ids => {
+            if (!ids.length) {
+                return true
+            }
+
+            const {list, state} = await client.call(me.entity + '/get', {ids, properties: me.properties});
+
+            states.add(state);
+            (await me.resolveRelations(list)).forEach((value, id) => data.set(id, value));
+            list.forEach(entity => fetched.set(String(entity.id), entity));
+            return list.length === ids.length
+        };
+
+        // the whole page instead: the answers do not fit together
+        const reload = () => {
+            me.isLoading = false;
+            return me.pushReload()
+        };
+
+        me.cancelPostponedReload();
+        me.updatePending = false;
+        me.isLoading     = true;
+
+        try {
+            const changes   = await client.changes(me.entity, me.loadedState),
+                  created   = changes.created || [],
+                  destroyed = changes.destroyed || [],
+                  updated   = new Set((changes.updated || []).map(String));
+
+            if (stale()) {
+                return abandoned
+            }
+
+            const keys  = (me.allItems || me).items.map(item => String(me.getKey(item)));
+            let   query = created.length > 0 || destroyed.length > 0 || [...updated].some(id => !me.findRecord(id)),
+                  ids   = keys,
+                  total = me.totalCount;
+
+            if (!query) {
+                const complete = await fetch([...updated]);
+
+                if (stale()) {
+                    return abandoned
+                }
+
+                // the fields that differ from the records: of the filter or the sort, the list may change
+                const fields = [...fetched].flatMap(([id, entity]) => {
+                    const record = me.findRecord(id),
+                          raw    = RecordFactory.isRecord(record) ? record.toJSON() : record;
+
+                    return Object.keys(entity).filter(key => JSON.stringify(entity[key]) !== JSON.stringify(raw[key]))
+                });
+
+                // no field differs: the order and the membership stay (no changes at all, too)
+                query = !complete || (fields.length > 0 && me.affectsQuery(fields))
+            }
+
+            // as load(), also without changes: a refresh, the grid remembers its rows' keys; a listener may change the query
+            // (a date filter) or start a load
+            me.fire('beforeLoad', {});
+
+            if (stale()) {
+                return abandoned
+            }
+
+            if (me.queryKey() !== me.loadedQueryKey) {
+                return reload()
+            }
+
+            if (query) {
+                const position = me.loadedPosition || 0,
+                      answer   = await client.query(me.entity, {
+                          filter   : me.getJmapFilter(),
+                          sort     : me.getJmapSort(),
+                          position,
+                          limit    : (me.scrollLoad ? Math.max(me.pageSize, me.loadedCount()) : me.pageSize) || undefined,
+                          queryArgs: me.queryArgs
+                      });
+
+                if (stale()) {
+                    return abandoned
+                }
+
+                ids   = answer.ids.map(String);
+                total = answer.total;
+                states.add(answer.queryState);
+
+                // the page shrank away: load() goes to the last page
+                if (!ids.length && position > 0 && total > 0) {
+                    return reload()
+                }
+
+                await fetch(ids.filter(id => !fetched.has(id) && (!keys.includes(id) || updated.has(id))));
+
+                if (stale()) {
+                    return abandoned
+                }
+            }
+
+            // read at a newer state than the changes: the order or the records may be of another state than the one stored
+            if ([...states].some(state => state !== changes.newState)) {
+                return reload()
+            }
+
+            // Entity/get may leave out ids of the query, as in load(); an updated one is gone (deleted, no longer readable).
+            // shortcut: shown records go back in as their data (toJSON()), fine while no JmapStore model field has a
+            // non-idempotent convert; keep the raw answers per id if one gets one
+            const records = ids.map(id => fetched.get(id) ?? (updated.has(id) ? null : me.findRecord(id))).filter(Boolean)
+                .map(record => RecordFactory.isRecord(record) ? record.toJSON() : record),
+                  keep    = new Set(records.map(record => String(record[me.getKeyProperty()])));
+
+            data.forEach((value, id) => me.relationData.set(id, value));
+            [...me.relationData.keys()].forEach(id => keep.has(id) || me.relationData.delete(id));
+            me.totalCount   = total;
+            me.entityCount  = ids.length;
+            me.loadedState  = changes.newState;
+            me.passedStates = new Set();
+            // neo skips data equal to the last it got, though records were patched since (onClientChange()): empty the
+            // store first, as part of the update (see load())
+            me.clear();
+            me.isLoading    = false;
+            // a refresh: the grid keeps its position and selection
+            setDataAndFireLoad(me, records, {}, true);
+            return me.items
+        } catch (e) {
+            if (stale()) {
+                return abandoned
+            }
+
+            // the changes could not be read or followed: the whole page, as before
+            e?.type === 'cannotCalculateChanges' || console.warn('JmapStore push update', e);
+            return reload()
+        } finally {
+            me.loadToken === token && (me.isLoading = false)
+        }
     }
 
     /**

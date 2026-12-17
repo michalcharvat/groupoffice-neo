@@ -111,6 +111,32 @@ return); the e2e proves nothing loads while hidden. **Scroll position (c12) prov
 the same before and after the push reload in both clients (neo 1848 px, 26 1607 px; observation `scrollTopKept`,
 added to the scenario).
 
+### After `Entity/changes` (card `20261217-134035`, 2026-12-17)
+
+`JmapStore.pushUpdate()`: a push of the store's own entity asks `Entity/changes` since the store's `loadedState`
+(one call shared by the stores of a type at that state, `Client.changes()`), gets the updated records on the page; a create, a destroy, an updated record not on the page or a changed filter or sort field queries the ids
+again (`Client.query()`, same position and loaded count) and gets only the ids not loaded or updated. The page is then
+replaced as a refresh load (`beforeLoad` + `load` with `keepPosition`), so the grid keeps selection and scroll and name
+loaders such as `ContactGrid.loadNames()` run. Falls back to the page reload on `cannotCalculateChanges` /
+`hasMoreChanges`, answers read at a newer state than the changes' `newState`, a failed last load, for a change of a `watch` or related type, `toRecords`
+stores, an unknown `loadedState` and unsaved edits. Card port 8033, neo only, Contact entities read, base commit
+7c4277048a → this card (same instance and data, runs one after the other; evidence in the card worktree's
+`www/views/neo/test-results/runtime-diff/{before,after}`):
+
+| Scenario | Trigger | 26 (above) | neo before | neo after | Calls after the push |
+|---|---|---|---|---|---|
+| c08 push: 1 created, 1 updated, 1 destroyed | other session | 3 | 42 | 4 | changes → get 1 (detail) → query (ids) → get 2 |
+| c11 push while hidden | other session | 3 | 43 (on return) | 5 (on return) | changes + query + get of the changed only, once visible |
+| c12 push while scrolled to page 2 | other session | 2 | 57 | 3 | changes → get 1 (no query: an update of a field the list neither sorts nor filters by), detail reads |
+| c06 create / c07 delete | own set | 2 / 0 | 46 / 40 | 46 / 40 | unchanged: the module reloads the list after its own create or delete (not a push) |
+
+c05 (own update) did not register the driver's dialog edit in the before run (no `Contact/set`, known flake); after:
+42, the address book dialog's reload as in the table above, not this card's path. Observed list, total, selection and
+scroll position (`scrollTopKept`) are the same before and after. c08/c11/c12 "after" are from the run after both Codex
+review passes (`after4`, c12 `after5`: in `after4` the push came after the scenario's 6 s wait, so it read nothing;
+c12 is timing-sensitive, a run without a `Contact/changes` call did not measure the push). The own create and delete reloads are the next
+step if wanted: they come from the module's `load()` after its set, not from the store.
+
 ## Shared entity cache and `Entity/changes`: cost and benefit
 
 26 keeps every fetched entity in IndexedDB per type and state; on a push it asks `Entity/changes` (changed and
