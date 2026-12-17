@@ -44,7 +44,8 @@ import TextPrompt           from '../view/TextPrompt.mjs';
  * files and fires "filesDropped" {blobs} instead of inserting them, the mention plugin
  * fires "mentionPick" {id, name}.
  *
- * Ctrl/Cmd+Enter fires "ctrlenter" {component, value} (6.8 go.form.HtmlEditor), e.g. a dialog saves on it.
+ * Ctrl/Cmd+Enter fires "ctrlenter" {component, value} (6.8 go.form.HtmlEditor) and saves the GO.form.Dialog
+ * the editor is in (GOUI Form).
  * focus() before the editor is ready (just inserted, addon loading) focuses it once it is.
  */
 
@@ -806,7 +807,9 @@ class HtmlEditor extends Field {
 
         // not from an old window's editor that is still closing
         if (data.id === me.id && me.#editorWindowId && !me.readOnly) {
-            me.fire('ctrlenter', {component: me, value: me.value || ''})
+            me.fire('ctrlenter', {component: me, value: me.value || ''});
+            // GOUI Form: Ctrl/Cmd+Enter saves the form dialog the editor is in
+            me.up({isFormDialog: true})?.submit()
         }
     }
 

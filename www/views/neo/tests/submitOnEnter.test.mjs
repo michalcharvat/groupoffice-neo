@@ -17,9 +17,11 @@ const form    = {id: 'form'},
       field   = {id: 'field'},
       picker  = {id: 'picker', keys: {keys: [{key: 'Enter', fn: 'onKeyDownEnter'}]}},
       chips   = {id: 'chips', ownsEnterKey: () => true},
+      // ChipsField: plain Enter adds a chip, Ctrl/Cmd+Enter is the form's
+      chipsField = {id: 'chipsField', ownsEnterKey: data => !(data.ctrlKey || data.metaKey)},
       outside = {id: 'outside', keys: {keys: [{key: 'Enter', fn: 'onOpen'}]}};
 
-[form, field, picker, chips, outside].forEach(component => components.set(component.id, component));
+[form, field, picker, chips, chipsField, outside].forEach(component => components.set(component.id, component));
 
 /**
  * keydown data of neo's main DomEvents: target and path (innermost first)
@@ -43,9 +45,28 @@ describe('submitOnEnter', () => {
         assert.equal(isSubmitEnter(enter('select', ['field', 'form']), form), false);
     });
 
-    it('does not submit with a modifier (Ctrl+Enter may mean send)', () => {
-        for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+    it('does not submit with Alt or Shift', () => {
+        for (const modifier of ['altKey', 'shiftKey']) {
             assert.equal(isSubmitEnter(enter('input', ['field', 'form'], {[modifier]: true}), form), false, modifier);
+        }
+    });
+
+    it('submits on Ctrl/Cmd+Enter from any field, a textarea and rich text too (GOUI Form)', () => {
+        for (const modifier of ['ctrlKey', 'metaKey']) {
+            assert.equal(isSubmitEnter(enter('input', ['field', 'form'], {[modifier]: true}), form), true, modifier);
+            assert.equal(isSubmitEnter(enter('textarea', ['field', 'form'], {[modifier]: true}), form), true, modifier);
+            assert.equal(isSubmitEnter(enter('div', ['field', 'form'], {[modifier]: true, target: {tagName: 'div', isContentEditable: true}}), form), true, modifier);
+            // with Shift or Alt, or confirming an IME composition: no
+            assert.equal(isSubmitEnter(enter('textarea', ['field', 'form'], {[modifier]: true, shiftKey: true}), form), false, modifier);
+            assert.equal(isSubmitEnter(enter('input', ['field', 'form'], {[modifier]: true, keyCode: 229}), form), false, modifier);
+            // a component that takes Enter for itself (Ctrl+Enter sends the mail composer) keeps it
+            assert.equal(isSubmitEnter(enter('input', ['picker', 'form'], {[modifier]: true}), form), false, modifier);
+            assert.equal(isSubmitEnter(enter('input', ['chips', 'form'], {[modifier]: true}), form), false, modifier);
+            assert.equal(isSubmitEnter(enter('input', ['chipsField', 'form'], {[modifier]: true}), form), true, modifier);
+            assert.equal(isSubmitEnter(enter('input', ['chipsField', 'form']), form), false);
+            // not on a button (Cancel) or a link
+            assert.equal(isSubmitEnter(enter('button', ['form'], {[modifier]: true}), form), false, modifier);
+            assert.equal(isSubmitEnter(enter('a', ['form'], {[modifier]: true}), form), false, modifier);
         }
     });
 

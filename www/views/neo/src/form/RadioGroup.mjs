@@ -15,6 +15,12 @@ import {t}           from '../Translate.mjs';
  *
  * ExtJS items {boxLabel, inputValue} are options {label, value}; ExtJS `columns: 1` is `vertical: true`,
  * `columns: 3` lines the options up in three equal columns (ExtJS RadioGroup columns).
+ *
+ * `type: 'button'` shows the options as segmented toggle buttons (GOUI RadioField type "button"):
+ *
+ *     {module: RadioGroup, name: 'freeBusyStatus', type: 'button', options: [
+ *         {label: t('Busy'), value: 'busy'}, {label: t('Free'), value: 'free'}
+ *     ]}
  * @class GO.form.RadioGroup
  * @extends GO.form.FormContainer
  */
@@ -51,7 +57,12 @@ class RadioGroup extends FormContainer {
          * Options in this many equal columns, row by row (ExtJS columns); null: side by side, wrapping
          * @member {Number|null} columns=null
          */
-        columns: null
+        columns: null,
+        /**
+         * 'box': radio buttons, 'button': segmented toggle buttons (GOUI RadioField type)
+         * @member {String} type='box'
+         */
+        type: 'box'
     }
 
     /** The value of the last reset(): isDirty compares with it */
@@ -77,7 +88,7 @@ class RadioGroup extends FormContainer {
             text  : me.label || ''
         }, {
             ntype : 'container',
-            cls   : ['go-radiogroup-options', ...(me.columns > 0 ? ['go-columns'] : [])],
+            cls   : ['go-radiogroup-options', ...(me.columns > 0 ? ['go-columns'] : []), ...(me.type === 'button' ? ['go-segments'] : [])],
             style : me.columns > 0 ? {gridTemplateColumns: `repeat(${parseInt(me.columns, 10)}, minmax(0, 1fr))`} : null,
             flex  : 'none',
             layout: me.vertical ? {ntype: 'vbox', align: 'start'} : {ntype: 'hbox', align: 'center', wrap: 'wrap'},

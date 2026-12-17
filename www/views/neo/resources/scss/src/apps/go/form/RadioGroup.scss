@@ -24,3 +24,40 @@
 .neo-theme-go .go-radiogroup-options.go-columns {
     display: grid; // grid-template-columns inline (columns)
 }
+
+// type: 'button' (GOUI RadioField "button"): the options as segmented toggle buttons, inside the shared
+// .go-segments frame; the checked one has the pressed look of a .go-segment
+.neo-theme-go .go-radiogroup-options.go-segments {
+    align-self: flex-start;
+    column-gap: 0;
+
+    .neo-checkbox-icon {
+        display: none;
+    }
+
+    .neo-checkbox-label {
+        cursor : pointer;
+        padding: .6rem 1.6rem;
+    }
+
+    .neo-radiofield + .neo-radiofield .neo-checkbox-label {
+        border-left: 1px solid var(--fg-outline);
+    }
+
+    .neo-checkbox-label:has(.neo-checkbox-input:checked) {
+        background-color: var(--bg-selected);
+    }
+
+    .neo-checkbox-label:has(.neo-checkbox-input:focus-visible) {
+        outline       : 2px solid var(--c-primary);
+        outline-offset: -2px;
+    }
+}
+
+// forced colours replace the background: the checked segment keeps a marker
+@media (forced-colors: active) {
+    .neo-theme-go .go-radiogroup-options.go-segments .neo-checkbox-label:has(.neo-checkbox-input:checked) {
+        outline       : 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

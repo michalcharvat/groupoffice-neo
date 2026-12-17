@@ -28,7 +28,9 @@ export function submitOnEnter(fn) {
 
 /**
  * Enter submits when it is pressed without modifiers and outside an IME composition in an input
- * (not in a textarea, rich text, a button or a link, which use Enter themselves) and no component
+ * (not in a textarea, rich text, a button or a link, which use Enter themselves), Ctrl/Cmd+Enter
+ * in any field (GOUI Form: a text area too; the HTML editor saves its dialog itself, HtmlEditor
+ * onHtmlCtrlEnter()), and no component
  * between the input and the form takes Enter for itself:
  * - a component with its own Enter key binding (a picker opens its list on Enter)
  * - a component whose ownsEnterKey(data) returns true: chips and autocomplete fields turn the
@@ -41,10 +43,14 @@ export function submitOnEnter(fn) {
  * @returns {Boolean}
  */
 export function isSubmitEnter(data, form) {
-    const {altKey, ctrlKey, keyCode, metaKey, shiftKey, target} = data;
+    const {altKey, ctrlKey, keyCode, metaKey, shiftKey, target} = data,
+          ctrlEnter = ctrlKey || metaKey;
 
-    // keyCode 229: the Enter confirms an IME composition (neo sends no isComposing)
-    if (altKey || ctrlKey || metaKey || shiftKey || keyCode === 229 || target?.tagName !== 'input' || target.isContentEditable) {
+    // keyCode 229: the Enter confirms an IME composition (neo sends no isComposing).
+    // Ctrl/Cmd+Enter submits from any field, a text area too (GOUI Form)
+    if (altKey || shiftKey || keyCode === 229 || (!ctrlEnter && (target?.tagName !== 'input' || target.isContentEditable)) ||
+        // Ctrl+Enter on Cancel must not save
+        (ctrlEnter && (target?.tagName === 'button' || target?.tagName === 'a'))) {
         return false
     }
 

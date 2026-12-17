@@ -5,7 +5,8 @@ import {t}            from '../Translate.mjs';
 
 /**
  * @summary GOUI ChipsField: values as chips with a remove button, typed text becomes a chip
- * on Enter, "," or ";". Backspace in the empty input removes the last chip.
+ * on Enter, "," or ";". Backspace in the empty input removes the last chip. In the empty input
+ * ArrowLeft/ArrowRight select a chip and Delete/Backspace remove the selected one (GOUI ChipsField).
  *
  * Value: an array. textInputToValue(text) turns typed text into a value (may return a
  * Promise; null/'' rejects it), chipRenderer(value) gives a chip's text (may return a
@@ -75,6 +76,8 @@ class ChipsField extends Field {
     chipColors = new Map()
     /** addTexts() runs (async textInputToValue); flush() waits for them */
     pendingAdds = new Set()
+    /** Index of the chip selected with the arrow keys, -1: none */
+    selectedIndex = -1
 
     /**
      * @summary The text input of the field box.
@@ -123,6 +126,8 @@ class ChipsField extends Field {
     }
 
     afterSetValue(value, oldValue) {
+        // the indexes changed: the Delete key re-selects after its own change (onKeyDown())
+        this.selectedIndex = -1;
         super.afterSetValue(value, oldValue);
         this.resolveTexts()
     }
@@ -220,7 +225,8 @@ class ChipsField extends Field {
             editable = !me.readOnly && !me.disabled;
 
         return (me.value || []).map((v, index) => ({
-            cls : ['go-chip', me.chipRoute(v) && 'go-chip-link', me.chipColors.has(ChipsField.key(v)) && 'go-chip-colored'].filter(Boolean),
+            cls : ['go-chip', me.chipRoute(v) && 'go-chip-link', me.chipColors.has(ChipsField.key(v)) && 'go-chip-colored',
+                index === me.selectedIndex && 'go-chip-selected'].filter(Boolean),
             data: {index: String(index)},
             style: me.chipStyle(v),
             cn  : [
@@ -253,7 +259,10 @@ class ChipsField extends Field {
                 placeholder : me.value?.length && !me.chipsBelow ? '' : me.placeholder,
                 value       : me.inputText,
                 ...me.inputFlags()
-            }
+            },
+            // the focus stays in the input: a screen reader hears the chip the arrow keys selected
+            {tag: 'span', cls: ['go-chips-live'], role: 'status', 'aria-live': 'polite',
+                text: me.selectedIndex > -1 ? me.chipTexts.get(ChipsField.key(me.value?.[me.selectedIndex])) ?? '' : ''}
         ]
     }
 
@@ -340,19 +349,74 @@ class ChipsField extends Field {
     }
 
     /**
-     * Enter turns the typed text into a value: it never submits the form (form/submitOnEnter.mjs)
+     * Enter turns the typed text into a value: it never submits the form (form/submitOnEnter.mjs).
+     * Ctrl/Cmd+Enter does submit (GOUI Form): flush() turns the typed text into a chip first.
+     * @param {Object} [data] keydown event data
      * @returns {Boolean}
      */
-    ownsEnterKey() {
-        return true
+    ownsEnterKey(data) {
+        return !(data?.ctrlKey || data?.metaKey)
+    }
+
+    /**
+     * @summary Selects the chip at index (GOUI ChipsField select()): past the last chip, none.
+     * @param {Number} index
+     * @protected
+     */
+    selectChip(index) {
+        let me = this;
+
+        if (index < 0) {
+            return
+        }
+
+        me.selectedIndex = index < (me.value?.length || 0) ? index : -1;
+        me.renderControl()
+    }
+
+    /**
+     * @summary No chip selected any more (another key, a menu opened).
+     */
+    clearChipSelection() {
+        if (this.selectedIndex > -1) {
+            this.selectedIndex = -1;
+            this.renderControl()
+        }
     }
 
     onKeyDown({key}) {
-        let me = this;
+        let me       = this,
+            selected = me.selectedIndex;
 
         if (me.readOnly || me.disabled) {
             return
         }
+
+        // the arrow keys select chips in the empty input, Delete/Backspace remove the selected one
+        if (!me.inputText && me.value?.length) {
+            if (key === 'ArrowLeft') {
+                me.selectChip(selected < 0 ? me.value.length - 1 : selected - 1);
+                return
+            }
+
+            if (key === 'ArrowRight' && selected > -1) {
+                me.selectChip(selected + 1);
+                return
+            }
+
+            if ((key === 'Delete' || key === 'Backspace') && selected > -1) {
+                const value = [...me.value];
+
+                value.splice(selected, 1);
+                me.userChange(value);
+                // the next chip, none past the last (GOUI)
+                me.selectChip(selected);
+                return
+            }
+        }
+
+        // any other key types again: no chip selected
+        me.clearChipSelection();
 
         if (key === 'Enter' || key === 'Tab') {
             if (me.inputText.trim()) {
