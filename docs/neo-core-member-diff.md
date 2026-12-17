@@ -963,8 +963,8 @@ Map row: map:360, map status before this diff: done. Verdict: done.
 - REPLACED: "Recovery e-mail sent" notification — ExtJS `login/ForgotDialog.js:66` → neo `apps/go/view/LoginView.mjs:481` (same description text shown in the card).
 
 ### login/LoginPanel.js — go.login.LoginPanel → apps/go/view/LoginView.mjs
-Map row: map:363, map status before this diff: done. Verdict: partial.
-- GAP: debug mode warning ("Warning! Debug mode enabled", "Use $config['debug']=true; only with development … slows product_name down.") flyout when `GO.settings.config.debug` — ExtJS `login/LoginPanel.js:85-89`; neo: nothing (looked in `apps/go/view/LoginView.mjs`, `apps/go/app.mjs:95` uses debug only for dev demos); used by: user-visible (admins don't see that debug is on).
+Map row: map:363, map status before this diff: done. Verdict: done.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): with `$config['debug']` (`Neo.config.goDebug`, `go/core/webclient/Neo.php`) the login screen shows a closable warning toast once (`apps/go/view/LoginView.mjs` afterSetMounted(), `notify()`); tests `tests/settingsDetails.test.mjs`, e2e `e2e/settingsDetails.spec.mjs`. Was: debug mode warning ("Warning! Debug mode enabled", "Use $config['debug']=true; only with development … slows product_name down.") flyout when `GO.settings.config.debug` — ExtJS `login/LoginPanel.js:85-89`; neo: nothing (looked in `apps/go/view/LoginView.mjs`, `apps/go/app.mjs:95` uses debug only for dev demos); used by: user-visible (admins don't see that debug is on).
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### login/RecoveryDialog.js — go.login.RecoveryDialog → apps/go/view/LoginView.mjs
@@ -1084,10 +1084,10 @@ Map row: map:392, map status before this diff: done. Verdict: done
 - REPLACED: edge `phone` (no first card auto-selected on tablet width) — ExtJS `systemsettings/Dialog.js:200` → neo `src/tab/SettingsCards.mjs:8-9,69-78` (phone layout shows the card list first, a card page with a back button).
 
 ### systemsettings/GeneralPanel.js — go.systemsettings.GeneralPanel → src/systemsettings/GeneralPanel.mjs
-Map row: map:393, map status before this diff: done. Verdict: partial
+Map row: map:393, map status before this diff: done. Verdict: done
 - HERE: "Language" — neo `src/systemsettings/GeneralPanel.mjs:28` (LanguageCombo, its own label).
-- GAP: the "Download spreadsheet to translate" button next to the language combo (calls `community/dev/Language/export` with the chosen language and downloads the blob; "Exporting..." mask) — ExtJS `systemsettings/GeneralPanel.js:46-50,127-140`; neo: nothing (looked in `src/systemsettings/GeneralPanel.mjs:25-31`, no `Language/export` in src); used by: user-visible (admin, System settings → General).
-- GAP: the "PDF font" combo (`pdfFont`: Automatic, Kozuka Gothic/Mincho Japanese, STSong Chinese Simplified, MSung Chinese Traditional, HYSMyeongJo Korean) with its hint — ExtJS `systemsettings/GeneralPanel.js:53-82`; neo: nothing (no `pdfFont` in src); an admin cannot set the font of generated PDFs (CJK installs) in neo; used by: user-visible.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): a `cloud_download` button beside the language combo (`src/systemsettings/GeneralPanel.mjs` exportLanguage(): "Exporting..." mask, `community/dev/Language/export`, download of the blob); hidden without the dev module's capability `go:community:dev` (ExtJS shows it and the call fails); tests as above. Was: the "Download spreadsheet to translate" button next to the language combo (calls `community/dev/Language/export` with the chosen language and downloads the blob; "Exporting..." mask) — ExtJS `systemsettings/GeneralPanel.js:46-50,127-140`; neo: nothing (looked in `src/systemsettings/GeneralPanel.mjs:25-31`, no `Language/export` in src); used by: user-visible (admin, System settings → General).
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `settings.pdfFont` combo with ExtJS's list (`PDF_FONTS` in `src/systemsettings/GeneralPanel.mjs`: Automatic, DejaVu Sans, FreeSans, FreeSerif, Helvetica, Times and the CJK fonts) and its hint; locked like other settings when config.php sets it (readOnlyKeys); tests as above. Was: the "PDF font" combo (`pdfFont`: Automatic, Kozuka Gothic/Mincho Japanese, STSong Chinese Simplified, MSung Chinese Traditional, HYSMyeongJo Korean) with its hint — ExtJS `systemsettings/GeneralPanel.js:53-82`; neo: nothing (no `pdfFont` in src); an admin cannot set the font of generated PDFs (CJK installs) in neo; used by: user-visible.
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### systemsettings/NotificationsPanel.js — go.systemsettings.NotificationsPanel → src/systemsettings/NotificationsPanel.mjs
@@ -1193,10 +1193,10 @@ Map row: map:414, map status before this diff: done. Verdict: done
 - HERE: edge `permission` (only the owner creates; owner or admin sees the list) — neo `src/usersettings/AppPasswordsPanel.mjs:54-58`.
 
 ### usersettings/LookAndFeelPanel.js — go.usersettings.LookAndFeelPanel → src/usersettings/LookAndFeelPanel.mjs
-Map row: map:415, map status before this diff: done. Verdict: partial
+Map row: map:415, map status before this diff: done. Verdict: done
 - REPLACED: rpc `maintenance/resetState` — ExtJS `usersettings/LookAndFeelPanel.js:368-381` → neo `src/usersettings/LookAndFeelPanel.mjs:166-169,299-313` ("Reset windows and grids" button, confirm, `resetServerState()` from `src/State.mjs` + local state).
 - HERE: "Look & feel" — card title `src/usersettings/UserSettingsDialog.mjs:139`.
-- GAP: the hint under "Show confirmation dialog on move" ("When this is on and items are moved by dragging, confirmation is requested") — ExtJS `usersettings/LookAndFeelPanel.js:167`; neo: the checkbox has no hint (`src/usersettings/LookAndFeelPanel.mjs:163`; the text exists only in `src/users/UserDefaultsWindow.mjs:53`); used by: user-visible (My account → Look & feel).
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `hint()` below the checkbox (`src/usersettings/LookAndFeelPanel.mjs`); tests as above. Was: the hint under "Show confirmation dialog on move" ("When this is on and items are moved by dragging, confirmation is requested") — ExtJS `usersettings/LookAndFeelPanel.js:167`; neo: the checkbox has no hint (`src/usersettings/LookAndFeelPanel.mjs:163`; the text exists only in `src/users/UserDefaultsWindow.mjs:53`); used by: user-visible (My account → Look & feel).
 Card: `20261217-110830-neo-core-settings-details-debug-warning`
 
 ### usersettings/NotificationPanel.js — go.usersettings.NoticiationPanel → src/usersettings/NotificationPanel.mjs
@@ -1311,8 +1311,8 @@ Map row: map:533, map status before this diff: done. Verdict: done.
 - NOT NEEDED: Tab / Enter keys — ExtJS `legacy:form/DateTime.js:445,457` (move focus date→time and commit; neo uses two native inputs, Enter submits via `src/form/submitOnEnter.mjs`).
 
 ### form/HtmlEditor.js — GO.form.HtmlEditor (xhtmleditor) → src/form/HtmlEditor.mjs
-Map row: map:538, map status before this diff: done. Verdict: partial.
-- GAP (not listed): user setting "Capital after punctuation" (`auto_punctuation`) has no effect: ExtJS capitalizes the first letter after ". ", "! ", "? " or Enter (Space key) — ExtJS `legacy:form/HtmlEditor.js:582-611` (`initPunctuationCorrection`, `correctPunctuation`); neo: nothing (looked in `src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`), although neo offers the checkbox at `src/usersettings/LookAndFeelPanel.mjs:162`; used by: user-visible.
+Map row: map:538, map status before this diff: done. Verdict: done.
+- FIXED (card `20261217-110830-neo-core-settings-details-debug-warning`): `punctuationKey()` (`src/main/htmlEditorKeys.mjs`, ExtJS correctPunctuation() rules; keys with Ctrl/Alt/Meta (Ctrl+Enter, Ctrl+A) and Shift pass without changing the state; unlike legacy the first letter is a capital only in an empty editor, and a click or a new value starts over, `resetCapitals()`; an open editor keeps the setting it was created with) in the addon's onKeyDown() (`src/main/addon/HtmlEditor.mjs`, `autoPunctuation` of createInstance()), from `client.user.auto_punctuation` (now in USER_PROPERTIES, `src/jmap/Client.mjs`); tests as above. Was: user setting "Capital after punctuation" (`auto_punctuation`) has no effect: ExtJS capitalizes the first letter after ". ", "! ", "? " or Enter (Space key) — ExtJS `legacy:form/HtmlEditor.js:582-611` (`initPunctuationCorrection`, `correctPunctuation`); neo: nothing (looked in `src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`), although neo offers the checkbox at `src/usersettings/LookAndFeelPanel.mjs:162`; used by: user-visible.
 - HERE: `allowBlank` — neo `required`, `src/form/HtmlEditor.mjs:890`.
 - NOT NEEDED: `grow` — ExtJS `legacy:form/HtmlEditor.js:513` (the only listed user, `amd:chartering/views/extjs3/EnquiryDialog.js:89`, sets `grow` on a textarea, not the editor; its neo port gives the editor a height, `amd:chartering/views/neo/view/EnquiryDialog.mjs:94-95`).
 - REPLACED: event `ctrlenter` — ExtJS `legacy:form/HtmlEditor.js:181` → container `keys: {Enter: data => (data.ctrlKey||data.metaKey) && …}` (e.g. `modules/email/views/neo/view/composer/ComposerWindow.mjs:187`); plain-Enter submit is `submitOnEnter`, `src/form/HtmlEditor.mjs:138,697`.
