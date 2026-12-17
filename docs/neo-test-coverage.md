@@ -323,6 +323,7 @@ One row per card, its scope next to the baseline above. "Run" says what the afte
 | card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
 |---|---|---|---|---|---|---|
 | C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+| M03 | community/tasks, 29 files (2,701 code lines) | 70.3 / 45.2 | 95.0 / 82.1 | 40.7 / 90.6 | 2026-12-17, go-cards :8030: unit (2,355 passing) + the tasks module e2e (20 tests in 9 spec files: 16 passed; 3 of the card's failed on test details, fixed and rerun alone afterwards, `taskCategoryMultiSelect` lost its CDP connection); not a second full pass | `community/tasks/views/neo/FEATURES.md` |
 
 ## Target
 
