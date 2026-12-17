@@ -585,4 +585,8 @@ If you did not request a new password please delete this mail.',
   'Phone bottom bar' => 'Phone bottom bar',
   'Item {number}' => 'Item {number}',
   'Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.' => 'Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.',
+  'Couldn\'t connect to the IMAP server {server} on port {port} within {seconds} seconds. Check the host name and port of the e-mail account or try again later.' => 'Couldn\'t connect to the IMAP server {server} on port {port} within {seconds} seconds. Check the host name and port of the e-mail account or try again later.',
+  'Couldn\'t connect to the IMAP server {server} on port {port}: {error}. Check the host name, port and encryption of the e-mail account.' => 'Couldn\'t connect to the IMAP server {server} on port {port}: {error}. Check the host name, port and encryption of the e-mail account.',
+  'The IMAP server {server} on port {port} didn\'t respond within {seconds} seconds. Check the port and encryption of the e-mail account or try again later.' => 'The IMAP server {server} on port {port} didn\'t respond within {seconds} seconds. Check the port and encryption of the e-mail account or try again later.',
+  'The IMAP server {server} on port {port} closed the connection without a response. Check the port and encryption of the e-mail account or try again later.' => 'The IMAP server {server} on port {port} closed the connection without a response. Check the port and encryption of the e-mail account or try again later.',
 );

@@ -1,0 +1,10 @@
+# Fired events: this.fireEvent('saved', ...), me.fire('change', ...).
+id: event-fire
+language: typescript
+severity: hint
+rule:
+  # with or without type arguments: jmapds<Link>("Link")
+  any: [{pattern: $F($A $$$)}, {pattern: $F<$$$T>($A $$$)}]
+constraints:
+  F: {regex: '(^|\.)(fireEvent|fire)$'}
+  A: {any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}]}

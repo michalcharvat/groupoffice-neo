@@ -1,0 +1,7 @@
+# entity: "Note" / entityName / entityStore as an object member or a class field.
+id: entity-property
+language: typescript
+severity: hint
+rule:
+  any: [{kind: pair, has: {field: key, regex: '^["'']?(entity|entityName|entityStore)["'']?$'}}, {kind: public_field_definition, has: {field: name, regex: '^(entity|entityName|entityStore)$'}}]
+  has: {field: value, any: [{kind: string}, {kind: template_string, not: {has: {kind: template_substitution}}}], pattern: $A}

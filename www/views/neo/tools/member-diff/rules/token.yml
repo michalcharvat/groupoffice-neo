@@ -1,0 +1,15 @@
+# Every name (identifier, property, class name): a member "mentioned" in a neo file. Only neo files (.mjs) are
+# searched for names, and this is the largest output, so it runs on them only.
+id: token
+language: typescript
+severity: hint
+files: ["**/*.mjs"]
+rule:
+  any:
+    - kind: identifier
+    - kind: property_identifier
+    - kind: shorthand_property_identifier
+    - kind: shorthand_property_identifier_pattern
+    - kind: type_identifier
+    - kind: string
+      inside: {kind: pair, field: key, stopBy: neighbor}

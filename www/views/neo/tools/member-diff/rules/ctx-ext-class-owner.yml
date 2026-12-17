@@ -1,0 +1,12 @@
+# go.A = Ext.extend(Base, {...}) / var A = Ext.extend(...): $OWNER names the class of the 2-argument form. $C is the
+# callee: it starts where the call (the ctx-ext-class match) starts.
+id: ctx-ext-class-owner
+language: typescript
+severity: hint
+rule:
+  any:
+    - pattern: $OWNER = $C($$$)
+    - kind: variable_declarator
+      all: [{has: {field: name, pattern: $OWNER}}, {has: {field: value, pattern: $C($$$)}}]
+constraints:
+  C: {regex: '^Ext\.extend$'}

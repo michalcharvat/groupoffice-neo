@@ -260,6 +260,27 @@ export async function clickRow(page, app, gridId, recordId) {
 }
 
 /**
+ * Searches like a user with the search icon of a toolbar (GO.toolbar.SearchButton): opens its field, types `text` and
+ * presses Enter. `siblingId` is any component in that toolbar (e.g. the grid's add button); '' empties the search.
+ * @param {Object} page A Playwright `Page`
+ * @param {Object} app
+ * @param {String} siblingId
+ * @param {String} text
+ */
+export async function searchToolbar(page, app, siblingId, text) {
+	const {parentId} = await app.getComponent(siblingId, ['parentId']),
+		  buttonId   = await component(app, {className: 'GO.toolbar.SearchButton'}, {rootId: parentId}),
+		  field      = page.locator(`#${parentId} .go-toolbar-overlay input`);
+
+	if (!await field.isVisible()) {
+		await page.locator('#' + buttonId).click()
+	}
+
+	await field.fill(text);
+	await field.press('Enter')
+}
+
+/**
  * Opens System settings like its header menu item and returns the dialog's id (`GO.systemsettings.Dialog`).
  * @param {Object} app
  * @param {String} [card] e.g. `ntfy`: the card to show

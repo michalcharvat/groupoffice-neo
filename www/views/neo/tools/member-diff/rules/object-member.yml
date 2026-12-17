@@ -1,0 +1,23 @@
+# Every member of an object literal or a class: `key: value`, a method `key() {}` or a shorthand `key`. $K the key,
+# $FN set when the member is a method (or holds a function). Which object or class it belongs to,
+# coreMemberDiff.mjs works out from the ranges of the object / class matches (the innermost one around it): an
+# `inside` here would put the whole object into every member's JSON (ast-grep lists the nodes relational rules
+# touched as secondary labels), quadratic output.
+id: object-member
+language: typescript
+severity: hint
+utils:
+  function-value: {any: [{kind: function_expression}, {kind: arrow_function}, {kind: generator_function}]}
+rule:
+  any:
+    - kind: method_definition
+      all: [{has: {field: name, pattern: $K}}, {has: {field: parameters, pattern: $FN}}]
+    - kind: pair
+      all:
+        - has: {field: key, pattern: $K}
+        - has: {field: value, matches: function-value, pattern: $FN}
+    - kind: pair
+      has: {field: key, pattern: $K}
+      not: {has: {field: value, matches: function-value}}
+    - kind: shorthand_property_identifier
+      pattern: $K

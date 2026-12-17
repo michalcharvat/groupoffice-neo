@@ -1,4 +1,4 @@
-import {cleanUp, clickRow, component, confirm, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {cleanUp, clickRow, component, confirm, expect, jmap, login, openDetail, openModule, records, saveDialog, searchToolbar, test, until} from 'go-neo-e2e';
 
 const name = `e2e note ${Date.now()}`;
 
@@ -22,7 +22,8 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	}
 
 	// create through the New button and the dialog
-	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
+	const newId = await component(app, {reference: 'newButton'}, {rootId: viewId});
+	await page.locator('#' + newId).click();
 
 	// the note book picker starts at a book the user may add notes to, shown by its name
 	const dialogId    = await component(app, {className: 'GO.notes.view.NoteDialog'}),
@@ -37,8 +38,8 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 
 	await saveDialog(app, 'GO.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'}, page);
 
-	// the grid pages: search for it like the toolbar's search button
-	await app.callMethod(viewId, 'onSearch', [name]);
+	// the grid pages: search for it with the toolbar's search
+	await searchToolbar(page, app, newId, name);
 
 	const note = await until(async () => (await records(app, gridId)).find(r => r.name === name), 'the new note in the grid');
 
@@ -88,7 +89,7 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 		// the notes' book checked
 		await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
 
-		await app.callMethod(viewId, 'onSearch', [name + ' bulk']);
+		await searchToolbar(page, app, await component(app, {reference: 'newButton'}, {rootId: viewId}), name + ' bulk');
 		// the search applied: only these two (the book's other notes were there before it)
 		await until(async () => {
 			const shown = await records(app, gridId);
@@ -107,10 +108,10 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 			await page.evaluate(() => document.body.classList.remove('dark'))
 		}
 
-		// it resolves after the confirmation (confirm() waits for the question)
-		const deleting = app.callMethod(viewId, 'onDeleteSelected');
-		await confirm(app);
-		await deleting;
+		// the delete button of the multi select toolbar, which covers the grid's toolbar while rows are selected; Yes
+		await page.locator('#' + await component(app, {reference: 'deleteSelectedButton'}, {rootId: viewId})).click();
+		const confirmId = await component(app, {className: 'GO.view.ConfirmDialog'});
+		await page.locator('#' + await component(app, {reference: 'default-button'}, {rootId: confirmId})).click();
 		await until(async () => !(await records(app, gridId)).some(r => ids.includes(String(r.id))), 'both notes to leave the grid');
 
 		const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
@@ -182,8 +183,20 @@ test('notes: the permissions of a note book are read-only without manage', async
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'notes');
 
+	const listId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
+
 	for (const [book, readOnly] of [[readOnlyBook, true], [managedBook, false]]) {
-		await app.callMethod(viewId, 'openNoteBookDialog', [book]);
+		if (readOnly) {
+			// ⋮ Edit is disabled without manage (notesGridBooks.spec.mjs): the dialog only opens from code here, for
+			// GO.form.Dialog's read-only share panel
+			await app.callMethod(viewId, 'openNoteBookDialog', [book]);
+		} else {
+			const row = page.locator(`#${listId} .neo-list-item`).filter({has: page.locator('.go-check-list-text', {hasText: book.name})}).first();
+
+			await row.hover();
+			await row.locator('.go-row-menu').click();
+			await page.locator('.neo-menu-list:visible .neo-list-item', {hasText: 'Edit'}).click()
+		}
 
 		const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
 			  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId});
@@ -266,5 +279,66 @@ test('notes: a click on a book name selects only that book, its box adds it', as
 	} finally {
 		await cleanUp(page, 'NoteBook', 'name', prefix, {filter: {}});
 		await jmap(page, [['User/set', {update: {[userId]: {notesSettings: {lastNoteBookIds: notesSettings?.lastNoteBookIds ?? []}}}}, 's']])
+	}
+});
+
+// FEATURES "Differences found": Add follows the checked book's create right (6.8), Enter edits the selected note (6.8)
+test('notes: Add needs a checked creatable book; Enter edits the selected note', async ({neuralLink, page}) => {
+	await login(page);
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}], [, {list: books}]] = await jmap(page, [
+			  ['User/get', {ids: [String(userId)], properties: ['notesSettings']}, 'u'],
+			  ['NoteBook/get', {properties: ['id', 'permissionLevel']}, 'g']
+		  ]),
+		  // Enter edits with write permission, like double click
+		  writable = books.find(b => b.permissionLevel >= 30),
+		  // the owner always has manage: a read-only book needs another user's book shared read
+		  readOnly = books.find(b => b.permissionLevel < 20);
+
+	test.skip(!writable, 'the test user needs a note book to write in');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId}),
+		  listId = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+		  addId  = await component(app, {reference: 'newButton'}, {rootId: viewId}),
+		  addDisabled = async () => (await app.getComponent(addId, ['disabled'])).disabled;
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const checked = await app.callMethod(listId, 'getCheckedIds');
+
+	try {
+		// a checked book the user may only read: Add stays disabled (GO 26 enables it and presets that book)
+		if (readOnly) {
+			await app.callMethod(listId, 'setCheckedIds', [[String(readOnly.id)]]);
+			await until(async () => JSON.stringify(await app.callMethod(listId, 'getCheckedIds')) === JSON.stringify([String(readOnly.id)]), 'the read-only book checked');
+			await until(async () => await addDisabled() === true, 'Add disabled for a read-only book');
+		} else {
+			test.info().annotations.push({type: 'note', description: 'no read-only note book: the disabled Add was not checked'});
+		}
+
+		await app.callMethod(listId, 'setCheckedIds', [[String(writable.id)]]);
+		await until(async () => await addDisabled() === false, 'Add enabled for a writable book');
+
+		const [[, {created}]] = await jmap(page, [['Note/set', {create: {a: {name, noteBookId: writable.id, content: ''}}}, 's']]),
+			  id = String(created.a.id);
+
+		await app.callMethod(viewId, 'onSearch', [name]);
+		await until(async () => (await records(app, gridId)).some(r => String(r.id) === id), 'the note in the grid');
+
+		// select the row, then Enter opens the note dialog with it
+		await clickRow(page, app, gridId, id);
+		await page.keyboard.press('Enter');
+
+		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+
+		expect(String((await app.getComponent(dialogId, ['noteId'])).noteId)).toBe(id);
+		await app.callMethod(dialogId, 'close');
+	} finally {
+		await app.callMethod(listId, 'setCheckedIds', [checked]);
+		// "remember last" saved the checks of this test: put the stored list back
+		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
 	}
 });

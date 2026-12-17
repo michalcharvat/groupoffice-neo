@@ -11,7 +11,8 @@
         box-sizing      : border-box;
         inset           : 0;
         position        : absolute;
-        z-index         : 2;
+        // above an open search of the toolbar (.go-toolbar-overlay, z-index 3), which would hide the actions
+        z-index         : 4;
     }
 
     .go-multiselect-label {

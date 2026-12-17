@@ -320,10 +320,19 @@ class ModulePanel extends Container {
     }
 
     /**
-     * @summary A path no pathRoutes nor ModuleRegistry `routes` match, '' for the module root: nothing by default.
+     * @summary A path no pathRoutes nor ModuleRegistry `routes` match, '' for the module root: the root leaves a
+     * pending record and, while a phone shows the east panel, shows the center (Back from a record, as classic
+     * routeDefault()); any other path does nothing by default.
      * @param {String} path
      */
     onUnknownRoute(path) {
+        const me = this;
+
+        if (!path) {
+            me.pendingRecordId = null;
+            // a phone on the west panel stays there (leaveDeletedRecords() replaces the hash with the root)
+            me.panels.east?.cls?.includes('go-active') && me.activatePanel('center')
+        }
     }
 
     /**

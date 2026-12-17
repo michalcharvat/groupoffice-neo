@@ -29,6 +29,16 @@ and checks that each row of a module's `views/neo/PORTING.md` actually holds.
 4. **Behaviour coverage (pilot: notes, 2026-12-17).** List every behaviour of 26 and 6.8 (handlers, JMAP calls,
    routes, rights, permission checks), give each its neo file:line and the e2e test that asserts it, and count
    ✓ / ◐ / ✗. The share of ✓ rows is the "surely ported" figure. Template: `go/modules/community/notes/views/neo/FEATURES.md`.
+   Start from the draft: `node ~/.claude/scripts/neo-structure-extract.mjs --checklist community/tasks > draft.md`
+   (or `--all -o drafts.md`). It lists routes, rights and permission checks, JMAP calls (as `Entity/set|get|query`,
+   `Entity/*` for a store or dialog) and handlers (clicks by label, other listeners by the method they call) of 6.8, 26
+   and neo with file:line, paired by key, and the `t()` texts of 6.8/26 that neo lacks. An empty neo cell (`✗?`) only
+   means no neo code with the same key; `≈` pairs leftover listeners by event name alone, often wrongly. Line numbers
+   in TypeScript files the script had to transpile are approximate (listed under "Parser warnings"). Merge the rows
+   into behaviours by hand, and fill the e2e column by hand: ✓ only when the test drives the control and asserts the
+   result (13 of 21 first-pass ✓ in notes were method calls). For notes the draft found 1 route, 5 rights, 7 JMAP
+   calls and 46 handlers of 6.8/26; neo has code with the same key for 1, 5, 7 and 9 of them, 9 more handlers pair
+   by event only.
 
 Kinds: **6.8-dropped** (26 removed it), **neo-missing**, **neo-differs**, **map-wrong** (`PORTING.md` or the
 module's README does not match the code). Refs: `G` = `views/goui/script/`, `E` = `views/extjs3/` (26),

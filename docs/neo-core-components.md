@@ -618,7 +618,9 @@ it for every module; a module does **not** override `route()`. In order:
 3. The module's ModuleRegistry `routes` (`{Note: id => 'note/' + id}`, the same map search, links, alerts and
    reminders resolve with `resolveRoute()`): `parseRecordRoute(path)` turns each into `^note/(\d+)$` and calls
    `showRecord(id, entity)`.
-4. Anything else: `onUnknownRoute(path)` (no-op; email opens its default folder, calendar its start view).
+4. Anything else: `onUnknownRoute(path)`. By default the module root (`''`) drops `pendingRecordId` and, while a phone
+   shows the east panel, activates the center (Back from a record, classic `routeDefault()`); other paths do nothing.
+   Email opens its default folder, calendar its start view (their overrides replace the default).
 
 `showRecord(id, entity)` (the notes behaviour, now shared): `activatePanel('east')`; when the `routeGrid` reference
 (default `grid`) has the row, `selectRow()` + `showInDetail(record)`; else `pendingRecordId = id` and
