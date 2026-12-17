@@ -26,7 +26,7 @@ name its card.
 | `www/go/core/views/extjs3` | 273 | 208 | 34 | 0 | 31 |
 | `www/views/Extjs3/javascript` | 198 | 33 | 11 | 0 | 154 |
 | amd `libs/views/extjs3` | 19 | 9 | 0 | 0 | 10 |
-| GOUI `goui/script` | 102 | 58 | 15 | 0 | 29 |
+| GOUI `goui/script` | 102 | 60 | 13 | 0 | 29 |
 | GOUI `groupoffice-core/script` | 58 | 32 | 11 | 0 | 15 |
 
 ## Proposed cards
@@ -688,7 +688,7 @@ read it in the main checkout). neo counterparts are neo classes (`src/...`) or t
 | `component/form/Fieldset.ts` | `Fieldset`, `fieldset()` | `GO.form.Fieldset` (`src/form/fieldset.mjs`) | done | legend, cls, flex |
 | `component/form/Form.ts` | `Form`, `form()`, `FormHandler` | `neo.mjs:form/Container.mjs` + `GO.form.EntityPanel`, `GO.form.Dialog` (`src/form/Dialog.mjs`), `src/form/submitOnEnter.mjs` | partial | handler/submit = Dialog submit, Enter submits; no Ctrl/⌘+Enter submit from a text area / rich text Card `20261217-111936-neo-core-form-details-from-goui-chips-ke`. |
 | `component/form/HiddenField.ts` | `HiddenField`, `hiddenfield()` | `neo.mjs:form/field/Hidden.mjs` | done | |
-| `component/form/HtmlField.ts` | `HtmlField`, `htmlfield()` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`) | partial | insertimage = imageUpload, attachfile = attachInputId, mention plugin = GO.form.HtmlEditorMentionPlugin, toolbar config; default toolbar lacks style, code, justify, source edit; no source edit at all Card `20261217-111936-neo-core-htmleditor-default-toolbar-and`. |
+| `component/form/HtmlField.ts` | `HtmlField`, `htmlfield()` | `GO.form.HtmlEditor` (`src/form/HtmlEditor.mjs`, `src/main/addon/HtmlEditor.mjs`) | done | insertimage = imageUpload, attachfile = attachInputId, mention plugin = GO.form.HtmlEditorMentionPlugin, toolbar config; GOUI's default toolbar (style, code, justify, source edit in GO.view.TextPrompt) plus font size and table. |
 | `component/form/index.ts` | re-exports | — | not needed | index/re-export file |
 | `component/form/InputField.ts` | `InputField` (abstract) | `neo.mjs:form/field/Text.mjs` | not needed | GOUI plumbing (native input base) |
 | `component/form/ListField.ts` | `ListField`, `listfield()` | `GO.form.ListField` (`src/form/ListField.mjs`) | done | No user in GO 26 modules or GOUI core; neo has one anyway |
