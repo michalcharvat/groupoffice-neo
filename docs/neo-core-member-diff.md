@@ -1055,6 +1055,7 @@ Card: `20261217-110825-neo-core-small-form-field-details-blobfi`
 ### smtp/AccountDialog.js — go.smtp.AccountDialog → src/smtp/AccountDialog.mjs
 Map row: map:387, map status before this diff: done. Verdict: done
 - DONE: "Sending..." mask while the test message is sent — ExtJS `smtp/AccountDialog.js:115` → neo `src/smtp/AccountDialog.mjs:125,133` (the test button is disabled during SmtpAccount/test). Now a text mask (owner decision 2026-12-17, `docs/neo-core-components.md` "Load masks").
+- FIXED (card `20261217-135334-neo-coverage-c05-core-settings`): the dialog threw in `construct()` (its form listeners before the form existed), so no SMTP account could be added or edited; the listeners moved to `onConstructed()`. Tests: `e2e/smtpAccounts.spec.mjs`, `tests/coreSettingsLogic.test.mjs`.
 - REPLACED: "Failed" alert title — ExtJS `smtp/AccountDialog.js:132` → neo `src/smtp/AccountDialog.mjs:131` (notifyError with title "Error" and the same "Failed to send message to {email}" text + server description).
 
 ### smtp/GridPanel.js — go.smtp.GridPanel → src/smtp/GridPanel.mjs
