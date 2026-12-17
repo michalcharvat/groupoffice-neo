@@ -148,6 +148,8 @@ class Main extends ModulePanel {
                         module   : SplitButton,
                         icon     : 'add',
                         reference: 'newButton',
+                        // until the note books loaded and one is checked (syncNewButton)
+                        disabled : true,
                         tooltip  : t('Add'),
                         handler  : 'up.onNew'
                     }, {
@@ -330,7 +332,8 @@ class Main extends ModulePanel {
             bookList.selectionModel.select(records); // fires selectionChange: loads the notes
             me.restoringNoteBooks = false
         } else {
-            me.getReference('grid').store.load().catch(() => {})
+            // GO 26: nothing checked loads no notes; later loads send noteBookId [] (the server reads that as all notes)
+            me.getReference('grid').store.jmapFilter = {noteBookId: []}
         }
     }
 
@@ -359,7 +362,7 @@ class Main extends ModulePanel {
         }
 
         if (!me.isDestroyed) {
-            me.getReference('newButton').disabled = !me.noteBooks.some(b => b.permissionLevel >= LEVEL_CREATE);
+            me.syncNewButton();
             me.syncSelectAll();
             // the notebook line of the phone list reads the names
             me.getReference('grid').getPhoneList()?.refreshTiles()
@@ -387,8 +390,19 @@ class Main extends ModulePanel {
         // more notebooks: the phone list shows each note's notebook on a third line
         me.getReference('grid').getPhoneList()?.set({lines: ids.length > 1 ? 3 : 2});
 
-        // nothing checked: no restriction, all notes (same as the server and GOUI)
-        me.getReference('grid').store.setFilter({noteBookId: ids.length ? ids : undefined}).catch(() => {})
+        me.syncNewButton();
+        // GO 26 sends [] when nothing is checked (the server returns all notes)
+        me.getReference('grid').store.setFilter({noteBookId: ids}).catch(() => {})
+    }
+
+    /**
+     * @summary Add needs a checked book (GO 26) and a book the user may add notes to.
+     */
+    syncNewButton() {
+        let me = this;
+
+        me.getReference('newButton').disabled = !me.getReference('noteBookList').getCheckedIds().length
+            || !me.noteBooks.some(b => b.permissionLevel >= LEVEL_CREATE)
     }
 
     syncSelectAll() {

@@ -1,3 +1,4 @@
+- Notes: in the new web client with no note book checked the Add button is disabled and opening Notes with an empty remembered selection shows no notes, as in the classic client
 - Core: in the new web client a click on the name of a note book, task list, category or saved filter in the sidebar shows only that one, as in the classic client; a click on its check box, or with Ctrl/Cmd, adds it to or removes it from the others
 - Core: in the new web client a save no longer silently overwrites a change someone else made to the same kind of items before it reached your screen: the save is refused with a message, so you can check the current data and save again (as in GroupOffice 26)
 - Notes, Address book, Tasks: in the new web client deleting the shown note, contact or task (detail menu, multi select toolbar, swipe) also takes its address out of the browser, so a reload or a shared link shows the list instead of the deleted item

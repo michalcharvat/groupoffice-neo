@@ -30,7 +30,7 @@ No scenario showed neo losing or corrupting data.
 | | Finding | Scenarios | Class |
 |---|---|---|---|
 | N1 | neo sends no `ifInState` with `/set` (26 sends the store's state on every set): no conflict check, a stale client overwrites a newer change without a `stateMismatch` | every set | **neo bug** (core `JmapStore`) |
-| N2 | No book checked (also "remember last" with an empty list): neo queries all notes and enables Add; 26 shows an empty grid (s15: queries `noteBookId: []`; s04: no query) and disables Add | s04, s15 | **neo bug** (parity) |
+| N2 | No book checked (also "remember last" with an empty list): neo queries all notes and enables Add; 26 shows an empty grid (s15: queries `noteBookId: []`; s04: no query) and disables Add. The server reads `noteBookId: []` as no restriction, so in s15 26 also gets all notes back | s04, s15 | **neo bug** (parity), fixed: neo loads nothing on open with no book, sends `noteBookId: []` and disables Add; re-run s04 SAME, s15 differs only by U2 |
 | N3 | Clicking a book's name: 26 selects only that book, neo toggles it as the box does | s06 | **neo bug** (core CheckList parity), fixed: `CheckList` selects only the clicked row (`clickToAdd` toggles), e2e `notes.spec.mjs` |
 | N4 | Deleting the note shown in the detail: neo clears the detail but keeps `#notes/note/<deleted id>`; 26 goes back to `note` | s24 | **neo bug** (minor), fixed 2026-12-17: the module's delete calls `leaveDeletedRecords()` (also Address book, Tasks); e2e `notes.spec.mjs` |
 | U1 | Search `name:Alpha`: 26 sends it as plain text (no result); neo parses the prefix to a `name` filter like 6.8 | s14 | GO 26 bug |
@@ -59,7 +59,7 @@ the JMAP calls and end state, not that every part of the FEATURES row works.
 | s01-open: Module opens: books, default book checked, its notes | 1, 8, 9 | SAME | = | same | `notes-final/s01-open/` |
 | s02-deeplink: Route to a note outside the grid (Write note in RD Write) | 2 | SAME | = | same | `notes-final/s02-deeplink/` |
 | s03-remember: Remember last: starts in the last books, checking one stores it | 9, 10, 64 | DIFFERENT | = N1 | equivalent: 26 also writes the unchanged list once on load; N1 | `notes-final/s03-remember/` |
-| s04-remember-empty: Remember last with an empty saved list | 9 | DIFFERENT | ≠ N2 | **neo bug N2**: 26 shows an empty grid (no query captured), neo queries and shows all notes | `notes-final/s04-remember-empty/` |
+| s04-remember-empty: Remember last with an empty saved list | 9 | DIFFERENT | ≠ N2 | **neo bug N2**: 26 shows an empty grid (no query captured), neo queries and shows all notes | `notes-final/s04-remember-empty/`; after the fix SAME |
 | s05-check-books: Checking a second book filters the grid; title lists the books | 11, 22 | SAME | = | same | `notes-final/s05-check-books/` |
 | s06-click-book-name: Clicking a book name (not its box) | 11 | DIFFERENT | ≠ N3 | **neo bug N3**: 26 selects only the clicked book, neo adds it | `notes-final/s06-click-book-name/` |
 | s07-select-all: Select all books | 12 | SAME | = | same | `notes-final/s07-select-all/` |
@@ -70,7 +70,7 @@ the JMAP calls and end state, not that every part of the FEATURES row works.
 | s12-book-delete: Delete a book through ⋮ Delete and confirm | 16 | DIFFERENT | = N1 | same call and end state; N1 | `notes-final/s12-book-delete/` |
 | s13-book-delete-no-right: Without mayChangeNoteBooks: Delete of a managed book disabled | 66 | SAME | = part | same, but **neither client disables Delete** without `mayChangeNoteBooks` (row 66 expects it disabled): the same gap in both, not a neo regression | `notes-final/s13-book-delete-no-right/` |
 | s14-search: Toolbar search: text, then name:value | 21 | DIFFERENT | ≠ U1 | **26 bug U1**: 26 sends `name:Alpha` as text (no result); neo a `name` filter (6.8 parity) | `notes-final/s14-search/` |
-| s15-add-disabled: Add with no book checked, then with only the read-only book | 23 | DIFFERENT | ≠ N2, U2 | **neo bug N2**: no book checked: 26 empty grid and Add disabled, neo all notes and Add enabled. **26 bug U2**: only RD Read checked: 26 presets the read-only book, neo the first creatable (FEATURES row 23) | `notes-final/s15-add-disabled/` |
+| s15-add-disabled: Add with no book checked, then with only the read-only book | 23 | DIFFERENT | ≠ N2, U2 | **neo bug N2**: no book checked: 26 empty grid and Add disabled, neo all notes and Add enabled. **26 bug U2**: only RD Read checked: 26 presets the read-only book, neo the first creatable (FEATURES row 23) | `notes-final/s15-add-disabled/`; after the N2 fix only U2 differs |
 | s16-add-note: Add a note in the checked book: options, required name, save, selected after | 23, 24, 45, 47 | DIFFERENT | ≠ U2 | **26 bug U2**: the 26 picker lists the read-only book, neo only creatable books; same create otherwise; N1 | `notes-final/s16-add-note/` |
 | s17-row-detail: Row click: detail, route, Markdown rendered | 25, 32, 33 | SAME | = | same | `notes-final/s17-row-detail/` |
 | s18-dblclick: Double click edits | 26 | SAME | = | same | `notes-final/s18-dblclick/` |
