@@ -257,14 +257,21 @@ export async function saveToFolder(panel, attachment) {
  * @param {Object|null} attachment null: all attachments
  */
 export function saveToItem(panel, attachment) {
-    const dialog = Neo.create(SelectSearchDialog, {appName: panel.appName, windowId: panel.windowId, title: t('Save to item')}),
+    const dialog = Neo.create(SelectSearchDialog, {appName: panel.appName, windowId: panel.windowId, title: t('Save to item'), supportsFiles: true}),
           message = messageOf(panel);
 
     dialog.on('select', async ({records}) => {
         try {
-            for (const record of records) {
-                const folderId = record.entity === 'Folder' ? Number(record.entityId) : await messageApi.itemFolderId(record.entity, record.entityId);
+            const folderIds = new Set();
 
+            for (const record of records) {
+                folderIds.add(record.entity === 'Folder' ? Number(record.entityId)
+                    : record.entity === 'File' ? Number((await client.legacy('files/file/display', {id: record.entityId})).data.folder_id)
+                    : await messageApi.itemFolderId(record.entity, record.entityId))
+            }
+
+            // two files of one folder (or a file and its folder) save once
+            for (const folderId of folderIds) {
                 attachment
                     ? await messageApi.saveAttachment(message, attachment, folderId)
                     : await messageApi.saveAllAttachments(message, folderId)

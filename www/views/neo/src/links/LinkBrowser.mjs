@@ -7,15 +7,17 @@ import Window    from '../Window.mjs';
 import AddLinkButton from './AddLinkButton.mjs';
 import EntityGrid, {matchesEntities} from './EntityGrid.mjs';
 import {loadLinks, onLinkListClick, renderLinks} from './links.mjs';
-import {detailViewLoader} from './LinkDetailWindow.mjs';
+import {detailViewLoader, wireLinkDetail} from './LinkDetailWindow.mjs';
 import {resolveRoute} from './linkTypes.mjs';
 
 /**
  * @summary All links of an entity (GOUI LinkBrowser, ExtJS go.links.LinkBrowser): grouped by type, filtered
- * by the link types on the left (GO.links.EntityGrid) and a search field, "+" links more items, a row opens
- * its item, the icons at the end edit the link's description (GO.links.EditLinkDialog) and unlink.
+ * by the link types on the left (GO.links.EntityGrid) and a search field, "+" links more items, the icons at
+ * the end edit the link's description (GO.links.EditLinkDialog) and unlink.
  *
- * Not ported from GOUI: the preview pane (the item opens in its module instead).
+ * A row click shows the item in the preview pane on the right when its module registers a detail view
+ * (ModuleRegistry `detailViews`, ExtJS `linkDetail`), else it opens the item in its module; "Open" in the row
+ * menu always opens it there.
  * @class GO.links.LinkBrowser
  * @extends GO.Window
  */
@@ -26,7 +28,7 @@ class LinkBrowser extends Window {
         modal    : true,
         resizable: true,
         title    : t('Links'),
-        wrapperStyle: {height: '70vh', width: 'min(920px, 96vw)'},
+        wrapperStyle: {height: '70vh', width: 'min(1200px, 96vw)'},
         containerConfig: {
             layout: {ntype: 'vbox', align: 'stretch'}
         },
@@ -100,6 +102,15 @@ class LinkBrowser extends Window {
                     flex     : 1,
                     html     : ''
                 }]
+            }, {
+                // preview(): the detail view of the clicked link
+                ntype    : 'container',
+                reference: 'preview',
+                cls      : ['go-link-browser-preview'],
+                flex     : 1,
+                hidden   : true,
+                layout   : 'fit',
+                items    : []
             }]
         }];
 
@@ -125,6 +136,7 @@ class LinkBrowser extends Window {
         me.getReference('list').addDomListeners({
             click: ({path}) => onLinkListClick(me, me.shown, path, {
                 onChange: () => me.isDestroyed || me.reload(),
+                onRow   : item => me.preview(item),
                 // the dialog is modal: close it when the item opens in its module
                 onOpen  : ({link}) => (resolveRoute(link.toEntity, link.toId) || detailViewLoader(link.toEntity)) && me.timeout(0).then(() => me.close())
             }),
@@ -132,6 +144,62 @@ class LinkBrowser extends Window {
         });
 
         me.reload()
+    }
+
+    /**
+     * @summary Shows the item of a link in the preview pane (ExtJS go.links.LinkBrowser load()).
+     * @param {Object} item {link, to}
+     * @returns {Boolean} false when no module registers a detail view for its entity
+     */
+    preview({link}) {
+        let me   = this,
+            load = detailViewLoader(link.toEntity);
+
+        if (!load) {
+            return false
+        }
+
+        const generation = me.previewGeneration = (me.previewGeneration || 0) + 1;
+
+        load().then(({default: detailClass}) => {
+            if (me.isDestroyed || generation !== me.previewGeneration) {
+                return
+            }
+
+            const pane = me.getReference('preview');
+
+            pane.removeAll();
+
+            // a new detail per item: the home button depends on the item
+            const detail = pane.add({module: detailClass});
+
+            wireLinkDetail(detail, link.toId, {
+                open   : () => me.openInModule(link),
+                deleted: () => { me.isDestroyed || (pane.hidden = true) }
+            });
+
+            pane.hidden = false;
+            detail.load(link.toId)
+        }).catch(e => {
+            console.error('LinkBrowser preview', e);
+            // no stale preview of the previous row
+            me.isDestroyed || generation !== me.previewGeneration || (me.getReference('preview').hidden = true)
+        });
+
+        return true
+    }
+
+    /**
+     * @summary Opens the item in its module and closes the browser (modal); nothing happens when no module shows it.
+     * @param {Object} link
+     */
+    openInModule(link) {
+        const route = resolveRoute(link.toEntity, link.toId);
+
+        if (route) {
+            Neo.Main.setRoute({value: route, windowId: this.windowId});
+            this.close()
+        }
     }
 
     destroy(...args) {
