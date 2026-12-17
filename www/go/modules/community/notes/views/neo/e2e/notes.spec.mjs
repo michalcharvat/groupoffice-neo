@@ -15,6 +15,12 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	// the view's first load (lists, defaults of a new item)
 	await app.callMethod(viewId, 'initialLoad.then');
 
+	// Add needs a checked book (GO 26)
+	if (!(await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'getCheckedIds')).length) {
+		const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 20}, limit: 1}, 'q']]);
+		await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]])
+	}
+
 	// create through the New button and the dialog
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
@@ -93,6 +99,51 @@ test('notes: delete two selected notes from the multi select toolbar', async ({n
 
 	const [[, {notFound}]] = await jmap(page, [['Note/get', {ids, properties: ['id']}, 'g']]);
 	expect(notFound.map(String).sort()).toEqual([...ids].sort())
+});
+
+// GO 26 (RUNTIME-DIFF N2): no book checked queries noteBookId [] and disables Add; a checked book enables it again.
+test('notes: no note book checked filters by no book and disables Add', async ({neuralLink, page}) => {
+	await login(page);
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [{notesSettings}]}], , [, {list: books}]] = await jmap(page, [
+			  ['User/get', {ids: [String(userId)], properties: ['notesSettings']}, 'u'],
+			  ['NoteBook/query', {filter: {permissionLevel: 20}}, 'q'],
+			  ['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id']}, 'g']
+		  ]);
+
+	test.skip(!books.length, 'the test user needs a note book to add notes to');
+
+	const app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'notes'),
+		  gridId   = await component(app, {reference: 'grid'}, {rootId: viewId}),
+		  listId   = await component(app, {reference: 'noteBookList'}, {rootId: viewId}),
+		  buttonId = await component(app, {reference: 'newButton'}, {rootId: viewId}),
+		  gridState = () => app.getComponent(gridId, ['store.jmapFilter', 'store.isLoading']),
+		  bookId   = String(books[0].id);
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const checked = await app.callMethod(listId, 'getCheckedIds'),
+		  loaded  = async ids => {
+			  const {'store.jmapFilter': {noteBookId}, 'store.isLoading': loading} = await gridState();
+			  return !loading && JSON.stringify((noteBookId || []).map(String)) === JSON.stringify(ids)
+		  };
+
+	try {
+		// from a checked book, so the uncheck really changes the filter
+		await app.callMethod(listId, 'setCheckedIds', [[bookId]]);
+		await until(() => loaded([bookId]), 'the grid filtered by the checked book');
+		await until(async () => (await app.getComponent(buttonId, ['disabled'])).disabled === false, 'Add enabled with a book checked');
+
+		await app.callMethod(listId, 'setCheckedIds', [[]]);
+		await until(() => loaded([]), 'the grid filtered by no note book (noteBookId [])');
+		expect((await app.getComponent(buttonId, ['disabled'])).disabled).toBe(true);
+	} finally {
+		await app.callMethod(listId, 'setCheckedIds', [checked]);
+		// "remember last" saved the checks of this test: put the stored list back
+		notesSettings?.rememberLastItems && await jmap(page, [['User/set', {update: {[String(userId)]: {notesSettings: {lastNoteBookIds: notesSettings.lastNoteBookIds || []}}}}, 's']])
+	}
 });
 
 // GO.form.Dialog addSharePanel() default 'manage': without manage the levels are text and the check boxes disabled.
