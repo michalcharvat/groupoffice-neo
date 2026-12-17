@@ -784,22 +784,22 @@ Map row: map:321, map status before this diff: done. Verdict: done.
 - REPLACED: setValue / getValue (asInteger seconds/minutes, "H:i" → "H:i:s") — ExtJS `form/TimeField.js:61`, `:80` → neo `src/form/TimeField.mjs:134` (beforeSetValue() normalises any input to the field's value format via toMinutes()/fromMinutes() at :97/:117; the neo `value` property is the getter). Used by go/modules/community/tasks/views/extjs3/ContinueTaskDialog.js:68.
 
 ### form/multiselect/Field.js — go.form.multiselect.Field → src/form/multiselect/Field.mjs
-Map row: map:322, map status before this diff: partial. Verdict: partial.
-- GAP: `storeBaseParams` (extra JMAP query arguments of the list, e.g. `{viewType: 'combo'}`) — ExtJS `form/multiselect/Field.js:42` (passed as store baseParams in `form/multiselect/Window.js:18`); neo: nothing (looked in `src/form/multiselect/Field.mjs:244-259`: the JmapStore gets jmapFilter/jmapSort/properties only, no `queryArgs` although JmapStore has one at `src/data/JmapStore.mjs:76`); used by: amd:amdmaps/views/extjs3/MapPortletSettingsDialog.js:45 (without viewType the server lists only top-level locations, so a port would show too few locations).
-- REPLACED: `valueIsId` — ExtJS `form/multiselect/Field.js:18` → neo `src/form/multiselect/Field.mjs:206` (no `idField` = the value is the ids; `idField` set = record-shaped `[{<idField>: id}]`, i.e. ExtJS valueIsId:false).
+Map row: map:322, map status before this diff: partial. Verdict: done.
+- FIXED: `storeBaseParams` — neo `src/form/multiselect/Field.mjs:191` `queryArgs` (the name ComboBox/Chips use), passed to the list's JmapStore (:262, `src/data/JmapStore.mjs:85`); GO.form.multiselect.Window has `queryArgs` too (`src/form/multiselect/Window.mjs:52`, :100), as the ExtJS Window passed storeBaseParams. No neo caller needs it yet: the amdmaps portlet settings (ExtJS `MapPortletSettingsDialog.js:45`) were ported with LocationChips, which already sends `queryArgs: {viewType: 'combo'}`. Test `www/views/neo/tests/multiselectQueryArgs.test.mjs`.
+- REPLACED: `valueIsId` — ExtJS `form/multiselect/Field.js:18` → neo `src/form/multiselect/Field.mjs:211` (no `idField` = the value is the ids; `idField` set = record-shaped `[{<idField>: id}]`, i.e. ExtJS valueIsId:false).
 - REPLACED: `entityStore` — ExtJS `form/multiselect/Field.js:32` → neo `src/form/multiselect/Field.mjs:167` (`entity` name, JmapStore).
-- REPLACED: `displayField` — ExtJS `form/multiselect/Field.js:25` → neo `src/form/multiselect/Field.mjs:438` (overridable rowData(); amd:tasks/views/neo/view/TaskPortletSettingsDialog.mjs:32 shows `path` this way). Modules using 'display' (imap/ldapauthenticator) need the same small override.
-- REPLACED: setValue / getValue — ExtJS `form/multiselect/Field.js:159`, `:198` → neo `src/form/multiselect/Field.mjs:49` (ValueField beforeSetValue) and `:107` / `:349` getSubmitValue().
+- REPLACED: `displayField` — ExtJS `form/multiselect/Field.js:25` → neo `src/form/multiselect/Field.mjs:444` (overridable rowData(); amd:tasks/views/neo/view/TaskPortletSettingsDialog.mjs:32 shows `path` this way). Modules using 'display' (imap/ldapauthenticator) need the same small override.
+- REPLACED: setValue / getValue — ExtJS `form/multiselect/Field.js:159`, `:198` → neo `src/form/multiselect/Field.mjs:49` (ValueField beforeSetValue) and `:107` / `:355` getSubmitValue().
 - NOT NEEDED: isValid — ExtJS `form/multiselect/Field.js:225` (always returned true; neo ValueField has no constraints, so it is valid as well).
-- REPLACED: "Add" button opening the select window — ExtJS `form/multiselect/Field.js:103` → neo `src/form/multiselect/Field.mjs:229-261` (searchable check list of all items instead of a list of chosen items plus Add window; map row already notes it).
-- HERE: empty text "Empty" — neo `src/form/multiselect/Field.mjs:241` (reworded "No items to display").
+- REPLACED: "Add" button opening the select window — ExtJS `form/multiselect/Field.js:103` → neo `src/form/multiselect/Field.mjs:234-266` (searchable check list of all items instead of a list of chosen items plus Add window; map row already notes it).
+- HERE: empty text "Empty" — neo `src/form/multiselect/Field.mjs:246` (reworded "No items to display").
 Card: `20261217-110825-neo-core-multiselect-field-storebasepara`
 
 ### form/multiselect/Window.js — go.form.multiselect.Window → src/form/multiselect/Window.mjs
 Map row: map:323, map status before this diff: done. Verdict: done.
 - HERE: title "Add" — neo `src/form/multiselect/Window.mjs:14` (title is given by the caller, e.g. 'Visible lists').
-- HERE: "No items to display", "Name" column — neo `src/form/multiselect/Field.mjs:241`, `:281` (the window hosts the multiselect check list).
-- HERE: "Ok" button — neo `src/form/multiselect/Window.mjs:105` (reworded "Save").
+- HERE: "No items to display", "Name" column — neo `src/form/multiselect/Field.mjs:246`, `:287` (the window hosts the multiselect check list).
+- HERE: "Ok" button — neo `src/form/multiselect/Window.mjs:114` (reworded "Save").
 
 ### grid/DateColumn.js — go.grid.DateColumn, go.grid.NumberColumn, go.grid.ValutaColumn → src/grid/DateColumn.mjs
 Map row: map:325, map status before this diff: done. Verdict: done.
@@ -860,7 +860,7 @@ Map row: map:335, map status before this diff: done. Verdict: done.
 Map row: map:336, map status before this diff: done. Verdict: done.
 - HERE: Principal list of the group — neo `src/groups/GroupMemberWindow.mjs:31-35` (GroupUserGrid, entity Principal at `src/groups/GroupUserGrid.mjs:22`, filter groupId).
 - REPLACED: Group lookup for the title — ExtJS `groups/GroupMemberWindow.js:75` → neo `src/groups/GroupMemberWindow.mjs:48` (caller passes `groupName`).
-- HERE: "Name", "No items to display" — neo `src/form/multiselect/Field.mjs:281`, `:241`.
+- HERE: "Name", "No items to display" — neo `src/form/multiselect/Field.mjs:287`, `:246`.
 
 ### groups/GroupModuleGrid.js — go.groups.GroupModuleGrid → src/groups/GroupModuleGrid.mjs
 Map row: map:337, map status before this diff: done. Verdict: done.
@@ -871,7 +871,7 @@ Map row: map:337, map status before this diff: done. Verdict: done.
 Map row: map:338, map status before this diff: done. Verdict: done.
 - HERE: User entity filter on Principal — neo `src/groups/GroupDialog.mjs:59` (`jmapFilter: {entity: 'User', ...}`).
 - HERE: "Members" — neo `src/groups/GroupDialog.mjs:56`.
-- HERE: "No items to display" — neo `src/form/multiselect/Field.mjs:241`.
+- HERE: "No items to display" — neo `src/form/multiselect/Field.mjs:246`.
 
 ### groups/SystemSettingsGroupGrid.js — go.groups.SystemSettingsGroupGrid → src/groups/SystemSettingsGroupGrid.mjs
 Map row: map:340, map status before this diff: done. Verdict: done.
@@ -1451,9 +1451,9 @@ Map row: map:623, map status before this diff: done. Verdict: done.
 - REPLACED: event `buttonpressed` — ExtJS `legacy:windows/PasswordDialog.js:88` → neo `src/PasswordPrompt.mjs:186-191` (returns a Promise with the password, null when cancelled).
 
 ### legacy:windows/SelectGroups.js — GO.dialog.SelectGroups → src/form/multiselect/Window.mjs
-Map row: map:627, map status before this diff: done. Verdict: partial.
-- GAP: Enter confirms the picker — ExtJS `legacy:windows/SelectGroups.js:123`; neo: nothing (looked in `src/form/multiselect/Window.mjs`, no `keys`, Save button only); used by: user-visible (reminders "Add user groups", minor keyboard shortcut).
-- REPLACED: rpc `core/groups` — ExtJS `legacy:windows/SelectGroups.js:32` → neo `src/form/multiselect/Window.mjs:119` (ask() over JMAP entity Group; modules/reminders/views/neo/view/ReminderDialog.mjs:136).
+Map row: map:627, map status before this diff: done. Verdict: done.
+- FIXED: Enter confirms the picker — neo `src/form/multiselect/Window.mjs:27` `keys: {Enter: 'onEnterKey'}`, :125 onEnterKey() → :140 onSave() (as the Save button): Enter on a row of the list saves, as Enter on the ExtJS row-selection grid did; Enter in the search keeps searching at once (`src/toolbar/SearchButton.mjs:69`) and Enter on a check box keeps toggling it (`src/grid/CheckColumn.mjs:20`), ExtJS had neither. Test `www/views/neo/tests/multiselectQueryArgs.test.mjs`.
+- REPLACED: rpc `core/groups` — ExtJS `legacy:windows/SelectGroups.js:32` → neo `src/form/multiselect/Window.mjs:150` (ask() over JMAP entity Group; modules/reminders/views/neo/view/ReminderDialog.mjs:136).
 - HERE: text `Select groups` (title) — modules/reminders/views/neo/view/ReminderDialog.mjs:136 (reworded "Add user groups").
 - REPLACED: buttons `Ok` / `Add` — ExtJS `legacy:windows/SelectGroups.js:101,108` → neo `src/form/multiselect/Window.mjs` Save (check several, save once).
 - HERE: texts `Users`, `Name` — generic entity list columns of the multiselect field.
@@ -1461,7 +1461,7 @@ Card: `20261217-110825-neo-core-multiselect-field-storebasepara`
 
 ### legacy:windows/SelectUsers.js — GO.dialog.SelectUsers → src/form/multiselect/Window.mjs, src/PrincipalCombo.mjs
 Map row: map:628, map status before this diff: done. Verdict: done.
-- REPLACED: `show` + rpc `core/users` — ExtJS `legacy:windows/SelectUsers.js:114,32` → neo `src/form/multiselect/Window.mjs:119` (ask() over Principal, modules/reminders/views/neo/view/ReminderDialog.mjs:131).
+- REPLACED: `show` + rpc `core/users` — ExtJS `legacy:windows/SelectUsers.js:114,32` → neo `src/form/multiselect/Window.mjs:150` (ask() over Principal, modules/reminders/views/neo/view/ReminderDialog.mjs:131).
 - HERE: text `Select users` (title) — modules/reminders/views/neo/view/ReminderDialog.mjs:131 (reworded "Add users").
 - REPLACED: buttons `Ok` / `Add` — ExtJS `legacy:windows/SelectUsers.js:88,95` → neo multiselect Save.
 - HERE: texts `E-mail`, `Search` — columns/search of the multiselect field.

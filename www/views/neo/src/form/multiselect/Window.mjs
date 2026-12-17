@@ -15,6 +15,8 @@ import Window, {headerTools} from '../../Window.mjs';
  *         entity: 'TaskList', jmapFilter: {role: 'list'}, value: ['1', '5']})   // null: cancelled
  *
  * `hint` shows a line of secondary text above the list (`hint: t('Leave empty to show all assets.')`).
+ * `queryArgs` adds Entity/query arguments (`{viewType: 'combo'}`, ExtJS storeBaseParams). Enter on a row of the list
+ * saves (ExtJS GO.dialog.SelectGroups); Enter in the search searches, on a check box it toggles.
  */
 class EntitySelectDialog extends Window {
     static config = {
@@ -22,6 +24,7 @@ class EntitySelectDialog extends Window {
         cls      : ['go-multiselect-window'],
         modal    : true,
         headerConfig: headerTools('close'),
+        keys     : {Enter: 'onEnterKey'},
         resizable: true,
         title    : '',
         wrapperStyle: {
@@ -41,6 +44,11 @@ class EntitySelectDialog extends Window {
          * @member {Object} jmapFilter={}
          */
         jmapFilter: {},
+        /**
+         * Extra Entity/query arguments (GO.form.multiselect.Field queryArgs)
+         * @member {Object|null} queryArgs=null
+         */
+        queryArgs: null,
         /**
          * Entity/get properties of the list, null: its default (id, name). `Principal` lists users with their avatar.
          * @member {String[]|null} properties=null
@@ -88,6 +96,7 @@ class EntitySelectDialog extends Window {
             flex      : 1,
             entity    : me.entity,
             jmapFilter: me.jmapFilter,
+            queryArgs : me.queryArgs,
             ...me.properties ? {properties: me.properties} : {},
             idField   : me.idField,
             value     : me.value || []
@@ -103,17 +112,39 @@ class EntitySelectDialog extends Window {
                 module : Button,
                 ui     : 'primary',
                 text   : t('Save'),
-                handler: () => {
-                    me.answer = me.getReference('list').getSubmitValue();
-                    me.close()
-                }
+                handler: () => me.onSave()
             }]
         }]
     }
 
     /**
+     * @summary Enter saves, unless it is meant for the field or button it was pressed in: the search (searches now)
+     * or a check box (toggles it).
+     * @param {Object} data keydown event data
+     */
+    onEnterKey(data) {
+        const {altKey, ctrlKey, keyCode, metaKey, shiftKey, target} = data;
+
+        // keyCode 229: the Enter confirms an IME composition
+        if (altKey || ctrlKey || metaKey || shiftKey || keyCode === 229 || target?.isContentEditable ||
+            ['input', 'textarea', 'select', 'button'].includes(target?.tagName)) {
+            return
+        }
+
+        this.onSave()
+    }
+
+    /**
+     * @summary Closes with the checked ids as the answer.
+     */
+    onSave() {
+        this.answer = this.getReference('list').getSubmitValue();
+        this.close()
+    }
+
+    /**
      * @summary Opens the dialog and resolves when it closes
-     * @param {Object} config appName, windowId, title, entity, jmapFilter, properties, value, hint
+     * @param {Object} config appName, windowId, title, entity, jmapFilter, queryArgs, properties, value, hint
      * @returns {Promise<Array|null>}
      */
     static ask(config) {
