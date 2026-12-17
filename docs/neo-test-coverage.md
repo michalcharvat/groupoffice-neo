@@ -162,6 +162,27 @@ from the table above.
 | C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
 | C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
 
+### After C07: core shell (2026-12-17)
+
+Unit + the 14 shell specs on the card instance :8034 (loginFlows, mainViewTabs, systemSettingsModules, globalSearchKeys,
+mainLayoutShortcutsOffline, gouiShellDetails, moduleDeepLinks, moduleRights, moduleRootRoutePhone, moduleTabsScroll,
+moduleGuards, phoneNavSettings, transportErrors, settingsDetails; the e2e queue allowed no full run). The folder
+baseline is from a full run of the same day (unit + every e2e spec). 31 e2e tests: 29 passed, moduleRights failed
+(its `jmap()` waits behind System settings' legacy calls on go-cards), moduleTabsScroll failed once and passed alone.
+`core/main` is mostly wrappers of third-party editors and libraries (HtmlEditor, EditorJs, Leaflet, SignaturePad,
+MarkdownEditor) that module specs drive, which this run did not include: the scope stays below the target. Checklist:
+docs/neo-test-coverage-c07.md.
+
+| folder | code lines | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|
+| core/login | 142 | 81.7 | 70.0 | 19.7 / 5.0 |
+| core/(apps) | 2267 | 80.9 | 78.6 | 66.6 / 58.0 |
+| core/modules | 900 | 79.8 | 73.3 | 72.2 / 59.5 |
+| core/search | 222 | 93.2 | 66.7 | 91.0 / 56.7 |
+| core/navigation | 168 | 97.0 | 92.1 | 97.0 / 92.1 |
+| core/main | 6469 | 55.4 | 53.0 | 62.4 / 59.4 (full run) |
+| scope | 10168 | 65.1 (unit 37.7, e2e 48.4) | 62.0 | 65.8 / 60.7 (the plan's baseline: 9844 lines, older sources; the folder rows above are from a later full run) |
+
 ### After C03: core data layer (2026-12-17)
 
 Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
