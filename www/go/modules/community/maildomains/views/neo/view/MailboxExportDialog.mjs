@@ -8,9 +8,8 @@ import {t}          from './util.mjs';
 
 /**
  * @summary CSV export of a domain's mailboxes (GOUI MailboxExportDialog), optionally with new
- * passwords. GO exports in the background and reports the file as an Alert; the dialog
- * waits for it and offers the file as a link (a download started after the request
- * would not count as a user action).
+ * passwords. The server answers with the file; the dialog offers it as a link (a download
+ * started after the request would not count as a user action).
  *
  *     Neo.create(MailboxExportDialog, {appName, windowId, domain})  // domain: MailDomain
  */
@@ -94,26 +93,18 @@ class MailboxExportDialog extends Window {
                 throw new Error(t("There's nothing to export"))
             }
 
-            const before = new Set(await me.alertIds());
-
-            // GO 26 exports after the response and reports the file as an Alert (and e-mail)
-            await client.call('MailBox/export', {ids, extension: 'csv', columns});
+            // without `background` the server exports at once and answers with the file (GOUI downloads it)
+            const {blob} = await client.call('MailBox/export', {ids, extension: 'csv', columns});
 
             // a second click would reset the passwords again
             reset && !me.isDestroyed && (me.getReference('resetPasswords').checked = false);
-
-            const blob = await me.waitForExport(before);
 
             if (me.isDestroyed) {
                 return
             }
 
-            if (blob) {
-                const url = client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.id);
-                me.showResult(`<i class="go-icon">download</i> <a href="${escapeHtml(url)}" download="${escapeHtml(blob.name)}">${escapeHtml(blob.name)}</a>`)
-            } else {
-                me.showResult(escapeHtml(t('The export has started in the background')))
-            }
+            const url = client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.id);
+            me.showResult(`<i class="go-icon">download</i> <a href="${escapeHtml(url)}" download="${escapeHtml(blob.name)}">${escapeHtml(blob.name)}</a>`)
         } catch (e) {
             me.isDestroyed || me.showResult(`<span class="go-md-error">${escapeHtml(e.message || String(e))}</span>`)
         } finally {
@@ -129,54 +120,6 @@ class MailboxExportDialog extends Window {
 
         result.html   = html;
         result.hidden = !html
-    }
-
-    /**
-     * @returns {Promise<String[]>} ids of the user's alerts
-     */
-    async alertIds() {
-        const {ids} = await client.call('Alert/query', {filter: {userId: client.user?.id}});
-        return ids || []
-    }
-
-    /**
-     * Polls the user's alerts for the new "Export finished" one (AbstractConverter::notifyEnd(),
-     * its body links download.php?blob=…)
-     * @param {Set<String>} before alert ids before the export
-     * @returns {Promise<{id: String, name: String}|null>} null: not finished within a minute,
-     * or more exports finished at once
-     */
-    async waitForExport(before) {
-        let me = this;
-
-        for (let i = 0; i < 60 && !me.isDestroyed; i++) {
-            await me.timeout(1000);
-
-            const ids = (await me.alertIds()).filter(id => !before.has(String(id)));
-
-            if (!ids.length || me.isDestroyed) {
-                continue
-            }
-
-            // userId: SingleOwnerEntity's permission check reads it
-            const {list} = await client.call('Alert/get', {ids, properties: ['id', 'userId', 'data']});
-
-            // MailBox exports only ("MailBox-<date>.csv"); another one finishing meanwhile
-            // (other tab) makes it ambiguous: then no link, the alert / e-mail has it
-            const exports = (list || []).map(alert => {
-                const data  = typeof alert.data === 'string' ? JSON.parse(alert.data || '{}') : alert.data || {},
-                      match = String(data.body || '').match(/blob=([^"&]+)[^>]*>([^<]*)</),
-                      name  = match ? match[2].replace(/^\s*\S+\s/, '').trim() : ''; // "Download name.csv"
-
-                return match && name.startsWith('MailBox-') ? {id: decodeURIComponent(match[1]), name} : null
-            }).filter(Boolean);
-
-            if (exports.length) {
-                return exports.length === 1 ? exports[0] : null
-            }
-        }
-
-        return null
     }
 }
 

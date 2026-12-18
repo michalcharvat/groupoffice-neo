@@ -1,3 +1,4 @@
+- Mail domains: in the new web client "Export" of a domain offers the CSV file of its mailboxes again; it waited a minute and then only said "The export has started in the background"
 - Jitsi Meet: in the new web client the room name of a new online meeting has only letters a-f and digits, as in GroupOffice 26; a name with "-" could be refused by the Jitsi server
 - Calendar: in the new web client the event dialog offers "Online meeting" again when the Jitsi Meet module is installed: the button was always hidden, so no meeting link could be added
 - Core: in the new web client a saved filter or input field you add, edit or delete shows in the Filters panel at once, also when live updates are slow or off
