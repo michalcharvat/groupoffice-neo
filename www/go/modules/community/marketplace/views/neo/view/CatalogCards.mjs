@@ -32,6 +32,18 @@ class CatalogCards extends ModuleTiles {
     }
 
     /**
+     * @summary Listens to the ⋮ of the tiles (plain vdom buttons: core tiles use GO.button.Button, without a delegate).
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        const me = this;
+
+        me.addDomListeners({click: me.onButtonClick, delegate: '.go-module-tile-icon-button', scope: me})
+    }
+
+    /**
      * @summary Draws the tiles, or the empty text.
      * @protected
      */

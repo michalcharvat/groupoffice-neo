@@ -61,7 +61,8 @@ class BookmarkFrame extends Container {
         }, {
             ntype    : 'component',
             tag      : 'iframe',
-            reference: 'frame',
+            // not 'frame': Main references this panel as 'frame', getReference() would return the panel itself
+            reference: 'iframe',
             cls      : ['go-bookmark-iframe'],
             flex     : 1
         }]
@@ -95,7 +96,7 @@ class BookmarkFrame extends Container {
     setBookmark(bookmark) {
         let me     = this,
             url    = safeUrl(bookmark?.content),
-            frame  = me.getReference('frame'),
+            frame  = me.getReference('iframe'),
             button = me.getReference('openButton');
 
         me.bookmark = bookmark;

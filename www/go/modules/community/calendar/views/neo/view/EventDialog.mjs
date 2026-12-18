@@ -100,7 +100,8 @@ class EventDialog extends Dialog {
             item    = me.item,
             allDay  = !!item.data.showWithoutTime,
             hour    = userNow().getHours(),
-            services = ModuleRegistry.getAvailable().filter(m => m.onlineMeeting).map(m => m.onlineMeeting);
+            // getConfigs(): a meeting service has no main view (getAvailable() would leave it out)
+            services = ModuleRegistry.getConfigs('onlineMeeting');
 
         return [row([{
             module       : TextField,

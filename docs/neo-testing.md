@@ -106,6 +106,31 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
 - Known open failures (board cards): `e2e/coreGapsInvoices.spec.mjs` header check box (card 20261217-224453),
   `comments.spec.mjs` edit/delete flake (card 20261217-224503).
 
+## Specs under load (four e2e slots busy, 2026-12-18)
+
+With every slot busy a JMAP request of a card took 2 s and more, and the specs that passed alone failed:
+- Wait for a server answer longer than the 5 s default of `expect`: a push or a pull reload plus the list's
+  reload took longer (`toBeVisible({timeout: 15_000})`; a push alone took over 15 s once, so 30 s for one,
+  `calendarPhone.spec.mjs`, `notesPhone.spec.mjs`).
+  `openModule()` waits 40 s for the module's view (its first open loads code and data).
+- Before a touch or a drag on a view that redraws after its data, wait with `drawn(page, locator, message)`
+  (`go-neo-e2e`): the markup unchanged over 300 ms. Wait first for an item of the period (seed one): an empty grid
+  drawn before the events arrive is stable too, and so is the old period after a change.
+- neo's drag sensor arms a touch after 200 ms of holding still (`touchDelay`). A CDP touch scroll that awaits
+  `touchStart` before its first `touchMove` can exceed that, and the scroll becomes a long press that drags the
+  item: send the first move together with the touch (`touchDrag()` in `calendarPhone.spec.mjs`).
+- The server queues requests: a list load still on its way can be answered after a later JMAP fixture and show it
+  without a push. Before a "not there yet" check wait for the load itself (`store.isLoading` false and the rows of
+  the asked filter, `notesPhone.spec.mjs`).
+- The calendar's schedule list (`ListView`) undoes a scroll for 500 ms after `goto()` (`PIN_MS`). A spec that
+  scrolls in that time can leave the list blank; wait until `pinned` is gone or expired (`calendarPhone.spec.mjs`).
+- A row a test swiped open closes when a late push of the test's own fixtures redraws the list: make the fixtures
+  before the module loads them. Tap a disabled action at its place (`page.touchscreen.tap()`): `Locator.tap()` waits
+  for an enabled, uncovered target up to the test timeout (`notesPhone.spec.mjs`).
+- go-cards itself hung for ~5 min once (every card port and even `ls /var/log/apache2` inside the container): a
+  run in that time fails at login (`page.goto: net::ERR_ABORTED`). Wait for `curl http://localhost:<port>/` to
+  answer before rerunning.
+
 ## Legacy module specs: what the instance needs (2026-12-18, card M09)
 
 - **zpushadmin**: every `zpushadmin/device/*` route loads Z-Push. Without the submodule

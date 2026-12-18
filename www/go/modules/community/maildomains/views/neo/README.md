@@ -22,9 +22,8 @@ Component map (6.8 → GOUI → neo) and the porting decisions: `PORTING.md`.
 
 - DKIM selector of an existing key is read only (GOUI: renaming creates a new key anyway).
 - Alias recipients: chips plus an "Add mailbox" combo (GOUI: autocomplete in the chips field).
-- Export: all mailboxes of the domain (GOUI: the loaded rows). GO 26 exports in the
-  background and reports the file as a core Alert; the dialog polls `Alert/query` (`Alert/get` for new ids) and shows
-  the download link.
+- Export: all mailboxes of the domain (GOUI: the loaded rows). `MailBox/export` without `background` answers with
+  the file (`blob`); the dialog shows it as a download link (GOUI downloads it at once).
 - The detail and the list reload after their own changes (push may not run).
 
 ## Notes
@@ -33,5 +32,3 @@ Component map (6.8 → GOUI → neo) and the porting decisions: `PORTING.md`.
   `vendor/` is gitignored) for the DNS check (`mlocati/spf-lib`).
 - `MailDomain/checkPtr` and the DNS check fail on a dev box without a configured mail host
   (System settings → Mail domains); the UI shows the server's error.
-- `Alert/get` with `properties` must include `userId` (SingleOwnerEntity's permission check
-  reads it, otherwise "must not be accessed before initialization").

@@ -145,6 +145,7 @@ test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe 
 
 // NEO_SCREENSHOTS=<folder> saves the pulled list with its ring.
 test('notes on a phone: a pull down shows a note whose push was missed', async ({browser, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),
@@ -160,7 +161,14 @@ test('notes on a phone: a pull down shows a note whose push was missed', async (
 	await jmap(page, [['Note/set', {create: {a: {name: name + ' a', noteBookId: bookId, content: '<p>a</p>'}}}, 's']]);
 	await app.callMethod(viewId, 'onSelectAllNoteBooks', [true]);
 	await app.callMethod(viewId, 'onSearch', [name]);
-	await until(async () => (await records(app, gridId)).some(r => r.name === name + ' a'), 'the first note in the store');
+	// the search's own answer, and no load still on its way: a load the server answers after the Note/set below
+	// shows the second note without a push (under load the server queues the requests)
+	await until(async () => {
+		const rows = await records(app, gridId),
+			  {'store.isLoading': loading} = await app.getComponent(gridId, ['store.isLoading']);
+
+		return !loading && rows.some(r => r.name === name + ' a') && rows.every(r => r.name.startsWith(name))
+	}, 'the first note in the store');
 
 	const grid      = page.locator('#' + gridId),
 		  list      = grid.locator('> .go-phone-list'),
@@ -192,7 +200,8 @@ test('notes on a phone: a pull down shows a note whose push was missed', async (
 	await touch('touchEnd', y0 + 144);
 	await cdp.detach();
 
-	await expect(list.locator('.go-list-tile', {hasText: name + ' b'})).toBeVisible();
+	// the state check and the reload: seconds under load
+	await expect(list.locator('.go-list-tile', {hasText: name + ' b'})).toBeVisible({timeout: 15_000});
 	await expect(indicator, 'the ring goes once the reload is done').toBeHidden()
 });
 
@@ -205,12 +214,7 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 	try {
 		await login(page);
 
-		const app    = await neuralLink.connectToApp('go'),
-			  viewId = await openModule(app, 'notes'),
-			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
-
-		await app.callMethod(viewId, 'initialLoad.then');
-
+		// the notes before the module loads them: a push of them arriving later redrew the list and closed a swiped row
 		const user = credentials(),
 			  [[, {ids: [userId]}]] = await admin.call([['User/query', {filter: {text: user.username}}, 'q']]),
 			  [[, {list: [{personalGroup}]}]] = await admin.call([['User/get', {ids: [userId], properties: ['personalGroup']}, 'g']]),
@@ -221,6 +225,12 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 		const [[, {ids: [writeBookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]);
 
 		const [[, {created: {w: writeNote}}]] = await jmap(page, [['Note/set', {create: {w: {name: name + ' write', noteBookId: writeBookId, content: '<p>write</p>'}}}, 's']]);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'notes'),
+			  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
 
 		const bookListId = await component(app, {reference: 'noteBookList'}, {rootId: viewId});
 		await app.callMethod(bookListId, 'store.load');
@@ -247,7 +257,9 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 		await swipeOpen(readTile, 200, 'Edit');
 		await expect(readEdit).toHaveClass(/go-disabled/);
 		await expect(readEdit).toHaveAttribute('aria-disabled', 'true');
-		await readEdit.tap();
+		// at its place: Locator.tap() waits for an enabled target (up to the test timeout)
+		const box = await readEdit.boundingBox();
+		await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 		await page.waitForTimeout(500);
 		await expect(page.locator('.go-window')).toHaveCount(0);
 		await expect(readEdit).toBeVisible();

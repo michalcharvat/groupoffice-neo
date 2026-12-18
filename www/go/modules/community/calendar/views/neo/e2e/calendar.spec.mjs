@@ -1,4 +1,4 @@
-import {component, credentials, expect, jmap, login, openModule, openSystemSettings, test, until} from 'go-neo-e2e';
+import {component, credentials, drawn, expect, jmap, login, openModule, openSystemSettings, test, until} from 'go-neo-e2e';
 
 const title = `e2e event ${Date.now()}`;
 
@@ -548,7 +548,8 @@ test('calendar: the mouse moves and resizes an item in the week view', async ({n
 
 		const item = page.locator('.go-cal.week [data-uid]', {hasText: title + ' mouse'});
 		await item.scrollIntoViewIfNeeded();
-		await page.waitForTimeout(500);
+		// the view redraws its items once the events are in: a drag on a replaced node is lost
+		await drawn(page, page.locator('.go-cal.week'), 'the week view drawn');
 
 		const hour = (await page.locator('.go-cal.week dl dd').first().boundingBox()).height / 24,
 			  day  = (await page.locator('.go-cal.week dl dd').first().boundingBox()).width,
