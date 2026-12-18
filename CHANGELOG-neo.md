@@ -1,3 +1,9 @@
+- Bookmarks: in the new web client a bookmark that opens inside GroupOffice shows its page again; the frame stayed empty
+- Marketplace: in the new web client the ⋮ of a module in the card view opens its menu again (Buy, Download, Install, Changelog); it did nothing
+- Marketplace: in the new web client "Update all" and "Upgrade readiness" leave out a repository whose catalogue could not be loaded, as their note says; they used the modules of its last good load
+- Mail domains: in the new web client "Export" of a domain offers the CSV file of its mailboxes again; it waited a minute and then only said "The export has started in the background"
+- Jitsi Meet: in the new web client the room name of a new online meeting has only letters a-f and digits, as in GroupOffice 26; a name with "-" could be refused by the Jitsi server
+- Calendar: in the new web client the event dialog offers "Online meeting" again when the Jitsi Meet module is installed: the button was always hidden, so no meeting link could be added
 - API keys: in the new web client the list of API keys shows the user each key acts as; it showed the administrator looking at the list for every key
 - IMAP Authenticator: in the new web client a server profile can have an SMTP login of its own again: "Use IMAP credentials" counted as always on, so the SMTP user name and password could not be typed and were removed on save; the LDAP Authenticator profile's switches (use authentication, create e-mail accounts, synchronise and delete users or groups) now show and send what you set, as in the classic client
 - IMAP Authenticator, LDAP Authenticator: in the new web client the server profile dialogs take port numbers above 100 (993, 587, 636), as in the classic client; the dialog refused to save them
