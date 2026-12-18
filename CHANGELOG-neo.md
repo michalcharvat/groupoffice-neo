@@ -1,3 +1,4 @@
+- Bookmarks: in the new web client a bookmark that opens inside GroupOffice shows its page again; the frame stayed empty
 - Marketplace: in the new web client the ⋮ of a module in the card view opens its menu again (Buy, Download, Install, Changelog); it did nothing
 - Marketplace: in the new web client "Update all" and "Upgrade readiness" leave out a repository whose catalogue could not be loaded, as their note says; they used the modules of its last good load
 - Mail domains: in the new web client "Export" of a domain offers the CSV file of its mailboxes again; it waited a minute and then only said "The export has started in the background"
