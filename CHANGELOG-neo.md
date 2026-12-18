@@ -1,4 +1,5 @@
 - Core: in the new web client an e-mail template without a body can be saved again, also when it is added or pasted from a copy; the save failed with "body: Invalid value" and the dialog stayed open
+- Core: in the new web client the menu of a module tab stays open after a right click; it could close again at once when the row of tabs had just scrolled (many open modules)
 - E-mail: in the new web client a new e-mail account can be saved again when the Sieve module is installed (its filter port started empty and was refused as a required field); it starts with the port and secure connection of the configuration (4190 with TLS by default), as in the classic client
 - Core: in the new web client the ⋮ menu of a list row always opens beside the ⋮ you clicked; after a search it could open in the wrong place
 - Core: in the new web client the "Select all" check box in a list header works again when its column is the last one (in the Paper and Compact themes the column-menu icon covered it, so a click opened the column menu); check box columns keep their width in every theme

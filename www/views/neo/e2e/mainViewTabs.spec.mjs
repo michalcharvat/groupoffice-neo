@@ -21,13 +21,8 @@ async function shell(neuralLink) {
 const tabMenu = async (page, app, name) => {
 	const id = await component(app, {reference: 'module-' + name}),
 		  tab = page.locator('#' + id);
-	// a scroll of the tab strip closes an open tab menu (it doesn't follow its tab): the tab in view first
-	await tab.scrollIntoViewIfNeeded();
-	await page.waitForTimeout(500);
-	// the contextmenu event itself: after Playwright's right click (mousedown, contextmenu, mouseup) the menu closed
-	// again at once (board card 20261217-223422-neo-core-module-tab-menu-closes-right-af)
-	const box = await tab.boundingBox();
-	await tab.dispatchEvent('contextmenu', {button: 2, clientX: box.x + 5, clientY: box.y + 5});
+	// a real right click (mousedown, contextmenu, mouseup): the menu stays open
+	await tab.click({button: 'right'});
 	await expect(page.getByRole('menuitem', {name: 'Close all'})).toBeVisible();
 	return page
 };
@@ -56,6 +51,36 @@ test('module tab menu: Close, Close others, Close all', async ({neuralLink, page
 	await (await tabMenu(page, app, 'notes')).getByRole('menuitem', {name: 'Close all'}).click();
 	await until(async () => (await tabs()).length === 0, 'no tabs');
 	await until(async () => !(await hash()), 'no module routed')
+});
+
+test('module tab menu: a scroll of the tab strip leaves it open', async ({neuralLink, page}) => {
+	await login(page);
+	const {app, tabs} = await shell(neuralLink);
+
+	for (const name of ['notes', 'bookmarks', 'addressbook']) {
+		await openModule(app, name)
+	}
+	await until(async () => (await tabs()).filter(n => ['notes', 'bookmarks', 'addressbook'].includes(n)).length === 3, 'three tabs');
+
+	// a narrow strip, so it scrolls
+	const tab = page.locator('#' + await component(app, {reference: 'module-notes'}));
+	await tab.evaluate(el => el.parentElement.style.maxWidth = '200px');
+
+	// the strip scrolls while the menu is open, as a tab scrolled into view does under a busy App worker: its scroll
+	// event came after the right click and closed the menu at once
+	await tabMenu(page, app, 'notes');
+	const open  = await tabs(),
+		  moved = await tab.evaluate(el => new Promise(resolve => {
+			  const strip = el.parentElement, before = strip.scrollLeft;
+
+			  strip.addEventListener('scroll', () => resolve(strip.scrollLeft !== before), {once: true});
+			  strip.scrollLeft += before > 60 ? -60 : 60
+		  }));
+	expect(moved).toBe(true);
+	// the App worker gets the scroll event after the main thread
+	await page.waitForTimeout(500);
+	await page.getByRole('menuitem', {name: /\sClose$/}).click();
+	await until(async () => JSON.stringify(await tabs()) === JSON.stringify(open.filter(name => name !== 'notes')), 'only notes closed')
 });
 
 test('module tab menu: Open in new window and back, Move to window 2', async ({neuralLink, page, context}) => {
