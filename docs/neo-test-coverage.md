@@ -415,3 +415,28 @@ Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6
 `notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
 (`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
 checked book (`Main.mjs:560`).
+
+## After: M04 calendar (2026-12-18)
+
+Measured on go-cards :8031 with the unit tests (2,388 passing) and the calendar specs only
+(`community/calendar/views/neo/e2e/`: 37 tests, 34 passed, 2 failed, 1 skipped; the failures were the copy / paste
+test, passing since with a reload of the period, and `calendarPhone.spec` "swipe changes the period", which also failed
+in the full module run before this card's changes). The baseline is the full suite, so other specs that open the
+calendar count in it and not in the after numbers.
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/calendar, baseline | 51 | 49 | 7885 | 21.3 | 65.8 | 67.3 | 54.0 |
+| community/calendar, after M04 | 51 | 49 | 7795 | 27.5 | 72.3 | 76.3 | 65.4 |
+
+Target reached for the code (>= 70 % lines, >= 60 % functions), not for the checklist:
+`community/calendar/views/neo/FEATURES.md` has 229 behaviours, 43 proven (✓), 65 partly (◐), 121 without a test (✗);
+the ✗ rows that are not logic are listed for a follow-up card. New: unit tests `calendarRecurrence.test.mjs`
+(recurrence rules, time zones, reminder texts) and `calendarItem.test.mjs` (rights, scheduling questions, series
+changes, paste); e2e `calendarEvents.spec` (new event, double click, Delete key, occurrence and series delete and edit,
+copy / paste, Download ICS, Info, exceptions) and `calendarSidebar.spec` (period navigation and view buttons, calendar,
+category and view dialogs, the check box menu).
+
+Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
+the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
+four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
