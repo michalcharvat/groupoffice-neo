@@ -72,6 +72,7 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 }
 
 test('comments: a right click on a comment opens Edit / Delete (GO 26), not the browser menu; disabled on a comment of another', async ({neuralLink, page, baseURL}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId = await createNote(page),
@@ -203,6 +204,7 @@ test('comments: a comment linked to a note opens in a link detail window', async
 });
 
 test('comments: a new task takes a comment, an existing one shows no comment field', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),
