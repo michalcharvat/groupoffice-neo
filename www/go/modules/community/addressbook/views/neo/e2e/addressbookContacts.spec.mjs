@@ -181,7 +181,7 @@ test('addressbook grid: multi select star, merge and delete; Enter and double cl
 test('addressbook grid: drag contacts onto a book (move) and a group (add); Send e-mail to the selection', async ({neuralLink, page}) => {
 	await login(page);
 
-	const {bookB, groupId, ids} = await setUp(page, {
+	const {bookA, bookB, groupId, ids} = await setUp(page, {
 			  m: {firstName: 'Mira', lastName: prefix, emailAddresses: [{type: 'work', email: 'mira@example.com'}]},
 			  n: {firstName: 'Nora', lastName: prefix, emailAddresses: [{type: 'work', email: 'nora@example.com'}]},
 			  g: {firstName: 'Gina', lastName: prefix}
@@ -226,5 +226,16 @@ test('addressbook grid: drag contacts onto a book (move) and a group (add); Send
 	await until(async () => {
 		const {byId} = await getContacts(page, [ids.m, ids.n]);
 		return String(byId[ids.m].addressBookId) === bookB && String(byId[ids.n].addressBookId) === bookB
-	}, 'Mira and Nora moved to B')
+	}, 'Mira and Nora moved to B');
+
+	// row 22: a contact of another book dragged onto the group moves to the group's book, in the group only
+	await ab.treeRow(prefix + ' B').locator('.go-tree-label').click();
+	await until(async () => (await ab.gridRecords()).length === 2, 'Mira and Nora in B');
+	await expect(ab.treeRow(prefix + ' G')).toBeVisible();
+	await drag(await ab.gridRow('Mira ' + prefix), ab.treeRow(prefix + ' G'));
+	await answerMove(page, ab);
+	await until(async () => {
+		const {byId} = await getContacts(page, [ids.m]);
+		return String(byId[ids.m].addressBookId) === bookA && byId[ids.m].groups.map(String).join() === groupId
+	}, 'Mira back in A, in the group')
 });
