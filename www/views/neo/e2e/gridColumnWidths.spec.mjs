@@ -29,7 +29,7 @@ test('configured column widths are dp in Paper and Compact (address book, neotes
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'addressbook'),
-		  gridId = await component(app, {className: 'GO.addressbook.view.ContactGrid'}, {rootId: viewId});
+		  gridId = await component(app, {className: 'GO.community.addressbook.view.ContactGrid'}, {rootId: viewId});
 
 	await app.callMethod(viewId, 'initialLoad.then');
 

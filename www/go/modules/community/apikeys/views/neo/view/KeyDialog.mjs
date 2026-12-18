@@ -12,7 +12,7 @@ const t = translator('community', 'apikeys');
  */
 class KeyDialog extends Dialog {
     static config = {
-        className   : 'GO.apikeys.view.KeyDialog',
+        className   : 'GO.community.apikeys.view.KeyDialog',
         entityName  : 'Key',
         title       : t('API key'),
         wrapperStyle: {height: 'auto', width: 'min(460px, 100vw)'}

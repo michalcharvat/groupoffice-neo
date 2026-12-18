@@ -19,7 +19,7 @@ import {t} from './util.mjs';
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.maildomains.view.Main',
+        className: 'GO.community.maildomains.view.Main',
         cls      : ['go-maildomains'],
         // GOUI state ids ("maildomains-…")
         stateName: 'maildomains',

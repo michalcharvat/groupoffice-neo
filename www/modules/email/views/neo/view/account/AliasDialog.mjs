@@ -13,7 +13,7 @@ class AliasDialog extends RecordDialog {
     static legacyController = 'alias'
 
     static config = {
-        className   : 'GO.email.account.AliasDialog',
+        className   : 'GO.legacy.email.account.AliasDialog',
         title       : t('Alias'),
         wrapperStyle: centered(560, 480)
     }

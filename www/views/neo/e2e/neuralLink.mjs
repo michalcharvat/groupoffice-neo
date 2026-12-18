@@ -161,7 +161,7 @@ export function drawn(page, locator, message) {
  * Waits for a component and returns its id. Without `rootId` the first mounted match in the whole app; with `rootId`
  * the first match below that component (scope a module's parts to the id `openModule()` returns).
  * @param {Object} app
- * @param {Object} selector e.g. `{className: 'GO.notes.view.NoteDialog'}` or `{reference: 'grid'}`
+ * @param {Object} selector e.g. `{className: 'GO.community.notes.view.NoteDialog'}` or `{reference: 'grid'}`
  * @param {{rootId: String}} [options]
  * @returns {Promise<String>}
  */
@@ -398,7 +398,7 @@ export async function openDetail(app, route, property = 'record') {
  * Fills the open dialog of `className` (a `GO.form.Dialog`) once it is ready, saves it and waits until it closes.
  * With `page` it clicks the Save button like a user; without it calls `submit()`.
  * @param {Object} app
- * @param {String} className e.g. `GO.notes.view.NoteDialog`
+ * @param {String} className e.g. `GO.community.notes.view.NoteDialog`
  * @param {Object} values form values by field name
  * @param {Object} [page] A Playwright `Page`: click Save
  */

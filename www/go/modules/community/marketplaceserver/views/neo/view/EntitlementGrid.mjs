@@ -21,18 +21,18 @@ const NO_CUSTOMER = -1;
 /**
  * @summary The licenses (entitlements) of one customer (classic EntitlementGrid in panel mode, as the Entitlements
  * tab uses it): product, expires at ("Never"), source and status (Active / Revoked), newest first, search. Empty and
- * Add disabled until setCustomer(); Add grants a product to that customer (GO.marketplaceserver.view.EntitlementDialog,
+ * Add disabled until setCustomer(); Add grants a product to that customer (GO.community.marketplaceserver.view.EntitlementDialog,
  * titled with the customer's name). Double click / row ⋮ Edit, Revoke (asks) or Restore, Delete.
- * @class GO.marketplaceserver.view.EntitlementGrid
+ * @class GO.community.marketplaceserver.view.EntitlementGrid
  * @extends GO.grid.EntityList
  */
 class EntitlementGrid extends EntityList {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.EntitlementGrid'
+         * @member {String} className='GO.community.marketplaceserver.view.EntitlementGrid'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.EntitlementGrid',
+        className: 'GO.community.marketplaceserver.view.EntitlementGrid',
         addDenied: 'disable'
     }
 

@@ -65,7 +65,7 @@ const TASK_FILTERS = [
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.tasks.view.Main',
+        className: 'GO.community.tasks.view.Main',
         /**
          * The classic client's "#tasks/5" (docs/neo-switch.md, D5); "#tasks/task/5" is the ModuleRegistry route
          * @member {Object} pathRoutes

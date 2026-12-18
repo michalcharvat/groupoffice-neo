@@ -66,7 +66,7 @@ test('maildomains: search, inactive domains, a deep link and double click; the h
 	await expect(page).toHaveURL(new RegExp(`#maildomains/${off.id}$`));
 	await row(page, gridId, domain('off')).dblclick();
 
-	const dialogId = await component(app, {className: 'GO.maildomains.view.DomainDialog'});
+	const dialogId = await component(app, {className: 'GO.community.maildomains.view.DomainDialog'});
 
 	await until(async () => (await app.getComponent(await component(app, {name: 'domain'}, {rootId: dialogId}), ['value'])).value === domain('off'), 'the domain in its dialog');
 	await app.callMethod(dialogId, 'close');
@@ -119,7 +119,7 @@ test('maildomains: DKIM keys are added, enabled, imported from a PEM key and del
 
 	await page.locator('#' + await component(app, {reference: 'importButton'}, {rootId: dnsId})).click();
 
-	const importId = await component(app, {className: 'GO.maildomains.view.ImportDkimKeyDialog'}),
+	const importId = await component(app, {className: 'GO.community.maildomains.view.ImportDkimKeyDialog'}),
 		  dialog   = page.locator('#' + importId);
 
 	// a key that is no key: the server's error in the dialog
@@ -162,7 +162,7 @@ test('maildomains: an alias is added with mailboxes and typed addresses, edited,
 	await until(async () => !(await app.getComponent(addId, ['disabled'])).disabled, 'Add enabled');
 	await page.locator('#' + addId).click();
 
-	let dialogId = await component(app, {className: 'GO.maildomains.view.AliasDialog'});
+	let dialogId = await component(app, {className: 'GO.community.maildomains.view.AliasDialog'});
 
 	const field = async name => component(app, {name}, {rootId: dialogId});
 
@@ -191,7 +191,7 @@ test('maildomains: an alias is added with mailboxes and typed addresses, edited,
 
 	// edit (double click): the address without the domain, read only
 	await row(page, gridId, 'info@' + name).dblclick();
-	dialogId = await component(app, {className: 'GO.maildomains.view.AliasDialog'});
+	dialogId = await component(app, {className: 'GO.community.maildomains.view.AliasDialog'});
 
 	const addressId = await field('address');
 
@@ -203,7 +203,7 @@ test('maildomains: an alias is added with mailboxes and typed addresses, edited,
 
 	// "*" is the catch all "@domain"
 	await page.locator('#' + addId).click();
-	dialogId = await component(app, {className: 'GO.maildomains.view.AliasDialog'});
+	dialogId = await component(app, {className: 'GO.community.maildomains.view.AliasDialog'});
 	await page.locator(`#${await field('address')} input`).fill('*');
 	await page.locator(`#${await component(app, {reference: 'recipients'}, {rootId: dialogId})} input`).fill('all@example.org');
 	await page.locator(`#${await component(app, {reference: 'recipients'}, {rootId: dialogId})} input`).press('Enter');
@@ -232,7 +232,7 @@ test('maildomains: ⋮ Export offers the mailboxes as a CSV file', async ({neura
 	await page.locator('#' + await component(app, {reference: 'moreButton'}, {rootId: detailId})).click();
 	await page.locator('.go-menu').getByText('Export', {exact: true}).click();
 
-	const dialogId = await component(app, {className: 'GO.maildomains.view.MailboxExportDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.maildomains.view.MailboxExportDialog'}),
 		  dialog   = page.locator('#' + dialogId);
 
 	await dialog.locator('.go-dialog-buttons .neo-button', {hasText: 'Export'}).click();
@@ -259,7 +259,7 @@ test('maildomains: the System settings card saves the mail host', async ({neural
 		const app      = await neuralLink.connectToApp('go'),
 			  dialogId = await openSystemSettings(app),
 			  saveId   = await settingsReady(app, dialogId, 90000),
-			  panelId  = await openCard(page, app, dialogId, 'Mail domains', 'GO.maildomains.view.SystemSettingsPanel'),
+			  panelId  = await openCard(page, app, dialogId, 'Mail domains', 'GO.community.maildomains.view.SystemSettingsPanel'),
 			  input    = page.locator(`#${await component(app, {name: 'settings.mailHost'}, {rootId: panelId})} input`);
 
 		await expect(input).toHaveValue(before.settings.mailHost || '');
@@ -292,7 +292,7 @@ test('maildomains: the mailbox dialog checks the password, takes the quota in MB
 	await until(async () => !(await app.getComponent(addId, ['disabled'])).disabled, 'Add enabled');
 	await page.locator('#' + addId).click();
 
-	let dialogId = await component(app, {className: 'GO.maildomains.view.MailboxDialog'});
+	let dialogId = await component(app, {className: 'GO.community.maildomains.view.MailboxDialog'});
 
 	const input  = async (name, tag = 'input') => page.locator(`#${await component(app, {name}, {rootId: dialogId})} ${tag}`),
 		  ref    = async reference => page.locator(`#${await component(app, {reference}, {rootId: dialogId})} input`),
@@ -319,7 +319,7 @@ test('maildomains: the mailbox dialog checks the password, takes the quota in MB
 	// edit (⋮ Edit): the user name without the domain and read only, the password may stay empty
 	await row(page, gridId, 'new@' + name).locator('.go-md-row-menu').click();
 	await page.locator('.go-menu').getByText('Edit', {exact: true}).click();
-	dialogId = await component(app, {className: 'GO.maildomains.view.MailboxDialog'});
+	dialogId = await component(app, {className: 'GO.community.maildomains.view.MailboxDialog'});
 
 	const userId = await component(app, {name: 'username'}, {rootId: dialogId});
 

@@ -16,7 +16,7 @@ test('New task: typed duration and a picked colour are what the server saves', a
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId   = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId   = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  saveId     = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 		  durationId = await component(app, {name: 'estimatedDuration'}, {rootId: dialogId}),
 		  colorId    = await component(app, {name: 'color'}, {rootId: dialogId}),
@@ -81,7 +81,7 @@ test('Edit task: × of a combo empties it, a customised recurrence and a preset 
 		  openEdit = async () => {
 			  await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
-			  const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+			  const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 					saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
 			  await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the task loaded');

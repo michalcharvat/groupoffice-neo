@@ -9,7 +9,7 @@ setup({appConfig: {name: 'test'}});
 const {settings}                                    = await import('../../../go/modules/community/addressbook/views/neo/util.mjs'),
       {default: ContactCombo, contactItemHtml}      = await import('../../../go/modules/community/addressbook/views/neo/form/ContactCombo.mjs');
 
-describe('GO.addressbook.form.ContactCombo', () => {
+describe('GO.community.addressbook.form.ContactCombo', () => {
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     let saved;
 

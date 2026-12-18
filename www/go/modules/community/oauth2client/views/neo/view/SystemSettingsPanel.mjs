@@ -12,7 +12,7 @@ relations.register('Oauth2Client', {defaultClient: {store: 'DefaultClient', fk: 
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className : 'GO.oauth2client.view.SystemSettingsPanel',
+        className : 'GO.community.oauth2client.view.SystemSettingsPanel',
         entity    : 'Oauth2Client',
         properties: ['id', 'name', 'clientId', 'projectId', 'defaultClientId'],
         relations : ['defaultClient'],

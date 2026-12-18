@@ -44,7 +44,7 @@ function visibleInputs(kind, operator) {
  */
 class CriteriumDialog extends TabbedFormDialog {
     static config = {
-        className   : 'GO.sieve.CriteriumDialog',
+        className   : 'GO.legacy.sieve.CriteriumDialog',
         cls         : ['go-sieve-criterium-dialog'],
         title       : t('Set criterium'),
         wrapperStyle: centered(520, 460),

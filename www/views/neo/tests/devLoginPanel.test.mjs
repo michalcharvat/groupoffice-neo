@@ -18,7 +18,7 @@ describe('community/dev dummy login step', () => {
         const loader = ModuleRegistry.getLoginPanel('dummy');
 
         assert.equal(typeof loader, 'function');
-        assert.equal((await loader()).default.prototype.className, 'GO.dev.view.DummyLoginPanel');
+        assert.equal((await loader()).default.prototype.className, 'GO.community.dev.view.DummyLoginPanel');
         assert.equal(ModuleRegistry.get('community-dev')?.capability, 'go:community:dev')
     });
 

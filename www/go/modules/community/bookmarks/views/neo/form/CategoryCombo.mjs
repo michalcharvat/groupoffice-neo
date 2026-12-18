@@ -10,16 +10,16 @@ import {t}           from '../util.mjs';
  *     {module: CategoryCombo, required: true}
  *     {module: CategoryCombo, name: null, hideLabel: true, jmapFilter: {}}
  *
- * @class GO.bookmarks.form.CategoryCombo
+ * @class GO.community.bookmarks.form.CategoryCombo
  * @extends GO.form.ComboBox
  */
 class CategoryCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.bookmarks.form.CategoryCombo'
+         * @member {String} className='GO.community.bookmarks.form.CategoryCombo'
          * @protected
          */
-        className    : 'GO.bookmarks.form.CategoryCombo',
+        className    : 'GO.community.bookmarks.form.CategoryCombo',
         entity       : 'BookmarksCategory',
         name         : 'categoryId',
         labelText    : t('Category'),

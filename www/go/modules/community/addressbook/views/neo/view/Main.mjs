@@ -38,7 +38,7 @@ import {CONTACT_FILTERS} from '../filters.mjs';
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.addressbook.view.Main',
+        className: 'GO.community.addressbook.view.Main',
         cls      : ['go-addressbook'],
         stateName: 'addressbook',
         /**

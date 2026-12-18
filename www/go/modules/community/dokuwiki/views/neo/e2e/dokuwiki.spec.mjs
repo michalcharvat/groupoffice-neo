@@ -48,7 +48,7 @@ test('dokuwiki: the settings card saves URL and title, the title names the modul
 		// the card: typed URL and title, Save reloads the page
 		const dialogId = await openSystemSettings(app),
 			  saveId   = await settingsReady(app, dialogId, 90000),
-			  panelId  = await openCard(page, app, dialogId, 'Dokuwiki', 'GO.dokuwiki.view.SystemSettingsPanel'),
+			  panelId  = await openCard(page, app, dialogId, 'Dokuwiki', 'GO.community.dokuwiki.view.SystemSettingsPanel'),
 			  input    = async name => page.locator(`#${await component(app, {name: 'settings.' + name}, {rootId: panelId})} input`);
 
 		await (await input('externalUrl')).fill(url);

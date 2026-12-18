@@ -7,7 +7,7 @@ test('addressbook System settings: personal address books, automatic e-mail link
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-addressbook'),
-		  panelId  = await component(app, {className: 'GO.addressbook.view.SystemSettingsPanel'}, {rootId: dialogId}),
+		  panelId  = await component(app, {className: 'GO.community.addressbook.view.SystemSettingsPanel'}, {rootId: dialogId}),
 		  [, [, {list: [mod]}]] = await jmap(page, [['Module/query', {filter: {name: 'addressbook', package: 'community'}}, 'q'],
 			  ['Module/get', {'#ids': {resultOf: 'q', name: 'Module/query', path: '/ids'}, properties: ['settings']}, 'g']]),
 		  personalId = await component(app, {name: 'settings.createPersonalAddressBooks'}, {rootId: panelId}),

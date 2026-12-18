@@ -13,7 +13,7 @@ const t = translator('community', 'wopi');
  */
 class ServiceDialog extends Dialog {
     static config = {
-        className   : 'GO.wopi.view.ServiceDialog',
+        className   : 'GO.community.wopi.view.ServiceDialog',
         entityName  : 'WopiService',
         title       : t('Service'),
         wrapperStyle: {height: 'min(600px, 90vh)', width: 'min(700px, 100vw)'}

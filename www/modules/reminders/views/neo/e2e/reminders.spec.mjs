@@ -33,7 +33,7 @@ test('reminders: create, add users, edit and delete a reminder through the UI', 
 	// create through the Add button: the new reminder stays open on its Users tab (classic afterSubmit())
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.reminders.view.ReminderDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.reminders.view.ReminderDialog'}),
 		  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
@@ -80,7 +80,7 @@ test('reminders: create, add users, edit and delete a reminder through the UI', 
 	// the edit dialog loads the date and time back from the user's formats
 	await app.callMethod(viewId, 'edit', [reminderId]);
 
-	const editId     = await component(app, {className: 'GO.reminders.view.ReminderDialog'}),
+	const editId     = await component(app, {className: 'GO.legacy.reminders.view.ReminderDialog'}),
 		  editFormId = await component(app, {reference: 'form'}, {rootId: editId}),
 		  timeId     = await component(app, {name: 'time'}, {rootId: editFormId});
 

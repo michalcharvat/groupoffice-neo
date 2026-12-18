@@ -12,7 +12,7 @@ import {select}      from './fields.mjs';
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.addressbook.view.SystemSettingsPanel',
+        className    : 'GO.community.addressbook.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'addressbook'
     }

@@ -24,7 +24,7 @@ import TemplateAttachmentsField from './TemplateAttachmentsField.mjs';
  */
 class EmailTemplateDialog extends TabbedFormDialog {
     static config = {
-        className    : 'GO.email.settings.EmailTemplateDialog',
+        className    : 'GO.legacy.email.settings.EmailTemplateDialog',
         cls          : ['go-email-template-dialog'],
         title        : t('E-mail template'),
         modal        : false,

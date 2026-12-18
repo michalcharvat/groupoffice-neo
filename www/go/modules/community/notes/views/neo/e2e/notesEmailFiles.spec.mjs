@@ -40,8 +40,8 @@ test('notes: E-mail files of the detail add menu attaches the picked file', asyn
 	await page.locator('#' + addId).click();
 	await page.locator('.go-menu').getByText('E-mail files', {exact: true}).click();
 
-	const dialogId = await component(app, {className: 'GO.files.view.SelectFilesDialog'}),
-		  treeId   = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: dialogId});
+	const dialogId = await component(app, {className: 'GO.legacy.files.view.SelectFilesDialog'}),
+		  treeId   = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: dialogId});
 
 	await app.callMethod(treeId, 'loadPromise.then');
 
@@ -52,7 +52,7 @@ test('notes: E-mail files of the detail add menu attaches the picked file', asyn
 	await until(async () => (await app.callMethod(treeId, 'getChecked')).some(n => n.text === file), 'the file checked');
 	await dialog.getByRole('button', {name: 'Ok', exact: true}).click();
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 		  fieldId    = await component(app, {reference: 'attachmentsField'}, {rootId: composerId});
 
 	await until(async () => ((await app.getComponent(fieldId, ['value'])).value || []).some(a => a.name === file && a.from_file_storage

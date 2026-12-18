@@ -17,12 +17,12 @@ test('LDAP Authenticator: the switches show their fields, an unreachable server 
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-ldapauthenticator'),
-		  panelId  = await until(() => component(app, {className: 'GO.ldapauthenticator.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card');
+		  panelId  = await until(() => component(app, {className: 'GO.community.ldapauthenticator.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card');
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'saveButton'}, {rootId: dialogId}), ['disabled'])).disabled === false, 'System settings loaded', 30000);
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: panelId})).click();
 
-	const serverId = await until(() => component(app, {className: 'GO.ldapauthenticator.view.ServerDialog'}), 'the server dialog'),
+	const serverId = await until(() => component(app, {className: 'GO.community.ldapauthenticator.view.ServerDialog'}), 'the server dialog'),
 		  ref      = reference => component(app, {reference}, {rootId: serverId}),
 		  prop     = async (reference, property) => (await app.getComponent(await ref(reference), [property]))[property],
 		  toggle   = async reference => page.locator(`#${await ref(reference)} .neo-checkbox-label`).click(),

@@ -36,7 +36,7 @@ ModuleRegistry.register({
             flex  : 1
         }],
         load: async ({account, dialog, card}) => {
-            const panel  = card.down({className: 'GO.smime.CertificatesPanel'}),
+            const panel  = card.down({className: 'GO.legacy.smime.CertificatesPanel'}),
                   always = card.down({name: 'always_sign'}),
                   level  = dialog.level,
                   // signing needs a certificate, changing the setting write permission (ExtJS: a certificate)

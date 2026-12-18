@@ -6,8 +6,8 @@ the 26 column is the classic `views/extjs3`, the same components as 6.8 (`go/mod
 | 6.8 / 26 ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Module.js` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `SystemSettingsPanel.js`, `ServiceGridPanel.js` | `view/SystemSettingsPanel.mjs` `GO.wopi.view.SystemSettingsPanel` (core `GO.systemsettings.EntityListPanel` over WopiService) | System settings → Office Online |
-| `ServiceDialog.js` | `view/ServiceDialog.mjs` `GO.wopi.view.ServiceDialog` | SystemSettingsPanel |
+| `SystemSettingsPanel.js`, `ServiceGridPanel.js` | `view/SystemSettingsPanel.mjs` `GO.community.wopi.view.SystemSettingsPanel` (core `GO.systemsettings.EntityListPanel` over WopiService) | System settings → Office Online |
+| `ServiceDialog.js` | `view/ServiceDialog.mjs` `GO.community.wopi.view.ServiceDialog` | SystemSettingsPanel |
 | `filehandler/Collabora.php`, `Office365.php` (handler JavaScript `window.open(url)`, run by ExtJS Files) | — no module code: the files module's `fileHandlers.mjs` opens the URL of a handler whose JavaScript is `window.open('…')` | Files "Open" / "Open with" |
 | `controller/Edit.php` + `view/edit.php` (the editor page with the office iframe, server-rendered) | — no neo component: the handler's URL opens that page in a new window, as in ExtJS | |
 

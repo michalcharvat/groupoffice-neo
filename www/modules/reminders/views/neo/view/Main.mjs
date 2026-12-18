@@ -20,7 +20,7 @@ const text = ({value}) => escapeHtml(value ?? '');
  */
 class Main extends Container {
     static config = {
-        className : 'GO.reminders.view.Main',
+        className : 'GO.legacy.reminders.view.Main',
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**
          * Route prefix, set by the shell

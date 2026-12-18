@@ -53,7 +53,7 @@ test('addressbook contact: Send (vCard), Print, the detail\'s phone and address;
 
 		// row 45: Send (vCard): the composer with the contact's .vcf attached
 		await ab.contactMenu(name, 'Send (vCard)');
-		const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+		const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 		await expect(page.locator('#' + composerId)).toContainText('.vcf', {timeout: 20000});
 		await app.callMethod(composerId, 'close');
 		await until(async () => !(await app.queryComponent({id: composerId}, ['id'])).length, 'the composer closed');
@@ -93,7 +93,7 @@ test('addressbook contact: Send (vCard), Print, the detail\'s phone and address;
 
 		// row 54: the dialog moves Vera to book B: her groups (of book A) go
 		await ab.contactMenu(name, 'Edit');
-		const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 			  bookId   = await component(app, {reference: 'addressBookField'}, {rootId: dialogId});
 		await until(async () => String((await app.getComponent(bookId, ['value'])).value?.id) === String(bookA), 'book A in the dialog');
@@ -138,7 +138,7 @@ test('addressbook dialog: a default book that can no longer be read asks for one
 		await until(async () => !(await app.getComponent(ab.newButtonId, ['disabled'])).disabled, 'New enabled');
 		await page.locator('#' + ab.newButtonId).click();
 		await ab.menuItem('Contact').click();
-		const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 			  bookId   = await component(app, {reference: 'addressBookField'}, {rootId: dialogId}),
 			  alertId  = await component(app, {className: 'GO.view.ConfirmDialog'});
 		await expect(page.locator('#' + alertId)).toContainText('default address book wasn\'t found');
@@ -174,7 +174,7 @@ async function birthdaySettings(page, neuralLink, bookId) {
 		  app      = await neuralLink.connectToApp('go'),
 		  viewId   = await openModule(app, 'summary'),
 		  addId    = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-		  portletOf = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+		  portletOf = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 			  .find(c => c.properties['portlet.id'] === 'portlet-birthdays')?.id;
 
 	await until(async () => (await app.getComponent(addId, ['menu.length']))['menu.length'] > 0, 'the saved layout to load');

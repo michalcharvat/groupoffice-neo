@@ -9,16 +9,16 @@ const t = translator('community', 'oauth2client');
  *
  *     {module: DefaultClientCombo, required: true}
  *
- * @class GO.oauth2client.form.DefaultClientCombo
+ * @class GO.community.oauth2client.form.DefaultClientCombo
  * @extends GO.form.ComboBox
  */
 class DefaultClientCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.oauth2client.form.DefaultClientCombo'
+         * @member {String} className='GO.community.oauth2client.form.DefaultClientCombo'
          * @protected
          */
-        className    : 'GO.oauth2client.form.DefaultClientCombo',
+        className    : 'GO.community.oauth2client.form.DefaultClientCombo',
         entity       : 'DefaultClient',
         name         : 'defaultClientId',
         properties   : ['id', 'name'],

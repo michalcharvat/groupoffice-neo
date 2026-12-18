@@ -10,19 +10,19 @@ const t = translator('community', 'marketplaceserver');
 
 /**
  * @summary The Releases tab (classic ReleaseGrid): one row per module and branch (the latest build) until "Latest
- * version only" is switched off ("Show all versions"), newest first, search, Add (GO.marketplaceserver.view.ReleaseDialog,
+ * version only" is switched off ("Show all versions"), newest first, search, Add (GO.community.marketplaceserver.view.ReleaseDialog,
  * published now), double click / row ⋮ Edit, Delete and "Release new version" (a new release with the row's module and
  * branch). Loads when the main view asks (load()).
- * @class GO.marketplaceserver.view.ReleaseGrid
+ * @class GO.community.marketplaceserver.view.ReleaseGrid
  * @extends GO.grid.EntityList
  */
 class ReleaseGrid extends EntityList {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.ReleaseGrid'
+         * @member {String} className='GO.community.marketplaceserver.view.ReleaseGrid'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.ReleaseGrid',
+        className: 'GO.community.marketplaceserver.view.ReleaseGrid',
         mayAdd   : true
     }
 

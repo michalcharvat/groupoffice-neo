@@ -13,16 +13,16 @@ const t = translator('community', 'tasks');
  * that have started, of the lists chosen with "Settings" (User.taskPortletTaskLists, else the default list), in the
  * task grid with its columns and list headers, sized to its rows. A click opens the task, the check completes it.
  *
- * @class GO.tasks.view.TasksPortlet
- * @extends GO.tasks.view.TaskGrid
+ * @class GO.community.tasks.view.TasksPortlet
+ * @extends GO.community.tasks.view.TaskGrid
  */
 class TasksPortlet extends TaskGrid {
     static config = {
         /**
-         * @member {String} className='GO.tasks.view.TasksPortlet'
+         * @member {String} className='GO.community.tasks.view.TasksPortlet'
          * @protected
          */
-        className: 'GO.tasks.view.TasksPortlet'
+        className: 'GO.community.tasks.view.TasksPortlet'
     }
 
     /**

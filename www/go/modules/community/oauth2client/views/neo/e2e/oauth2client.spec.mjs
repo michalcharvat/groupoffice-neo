@@ -43,17 +43,17 @@ test('OAuth2 connections: provider, Azure tenant label, OpenID sign-in on the lo
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'oauth2client'),
-		  panelId  = await until(() => component(app, {className: 'GO.oauth2client.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.oauth2client.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card'),
 		  panel    = page.locator('#' + panelId),
 		  row      = () => panel.locator('[role=row]', {hasText: name}).filter({visible: true});
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'saveButton'}, {rootId: dialogId}), ['disabled'])).disabled === false, 'System settings loaded', 30000);
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: panelId})).click();
 
-	let clientId = await until(() => component(app, {className: 'GO.oauth2client.view.ClientDialog'}), 'the connection dialog');
+	let clientId = await until(() => component(app, {className: 'GO.community.oauth2client.view.ClientDialog'}), 'the connection dialog');
 	const fill     = async (field, value) => page.locator(`#${await component(app, {name: field}, {rootId: clientId})} input`).fill(value),
 		  label    = async () => (await app.getComponent(await component(app, {reference: 'projectId'}, {rootId: clientId}), ['labelText'])).labelText,
-		  provider = await component(app, {className: 'GO.oauth2client.form.DefaultClientCombo'}, {rootId: clientId});
+		  provider = await component(app, {className: 'GO.community.oauth2client.form.DefaultClientCombo'}, {rootId: clientId});
 
 	// a new connection needs its secret
 	expect((await app.getComponent(await component(app, {name: 'clientSecret'}, {rootId: clientId}), ['required'])).required).toBe(true);
@@ -90,7 +90,7 @@ test('OAuth2 connections: provider, Azure tenant label, OpenID sign-in on the lo
 	// edit: the saved secret stays without typing it; an Azure connection shows its tenant when loaded
 	await admin.call([['Oauth2Client/set', {update: {[saved.id]: {defaultClientId: 2}}}, 's']]);
 	await row().dblclick();
-	clientId = await until(() => component(app, {className: 'GO.oauth2client.view.ClientDialog'}), 'the connection dialog');
+	clientId = await until(() => component(app, {className: 'GO.community.oauth2client.view.ClientDialog'}), 'the connection dialog');
 	await until(async () => await label() === 'Tenant Id', 'the tenant label of the loaded Azure connection');
 	expect((await app.getComponent(await component(app, {name: 'clientSecret'}, {rootId: clientId}), ['required'])).required).toBe(false);
 	await fill('projectId', 'e2e-tenant');
@@ -118,10 +118,10 @@ test('E-mail account: an OAuth2 connection hides the Server card and fills the p
 
 	await page.locator(`#${viewId} .neo-button`).filter({has: page.locator('.go-icon', {hasText: 'manage_accounts'})}).first().click();
 
-	const listId   = await component(app, {className: 'GO.email.account.AccountsDialog'});
+	const listId   = await component(app, {className: 'GO.legacy.email.account.AccountsDialog'});
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: listId})).click();
 
-	const dialogId = await component(app, {className: 'GO.email.account.AccountDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.email.account.AccountDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  value    = async field => (await app.getComponent(await component(app, {name: field}, {rootId: dialogId}), ['value'])).value,
 		  server   = dialog.locator('.neo-tab-header-toolbar').getByText('Server', {exact: true}),
@@ -132,7 +132,7 @@ test('E-mail account: an OAuth2 connection hides the Server card and fills the p
 	await expect(server).toBeVisible();
 
 	// the combo sits in Properties; no refresh button for an account that is not saved yet
-	const comboId = await component(app, {className: 'GO.oauth2client.form.ClientCombo'}, {rootId: dialogId});
+	const comboId = await component(app, {className: 'GO.community.oauth2client.form.ClientCombo'}, {rootId: dialogId});
 	expect((await app.getComponent(await component(app, {reference: 'oauth2RefreshButton'}, {rootId: dialogId}), ['hidden'])).hidden).toBe(true);
 
 	await pick(page, app, comboId, name);

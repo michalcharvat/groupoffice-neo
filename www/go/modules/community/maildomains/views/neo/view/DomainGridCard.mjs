@@ -18,7 +18,7 @@ import {t} from './util.mjs';
  */
 class DomainGridCard extends Container {
     static config = {
-        className: 'GO.maildomains.view.DomainGridCard',
+        className: 'GO.community.maildomains.view.DomainGridCard',
         baseCls  : ['go-md-grid-card', 'go-card', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -26,7 +26,7 @@ class DomainGridCard extends Container {
          */
         title: '',
         /**
-         * The grid class, e.g. GO.maildomains.view.MailboxTable (its store, columns and ⋮ column)
+         * The grid class, e.g. GO.community.maildomains.view.MailboxTable (its store, columns and ⋮ column)
          * @member {GO.grid.GridPanel|null} grid=null
          */
         grid: null,

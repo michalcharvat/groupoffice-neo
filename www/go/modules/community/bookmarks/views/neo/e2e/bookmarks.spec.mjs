@@ -92,7 +92,7 @@ test('bookmarks: categories are added, listed with their owner, renamed by doubl
 	await until(async () => !(await app.getComponent(categoryButton, ['hidden'])).hidden, 'the categories button');
 	await page.locator('#' + categoryButton).click();
 
-	const dialogId = await component(app, {className: 'GO.bookmarks.CategoriesDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.bookmarks.CategoriesDialog'}),
 		  gridId   = await component(app, {reference: 'grid'}, {rootId: dialogId}),
 		  row      = text => page.locator(`#${gridId} [role=row]`, {hasText: text}).filter({visible: true}),
 		  {username} = credentials('admin_'),
@@ -103,7 +103,7 @@ test('bookmarks: categories are added, listed with their owner, renamed by doubl
 	// Add: the category dialog with a name (and its permissions tab)
 	await page.locator('#' + dialogId).getByText('Add', {exact: true}).click();
 
-	let categoryId = await dialog(app, 'GO.bookmarks.CategoryDialog');
+	let categoryId = await dialog(app, 'GO.community.bookmarks.CategoryDialog');
 
 	await page.locator(`#${await component(app, {name: 'name'}, {rootId: categoryId})} input`).fill(`${prefix} cat`);
 	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: categoryId})).click();
@@ -123,7 +123,7 @@ test('bookmarks: categories are added, listed with their owner, renamed by doubl
 
 	// a double click renames it
 	await row(`${prefix} cat`).dblclick();
-	categoryId = await dialog(app, 'GO.bookmarks.CategoryDialog');
+	categoryId = await dialog(app, 'GO.community.bookmarks.CategoryDialog');
 
 	const nameId = await component(app, {name: 'name'}, {rootId: categoryId});
 
@@ -165,7 +165,7 @@ test('bookmarks: the dialog adds a bookmark to the filtered category, its tile a
 	await until(async () => String((await app.getComponent(filterId, ['value'])).value?.id) === String(categories.b.id), 'filtered by B');
 	await page.locator('#' + addId).click();
 
-	let dialogId = await dialog(app, 'GO.bookmarks.BookmarkDialog');
+	let dialogId = await dialog(app, 'GO.community.bookmarks.BookmarkDialog');
 
 	const field = async name => component(app, {name}, {rootId: dialogId}),
 		  categoryField = await field('categoryId');
@@ -220,7 +220,7 @@ test('bookmarks: the dialog adds a bookmark to the filtered category, its tile a
 	// right click: Edit opens it
 	await item.click({button: 'right'});
 	await page.locator('.neo-menu-list:visible').getByText('Edit', {exact: true}).click();
-	dialogId = await dialog(app, 'GO.bookmarks.BookmarkDialog');
+	dialogId = await dialog(app, 'GO.community.bookmarks.BookmarkDialog');
 
 	const nameId = await component(app, {name: 'name'}, {rootId: dialogId});
 
@@ -342,7 +342,7 @@ test('bookmarks: "Behave as a module" gives a bookmark its own module after a re
 	await tile(page, viewComp, ids.mod.id).click();
 	await until(async () => (await app.getComponent(mainId, ['activeModule'])).activeModule === name, 'the bookmark module open');
 
-	const frameView = await component(app, {className: 'GO.bookmarks.BookmarkFrame', moduleName: name});
+	const frameView = await component(app, {className: 'GO.community.bookmarks.BookmarkFrame', moduleName: name});
 
 	await expect(page.locator(`#${frameView} iframe`)).toHaveAttribute('src', url);
 	await expect(page.locator(`#${frameView} a[target=_blank]`)).toHaveAttribute('href', url);

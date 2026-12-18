@@ -18,7 +18,7 @@ const t     = translator('community', 'ldapauthenticator'),
  */
 class ServerDialog extends Dialog {
     static config = {
-        className   : 'GO.ldapauthenticator.view.ServerDialog',
+        className   : 'GO.community.ldapauthenticator.view.ServerDialog',
         entityName  : 'LdapAuthServer',
         title       : t('Server profile'),
         wrapperStyle: {height: '85vh', width: 'min(600px, 100vw)'},

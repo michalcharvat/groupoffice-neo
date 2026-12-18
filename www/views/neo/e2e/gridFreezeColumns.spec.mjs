@@ -85,7 +85,7 @@ test('freeze columns from the header menu, kept over a reload (notes, neotest)',
 
 	let app    = await neuralLink.connectToApp('go'),
 		viewId = await openModule(app, 'notes'),
-		gridId = await component(app, {className: 'GO.notes.view.NoteGrid'}, {rootId: viewId});
+		gridId = await component(app, {className: 'GO.community.notes.view.NoteGrid'}, {rootId: viewId});
 
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
@@ -107,7 +107,7 @@ test('freeze columns from the header menu, kept over a reload (notes, neotest)',
 		await page.reload();
 		app    = await neuralLink.connectToApp('go');
 		viewId = await openModule(app, 'notes');
-		gridId = await component(app, {className: 'GO.notes.view.NoteGrid'}, {rootId: viewId});
+		gridId = await component(app, {className: 'GO.community.notes.view.NoteGrid'}, {rootId: viewId});
 		await until(() => isFrozen(page, app, gridId, 'name'), 'name frozen after reload');
 	} finally {
 		// leave the shared state as found

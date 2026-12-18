@@ -45,12 +45,12 @@ const deviceTile = record => ({
 /**
  * @summary ActiveSync management (GO.zpushadmin.MainPanel, administrators): the devices that
  * synchronize with Z-Push (zpushadmin/device/store) with search and delete, the selected
- * device's details from Z-Push in the east (GO.zpushadmin.view.DeviceDetail), edit (may connect,
+ * device's details from Z-Push in the east (GO.legacy.zpushadmin.view.DeviceDetail), edit (may connect,
  * comment).
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.zpushadmin.view.Main',
+        className: 'GO.legacy.zpushadmin.view.Main',
         cls      : ['go-zpushadmin'],
         stateName: 'zpushadmin',
         regions  : {west: false, center: {width: 0}, east: {width: 400, minWidth: 200}}

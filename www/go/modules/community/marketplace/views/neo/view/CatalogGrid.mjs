@@ -37,12 +37,12 @@ const ACTIONS = row => ({
  *
  *     {module: CatalogGrid, repositoryId: 3, canManage: true, viewMode: 'table'}
  *
- * @class GO.marketplace.view.CatalogGrid
+ * @class GO.community.marketplace.view.CatalogGrid
  * @extends Neo.container.Base
  */
 class CatalogGrid extends Container {
     static config = {
-        className: 'GO.marketplace.view.CatalogGrid',
+        className: 'GO.community.marketplace.view.CatalogGrid',
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
          * @member {String|null} repositoryId=null

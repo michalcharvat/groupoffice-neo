@@ -13,16 +13,16 @@ import {dateRenderer, domainStatusHtml, principalRenderer, quotaRenderer, render
  *
  *     {module: DomainTable, reference: 'grid', flex: 1}
  *
- * @class GO.maildomains.view.DomainTable
+ * @class GO.community.maildomains.view.DomainTable
  * @extends GO.grid.GridPanel
  */
 class DomainTable extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.maildomains.view.DomainTable'
+         * @member {String} className='GO.community.maildomains.view.DomainTable'
          * @protected
          */
-        className      : 'GO.maildomains.view.DomainTable',
+        className      : 'GO.community.maildomains.view.DomainTable',
         notifyLoadError: true,
         // GOUI DomainTable columns; right click on the header shows/hides them
         stateId: 'maildomains-table',

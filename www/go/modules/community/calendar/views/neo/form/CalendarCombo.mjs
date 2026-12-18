@@ -11,16 +11,16 @@ const t = translator('community', 'calendar');
  *     {module: CalendarCombo, name: 'defaultCalendarId'}
  *     {module: CalendarCombo, jmapFilter: {davaccountId: null, isResource: false, permissionLevel: LEVEL_WRITE}}
  *
- * @class GO.calendar.form.CalendarCombo
+ * @class GO.community.calendar.form.CalendarCombo
  * @extends GO.form.ComboBox
  */
 class CalendarCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.calendar.form.CalendarCombo'
+         * @member {String} className='GO.community.calendar.form.CalendarCombo'
          * @protected
          */
-        className    : 'GO.calendar.form.CalendarCombo',
+        className    : 'GO.community.calendar.form.CalendarCombo',
         entity       : 'Calendar',
         name         : 'calendarId',
         labelText    : t('Calendar'),

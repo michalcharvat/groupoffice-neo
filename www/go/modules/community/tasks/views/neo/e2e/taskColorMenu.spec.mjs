@@ -24,7 +24,7 @@ test('task colour: pick a swatch from the palette menu, "Auto" removes it', asyn
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  fieldId  = await component(app, {className: 'GO.form.ColorField'}, {rootId: dialogId}),
 		  menu     = page.locator('.go-colormenu:visible'),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
@@ -41,7 +41,7 @@ test('task colour: pick a swatch from the palette menu, "Auto" removes it', asyn
 	await until(async () => await value() === '1E88E5', 'the swatch colour in the field');
 	await expect(menu, 'a pick closes the menu').toHaveCount(0);
 
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title}, page);
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title}, page);
 	await until(async () => (await savedTask(page))?.color === '1E88E5', 'the colour saved on the task');
 
 	// edit: the menu marks the saved colour; "Auto" clears it
@@ -50,7 +50,7 @@ test('task colour: pick a swatch from the palette menu, "Auto" removes it', asyn
 
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
-	const editId  = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const editId  = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  edit    = await component(app, {className: 'GO.form.ColorField'}, {rootId: editId});
 
 	await until(async () => (await app.getComponent(edit, ['value'])).value === '1E88E5', 'the saved colour loaded');
@@ -60,7 +60,7 @@ test('task colour: pick a swatch from the palette menu, "Auto" removes it', asyn
 	await menu.locator('.neo-list-item', {hasText: 'Auto'}).click();
 	await until(async () => (await app.getComponent(edit, ['value'])).value === null, '"Auto" empties the field');
 
-	await saveDialog(app, 'GO.tasks.TaskDialog', {}, page);
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {}, page);
 	await until(async () => {
 		const [[, {list: [task]}]] = await jmap(page, [['Task/get', {ids: [taskId], properties: ['color']}, 'g']]);
 		return task && task.color === null

@@ -15,7 +15,7 @@ import * as messageApi from './messageApi.mjs';
 /**
  * Opening, downloading and saving attachments (ExtJS GO.email.openAttachment,
  * AttachmentContextMenu, AllAttachmentContextMenu, LinkAttachmentDialog). `panel` is the
- * GO.email.message.MessagePanel that shows the message: `panel.messageData` (email/message/view
+ * GO.legacy.email.message.MessagePanel that shows the message: `panel.messageData` (email/message/view
  * response), `panel.message` ({accountId, mailbox, uid}).
  */
 
@@ -35,7 +35,7 @@ export function hasModule(name) {
 
 /**
  * The message an attachment belongs to, with what the save routes need
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @returns {Object} {accountId, mailbox, uid, sender, path}
  */
 function messageOf(panel) {
@@ -47,7 +47,7 @@ function messageOf(panel) {
  * message window, .ics in the calendar (module config `openIcs`), .vcf is imported into the
  * address book, images open large, PDF, text and media in a new browser tab, other files download.
  * A plugin's `openAttachment` (emailMessagePanelPlugins) that returns true replaces all of this.
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} attachment
  */
 export async function openAttachment(panel, attachment) {
@@ -99,7 +99,7 @@ export async function openAttachment(panel, attachment) {
 }
 
 /**
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} attachment
  */
 export function downloadAttachment(panel, attachment) {
@@ -108,7 +108,7 @@ export function downloadAttachment(panel, attachment) {
 
 /**
  * ExtJS: confirm, then JMAP Contact/loadVCF and the contact dialog
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} attachment
  */
 async function importVCard(panel, attachment) {
@@ -140,7 +140,7 @@ async function importVCard(panel, attachment) {
 /**
  * Menu of one attachment (ExtJS AttachmentContextMenu) plus the items of
  * `emailMessagePanelPlugins` (attachmentMenuItems, e.g. smime "import certificate")
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} attachment
  * @param {String} target DOM id the menu opened at ("Open with" shows its handlers there)
  * @param {Boolean} [image=false] target is an inline image of the body: "Copy image" as well
@@ -188,7 +188,7 @@ export function attachmentMenuItems(panel, attachment, target, image=false) {
 
 /**
  * Menu of all attachments (ExtJS AllAttachmentContextMenu)
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @returns {Object[]}
  */
 export function allAttachmentsMenuItems(panel) {
@@ -228,7 +228,7 @@ export function allAttachmentsMenuItems(panel) {
  * ExtJS GO.email.saveAttachment (GO.files.SaveAsDialog) and GO.email.saveAllAttachments
  * (GO.files.SelectFolderDialog): pick a files folder (and the file name of one attachment)
  * with the files module's picker, then save there. The server needs write permission on it.
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object|null} attachment null: all attachments
  * @returns {Promise<void>}
  */
@@ -264,7 +264,7 @@ export async function saveToFolder(panel, attachment) {
 
 /**
  * ExtJS LinkAttachmentDialog: pick items, save the attachment (or all) in their files folders
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object|null} attachment null: all attachments
  */
 export function saveToItem(panel, attachment) {
@@ -302,7 +302,7 @@ export function saveToItem(panel, attachment) {
 
 /**
  * ExtJS GO.email.deleteAllAttachments: the message gets a new uid, the panel shows that one
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  */
 export async function deleteAllAttachments(panel) {
     const confirmed = await ConfirmDialog.ask({

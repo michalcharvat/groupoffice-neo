@@ -101,7 +101,7 @@ describe('GO.dialog.TabbedFormDialog addPermissionsPanel (legacy ACL)', () => {
     });
 });
 
-describe('GO.summary.AnnouncementDialog', () => {
+describe('GO.legacy.summary.AnnouncementDialog', () => {
     let legacy, posts;
 
     before(() => legacy = client.legacy);

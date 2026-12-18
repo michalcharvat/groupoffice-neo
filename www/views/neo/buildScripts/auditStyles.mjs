@@ -323,20 +323,20 @@ const skip       = /^GO\.(main\.addon|dev)\./,
       allowed    = {
           // MenuList.showAt({cls: ['go-menu', ...]}): an instance of GO.menu.List
           'GO.form.AutocompleteField'   : ['go-menu'],
-          // {module: SmimeBar, cls: [...]}: an instance of GO.smime.SmimeBar
-          'GO.smime.CertificateDetailWindow'  : ['go-smime-bar'],
+          // {module: SmimeBar, cls: [...]}: an instance of GO.legacy.smime.SmimeBar
+          'GO.legacy.smime.CertificateDetailWindow'  : ['go-smime-bar'],
           // the container a MultiSelectToolbar covers (documented in MultiSelectToolbar.mjs):
           // only meaningful next to that toolbar, which loads the sheet
-          'GO.addressbook.view.Main': ['go-mstb-host'],
-          'GO.maildomains.view.DomainGridCard' : ['go-mstb-host'],
-          'GO.notes.view.Main'            : ['go-mstb-host'],
-          'GO.tasks.view.Main'                 : ['go-mstb-host'],
-          'GO.files.view.Main'            : ['go-mstb-host'],
+          'GO.community.addressbook.view.Main': ['go-mstb-host'],
+          'GO.community.maildomains.view.DomainGridCard' : ['go-mstb-host'],
+          'GO.community.notes.view.Main'            : ['go-mstb-host'],
+          'GO.community.tasks.view.Main'                 : ['go-mstb-host'],
+          'GO.legacy.files.view.Main'            : ['go-mstb-host'],
           // and registerPreventDefaultTargets({cls: ['go-email-grid']}): the class of its MessagesGrid, whose sheet has the style
-          'GO.email.view.Main'                 : ['go-mstb-host', 'go-email-grid'],
+          'GO.legacy.email.view.Main'                 : ['go-mstb-host', 'go-email-grid'],
           'GO.grid.ListToolbar'                : ['go-mstb-host'],
           // messageHtml.mjs: 'go-email' is the class prefix it builds names from ('go-email-...')
-          'GO.email.message.MessagePanel'      : ['go-email']
+          'GO.legacy.email.message.MessagePanel'      : ['go-email']
       };
 
 for (const [className, info] of classes) {

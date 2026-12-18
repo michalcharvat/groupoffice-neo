@@ -22,7 +22,7 @@ const TILE_SLOTS = {
 const NO_OPEN = new Set(['history']);
 
 // the tile to tap where the first one takes no tap: the calendar agenda's month headers and "No events" row have no
-// time (GO.calendar.DayList isRecordDisabled()), its events open GO.calendar.EventDetailDialog
+// time (GO.community.calendar.DayList isRecordDisabled()), its events open GO.community.calendar.EventDetailDialog
 const TAP_TILE = {calendar: '.go-list-tile:has(.go-list-tile-trailing)'};
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
@@ -109,7 +109,7 @@ test('phone list: every module with a center grid shows titled tiles that open t
 
 			NO_OPEN.has(name) || await tile.tap().catch(e => failures.push('tap: ' + e.message));
 			// opened: a route to the record, or (a module that shows its detail without one) the detail replaces the list
-			// or opens over it in a dialog (the calendar agenda's GO.calendar.EventDetailDialog)
+			// or opens over it in a dialog (the calendar agenda's GO.community.calendar.EventDetailDialog)
 			NO_OPEN.has(name) || await expect.poll(async () => new URL(page.url()).hash !== hash || !await page.locator('#' + listId).isVisible()
 				|| await dialogs.count() > before, {timeout: 5000}).toBe(true)
 				.catch(() => failures.push('a tap opens nothing (hash stays ' + hash + ', the list stays, no dialog)'));

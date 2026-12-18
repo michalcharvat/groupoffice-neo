@@ -22,7 +22,7 @@ import {centered}    from './RecordDialog.mjs';
  */
 class FoldersDialog extends Window {
     static config = {
-        className   : 'GO.email.account.FoldersDialog',
+        className   : 'GO.legacy.email.account.FoldersDialog',
         cls         : ['go-email-folders-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

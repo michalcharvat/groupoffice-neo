@@ -10,7 +10,7 @@ import {OUT_OF_OFFICE, t} from '../util.mjs';
 import {field} from '../../../../email/views/neo/view/account/RecordDialog.mjs';
 
 /**
- * The "Out of office" card of the account dialog (ExtJS GO.sieve.OutOfOfficePanel). The
+ * The "Out of office" card of the account dialog (ExtJS `www/modules/sieve/OutOfOfficePanel.js`). The
  * values come with email/account/load (ooo_* keys, added by SieveModule::loadOutOfOfficeMessage()
  * for account managers) and go back as ooo_* params of email/account/submit
  * (SieveModule::saveOutOfOfficeMessage()), which writes the "Out of office" rule of the

@@ -17,7 +17,7 @@ import DomEvents from '../../../../../../../views/neo/node_modules/neo.mjs/src/m
  */
 class Syncfusion extends Base {
     static config = {
-        className: 'GO.syncfusion.main.addon.Syncfusion',
+        className: 'GO.community.syncfusion.main.addon.Syncfusion',
         // the library is loaded on demand, see loadLibrary()
         preloadFilesDelay: false,
         remote: {

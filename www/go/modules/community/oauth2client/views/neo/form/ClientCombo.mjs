@@ -9,16 +9,16 @@ const t = translator('community', 'oauth2client');
  *
  *     {module: ClientCombo, reference: 'oauth2ClientField', listeners: {change: ({value}) => …}}
  *
- * @class GO.oauth2client.form.ClientCombo
+ * @class GO.community.oauth2client.form.ClientCombo
  * @extends GO.form.ComboBox
  */
 class ClientCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.oauth2client.form.ClientCombo'
+         * @member {String} className='GO.community.oauth2client.form.ClientCombo'
          * @protected
          */
-        className    : 'GO.oauth2client.form.ClientCombo',
+        className    : 'GO.community.oauth2client.form.ClientCombo',
         entity       : 'Oauth2Client',
         // the e-mail account property the module's backend listeners read and store
         name         : 'oauth2_client_id',

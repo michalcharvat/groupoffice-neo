@@ -6,20 +6,20 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). Dif
 | 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|---|
 | `Module.js` | `Index.ts` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `MainPanel.js` | `Main.ts` | `view/Main.mjs` `GO.tasks.view.Main` (`GO.modules.ModulePanel`) | route `#tasks` |
-| `TaskGrid.js` | `TaskGrid.ts` | `view/TaskGrid.mjs` `GO.tasks.view.TaskGrid` (`GO.grid.GridPanel`, a header per list) | Main center |
-| `TasklistsGrid.js` | `TasklistGrid.ts` | `view/TaskListList.mjs` `GO.tasks.TaskListList` (`GO.list.CheckList`, grouped by TaskListGrouping) | Main west |
-| `CategoriesGrid.js` | `TaskCategoryGrid.ts` | `view/TaskCategoryGrid.mjs` `GO.tasks.view.TaskCategoryGrid` (`GO.list.CheckList`) | Main west |
+| `MainPanel.js` | `Main.ts` | `view/Main.mjs` `GO.community.tasks.view.Main` (`GO.modules.ModulePanel`) | route `#tasks` |
+| `TaskGrid.js` | `TaskGrid.ts` | `view/TaskGrid.mjs` `GO.community.tasks.view.TaskGrid` (`GO.grid.GridPanel`, a header per list) | Main center |
+| `TasklistsGrid.js` | `TasklistGrid.ts` | `view/TaskListList.mjs` `GO.community.tasks.TaskListList` (`GO.list.CheckList`, grouped by TaskListGrouping) | Main west |
+| `CategoriesGrid.js` | `TaskCategoryGrid.ts` | `view/TaskCategoryGrid.mjs` `GO.community.tasks.view.TaskCategoryGrid` (`GO.list.CheckList`) | Main west |
 | — | `ScheduleFilter.ts` | `view/ScheduleList.mjs` | Main west |
 | `TaskDetail.js` | `TaskDetail.ts` | `view/TaskDetail.mjs` (fields: core `GO.detail.PropertyList`) | Main east |
 | `TaskDialog.js`, `AlertFields.js` | `TaskDialog.ts` | `view/TaskDialog.mjs`, `alerts.mjs` | Main, board, linkWindow |
 | `TaskDialog.js` comment of a new task (comments `ComposerFieldset`) | 26 ExtJS `TaskDialog.js` with GOUI `CommentEditor` | `view/TaskDialog.mjs` "Comment" fieldset with core `GO.comments.CommentEditor` (`fieldNames: false`), new tasks only; added as a Comment once the task is saved (`addComment()`) | TaskDialog |
-| `TasklistCombo.js` | `TasklistCombo.ts` | `form/TasklistCombo.mjs` `GO.tasks.form.TasklistCombo` | TaskDialog, ContinueTaskDialog, ImportTaskDialog, CategoryDialog, SettingsPanel |
-| `TaskCombo.js` | — | `form/TaskCombo.mjs` `GO.tasks.form.TaskCombo` (tasks the user may write, grouped by list) | other modules' dialogs (none in core) |
-| `ProgressCombo.js` | `ProgressCombo.ts` | `form/ProgressCombo.mjs` `GO.tasks.form.ProgressCombo` (`GO.form.LocalCombo`) | TaskDialog, ContinueTaskDialog |
-| `TaskDialog.js` (priority inline) | `PriorityCombo.ts` | `form/PriorityCombo.mjs` `GO.tasks.form.PriorityCombo` (`GO.form.LocalCombo`) | TaskDialog |
-| `TaskDialog.js` (categories inline) | `TaskCategoryChips.ts` | `form/TaskCategoryChips.mjs` `GO.tasks.form.TaskCategoryChips` (`GO.form.Chips`) | TaskDialog |
-| `TaskListGroupingCombo.js` | `TasklistGroupCombo.ts` | `form/TaskListGroupingCombo.mjs` `GO.tasks.form.TaskListGroupingCombo` | TaskListDialog |
+| `TasklistCombo.js` | `TasklistCombo.ts` | `form/TasklistCombo.mjs` `GO.community.tasks.form.TasklistCombo` | TaskDialog, ContinueTaskDialog, ImportTaskDialog, CategoryDialog, SettingsPanel |
+| `TaskCombo.js` | — | `form/TaskCombo.mjs` `GO.community.tasks.form.TaskCombo` (tasks the user may write, grouped by list) | other modules' dialogs (none in core) |
+| `ProgressCombo.js` | `ProgressCombo.ts` | `form/ProgressCombo.mjs` `GO.community.tasks.form.ProgressCombo` (`GO.form.LocalCombo`) | TaskDialog, ContinueTaskDialog |
+| `TaskDialog.js` (priority inline) | `PriorityCombo.ts` | `form/PriorityCombo.mjs` `GO.community.tasks.form.PriorityCombo` (`GO.form.LocalCombo`) | TaskDialog |
+| `TaskDialog.js` (categories inline) | `TaskCategoryChips.ts` | `form/TaskCategoryChips.mjs` `GO.community.tasks.form.TaskCategoryChips` (`GO.form.Chips`) | TaskDialog |
+| `TaskListGroupingCombo.js` | `TasklistGroupCombo.ts` | `form/TaskListGroupingCombo.mjs` `GO.community.tasks.form.TaskListGroupingCombo` | TaskListDialog |
 | `TasklistDialog.js` | `TasklistDialog.ts` | `view/TaskListDialog.mjs` | Main west |
 | `CategoryDialog.js` | `TaskCategoryDialog.ts` | `view/CategoryDialog.mjs` | Main west |
 | `ContinueTaskDialog.js` | `ContinueTaskDialog.ts` | `view/ContinueTaskDialog.mjs` | Main, TaskDetail |

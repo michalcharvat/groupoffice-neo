@@ -11,7 +11,7 @@ test('RecipientPicker: search, group filter, Add selected, Add all results, a co
 
 	await app.callMethod(viewId, 'onCompose');
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 		  comboId    = await component(app, {reference: 'toField'}, {rootId: composerId}),
 		  toEmails   = async () => [...new Set(((await app.getComponent(comboId, ['value'])).value || []).map(r => String(r.email).toLowerCase()))].sort(),
 		  openPicker = async () => {

@@ -172,7 +172,7 @@ test('go.modules.ModulePanel → GO.modules.ModulePanel: stateName and the modul
     assert.equal(r.kind, 'modulepanel');
     // MainPanel.js is written as view/Main.mjs
     assert.match(r.code, /class Main extends ModulePanel/);
-    assert.match(r.code, /className: 'GO\.demo\.view\.Main',\n\s+stateName: 'demo'/);
+    assert.match(r.code, /className: 'GO\.amd\.demo\.view\.Main',\n\s+stateName: 'demo'/);
     assert.match(r.code, /import CategoryGrid +from '\.\/CategoryGrid\.mjs';/);
     assert.match(r.code, /createWest\(\) \{[\s\S]*?module\s+: CategoryGrid/);
     assert.match(r.code, /createCenter\(\) \{\n\s+return \{\n\s+module\s+: ThingGrid,\n\s+reference: 'grid'/);

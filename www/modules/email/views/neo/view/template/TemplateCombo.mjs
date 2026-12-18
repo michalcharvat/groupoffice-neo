@@ -16,7 +16,7 @@ import {templateStore} from './api.mjs';
  */
 class TemplateCombo extends LocalCombo {
     static config = {
-        className    : 'GO.email.settings.TemplateCombo',
+        className    : 'GO.legacy.email.settings.TemplateCombo',
         selectOnFocus: true,
         displayField : 'name',
         valueField   : 'id',

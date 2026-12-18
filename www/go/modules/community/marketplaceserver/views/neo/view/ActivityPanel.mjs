@@ -17,16 +17,16 @@ const t = translator('community', 'marketplaceserver');
  * purchases, refunds, registrations, grants …), newest first, with search; west the filters as in the history log:
  * the period (this week when the tab opens), a customer and the event types (none ticked: all). No add, edit or
  * delete: the system writes these rows. Loads when the main view asks (load()).
- * @class GO.marketplaceserver.view.ActivityPanel
+ * @class GO.community.marketplaceserver.view.ActivityPanel
  * @extends GO.modules.ModulePanel
  */
 class ActivityPanel extends ModulePanel {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.ActivityPanel'
+         * @member {String} className='GO.community.marketplaceserver.view.ActivityPanel'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.ActivityPanel',
+        className: 'GO.community.marketplaceserver.view.ActivityPanel',
         stateName: 'marketplaceserver-activity',
         regions  : {center: {width: 0}, east: false}
     }

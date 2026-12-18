@@ -12,7 +12,7 @@ export async function openFiles({browser, neuralLink, page}, user) {
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'files'),
-		  gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId}),
+		  gridId = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: viewId}),
 		  worker = await attachPageSharedAppWorker({browser, page}),
 		  legacy = (route, params) => worker.evaluate(async ([route, params]) => {
 			  const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href);

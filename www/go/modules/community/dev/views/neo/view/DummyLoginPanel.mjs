@@ -10,7 +10,7 @@ const t = translator('community', 'dev');
  */
 class DummyLoginPanel extends AuthenticatorPanel {
     static config = {
-        className: 'GO.dev.view.DummyLoginPanel'
+        className: 'GO.community.dev.view.DummyLoginPanel'
     }
 
     createFields() {

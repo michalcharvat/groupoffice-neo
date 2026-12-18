@@ -58,7 +58,7 @@ async function openMarketplace(page, app) {
 	const dialogId = await openSystemSettings(app);
 
 	await settingsReady(app, dialogId, 90000);
-	return {dialogId, panelId: await openCard(page, app, dialogId, 'Marketplace', 'GO.marketplace.view.SystemSettingsPanel')}
+	return {dialogId, panelId: await openCard(page, app, dialogId, 'Marketplace', 'GO.community.marketplace.view.SystemSettingsPanel')}
 }
 
 /** clicks a component like a user */
@@ -98,7 +98,7 @@ test('marketplace: a repository — Register account, Log in fills the token, Sa
 	// Add repository (administrators)
 	await click(page, await component(app, {icon: 'add'}, {rootId: panelId}));
 
-	const dialogId = await component(app, {className: 'GO.marketplace.view.RepositoryDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.marketplace.view.RepositoryDialog'}),
 		  ref = reference => component(app, {reference}, {rootId: dialogId}),
 		  urlInput = page.locator(`#${await ref('url')} input`);
 
@@ -112,7 +112,7 @@ test('marketplace: a repository — Register account, Log in fills the token, Sa
 	await urlInput.fill(registerUrl);
 	await page.locator(`#${dialogId} .neo-button`, {hasText: 'Register account'}).click();
 
-	const registerId = await component(app, {className: 'GO.marketplace.view.RegisterWindow'}),
+	const registerId = await component(app, {className: 'GO.community.marketplace.view.RegisterWindow'}),
 		  regField = async reference => page.locator(`#${await component(app, {reference}, {rootId: registerId})} input`);
 
 	await (await regField('name')).fill(prefix + ' Buyer');
@@ -144,7 +144,7 @@ test('marketplace: a repository — Register account, Log in fills the token, Sa
 	await urlInput.fill(url);
 	await page.locator(`#${dialogId} .neo-button`, {hasText: 'Log in'}).click();
 
-	const loginId = await component(app, {className: 'GO.marketplace.view.LoginWindow'});
+	const loginId = await component(app, {className: 'GO.community.marketplace.view.LoginWindow'});
 
 	await page.locator(`#${await component(app, {reference: 'email'}, {rootId: loginId})} input`).fill(email);
 	await page.locator(`#${await component(app, {reference: 'password'}, {rootId: loginId})} input`).fill(password);
@@ -172,7 +172,7 @@ test('marketplace: a repository — Register account, Log in fills the token, Sa
 	expect('token' in full, 'the token in MarketplaceRepository/get').toBe(false);
 
 	// the push adds its section, titled with the server's name
-	const sectionId = await until(async () => (await app.queryComponent({className: 'GO.marketplace.view.RepositorySection'}, ['id', 'repo']))
+	const sectionId = await until(async () => (await app.queryComponent({className: 'GO.community.marketplace.view.RepositorySection'}, ['id', 'repo']))
 		.find(s => String(s.properties.repo?.id) === String(repo.id))?.id, 'the new section', 60000);
 
 	await expect(page.locator('#' + sectionId)).toContainText(repo.name);
@@ -181,7 +181,7 @@ test('marketplace: a repository — Register account, Log in fills the token, Sa
 	await click(page, await component(app, {reference: 'gear'}, {rootId: sectionId}));
 	await menuItem(page, 'Edit');
 
-	const editId = await component(app, {className: 'GO.marketplace.view.RepositoryDialog'}),
+	const editId = await component(app, {className: 'GO.community.marketplace.view.RepositoryDialog'}),
 		  editUrl = await component(app, {reference: 'url'}, {rootId: editId}),
 		  editSave = await component(app, {reference: 'saveButton'}, {rootId: editId});
 
@@ -247,7 +247,7 @@ test('marketplace: the catalogue — rows and actions, Download, Install, Update
 	const app = await neuralLink.connectToApp('go');
 	let {dialogId, panelId} = await openMarketplace(page, app);
 
-	const section = async () => until(async () => (await app.queryComponent({className: 'GO.marketplace.view.RepositorySection'}, ['id', 'repo', 'mounted']))
+	const section = async () => until(async () => (await app.queryComponent({className: 'GO.community.marketplace.view.RepositorySection'}, ['id', 'repo', 'mounted']))
 		.find(s => s.properties.mounted && String(s.properties.repo?.id) === repoId)?.id, 'the section of the repository');
 
 	let sectionId = await section(),
@@ -386,7 +386,7 @@ test('marketplace: the catalogue — rows and actions, Download, Install, Update
 	// Upgrade readiness: the next published branch first, a branch without a build in red
 	await click(page, await button('system_update_alt'));
 
-	const readyId = await component(app, {className: 'GO.marketplace.view.UpgradeReadinessWindow'}),
+	const readyId = await component(app, {className: 'GO.community.marketplace.view.UpgradeReadinessWindow'}),
 		  branchId = await component(app, {reference: 'branch'}, {rootId: readyId}),
 		  summaryId = await component(app, {reference: 'summary'}, {rootId: readyId}),
 		  readyGridId = await component(app, {reference: 'grid'}, {rootId: readyId}),
@@ -412,7 +412,7 @@ test('marketplace: the catalogue — rows and actions, Download, Install, Update
 	await click(page, await component(app, {reference: 'gear'}, {rootId: sectionId}));
 	await menuItem(page, 'My account');
 
-	const accountId = await component(app, {className: 'GO.marketplace.view.AccountWindow'});
+	const accountId = await component(app, {className: 'GO.community.marketplace.view.AccountWindow'});
 
 	expect((await app.getComponent(accountId, ['title'])).title).toBe(`My account — ${prefix} Co`);
 	expect((await records(app, await component(app, {reference: 'grid'}, {rootId: accountId}))).map(e => [e.product, e.expired]))

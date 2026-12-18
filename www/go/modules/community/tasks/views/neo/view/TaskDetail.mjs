@@ -20,12 +20,12 @@ const t = translator('community', 'tasks');
  * comments, files, links, history and "Continue task" at the bottom.
  *
  * Events (GO.detail.Panel): edit {record}, delete {record}, continue {record}
- * @class GO.tasks.TaskDetail
+ * @class GO.community.tasks.TaskDetail
  * @extends GO.detail.Panel
  */
 class TaskDetail extends Panel {
     static config = {
-        className : 'GO.tasks.TaskDetail',
+        className : 'GO.community.tasks.TaskDetail',
         baseCls   : ['go-tasks-detail', 'go-detail-panel', 'neo-container'],
         entityName: 'Task',
         cards     : ['customFields', 'comments', 'files', 'links', 'history']
@@ -100,7 +100,7 @@ class TaskDetail extends Panel {
 
     /**
      * @summary The task's own buttons and card.
-     * @param {Object|null} task record of GO.tasks.model.Task
+     * @param {Object|null} task record of GO.community.tasks.model.Task
      */
     renderRecord(task) {
         let me    = this,

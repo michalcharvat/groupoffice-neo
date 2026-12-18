@@ -47,7 +47,7 @@ test('API keys: a key for a user shows its token once, the token works until the
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-apikeys'),
-		  panelId  = await until(() => component(app, {className: 'GO.apikeys.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the API keys card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.apikeys.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the API keys card'),
 		  panel    = page.locator('#' + panelId),
 		  row      = () => panel.locator('[role=row]', {hasText: name}).filter({visible: true});
 
@@ -55,7 +55,7 @@ test('API keys: a key for a user shows its token once, the token works until the
 	await expect(panel).toContainText('API keys can be used for other services to connect to the API.');
 	await panel.getByText('Add key', {exact: true}).click();
 
-	const keyId   = await until(() => component(app, {className: 'GO.apikeys.view.KeyDialog'}), 'the key dialog'),
+	const keyId   = await until(() => component(app, {className: 'GO.community.apikeys.view.KeyDialog'}), 'the key dialog'),
 		  comboId = await component(app, {className: 'GO.PrincipalCombo'}, {rootId: keyId}),
 		  saveId  = await component(app, {reference: 'saveButton'}, {rootId: keyId});
 
@@ -91,7 +91,7 @@ test('API keys: a key for a user shows its token once, the token works until the
 	await expect(row()).toContainText(principal.name);
 	await row().dblclick();
 	await page.waitForTimeout(500);
-	expect(await app.queryComponent({className: 'GO.apikeys.view.KeyDialog'}, ['id'])).toEqual([]);
+	expect(await app.queryComponent({className: 'GO.community.apikeys.view.KeyDialog'}, ['id'])).toEqual([]);
 
 	// the token acts as the user
 	const asKey = await asToken();

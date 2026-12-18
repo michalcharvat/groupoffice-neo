@@ -23,7 +23,7 @@ const t = translator('legacy', 'summary');
  */
 class FeedsDialog extends Window {
     static config = {
-        className: 'GO.summary.FeedsDialog',
+        className: 'GO.legacy.summary.FeedsDialog',
         cls      : ['go-feeds-dialog'],
         modal    : true,
         resizable: true,

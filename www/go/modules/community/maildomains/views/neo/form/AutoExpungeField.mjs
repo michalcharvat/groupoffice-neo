@@ -10,16 +10,16 @@ import {t}           from '../view/util.mjs';
  *     {module: AutoExpungeField, name: 'autoExpunge'}          // MailboxDialog
  *     {module: AutoExpungeField, name: 'defaultAutoExpunge'}   // DomainDialog, what new mailboxes get
  *
- * @class GO.maildomains.form.AutoExpungeField
+ * @class GO.community.maildomains.form.AutoExpungeField
  * @extends GO.form.FormContainer
  */
 class AutoExpungeField extends FormContainer {
     static config = {
         /**
-         * @member {String} className='GO.maildomains.form.AutoExpungeField'
+         * @member {String} className='GO.community.maildomains.form.AutoExpungeField'
          * @protected
          */
-        className: 'GO.maildomains.form.AutoExpungeField',
+        className: 'GO.community.maildomains.form.AutoExpungeField',
         // the rows of the fieldset these fields used to sit in (core .go-fieldset gap)
         layout   : {ntype: 'vbox', align: 'stretch', gap: '1.6rem'},
         items    : [{

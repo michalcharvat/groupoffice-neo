@@ -11,7 +11,7 @@ const t = translator('community', 'pwned');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.pwned.view.SystemSettingsPanel',
+        className    : 'GO.community.pwned.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'pwned'
     }

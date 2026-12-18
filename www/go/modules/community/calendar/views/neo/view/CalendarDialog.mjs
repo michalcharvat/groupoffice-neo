@@ -21,7 +21,7 @@ const t = translator('community', 'calendar');
  */
 class CalendarDialog extends Dialog {
     static config = {
-        className : 'GO.calendar.CalendarDialog',
+        className : 'GO.community.calendar.CalendarDialog',
         cls       : ['go-cal-form-dialog'],
         entityName: 'Calendar',
         title     : t('Create calendar'),

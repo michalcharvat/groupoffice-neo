@@ -107,7 +107,7 @@ describe('email module components', () => {
     });
 });
 
-describe('GO.email.message.MessagePanel setMessage()', () => {
+describe('GO.legacy.email.message.MessagePanel setMessage()', () => {
     /**
      * @returns {Object} a stand-in panel with the prototype's setMessage / reload / updateButtons
      */

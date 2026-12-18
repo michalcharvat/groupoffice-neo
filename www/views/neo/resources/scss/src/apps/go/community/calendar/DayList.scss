@@ -1,0 +1,71 @@
+@use "../../../../../go/go";
+@use "cal" as *;
+
+// GO.community.calendar.DayList (schedule view, month agenda): GO.community.calendar.ScheduleTile cards on the phone list; the day
+// (weekday over the date, today on the primary colour) left on the first card of a day, the calendar colour as a
+// bar before the texts, month headers as plain text on the list background
+.go-cal-day-list {
+    .go-swipe-front {
+        padding-left: go.dp(8);
+    }
+
+    .go-cal-day-badge {
+        align-items    : center;
+        color          : var(--fg-secondary-text);
+        display        : flex;
+        flex           : none;
+        flex-direction : column;
+        justify-content: center;
+        order          : -1;
+        width          : go.dp(40);
+
+        > span {
+            font-size  : go.sp(12);
+            line-height: go.dp(16);
+        }
+
+        > em {
+            color      : var(--fg-text);
+            font-size  : go.sp(18);
+            font-style : normal;
+            height     : go.dp(28);
+            line-height: go.dp(28);
+            min-width  : go.dp(28);
+            text-align : center;
+        }
+
+        &.today > em {
+            background-color: $colorPrimary;
+            border-radius   : 999px;
+            color           : #fff;
+            font-weight     : 600;
+        }
+    }
+
+    .go-cal-row-event .go-list-tile-text {
+        border-left : go.dp(4) solid var(--go-cal-color, transparent);
+        padding-left: go.dp(12);
+    }
+
+    .go-cal-row-event.declined .go-list-tile-title {
+        text-decoration: line-through;
+    }
+
+    .go-cal-row-empty .go-list-tile-title {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-swipe-item:has(> .go-cal-row-month) {
+        filter: none;
+    }
+
+    .go-swipe-front.go-cal-row-month {
+        background: transparent;
+        padding   : 0 go.dp(8) 0 go.dp(4);
+
+        .go-list-tile-title {
+            font-size  : go.sp(20);
+            font-weight: 500;
+        }
+    }
+}

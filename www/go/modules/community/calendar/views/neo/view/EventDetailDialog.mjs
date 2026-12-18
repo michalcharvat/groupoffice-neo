@@ -12,7 +12,7 @@ const t = translator('community', 'calendar');
  */
 class EventDetailDialog extends Window {
     static config = {
-        className   : 'GO.calendar.EventDetailDialog',
+        className   : 'GO.community.calendar.EventDetailDialog',
         cls         : ['go-cal-detail-dialog'],
         modal       : false,
         resizable   : true,

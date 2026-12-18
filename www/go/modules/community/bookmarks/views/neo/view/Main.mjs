@@ -25,7 +25,7 @@ const STATE_ID = 'bookmarks-main';
  */
 class Main extends Container {
     static config = {
-        className: 'GO.bookmarks.view.Main',
+        className: 'GO.community.bookmarks.view.Main',
         baseCls  : ['go-bookmarks', 'neo-container'],
         layout   : {ntype: 'card', activeIndex: 0, removeInactiveCards: false},
         /**

@@ -19,16 +19,16 @@ const t = translator('legacy', 'files');
  *
  *     Neo.create(TemplatesWindow, {appName, windowId}).on('change', () => …)
  *
- * @class GO.files.view.TemplatesWindow
+ * @class GO.legacy.files.view.TemplatesWindow
  * @extends GO.Window
  */
 class TemplatesWindow extends Window {
     static config = {
         /**
-         * @member {String} className='GO.files.view.TemplatesWindow'
+         * @member {String} className='GO.legacy.files.view.TemplatesWindow'
          * @protected
          */
-        className   : 'GO.files.view.TemplatesWindow',
+        className   : 'GO.legacy.files.view.TemplatesWindow',
         cls         : ['go-files-templates'],
         title       : t('Manage templates'),
         headerConfig: headerTools('close'),

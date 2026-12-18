@@ -15,16 +15,16 @@ const t = translator('community', 'marketplaceserver');
  * saved: delete and create again to move a customer), company, instance seats (0 = unlimited), Stripe customer id,
  * notes and Active (the virtual `enabled`: the linked user's enabled flag, applied on save; new customers start
  * active).
- * @class GO.marketplaceserver.view.CustomerDialog
+ * @class GO.community.marketplaceserver.view.CustomerDialog
  * @extends GO.form.Dialog
  */
 class CustomerDialog extends Dialog {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.CustomerDialog'
+         * @member {String} className='GO.community.marketplaceserver.view.CustomerDialog'
          * @protected
          */
-        className   : 'GO.marketplaceserver.view.CustomerDialog',
+        className   : 'GO.community.marketplaceserver.view.CustomerDialog',
         entityName  : 'MarketplaceServerCustomer',
         title       : t('Customer'),
         titleField  : 'companyName',

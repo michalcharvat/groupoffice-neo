@@ -10,7 +10,7 @@ import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
  */
 class YearView extends CalendarView {
     static config = {
-        className: 'GO.calendar.YearView',
+        className: 'GO.community.calendar.YearView',
         baseCls  : ['go-cal', 'yearview']
     }
 

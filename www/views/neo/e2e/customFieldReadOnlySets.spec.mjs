@@ -47,7 +47,7 @@ test('GO.form.Dialog leaves out a custom field set the user may only read', asyn
 
 		await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 			  dialog   = page.locator('#' + dialogId);
 
 		// both sets come in one pass: once the writable one is there, the read-only one would be too

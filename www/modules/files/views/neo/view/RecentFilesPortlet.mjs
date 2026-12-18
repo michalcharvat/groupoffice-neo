@@ -6,16 +6,16 @@ import FileListPortlet, {COLUMNS, FIELDS} from './FileListPortlet.mjs';
  * @summary Start page portlet "Files modified in the past 7 days" (classic GO.files.RecentFilesGrid,
  * files/file/recent): path, name and modification time, grouped by day (the server's "weekday"), newest first.
  *
- * @class GO.files.view.RecentFilesPortlet
- * @extends GO.files.view.FileListPortlet
+ * @class GO.legacy.files.view.RecentFilesPortlet
+ * @extends GO.legacy.files.view.FileListPortlet
  */
 class RecentFilesPortlet extends FileListPortlet {
     static config = {
         /**
-         * @member {String} className='GO.files.view.RecentFilesPortlet'
+         * @member {String} className='GO.legacy.files.view.RecentFilesPortlet'
          * @protected
          */
-        className       : 'GO.files.view.RecentFilesPortlet',
+        className       : 'GO.legacy.files.view.RecentFilesPortlet',
         autoExpandColumn: 'path'
     }
 

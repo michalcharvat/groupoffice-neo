@@ -30,7 +30,7 @@ const prefix = `e2e summary ${Date.now()} `;
  */
 async function ensurePortlet(page, app, viewId, type, title) {
 	const addId = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-		  find  = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+		  find  = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 			  .find(c => c.properties['portlet.id'] === type)?.id;
 
 	// StartPage.load() reads the saved layout asynchronously and fills "Add" last
@@ -118,10 +118,10 @@ test('start page: the Notes portlet saves what the user types; a portlet collaps
 		  {portletId, added} = await ensurePortlet(page, app, viewId, 'portlet-note', 'Notes');
 
 	try {
-		const textId = await component(app, {className: 'GO.summary.NotePortlet'}, {rootId: portletId}).then(id => component(app, {reference: 'text'}, {rootId: id}));
+		const textId = await component(app, {className: 'GO.legacy.summary.NotePortlet'}, {rootId: portletId}).then(id => component(app, {reference: 'text'}, {rootId: id}));
 
 		// the saved note is shown once the portlet has loaded it (before that typing would be overwritten)
-		const noteId = await component(app, {className: 'GO.summary.NotePortlet'}, {rootId: portletId});
+		const noteId = await component(app, {className: 'GO.legacy.summary.NotePortlet'}, {rootId: portletId});
 
 		await until(async () => (await app.getComponent(noteId, ['saved'])).saved !== null, 'the note loaded');
 		expect((await app.getComponent(textId, ['value'])).value ?? '').toBe(original ?? '');
@@ -162,20 +162,20 @@ test('announcements: add, edit and delete in "Manage announcements"; the Announc
 		  viewId = await openModule(app, 'summary'),
 		  {portletId, added} = await ensurePortlet(page, app, viewId, 'portlet-announcements', 'Announcements'),
 		  title  = prefix + 'news',
-		  shown  = async text => (await records(app, await component(app, {className: 'GO.summary.AnnouncementsPortlet'}, {rootId: portletId})))
+		  shown  = async text => (await records(app, await component(app, {className: 'GO.legacy.summary.AnnouncementsPortlet'}, {rootId: portletId})))
 			  .some(r => r.title === text);
 
 	try {
 		await page.locator('#' + await component(app, {reference: 'manageButton'}, {rootId: viewId})).click();
 
-		const listId  = await component(app, {className: 'GO.summary.AnnouncementsDialog'}),
+		const listId  = await component(app, {className: 'GO.legacy.summary.AnnouncementsDialog'}),
 			  tableId = await component(app, {reference: 'table'}, {rootId: listId}),
 			  row     = text => page.locator(`#${tableId} .go-actiontable-row:visible`, {hasText: text});
 
 		// Add: a new announcement with its title and content
 		await page.locator(`#${listId} .neo-button`, {hasText: 'Add'}).first().click();
 
-		let dialogId = await component(app, {className: 'GO.summary.AnnouncementDialog'});
+		let dialogId = await component(app, {className: 'GO.legacy.summary.AnnouncementDialog'});
 
 		await page.locator(`#${await component(app, {name: 'title'}, {rootId: dialogId})} input`).fill(title);
 		// the HTML editor: its value is set like a paste (the editor is a contenteditable of its own)
@@ -194,7 +194,7 @@ test('announcements: add, edit and delete in "Manage announcements"; the Announc
 
 		// Edit through the row's pencil: a new title
 		await rowAction(page, row(title), 'edit', 'Edit');
-		dialogId = await component(app, {className: 'GO.summary.AnnouncementDialog'});
+		dialogId = await component(app, {className: 'GO.legacy.summary.AnnouncementDialog'});
 
 		const titleId = await component(app, {name: 'title'}, {rootId: dialogId});
 
@@ -215,7 +215,7 @@ test('announcements: add, edit and delete in "Manage announcements"; the Announc
 		await app.callMethod(listId, 'close')
 	} finally {
 		// a failed check can leave the modal dialogs over the portlet's ×
-		for (const className of ['GO.summary.AnnouncementDialog', 'GO.summary.AnnouncementsDialog']) {
+		for (const className of ['GO.legacy.summary.AnnouncementDialog', 'GO.legacy.summary.AnnouncementsDialog']) {
 			for (const {id} of await app.queryComponent({className}, ['id'])) {
 				await app.callMethod(id, 'close')
 			}
@@ -240,12 +240,12 @@ test('News: feeds are added, edited and removed in the feeds dialog; the portlet
 		  // the server saves only a URL that answers with a feed (RssFeed::validate(), public addresses only)
 		  noFeed = 'https://example.com/',
 		  url    = 'https://www.debian.org/News/news',
-		  tabs   = async () => (await app.queryComponent({className: 'GO.summary.RssFeedGrid'}, ['feed.title']))
+		  tabs   = async () => (await app.queryComponent({className: 'GO.legacy.summary.RssFeedGrid'}, ['feed.title']))
 			  .map(c => c.properties['feed.title']),
 		  open   = async () => {
 			  // the portlet's gear (its "Settings" header button)
 			  await page.locator(`#${portletId} .go-portlet-header .neo-button`, {hasText: 'settings'}).click();
-			  return component(app, {className: 'GO.summary.FeedsDialog'})
+			  return component(app, {className: 'GO.legacy.summary.FeedsDialog'})
 		  };
 
 	try {
@@ -310,7 +310,7 @@ test('News: feeds are added, edited and removed in the feeds dialog; the portlet
 		expect((await legacy(request, admin, 'summary/rssFeed/store')).results.some(f => f.title === title + ' edited')).toBe(false);
 		await until(async () => !(await tabs()).includes(title + ' edited'), 'the feed\'s tab gone')
 	} finally {
-		for (const {id} of await app.queryComponent({className: 'GO.summary.FeedsDialog'}, ['id'])) {
+		for (const {id} of await app.queryComponent({className: 'GO.legacy.summary.FeedsDialog'}, ['id'])) {
 			await app.callMethod(id, 'close')
 		}
 
@@ -359,7 +359,7 @@ test('Appointments: the gear picks a calendar, its event of today is listed and 
 		await until(async () => (await selected()).includes(String(calendarId)), 'the calendar saved as visible');
 
 		// the portlet lists today's event with its time and calendar, under "Today"
-		const gridId = await component(app, {className: 'GO.summary.CalendarPortlet'}, {rootId: portletId}),
+		const gridId = await component(app, {className: 'GO.legacy.summary.CalendarPortlet'}, {rootId: portletId}),
 			  row    = page.locator(`#${gridId} .neo-grid-row:visible`, {hasText: prefix + 'event'});
 
 		await expect(row).toHaveCount(1, {timeout: 20000});

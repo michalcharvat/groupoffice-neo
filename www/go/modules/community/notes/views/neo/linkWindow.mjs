@@ -7,7 +7,7 @@ import client         from '../../../../../../views/neo/src/jmap/Client.mjs';
  * See ModuleRegistry `linkWindows`.
  *
  * @param {Object} ctx {appName, windowId, entity, entityId, record}
- * @returns {Promise<GO.notes.view.NoteDialog>}
+ * @returns {Promise<GO.community.notes.view.NoteDialog>}
  */
 export default async function openLinkedNote({appName, windowId, entity, entityId}) {
     const [{default: NoteDialog}, user, {list: books}] = await Promise.all([

@@ -28,7 +28,7 @@ test('tasks: editing a task keeps its alerts with their ids', async ({neuralLink
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
 	// a changed alert sends the alerts (unchanged ones the dialog doesn't submit): move the first one
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  alertsId = await component(app, {reference: 'alerts'}, {rootId: dialogId}),
 		  whenId   = await component(app, {className: 'GO.form.DateTimeField'}, {rootId: alertsId});
 
@@ -36,7 +36,7 @@ test('tasks: editing a task keeps its alerts with their ids', async ({neuralLink
 
 	const sent = await app.callMethod(whenId, 'getSubmitValue');
 
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title: title + ' edited'}, page);
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title: title + ' edited'}, page);
 
 	const after          = await alertsOf(),
 		  [first, other] = Object.keys(before);

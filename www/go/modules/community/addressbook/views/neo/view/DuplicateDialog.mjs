@@ -25,7 +25,7 @@ const DUPLICATE_PROPERTIES = [
  */
 class DuplicateDialog extends Window {
     static config = {
-        className   : 'GO.addressbook.view.DuplicateDialog',
+        className   : 'GO.community.addressbook.view.DuplicateDialog',
         cls         : ['go-addressbook-duplicate-dialog'],
         modal       : true,
         resizable   : true,

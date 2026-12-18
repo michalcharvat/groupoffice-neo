@@ -46,7 +46,7 @@ test('jitsimeet: the System settings card loads and saves the server and the JWT
 	try {
 		const dialogId = await openSystemSettings(app),
 			  saveId   = await settingsReady(app, dialogId, 90000),
-			  panelId  = await openCard(page, app, dialogId, 'Jitsi Meet', 'GO.jitsimeet.view.SystemSettingsPanel'),
+			  panelId  = await openCard(page, app, dialogId, 'Jitsi Meet', 'GO.community.jitsimeet.view.SystemSettingsPanel'),
 			  field    = async name => page.locator(`#${await component(app, {name: 'settings.' + name}, {rootId: panelId})} input`);
 
 		await expect(page).toHaveURL(/#systemsettings\/community-jitsimeet$/);
@@ -96,7 +96,7 @@ test('jitsimeet: "Online meeting" in a new event sets the location to a room on 
 		const meeting = async () => {
 			await app.callMethod(viewId, 'onNew');
 
-			const dialogId   = await component(app, {className: 'GO.calendar.EventDialog'}),
+			const dialogId   = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 				  locationId = await component(app, {reference: 'locationField'}, {rootId: dialogId}),
 				  descId     = await component(app, {name: 'description'}, {rootId: dialogId});
 

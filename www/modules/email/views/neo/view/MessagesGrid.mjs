@@ -78,16 +78,16 @@ function labelsRenderer({record}) {
  *
  *     {module: MessagesGrid, reference: 'grid', flex: 1}
  *
- * @class GO.email.view.MessagesGrid
+ * @class GO.legacy.email.view.MessagesGrid
  * @extends GO.grid.GridPanel
  */
 class MessagesGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.email.view.MessagesGrid'
+         * @member {String} className='GO.legacy.email.view.MessagesGrid'
          * @protected
          */
-        className: 'GO.email.view.MessagesGrid',
+        className: 'GO.legacy.email.view.MessagesGrid',
         stateId  : 'email-messageGrid',
         columns: [{
             dataField: 'icons',

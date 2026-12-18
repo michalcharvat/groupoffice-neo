@@ -9,7 +9,7 @@ import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs
 const t = translator('legacy', 'summary');
 
 /**
- * @summary One announcement (GO.summary.AnnouncementDialog, summary/announcement/load|submit): "Show until",
+ * @summary One announcement (GO.legacy.summary.AnnouncementDialog, summary/announcement/load|submit): "Show until",
  * title and content, and a Permissions tab with who may read it (the announcement's ACL, once saved).
  *
  *     AnnouncementDialog.open({appName, windowId, remoteModelId: 5}) // → the dialog, after loading
@@ -18,7 +18,7 @@ const t = translator('legacy', 'summary');
  */
 class AnnouncementDialog extends TabbedFormDialog {
     static config = {
-        className        : 'GO.summary.AnnouncementDialog',
+        className        : 'GO.legacy.summary.AnnouncementDialog',
         formControllerUrl: 'summary/announcement',
         title            : t('Announcement'),
         generalHeader    : {text: t('Announcement')},

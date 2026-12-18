@@ -14,7 +14,7 @@ ModuleRegistry.register({
     icon     : 'science',
     available: () => client.isAdmin,
     mainView : () => import('./Playground.mjs'),
-    // start page portlet with several instances, each with its own settings (GO.summary.Portlet)
+    // start page portlet with several instances, each with its own settings (GO.legacy.summary.Portlet)
     portlets : [{
         id           : 'portlet-dev-instances',
         title        : 'Dev: several instances',

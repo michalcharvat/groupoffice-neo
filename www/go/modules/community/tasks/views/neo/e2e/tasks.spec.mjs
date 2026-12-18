@@ -18,7 +18,7 @@ test('tasks: create, show, edit and delete a task through the UI', async ({neura
 
 	// create through the New button and the dialog
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title});
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title});
 
 	// the west's "All" schedule (the user's remembered one may hide a task without dates), without remembering it
 	await app.callMethod(viewId, 'applyScheduleFilter', ['all']);
@@ -34,7 +34,7 @@ test('tasks: create, show, edit and delete a task through the UI', async ({neura
 
 	// edit through the detail's edit button
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title: title + ' edited'});
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title: title + ' edited'});
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.title === title + ' edited', 'the edited title in the detail');
 
 	// the classic client's link #tasks/<id> becomes the neo route, so the delete below can leave it

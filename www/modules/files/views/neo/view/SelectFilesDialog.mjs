@@ -16,12 +16,12 @@ const t = translator('legacy', 'files');
  * With `single` it picks one file (ExtJS GO.files.createSelectFileBrowser() / GO.files.SelectFile): checking a file
  * unchecks the others, and there is no "Select all". Without `folderId` the tree starts at the user's roots. Other
  * modules open it through the registry: ModuleRegistry.getConfigs('selectFile')[0]({appName, windowId, folderId?}).
- * @class GO.files.view.SelectFilesDialog
+ * @class GO.legacy.files.view.SelectFilesDialog
  * @extends GO.Window
  */
 class SelectFilesDialog extends Window {
     static config = {
-        className   : 'GO.files.view.SelectFilesDialog',
+        className   : 'GO.legacy.files.view.SelectFilesDialog',
         cls         : ['go-files-select-dialog'],
         modal       : true,
         headerConfig: headerTools('maximize', 'close'),

@@ -7,7 +7,7 @@ import {t}            from '../Translate.mjs';
  * module's `Module` entity, fields named "settings.<key>".
  *
  *     class SystemSettingsPanel extends SettingsPanel {
- *         static config = {className: 'GO.history.SystemSettingsPanel', modulePackage: 'community', moduleName: 'history'}
+ *         static config = {className: 'GO.community.history.SystemSettingsPanel', modulePackage: 'community', moduleName: 'history'}
  *
  *         createFields() {
  *             return [{module: NumberField, name: 'settings.deleteAfterDays', labelText: t('Delete entries after')}]

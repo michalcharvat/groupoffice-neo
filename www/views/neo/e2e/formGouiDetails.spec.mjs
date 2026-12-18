@@ -12,7 +12,7 @@ test('ChipsField arrow keys select a chip and Delete removes it; the link search
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  tabId    = await component(app, {reference: 'generalTab'}, {rootId: dialogId});
 
 	try {
@@ -60,7 +60,7 @@ test('calendar event: Busy / Free as segmented buttons, Ctrl+Enter in the descri
 	try {
 		await app.callMethod(viewId, 'onNew');
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 			  radioId  = await component(app, {className: 'GO.form.RadioGroup', name: 'freeBusyStatus'}, {rootId: dialogId});
 

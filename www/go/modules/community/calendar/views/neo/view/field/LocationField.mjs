@@ -9,12 +9,12 @@ const t = translator('community', 'calendar');
  * suggests addresses of contacts while typing, opens a URL location in the browser.
  *
  * Value: the text.
- * @class GO.calendar.field.LocationField
+ * @class GO.community.calendar.field.LocationField
  * @extends GO.form.AutocompleteField
  */
 class LocationField extends AutocompleteField {
     static config = {
-        className     : 'GO.calendar.field.LocationField',
+        className     : 'GO.community.calendar.field.LocationField',
         name          : 'location',
         forceSelection: false,
         multiline     : true,

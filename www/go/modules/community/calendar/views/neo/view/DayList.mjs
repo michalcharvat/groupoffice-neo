@@ -9,9 +9,9 @@ import ScheduleTile from './ScheduleTile.mjs';
 const t = translator('community', 'calendar');
 
 /**
- * @summary Calendar items grouped by day as a phone list (GO.list.PhoneList of GO.calendar.ScheduleTile rows):
+ * @summary Calendar items grouped by day as a phone list (GO.list.PhoneList of GO.community.calendar.ScheduleTile rows):
  * the rows of util/schedule.mjs scheduleRows() (month headers, a row per item of a day, today's empty row). Used by
- * the schedule view (GO.calendar.ListView) and the month agenda.
+ * the schedule view (GO.community.calendar.ListView) and the month agenda.
  *
  * A tap on an item fires `selectItem` {item}; a rightward swipe edits it, a leftward one deletes it (as the item's
  * context menu); a pull at the top calls reload(). Headers and the empty row take no tap or swipe. With a mouse and
@@ -19,16 +19,16 @@ const t = translator('community', 'calendar');
  * the selected one.
  *
  *     list.setRows(scheduleRows(groupByDay(items, start, end), {start, end, today: userNow()}))
- * @class GO.calendar.DayList
+ * @class GO.community.calendar.DayList
  * @extends GO.list.PhoneList
  */
 class DayList extends PhoneList {
     static config = {
         /**
-         * @member {String} className='GO.calendar.DayList'
+         * @member {String} className='GO.community.calendar.DayList'
          * @protected
          */
-        className: 'GO.calendar.DayList',
+        className: 'GO.community.calendar.DayList',
         /**
          * @member {String[]} baseCls
          * @protected

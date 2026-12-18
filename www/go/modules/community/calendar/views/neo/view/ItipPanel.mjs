@@ -21,7 +21,7 @@ const t = translator('community', 'calendar');
  */
 class ItipPanel extends Container {
     static config = {
-        className: 'GO.calendar.ItipPanel',
+        className: 'GO.community.calendar.ItipPanel',
         baseCls  : ['go-cal-itip', 'neo-container'],
         layout   : {ntype: 'hbox', align: 'center'},
         /**

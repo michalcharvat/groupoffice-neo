@@ -8,7 +8,7 @@ const t = translator('community', 'imapauthenticator');
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className   : 'GO.imapauthenticator.view.SystemSettingsPanel',
+        className   : 'GO.community.imapauthenticator.view.SystemSettingsPanel',
         entity      : 'ImapAuthServer',
         properties  : ['id', 'imapHostname', 'domains'],
         displayField: 'imapHostname',

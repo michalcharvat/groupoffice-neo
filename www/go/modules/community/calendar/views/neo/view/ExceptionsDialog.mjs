@@ -15,7 +15,7 @@ const t = translator('community', 'calendar');
  */
 class ExceptionsDialog extends Window {
     static config = {
-        className   : 'GO.calendar.ExceptionsDialog',
+        className   : 'GO.community.calendar.ExceptionsDialog',
         cls         : ['go-cal-exceptions-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

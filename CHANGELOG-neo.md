@@ -1,5 +1,6 @@
 - Calendar: in the new web client the event's title field shows its hint "Enter a title, name or place", and a calendar's empty Owner field shows "Shared"
 - Calendar: in the new web client a calendar preference saved in My account (e.g. multiline event blocks) shows in the calendar at once; it could take up to half a minute
+- Core: in the new web client each module's classes carry its package (GO.community.notes.*, GO.legacy.email.*), so modules of different packages with the same name (amd and sf projects) no longer open each other's screens
 - Bookmarks: in the new web client a bookmark that opens inside GroupOffice shows its page again; the frame stayed empty
 - Marketplace: in the new web client the ⋮ of a module in the card view opens its menu again (Buy, Download, Install, Changelog); it did nothing
 - Marketplace: in the new web client "Update all" and "Upgrade readiness" leave out a repository whose catalogue could not be loaded, as their note says; they used the modules of its last good load

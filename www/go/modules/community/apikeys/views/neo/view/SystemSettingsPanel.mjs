@@ -13,7 +13,7 @@ relations.register('Key', {user: {store: 'Principal', fk: 'userId'}});
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className : 'GO.apikeys.view.SystemSettingsPanel',
+        className : 'GO.community.apikeys.view.SystemSettingsPanel',
         entity    : 'Key',
         // accessToken (always null in a get): Key::getUserId() reads the user from the key's token and falls back to
         // the current user without it, so every key showed the viewing administrator

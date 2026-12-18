@@ -25,7 +25,7 @@ const t = translator('legacy', 'files');
  */
 class SelectFolderDialog extends Window {
     static config = {
-        className   : 'GO.files.view.SelectFolderDialog',
+        className   : 'GO.legacy.files.view.SelectFolderDialog',
         cls         : ['go-files-select-dialog'],
         modal       : true,
         headerConfig: headerTools('maximize', 'close'),

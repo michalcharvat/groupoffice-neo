@@ -79,7 +79,7 @@ test('custom CSS: an administrator edits and saves the style sheet and script; S
 		if (fileVisible) {
 			await page.locator('#' + fileId).click();
 
-			const pickerId = await component(app, {className: 'GO.files.view.SelectFilesDialog'});
+			const pickerId = await component(app, {className: 'GO.legacy.files.view.SelectFilesDialog'});
 
 			expect(String((await app.getComponent(pickerId, ['folderId'])).folderId)).toBe(String(before.filesFolderId));
 			await app.callMethod(pickerId, 'close');

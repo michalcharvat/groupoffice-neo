@@ -19,7 +19,7 @@ const t = translator('legacy', 'customcss');
  */
 class Main extends FormContainer {
     static config = {
-        className : 'GO.customcss.view.Main',
+        className : 'GO.legacy.customcss.view.Main',
         baseCls   : ['go-customcss', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**

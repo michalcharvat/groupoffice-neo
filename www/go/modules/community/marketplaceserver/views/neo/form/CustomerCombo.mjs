@@ -10,16 +10,16 @@ const t = translator('community', 'marketplaceserver');
  *
  *     {module: CustomerCombo, labelText: t('Customer'), listeners: {change: …}}
  *
- * @class GO.marketplaceserver.form.CustomerCombo
+ * @class GO.community.marketplaceserver.form.CustomerCombo
  * @extends GO.form.ComboBox
  */
 class CustomerCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.form.CustomerCombo'
+         * @member {String} className='GO.community.marketplaceserver.form.CustomerCombo'
          * @protected
          */
-        className      : 'GO.marketplaceserver.form.CustomerCombo',
+        className      : 'GO.community.marketplaceserver.form.CustomerCombo',
         entity         : 'MarketplaceServerCustomer',
         name           : 'customerId',
         labelText      : t('Customer'),

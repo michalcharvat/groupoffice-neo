@@ -16,16 +16,16 @@ const t = translator('legacy', 'files');
  *     {module: BookmarksGrid, reference: 'favorites'}
  *     favorites.add(folderId)
  *
- * @class GO.files.view.BookmarksGrid
+ * @class GO.legacy.files.view.BookmarksGrid
  * @extends GO.list.TextList
  */
 class BookmarksGrid extends TextList {
     static config = {
         /**
-         * @member {String} className='GO.files.view.BookmarksGrid'
+         * @member {String} className='GO.legacy.files.view.BookmarksGrid'
          * @protected
          */
-        className   : 'GO.files.view.BookmarksGrid',
+        className   : 'GO.legacy.files.view.BookmarksGrid',
         cls         : ['go-files-favorites'],
         displayField: 'name'
     }

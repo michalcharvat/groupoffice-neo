@@ -20,8 +20,8 @@ test('ComboBox: beforeSelect refuses a pick, selectFirst() takes the first recor
 
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
-		  comboId  = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
+		  comboId  = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: dialogId}),
 		  bookName = async () => (await app.getComponent(comboId, ['value']))?.value?.name ?? null,
 		  worker   = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
 

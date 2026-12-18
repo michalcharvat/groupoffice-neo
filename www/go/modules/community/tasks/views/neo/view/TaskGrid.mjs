@@ -234,16 +234,16 @@ export function taskStore() {
  *
  *     {module: TaskGrid, reference: 'grid', flex: 1}
  *
- * @class GO.tasks.view.TaskGrid
+ * @class GO.community.tasks.view.TaskGrid
  * @extends GO.grid.GridPanel
  */
 class TaskGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.tasks.view.TaskGrid'
+         * @member {String} className='GO.community.tasks.view.TaskGrid'
          * @protected
          */
-        className: 'GO.tasks.view.TaskGrid'
+        className: 'GO.community.tasks.view.TaskGrid'
     }
 
     /**

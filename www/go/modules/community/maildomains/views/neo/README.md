@@ -16,7 +16,7 @@ Component map (6.8 → GOUI → neo) and the porting decisions: `PORTING.md`.
 | `view/ImportDkimKeyDialog.mjs`, `MailboxExportDialog.mjs` | same names |
 | `view/SystemSettingsPanel.mjs` | `SystemSettings` (mail host), card interface of the System settings dialog |
 | `view/util.mjs` | status icons, renderers, audit and ⋮ columns, principal names, module settings |
-| styles | `views/neo/resources/scss/src/apps/go/maildomains/view/Main.scss` (theme-go) |
+| styles | `views/neo/resources/scss/src/apps/go/community/maildomains/view/Main.scss` (theme-go) |
 
 ## Differences to GOUI
 

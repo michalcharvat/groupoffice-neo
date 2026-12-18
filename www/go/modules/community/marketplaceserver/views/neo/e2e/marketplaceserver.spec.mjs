@@ -110,14 +110,14 @@ test('marketplaceserver: products — Add a module and a collection of it, type 
 	// a module product: the dialog starts as an active module product in EUR
 	await page.locator('#' + addId).click();
 
-	const dialogId = await component(app, {className: 'GO.marketplaceserver.view.ProductDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.marketplaceserver.view.ProductDialog'}),
 		  field = name => component(app, {name}, {rootId: dialogId});
 
 	await until(async () => (await app.getComponent(await field('type'), ['value'])).value === 'module', 'type module');
 	expect((await app.getComponent(await field('currency'), ['value'])).value).toBe('EUR');
 	expect((await app.getComponent(await field('moduleName'), ['hidden'])).hidden).toBe(false);
 	expect((await app.getComponent(await field('modules'), ['hidden'])).hidden).toBe(true);
-	await saveDialog(app, 'GO.marketplaceserver.view.ProductDialog', {title: prefix + ' Module', moduleName: module, price: 12.5,
+	await saveDialog(app, 'GO.community.marketplaceserver.view.ProductDialog', {title: prefix + ' Module', moduleName: module, price: 12.5,
 		description: 'Sold by the e2e test', stripePriceId: 'price_e2e', currency: 'USD', sortOrder: 4}, page);
 
 	const [made] = await until(async () => {
@@ -133,7 +133,7 @@ test('marketplaceserver: products — Add a module and a collection of it, type 
 	// a collection: no module name, the other module products as member chips
 	await page.locator('#' + addId).click();
 
-	const collId = await component(app, {className: 'GO.marketplaceserver.view.ProductDialog'}),
+	const collId = await component(app, {className: 'GO.community.marketplaceserver.view.ProductDialog'}),
 		  modulesId = await component(app, {name: 'modules'}, {rootId: collId});
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'saveButton'}, {rootId: collId}), ['disabled'])).disabled === false, 'the dialog ready');
@@ -142,7 +142,7 @@ test('marketplaceserver: products — Add a module and a collection of it, type 
 	expect((await app.getComponent(await component(app, {name: 'moduleName'}, {rootId: collId}), ['hidden'])).hidden).toBe(true);
 	await until(async () => (await app.getComponent(modulesId, ['options'])).options?.some(o => o.value === module && o.text === prefix + ' Module'),
 		'the module product as a member choice');
-	await saveDialog(app, 'GO.marketplaceserver.view.ProductDialog', {title: prefix + ' Pack', modules: [module]}, page);
+	await saveDialog(app, 'GO.community.marketplaceserver.view.ProductDialog', {title: prefix + ' Pack', modules: [module]}, page);
 
 	const pack = await until(async () => (await list(page, 'MarketplaceServerProduct', ['title', 'type', 'modules'])).find(p => p.type === 'collection'), 'the collection');
 
@@ -162,7 +162,7 @@ test('marketplaceserver: products — Add a module and a collection of it, type 
 
 	// ⋮ Edit: an expired "available until" shows red in the grid
 	await rowMenu(page, gridId, prefix + ' Module', 'Edit');
-	await saveDialog(app, 'GO.marketplaceserver.view.ProductDialog', {availableUntil: '2020-01-31', active: false}, page);
+	await saveDialog(app, 'GO.community.marketplaceserver.view.ProductDialog', {availableUntil: '2020-01-31', active: false}, page);
 	await until(async () => (await list(page, 'MarketplaceServerProduct', ['title', 'active', 'availableUntil'])).some(p => p.active === false && String(p.availableUntil).startsWith('2020-01-31')), 'the edited product');
 	await expect(row(page, gridId, prefix + ' Module').locator('.go-status-danger, [class*=danger]').first()).toBeVisible();
 
@@ -189,7 +189,7 @@ test('marketplaceserver: releases — upload a package (changelog from it), Rele
 	 * Fills the open release dialog: version and a package; returns the dialog id
 	 */
 	const fillRelease = async (version, changelog, values = {}) => {
-		const dialogId = await component(app, {className: 'GO.marketplaceserver.view.ReleaseDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.marketplaceserver.view.ReleaseDialog'}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 			  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 			  logId    = await component(app, {reference: 'changelog'}, {rootId: dialogId}),
@@ -245,7 +245,7 @@ test('marketplaceserver: releases — upload a package (changelog from it), Rele
 	// the product dialog of a module product lists its releases
 	await app.callMethod(await gridOf(app, await component(app, {reference: 'products'}, {rootId: tabsId})), 'openDialog', [{entityId: productId}]);
 
-	const productDialogId = await component(app, {className: 'GO.marketplaceserver.view.ProductDialog'}),
+	const productDialogId = await component(app, {className: 'GO.community.marketplaceserver.view.ProductDialog'}),
 		  releasesId = await component(app, {reference: 'releases'}, {rootId: productDialogId});
 
 	await until(async () => (await records(app, releasesId)).map(r => r.version).sort().join() === '1.0.0,1.1.0', 'the releases in the product dialog');
@@ -273,10 +273,10 @@ test('marketplaceserver: customers, entitlements and activity — Add, disable /
 	// Add: a manual customer for the user, one seat, active
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: listId})).click();
 
-	const dialogId = await component(app, {className: 'GO.marketplaceserver.view.CustomerDialog'});
+	const dialogId = await component(app, {className: 'GO.community.marketplaceserver.view.CustomerDialog'});
 
 	await until(async () => (await app.getComponent(await component(app, {name: 'maxInstances'}, {rootId: dialogId}), ['value'])).value === 1, 'one seat by default');
-	await saveDialog(app, 'GO.marketplaceserver.view.CustomerDialog', {userId, companyName: company}, page);
+	await saveDialog(app, 'GO.community.marketplaceserver.view.CustomerDialog', {userId, companyName: company}, page);
 
 	const customer = async () => (await list(page, 'MarketplaceServerCustomer', ['companyName', 'userId', 'enabled', 'verifiedAt', 'maxInstances']))[0];
 	const made = await until(customer, 'the customer on the server');
@@ -288,7 +288,7 @@ test('marketplaceserver: customers, entitlements and activity — Add, disable /
 	// a saved customer's user is fixed
 	await rowMenu(page, gridId, company, 'Edit');
 
-	const editId = await component(app, {className: 'GO.marketplaceserver.view.CustomerDialog'});
+	const editId = await component(app, {className: 'GO.community.marketplaceserver.view.CustomerDialog'});
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'userId'}, {rootId: editId}), ['readOnly'])).readOnly === true, 'the user read only');
 	await app.callMethod(editId, 'close');
@@ -330,11 +330,11 @@ test('marketplaceserver: customers, entitlements and activity — Add, disable /
 
 	await page.locator('#' + grantAddId).click();
 
-	const grantDialogId = await component(app, {className: 'GO.marketplaceserver.view.EntitlementDialog'});
+	const grantDialogId = await component(app, {className: 'GO.community.marketplaceserver.view.EntitlementDialog'});
 
 	await until(async () => (await app.getComponent(grantDialogId, ['title'])).title === 'Entitlement: ' + company, 'the dialog titled with the customer');
 	expect((await app.getComponent(await component(app, {name: 'bindingMode'}, {rootId: grantDialogId}), ['value'])).value).toBe('seats');
-	await saveDialog(app, 'GO.marketplaceserver.view.EntitlementDialog', {productId}, page);
+	await saveDialog(app, 'GO.community.marketplaceserver.view.EntitlementDialog', {productId}, page);
 
 	const grant = async () => {
 		const [, [, {list}]] = await jmap(page, [['MarketplaceServerEntitlement/query', {filter: {customerId: made.id}}, 'q'],
@@ -350,10 +350,10 @@ test('marketplaceserver: customers, entitlements and activity — Add, disable /
 	// ⋮ Edit of a saved grant reads its customer for the title
 	await rowMenu(page, grantGridId, prefix + ' Granted', 'Edit');
 
-	const grantEditId = await component(app, {className: 'GO.marketplaceserver.view.EntitlementDialog'});
+	const grantEditId = await component(app, {className: 'GO.community.marketplaceserver.view.EntitlementDialog'});
 
 	await until(async () => (await app.getComponent(grantEditId, ['title'])).title === 'Entitlement: ' + company, 'the loaded grant titled with its customer');
-	await saveDialog(app, 'GO.marketplaceserver.view.EntitlementDialog', {bindingMode: 'hostname', boundHostname: prefix + '.example'}, page);
+	await saveDialog(app, 'GO.community.marketplaceserver.view.EntitlementDialog', {bindingMode: 'hostname', boundHostname: prefix + '.example'}, page);
 	await until(async () => (await grant()).bindingMode === 'hostname', 'the grant bound to a host');
 
 	// ⋮ Revoke asks, ⋮ Restore does not

@@ -43,7 +43,7 @@ export function wireLinkDetail(detail, entityId, {open, deleted}) {
 
     detail.on({
         edit    : open,
-        // GO.tasks.TaskDetail: "Continue task" needs the tasks main view
+        // GO.community.tasks.TaskDetail: "Continue task" needs the tasks main view
         continue: open,
         delete  : () => detail.deleteRecord().catch(() => {}),
         deleted

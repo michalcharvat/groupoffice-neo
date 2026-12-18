@@ -18,12 +18,12 @@ const t = translator('community', 'marketplace');
  *
  *     Neo.create(UpgradeReadinessWindow, {appName, windowId, modules, branches, goVersion})
  *
- * @class GO.marketplace.view.UpgradeReadinessWindow
+ * @class GO.community.marketplace.view.UpgradeReadinessWindow
  * @extends GO.Window
  */
 class UpgradeReadinessWindow extends Window {
     static config = {
-        className   : 'GO.marketplace.view.UpgradeReadinessWindow',
+        className   : 'GO.community.marketplace.view.UpgradeReadinessWindow',
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Upgrade readiness'),

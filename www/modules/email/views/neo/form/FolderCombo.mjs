@@ -10,16 +10,16 @@ import {t}        from '../util.mjs';
  *
  *     {module: FolderCombo, name: 'folder', folders, current: values.folder, required: true}
  *
- * @class GO.email.form.FolderCombo
+ * @class GO.legacy.email.form.FolderCombo
  * @extends GO.form.LocalCombo
  */
 class FolderCombo extends LocalCombo {
     static config = {
         /**
-         * @member {String} className='GO.email.form.FolderCombo'
+         * @member {String} className='GO.legacy.email.form.FolderCombo'
          * @protected
          */
-        className    : 'GO.email.form.FolderCombo',
+        className    : 'GO.legacy.email.form.FolderCombo',
         name         : 'folder',
         labelText    : t('Folder'),
         labelPosition: 'inline',

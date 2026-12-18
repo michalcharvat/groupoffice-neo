@@ -9,7 +9,7 @@ import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
  */
 class NotePortlet extends Container {
     static config = {
-        className: 'GO.summary.NotePortlet',
+        className: 'GO.legacy.summary.NotePortlet',
         cls      : ['go-note-portlet'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [{

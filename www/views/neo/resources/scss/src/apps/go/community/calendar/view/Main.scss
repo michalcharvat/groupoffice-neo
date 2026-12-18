@@ -1,0 +1,139 @@
+@use "../../../../../../go/go";
+@use "../cal" as *;
+@use "../item";
+
+// GO.community.calendar.view.Main: sidebar | toolbar + views
+.neo-theme-go .go-calendar {
+    .go-cal-west {
+        background-color: var(--bg-low);
+        padding-top     : go.dp(4);
+    }
+
+    // GOUI tbar({cls: 'dense'}) with an h3
+    .go-cal-dense {
+        flex   : none;
+        padding: go.dp(7) go.dp(3.5) go.dp(7) go.dp(11);
+
+        > h3 {
+            color    : $colorTextSecondary;
+            flex     : 1;
+            font-size: .9em;
+            margin   : 0;
+        }
+    }
+
+    .go-cal-toolbar {
+        background-color: var(--bg-mid);
+        border-bottom   : 1px solid var(--fg-line);
+        gap             : go.dp(4);
+    }
+
+    .go-cal-period-title {
+        flex          : 1 0 auto;
+        font-size     : go.sp(20); // GOUI 1.8em, 20sp there
+        font-weight   : 400;
+        margin        : 0 go.dp(8);
+        min-width     : 100px;
+        overflow      : hidden;
+        text-overflow : ellipsis;
+        text-transform: capitalize;
+        white-space   : nowrap;
+
+        em {
+            color     : $colorTextSecondary;
+            font-style: normal;
+        }
+    }
+
+    .go-cal-inbox {
+        background-color: var(--c-accent, #f39c12);
+        color           : #fff;
+    }
+
+    .go-cal-cards {
+        min-height  : 0;
+        // vertical scrolling stays native, a horizontal pan is the period swipe: without this the browser may take
+        // the pan itself and cancel the touch (no more touchmove / touchend)
+        touch-action: pan-y pinch-zoom;
+    }
+
+    // the floating + button and the slide of a swipe stay inside the calendar
+    .go-cal-center {
+        overflow: hidden;
+        position: relative;
+    }
+
+    // a swipe: the new period slides in from the side the finger moved away from
+    .go-cal-slide-next {
+        animation: go-cal-slide-next .25s ease-out;
+    }
+
+    .go-cal-slide-prev {
+        animation: go-cal-slide-prev .25s ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .go-cal-slide-next, .go-cal-slide-prev {
+            animation: none;
+        }
+    }
+
+    .go-cal-period-title {
+        cursor: pointer;
+    }
+
+    // floating "New event" on phones (Material FAB: 56dp, primary, bottom right above the content)
+    .neo-button.go-cal-fab {
+        background-color: var(--c-primary);
+        border-radius   : 50%;
+        bottom          : go.dp(16);
+        box-shadow      : 0 go.dp(3) go.dp(6) rgba(0, 0, 0, .3);
+        color           : #fff;
+        height          : go.dp(56);
+        justify-content : center;
+        position        : absolute;
+        right           : go.dp(16);
+        width           : go.dp(56);
+        z-index         : 2;
+
+        .neo-button-glyph {
+            color    : #fff;
+            font-size: go.dp(24);
+            margin   : 0;
+        }
+    }
+
+    .go-cal-list-container {
+        border-top: 1px solid $colorBorder;
+    }
+
+    .go-cal-for-phone {
+        display: none;
+    }
+
+    // GOUI $breakpointMedium: the views as a menu. The calendar's width (its MainThreeColumnPanel is
+    // the container), not the viewport's: a calendar in a half-width workspace panel gets the menu
+    @container (max-width: 1000px) {
+        .go-cal-not-phone {
+            display: none;
+        }
+
+        .go-cal-for-phone {
+            display: inline-flex;
+        }
+
+        .go-cal-list-container > .go-cal-detail {
+            display: none;
+        }
+    }
+}
+
+@keyframes go-cal-slide-next {
+    from { opacity: .4; transform: translateX(30%); }
+    to   { opacity: 1;  transform: none; }
+}
+
+@keyframes go-cal-slide-prev {
+    from { opacity: .4; transform: translateX(-30%); }
+    to   { opacity: 1;  transform: none; }
+}

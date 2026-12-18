@@ -18,7 +18,7 @@ import CategoryDialog from './CategoryDialog.mjs';
  */
 class CategoriesDialog extends Window {
     static config = {
-        className: 'GO.bookmarks.CategoriesDialog',
+        className: 'GO.community.bookmarks.CategoriesDialog',
         cls      : ['go-bookmarks-categories'],
         modal    : true,
         resizable: true,

@@ -12,20 +12,20 @@ const RELOAD_INTERVAL = 15 * 60 * 1000;
 /**
  * @summary Start page portlet "E-mail" (classic GO.email.PortletPanel: a folder TabPanel over a GO.email.MessagesGrid):
  * a closable tab per folder the user chose for it (em_portlet_folders, email/portlet/portletFoldersByUser), each with
- * the folder's GO.email.view.MessagesGrid, loaded when its tab is shown. Closing a tab takes the folder off the
+ * the folder's GO.legacy.email.view.MessagesGrid, loaded when its tab is shown. Closing a tab takes the folder off the
  * portlet (email/portlet/disablePortletFolder); a double click opens the message in a window and marks it read.
  * "Settings" picks the folders (PortletFoldersDialog).
  *
- * @class GO.email.portlet.EmailPortlet
+ * @class GO.legacy.email.portlet.EmailPortlet
  * @extends Neo.tab.Container
  */
 class EmailPortlet extends TabContainer {
     static config = {
         /**
-         * @member {String} className='GO.email.portlet.EmailPortlet'
+         * @member {String} className='GO.legacy.email.portlet.EmailPortlet'
          * @protected
          */
-        className: 'GO.email.portlet.EmailPortlet',
+        className: 'GO.legacy.email.portlet.EmailPortlet',
         cls      : ['go-email-portlet'],
         items    : []
     }

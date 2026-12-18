@@ -12,7 +12,7 @@ const {default: client}  = await import('../src/jmap/Client.mjs'),
 
 const SP = StartPage.prototype;
 
-describe('GO.summary.StartPage: several instances of a portlet type', () => {
+describe('GO.legacy.summary.StartPage: several instances of a portlet type', () => {
     const single   = {id: 'portlet-note', title: 'Notes'},
           multiple = {id: 'portlet-due', title: 'Due jobs', multiple: true, settings: {limit: 10}};
     let stored, getAddon, session, page;
@@ -102,7 +102,7 @@ describe('GO.summary.StartPage: several instances of a portlet type', () => {
     });
 });
 
-describe('GO.summary.Portlet settings hook', () => {
+describe('GO.legacy.summary.Portlet settings hook', () => {
     const fake = (editSettings, settings = {vesselId: 1}) => ({
         portlet   : {id: 'portlet-due', title: 'Due jobs', settings: {limit: 10, vesselId: null}, editSettings},
         instanceId: 'portlet-due-a',

@@ -9,16 +9,16 @@ const t = translator('community', 'tasks');
  *
  *     {module: TaskListGroupingCombo, flex: 'none'}
  *
- * @class GO.tasks.form.TaskListGroupingCombo
+ * @class GO.community.tasks.form.TaskListGroupingCombo
  * @extends GO.form.ComboBox
  */
 class TaskListGroupingCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.TaskListGroupingCombo'
+         * @member {String} className='GO.community.tasks.form.TaskListGroupingCombo'
          * @protected
          */
-        className    : 'GO.tasks.form.TaskListGroupingCombo',
+        className    : 'GO.community.tasks.form.TaskListGroupingCombo',
         entity       : 'TaskListGrouping',
         name         : 'groupingId',
         labelText    : t('Group'),

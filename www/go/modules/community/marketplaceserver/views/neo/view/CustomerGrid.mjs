@@ -13,19 +13,19 @@ const t = translator('community', 'marketplaceserver');
 /**
  * @summary The Customers tab (classic CustomerGrid): user, company, status (active / pending verification / disabled),
  * Stripe customer id and creation date, newest first; search (company and user), Add (a manual customer for any user,
- * GO.marketplaceserver.view.CustomerDialog), double click Edit. The row ⋮ holds the account actions: Disable account,
+ * GO.community.marketplaceserver.view.CustomerDialog), double click Edit. The row ⋮ holds the account actions: Disable account,
  * or Enable account / Verify & enable, Resend verification e-mail (unverified accounts), Issue token (the plain token
  * shown once) and Delete. Loads when the main view asks (load()).
- * @class GO.marketplaceserver.view.CustomerGrid
+ * @class GO.community.marketplaceserver.view.CustomerGrid
  * @extends GO.grid.EntityList
  */
 class CustomerGrid extends EntityList {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.CustomerGrid'
+         * @member {String} className='GO.community.marketplaceserver.view.CustomerGrid'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.CustomerGrid',
+        className: 'GO.community.marketplaceserver.view.CustomerGrid',
         mayAdd   : true
     }
 

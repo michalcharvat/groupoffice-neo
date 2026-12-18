@@ -11,7 +11,7 @@ const t = translator('community', 'jitsimeet');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.jitsimeet.view.SystemSettingsPanel',
+        className    : 'GO.community.jitsimeet.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'jitsimeet'
     }

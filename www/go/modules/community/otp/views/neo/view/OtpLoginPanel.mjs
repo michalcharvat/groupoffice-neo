@@ -10,7 +10,7 @@ const t = translator('community', 'otp');
  */
 class OtpLoginPanel extends AuthenticatorPanel {
     static config = {
-        className: 'GO.otp.view.OtpLoginPanel'
+        className: 'GO.community.otp.view.OtpLoginPanel'
     }
 
     createFields() {

@@ -20,12 +20,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Value: CalendarEvent.participants, {principalId|email: Participant}; each row keeps its participant whole.
  *
  * Events: beforeAdd {principal, empty}, change {value}, writeEmail {email}
- * @class GO.calendar.field.ParticipantField
+ * @class GO.community.calendar.field.ParticipantField
  * @extends GO.form.GridField
  */
 class ParticipantField extends GridField {
     static config = {
-        className: 'GO.calendar.field.ParticipantField',
+        className: 'GO.community.calendar.field.ParticipantField',
         cls      : ['go-cal-participants'],
         fields   : ['id', 'participant'],
         // rows come from the input above, they leave through the row ⋮

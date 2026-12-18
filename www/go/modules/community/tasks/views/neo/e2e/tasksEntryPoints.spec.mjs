@@ -16,7 +16,7 @@ test.afterEach(async ({page}) => {
 
 /** fills the open task dialog's title, clicks Save and waits until it closes */
 async function saveTaskDialog(app, page, title) {
-	const id     = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const id     = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  saveId = await component(app, {reference: 'saveButton'}, {rootId: id});
 
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the task dialog ready');
@@ -64,7 +64,7 @@ test('tasks entry points: header + Task, header search, a note\'s + → Task, th
 		await search.locator('input').first().pressSequentially(T('found'));
 		await search.locator('.go-search-result', {hasText: T('found')}).click();
 		await until(async () => new URL(page.url()).hash === '#tasks/task/' + found, 'the route of the found task');
-		const detailId = await component(app, {className: 'GO.tasks.TaskDetail'});
+		const detailId = await component(app, {className: 'GO.community.tasks.TaskDetail'});
 		await until(async () => String((await app.getComponent(detailId, ['record'])).record?.id) === found, 'the found task in the detail');
 
 		// row 6: the host task's "+" → Task: the default list, today, linked to the note on save; not opened (redirectOnSave off)
@@ -74,7 +74,7 @@ test('tasks entry points: header + Task, header search, a note\'s + → Task, th
 		await until(async () => !(await app.getComponent(addId, ['disabled'])).disabled, 'the add button enabled');
 		await page.locator('#' + addId).click();
 		await page.locator('.go-menu').getByText('Task', {exact: true}).click();
-		const linkedDialog = await component(app, {className: 'GO.tasks.TaskDialog'});
+		const linkedDialog = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		await until(async () => String(await app.callMethod(await component(app, {reference: 'tasklistId'}, {rootId: linkedDialog}), 'getSubmitValue')) === list, 'the default list');
 		await saveTaskDialog(app, page, T('linked'));
 		const linked = await until(() => taskByTitle(page, T('linked')), 'the linked task saved');
@@ -85,7 +85,7 @@ test('tasks entry points: header + Task, header search, a note\'s + → Task, th
 		expect(new URL(page.url()).hash).toBe('#tasks/task/' + host);
 
 		// rows 74, 75: the host's "Incomplete tasks" card lists it; its check completes it, it moves to "Completed tasks"
-		const cards = (await app.queryComponent({className: 'GO.tasks.TaskLinkCard'}, ['id', 'complete'])),
+		const cards = (await app.queryComponent({className: 'GO.community.tasks.TaskLinkCard'}, ['id', 'complete'])),
 			  open  = page.locator('#' + cards.find(c => c.properties.complete === false).id),
 			  done  = page.locator('#' + cards.find(c => c.properties.complete === true).id);
 		await expect(open.locator('[role=row]', {hasText: T('linked')})).toBeVisible({timeout: 20000});
@@ -116,7 +116,7 @@ test('tasks settings in My account: default list, remember, today as dates, boar
 		await page.locator('.go-menu').getByText('My account', {exact: true}).click();
 		const dialogId = await component(app, {className: 'GO.usersettings.UserSettingsDialog'});
 		await page.locator(`#${dialogId} .neo-tab-header-button`, {hasText: /^\s*(\S+\s*)?Tasks\s*$/}).first().click();
-		const panelId = await component(app, {className: 'GO.tasks.SettingsPanel'}, {rootId: dialogId}),
+		const panelId = await component(app, {className: 'GO.community.tasks.SettingsPanel'}, {rootId: dialogId}),
 			  pick = async (field, text) => {
 				  const comboId = await component(app, {name: field}, {rootId: panelId});
 				  await page.locator(`#${comboId}-trigger-picker`).click();
@@ -156,7 +156,7 @@ test('tasks portlet: visible lists, open and started tasks, a click opens, the c
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'summary'),
 		  addId  = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-		  portletOf = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+		  portletOf = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 			  .find(c => c.properties['portlet.id'] === 'portlet-tasks')?.id;
 
 	await until(async () => (await app.getComponent(addId, ['menu.length']))['menu.length'] > 0, 'the saved layout to load');
@@ -169,7 +169,7 @@ test('tasks portlet: visible lists, open and started tasks, a click opens, the c
 			await page.locator('.neo-menu-list:visible').getByText('Tasks', {exact: true}).click()
 		}
 		portletId = await until(portletOf, 'the Tasks portlet');
-		const gridId = await component(app, {className: 'GO.tasks.view.TasksPortlet'}, {rootId: portletId}),
+		const gridId = await component(app, {className: 'GO.community.tasks.view.TasksPortlet'}, {rootId: portletId}),
 			  rows   = page.locator(`#${gridId} [role=row]`);
 
 		// row 72: the header's Settings: "Visible lists", saved to taskPortletTaskLists

@@ -11,7 +11,7 @@ import {settings}    from './util.mjs';
  *
  * @param {Object} ctx {appName, windowId, entity, entityId, record}
  * @param {Boolean} isOrganization
- * @returns {Promise<GO.addressbook.view.ContactDialog>}
+ * @returns {Promise<GO.community.addressbook.view.ContactDialog>}
  */
 export default async function openLinkedContact({appName, windowId, entity, entityId, record}, isOrganization) {
     const [{default: ContactDialog}, , {ids: writable}] = await Promise.all([

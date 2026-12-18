@@ -13,11 +13,11 @@ const t = translator('community', 'calendar');
  *
  * Compact (a month, not "weeks", on a phone: setPhone() by Main): short week rows with a dot per item instead of the
  * lines, a tap selects a day (`selectDay` {day}; one of another month: `monthClick`) and the selected day's items show
- * in `agenda` (a GO.calendar.DayList, owned by Main, hidden otherwise)
+ * in `agenda` (a GO.community.calendar.DayList, owned by Main, hidden otherwise)
  */
 class MonthView extends CalendarView {
     static config = {
-        className: 'GO.calendar.MonthView',
+        className: 'GO.community.calendar.MonthView',
         baseCls  : ['go-cal', 'month']
     }
 
@@ -31,7 +31,7 @@ class MonthView extends CalendarView {
     phone = false
     /** @member {Boolean} compact dots instead of lines, a tap selects the day: a month on a phone (render()) */
     compact = false
-    /** @member {GO.calendar.DayList|null} agenda shows the selected day's items while compact */
+    /** @member {GO.community.calendar.DayList|null} agenda shows the selected day's items while compact */
     agenda = null
     /** @member {Number} dots most dots per day while compact */
     dots = 3

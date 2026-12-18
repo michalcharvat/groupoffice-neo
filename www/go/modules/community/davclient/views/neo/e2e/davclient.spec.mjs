@@ -41,13 +41,13 @@ test('DAV Accounts: an account that can\'t connect shows its error, Sync reports
 
 	await page.locator(`#${cardsId} > .neo-tab-header-toolbar`).getByText('DAV Accounts', {exact: true}).click();
 
-	const panelId = await until(() => component(app, {className: 'GO.davclient.view.AccountsPanel'}, {rootId: dialogId}), 'the DAV Accounts card'),
+	const panelId = await until(() => component(app, {className: 'GO.community.davclient.view.AccountsPanel'}, {rootId: dialogId}), 'the DAV Accounts card'),
 		  panel   = page.locator('#' + panelId),
 		  row     = () => panel.locator('[role=row]', {hasText: name}).filter({visible: true});
 
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: panelId})).click();
 
-	const accountId = await until(() => component(app, {className: 'GO.davclient.view.AccountDialog'}), 'the account dialog'),
+	const accountId = await until(() => component(app, {className: 'GO.community.davclient.view.AccountDialog'}), 'the account dialog'),
 		  account   = page.locator('#' + accountId),
 		  saveId    = await component(app, {reference: 'saveButton'}, {rootId: accountId}),
 		  fill      = async (field, value) => page.locator(`#${await component(app, {name: field}, {rootId: accountId})} input`).first().fill(value);
@@ -99,7 +99,7 @@ test('DAV Accounts: an account that can\'t connect shows its error, Sync reports
 	const ask = async () => {
 		await row().locator('[data-action="goAction-menu"]').click();
 		await page.locator('.neo-menu-list:visible').getByText('Delete', {exact: true}).click();
-		const keepId = await until(() => component(app, {className: 'GO.davclient.view.KeepDataDialog'}), 'Keep calendar data?');
+		const keepId = await until(() => component(app, {className: 'GO.community.davclient.view.KeepDataDialog'}), 'Keep calendar data?');
 		await expect(page.locator('#' + keepId)).toContainText('Do you want to keep the synchronised calendars or delete those as well?');
 		return page.locator('#' + keepId)
 	};

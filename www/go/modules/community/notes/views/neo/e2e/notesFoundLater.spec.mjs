@@ -116,7 +116,7 @@ test('notes: a book the user only reads: double click and Enter don\'t edit, a d
 			  other = await makeBook(page, name + ' other', []),
 			  {app, gridId, listId} = await openNotes(page, neuralLink),
 			  theirs = String(notes.r.id),
-			  dialogs = async () => (await app.queryComponent({className: 'GO.notes.view.NoteDialog'}, ['id'])).length,
+			  dialogs = async () => (await app.queryComponent({className: 'GO.community.notes.view.NoteDialog'}, ['id'])).length,
 			  rowOf = async id => page.locator(`#${gridId} [role=row][data-row-id="${(await records(app, gridId)).findIndex(n => String(n.id) === id)}"]`);
 
 		const [[, {list: [readBook]}]] = await jmap(page, [['NoteBook/get', {ids: [readBookId], properties: ['permissionLevel']}, 'g']]);
@@ -125,11 +125,11 @@ test('notes: a book the user only reads: double click and Enter don\'t edit, a d
 		await showBooks(app, listId, gridId, [readBookId, own.bookId], 2);
 
 		const dialogNoteId = async () => {
-				  const [dialog] = await app.queryComponent({className: 'GO.notes.view.NoteDialog'}, ['noteId']);
+				  const [dialog] = await app.queryComponent({className: 'GO.community.notes.view.NoteDialog'}, ['noteId']);
 				  return dialog ? String(dialog.properties.noteId) : null
 			  },
 			  closeDialog = async () => {
-				  await app.callMethod(await component(app, {className: 'GO.notes.view.NoteDialog'}), 'close');
+				  await app.callMethod(await component(app, {className: 'GO.community.notes.view.NoteDialog'}), 'close');
 				  await until(async () => !(await dialogs()), 'the dialog closed')
 			  },
 			  mine = own.ids[name + ' mine'];
@@ -213,7 +213,7 @@ test('notes: the 6.8 route #note/<id> opens the note at #notes/note/<id>', async
 	await until(async () => new URL(page.url()).hash === '#notes/note/' + id, 'the hash rewritten to #notes/note/' + id);
 
 	// the view the shell opened by itself (openModule() would route again)
-	const viewId   = await component(app, {className: 'GO.notes.view.Main'}),
+	const viewId   = await component(app, {className: 'GO.community.notes.view.Main'}),
 		  detailId = await component(app, {reference: 'detail'}, {rootId: viewId});
 
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name, 'the note in the detail');
@@ -231,7 +231,7 @@ test('note dialog: the emoji button inserts the picked emoji, saved with the not
 	await showBooks(app, listId, gridId, [own.bookId], 1);
 	await page.locator(`#${gridId} [role=row][data-row-id="0"]`).dblclick();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  emoji    = dialog.locator('.go-htmleditor-emoji');
 

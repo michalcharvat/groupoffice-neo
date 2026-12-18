@@ -235,16 +235,16 @@ function createColumns(enabledColumns) {
  *     {module: ContactGrid, reference: 'grid', flex: 1}
  *     {module: ContactGrid, stateId: 'contact-duplicate', enabledColumns: ['name', 'organizations', 'emailAddresses', 'phoneNumbers', 'addressbook']}
  *
- * @class GO.addressbook.view.ContactGrid
+ * @class GO.community.addressbook.view.ContactGrid
  * @extends GO.grid.GridPanel
  */
 class ContactGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.view.ContactGrid'
+         * @member {String} className='GO.community.addressbook.view.ContactGrid'
          * @protected
          */
-        className: 'GO.addressbook.view.ContactGrid'
+        className: 'GO.community.addressbook.view.ContactGrid'
     }
 
     /**

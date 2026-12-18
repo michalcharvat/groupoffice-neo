@@ -2,7 +2,7 @@ import Model from '../../../../../../../views/neo/node_modules/neo.mjs/src/data/
 
 class Note extends Model {
     static config = {
-        className  : 'GO.notes.model.Note',
+        className  : 'GO.community.notes.model.Note',
         keyProperty: 'id',
         fields     : [
             {name: 'id',              type: 'String'},

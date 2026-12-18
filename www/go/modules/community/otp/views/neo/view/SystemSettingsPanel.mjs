@@ -12,7 +12,7 @@ const t = translator('community', 'otp');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.otp.view.SystemSettingsPanel',
+        className    : 'GO.community.otp.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'otp'
     }

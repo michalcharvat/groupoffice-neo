@@ -26,8 +26,8 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 	await page.locator('#' + newId).click();
 
 	// the note book picker starts at a book the user may add notes to, shown by its name
-	const dialogId    = await component(app, {className: 'GO.notes.view.NoteDialog'}),
-		  bookComboId = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: dialogId}),
+	const dialogId    = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
+		  bookComboId = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: dialogId}),
 		  [, [, {list: books}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 20}}, 'q'],
 			  ['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id', 'name']}, 'g']]);
 
@@ -36,7 +36,7 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 		return value && books.some(b => String(b.id) === String(value.id) && b.name === value.name)
 	}, 'a writable note book, by its name, in the dialog');
 
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'}, page);
+	await saveDialog(app, 'GO.community.notes.view.NoteDialog', {name, content: '<p>made by e2e</p>'}, page);
 
 	// the grid pages: search for it with the toolbar's search
 	await searchToolbar(page, app, newId, name);
@@ -50,7 +50,7 @@ test('notes: create, show, edit and delete a note through the UI', async ({neura
 
 	// edit through the detail's edit button
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name: name + ' edited'}, page);
+	await saveDialog(app, 'GO.community.notes.view.NoteDialog', {name: name + ' edited'}, page);
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === name + ' edited', 'the edited name in the detail');
 
 	// delete like the detail's More > Delete, confirm
@@ -201,7 +201,7 @@ test('notes: the permissions of a note book are read-only without manage', async
 			await page.locator('.neo-menu-list:visible .neo-list-item', {hasText: 'Edit'}).click()
 		}
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteBookDialog'}),
 			  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId});
 
 		// the Permissions tab, for the screenshots
@@ -335,7 +335,7 @@ test('notes: Add needs a checked creatable book; Enter edits the selected note',
 		await clickRow(page, app, gridId, id);
 		await page.keyboard.press('Enter');
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'});
 
 		expect(String((await app.getComponent(dialogId, ['noteId'])).noteId)).toBe(id);
 		await app.callMethod(dialogId, 'close');
@@ -374,7 +374,7 @@ test('notes: a type switch focuses the new editor; Ctrl+Enter in the HTML editor
 		await until(async () => (await app.getComponent(addId, ['disabled'])).disabled === false, 'Add enabled');
 		await page.locator('#' + addId).click();
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 			  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 			  typeId   = await component(app, {reference: 'typeButton'}, {rootId: dialogId}),

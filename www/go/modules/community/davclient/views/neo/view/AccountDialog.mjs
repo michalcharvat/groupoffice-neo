@@ -20,7 +20,7 @@ const t = translator('community', 'davclient');
  */
 class AccountDialog extends Dialog {
     static config = {
-        className    : 'GO.davclient.view.AccountDialog',
+        className    : 'GO.community.davclient.view.AccountDialog',
         cls          : ['go-davclient-account'],
         entityName   : 'DavAccount',
         title        : t('Account'),

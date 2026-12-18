@@ -103,9 +103,9 @@ test('the other GO 26 main buttons are split buttons', async ({neuralLink, page}
 
 	const calId = await openModule(app, 'calendar');
 
-	await app.callMethod(await component(app, {className: 'GO.calendar.view.Main'}, {rootId: calId}), 'openResourcesDialog');
+	await app.callMethod(await component(app, {className: 'GO.community.calendar.view.Main'}, {rootId: calId}), 'openResourcesDialog');
 
-	const resId = await component(app, {className: 'GO.calendar.ResourcesDialog'});
+	const resId = await component(app, {className: 'GO.community.calendar.ResourcesDialog'});
 
 	await expectMainButton(page, '#' + await component(app, {className: 'GO.button.SplitButton'}, {rootId: resId}), 'resources');
 	await app.callMethod(resId, 'close');

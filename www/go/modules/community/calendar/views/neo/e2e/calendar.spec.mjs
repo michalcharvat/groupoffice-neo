@@ -30,8 +30,8 @@ test('calendar: the event dialog picks from the calendars the user may add to, a
 	// a new event: the options are the writable calendars, the value one of them
 	await app.callMethod(viewId, 'onNew');
 
-	let dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
-		comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+	let dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
+		comboId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
 
 	await until(async () => {
 		const {'store.items': items, value} = await app.getComponent(comboId, ['store.items', 'value']);
@@ -53,8 +53,8 @@ test('calendar: the event dialog picks from the calendars the user may add to, a
 	try {
 		await app.callMethod(viewId, 'openEventById', [eventId]);
 
-		dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
-		comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+		dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
+		comboId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
 
 		const name = list.find(c => String(c.id) === calendarId).name;
 
@@ -70,7 +70,7 @@ test('calendar: the event dialog picks from the calendars the user may add to, a
 		await page.getByText(title, {exact: true}).first().click();
 
 		const detailId = await component(app, {reference: 'listDetail'}, {rootId: viewId}),
-			  fieldId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: detailId});
+			  fieldId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: detailId});
 
 		await until(async () => {
 			const {hidden, value, 'store.items': items} = await app.getComponent(fieldId, ['hidden', 'value', 'store.items']);
@@ -95,8 +95,8 @@ test('calendar: the category dialog picks a calendar through CalendarCombo, mana
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'openCategoryDialog');
 
-	const dialogId = await component(app, {className: 'GO.calendar.CategoryDialog'}),
-		  comboId  = await component(app, {className: 'GO.calendar.form.CalendarCombo'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.CategoryDialog'}),
+		  comboId  = await component(app, {className: 'GO.community.calendar.form.CalendarCombo'}, {rootId: dialogId}),
 		  {jmapFilter, value} = await app.getComponent(comboId, ['jmapFilter', 'value']);
 
 	expect(jmapFilter).toEqual({isSubscribed: true, davaccountId: null, permissionLevel: 50});
@@ -135,8 +135,8 @@ test('calendar: the publish switch of a calendar publishes it and shows the URL'
 		await app.callMethod(viewId, 'initialLoad.then');
 		await app.callMethod(viewId, 'openCalendarDialog', [{id: calendarId}]);
 
-		const dialogId  = await component(app, {className: 'GO.calendar.CalendarDialog'}),
-			  fieldId   = await component(app, {className: 'GO.calendar.field.PublishField'}, {rootId: dialogId}),
+		const dialogId  = await component(app, {className: 'GO.community.calendar.CalendarDialog'}),
+			  fieldId   = await component(app, {className: 'GO.community.calendar.field.PublishField'}, {rootId: dialogId}),
 			  switchId  = await component(app, {reference: 'publishSwitch'}, {rootId: fieldId}),
 			  urlId     = await component(app, {reference: 'publishUrl'}, {rootId: fieldId});
 
@@ -202,8 +202,8 @@ test('calendar: an administrator sees the publish switch of a resource', async (
 		await app.callMethod(viewId, 'initialLoad.then');
 		await app.callMethod(viewId, 'openCalendarDialog', [{id: resourceId, groupId}]);
 
-		const dialogId = await component(app, {className: 'GO.calendar.ResourceDialog'}),
-			  fieldId  = await component(app, {className: 'GO.calendar.field.PublishField'}, {rootId: dialogId});
+		const dialogId = await component(app, {className: 'GO.community.calendar.ResourceDialog'}),
+			  fieldId  = await component(app, {className: 'GO.community.calendar.field.PublishField'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(fieldId, ['hidden'])).hidden === false, 'the publish switch of a saved resource');
 
@@ -245,7 +245,7 @@ test('calendar: the birthday calendar system setting hides the Birthdays calenda
 
 		const settingsId = await openSystemSettings(app, 'community-calendar');
 
-		await component(app, {className: 'GO.calendar.view.SystemSettingsPanel'}, {rootId: settingsId});
+		await component(app, {className: 'GO.community.calendar.view.SystemSettingsPanel'}, {rootId: settingsId});
 	} finally {
 		await setBirthdays(mod.settings?.enableBirthdayCalendar ?? true)
 	}
@@ -333,8 +333,8 @@ test('calendar: a new event in a resource calendar books the resource', async ({
 
 		await app.callMethod(viewId, 'onNew');
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
-			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
 			  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId});
 
 		await app.callMethod(comboId, 'set', [{value: resourceId}]);
@@ -358,8 +358,8 @@ test('calendar: a global category disables the calendar field', async ({neuralLi
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'openCategoryDialog');
 
-	const dialogId = await component(app, {className: 'GO.calendar.CategoryDialog'}),
-		  comboId  = await component(app, {className: 'GO.calendar.form.CalendarCombo'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.CategoryDialog'}),
+		  comboId  = await component(app, {className: 'GO.community.calendar.form.CalendarCombo'}, {rootId: dialogId}),
 		  checkId  = await component(app, {reference: 'globalField'}, {rootId: dialogId});
 
 	await app.setProperties(checkId, {checked: true});
@@ -396,7 +396,7 @@ test('calendar: the dialog of a resource that is not subscribed shows its group'
 		// the Subscribe dialog's Edit
 		await app.callMethod(viewId, 'openCalendarDialog', [{id: resourceId, groupId}]);
 
-		const dialogId = await component(app, {className: 'GO.calendar.ResourceDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.ResourceDialog'}),
 			  comboId  = await component(app, {className: 'GO.form.LocalCombo'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === String(groupId), 'the resource\'s group');
@@ -431,8 +431,8 @@ test('calendar: the first drag in a split view row draws the event in that row\'
 		await page.mouse.move(box.x + 40, box.y + 32);
 		await page.mouse.up();
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
-			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(comboId, ['value'])).value?.id === calendarId, 'the row\'s calendar');
 
@@ -500,8 +500,8 @@ test('calendar: the timeline shows a resource row with its event and creates an 
 		await page.mouse.move(from.x + from.width * 1.5, y);
 		await page.mouse.up();
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
-			  comboId  = await component(app, {className: 'GO.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
+			  comboId  = await component(app, {className: 'GO.community.calendar.form.WritableCalendarCombo'}, {rootId: dialogId}),
 			  startId  = await component(app, {reference: 'startField'}, {rootId: dialogId}),
 			  endId    = await component(app, {reference: 'endField'}, {rootId: dialogId}),
 			  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId});
@@ -606,8 +606,8 @@ test('calendar: a changed occurrence opens with its own reminder', async ({neura
 		await occurrence.waitFor();
 		await occurrence.dblclick();
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
-			  alertId  = await component(app, {className: 'GO.calendar.field.AlertField'}, {rootId: dialogId});
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
+			  alertId  = await component(app, {className: 'GO.community.calendar.field.AlertField'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(alertId, ['value'])).value === '-PT15M', 'the occurrence\'s reminder');
 
@@ -635,7 +635,7 @@ test('calendar: the dialog of an unsubscribed calendar has its general tab off',
 		// the Subscribe dialog's Edit
 		await app.callMethod(viewId, 'openCalendarDialog', [{id: calendarId}]);
 
-		const dialogId  = await component(app, {className: 'GO.calendar.CalendarDialog'}),
+		const dialogId  = await component(app, {className: 'GO.community.calendar.CalendarDialog'}),
 			  creatorId = await component(app, {reference: 'useCreatorAlertsField'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(creatorId, ['hidden'])).hidden === true, 'no creator notifications for the owner');
@@ -672,7 +672,7 @@ test('calendar: the resources dialog searches the resources of a group', async (
 		await app.callMethod(viewId, 'initialLoad.then');
 		await app.callMethod(viewId, 'openResourcesDialog');
 
-		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.ResourcesDialog'}),
 			  gridId   = await component(app, {reference: 'resourceGrid'}, {rootId: dialogId}),
 			  count    = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
@@ -698,7 +698,7 @@ test('calendar: a user without mayChangeResources opens the resources dialog wit
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'openResourcesDialog');
 
-	const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'});
+	const dialogId = await component(app, {className: 'GO.community.calendar.ResourcesDialog'});
 
 	await page.locator('.go-cal-resources-dialog').waitFor();
 
@@ -759,7 +759,7 @@ test('calendar: the subscribe dialog loads the next page as its list scrolls to 
 		await app.callMethod(viewId, 'initialLoad.then');
 		await app.callMethod(viewId, 'openSubscribeDialog');
 
-		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.SubscribeDialog'}),
 			  gridId   = await component(app, {reference: 'grid'}, {rootId: dialogId}),
 			  loaded   = async () => (await app.getComponent(gridId, ['store.count']))['store.count'];
 
@@ -792,7 +792,7 @@ test('calendar: the import dialog lets the user pick the calendar', async ({neur
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'importIcs', [{id: String(calendar.id), name: calendar.name}]);
 
-	const dialogId = await component(app, {className: 'GO.calendar.ImportDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.ImportDialog'}),
 		  comboId  = await component(app, {reference: 'calendarField'}, {rootId: dialogId});
 
 	await until(async () => {
@@ -819,7 +819,7 @@ test('calendar: picking a suggested participant after typing the whole e-mail ke
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'onNew');
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  fieldId  = await component(app, {reference: 'participantField'}, {rootId: dialogId}),
 		  input    = page.locator(`#${fieldId} .go-autocomplete-input`);
 

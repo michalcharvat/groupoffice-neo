@@ -19,7 +19,7 @@ test('maildomains System settings card is the core settings panel and loads the 
 	await login(page, credentials('admin_'));
 
 	const app     = await neuralLink.connectToApp('go'),
-		  panelId = (await openSystemSettings(app, 'maildomains'), await component(app, {className: 'GO.maildomains.view.SystemSettingsPanel'}));
+		  panelId = (await openSystemSettings(app, 'maildomains'), await component(app, {className: 'GO.community.maildomains.view.SystemSettingsPanel'}));
 
 	await until(async () => (await app.getComponent(panelId, ['currentId'])).currentId, 'the maildomains module loaded');
 
@@ -41,7 +41,7 @@ test('UserChips menu stays attached to its field when the list fits neither side
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  tabId    = await component(app, {reference: 'generalTab'}, {rootId: dialogId});
 
 	try {

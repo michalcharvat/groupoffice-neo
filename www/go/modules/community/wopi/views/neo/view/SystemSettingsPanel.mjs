@@ -9,7 +9,7 @@ const t = translator('community', 'wopi');
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className : 'GO.wopi.view.SystemSettingsPanel',
+        className : 'GO.community.wopi.view.SystemSettingsPanel',
         entity    : 'WopiService',
         properties: ['id', 'name', 'type', 'url'],
         dialog    : () => import('./ServiceDialog.mjs'),

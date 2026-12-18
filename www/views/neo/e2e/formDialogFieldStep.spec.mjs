@@ -12,7 +12,7 @@ test('GO.form.Dialog: fields straight in a card step as in a fieldset', async ({
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  tabId    = await component(app, {reference: 'generalTab'}, {rootId: dialogId}),
 		  field    = (name, config = {}) => ({className: 'Neo.form.field.Text', name, labelText: name, flex: 'none', ...config});
 

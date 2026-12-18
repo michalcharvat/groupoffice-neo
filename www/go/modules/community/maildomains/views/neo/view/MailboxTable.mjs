@@ -12,16 +12,16 @@ import {auditColumns, quotaRenderer, renderPrincipalNames, rowMenuColumn, t, usa
  *
  *     {module: MailboxTable, reference: 'grid'}
  *
- * @class GO.maildomains.view.MailboxTable
+ * @class GO.community.maildomains.view.MailboxTable
  * @extends GO.grid.GridPanel
  */
 class MailboxTable extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.maildomains.view.MailboxTable'
+         * @member {String} className='GO.community.maildomains.view.MailboxTable'
          * @protected
          */
-        className      : 'GO.maildomains.view.MailboxTable',
+        className      : 'GO.community.maildomains.view.MailboxTable',
         notifyLoadError: true,
         stateId        : 'maildomains-mailboxes',
         columns        : [{

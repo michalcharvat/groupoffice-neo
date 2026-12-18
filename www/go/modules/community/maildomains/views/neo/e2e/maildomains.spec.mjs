@@ -13,7 +13,7 @@ test('maildomains: domain and mailbox dialogs, mailboxes grid and the auto expun
 
 	// a new domain through the Add button; new mailboxes expunge after 14 days
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: viewId})).click();
-	await saveDialog(app, 'GO.maildomains.view.DomainDialog', {domain, defaultAutoExpunge: '14d'});
+	await saveDialog(app, 'GO.community.maildomains.view.DomainDialog', {domain, defaultAutoExpunge: '14d'});
 
 	const get = async () => {
 		const [[, {list}]] = await jmap(page, [['MailDomain/get', {properties: ['id', 'domain', 'defaultAutoExpunge']}, 'g']]);
@@ -29,18 +29,18 @@ test('maildomains: domain and mailbox dialogs, mailboxes grid and the auto expun
 
 	// a mailbox through the MailboxTable card's Add: the dialog starts with the domain's expunge period
 	const cardId = await component(app, {reference: 'mailboxes'}, {rootId: detailId}),
-		  gridId = await component(app, {className: 'GO.maildomains.view.MailboxTable'}, {rootId: cardId});
+		  gridId = await component(app, {className: 'GO.community.maildomains.view.MailboxTable'}, {rootId: cardId});
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'addButton'}, {rootId: cardId}), ['disabled'])).disabled === false, 'Add enabled');
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: cardId})).click();
 
-	const fieldId = await component(app, {className: 'GO.maildomains.form.AutoExpungeField'});
+	const fieldId = await component(app, {className: 'GO.community.maildomains.form.AutoExpungeField'});
 	await until(async () => (await app.getComponent(fieldId, ['value'])).value === '14d', 'the domain default in the mailbox dialog');
 
 	// the confirmation has no name (not sent): fill it directly
-	const dialogId = await component(app, {className: 'GO.maildomains.view.MailboxDialog'});
+	const dialogId = await component(app, {className: 'GO.community.maildomains.view.MailboxDialog'});
 	await app.setProperties(await component(app, {reference: 'passwordConfirm'}, {rootId: dialogId}), {value: 'e2e-Secret-1'});
-	await saveDialog(app, 'GO.maildomains.view.MailboxDialog', {username: 'box', password: 'e2e-Secret-1', autoExpunge: '0'});
+	await saveDialog(app, 'GO.community.maildomains.view.MailboxDialog', {username: 'box', password: 'e2e-Secret-1', autoExpunge: '0'});
 
 	const [[, {list: boxes}]] = await jmap(page, [['MailBox/query', {filter: {domainId: created.id}}, 'q'],
 		['MailBox/get', {'#ids': {resultOf: 'q', name: 'MailBox/query', path: '/ids'}, properties: ['username', 'autoExpunge']}, 'g']]).then(r => [r[1]]);
@@ -52,6 +52,6 @@ test('maildomains: domain and mailbox dialogs, mailboxes grid and the auto expun
 
 	// editing the domain: only the changed period is sent
 	await app.callMethod(detailId, 'onEdit');
-	await saveDialog(app, 'GO.maildomains.view.DomainDialog', {defaultAutoExpunge: '0'});
+	await saveDialog(app, 'GO.community.maildomains.view.DomainDialog', {defaultAutoExpunge: '0'});
 	await until(async () => (await get()).defaultAutoExpunge === '0', 'the domain period switched off');
 });

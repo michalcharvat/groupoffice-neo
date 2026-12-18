@@ -56,7 +56,7 @@ test('addressbook ⋮: look for duplicates and merge them; labels PDF; vCard exp
 
 		// row 29: Look for duplicates lists contacts of equal name and type; Merge selected keeps one with both values
 		await more('Look for duplicates');
-		const dupId  = await component(app, {className: 'GO.addressbook.view.DuplicateDialog'}),
+		const dupId  = await component(app, {className: 'GO.community.addressbook.view.DuplicateDialog'}),
 			  dupGrid = await component(app, {reference: 'grid'}, {rootId: dupId}),
 			  // every row, not only ours: the dialog merges what is selected, also other users' contacts
 			  dupIds  = async () => (await records(app, dupGrid)).map(r => String(r.id)),
@@ -81,7 +81,7 @@ test('addressbook ⋮: look for duplicates and merge them; labels PDF; vCard exp
 
 		// row 31: ⋮ → Export → Labels: a PDF of the grid's contacts
 		await more('Export', 'Labels');
-		const labelsId = await component(app, {className: 'GO.addressbook.view.LabelsDialog'}),
+		const labelsId = await component(app, {className: 'GO.community.addressbook.view.LabelsDialog'}),
 			  labelsDownload = page.waitForEvent('download');
 		await page.locator('#' + await component(app, {reference: 'downloadButton'}, {rootId: labelsId})).click();
 		expect((await labelsDownload).suggestedFilename()).toMatch(/\.pdf$/i);
@@ -97,7 +97,7 @@ test('addressbook ⋮: look for duplicates and merge them; labels PDF; vCard exp
 
 		// row 28: ⋮ → Import: a vCard into the selected book
 		await more('Import');
-		const importId = await component(app, {className: 'GO.addressbook.view.ImportDialog'}),
+		const importId = await component(app, {className: 'GO.community.addressbook.view.ImportDialog'}),
 			  bookComboId = await component(app, {reference: 'addressBook'}, {rootId: importId});
 		await until(async () => String((await app.getComponent(bookComboId, ['value'])).value?.id ?? (await app.getComponent(bookComboId, ['value'])).value) === bookId, 'the selected book preset');
 		await page.locator(`#${importId} input[type=file]`).setInputFiles({
@@ -141,7 +141,7 @@ test('addressbook entry points: header "+" → Contact, header search, the birth
 	await page.locator(`#${topbarId} .go-header-button`, {hasText: /^add$/}).last().click();
 	await page.locator('.go-menu').getByText('Contact', {exact: true}).click();
 	const ab = await abHelpers(page, app);
-	await ab.saveNameDialog('GO.addressbook.view.ContactDialog', 'Quick ' + prefix);
+	await ab.saveNameDialog('GO.community.addressbook.view.ContactDialog', 'Quick ' + prefix);
 	const [[, {ids: quickIds}]] = await until(async () => {
 		const r = await jmap(page, [['Contact/query', {filter: {text: 'Quick ' + prefix}}, 'q']]);
 		return r[0][1].ids.length && r
@@ -159,7 +159,7 @@ test('addressbook entry points: header "+" → Contact, header search, the birth
 	// row 65: the start page's Upcoming birthdays: name, age; a click opens the contact
 	const startId = await openModule(app, 'summary'),
 		  portletIds = await until(async () => {
-			  const list = (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
+			  const list = (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
 			  return list.length && list.map(c => c.properties['portlet.id'])
 		  }, 'the start page portlets');
 	let addedPortletId = null;
@@ -168,11 +168,11 @@ test('addressbook entry points: header "+" → Contact, header search, the birth
 		if (!portletIds.includes('portlet-birthdays')) {
 			await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: startId})).click();
 			await page.locator('.neo-menu-list:visible').getByText('Upcoming birthdays', {exact: true}).click();
-			addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted']))
+			addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted']))
 				.find(c => c.properties.mounted && c.properties['portlet.id'] === 'portlet-birthdays')?.id, 'the added birthdays portlet')
 		}
 		// the portlet's list has the contact with its age
-		const portletGridId = await component(app, {className: 'GO.addressbook.BirthdaysPortlet'});
+		const portletGridId = await component(app, {className: 'GO.community.addressbook.BirthdaysPortlet'});
 		await until(async () => (await records(app, portletGridId)).some(r => r.name === 'Bday ' + prefix && r.age === 30), 'the contact in the portlet\'s list');
 		const row = page.locator('.go-birthdays-portlet:visible .neo-grid-row', {hasText: 'Bday ' + prefix});
 		await expect(row).toContainText('30');

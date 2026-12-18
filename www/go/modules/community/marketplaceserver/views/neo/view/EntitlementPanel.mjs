@@ -10,19 +10,19 @@ const t = translator('community', 'marketplaceserver');
 
 /**
  * @summary The Entitlements tab (classic EntitlementPanel): west a searchable customer list (company, else the
- * user's name), center the picked customer's licenses (GO.marketplaceserver.view.EntitlementGrid). A click on a
+ * user's name), center the picked customer's licenses (GO.community.marketplaceserver.view.EntitlementGrid). A click on a
  * customer scopes the licenses to them; when a reload (search, a push) drops that customer from the list, the
  * licenses are cleared and Add is disabled again. Loads when the main view asks (load()).
- * @class GO.marketplaceserver.view.EntitlementPanel
+ * @class GO.community.marketplaceserver.view.EntitlementPanel
  * @extends GO.modules.ModulePanel
  */
 class EntitlementPanel extends ModulePanel {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.EntitlementPanel'
+         * @member {String} className='GO.community.marketplaceserver.view.EntitlementPanel'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.EntitlementPanel',
+        className: 'GO.community.marketplaceserver.view.EntitlementPanel',
         stateName: 'marketplaceserver-entitlements',
         regions  : {center: {width: 0}, east: false}
     }

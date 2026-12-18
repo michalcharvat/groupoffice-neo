@@ -15,7 +15,7 @@ import {safeUrl, t} from '../util.mjs';
  */
 class BookmarkFrame extends Container {
     static config = {
-        className: 'GO.bookmarks.BookmarkFrame',
+        className: 'GO.community.bookmarks.BookmarkFrame',
         baseCls  : ['go-bookmark-frame', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**

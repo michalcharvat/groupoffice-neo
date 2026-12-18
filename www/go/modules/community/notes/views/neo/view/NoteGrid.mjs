@@ -26,16 +26,16 @@ const principalRenderer = ({value}) => value ? escapeHtml(principalNames.get(Str
  *
  *     {module: NoteGrid, reference: 'grid', flex: 1}
  *
- * @class GO.notes.view.NoteGrid
+ * @class GO.community.notes.view.NoteGrid
  * @extends GO.grid.GridPanel
  */
 class NoteGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.notes.view.NoteGrid'
+         * @member {String} className='GO.community.notes.view.NoteGrid'
          * @protected
          */
-        className: 'GO.notes.view.NoteGrid',
+        className: 'GO.community.notes.view.NoteGrid',
         // GO.grid.GridPanel: `navigate` on a row click, store load errors notified
         navigateOnRowClick: true,
         notifyLoadError   : true,

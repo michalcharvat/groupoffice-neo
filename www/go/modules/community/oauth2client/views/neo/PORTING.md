@@ -8,8 +8,8 @@ the 26 column is the classic `views/extjs3`, which is also the 6.8 one.
 | `Module.js` | `Index.mjs` (`ModuleRegistry.register`) | |
 | `SystemSettingsPanel.js`, `ClientGrid.js` | `view/SystemSettingsPanel.mjs` (core `GO.systemsettings.EntityListPanel` over Oauth2Client) | System settings → OAuth2 Client Settings |
 | `ClientDialog.js` | `view/ClientDialog.mjs` | SystemSettingsPanel |
-| `ClientCombo.js` | `form/ClientCombo.mjs` `GO.oauth2client.form.ClientCombo` (Oauth2Client, name `oauth2_client_id`) | e-mail account dialog (`emailAccount.mjs`) |
-| `DefaultClientCombo.js` | `form/DefaultClientCombo.mjs` `GO.oauth2client.form.DefaultClientCombo` (DefaultClient = provider) | ClientDialog |
+| `ClientCombo.js` | `form/ClientCombo.mjs` `GO.community.oauth2client.form.ClientCombo` (Oauth2Client, name `oauth2_client_id`) | e-mail account dialog (`emailAccount.mjs`) |
+| `DefaultClientCombo.js` | `form/DefaultClientCombo.mjs` `GO.community.oauth2client.form.DefaultClientCombo` (DefaultClient = provider) | ClientDialog |
 | `EmailOverrides.js` (`Ext.override` of the e-mail account dialog), the combo in e-mail `AccountDialog.js` | `emailAccount.mjs` (an `emailAccountDialogCards` contribution of the e-mail module) | e-mail account dialog |
 | "Sign in with …" buttons of the login dialog (`Module::onHead()`) | `login.php` (`Neo::loginButtons()`) | neo login screen |
 

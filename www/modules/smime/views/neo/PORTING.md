@@ -6,15 +6,15 @@ GOUI client. It extends the e-mail client through its extension points (`docs/ne
 
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
-| `PluginAccountDialog.js` (`GO.email.AccountDialog` override: SMIME tab) | `Index.mjs` `emailAccountDialogCards` ("Always sign messages"), `view/CertificatesPanel.mjs` `GO.smime.CertificatesPanel` | e-mail AccountDialog |
-| `PluginAccountDialog.js` upload window | `view/UploadDialog.mjs` `GO.smime.UploadDialog` | CertificatesPanel |
+| `PluginAccountDialog.js` (`GO.email.AccountDialog` override: SMIME tab) | `Index.mjs` `emailAccountDialogCards` ("Always sign messages"), `view/CertificatesPanel.mjs` `GO.legacy.smime.CertificatesPanel` | e-mail AccountDialog |
+| `PluginAccountDialog.js` upload window | `view/UploadDialog.mjs` `GO.legacy.smime.UploadDialog` | CertificatesPanel |
 | `PluginEmailComposer.js` (incl. `sendfailure`: password lost from the session, 4011) | `view/composerPlugin.mjs` (`emailComposerPlugins`, `sendFailure` asks again and sends) | e-mail ComposerWindow |
-| `PluginMessagePanel.js` | `view/messagePlugin.mjs` (`emailMessagePanelPlugins`), `view/SmimeBar.mjs` `GO.smime.SmimeBar` | e-mail MessagePanel |
+| `PluginMessagePanel.js` | `view/messagePlugin.mjs` (`emailMessagePanelPlugins`), `view/SmimeBar.mjs` `GO.legacy.smime.SmimeBar` | e-mail MessagePanel |
 | `AttachmentContextMenuOverride.js` | `view/messagePlugin.mjs` `attachmentMenuItems` | e-mail MessagePanel attachments |
 | `GO.dialog.PasswordDialog` (core, in PluginEmailComposer and `GO.email.MessagePanel`) | `view/askPassword.mjs` (core `PasswordPrompt`) | composerPlugin, messagePlugin |
-| `CertificateDetailWindow.js` | `view/CertificateDetailWindow.mjs` `GO.smime.CertificateDetailWindow` | messagePlugin (Verify), PublicCertsDialog |
-| `PublicCertsGrid.js` (`PublicCertsGrid`, `PublicCertsWindow`) | `view/PublicCertsDialog.mjs` `GO.smime.PublicCertsDialog` | e-mail ⋮ menu (`emailMenuItems`) |
-| `PublicCertsGrid.js` `uploadCert` (file + `window.prompt`) | `view/ImportDialog.mjs` `GO.smime.ImportDialog` | PublicCertsDialog |
+| `CertificateDetailWindow.js` | `view/CertificateDetailWindow.mjs` `GO.legacy.smime.CertificateDetailWindow` | messagePlugin (Verify), PublicCertsDialog |
+| `PublicCertsGrid.js` (`PublicCertsGrid`, `PublicCertsWindow`) | `view/PublicCertsDialog.mjs` `GO.legacy.smime.PublicCertsDialog` | e-mail ⋮ menu (`emailMenuItems`) |
+| `PublicCertsGrid.js` `uploadCert` (file + `window.prompt`) | `view/ImportDialog.mjs` `GO.legacy.smime.ImportDialog` | PublicCertsDialog |
 | `PublicCertsGrid.js` `GO.email.MessagesGrid` override (menu item) | `Index.mjs` `emailMenuItems` | e-mail ⋮ menu |
 | `GO.smime.checkCert`, `GO.smime.passwordsInSession` | `api.mjs` `checkCert()`, `hasPassword()` | messagePlugin, composerPlugin |
 
