@@ -143,6 +143,32 @@ test('e-mail templates: Add, Copy and Paste into a new template, search, Delete 
 	await until(async () => (await names(app, mailTable)).length === 0, 'and gone from the list')
 });
 
+test('e-mail template without a body: Add, Copy and Paste save (no "body: Invalid value")', async ({neuralLink, page}) => {
+	const {app, mailId, mailTable, tool, row} = await openDemo(page, neuralLink);
+
+	await tool(mailId, 'add').click();
+	let d = await dialog(app, page, 'GO.emailtemplate.TemplateDialog');
+	await (await d.field('name')).fill(prefix + ' empty');
+	await (await d.field('subject')).fill('No body');
+	await d.save.click();
+	await closed(app, d.id);
+	await until(async () => (await names(app, mailTable)).length === 1, 'the new template in the list');
+
+	await row(mailId, prefix + ' empty').hover();
+	await row(mailId, prefix + ' empty').locator('[title="Copy"]').click();
+	await expect(page.getByText(`'${prefix} empty' copied`)).toBeVisible();
+
+	await tool(mailId, 'content_paste').click();
+	d = await dialog(app, page, 'GO.emailtemplate.TemplateDialog');
+	await (await d.field('name')).fill(prefix + ' empty copy');
+	await d.save.click();
+	await closed(app, d.id);
+
+	await until(async () => (await names(app, mailTable)).length === 2, 'the pasted template in the list');
+	const both = await serverTemplates(page, 'EmailTemplate', ['subject', 'body']);
+	expect(both.map(t => [t.name, t.subject, t.body])).toEqual([[prefix + ' empty', 'No body', ''], [prefix + ' empty copy', 'No body', '']])
+});
+
 test('PDF template: Add with the classic page settings and a content block, stays open after Save; edited from the list', async ({neuralLink, page}) => {
 	const {app, pdfId, pdfTable, tool, row} = await openDemo(page, neuralLink);
 

@@ -1,3 +1,4 @@
+- Core: in the new web client an e-mail template without a body can be saved again, also when it is added or pasted from a copy; the save failed with "body: Invalid value" and the dialog stayed open
 - E-mail: in the new web client a new e-mail account can be saved again when the Sieve module is installed (its filter port started empty and was refused as a required field); it starts with the port and secure connection of the configuration (4190 with TLS by default), as in the classic client
 - Core: in the new web client the ⋮ menu of a list row always opens beside the ⋮ you clicked; after a search it could open in the wrong place
 - Core: in the new web client a setting stored as "None" or "Automatic" shows that choice instead of an empty field (encryption of the system e-mail and of SMTP accounts, default login domain, PDF font), as in the classic client

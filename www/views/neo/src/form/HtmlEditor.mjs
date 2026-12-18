@@ -966,6 +966,23 @@ class HtmlEditor extends Field {
     }
 
     /**
+     * HTML is a string: a form's reset() without a value for the field sets null, which non-nullable
+     * string properties refuse (a new e-mail template without a body: "body: Invalid value")
+     * @returns {String}
+     */
+    getSubmitValue() {
+        return this.value ?? ''
+    }
+
+    /**
+     * A null baseline ({value: null} config) is '' too, as the submit value
+     * @returns {Boolean}
+     */
+    get isDirty() {
+        return this.getSubmitValue() !== (this.originalConfig.value ?? '')
+    }
+
+    /**
      * Latest HTML straight from the editor, including typing the debounced sync
      * has not sent yet, after running image uploads. Use before saving.
      * @returns {Promise<String>}
