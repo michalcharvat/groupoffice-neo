@@ -44,7 +44,7 @@ test('link cards: Links and Incomplete tasks are grids: 5 rows, Show more, count
 	await expect(card.locator('h3')).toHaveText('Links (6)');
 	expect((await records(app, gridId)).every(r => r.toEntity === 'Note')).toBe(true);
 
-	const taskCardId = await component(app, {className: 'GO.tasks.TaskLinkCard'}, {rootId: detailId}),
+	const taskCardId = await component(app, {className: 'GO.community.tasks.TaskLinkCard'}, {rootId: detailId}),
 		  taskGridId = await component(app, {reference: 'grid'}, {rootId: taskCardId});
 
 	await until(async () => (await records(app, taskGridId)).some(r => String(r.id) === String(taskId)), 'the linked task');

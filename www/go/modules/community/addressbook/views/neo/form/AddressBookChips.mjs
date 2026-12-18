@@ -7,16 +7,16 @@ import {t}   from '../util.mjs';
  *
  *     {module: AddressBookChips, name: 'settings.autoLinkAddressBookIds'}
  *
- * @class GO.addressbook.form.AddressBookChips
+ * @class GO.community.addressbook.form.AddressBookChips
  * @extends GO.form.Chips
  */
 class AddressBookChips extends Chips {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.AddressBookChips'
+         * @member {String} className='GO.community.addressbook.form.AddressBookChips'
          * @protected
          */
-        className  : 'GO.addressbook.form.AddressBookChips',
+        className  : 'GO.community.addressbook.form.AddressBookChips',
         name       : 'addressBookIds',
         labelText  : t('Address book'),
         placeholder: t('Type a name and press Enter'),

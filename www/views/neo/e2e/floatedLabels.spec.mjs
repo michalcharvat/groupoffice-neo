@@ -12,7 +12,7 @@ test('floated labels of a filled dialog are readable and sit on the outline', as
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  nameId   = await component(app, {name: 'name'}, {rootId: dialogId});
 
 	try {

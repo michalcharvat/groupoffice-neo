@@ -21,12 +21,12 @@ const t = translator('community', 'notes');
  * Encrypted content (Encrypt.mjs) shows a lock until it is decrypted: with the last
  * password that worked, else with the password the user enters after clicking it.
  * Decrypted HTML was never sanitised by the server, so it goes through sanitizeHtml().
- * @class GO.notes.view.NoteDetail
+ * @class GO.community.notes.view.NoteDetail
  * @extends GO.detail.Panel
  */
 class NoteDetail extends Panel {
     static config = {
-        className : 'GO.notes.view.NoteDetail',
+        className : 'GO.community.notes.view.NoteDetail',
         cls       : ['go-notes-detail'],
         entityName: 'Note',
         cards     : ['customFields', 'comments', 'files', 'links', 'history']
@@ -59,7 +59,7 @@ class NoteDetail extends Panel {
 
     /**
      * @summary Renders the note, a lock for encrypted content until it is decrypted.
-     * @param {Object|null} note record of GO.notes.model.Note
+     * @param {Object|null} note record of GO.community.notes.model.Note
      */
     renderRecord(note) {
         let me   = this,

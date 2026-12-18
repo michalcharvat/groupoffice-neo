@@ -17,7 +17,7 @@ test('addressbook: RecipientPicker contacts narrowed by address book, group, typ
 	app.callMethod(comboId, 'openPicker');
 
 	const pickerId = await component(app, {className: 'GO.view.RecipientPicker'}),
-		  treeId   = await component(app, {className: 'GO.addressbook.view.AddressBookTree'}, {rootId: pickerId}),
+		  treeId   = await component(app, {className: 'GO.community.addressbook.view.AddressBookTree'}, {rootId: pickerId}),
 		  gridId   = await component(app, {reference: 'grid-Contact'}, {rootId: pickerId});
 
 	await component(app, {className: 'GO.filter.FilterPanel'}, {rootId: pickerId});

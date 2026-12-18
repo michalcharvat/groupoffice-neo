@@ -1,0 +1,8 @@
+@use "../../../../../../go/go";
+
+// GO.calendar.field.ParticipantField: the participation status icons (CalendarItem participantStatusIcon())
+.neo-theme-go .go-cal-participants {
+    .green  {color: var(--c-success, #2e7d32);}
+    .orange {color: var(--c-warning, #b45309);}
+    .red, .danger {color: var(--c-danger, #c62828);}
+}

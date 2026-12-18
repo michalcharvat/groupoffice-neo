@@ -30,7 +30,7 @@ class Router extends Page {
  */
 class Main extends ModulePanel {
     static config = {
-        className : 'GO.notes.view.Main',
+        className : 'GO.community.notes.view.Main',
         pathRoutes: {'^notebook/(\\\\d+)$': 'showNoteBook'}
     }
 

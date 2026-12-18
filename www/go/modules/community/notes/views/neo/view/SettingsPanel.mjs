@@ -13,7 +13,7 @@ const t = translator('community', 'notes');
  */
 class SettingsPanel extends Container {
     static config = {
-        className: 'GO.notes.view.SettingsPanel',
+        className: 'GO.community.notes.view.SettingsPanel',
         baseCls  : ['go-notes-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for notebooks'), [{

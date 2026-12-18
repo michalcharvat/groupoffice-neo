@@ -268,7 +268,7 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 		await expect(writeEdit).not.toHaveClass(/go-disabled/);
 		await writeEdit.tap();
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'});
 		await until(async () => String((await app.getComponent(dialogId, ['entityId'])).entityId) === String(writeNote.id), 'the dialog edits the swiped note');
 		await app.callMethod(dialogId, 'close')
 	} finally {

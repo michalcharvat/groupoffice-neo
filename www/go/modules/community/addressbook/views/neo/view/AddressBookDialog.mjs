@@ -9,7 +9,7 @@ import {t}        from '../util.mjs';
  */
 class AddressBookDialog extends Dialog {
     static config = {
-        className : 'GO.addressbook.view.AddressBookDialog',
+        className : 'GO.community.addressbook.view.AddressBookDialog',
         cls       : ['go-addressbook-book-dialog'],
         entityName: 'AddressBook',
         properties: ['id', 'name', 'acl', 'salutationTemplate'],

@@ -10,7 +10,7 @@ test('addressbook: contact dialog shows the name parts only while the name is ed
 	await app.callMethod(viewId, 'initialLoad.then');
 	await app.callMethod(viewId, 'openDialog', [null, {isOrganization: false}]);
 
-	const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 		  ref      = reference => component(app, {reference}, {rootId: dialogId}),
 		  partsId  = await ref('nameParts'),
 		  hidden   = async () => (await app.getComponent(partsId, ['hidden'])).hidden;

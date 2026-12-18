@@ -14,11 +14,11 @@ test('a double click on Notes "+" opens one note dialog', async ({neuralLink, pa
 	await until(async () => !(await app.getComponent(addId, ['disabled'])).disabled, 'the + button to be enabled');
 
 	await page.locator('#' + addId).dblclick();
-	await until(() => component(app, {className: 'GO.notes.view.NoteDialog'}), 'a note dialog');
+	await until(() => component(app, {className: 'GO.community.notes.view.NoteDialog'}), 'a note dialog');
 	// a second dialog would follow the first within a few frames
 	await page.waitForTimeout(1000);
 
-	const dialogs = await app.queryComponent({className: 'GO.notes.view.NoteDialog'}, ['id']);
+	const dialogs = await app.queryComponent({className: 'GO.community.notes.view.NoteDialog'}, ['id']);
 
 	expect(dialogs.length).toBe(1);
 

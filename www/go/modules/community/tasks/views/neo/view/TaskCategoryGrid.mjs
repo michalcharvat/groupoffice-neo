@@ -10,16 +10,16 @@ import TaskListModel from '../model/TaskList.mjs';
  *
  *     {module: TaskCategoryGrid, reference: 'categoryList', flex: 'none', rowMenu: record => this.getCategoryMenu(record)}
  *
- * @class GO.tasks.view.TaskCategoryGrid
+ * @class GO.community.tasks.view.TaskCategoryGrid
  * @extends GO.list.CheckList
  */
 class TaskCategoryGrid extends CheckList {
     static config = {
         /**
-         * @member {String} className='GO.tasks.view.TaskCategoryGrid'
+         * @member {String} className='GO.community.tasks.view.TaskCategoryGrid'
          * @protected
          */
-        className   : 'GO.tasks.view.TaskCategoryGrid',
+        className   : 'GO.community.tasks.view.TaskCategoryGrid',
         displayField: 'name'
     }
 

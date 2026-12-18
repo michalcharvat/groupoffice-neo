@@ -12,7 +12,7 @@ const t = translator('community', 'calendar');
  */
 class AlertField extends SelectField {
     static config = {
-        className: 'GO.calendar.field.AlertField',
+        className: 'GO.community.calendar.field.AlertField',
         name     : 'alerts',
         /**
          * Options for full day events (at 9:00)

@@ -10,16 +10,16 @@ const t = translator('community', 'marketplaceserver');
  *
  *     {module: PackageField, required: true}
  *
- * @class GO.marketplaceserver.form.PackageField
+ * @class GO.community.marketplaceserver.form.PackageField
  * @extends GO.form.BlobField
  */
 class PackageField extends BlobField {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.form.PackageField'
+         * @member {String} className='GO.community.marketplaceserver.form.PackageField'
          * @protected
          */
-        className: 'GO.marketplaceserver.form.PackageField',
+        className: 'GO.community.marketplaceserver.form.PackageField',
         name     : 'blobId',
         labelText: t('Package (ZIP)'),
         accept   : '.zip,application/zip'

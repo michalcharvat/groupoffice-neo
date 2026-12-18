@@ -15,7 +15,7 @@ const t = translator('community', 'davclient');
  */
 class AccountsPanel extends EntityListPanel {
     static config = {
-        className : 'GO.davclient.view.AccountsPanel',
+        className : 'GO.community.davclient.view.AccountsPanel',
         entity    : 'DavAccount',
         properties: ['id', 'name', 'active', 'lastSync', 'lastError', 'collections'],
         dialog    : () => import('./AccountDialog.mjs'),
@@ -109,7 +109,7 @@ class AccountsPanel extends EntityListPanel {
  */
 class KeepDataDialog extends Window {
     static config = {
-        className   : 'GO.davclient.view.KeepDataDialog',
+        className   : 'GO.community.davclient.view.KeepDataDialog',
         cls         : ['go-confirm-dialog'],
         modal       : true,
         resizable   : false,

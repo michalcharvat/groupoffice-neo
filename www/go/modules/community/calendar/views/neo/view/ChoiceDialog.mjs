@@ -13,7 +13,7 @@ import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs
  */
 class ChoiceDialog extends Window {
     static config = {
-        className   : 'GO.calendar.ChoiceDialog',
+        className   : 'GO.community.calendar.ChoiceDialog',
         cls         : ['go-cal-choice-dialog'],
         modal       : true,
         resizable   : false,

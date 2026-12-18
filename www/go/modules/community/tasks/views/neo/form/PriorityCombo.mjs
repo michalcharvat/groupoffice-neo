@@ -10,16 +10,16 @@ const t = translator('community', 'tasks');
  *
  *     {module: PriorityCombo, flex: 1}
  *
- * @class GO.tasks.form.PriorityCombo
+ * @class GO.community.tasks.form.PriorityCombo
  * @extends GO.form.LocalCombo
  */
 class PriorityCombo extends LocalCombo {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.PriorityCombo'
+         * @member {String} className='GO.community.tasks.form.PriorityCombo'
          * @protected
          */
-        className    : 'GO.tasks.form.PriorityCombo',
+        className    : 'GO.community.tasks.form.PriorityCombo',
         name         : 'priority',
         labelText    : t('Priority'),
         labelPosition: 'inline',

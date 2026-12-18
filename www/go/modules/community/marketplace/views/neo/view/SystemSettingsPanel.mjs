@@ -31,12 +31,12 @@ const TYPES = () => [['all', t('All')], ['module', t('Modules')], ['collection',
  * settled, so a slow repository never blocks the others), drops a deleted one and updates a renamed one in place.
  * Changes apply right away: the card has nothing to save.
  *
- * @class GO.marketplace.view.SystemSettingsPanel
+ * @class GO.community.marketplace.view.SystemSettingsPanel
  * @extends Neo.container.Base
  */
 class SystemSettingsPanel extends Container {
     static config = {
-        className: 'GO.marketplace.view.SystemSettingsPanel',
+        className: 'GO.community.marketplace.view.SystemSettingsPanel',
         layout   : {ntype: 'vbox', align: 'stretch'}
     }
 
@@ -54,7 +54,7 @@ class SystemSettingsPanel extends Container {
 
     /**
      * Sections whose catalogue is still loading, by repository id
-     * @member {Map<String, GO.marketplace.view.RepositorySection>} pending=new Map()
+     * @member {Map<String, GO.community.marketplace.view.RepositorySection>} pending=new Map()
      */
     pending = new Map()
 
@@ -255,7 +255,7 @@ class SystemSettingsPanel extends Container {
 
     /**
      * @summary The inserted sections.
-     * @returns {GO.marketplace.view.RepositorySection[]}
+     * @returns {GO.community.marketplace.view.RepositorySection[]}
      */
     get sections() {
         return this.getReference('sections').items.filter(item => item instanceof RepositorySection)
@@ -322,7 +322,7 @@ class SystemSettingsPanel extends Container {
 
     /**
      * @summary Inserts a settled section at its place by name, unless its repository is gone meanwhile.
-     * @param {GO.marketplace.view.RepositorySection} section
+     * @param {GO.community.marketplace.view.RepositorySection} section
      * @protected
      */
     insertSection(section) {

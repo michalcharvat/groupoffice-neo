@@ -50,7 +50,7 @@ class TaskDialog extends Dialog {
     loadedAlerts = []
 
     static config = {
-        className : 'GO.tasks.TaskDialog',
+        className : 'GO.community.tasks.TaskDialog',
         cls       : ['go-tasks-dialog'],
         entityName: 'Task',
         hasLinks  : true,

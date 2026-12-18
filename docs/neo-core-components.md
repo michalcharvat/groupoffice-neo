@@ -1569,7 +1569,7 @@ Not migrated yet (own copies of the row menu / delete question, follow-up cards)
 - `SystemSettingsCronGrid` (legacy `core/cron/store` delete_keys, not Entity/set: keeps its own `remove()`).
 - community/maildomains `DomainGridCard` (edit goes to its owner through an `edit` event, title
   from `recordTitle()`): `entityActions` without `dialog` plus `rowMenuItems` firing `edit`.
-- community/multi_instance `GO.multi_instance.view.Main`: delete now through `destroyEntities()`; no row menu.
+- community/multi_instance `GO.community.multi_instance.view.Main`: delete now through `destroyEntities()`; no row menu.
 - files `GO.files.view.Main`, zpushadmin `GO.zpushadmin.view.Main` (legacy controllers, not Entity/set), calendar
   `ResourcesDialog`/`SubscribeDialog`/`CheckRows`, addressbook `AddressBookTree`, email
   `AccountTree`, site `SiteTree`, `CheckList`, `EntityDialog`: menus of lists/trees, not
@@ -1690,9 +1690,9 @@ items: [{
   permissions), `SystemSettingsGroupGrid` (Add, Group defaults; gained ⋮ Delete and the multi select toolbar).
 
 Own copies of the same toolbar (not a straight replacement, follow-up cards): community/notes
-`GO.notes.view.Main`, tasks `GO.tasks.view.Main`, addressbook `GO.addressbook.view.Main` (own delete that clears the detail,
-table title, west button), maildomains `DomainGridCard`, multi_instance `GO.multi_instance.view.Main`,
-bookmarks `GO.bookmarks.view.Main`, history `GO.history.view.Main`, zpushadmin `GO.zpushadmin.view.Main`, files `GO.files.view.Main`,
+`GO.community.notes.view.Main`, tasks `GO.community.tasks.view.Main`, addressbook `GO.community.addressbook.view.Main` (own delete that clears the detail,
+table title, west button), maildomains `DomainGridCard`, multi_instance `GO.community.multi_instance.view.Main`,
+bookmarks `GO.community.bookmarks.view.Main`, history `GO.community.history.view.Main`, zpushadmin `GO.zpushadmin.view.Main`, files `GO.files.view.Main`,
 email `GO.email.view.Main`, `GO.emailtemplate.GridPanel` (ActionTable), dev demos `MultiSelect`/`GridExport`.
 amd/crew has no toolbar copy any more: its lists use GO.grid.ListToolbar (amd neo b346f57d9).
 `entityList.mjs` still holds the row click `navigate`, scroll loading and the load error notify,
@@ -1791,7 +1791,7 @@ A module detail extends it and keeps only its own body:
 
 ```js
 class NoteDetail extends Panel {
-    static config = {className: 'GO.notes.view.NoteDetail', entityName: 'Note',
+    static config = {className: 'GO.community.notes.view.NoteDetail', entityName: 'Note',
         cards: ['customFields', 'comments', 'files', 'links', 'history']}
     createBody()         {return [{ntype: 'component', reference: 'body'}]}
     renderRecord(note)   {/* fill the body; null: empty it */}
@@ -1862,7 +1862,7 @@ class NoteDetail extends Panel {
   `.go-detail-card`, so module details with their own scroller (amd/crew) get it too. Floats as in
   classic (rows of mixed heights line up the same); narrow screens keep the % widths, as classic
   does. Dev demo `#dev/detailgrid` (`src/dev/demo/DetailGrid.mjs`).
-- On it: community notes `NoteDetail` (GO.notes.view.Main deep links use `load(id)`), tasks `TaskDetail`,
+- On it: community notes `NoteDetail` (GO.community.notes.view.Main deep links use `load(id)`), tasks `TaskDetail`,
   addressbook `ContactDetail` (⋮ = Main's contact menu, address book name loaded after the first render),
   calendar `EventDetail` (`setItem(item)`: record = the occurrence's data, `getEntityName()` null for events
   without a key, RSVP and add bars at the top of the body, ⋮ Delete = `CalendarItem.remove()`), maildomains

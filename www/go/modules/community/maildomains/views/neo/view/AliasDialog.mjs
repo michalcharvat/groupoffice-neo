@@ -14,7 +14,7 @@ import {t}          from './util.mjs';
  */
 class AliasDialog extends Dialog {
     static config = {
-        className : 'GO.maildomains.view.AliasDialog',
+        className : 'GO.community.maildomains.view.AliasDialog',
         cls       : ['go-md-alias-dialog'],
         entityName: 'MailAlias',
         properties: ['id', 'domainId', 'address', 'recipients', 'active'],

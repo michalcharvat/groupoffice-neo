@@ -20,8 +20,8 @@ test('task categories: tick several in the open menu, untick removes', async ({n
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
-		  chipsId  = await component(app, {className: 'GO.tasks.form.TaskCategoryChips'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
+		  chipsId  = await component(app, {className: 'GO.community.tasks.form.TaskCategoryChips'}, {rootId: dialogId}),
 		  value    = async () => ((await app.getComponent(chipsId, ['value'])).value || []).map(String),
 		  field    = page.locator('#' + chipsId),
 		  menuItem = text => page.locator('.go-menu .neo-list-item', {hasText: text}).first();

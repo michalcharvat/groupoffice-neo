@@ -32,18 +32,18 @@ const MAX_EMPTY_MONTHS = 12;
 
 /**
  * @summary The schedule view: an endless list of the days with items, grouped by day under month headers
- * (GO.calendar.DayList), opening at the asked day (today). It loads a month at a time, before and after the shown
+ * (GO.community.calendar.DayList), opening at the asked day (today). It loads a month at a time, before and after the shown
  * ones while the user scrolls (docs/neo-calendar-phone.md "Recurrence"): the adapter's providers per page, each
  * page's occurrences only on its own days, so nothing shows twice. A change of the events (push), a refresh of
  * the main view and a pull reload the loaded months.
  *
  * Events: selectItem {item} (the main view shows it next to the list, on a phone in a dialog)
- * @class GO.calendar.ListView
- * @extends GO.calendar.DayList
+ * @class GO.community.calendar.ListView
+ * @extends GO.community.calendar.DayList
  */
 class ListView extends DayList {
     static config = {
-        className: 'GO.calendar.ListView',
+        className: 'GO.community.calendar.ListView',
         baseCls  : ['go-phone-list', 'neo-list', 'neo-buffered-list', 'go-cal-day-list', 'go-cal-schedule'],
         /**
          * @member {CalendarAdapter|null} adapter=null its providers and filter

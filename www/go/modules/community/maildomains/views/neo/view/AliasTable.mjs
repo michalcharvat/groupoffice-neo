@@ -12,16 +12,16 @@ import {auditColumns, renderPrincipalNames, rowMenuColumn, t, yesNoRenderer} fro
  *
  *     {module: AliasTable, reference: 'grid'}
  *
- * @class GO.maildomains.view.AliasTable
+ * @class GO.community.maildomains.view.AliasTable
  * @extends GO.grid.GridPanel
  */
 class AliasTable extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.maildomains.view.AliasTable'
+         * @member {String} className='GO.community.maildomains.view.AliasTable'
          * @protected
          */
-        className      : 'GO.maildomains.view.AliasTable',
+        className      : 'GO.community.maildomains.view.AliasTable',
         notifyLoadError: true,
         stateId        : 'maildomains-aliases',
         columns        : [{

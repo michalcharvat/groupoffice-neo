@@ -7,16 +7,16 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
 | 6.8 / 26 ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Module.js` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `MainPanel.js` | `view/Main.mjs` `GO.addressbook.view.Main` (`GO.modules.ModulePanel`) | route `#addressbook` |
-| `ContactGrid.js` (`enabledColumns`) | `view/ContactGrid.mjs` `GO.addressbook.view.ContactGrid` (`GO.grid.GridPanel`, `enabledColumns` as ExtJS) | Main center, DuplicateDialog |
-| `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | core custom field type Contact, other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
+| `MainPanel.js` | `view/Main.mjs` `GO.community.addressbook.view.Main` (`GO.modules.ModulePanel`) | route `#addressbook` |
+| `ContactGrid.js` (`enabledColumns`) | `view/ContactGrid.mjs` `GO.community.addressbook.view.ContactGrid` (`GO.grid.GridPanel`, `enabledColumns` as ExtJS) | Main center, DuplicateDialog |
+| `ContactCombo.js` `ContactCombo` (`isOrganization`, `addressBookId`, `permissionLevel`, `newAddressBookId`, `setIsOrganization()`) | `form/ContactCombo.mjs` `GO.community.addressbook.form.ContactCombo` (`GO.form.ComboBox`, same options) | core custom field type Contact, other modules' dialogs (sf/epo documents, sf/instances customers, amd: their own port cards) |
 | `ContactCombo.js` `ContactComboReset` | `form/ContactCombo.mjs`: every neo combo has a clear trigger | |
-| `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
-| `SystemSettingsPanel.js` `autoLinkAddressBookIds` (`go.form.Chips` over `AddressBook`) | `form/AddressBookChips.mjs` `GO.addressbook.form.AddressBookChips` (`GO.form.Chips`) | SystemSettingsPanel |
-| `AddressBookCombo.js` (`AddresBookCombo`, typo of the same class) | `form/AddressBookCombo.mjs` `GO.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
-| — (classic modules configured a `go.form.ComboBox` over `AddressBookGroup` inline, e.g. sf/smartemailing) | `form/GroupCombo.mjs` `GO.addressbook.form.GroupCombo` (`GO.form.ComboBox`, `addressBookId`, `setAddressBookId()`) | sf/smartemailing ListMappingDialog (follow-up card) |
+| `ContactCombo.js` `OrganizationCombo` | `form/OrganizationChips.mjs` `GO.community.addressbook.form.OrganizationChips` (`GO.form.Chips`) | ContactDialog, ProfilePanel |
+| `SystemSettingsPanel.js` `autoLinkAddressBookIds` (`go.form.Chips` over `AddressBook`) | `form/AddressBookChips.mjs` `GO.community.addressbook.form.AddressBookChips` (`GO.form.Chips`) | SystemSettingsPanel |
+| `AddressBookCombo.js` (`AddresBookCombo`, typo of the same class) | `form/AddressBookCombo.mjs` `GO.community.addressbook.form.AddressBookCombo` | ContactDialog, ImportDialog, ProfilePanel, SettingsPanel |
+| — (classic modules configured a `go.form.ComboBox` over `AddressBookGroup` inline, e.g. sf/smartemailing) | `form/GroupCombo.mjs` `GO.community.addressbook.form.GroupCombo` (`GO.form.ComboBox`, `addressBookId`, `setAddressBookId()`) | sf/smartemailing ListMappingDialog (follow-up card) |
 | `AddressBookTree.js`, `TreeLoader.js` | `view/AddressBookTree.mjs` (`GO.tree.TreePanel`) | Main west, core RecipientPicker |
-| `ContactDetail.js` | `view/ContactDetail.mjs` `GO.addressbook.view.ContactDetail` (`GO.detail.Panel`: contact card with `nameHeaderHtml()` / `iconListHtml()`, Company `PropertyList`, Notes card; cards custom fields, module cards, links, comments, action date, files, history; ⋮ is Main's contact menu) | Main east |
+| `ContactDetail.js` | `view/ContactDetail.mjs` `GO.community.addressbook.view.ContactDetail` (`GO.detail.Panel`: contact card with `nameHeaderHtml()` / `iconListHtml()`, Company `PropertyList`, Notes card; cards custom fields, module cards, links, comments, action date, files, history; ⋮ is Main's contact menu) | Main east |
 | `ContactDialog.js` | `view/ContactDialog.mjs` | Main, ContactCombo "+", linkWindow |
 | `NameField.js`, `EmailAddressesField.js`, `PhoneNumbersField.js`, `AddressesField.js`, `DatesField.js`, `UrlsField.js` | `view/fields.mjs` (field builders) | ContactDialog, ProfilePanel |
 | `ICDCombo.js` | `view/icd.mjs` | ContactDialog |

@@ -13,7 +13,7 @@ const t = translator('community', 'calendar');
  */
 class CalendarIdsField extends Field {
     static config = {
-        className: 'GO.calendar.field.CalendarIdsField',
+        className: 'GO.community.calendar.field.CalendarIdsField',
         baseCls  : ['go-field', 'go-cal-ids']
     }
 

@@ -25,7 +25,7 @@ test('notes: the editor toolbar has style, code, justify and source edit; the so
 
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'});
 
 	// a new note is prepared (its type and editor set) once Save is enabled; the user's default editor may be Markdown
 	const saveId = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
@@ -68,7 +68,7 @@ test('notes: the editor toolbar has style, code, justify and source edit; the so
 	await page.locator('#' + promptId).getByRole('button', {name: 'Ok'}).click();
 	await until(async () => /<h2>from source<\/h2>/.test(await content.innerHTML()), 'the source in the editor');
 
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name}, page);
+	await saveDialog(app, 'GO.community.notes.view.NoteDialog', {name}, page);
 
 	const [, [, {list: [note]}]] = await jmap(page, [['Note/query', {filter: {text: name}}, 'q'],
 		['Note/get', {'#ids': {resultOf: 'q', name: 'Note/query', path: '/ids'}, properties: ['content']}, 'g']]);

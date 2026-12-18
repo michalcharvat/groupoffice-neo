@@ -12,7 +12,7 @@ const day  = new Date(2026, 10, 27),
       at   = (h, m) => new Date(2026, 10, 27, h, m),
       item = (start, end) => ({start, end});
 
-describe('GO.calendar.WeekView.calculateOverlap', () => {
+describe('GO.community.calendar.WeekView.calculateOverlap', () => {
     it('keeps back to back items in one lane without a minimum height', () => {
         const events = [item(at(9, 0), at(9, 10)), item(at(9, 10), at(9, 20))];
 

@@ -217,7 +217,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  setId    = await component(app, {reference: 'commentSet'}, {rootId: dialogId}),
 		  editorId = await component(app, {className: 'GO.form.HtmlEditor'}, {rootId: setId});
 
@@ -225,7 +225,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 	await page.locator(`#${editorId} [contenteditable="true"]`).click();
 	await page.keyboard.type('comment of a new task');
 	await shots(page, page.locator('#' + setId), 'task-comment');
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title: name});
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title: name});
 
 	const [, [, {list: [task]}]] = await jmap(page, [['Task/query', {filter: {text: name}}, 'q'],
 			  ['Task/get', {'#ids': {resultOf: 'q', name: 'Task/query', path: '/ids'}, properties: ['id']}, 'g']]),
@@ -240,7 +240,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: taskDetailId})).click();
 
-	const editId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const editId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  editSetId = await component(app, {reference: 'commentSet'}, {rootId: editId});
 
 	await until(async () => (await app.getComponent(editId, ['formReady'])).formReady, 'the task loaded');

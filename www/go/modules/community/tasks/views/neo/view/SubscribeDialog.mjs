@@ -16,7 +16,7 @@ const t = translator('community', 'tasks');
  */
 class SubscribeList extends TextList {
     static config = {
-        className    : 'GO.tasks.SubscribeList',
+        className    : 'GO.community.tasks.SubscribeList',
         baseCls      : ['go-tasks-subscribe-list', 'neo-list'],
         displayField : 'name',
         useInternalId: false
@@ -51,7 +51,7 @@ Neo.setupClass(SubscribeList);
  */
 class SubscribeDialog extends Window {
     static config = {
-        className   : 'GO.tasks.SubscribeDialog',
+        className   : 'GO.community.tasks.SubscribeDialog',
         cls         : ['go-tasks-subscribe-dialog'],
         modal       : true,
         resizable   : true,

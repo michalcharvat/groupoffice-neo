@@ -2,7 +2,7 @@
 /**
  * ExtJS (views/extjs3) → neo (views/neo) converter, prototype (docs/neo-converter-study.md).
  *
- *     node scripts/neo-converter/convert.mjs <module dir> [--out <dir>] [--package amd]
+ *     node scripts/neo-converter/convert.mjs <module dir> [--out <dir>] [--package amd]  (default: the package in Module.php)
  *
  * Converts every file of <module dir>/views/extjs3 (scripts.txt order) by the rules of rules.mjs and
  * writes <out>/view/<Name>.mjs (Module.js → <out>/Index.mjs). What no rule covers is kept as a
@@ -572,7 +572,7 @@ function isPlumbing(ctx, stmt) {
  */
 function convertDialog(ctx, name, members) {
     const handled = new Set(),
-          config  = [['className', q(`GO.${ctx.module.name}.view.${name}`)],
+          config  = [['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)],
                      ['cls', `['go-form-window', 'go-${ctx.module.name}-${kebab(name)}']`]];
     let items = [], width = null, height = null;
     const pre = [], cards = [];
@@ -826,7 +826,7 @@ function convertGrid(ctx, name, members) {
     if (!st.tbar) {
         return [
             `class ${name} extends Grid {`,
-            `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ...config]), IND)}`,
+            `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ...config]), IND)}`,
             ...classTodos(ctx, [...todos, ...restAsTodos(ctx, members, handled)]),
             '}'
         ].join('\n')
@@ -836,7 +836,7 @@ function convertGrid(ctx, name, members) {
     ctx.use('Container');
     return [
         `class ${name} extends Container {`,
-        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ['layout', "{ntype: 'vbox', align: 'stretch'}"]]), IND)}`,
+        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ['layout', "{ntype: 'vbox', align: 'stretch'}"]]), IND)}`,
         '',
         `${IND}construct(config) {`,
         `${IND}${IND}super.construct(config);`,
@@ -1108,7 +1108,7 @@ function flatConcat(node) {
  */
 function convertDetail(ctx, name, members) {
     const handled = new Set(),
-          config  = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ['cls', `['go-${ctx.module.name}-detail']`]],
+          config  = [['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ['cls', `['go-${ctx.module.name}-detail']`]],
           cards   = [],
           body    = [],
           fills   = [],
@@ -1627,7 +1627,7 @@ function convertWindow(ctx, name, members) {
         c.raw[key] && (px(ctx, c.raw[key]) === null || !style) && todos.push(ctx.todo(c.raw[key], `${key} has no wrapperStyle rule`))
     }
     const
-          config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ['cls', `['go-${ctx.module.name}-${kebab(name)}']`],
+          config = [['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ['cls', `['go-${ctx.module.name}-${kebab(name)}']`],
                     ...c.config, ['headerConfig', `headerTools(${tools.join(', ')})`], ...(style ? [['wrapperStyle', style]] : []),
                     // the body stacks the items (every GO.Window hand port of the corpus sets it)
                     ['containerConfig', "{layout: {ntype: 'vbox', align: 'stretch'}}"]];
@@ -1686,7 +1686,7 @@ function convertSettings(ctx, name, members) {
     const lost = [['title', 'title'], ['iconCls', 'iconCls']].filter(([key, s]) => c.raw[key] && scanned[s] == null).map(([key]) => ctx.todo(c.raw[key], `${key} of the settings card: set it in the Index.mjs systemSettings entry`));
     c.todos.push(...lost);
 
-    const config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config];
+    const config = [['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ...c.config];
     // core's defaults are 'core' and null: the panel would load another module's settings
     config.some(e => e[0] === 'modulePackage') || config.push(['modulePackage', q(ctx.module.pkg)]);
     config.some(e => e[0] === 'moduleName') || config.push(['moduleName', q(ctx.module.name)]);
@@ -1712,7 +1712,7 @@ function convertNavGrid(ctx, name, members) {
     c.done();
     return [
         `class ${name} extends ${ctx.use('NavGrid')} {`,
-        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ...store, ...c.config]), IND)}`,
+        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ...store, ...c.config]), IND)}`,
         ...classTodos(ctx, c.todos),
         '}'
     ].join('\n')
@@ -1741,7 +1741,7 @@ function convertFormGroupClass(ctx, name, members) {
         ])}
     } else if (itemCfg) todos.push(ctx.todo(c.slot.itemCfg, 'itemCfg is code: write buildField()'));
     c.done();
-    const config = [['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config, ...(row ? [['buildField', row]] : [])];
+    const config = [['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ...c.config, ...(row ? [['buildField', row]] : [])];
     return [
         `class ${name} extends ${ctx.use('FormGroup')} {`,
         `${IND}static config = ${print(obj(config), IND)}`,
@@ -1783,7 +1783,7 @@ function convertModulePanel(ctx, name, members) {
 
     return [
         `class ${name} extends ${ctx.use('ModulePanel')} {`,
-        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.name}.view.${name}`)], ...c.config]), IND)}`,
+        `${IND}static config = ${print(obj([['className', q(`GO.${ctx.module.pkg}.${ctx.module.name}.view.${name}`)], ...c.config]), IND)}`,
         ...out,
         ...classTodos(ctx, c.todos),
         '}'
@@ -2060,12 +2060,23 @@ export function classicFiles(moduleDir) {
 }
 
 /**
+ * @summary The package of a module folder: go\modules\<package>\<module> in its Module.php, else amd.
+ * @param {String} moduleDir
+ * @returns {String}
+ */
+export function packageOf(moduleDir) {
+    const php = join(moduleDir, 'Module.php');
+
+    return (existsSync(php) && readFileSync(php, 'utf8').match(/^\s*namespace\s+go\\modules\\(\w+)\\/m)?.[1]) || 'amd'
+}
+
+/**
  * @summary Converts every classic file of a module.
  * @param {String} moduleDir e.g. ~/Projects/groupoffice26-neo-amd/ports
  * @param {String} pkg
  * @returns {Object[]} convertSource() results
  */
-export function convertModule(moduleDir, pkg = 'amd') {
+export function convertModule(moduleDir, pkg = packageOf(moduleDir)) {
     const files   = classicFiles(moduleDir),
           sources = files.map(f => readFileSync(f, 'utf8')),
           module  = {pkg, name: basename(moduleDir), iconMap: loadIconMap(moduleDir), ...scanModule(sources, files.map(f => f.slice(join(moduleDir, 'views/extjs3').length + 1))), registry: scanRegistry(moduleDir, pkg)};
@@ -2097,7 +2108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2),
           dir  = resolve(args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--out' && args[args.indexOf(a) - 1] !== '--package')),
           out  = args.includes('--out') ? resolve(args[args.indexOf('--out') + 1]) : null,
-          pkg  = args.includes('--package') ? args[args.indexOf('--package') + 1] : 'amd';
+          pkg  = args.includes('--package') ? args[args.indexOf('--package') + 1] : undefined;
 
     const results = convertModule(dir, pkg),
           name    = basename(dir);

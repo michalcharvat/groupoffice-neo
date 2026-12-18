@@ -8,7 +8,7 @@ import {t}        from '../util.mjs';
  */
 class GroupDialog extends Dialog {
     static config = {
-        className : 'GO.addressbook.view.GroupDialog',
+        className : 'GO.community.addressbook.view.GroupDialog',
         cls       : ['go-addressbook-group-dialog'],
         entityName: 'AddressBookGroup',
         properties: ['id', 'name', 'addressBookId'],

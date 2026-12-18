@@ -11,16 +11,16 @@ import {t}           from '../util.mjs';
  *     {module: AddressBookCombo, required: true}
  *     {module: AddressBookCombo, name: null, jmapFilter: {permissionLevel: LEVEL_CREATE}}
  *
- * @class GO.addressbook.form.AddressBookCombo
+ * @class GO.community.addressbook.form.AddressBookCombo
  * @extends GO.form.ComboBox
  */
 class AddressBookCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.AddressBookCombo'
+         * @member {String} className='GO.community.addressbook.form.AddressBookCombo'
          * @protected
          */
-        className    : 'GO.addressbook.form.AddressBookCombo',
+        className    : 'GO.community.addressbook.form.AddressBookCombo',
         selectOnFocus: true,
         entity       : 'AddressBook',
         name         : 'addressBookId',

@@ -240,7 +240,7 @@ test('conditions of custom fields hide a field and make another one required in 
 	await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  hide     = dialog.locator(`input[name="customFields.${db.hide}"]`),
 		  need     = dialog.locator(`input[name="customFields.${db.need}"]`);

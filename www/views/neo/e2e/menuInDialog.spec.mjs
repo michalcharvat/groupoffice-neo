@@ -12,7 +12,7 @@ test('menu in a modal dialog with a big form: every pick runs its handler', asyn
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  tabId    = await component(app, {reference: 'generalTab'}, {rootId: dialogId}),
 		  cells    = Array.from({length: 48}, (_, c) => ({tag: 'td', text: String(c % 10)})),
 		  values   = ['a', 'b', 'c'],

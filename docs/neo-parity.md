@@ -104,7 +104,7 @@ continue task, comments, files, links, history; settings, portlet, quick add).
 | West | Lists grouped by TaskListGrouping | extjs3/TasklistsGrid.js:15 | flat list | fixed |
 | Saved filters | Created by, modified by, responsible, list, progress | extjs3/Module.js:90-140 | missing | fixed |
 | Detail | Print | goui/script/TaskDetail.ts:213 | missing | fixed |
-| Links | "Incomplete / Completed tasks" cards with row menu in other details | extjs3/TaskLinkDetail.js | done: `GO.tasks.TaskLinkCard` via ModuleRegistry `linkDetailCards` | fixed |
+| Links | "Incomplete / Completed tasks" cards with row menu in other details | extjs3/TaskLinkDetail.js | done: `GO.community.tasks.TaskLinkCard` via ModuleRegistry `linkDetailCards` | fixed |
 | Links | New linked task from another entity | extjs3/Module.js:16 | done | fixed |
 | Projects | Project column, combo, detail link (business/projects3) | goui/script/TaskGrid.ts:171, TaskDialog.ts:130 | missing; business modules not in this checkout | open (with the projects3 neo port) |
 

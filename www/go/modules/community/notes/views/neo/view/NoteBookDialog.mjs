@@ -10,7 +10,7 @@ const t = translator('community', 'notes');
  */
 class NoteBookDialog extends Dialog {
     static config = {
-        className : 'GO.notes.view.NoteBookDialog',
+        className : 'GO.community.notes.view.NoteBookDialog',
         cls       : ['go-notebook-dialog'],
         entityName: 'NoteBook',
         properties: ['id', 'name', 'acl'],

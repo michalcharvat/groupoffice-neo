@@ -65,7 +65,7 @@ async function newNoteDialog(app, page) {
 
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
-	return component(app, {className: 'GO.notes.view.NoteDialog'})
+	return component(app, {className: 'GO.community.notes.view.NoteDialog'})
 }
 
 test('AttachmentsField: "Add from GroupOffice" attaches blobs of the files picked in Files', async ({browser, neuralLink, page}) => {

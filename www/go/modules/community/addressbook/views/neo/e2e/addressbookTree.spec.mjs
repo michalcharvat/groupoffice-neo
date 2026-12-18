@@ -103,7 +103,7 @@ test('addressbook west: the ⋮ menus add, edit and delete groups and address bo
 
 		// row 15: ⋮ → Add group: a group in that book
 		await ab.treeMenu(prefix + ' M', 'Add group');
-		await ab.saveNameDialog('GO.addressbook.view.GroupDialog', prefix + ' group');
+		await ab.saveNameDialog('GO.community.addressbook.view.GroupDialog', prefix + ' group');
 		const [groupId] = await until(async () => {
 			const ids = await query('AddressBookGroup', {addressBookId: bookId});
 			return ids.length ? ids : null
@@ -114,7 +114,7 @@ test('addressbook west: the ⋮ menus add, edit and delete groups and address bo
 		await ab.treeRow(prefix + ' M').locator('.go-tree-caret').click();
 		await expect(ab.treeRow(prefix + ' group')).toBeVisible();
 		await ab.treeMenu(prefix + ' group', 'Edit');
-		await ab.saveNameDialog('GO.addressbook.view.GroupDialog', prefix + ' renamed');
+		await ab.saveNameDialog('GO.community.addressbook.view.GroupDialog', prefix + ' renamed');
 		await until(async () => (await get('AddressBookGroup', [groupId], ['name', 'addressBookId'])).list[0]?.name === prefix + ' renamed', 'the group renamed');
 
 		// row 16: the group's ⋮ → Delete after asking; the group was shown: its book shows again
@@ -131,14 +131,14 @@ test('addressbook west: the ⋮ menus add, edit and delete groups and address bo
 
 		// row 14: the book's ⋮ → Edit renames it; a new book gets the default salutation template
 		await ab.treeMenu(prefix + ' M', 'Edit');
-		await ab.saveNameDialog('GO.addressbook.view.AddressBookDialog', prefix + ' M2');
+		await ab.saveNameDialog('GO.community.addressbook.view.AddressBookDialog', prefix + ' M2');
 		await until(async () => (await get('AddressBook', [bookId], ['name'])).list[0]?.name === prefix + ' M2', 'the book renamed');
 
 		await ab.addBook();
-		const dialogId = await component(app, {className: 'GO.addressbook.view.AddressBookDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.addressbook.view.AddressBookDialog'}),
 			  tplId    = await component(app, {name: 'salutationTemplate'}, {rootId: dialogId});
 		await until(async () => /\{\{contact\./.test((await app.getComponent(tplId, ['value'])).value || ''), 'the default salutation template');
-		await ab.saveNameDialog('GO.addressbook.view.AddressBookDialog', prefix + ' new');
+		await ab.saveNameDialog('GO.community.addressbook.view.AddressBookDialog', prefix + ' new');
 		const [newId] = await until(async () => {
 			const ids = await query('AddressBook', {text: prefix + ' new'});
 			return ids.length ? ids : null
@@ -233,7 +233,7 @@ test('addressbook west: start in the last selected book (My account → Address 
 		await page.locator('.go-menu').getByText('My account', {exact: true}).click();
 		const dialogId = await component(app, {className: 'GO.usersettings.UserSettingsDialog'});
 		await page.locator(`#${dialogId} .neo-tab-header-button`, {hasText: /^\s*(\S+\s+)?Address book\s*$/}).first().click();
-		const panelId = await component(app, {className: 'GO.addressbook.view.SettingsPanel'}, {rootId: dialogId}),
+		const panelId = await component(app, {className: 'GO.community.addressbook.view.SettingsPanel'}, {rootId: dialogId}),
 			  comboId = await component(app, {name: 'addressBookSettings.startIn'}, {rootId: panelId});
 		await page.locator(`#${comboId}-trigger-picker`).click();
 		await page.locator(`#${comboId}__picker`).getByRole('option', {name: 'Last selected address book', exact: true}).click();

@@ -19,7 +19,7 @@ const t = translator('community', 'calendar');
  */
 class CalendarView extends Component {
     static config = {
-        className: 'GO.calendar.CalendarView',
+        className: 'GO.community.calendar.CalendarView',
         baseCls  : ['go-cal'],
         /**
          * @member {CalendarAdapter|null} adapter=null

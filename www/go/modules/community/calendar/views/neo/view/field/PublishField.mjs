@@ -18,16 +18,16 @@ const t = translator('community', 'calendar');
  *
  * Hidden for a new calendar; users who may not administer it see only the URL of a published one.
  *
- * @class GO.calendar.field.PublishField
+ * @class GO.community.calendar.field.PublishField
  * @extends Neo.container.Base
  */
 class PublishField extends Container {
     static config = {
         /**
-         * @member {String} className='GO.calendar.field.PublishField'
+         * @member {String} className='GO.community.calendar.field.PublishField'
          * @protected
          */
-        className: 'GO.calendar.field.PublishField',
+        className: 'GO.community.calendar.field.PublishField',
         cls      : ['go-cal-publish'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         hidden   : true,

@@ -8,7 +8,7 @@ const t = translator('community', 'ldapauthenticator');
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className   : 'GO.ldapauthenticator.view.SystemSettingsPanel',
+        className   : 'GO.community.ldapauthenticator.view.SystemSettingsPanel',
         entity      : 'LdapAuthServer',
         properties  : ['id', 'hostname', 'domains'],
         displayField: 'hostname',

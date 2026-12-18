@@ -17,16 +17,16 @@ relations.register('Task', {tasklist: {store: 'TaskList', fk: 'tasklistId'}});
  *     {module: TaskCombo}                       // taskId
  *     {module: TaskCombo, name: 'parentTaskId', jmapFilter: {permissionLevel: LEVEL_READ}}
  *
- * @class GO.tasks.form.TaskCombo
+ * @class GO.community.tasks.form.TaskCombo
  * @extends GO.form.ComboBox
  */
 class TaskCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.TaskCombo'
+         * @member {String} className='GO.community.tasks.form.TaskCombo'
          * @protected
          */
-        className    : 'GO.tasks.form.TaskCombo',
+        className    : 'GO.community.tasks.form.TaskCombo',
         selectOnFocus: true,
         entity       : 'Task',
         name         : 'taskId',

@@ -13,12 +13,12 @@ const t = translator('community', 'marketplace');
  *
  *     {module: CatalogCards, branches, goVersion, records: rows, listeners: {menu: ({record, target}) => …}}
  *
- * @class GO.marketplace.view.CatalogCards
+ * @class GO.community.marketplace.view.CatalogCards
  * @extends GO.systemsettings.ModuleTiles
  */
 class CatalogCards extends ModuleTiles {
     static config = {
-        className: 'GO.marketplace.view.CatalogCards',
+        className: 'GO.community.marketplace.view.CatalogCards',
         /**
          * Every GO branch the repository publishes for (availability chips)
          * @member {String[]} branches=[]

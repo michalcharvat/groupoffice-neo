@@ -13,7 +13,7 @@ const t = translator('community', 'syncfusion');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.syncfusion.view.SystemSettingsPanel',
+        className    : 'GO.community.syncfusion.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'syncfusion'
     }

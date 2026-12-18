@@ -3,19 +3,19 @@ import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {dayNumber, format} from '../util/date.mjs';
 
 /**
- * @summary A row of a GO.calendar.DayList: the ListTile slots of the list's `tile`, plus the day (weekday and date,
+ * @summary A row of a GO.community.calendar.DayList: the ListTile slots of the list's `tile`, plus the day (weekday and date,
  * today highlighted) on the first row of a day and the calendar colour as a bar. Month headers and the empty row
  * of today are styled by their kind (go-cal-row-month, go-cal-row-empty).
- * @class GO.calendar.ScheduleTile
+ * @class GO.community.calendar.ScheduleTile
  * @extends GO.list.ListTile
  */
 class ScheduleTile extends ListTile {
     static config = {
         /**
-         * @member {String} className='GO.calendar.ScheduleTile'
+         * @member {String} className='GO.community.calendar.ScheduleTile'
          * @protected
          */
-        className: 'GO.calendar.ScheduleTile'
+        className: 'GO.community.calendar.ScheduleTile'
     }
 
     /**

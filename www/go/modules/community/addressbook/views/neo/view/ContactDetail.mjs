@@ -33,12 +33,12 @@ const formatYmd = ymd => {
  *
  * The host shows a contact with setRecord(contact).
  * Events: edit {record} (GO.detail.Panel)
- * @class GO.addressbook.view.ContactDetail
+ * @class GO.community.addressbook.view.ContactDetail
  * @extends GO.detail.Panel
  */
 class ContactDetail extends Panel {
     static config = {
-        className : 'GO.addressbook.view.ContactDetail',
+        className : 'GO.community.addressbook.view.ContactDetail',
         baseCls   : ['go-addressbook-detail', 'go-detail-panel', 'neo-container'],
         entityName: 'Contact',
         cards     : ['customFields', 'links', 'comments', {

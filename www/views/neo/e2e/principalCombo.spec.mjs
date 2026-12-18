@@ -19,7 +19,7 @@ test('PrincipalCombo: pick the responsible user of a task, with avatar, saved as
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  comboId  = await component(app, {className: 'GO.PrincipalCombo'}, {rootId: dialogId}),
 		  combo    = page.locator('#' + comboId),
 		  input    = combo.locator('input').first(),

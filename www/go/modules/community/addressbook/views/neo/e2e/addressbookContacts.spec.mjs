@@ -135,12 +135,12 @@ test('addressbook grid: multi select star, merge and delete; Enter and double cl
 	// row 41: Enter edits the selected contact, a double click too
 	await (await rowOf(ids.c)).click();
 	await page.keyboard.press('Enter');
-	let dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'});
+	let dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'});
 	await until(async () => String((await app.getComponent(dialogId, ['entityId'])).entityId) === ids.c, 'Carl in the dialog');
 	await app.callMethod(dialogId, 'close');
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog closed');
 	await (await rowOf(ids.e)).dblclick();
-	dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'});
+	dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'});
 	await until(async () => String((await app.getComponent(dialogId, ['entityId'])).entityId) === ids.e, 'Emil in the dialog');
 	await app.callMethod(dialogId, 'close');
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog closed');
@@ -168,7 +168,7 @@ test('addressbook grid: multi select star, merge and delete; Enter and double cl
 	await until(async () => (await app.callMethod(ab.gridId, 'getSelectedRecords'))?.length === 2, 'both Annas selected');
 	await mst('merge_type');
 	await ab.clickYes();
-	const mergedDialog = await component(app, {className: 'GO.addressbook.view.ContactDialog'});
+	const mergedDialog = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'});
 	await until(async () => (await getContacts(page, [ids.a, ids.b])).notFound.length === 1, 'one Anna left');
 	const {byId} = await getContacts(page, [ids.a, ids.b], ['emailAddresses', 'phoneNumbers']),
 		  [left] = Object.values(byId);

@@ -24,7 +24,7 @@ const SNAP = 5;
  */
 class AvailabilityDialog extends Window {
     static config = {
-        className   : 'GO.calendar.AvailabilityDialog',
+        className   : 'GO.community.calendar.AvailabilityDialog',
         cls         : ['go-cal-availability-dialog'],
         modal       : true,
         resizable   : false,

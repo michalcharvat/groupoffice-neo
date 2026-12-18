@@ -116,7 +116,7 @@ test('Look & feel hint, and "Capital after punctuation" in the HTML editor (neot
 
 		await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
 		await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the dialog ready');

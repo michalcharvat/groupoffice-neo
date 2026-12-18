@@ -9,7 +9,7 @@ const t = translator('community', 'tasks');
  */
 class ScheduleList extends NavMenu {
     static config = {
-        className: 'GO.tasks.ScheduleList',
+        className: 'GO.community.tasks.ScheduleList',
         store    : {
             keyProperty: 'id',
             model      : {fields: [{name: 'id'}, {name: 'name'}, {name: 'icon'}, {name: 'color'}]},

@@ -48,7 +48,7 @@ test('Multi instance: filters, search, the buttons a selection needs, the dialog
 
 	// Add: the instance dialog; the modules come after the first save, the host name is required
 	await view.locator('.neo-button').filter({has: page.locator('.go-icon', {hasText: 'add'})}).first().click();
-	const dialogId = await until(() => component(app, {className: 'GO.multi_instance.view.InstanceDialog'}), 'the instance dialog'),
+	const dialogId = await until(() => component(app, {className: 'GO.community.multi_instance.view.InstanceDialog'}), 'the instance dialog'),
 		  dialog   = page.locator('#' + dialogId),
 		  hostId   = await component(app, {reference: 'hostname'}, {rootId: dialogId});
 

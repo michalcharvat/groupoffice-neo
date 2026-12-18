@@ -93,7 +93,7 @@ test('group dialog, group members and user defaults use the group components', a
 	expect(chips.labelText).toBeTruthy();
 
 	if (await hasCapability(page, 'go:community:addressbook')) {
-		const bookId = await component(app, {className: 'GO.addressbook.form.AddressBookCombo'}, {rootId: defaultsId}),
+		const bookId = await component(app, {className: 'GO.community.addressbook.form.AddressBookCombo'}, {rootId: defaultsId}),
 			  book   = await app.getComponent(bookId, ['name', 'jmapFilter']);
 
 		expect(book).toMatchObject({name: 'settings.userAddressBookId', jmapFilter: {permissionLevel: 30}});
@@ -118,7 +118,7 @@ test('a user without admin rights sees the members of a group through a note boo
 
 	await app.callMethod(viewId, 'openNoteBookDialog', [list[0]]);
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteBookDialog'}),
 		  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId});
 
 	await app.setProperties(await component(app, {reference: 'cards'}, {rootId: dialogId}), {activeIndex: 1});

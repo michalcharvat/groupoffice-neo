@@ -7,12 +7,12 @@ let nextKey = 0;
  * a chip per file that opens it, a remove button and "Attach files".
  *
  * Value: {key: {title, size, contentType, blobId}}; the core field holds them as its list, each with its key.
- * @class GO.calendar.field.AttachmentsField
+ * @class GO.community.calendar.field.AttachmentsField
  * @extends GO.form.AttachmentsField
  */
 class AttachmentsField extends CoreAttachmentsField {
     static config = {
-        className     : 'GO.calendar.field.AttachmentsField',
+        className     : 'GO.community.calendar.field.AttachmentsField',
         name          : 'links',
         hasDisposition: false,
         // shortcut: files/file/createBlob gives no type, which blobToItem() keeps; offer it once createBlob returns the type

@@ -57,7 +57,7 @@ test('addressbook dialog: a new organization with address, ICD and bank details;
 	// row 47: New → Organization, in the selected book
 	await page.locator('#' + ab.newButtonId).click();
 	await ab.menuItem('Organization').click();
-	const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  bookId   = await component(app, {reference: 'addressBookField'}, {rootId: dialogId});
 	await until(async () => String((await app.getComponent(bookId, ['value'])).value?.id) === String(a.id), 'the selected book preset');
@@ -127,7 +127,7 @@ test('addressbook dialog: a person\'s name parts build the name; the detail\'s e
 	// row 49: New → Contact; the name parts make the name
 	await page.locator('#' + ab.newButtonId).click();
 	await ab.menuItem('Contact').click();
-	const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  nameId   = await component(app, {reference: 'nameField'}, {rootId: dialogId});
 	await page.locator(`#${nameId} input`).click();
@@ -163,14 +163,14 @@ test('addressbook dialog: a person\'s name parts build the name; the detail\'s e
 
 	await page.locator('#' + addId).click();
 	await page.locator('.go-menu').getByText('Contact', {exact: true}).click();
-	await ab.saveNameDialog('GO.addressbook.view.ContactDialog', 'Employee ' + prefix);
+	await ab.saveNameDialog('GO.community.addressbook.view.ContactDialog', 'Employee ' + prefix);
 	const employee = await until(() => contactByName(page, 'Employee ' + prefix, ['organizationIds']), 'the employee saved');
 	expect(employee.organizationIds.map(String)).toEqual([String(o.id)]);
 	expect(String(employee.addressBookId)).toBe(String(a.id));
 
 	await page.locator('#' + addId).click();
 	await page.locator('.go-menu').getByText('Organization', {exact: true}).click();
-	await ab.saveNameDialog('GO.addressbook.view.ContactDialog', prefix + ' Partner');
+	await ab.saveNameDialog('GO.community.addressbook.view.ContactDialog', prefix + ' Partner');
 	const partner = await until(() => contactByName(page, prefix + ' Partner', ['isOrganization']), 'the partner saved');
 	expect(partner.isOrganization).toBe(true);
 	const [[, {ids: linkIds}]] = await jmap(page, [['Link/query', {filter: {entity: 'Contact', entityId: o.id}}, 'q']]),

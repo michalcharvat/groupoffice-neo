@@ -13,16 +13,16 @@ import {t}      from '../util.mjs';
  *     {module: GroupCombo, addressBookId: 3, name: 'sourceId'}
  *     bookCombo.on('change', ({value}) => groupCombo.setAddressBookId(value?.id ?? null))
  *
- * @class GO.addressbook.form.GroupCombo
+ * @class GO.community.addressbook.form.GroupCombo
  * @extends GO.form.ComboBox
  */
 class GroupCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.GroupCombo'
+         * @member {String} className='GO.community.addressbook.form.GroupCombo'
          * @protected
          */
-        className    : 'GO.addressbook.form.GroupCombo',
+        className    : 'GO.community.addressbook.form.GroupCombo',
         entity       : 'AddressBookGroup',
         name         : 'groupId',
         labelText    : t('Group'),

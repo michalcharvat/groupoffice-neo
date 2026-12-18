@@ -116,7 +116,7 @@ test('calendar: an administrator creates, renames and deletes a calendar from th
 		await page.locator('#' + await component(app, {reference: 'calendarMenuButton'}, {rootId: viewId})).click();
 		await page.locator('.go-menu').getByText('Create calendar…', {exact: true}).click();
 
-		let dialogId = await component(app, {className: 'GO.calendar.CalendarDialog'}),
+		let dialogId = await component(app, {className: 'GO.community.calendar.CalendarDialog'}),
 			nameId   = await component(app, {reference: 'nameField'}, {rootId: dialogId});
 
 		await ready(app, dialogId);
@@ -130,7 +130,7 @@ test('calendar: an administrator creates, renames and deletes a calendar from th
 
 		// its ⋮ → Edit…: the dialog shows it, a new name is saved
 		await rowMenu(page, listId, created.id, 'Edit…');
-		dialogId = await component(app, {className: 'GO.calendar.CalendarDialog'});
+		dialogId = await component(app, {className: 'GO.community.calendar.CalendarDialog'});
 		nameId   = await component(app, {reference: 'nameField'}, {rootId: dialogId});
 		await until(async () => (await app.getComponent(nameId, ['value'])).value === name, 'the calendar in its dialog');
 		await ready(app, dialogId);
@@ -170,7 +170,7 @@ test('calendar: a category is created with +, filters the events, and is deleted
 	try {
 		await page.locator('#' + await component(app, {reference: 'addCategoryButton'}, {rootId: viewId})).click();
 
-		const dialogId = await component(app, {className: 'GO.calendar.CategoryDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.CategoryDialog'}),
 			  formId   = await component(app, {reference: 'form'}, {rootId: dialogId});
 
 		await ready(app, dialogId);
@@ -255,7 +255,7 @@ test('calendar: a composed view shows its calendars, Close views goes back to th
 		await page.locator('#' + await component(app, {reference: 'calendarMenuButton'}, {rootId: viewId})).click();
 		await page.locator('.go-menu').getByText('Compose new view…', {exact: true}).click();
 
-		const dialogId = await component(app, {className: 'GO.calendar.ViewDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.ViewDialog'}),
 			  formId   = await component(app, {reference: 'form'}, {rootId: dialogId});
 
 		await ready(app, dialogId);

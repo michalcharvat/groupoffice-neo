@@ -1,0 +1,17 @@
+@use "../../../../../go/go";
+@use "item";
+
+// GO.calendar.InvitationsDialog
+.neo-theme-go .go-cal-invitations {
+    overflow-y: auto;
+
+    > .go-cal-invitation {
+        border-bottom: 1px solid var(--fg-line);
+        padding      : go.dp(12) go.dp(16) go.dp(4);
+
+        h3 {
+            font-weight: 400;
+            margin     : go.dp(4) 0;
+        }
+    }
+}

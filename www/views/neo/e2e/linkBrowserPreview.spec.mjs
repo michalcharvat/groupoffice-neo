@@ -32,7 +32,7 @@ test('LinkBrowser: a row click shows the linked note in the preview pane, home o
 	await browser.locator('.go-link').filter({hasText: `${name} b`}).locator('.go-link-text').click();
 
 	// the note's detail in the pane, the browser stays open
-	const noteDetailId = await component(app, {className: 'GO.notes.view.NoteDetail'}, {rootId: previewId});
+	const noteDetailId = await component(app, {className: 'GO.community.notes.view.NoteDetail'}, {rootId: previewId});
 
 	await until(async () => String((await app.getComponent(noteDetailId, ['record'])).record?.id) === String(created.b.id), 'the linked note previewed');
 	expect((await app.getComponent(previewId, ['hidden'])).hidden).toBe(false);

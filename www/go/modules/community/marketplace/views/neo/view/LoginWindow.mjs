@@ -18,12 +18,12 @@ const t = translator('community', 'marketplace');
  *
  *     Neo.create(LoginWindow, {appName, windowId, url}).on('token', ({token}) => tokenField.value = token)
  *
- * @class GO.marketplace.view.LoginWindow
+ * @class GO.community.marketplace.view.LoginWindow
  * @extends GO.Window
  */
 class LoginWindow extends Window {
     static config = {
-        className   : 'GO.marketplace.view.LoginWindow',
+        className   : 'GO.community.marketplace.view.LoginWindow',
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Log in'),

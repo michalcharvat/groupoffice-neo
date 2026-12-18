@@ -6,16 +6,16 @@ import {t}               from './util.mjs';
 /**
  * @summary Mail domains card of System settings (GOUI SystemSettings): the module setting mailHost, used for the PTR,
  * SPF and MX checks. A core GO.systemsettings.Panel over the maildomains module's settings.
- * @class GO.maildomains.view.SystemSettingsPanel
+ * @class GO.community.maildomains.view.SystemSettingsPanel
  * @extends GO.systemsettings.Panel
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
         /**
-         * @member {String} className='GO.maildomains.view.SystemSettingsPanel'
+         * @member {String} className='GO.community.maildomains.view.SystemSettingsPanel'
          * @protected
          */
-        className    : 'GO.maildomains.view.SystemSettingsPanel',
+        className    : 'GO.community.maildomains.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'maildomains'
     }

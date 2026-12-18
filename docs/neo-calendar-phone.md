@@ -134,7 +134,7 @@ The List view (`view/ListView.mjs`, route `calendar/list/<date>`) is an endless 
   a row per item of a day with `first` on the day's first, `empty` row for today without items; ids
   `m<YYYY-MM>` / `<YYYY-MM-DD>#<n>`, stable across reloads). `timeLabel(item, day)`: All day / start - end / only the
   start on a longer item's first day, only the end on its last. `view/DayList.mjs` (a `GO.list.PhoneList` with its
-  own store, `GO.calendar.ScheduleTile` rows: day badge, colour bar) shows them: `setRows(rows)`, `selectItem` on a
+  own store, `GO.community.calendar.ScheduleTile` rows: day badge, colour bar) shows them: `setRows(rows)`, `selectItem` on a
   tap, Edit on a rightward swipe, Delete on a leftward one (disabled as in the item's context menu), headers and the
   empty row take no tap or swipe; `reload()` is the pull's hook. For the month agenda: `months: false`.
 - **Paging**: a month per page, `loadPage()` runs every enabled adapter provider's `load()` a day wider on both
@@ -179,7 +179,7 @@ wider screens.
   `Main.date`, which the + button and the next swipe use. The route stays on the shown date, because a route change
   would reload the month. A tapped day of the previous or next month fires `monthClick`, which goes to that
   month, so `forward()` continues from there.
-- **Agenda**: a `GO.calendar.DayList` (`monthAgenda`, cls `go-cal-month-agenda`), created by Main next to the
+- **Agenda**: a `GO.community.calendar.DayList` (`monthAgenda`, cls `go-cal-month-agenda`), created by Main next to the
   MonthView in a vbox card and passed to it as `agenda`. `render()` fills it with `scheduleRows(groupByDay(viewModel,
   day, day + 1), {today: day, months: false})`. Passing the selected day as `today` shows "No events" on an empty
   day. A tap goes to `Main.onListSelect()` (opens `EventDetailDialog`). A swipe on a row edits or deletes it, and

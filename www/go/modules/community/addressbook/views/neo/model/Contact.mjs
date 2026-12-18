@@ -6,7 +6,7 @@ import Model from '../../../../../../../views/neo/node_modules/neo.mjs/src/data/
  */
 class Contact extends Model {
     static config = {
-        className  : 'GO.addressbook.model.Contact',
+        className  : 'GO.community.addressbook.model.Contact',
         keyProperty: 'id',
         fields     : [
             {name: 'id',              type: 'String'},

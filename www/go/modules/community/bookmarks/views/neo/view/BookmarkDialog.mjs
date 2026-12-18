@@ -14,7 +14,7 @@ import ImageField   from '../../../../../../../views/neo/src/form/ImageField.mjs
  */
 class BookmarkDialog extends Dialog {
     static config = {
-        className : 'GO.bookmarks.BookmarkDialog',
+        className : 'GO.community.bookmarks.BookmarkDialog',
         cls       : ['go-bookmark-dialog'],
         entityName: 'Bookmark',
         properties: ['id', 'content', 'name', 'description', 'categoryId', 'logo', 'openExtern', 'behaveAsModule'],

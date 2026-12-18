@@ -23,14 +23,14 @@ test('email: MessagesGrid and the unknown recipients pickers', async ({neuralLin
 	app.callMethod(composerId, 'showUnknownRecipients', [[{email: 'e2e-unknown@example.com', name: 'E2e Unknown', first_name: 'E2e', last_name: 'Unknown'}]]);
 
 	const dialogId = await component(app, {className: 'GO.email.message.UnknownRecipientsDialog'}),
-		  bookId   = await component(app, {className: 'GO.addressbook.form.AddressBookCombo'}, {rootId: dialogId});
+		  bookId   = await component(app, {className: 'GO.community.addressbook.form.AddressBookCombo'}, {rootId: dialogId});
 
 	expect((await app.getComponent(bookId, ['store.jmapFilter']))['store.jmapFilter']).toEqual({permissionLevel: 30});
 
 	// "Add to existing contact": contacts and organizations the user may write, no "+"
 	const asking   = app.callMethod(dialogId, 'onAddToExisting', [0]),
 		  pickerId = await component(app, {className: 'GO.email.message.ContactPickerDialog'}),
-		  comboId  = await component(app, {className: 'GO.addressbook.form.ContactCombo'}, {rootId: pickerId});
+		  comboId  = await component(app, {className: 'GO.community.addressbook.form.ContactCombo'}, {rootId: pickerId});
 
 	expect((await app.getComponent(comboId, ['store.jmapFilter']))['store.jmapFilter']).toEqual({permissionLevel: 30});
 	await page.locator('#' + pickerId).screenshot({path: test.info().outputPath('contact-picker.png')});

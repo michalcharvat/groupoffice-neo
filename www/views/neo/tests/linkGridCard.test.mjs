@@ -67,7 +67,7 @@ describe('link cards: GO.links.LinkGridCard', () => {
         const card = Neo.create(TaskLinkCard, {appName: 'test', complete: true}),
               grid = card.getReference('grid');
 
-        assert.equal(grid.className, 'GO.tasks.view.TaskGrid');
+        assert.equal(grid.className, 'GO.community.tasks.view.TaskGrid');
         assert.equal(grid.store.entity, 'Task');
         assert.deepEqual(grid.store.jmapFilter, {});
         assert.deepEqual(card.linkFilter({entity: 'Note', entityId: 4}), {link: {entity: 'Note', id: 4}, complete: true, tasklistId: 'any'});

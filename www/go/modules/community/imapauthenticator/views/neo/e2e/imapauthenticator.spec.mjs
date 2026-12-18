@@ -43,14 +43,14 @@ test('IMAP Authenticator: a profile is added with a domain and SMTP login, edite
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-imapauthenticator'),
-		  panelId  = await until(() => component(app, {className: 'GO.imapauthenticator.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.imapauthenticator.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the card'),
 		  panel    = page.locator('#' + panelId),
 		  row      = () => panel.locator('[role=row]', {hasText: host}).filter({visible: true});
 
 	await until(async () => (await app.getComponent(await component(app, {reference: 'saveButton'}, {rootId: dialogId}), ['disabled'])).disabled === false, 'System settings loaded', 30000);
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: panelId})).click();
 
-	let serverId = await until(() => component(app, {className: 'GO.imapauthenticator.view.ServerDialog'}), 'the server dialog');
+	let serverId = await until(() => component(app, {className: 'GO.community.imapauthenticator.view.ServerDialog'}), 'the server dialog');
 	const ref  = async (reference, id = serverId) => component(app, {reference}, {rootId: id}),
 		  prop = async (reference, property) => (await app.getComponent(await ref(reference), [property]))[property];
 
@@ -78,7 +78,7 @@ test('IMAP Authenticator: a profile is added with a domain and SMTP login, edite
 
 	// edit: IMAP credentials switch off the SMTP login (disabled, sent empty), no encryption is stored as null
 	await row().dblclick();
-	serverId = await until(() => component(app, {className: 'GO.imapauthenticator.view.ServerDialog'}), 'the server dialog');
+	serverId = await until(() => component(app, {className: 'GO.community.imapauthenticator.view.ServerDialog'}), 'the server dialog');
 	await until(async () => (await app.getComponent(await component(app, {name: 'imapHostname'}, {rootId: serverId}), ['value'])).value === host, 'the profile loaded');
 
 	const useImap = await ref('smtpUseUserCredentials');

@@ -14,7 +14,7 @@ const t = translator('community', 'calendar');
  */
 class SplitView extends MonthView {
     static config = {
-        className: 'GO.calendar.SplitView',
+        className: 'GO.community.calendar.SplitView',
         baseCls  : ['go-cal', 'split']
     }
 

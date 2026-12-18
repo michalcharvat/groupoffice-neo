@@ -91,7 +91,7 @@ const VIEW_BUTTONS = () => [
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.calendar.view.Main',
+        className: 'GO.community.calendar.view.Main',
         /**
          * "#calendar/<span>/<date>" ("month/2026-12-16", "days-5/2026-12-16"); "event/<id>" is the ModuleRegistry route
          * @member {Object} pathRoutes
@@ -111,7 +111,7 @@ class Main extends ModulePanel {
         moduleName: null
     }
 
-    /** @member {Set<GO.calendar.view.Main>} instances open calendar views (windows) */
+    /** @member {Set<GO.community.calendar.view.Main>} instances open calendar views (windows) */
     static instances = new Set()
 
     /** @member {Date} date the shown date */
@@ -490,7 +490,7 @@ class Main extends ModulePanel {
 
     /**
      * The active view
-     * @returns {GO.calendar.CalendarView}
+     * @returns {GO.community.calendar.CalendarView}
      */
     get view() {
         const index = SPANS[this.timeSpan] ?? 1;
@@ -1659,7 +1659,7 @@ class Main extends ModulePanel {
 
     /**
      * Free/busy of the event dialog's participants; "Apply" sets its start and end
-     * @param {GO.calendar.EventDialog} eventDialog
+     * @param {GO.community.calendar.EventDialog} eventDialog
      */
     openAvailability(eventDialog) {
         let me    = this,
@@ -1769,7 +1769,7 @@ class Main extends ModulePanel {
     /**
      * @param {CalendarItem} item
      * @param {Object} [opts] {onCancel}
-     * @returns {GO.calendar.EventDialog}
+     * @returns {GO.community.calendar.EventDialog}
      */
     openEditor(item, opts = {}) {
         let me = this;

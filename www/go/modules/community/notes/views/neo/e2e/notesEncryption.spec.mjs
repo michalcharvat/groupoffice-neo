@@ -64,7 +64,7 @@ async function answerPrompt(app, page, password) {
 
 /** the dialog's parts by reference, as DOM locators and component ids */
 async function noteDialog(app, page) {
-	const id  = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const id  = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  ref = async reference => component(app, {reference}, {rootId: id}),
 		  ids = {save: await ref('saveButton'), lock: await ref('encryptButton'), password: await ref('password'),
 			  confirm: await ref('passwordConfirm'), fields: await ref('encryptFields'), content: await ref('content')};
@@ -202,7 +202,7 @@ test('notes: an old server-encrypted note is decrypted by Note/decrypt and read-
 
 	await page.locator(`#${gridId} [role=row][data-row-id="${index}"]`).dblclick();
 	await page.waitForTimeout(1500);
-	expect((await app.queryComponent({className: 'GO.notes.view.NoteDialog'}, ['id'])).length).toBe(0);
+	expect((await app.queryComponent({className: 'GO.community.notes.view.NoteDialog'}, ['id'])).length).toBe(0);
 
 	// the detail: no edit, the lock asks, the server decrypts
 	const detailId = await openDetail(app, 'notes/note/' + id),

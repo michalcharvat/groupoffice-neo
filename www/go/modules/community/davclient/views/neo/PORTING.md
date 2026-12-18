@@ -6,8 +6,8 @@ GOUI client (`views/goui/script`); 6.8 has no davclient.
 | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Index.ts` (`modules.register`, `addAccountSettingsPanel` with the calendar capability) | `Index.mjs` (`ModuleRegistry.register`, `userSettings` only with `go:community:calendar`) | |
-| `SystemSettings.ts` (the account list, inline "keep the calendars?" window) | `view/AccountsPanel.mjs` `GO.davclient.view.AccountsPanel` (core `GO.systemsettings.EntityListPanel` over DavAccount); its delete question `GO.davclient.view.KeepDataDialog` in the same file | My account → DAV Accounts |
-| `AccountWindow.ts` (`FormWindow`) | `view/AccountDialog.mjs` `GO.davclient.view.AccountDialog` (core `GO.form.Dialog`) | AccountsPanel |
+| `SystemSettings.ts` (the account list, inline "keep the calendars?" window) | `view/AccountsPanel.mjs` `GO.community.davclient.view.AccountsPanel` (core `GO.systemsettings.EntityListPanel` over DavAccount); its delete question `GO.community.davclient.view.KeepDataDialog` in the same file | My account → DAV Accounts |
+| `AccountWindow.ts` (`FormWindow`) | `view/AccountDialog.mjs` `GO.community.davclient.view.AccountDialog` (core `GO.form.Dialog`) | AccountsPanel |
 
 ## Decisions
 

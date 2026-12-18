@@ -97,8 +97,16 @@ describe('GO.detail.Panel', () => {
         class BoatDetail extends Panel {
             static config = {className: 'GO.emptystatetest.view.BoatDetail'}
         }
+        // a module in go/modules/<package>/<module>: GO.<package>.<module>.*
+        class ShipDetail extends Panel {
+            static config = {className: 'GO.pkgtest.shipfolder.view.ShipDetail'}
+        }
         Neo.setupClass(BoatDetail);
+        Neo.setupClass(ShipDetail);
         ModuleRegistry.register({name: 'emptystatetest', icon: 'sailing'});
+        // registered under another name than its folder, next to a module named like the package
+        ModuleRegistry.register({package: 'pkgtest', module: 'shipfolder', name: 'shiptest', icon: 'anchor'});
+        ModuleRegistry.register({name: 'pkgtest', icon: 'block'});
 
         const empty = (cls, config) => {
             const {vdom} = Neo.create(cls, {appName: 'test', ...config}).getReference('empty');
@@ -107,11 +115,14 @@ describe('GO.detail.Panel', () => {
 
         try {
             assert.deepEqual(empty(BoatDetail), ['sailing', 'Select an item to see its details']);
+            assert.equal(empty(ShipDetail)[0], 'anchor');
             assert.deepEqual(empty(BoatDetail, {emptyIcon: 'anchor', emptyText: 'Pick a boat'}), ['anchor', 'Pick a boat']);
             // GO.detail.Panel itself: no module
             assert.equal(empty(Panel)[0], 'description');
         } finally {
-            ModuleRegistry.unregister('emptystatetest')
+            ModuleRegistry.unregister('emptystatetest');
+            ModuleRegistry.unregister('shiptest');
+            ModuleRegistry.unregister('pkgtest')
         }
     });
 

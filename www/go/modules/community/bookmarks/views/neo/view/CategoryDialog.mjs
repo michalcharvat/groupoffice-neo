@@ -8,7 +8,7 @@ import {t}          from '../util.mjs';
  */
 class CategoryDialog extends Dialog {
     static config = {
-        className : 'GO.bookmarks.CategoryDialog',
+        className : 'GO.community.bookmarks.CategoryDialog',
         cls       : ['go-bookmarks-category-dialog'],
         entityName: 'BookmarksCategory',
         properties: ['id', 'name', 'acl'],

@@ -9,7 +9,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | 6.8 legacy (`www/modules/calendar`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|---|
 | `CalendarModule.php` scripts | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/Main.mjs` `GO.calendar.view.Main` (`GO.modules.ModulePanel`) | route `#calendar` |
+| `Calendar.js` `GO.calendar.MainPanel` | `Main.ts` | `view/Main.mjs` `GO.community.calendar.view.Main` (`GO.modules.ModulePanel`) | route `#calendar` |
 | `Calendar.js` (calendar tree / grids) | `CalendarList.ts` | `view/Main.mjs` west, core `GO.list.CheckList` (colorField, checkOnClick false, activeId) | Main |
 | `CategoriesGrid.js` (admin grid) | `CategoryList.ts` | `view/Main.mjs` west (core `GO.list.CheckList`) | Main |
 | — | `ProviderList.ts` (tasks, birthdays, holidays) | `view/Main.mjs` west (core `GO.list.CheckList`), providers in `CalendarAdapter.mjs` | Main |
@@ -20,10 +20,10 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `EventTemplate.js`, `Calendar.js` `formatQtip()` | `CalendarView.ts` tooltip | `view/CalendarView.mjs` tooltip, `CalendarItem.mjs` | the views |
 | `Calendar.js` stores, event records | `CalendarItem.ts` | `CalendarItem.mjs` (view model: recurrences, permissions, save, RSVP, cut / copy / paste) | views, dialogs, detail |
 | — | `CalendarAdapter.ts`, `Main.registerProviders()` | `CalendarAdapter.mjs` | Main |
-| `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.calendar.EventDialog` | Main, linkWindow, `ui.mjs` |
-| `EventDialog.js` (`GO.calendar.SelectCalendar`) | `EventWindow.ts`, `EventDetail.ts` (`select` over `writeableCalendarStore`) | `form/WritableCalendarCombo.mjs` `GO.calendar.form.WritableCalendarCombo` (`GO.form.LocalCombo`) | EventDialog, EventDetail |
-| `SelectCalendar.js` (`Settings.js`) | `PreferencesPanel.ts` (`combobox` over Calendar) | `form/CalendarCombo.mjs` `GO.calendar.form.CalendarCombo` (`GO.form.ComboBox`) | PreferencesPanel, CategoryDialog |
-| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.calendar.EventDetail` (`GO.detail.Panel`, record = the item's data; cards links, comments, custom fields as GOUI; events without a key get no toolbar or cards) | Main east, EventDetailDialog |
+| `EventDialog.js` | `EventWindow.ts` | `view/EventDialog.mjs` `GO.community.calendar.EventDialog` | Main, linkWindow, `ui.mjs` |
+| `EventDialog.js` (`GO.calendar.SelectCalendar`) | `EventWindow.ts`, `EventDetail.ts` (`select` over `writeableCalendarStore`) | `form/WritableCalendarCombo.mjs` `GO.community.calendar.form.WritableCalendarCombo` (`GO.form.LocalCombo`) | EventDialog, EventDetail |
+| `SelectCalendar.js` (`Settings.js`) | `PreferencesPanel.ts` (`combobox` over Calendar) | `form/CalendarCombo.mjs` `GO.community.calendar.form.CalendarCombo` (`GO.form.ComboBox`) | PreferencesPanel, CategoryDialog |
+| `EventPanel.js` | `EventDetail.ts` | `view/EventDetail.mjs` `GO.community.calendar.EventDetail` (`GO.detail.Panel`, record = the item's data; cards links, comments, custom fields as GOUI; events without a key get no toolbar or cards) | Main east, EventDetailDialog |
 | — | `EventDetail.ts` `EventDetailWindow` | `view/EventDetailDialog.mjs` | Main (events the user may not change), `ui.mjs` |
 | `RecurrenceDialog.js` (this / all occurrences) | `CalendarItem.ts` questions | `view/ChoiceDialog.mjs`, `CalendarItem.mjs` | CalendarItem |
 | `EventDialog.js` recurrence tab | core `RecurrenceField` | core `GO.form.RecurrenceField` | EventDialog, EventDetail |
@@ -36,7 +36,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `AvailabilityCheckWindow.js` | `AvailabilityWindow.ts` | `view/AvailabilityDialog.mjs` | EventDialog (via Main) |
 | `AttendanceWindow.js`, `views/Extjs3/Invitation.js` (e-mail) | `Index.ts` `addEmailAction()` | `itip.mjs`, `view/ItipPanel.mjs`, `view/InvitationsDialog.mjs` (answers are `GO.button.Button`s) | e-mail message, Main inbox button |
 | `CalendarDialog.js` | `CalendarWindow.ts` | `view/CalendarDialog.mjs` | Main west |
-| — | `PublishField.ts` | `view/field/PublishField.mjs` `GO.calendar.field.PublishField` | CalendarDialog, ResourceDialog |
+| — | `PublishField.ts` | `view/field/PublishField.mjs` `GO.community.calendar.field.PublishField` | CalendarDialog, ResourceDialog |
 | `CategoryDialog.js` | `CategoryWindow.ts` | `view/CategoryDialog.mjs` | Main west |
 | `ViewDialog.js` | `ViewWindow.ts` | `view/ViewDialog.mjs`, `view/field/CalendarIdsField.mjs` | Main west |
 | `GroupsGrid.js`, `ResourcesGrid.js` | `ResourcesWindow.ts` | `view/ResourcesDialog.mjs` (two core `GO.grid.GridPanel`s, row ⋮ as actionColumn) | Main ⋮ Resources |
@@ -56,7 +56,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `SelectCalendarDialog.js`, `SelectCalendarWindow.js` | — | not needed: nothing opens them in 6.8 any more | |
 | `CustomFieldSetDialog.js` | — | not needed: custom field sets are core (System settings → Custom fields) | |
 | `views/Extjs3/EventTpl.js` (`GO.calendar.EventTpl`) | — | not needed: listed in `scripts.txt` only, nothing in 6.8 uses it | |
-| — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; Main drops the birthday provider |
+| — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.community.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; Main drops the birthday provider |
 | `Portlet.js`, `PortletSettings.js` (start page) | — | gap: 26 has no calendar portlet; neo would need one like `tasks/views/neo/view/TasksPortlet.mjs` | |
 | `views/Extjs3/PrintCategoryCountDialog.js` | — | gap: 26 has no category count report | |
 

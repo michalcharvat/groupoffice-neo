@@ -9,16 +9,16 @@ const t = translator('community', 'tasks');
  *
  *     {module: TaskCategoryChips, reference: 'categories', flex: 'none'}
  *
- * @class GO.tasks.form.TaskCategoryChips
+ * @class GO.community.tasks.form.TaskCategoryChips
  * @extends GO.form.Chips
  */
 class TaskCategoryChips extends Chips {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.TaskCategoryChips'
+         * @member {String} className='GO.community.tasks.form.TaskCategoryChips'
          * @protected
          */
-        className: 'GO.tasks.form.TaskCategoryChips',
+        className: 'GO.community.tasks.form.TaskCategoryChips',
         name     : 'categories',
         entity   : 'TaskCategory',
         jmapSort : [{property: 'name', isAscending: true}],

@@ -27,7 +27,7 @@ const ACTIONS = [
  */
 class Main extends ModulePanel {
     static config = {
-        className : 'GO.history.view.Main',
+        className : 'GO.community.history.view.Main',
         cls       : ['go-history'],
         stateName : 'history',
         // two columns: west | center, no detail panel

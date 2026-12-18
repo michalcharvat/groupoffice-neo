@@ -13,7 +13,7 @@ const t = translator('community', 'calendar');
  */
 class WeekView extends CalendarView {
     static config = {
-        className: 'GO.calendar.WeekView',
+        className: 'GO.community.calendar.WeekView',
         baseCls  : ['go-cal', 'week']
     }
 

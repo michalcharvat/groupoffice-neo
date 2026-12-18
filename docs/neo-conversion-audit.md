@@ -129,7 +129,7 @@ Fixed 2026-12-13: Name and Created at sort (GOUI: ID, Name, Created at; ID is a 
 | # | Kind | What | Refs | Severity |
 |---|---|---|---|---|
 | 1 | neo-differs | Rename of a category needs manage in neo; GOUI allows above write. Delete needing manage is right (AclOwnerEntity) | G ManageCategoriesWindow.ts:80; N view/CategoriesDialog.mjs:128, 138 | cosmetic |
-| 2 | map-wrong | `BookmarkContextMenu` row: the menu is built in GO.bookmarks.view.Main, BookmarksView only fires `contextMenu` | N view/Main.mjs:232-252, view/BookmarksView.mjs:152-156 | doc |
+| 2 | map-wrong | `BookmarkContextMenu` row: the menu is built in GO.community.bookmarks.view.Main, BookmarksView only fires `contextMenu` | N view/Main.mjs:232-252, view/BookmarksView.mjs:152-156 | doc |
 
 Fixed 2026-12-13: 1 a category opens above write (its share panel stays read-only below manage), and the
 "Administrate categories" button shows for that level too, else such a user could not reach it; 2 `PORTING.md` row.

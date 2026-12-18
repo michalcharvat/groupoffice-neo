@@ -16,16 +16,16 @@ const t = translator('community', 'calendar');
  *
  * Value: the calendar id as string.
  *
- * @class GO.calendar.form.WritableCalendarCombo
+ * @class GO.community.calendar.form.WritableCalendarCombo
  * @extends GO.form.LocalCombo
  */
 class WritableCalendarCombo extends LocalCombo {
     static config = {
         /**
-         * @member {String} className='GO.calendar.form.WritableCalendarCombo'
+         * @member {String} className='GO.community.calendar.form.WritableCalendarCombo'
          * @protected
          */
-        className    : 'GO.calendar.form.WritableCalendarCombo',
+        className    : 'GO.community.calendar.form.WritableCalendarCombo',
         name         : 'calendarId',
         labelText    : t('Calendar'),
         labelPosition: 'inline',

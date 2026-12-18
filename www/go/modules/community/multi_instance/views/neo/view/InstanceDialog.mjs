@@ -16,7 +16,7 @@ const GB = 1024 * 1024 * 1024;
  */
 class InstanceDialog extends Dialog {
     static config = {
-        className   : 'GO.multi_instance.view.InstanceDialog',
+        className   : 'GO.community.multi_instance.view.InstanceDialog',
         entityName  : 'Instance',
         title       : t('Instance'),
         closeOnSave : false,

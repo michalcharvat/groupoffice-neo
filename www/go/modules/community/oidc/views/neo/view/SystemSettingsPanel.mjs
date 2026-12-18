@@ -8,7 +8,7 @@ const t = translator('community', 'oidc');
  */
 class SystemSettingsPanel extends EntityListPanel {
     static config = {
-        className : 'GO.oidc.view.SystemSettingsPanel',
+        className : 'GO.community.oidc.view.SystemSettingsPanel',
         entity    : 'OIDConnectClient',
         properties: ['id', 'name', 'url'],
         jmapSort  : [{property: 'name', isAscending: true}],

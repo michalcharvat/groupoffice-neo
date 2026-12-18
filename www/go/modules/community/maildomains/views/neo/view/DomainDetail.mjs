@@ -22,12 +22,12 @@ import {domainStatusHtml, loadPrincipalNames, principalName, quotaRenderer, t, u
  * No links (GOUI has none); cards other modules register for MailDomain show below the aliases.
  *
  * Events: change {} (the domain was changed here), deleted {record} (GO.detail.Panel, the domain was deleted)
- * @class GO.maildomains.view.DomainDetail
+ * @class GO.community.maildomains.view.DomainDetail
  * @extends GO.detail.Panel
  */
 class DomainDetail extends Panel {
     static config = {
-        className : 'GO.maildomains.view.DomainDetail',
+        className : 'GO.community.maildomains.view.DomainDetail',
         entityName: 'MailDomain',
         hasLinks  : false,
         // quota sums, DNS state and DKIM keys change with the domain, its mailboxes and aliases

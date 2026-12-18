@@ -10,7 +10,7 @@ const t = translator('community', 'calendar');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.calendar.view.SystemSettingsPanel',
+        className    : 'GO.community.calendar.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'calendar',
         // the calendar reads the setting once per login (data.mjs loadSettings())

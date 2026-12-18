@@ -28,16 +28,16 @@ const TABS = [
  * Activity and Settings. Only module managers get the view (Index.mjs `mainViewAvailable`; the server refuses the
  * others too). A tab loads the first time it opens; later changes come with core's push reload. No deep links
  * (classic had none): every `#marketplaceserver…` route shows the view.
- * @class GO.marketplaceserver.view.Main
+ * @class GO.community.marketplaceserver.view.Main
  * @extends Neo.container.Base
  */
 class Main extends Container {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.Main'
+         * @member {String} className='GO.community.marketplaceserver.view.Main'
          * @protected
          */
-        className : 'GO.marketplaceserver.view.Main',
+        className : 'GO.community.marketplaceserver.view.Main',
         baseCls   : ['go-marketplaceserver', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**

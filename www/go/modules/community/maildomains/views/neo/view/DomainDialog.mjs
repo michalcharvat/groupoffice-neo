@@ -16,7 +16,7 @@ const QUOTA_FIELDS = ['defaultQuota', 'totalQuota'];
  */
 class DomainDialog extends Dialog {
     static config = {
-        className : 'GO.maildomains.view.DomainDialog',
+        className : 'GO.community.maildomains.view.DomainDialog',
         cls       : ['go-md-domain-dialog'],
         entityName: 'MailDomain',
         properties: ['id', 'userId', 'domain', 'description', 'transport', 'maxAliases', 'maxMailboxes',

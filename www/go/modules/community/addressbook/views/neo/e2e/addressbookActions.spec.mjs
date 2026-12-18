@@ -93,7 +93,7 @@ test('addressbook contact: Send (vCard), Print, the detail\'s phone and address;
 
 		// row 54: the dialog moves Vera to book B: her groups (of book A) go
 		await ab.contactMenu(name, 'Edit');
-		const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 			  bookId   = await component(app, {reference: 'addressBookField'}, {rootId: dialogId});
 		await until(async () => String((await app.getComponent(bookId, ['value'])).value?.id) === String(bookA), 'book A in the dialog');
@@ -138,7 +138,7 @@ test('addressbook dialog: a default book that can no longer be read asks for one
 		await until(async () => !(await app.getComponent(ab.newButtonId, ['disabled'])).disabled, 'New enabled');
 		await page.locator('#' + ab.newButtonId).click();
 		await ab.menuItem('Contact').click();
-		const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 			  bookId   = await component(app, {reference: 'addressBookField'}, {rootId: dialogId}),
 			  alertId  = await component(app, {className: 'GO.view.ConfirmDialog'});
 		await expect(page.locator('#' + alertId)).toContainText('default address book wasn\'t found');

@@ -11,7 +11,7 @@ the 26 column is the classic `views/extjs3`, the 6.8 one with small fixes (OtpPa
 | `Settings.js` (`AuthenticatorSettingsFieldset`, `Ext.override` of My account) | `view/OtpSettingsPanel.mjs` | My account → Two Factor Authentication |
 | `EnableAuthenticatorDialog.js` | `view/EnableAuthenticatorDialog.mjs` (`EnableAuthenticatorDialog.start()`) | OtpSettingsPanel, Index (enforced setup) |
 | `SystemSettings.js` (`AuthenticatorSystemSettingsFieldset`, `Ext.override` of System settings → Authentication) | `view/SystemSettingsPanel.mjs` (core `GO.systemsettings.Panel`, group through core `GroupCombo`) | System settings → OTP Authenticator |
-| `themes/default/style.css` | `resources/scss/src/apps/go/otp/view/EnableAuthenticatorDialog.scss` (core theme) | EnableAuthenticatorDialog |
+| `themes/default/style.css` | `resources/scss/src/apps/go/community/otp/view/EnableAuthenticatorDialog.scss` (core theme) | EnableAuthenticatorDialog |
 
 ## Decisions
 

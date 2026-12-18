@@ -14,7 +14,7 @@ async function clickYes(page, app) {
  * Types the name into the open note book dialog and clicks Save; waits until it closes.
  */
 async function saveBookDialog(page, app, name) {
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteBookDialog'}),
 		  nameId   = await component(app, {name: 'name'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
@@ -173,7 +173,7 @@ test('note books: the readable books by name, search, add, edit and delete throu
 
 	// row 15: ⋮ Edit opens the book in the dialog
 	await (await bookMenuItem(page, listId, name, 'Edit')).click();
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteBookDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteBookDialog'}),
 		  nameId   = await component(app, {name: 'name'}, {rootId: dialogId});
 	await until(async () => (await app.getComponent(nameId, ['value'])).value === name, 'the book name in the dialog');
 	await saveBookDialog(page, app, name + ' edited');
@@ -390,7 +390,7 @@ test('notes grid: columns, search, open, double click, Delete key, add', async (
 
 	// row 26: a double click edits it
 	await (await row(prefix + ' g1')).dblclick();
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  nameId   = await component(app, {name: 'name'}, {rootId: dialogId});
 	await until(async () => (await app.getComponent(nameId, ['value'])).value === prefix + ' g1', 'g1 in the dialog');
 	await page.locator(`#${dialogId} button`).getByText('Close', {exact: true}).or(page.locator(`#${dialogId} .neo-header-toolbar button`).last()).first().click();
@@ -415,11 +415,11 @@ test('notes grid: columns, search, open, double click, Delete key, add', async (
 	// rows 23, 24: Add starts in the checked book (not the first one the user may add to), the saved note is selected and shown
 	await checkOnly(page, app, listId, [prefix + ' grid2']);
 	await page.locator('#' + newId).click();
-	const noteDialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
-		  comboId      = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: noteDialogId});
+	const noteDialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
+		  comboId      = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: noteDialogId});
 	await until(async () => String((await app.getComponent(comboId, ['value'])).value?.id) === String(second.bookId), 'the checked book in the dialog');
 	expect(String(second.bookId)).not.toBe(String(bookId));
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name: prefix + ' new', content: '<p>new</p>'});
+	await saveDialog(app, 'GO.community.notes.view.NoteDialog', {name: prefix + ' new', content: '<p>new</p>'});
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.name === prefix + ' new', 'the new note in the detail');
 	await until(async () => (await app.callMethod(gridId, 'getSelectedRecords'))?.map?.(r => r.name).join() === prefix + ' new', 'the new note selected')
 });

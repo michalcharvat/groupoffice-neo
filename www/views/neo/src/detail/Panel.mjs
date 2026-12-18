@@ -23,12 +23,25 @@ import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
 import HistoryPanel  from './HistoryPanel.mjs';
 import ModuleCards   from './ModuleCards.mjs';
+import ModuleRegistry from '../ModuleRegistry.mjs';
 import ScrollToTopButton from './ScrollToTopButton.mjs';
 
 /**
  * The standard cards a detail can add below its own body, in the order of `cards`
  * @type {Object<String, Object>}
  */
+/**
+ * @summary The registered name of a class's module: GO.<package>.<module>.* (go/modules, by package and folder) or
+ * GO.<module>.* (legacy www/modules).
+ * @param {String} className
+ * @returns {String}
+ */
+export function moduleOfClass(className) {
+    const [, first, second] = className.split('.');
+
+    return second && ModuleRegistry.getByFolder(first, second)?.name || first
+}
+
 const CARDS = {
     customFields: {module: DetailFieldsets},
     comments    : {module: CommentsPanel, hidden: true},
@@ -52,7 +65,7 @@ const CARDS = {
  * gets a copy with them (`record.creator.name`), shown again when a related entity changes.
  *
  *     class NoteDetail extends Panel {
- *         static config = {className: 'GO.notes.view.NoteDetail', entityName: 'Note',
+ *         static config = {className: 'GO.community.notes.view.NoteDetail', entityName: 'Note',
  *             cards: ['customFields', 'comments', 'files', 'links', 'history']}
  *         createBody()           {return [{ntype: 'component', reference: 'body'}]}
  *         renderRecord(record)   {this.getReference('body').html = …}
@@ -234,7 +247,7 @@ class Panel extends Container {
             flex      : 1,
             reference : 'empty',
             icon      : me.emptyIcon,
-            moduleName: me.className.split('.')[1],
+            moduleName: moduleOfClass(me.className),
             text      : me.emptyText
         }, {
             // GOUI DetailPanel: the entity's own cards, then the standard ones

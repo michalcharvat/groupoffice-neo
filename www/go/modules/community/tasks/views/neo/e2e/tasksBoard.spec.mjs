@@ -63,12 +63,12 @@ test('tasks board: switch, status columns, ⋯ move and edit, group by, list col
 		await card(page, boardId, 'in-progress', T('doing')).hover();
 		await card(page, boardId, 'in-progress', T('doing')).locator('.neo-board-card-menu-button').click();
 		await page.locator('.neo-menu-list:visible .neo-list-item', {hasText: 'Edit'}).click();
-		let dialogId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		let dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		await until(async () => String((await app.getComponent(dialogId, ['form.currentId']))['form.currentId']) === doing, 'doing in the dialog');
 		await app.callMethod(dialogId, 'close');
 		await untilGone(app, dialogId, 'the dialog to close');
 		await card(page, boardId, 'in-progress', T('doing')).locator('.neo-board-card-title').dblclick();
-		dialogId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		await until(async () => String((await app.getComponent(dialogId, ['form.currentId']))['form.currentId']) === doing, 'doing in the dialog again');
 		await app.callMethod(dialogId, 'close');
 		await untilGone(app, dialogId, 'the dialog to close');
