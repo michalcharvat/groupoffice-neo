@@ -631,3 +631,27 @@ zpushadmin 7 / 5 / 4, sync 7 / 3 / 1, customcss 4 / 4 / 0. New specs: `site.spec
 Fixed on the way: zpushadmin emptied the device detail after a save in the device dialog (the grid's reload dropped
 the selection; `Main.edit()` selects the device again). The instance needs modules the go-cards template lacks:
 `docs/neo-testing.md` "Legacy module specs".
+
+## After: M05 email, sieve, smime, emailfavorites (2026-12-18)
+
+Scope specs only: unit (mocha, 2,628 passing) and the 26 e2e tests of `modules/email`, `modules/sieve`,
+`modules/smime` and `community/emailfavorites` (`views/neo/e2e`) on a go-cards instance (:8035), with the
+Dovecot of `modules/email/views/neo/e2e/dovecot/` (IMAP ACL, quota, ManageSieve). In the measured run 23 passed;
+the multi select, row menu and templates tests failed on timing under the instrumented build and pass after the
+fixes that followed (`composerLoaded()`, retried server reads), so the e2e column is a lower bound.
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| legacy/email, baseline | 53 | 53 | 8098 | 18.6 | 29.6 | 35.9 | 17.7 |
+| legacy/email, after M05 | 53 | 53 | 8134 | 24.7 | 69.3 | **74.4** | **64.2** |
+| legacy/sieve, baseline | 10 | 10 | 1297 | 16.8 | 4.6 | 19.5 | 2.0 |
+| legacy/sieve, after M05 | 10 | 10 | 1298 | 29.8 | 78.4 | **83.4** | **83.2** |
+| legacy/smime, baseline | 11 | 11 | 758 | 24.5 | 17.5 | 33.5 | 17.7 |
+| legacy/smime, after M05 | 11 | 11 | 764 | 34.2 | 83.1 | **85.2** | **81.0** |
+| community/emailfavorites, baseline | 3 | 3 | 131 | 0.0 | 37.4 | 37.4 | 9.4 |
+| community/emailfavorites, after M05 | 3 | 3 | 131 | 0.0 | 82.4 | **82.4** | **68.8** |
+
+Checklists: `modules/email/views/neo/FEATURES.md` (rows 7 ✓; 8-11, 23, 32, 44, 50 ◐), new `FEATURES.md` of sieve,
+smime and emailfavorites. New specs: emailMessageActions, emailComposer, emailAccountFolders, emailMessageView,
+emailTemplates, sieveFilters, smimeCertificates, emailFavorites; unit test `tests/sieveUtil.test.mjs`. Not a bug but
+worth knowing: without the IMAP server's XFTS "Any field" searches the headers only (`MessageController::allowFTS()`).

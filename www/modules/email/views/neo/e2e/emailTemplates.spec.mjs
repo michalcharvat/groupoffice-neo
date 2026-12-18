@@ -1,5 +1,5 @@
 import {component, confirm, expect, openMyAccount, test, until} from 'go-neo-e2e';
-import {deleteAccount, legacy, menu, openInbox} from './emailE2e.mjs';
+import {closeComposer, composerLoaded, deleteAccount, legacy, menu, openInbox} from './emailE2e.mjs';
 
 // E-mail templates (FEATURES.md row 50): My account → E-mail lists the templates; Add opens the template dialog,
 // the composer's template menu applies a template to a new message, the grid deletes it. In an e-mail account of
@@ -64,14 +64,13 @@ test('email templates: add a template in My account, apply it in the composer, d
 	await page.locator('#' + await component(app, {reference: 'composeButton'}, {rootId: viewId})).click();
 	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
 
+	// a template picked before the composer's own load answered would be replaced by it
+	await composerLoaded(app, composerId);
+
 	await page.locator('#' + await component(app, {reference: 'templatesButton'}, {rootId: composerId})).click();
 	await menu(page, name);
-	await expect(page.locator(`#${await component(app, {reference: 'htmlField'}, {rootId: composerId})}`)).toContainText('Template body text');
-	await app.callMethod(composerId, 'requestClose');
-	if ((await app.queryComponent({className: 'GO.email.composer.CloseDialog'})).length) {
-		await page.locator('#' + await component(app, {className: 'GO.email.composer.CloseDialog'})).getByRole('button', {name: 'Discard'}).click()
-	}
-	await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed');
+	await expect(page.locator(`#${await component(app, {reference: 'htmlField'}, {rootId: composerId})}`)).toContainText('Template body text', {timeout: 20000});
+	await closeComposer(page, app, composerId);
 
 	// delete it in the grid
 	const settings2 = await openMyAccount(app),

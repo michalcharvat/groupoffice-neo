@@ -1,5 +1,5 @@
 import {clickRow, component, expect, records, test, until} from 'go-neo-e2e';
-import {appendMessages, deleteAccount, menu, openInbox as open, row} from './emailE2e.mjs';
+import {appendMessages, closeComposer, deleteAccount, folderLabel, menu, openInbox as open, row} from './emailE2e.mjs';
 
 // The message pane (FEATURES.md rows 10, 20, 23): header, Reply all, Forward, plain text / HTML, source, download,
 // a draft opens in the composer. In an account of its own on a fresh Dovecot login.
@@ -17,14 +17,7 @@ const composerClass = {className: 'GO.email.composer.ComposerWindow'};
  * Closes the open composer without saving
  */
 async function discard(page, app) {
-	await app.callMethod(await component(app, composerClass), 'requestClose');
-
-	// an unchanged composer closes without asking
-	if ((await app.queryComponent({className: 'GO.email.composer.CloseDialog'})).length) {
-		await page.locator('#' + await component(app, {className: 'GO.email.composer.CloseDialog'})).getByRole('button', {name: 'Discard'}).click()
-	}
-
-	await until(async () => !(await app.queryComponent(composerClass)).length, 'the composer closed')
+	await closeComposer(page, app, await component(app, composerClass))
 }
 
 test('email message view: header, Reply all, Forward, plain text, source and download', async ({browser, neuralLink, page}) => {
@@ -100,7 +93,7 @@ test('email message view: a draft opens in the composer by Edit and by a double 
 	// the Drafts folder: Edit shows for a draft and opens it in the composer
 	const tree = page.locator('#' + await component(app, {reference: 'tree'}, {rootId: viewId}));
 
-	await tree.locator('.go-tree-label', {hasText: /^Drafts$/}).first().click();
+	await folderLabel(tree, account.id, 'Drafts').click();
 	await until(async () => (await records(app, gridId)).some(r => r.subject === `${prefix} my draft`), 'the draft listed');
 	await clickRow(page, app, gridId, (await row(app, gridId, `${prefix} my draft`)).id);
 

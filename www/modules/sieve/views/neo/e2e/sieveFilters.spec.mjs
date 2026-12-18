@@ -23,10 +23,13 @@ async function accountDialog(page, app, viewId, prefix, cardText) {
 	await menu(page, 'Properties');
 
 	const dialogId = await component(app, {className: 'GO.email.account.AccountDialog'}),
-		  tab      = page.locator(`#${dialogId} .neo-tab-header-toolbar`).getByText(cardText, {exact: true});
+		  tabs     = page.locator(`#${dialogId} .neo-tab-header-toolbar`),
+		  tab      = tabs.getByText(cardText, {exact: true}).filter({visible: true});
 
-	// the card shows once the server said it supports sieve
-	await expect(tab).toBeVisible({timeout: 20000});
+	// the sieve cards show once the server said it supports sieve; Out of office comes after the Filters card,
+	// which hides the e-mail module's own Filters card
+	await expect(tabs.getByText('Out of office', {exact: true})).toBeVisible({timeout: 20000});
+	await expect(tab).toHaveCount(1);
 	await tab.click();
 
 	return dialogId

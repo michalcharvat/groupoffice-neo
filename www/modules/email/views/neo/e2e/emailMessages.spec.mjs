@@ -87,7 +87,7 @@ test('email: the message menus mark, flag, filter, move and delete, on the serve
 	// the row menu (right click) of b: Move email to... Archive
 	await page.locator(`#${gridId} .neo-grid-row`, {hasText: `${prefix} b`}).click({button: 'right'});
 	await menu(page, 'Move email to...');
-	await pickFolder(page, app, prefix, 'Archive');
+	await pickFolder(page, app, account, 'Archive');
 	await until(() => onServer('Archive').join() === `${prefix} b`, 'b in Archive on the server');
 	await until(async () => !(await row(app, gridId, `${prefix} b`)), 'b gone from the list');
 

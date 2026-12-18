@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import {clickRow, component, confirm, expect, records, test, until} from 'go-neo-e2e';
-import {deleteAccount, legacy, MAILPIT, mailpit, menu, openInbox, row, subjects} from '../../../../email/views/neo/e2e/emailE2e.mjs';
+import {composerLoaded, deleteAccount, folderLabel, legacy, MAILPIT, mailpit, menu, openInbox, row, subjects} from '../../../../email/views/neo/e2e/emailE2e.mjs';
 
 // S/MIME (smime FEATURES.md): the account dialog's "SMIME settings" card (upload a PKCS#12 certificate, always sign,
 // download, delete), a signed message from the composer and its "digitally signed" bar with Verify, and the public
@@ -91,6 +91,7 @@ test('smime: upload a certificate, always sign, a signed message shows the signe
 		  subject    = `${prefix} signed`,
 		  to         = `to-${prefix}@m05.test`;
 
+	await composerLoaded(app, composerId);
 	await page.locator(`#${await ref('toField')} input`).pressSequentially(to + ';');
 	await page.locator(`#${await ref('subjectField')} input`).fill(subject);
 	await page.locator(`#${await ref('htmlField')} [contenteditable]`).first().click();
@@ -98,7 +99,9 @@ test('smime: upload a certificate, always sign, a signed message shows the signe
 
 	// the options menu shows Sign checked
 	await page.locator('#' + await ref('optionsButton')).click();
-	await expect(page.locator('.go-menu .neo-list-item', {hasText: 'Sign with SMIME'}).filter({visible: true})).toHaveAttribute('aria-checked', 'true');
+	await expect(page.locator('.go-menu .neo-list-item', {hasText: 'Sign with SMIME'}).filter({visible: true}))
+		// checked items show the check_box icon (GO.menu.List has no menuitemcheckbox / aria-checked)
+		.toHaveText(/^\s*check_box\s*Sign with SMIME/);
 	await page.keyboard.press('Escape');
 
 	await page.locator('#' + await ref('sendButton')).click();
@@ -117,7 +120,7 @@ test('smime: upload a certificate, always sign, a signed message shows the signe
 
 	// the copy in Sent shows the signed bar; Verify shows the certificate
 	await until(() => subjects(account.email)('Sent').includes(subject), 'the copy in Sent');
-	await tree.locator('.go-tree-label', {hasText: /^Sent$/}).first().click();
+	await folderLabel(tree, account.id, 'Sent').click();
 	await until(async () => !!(await row(app, gridId, subject)), 'the Sent message listed');
 	await clickRow(page, app, gridId, (await row(app, gridId, subject)).id);
 

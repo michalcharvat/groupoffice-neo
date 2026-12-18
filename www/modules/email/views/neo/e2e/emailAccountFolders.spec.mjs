@@ -1,5 +1,5 @@
 import {component, confirm, expect, test, until} from 'go-neo-e2e';
-import {deleteAccount, imap, menu, openInbox} from './emailE2e.mjs';
+import {deleteAccount, folderLabel, imap, menu, openInbox} from './emailE2e.mjs';
 
 // The account's folder dialogs from the tree menus (FEATURES.md rows 11, 44): Subscribe to folders (FoldersDialog)
 // and Share (ImapAclDialog, ImapAclUserDialog) on the Dovecot of emailE2e.mjs, which has IMAP ACL. Each test in an
@@ -18,7 +18,8 @@ test.afterEach(async ({browser, page}) => {
 async function treeMenu(page, app, viewId, text, item) {
 	const tree = page.locator('#' + await component(app, {reference: 'tree'}, {rootId: viewId}));
 
-	await tree.locator('.go-tree-label', {hasText: text}).first().click({button: 'right'});
+	// a string is a folder of the test account, a RegExp a label (the account's)
+	await (text instanceof RegExp ? tree.locator('.go-tree-label', {hasText: text}).first() : folderLabel(tree, account.id, text)).click({button: 'right'});
 	await menu(page, item)
 }
 
@@ -31,7 +32,7 @@ test('email folders: Subscribe to folders unsubscribes and subscribes a folder, 
 
 	const subscribed = () => imap(account.email, [{op: 'lsub'}])[0];
 
-	await treeMenu(page, app, viewId, prefix, 'Subscribe to folders');
+	await treeMenu(page, app, viewId, new RegExp(RegExp.escape(prefix)), 'Subscribe to folders');
 
 	const dialogId = await component(app, {className: 'GO.email.account.FoldersDialog'}),
 		  dialog   = page.locator('#' + dialogId),
@@ -62,7 +63,7 @@ test('email folders: Share gives another IMAP user rights on a folder and takes 
 
 	imap(account.email, [{op: 'create', mailbox: 'Shared'}]);
 	await app.callMethod(await component(app, {reference: 'tree'}, {rootId: viewId}), 'reload');
-	await treeMenu(page, app, viewId, /^Shared$/, 'Share');
+	await treeMenu(page, app, viewId, 'Shared', 'Share');
 
 	const dialogId = await component(app, {className: 'GO.email.account.ImapAclDialog'}),
 		  dialog   = page.locator('#' + dialogId),
@@ -75,7 +76,7 @@ test('email folders: Share gives another IMAP user rights on a folder and takes 
 	const userId = await component(app, {className: 'GO.email.account.ImapAclUserDialog'}),
 		  user   = page.locator('#' + userId);
 
-	await user.locator(`#${await component(app, {name: 'identifier'}, {rootId: userId})} input`).first().fill(other);
+	await user.getByRole('combobox', {name: 'Username'}).fill(other);
 	await user.locator(`#${await component(app, {name: 'write'}, {rootId: userId})} .neo-checkbox-label`).click();
 	await user.locator('.go-dialog-buttons .neo-button', {hasText: /^(Save|Ok)$/}).first().click();
 	await closed(app, 'GO.email.account.ImapAclUserDialog');
@@ -85,7 +86,10 @@ test('email folders: Share gives another IMAP user rights on a folder and takes 
 
 	await expect(rowLocator).toContainText('Read');
 	await expect(rowLocator).toContainText('Write');
-	await until(() => new RegExp(RegExp.escape(other) + ' [a-z]*l[a-z]*r[a-z]*s[a-z]*w').test(acl()), 'the rights on the server');
+	// GETACL lists `<identifier> <rights>` pairs, the rights in the server's order
+	const rights = () => acl().match(new RegExp(RegExp.escape(other) + ' ([a-z]+)'))?.[1] || '';
+
+	await until(() => [...'lrsw'].every(right => rights().includes(right)), 'the rights on the server');
 
 	// Delete takes them away
 	await rowLocator.locator('.go-icon', {hasText: 'delete'}).click();

@@ -323,23 +323,41 @@ export async function row(app, gridId, subject) {
 }
 
 /**
- * Clicks an item of the open menu
+ * Clicks the item of the open menu whose label is exactly `text` (a plain hasText also matches an icon ligature:
+ * "Delete" would hit "auto_delete Move old mails")
+ * @param {import('@playwright/test').Page} page
+ * @param {String} text
+ * @param {Object} [options] of the click, e.g. `{timeout: 2000}`
  */
-export async function menu(page, text) {
-	await page.locator('.go-menu .neo-list-item', {hasText: text}).filter({visible: true}).first().click()
+export async function menu(page, text, options = {}) {
+	await page.locator('.go-menu .neo-list-item').filter({visible: true}).filter({has: page.getByText(text, {exact: true})}).first().click(options)
+}
+
+/**
+ * The label of a folder of one account in a tree (the e-mail tree, the folder picker): its node is
+ * `f:<accountId>:<mailbox>`, the item id `<treeId>__<node id>`, so another account's folder of that name never matches
+ * @param {import('@playwright/test').Locator} scope the tree or a dialog around it
+ * @param {Number} accountId
+ * @param {String} mailbox
+ * @returns {import('@playwright/test').Locator}
+ */
+export function folderLabel(scope, accountId, mailbox) {
+	return scope.locator(`[id$="__f:${accountId}:${mailbox}"] .go-tree-label`)
 }
 
 /**
  * Picks a folder of the test account in the open GO.email.FolderPickerDialog: opens the account, clicks the folder, Ok
+ * @param {import('@playwright/test').Page} page
+ * @param {Object} app
+ * @param {{id: Number, email: String}} account
+ * @param {String} folder
  */
-export async function pickFolder(page, app, prefix, folder) {
+export async function pickFolder(page, app, account, folder) {
 	const dialogId = await component(app, {className: 'GO.email.FolderPickerDialog'}),
-		  dialog   = page.locator('#' + dialogId),
-		  label    = text => dialog.locator('.go-tree-label', {hasText: text});
+		  dialog   = page.locator('#' + dialogId);
 
-	await label(prefix).click();
-	// the folder under the test account: the account's row is followed by its folders (other accounts stay closed)
-	await label(new RegExp('^' + RegExp.escape(folder) + '$')).first().click();
+	await dialog.locator('.go-tree-label', {hasText: account.email}).click();
+	await folderLabel(dialog, account.id, folder).click();
 	await dialog.getByRole('button', {name: 'Ok'}).click();
 	await until(async () => !(await app.queryComponent({className: 'GO.email.FolderPickerDialog'})).length, 'the folder picker closed')
 }
@@ -358,4 +376,54 @@ export async function mailpit(page, to, subject) {
 	const response = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"${subject}"`)}`);
 
 	return response.ok() ? (await response.json()).messages || [] : []
+}
+
+/**
+ * Closes the open composer (its requestClose(), like the close button); waits until it is gone. With `button`
+ * (`Save draft` or `Discard`) a changed composer must ask and gets that answer; without it an unchanged one may close
+ * right away and a question is answered with Discard
+ * @param {import('@playwright/test').Page} page
+ * @param {Object} app
+ * @param {String} composerId
+ * @param {String|null} [button]
+ */
+export async function closeComposer(page, app, composerId, button = null) {
+	const count = async className => (await app.queryComponent({className})).length,
+		  // requestClose() resolves after the CloseDialog's answer: awaited only after the click
+		  // a rejection is kept and thrown below, not left unhandled while the dialog is answered
+		  closing = app.callMethod(composerId, 'requestClose').then(() => null, e => e);
+
+	await until(async () => await count('GO.email.composer.CloseDialog') || !await count('GO.email.composer.ComposerWindow'), 'the composer asked or closed');
+
+	const asked = !!await count('GO.email.composer.CloseDialog');
+
+	if (button && !asked) {
+		throw new Error('The composer closed without asking')
+	}
+
+	if (asked) {
+		await page.locator('#' + await component(app, {className: 'GO.email.composer.CloseDialog'})).getByRole('button', {name: button || 'Discard'}).click()
+	}
+
+	const error = await closing;
+
+	if (error) {
+		throw error
+	}
+
+	await until(async () => !await count('GO.email.composer.ComposerWindow'), 'the composer closed')
+}
+
+/**
+ * Waits for the load of a just opened composer (template, reply, forward, draft): its answer sets the recipients,
+ * subject and body, so text typed before it is lost. The form's "Loading..." veil takes no clicks, but keyboard input
+ * (`pressSequentially()`, `fill()`) reaches the fields under it
+ * @param {Object} app
+ * @param {String} composerId
+ */
+export async function composerLoaded(app, composerId) {
+	const formId = await component(app, {reference: 'form'}, {rootId: composerId});
+
+	await until(async () => (await app.getComponent(composerId, ['loadSeq'])).loadSeq > 0
+		&& (await app.getComponent(formId, ['isLoading'])).isLoading === false, 'the composer loaded')
 }

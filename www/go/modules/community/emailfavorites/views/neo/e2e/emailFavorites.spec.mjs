@@ -1,5 +1,5 @@
 import {component, confirm, expect, jmap, test, until} from 'go-neo-e2e';
-import {appendMessages, deleteAccount, imap, menu, openInbox} from '../../../../../../../modules/email/views/neo/e2e/emailE2e.mjs';
+import {appendMessages, deleteAccount, folderLabel, imap, menu, openInbox} from '../../../../../../../modules/email/views/neo/e2e/emailE2e.mjs';
 
 // E-mail favorites (FEATURES.md): a folder's menu adds it to the starred list on top of the e-mail tree, a click on
 // a favorite opens its folder, its menu renames and deletes it, the folder's menu removes it again. In an e-mail
@@ -38,7 +38,7 @@ test('emailfavorites: add a folder to the favorites, open, rename and delete it,
 	await app.callMethod(await component(app, {reference: 'tree'}, {rootId: viewId}), 'reload');
 
 	const tree     = page.locator('#' + await component(app, {reference: 'tree'}, {rootId: viewId})),
-		  folder   = tree.locator('.neo-list-item:not(.go-emailfavorites-node) .go-tree-label', {hasText: /^Projects$/}).first(),
+		  folder   = folderLabel(tree, account.id, 'Projects'),
 		  favorite = tree.locator('.go-emailfavorites-node');
 
 	// the account's folders open: the new folder in the tree

@@ -1,5 +1,5 @@
 import {component, expect, test, until} from 'go-neo-e2e';
-import {deleteAccount, MAILPIT, mailpit, menu, openInbox as open, serverMessages, subjects} from './emailE2e.mjs';
+import {composerLoaded, deleteAccount, MAILPIT, mailpit, menu, openInbox as open, serverMessages, subjects} from './emailE2e.mjs';
 
 // The composer of a new message (FEATURES.md row 32): recipients, CC, options, Save draft, Send. In an account of
 // its own on a fresh Dovecot login; mail goes out through the shared go-mailpit.
@@ -22,6 +22,9 @@ test('email composer: a new message with To and CC, high priority, saved as draf
 		  subject    = `${prefix} new`,
 		  to         = `to-${prefix}@m05.test`,
 		  cc         = `cc-${prefix}@m05.test`;
+
+	// text typed before the composer's load answered would be replaced by it
+	await composerLoaded(app, composerId);
 
 	// a typed address becomes a chip on ";"
 	await page.locator(`#${await ref('toField')} input`).pressSequentially(to + ';');

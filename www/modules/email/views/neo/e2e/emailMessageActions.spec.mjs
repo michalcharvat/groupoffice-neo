@@ -1,5 +1,5 @@
 import {clickRow, component, confirm, expect, records, searchToolbar, test, until} from 'go-neo-e2e';
-import {appendMessages, deleteAccount, imap, menu, openInbox as open, pickFolder, row, serverMessages, subjects} from './emailE2e.mjs';
+import {appendMessages, closeComposer, composerLoaded, deleteAccount, folderLabel, imap, menu, openInbox as open, pickFolder, row, serverMessages, subjects} from './emailE2e.mjs';
 
 // The message list's actions on more than one message, the rest of the row menu, search and the folder menus of
 // the tree (FEATURES.md rows 7, 8, 9, 11). Each test in an account of its own on a fresh Dovecot login.
@@ -14,16 +14,11 @@ test.afterEach(async ({browser, page}) => {
 const openInbox = (fixtures, name, messages) => open(fixtures, name, messages, a => account = a);
 
 /**
- * The flags on the server of the INBOX message with this subject; a missing message fails
+ * The flags on the server of the INBOX message with this subject; null when it is not there (or the IMAP read failed:
+ * an `until()` tries again)
  */
 function flags(subject) {
-	const message = serverMessages(account.email).find(m => m.subject === subject);
-
-	if (!message) {
-		throw new Error(`${subject} is not in the INBOX on the server`)
-	}
-
-	return message.flags
+	return serverMessages(account.email).find(m => m.subject === subject)?.flags ?? null
 }
 
 /**
@@ -51,16 +46,16 @@ test('email: the multi select toolbar marks read / unread, flags, moves and dele
 
 	await select(page, app, gridId, [s('a'), s('b')]);
 	await (await button('mstbReadButton')).click();
-	await until(() => flags(s('a')).includes('\\Seen') && flags(s('b')).includes('\\Seen'), 'a and b read on the server');
+	await until(() => flags(s('a'))?.includes('\\Seen') && flags(s('b'))?.includes('\\Seen'), 'a and b read on the server');
 	await (await button('mstbFlagButton')).click();
-	await until(() => flags(s('a')).includes('\\Flagged') && flags(s('b')).includes('\\Flagged'), 'a and b flagged on the server');
+	await until(() => flags(s('a'))?.includes('\\Flagged') && flags(s('b'))?.includes('\\Flagged'), 'a and b flagged on the server');
 	await (await button('mstbUnreadButton')).click();
-	await until(() => !flags(s('a')).includes('\\Seen') && !flags(s('b')).includes('\\Seen'), 'a and b unread again');
+	await until(() => flags(s('a'))?.includes('\\Seen') === false && flags(s('b'))?.includes('\\Seen') === false, 'a and b unread again');
 	// c and d were not selected
 	expect(flags(s('c'))).toEqual([]);
 
 	await (await button('mstbMoveButton')).click();
-	await pickFolder(page, app, prefix, 'Archive');
+	await pickFolder(page, app, account, 'Archive');
 	await until(() => onServer('Archive').join() === [s('a'), s('b')].join(), 'a and b in Archive on the server');
 	await until(async () => (await records(app, gridId)).length === 2, 'a and b gone from the list');
 
@@ -88,7 +83,7 @@ test('email: the row menu copies, moves to spam and back, forwards as attachment
 
 	// Copy email to...: a stays in the INBOX, a copy in Archive
 	await rowMenu(s('a'), 'Copy email to...');
-	await pickFolder(page, app, prefix, 'Archive');
+	await pickFolder(page, app, account, 'Archive');
 	await until(() => onServer('Archive').join() === s('a'), 'a copied to Archive');
 	expect(onServer()).toEqual([s('a'), s('b')]);
 
@@ -101,12 +96,15 @@ test('email: the row menu copies, moves to spam and back, forwards as attachment
 	// in the Spam folder the menu offers "Not spam": back to the INBOX
 	const tree = page.locator('#' + await component(app, {reference: 'tree'}, {rootId: viewId}));
 
-	await tree.locator('.go-tree-label', {hasText: /^Spam$/}).first().click();
+	await folderLabel(tree, account.id, 'Spam').click();
 	await until(async () => (await app.getComponent(viewId, ['mailbox'])).mailbox === 'Spam' && !!(await row(app, gridId, s('b'))), 'the Spam folder open');
 	await rowMenu(s('b'), 'Not spam');
+	await confirm(app);
 	await until(() => onServer().includes(s('b')) && !onServer('Spam').length, 'b back in the INBOX');
 
-	await tree.locator('.go-tree-label', {hasText: 'Inbox'}).first().click();
+	// the test account's Inbox: other accounts of the user show theirs above
+	await tree.locator('.neo-list-item').filter({has: page.locator('.go-tree-label', {hasText: prefix})})
+		.locator('xpath=following-sibling::*[1]').locator('.go-tree-label', {hasText: 'Inbox'}).click();
 	await until(async () => (await records(app, gridId)).length === 2, 'the INBOX open again');
 
 	// Forward as attachment: a new message with "Fwd:" and the message attached; closing asks, Save draft keeps it
@@ -115,11 +113,12 @@ test('email: the row menu copies, moves to spam and back, forwards as attachment
 
 	await until(async () => (await value(composerId, 'subjectField')) === `Fwd: ${s('a')}`, 'the forward subject');
 	await until(async () => JSON.stringify(await value(composerId, 'attachmentsField') ?? '').includes('.eml'), 'the message attached');
-	await app.callMethod(composerId, 'requestClose');
-	const closeId = await component(app, {className: 'GO.email.composer.CloseDialog'});
-
-	await page.locator('#' + closeId).getByRole('button', {name: 'Save draft'}).click();
-	await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed');
+	// a changed message asks on close (an unchanged one just closes)
+	await composerLoaded(app, composerId);
+	await page.locator(`#${await component(app, {reference: 'htmlField'}, {rootId: composerId})} [contenteditable]`).first().click();
+	await page.keyboard.type('See the attached message');
+	await until(async () => String(await value(composerId, 'htmlField') ?? '').includes('See the attached message'), 'the text in the composer');
+	await closeComposer(page, app, composerId, 'Save draft');
 	await until(() => onServer('Drafts').join() === `Fwd: ${s('a')}`, 'the draft on the server');
 
 	// Add senders to... CC: a new message with Alice in CC
@@ -127,9 +126,7 @@ test('email: the row menu copies, moves to spam and back, forwards as attachment
 	await menu(page, 'CC');
 	composerId = await composer();
 	await until(async () => JSON.stringify(await value(composerId, 'ccField') ?? '').includes('alice-e2e@m05.test'), 'Alice in CC');
-	await app.callMethod(composerId, 'requestClose');
-	await page.locator('#' + await component(app, {className: 'GO.email.composer.CloseDialog'})).getByRole('button', {name: 'Discard'}).click();
-	await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer discarded');
+	await closeComposer(page, app, composerId);
 	expect(onServer('Drafts')).toEqual([`Fwd: ${s('a')}`])
 });
 
@@ -137,7 +134,7 @@ test('email: search by field, in all folders, the advanced search and Delete all
 	const {app, viewId, gridId, prefix} = await openInbox({browser, neuralLink, page}, 'search', [
 		{subject: 'apple pie', text: 'the bakery list', from: 'Baker E2e <baker-e2e@m05.test>'},
 		{subject: 'banana', text: 'an apple a day'},
-		{subject: 'cherry', text: 'nothing here', flags: '\\Flagged'}
+		{subject: 'cherry', text: 'nothing here', from: 'Apple Grower <grower-e2e@m05.test>', flags: '\\Flagged'}
 	]);
 
 	imap(account.email, [{op: 'create', mailbox: 'Archive'}]);
@@ -148,14 +145,24 @@ test('email: search by field, in all folders, the advanced search and Delete all
 		  searchId  = await component(app, {reference: 'searchButton'}, {rootId: viewId}),
 		  optionsId = await component(app, {reference: 'searchOptionsButton'}, {rootId: viewId}),
 		  search    = text => searchToolbar(page, app, searchId, text),
+		  {parentId: toolbarId} = await app.getComponent(searchId, ['parentId']),
+		  overlay   = page.locator(`#${toolbarId} .go-toolbar-overlay`),
 		  option    = async text => {
+			  // the open search field covers the toolbar: its back chevron closes it and keeps the search
+			  await overlay.isVisible() && await overlay.locator('.neo-button', {hasText: 'chevron_left'}).click();
 			  await page.locator('#' + optionsId).click();
 			  await menu(page, text)
 		  };
 
-	// any field (TEXT): the subject of one, the body of another
+	// any field (TEXT): without the server's XFTS GO searches the headers only (MessageController::allowFTS()): the
+	// subject of one, the sender of another; the search type is kept per user, so pick it first
+	await option('Any field');
 	await search('apple');
-	await until(async () => await listed() === [s('apple pie'), s('banana')].join(), 'subject and body matches');
+	await until(async () => await listed() === [s('apple pie'), s('cherry')].join(), 'the header matches');
+
+	// Body: the body match only
+	await option('Body');
+	await until(async () => await listed() === s('banana'), 'the body match');
 
 	// Subject only
 	await option('Subject');
@@ -170,9 +177,9 @@ test('email: search by field, in all folders, the advanced search and Delete all
 	await option('Subject');
 	await search('apple');
 	await option('All folders');
-	await until(async () => (await listed()).includes(s('archived apple')), 'the Archive message found in all folders');
+	await until(async () => await listed() === [s('apple pie'), s('archived apple')].join(), 'the Archive message found in all folders');
 	await option('Current folder');
-	await until(async () => !(await listed()).includes(s('archived apple')), 'the current folder again');
+	await until(async () => await listed() === s('apple pie'), 'the current folder again');
 
 	// the search field emptied: all messages
 	await search('');
@@ -184,7 +191,7 @@ test('email: search by field, in all folders, the advanced search and Delete all
 		  flagged  = await component(app, {name: 'flagged'}, {rootId: dialogId});
 
 	await app.setProperties(flagged, {value: 'FLAGGED'});
-	await page.locator('#' + dialogId).getByRole('button', {name: 'Search'}).click();
+	await page.locator('#' + dialogId).getByRole('button', {name: 'Search', exact: true}).click();
 	await until(async () => await listed() === s('cherry'), 'only the flagged message');
 	await option('Reset search');
 	await until(async () => (await records(app, gridId)).length === 3, 'the search reset');
@@ -192,22 +199,22 @@ test('email: search by field, in all folders, the advanced search and Delete all
 	// Delete all of a search result asks with the count and deletes every found message
 	await option('Any field');
 	await search('apple');
-	await until(async () => (await records(app, gridId)).length === 2, 'two found');
+	await until(async () => await listed() === [s('apple pie'), s('cherry')].join(), 'two found');
 	await option('Delete all');
 	const confirmId = await component(app, {className: 'GO.view.ConfirmDialog'});
 
 	await expect(page.locator('#' + confirmId)).toContainText('(2 emails)');
 	await confirm(app);
-	await until(() => subjects(account.email)().join() === s('cherry'), 'the found messages deleted on the server');
-	await until(async () => await listed() === s('cherry'), 'the list without the search')
+	await until(() => subjects(account.email)().join() === s('banana'), 'the found messages deleted on the server');
+	await until(async () => await listed() === s('banana'), 'the list without the search')
 });
 
 test('email: folder menus add, rename, mark as read, empty and delete a folder, on the server too', async ({browser, neuralLink, page}) => {
 	const {app, viewId, prefix} = await openInbox({browser, neuralLink, page}, 'folders', []);
 
 	const tree     = page.locator('#' + await component(app, {reference: 'tree'}, {rootId: viewId})),
-		  // a string is a folder's exact name, a RegExp e.g. the account's label (name and address)
-		  label    = text => tree.locator('.go-tree-label', {hasText: text instanceof RegExp ? text : new RegExp('^' + RegExp.escape(text) + '$')}).first(),
+		  // a string is a folder of the test account, a RegExp the account's label (name and address)
+		  label    = text => text instanceof RegExp ? tree.locator('.go-tree-label', {hasText: text}).first() : folderLabel(tree, account.id, text),
 		  folders  = () => imap(account.email, [{op: 'list'}])[0],
 		  prompt   = async (text, button = 'Ok') => {
 			  const id = await component(app, {className: 'GO.email.PromptDialog'});
@@ -215,10 +222,11 @@ test('email: folder menus add, rename, mark as read, empty and delete a folder, 
 			  await page.locator(`#${id} input`).fill(text);
 			  await page.locator('#' + id).getByRole('button', {name: button}).click()
 		  },
-		  nodeMenu = async (text, item) => {
-			  await label(text).click({button: 'right'});
-			  await menu(page, item)
-		  };
+		  // the tree renders again after a folder action (a menu of the old node closes): right click until the item shows
+		  nodeMenu = async (text, item) => expect(async () => {
+			  await label(text).click({button: 'right', timeout: 2000});
+			  await menu(page, item, {timeout: 2000})
+		  }).toPass({timeout: 20000});
 
 	// Add folder under the account
 	await nodeMenu(new RegExp(RegExp.escape(prefix)), 'Add folder');
@@ -236,7 +244,11 @@ test('email: folder menus add, rename, mark as read, empty and delete a folder, 
 	appendMessages(account.email, [{subject: `${prefix} x`, text: 'x', mailbox: 'Clients'}, {subject: `${prefix} y`, text: 'y', mailbox: 'Clients'}]);
 	await nodeMenu('Clients', 'Mark as read');
 	await confirm(app);
-	await until(() => serverMessages(account.email, 'Clients').every(m => m.flags.includes('\\Seen')), 'all read on the server');
+	await until(() => {
+		const messages = serverMessages(account.email, 'Clients');
+
+		return messages.length === 2 && messages.every(m => m.flags.includes('\\Seen'))
+	}, 'both read on the server');
 
 	// Empty folder: no messages left
 	await nodeMenu('Clients', 'Empty folder');
