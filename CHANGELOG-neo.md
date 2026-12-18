@@ -1,3 +1,4 @@
+- Core: in the new web client deleting or editing an item fails far less often with "Someone else changed this data meanwhile" when others change other items of the same kind at the same moment: the change is sent again up to three times (often comments: a deleted comment stayed in the Comments card)
 - Core: in the new web client an e-mail template without a body can be saved again, also when it is added or pasted from a copy; the save failed with "body: Invalid value" and the dialog stayed open
 - Core: in the new web client the menu of a module tab stays open after a right click; it could close again at once when the row of tabs had just scrolled (many open modules)
 - E-mail: in the new web client a new e-mail account can be saved again when the Sieve module is installed (its filter port started empty and was refused as a required field); it starts with the port and secure connection of the configuration (4190 with TLS by default), as in the classic client

@@ -1,4 +1,4 @@
-import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, stopPush, test, until} from 'go-neo-e2e';
 
 const name = `e2e comments ${Date.now()}`,
 	  dir  = process.env.NEO_SCREENSHOTS;
@@ -32,7 +32,7 @@ async function createNote(page) {
 }
 
 for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
-	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({neuralLink, page}) => {
+	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({browser, neuralLink, page}) => {
 		test.setTimeout(90_000);
 		await login(page, credentials(prefix));
 
@@ -42,6 +42,10 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 			  commentsId = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: detailId}),
 			  editorId   = await component(app, {className: 'GO.form.HtmlEditor'}, {rootId: commentsId}),
 			  card       = page.locator('#' + commentsId);
+
+		// without a push the card shows each change too: it reloads after add, edit and delete itself. Stopped once the
+		// card is open: its client.watch(['Comment']) would start the push again
+		await stopPush(browser, page);
 
 		// type and add like a user
 		await page.locator(`#${editorId} [contenteditable="true"]`).click();
