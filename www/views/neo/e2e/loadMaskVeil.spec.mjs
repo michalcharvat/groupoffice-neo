@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {cleanUp, component, expect, jmap, login, openModule, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, cleanUp, component, expect, jmap, login, openModule, test, until} from './neuralLink.mjs';
 
 // Load masks look like the classic client: a translucent veil over the content (still visible, no clicks) with the
 // text in a centred box. Saves a note dialog against a slowed Note/set and checks the veil, the text and that a click

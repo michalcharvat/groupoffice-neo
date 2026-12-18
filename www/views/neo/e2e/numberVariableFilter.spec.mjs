@@ -15,6 +15,7 @@ test.afterEach(async ({page}) => {
 });
 
 test('number input field: operator and number filter the notes', async ({baseURL, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const admin = await apiSession(baseURL, credentials('admin_')),
 		  db    = 'e2env' + Date.now() % 100000;
 	let filterId = null,

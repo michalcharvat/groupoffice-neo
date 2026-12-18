@@ -50,7 +50,7 @@ tests/mainThreeColumnPanel, e2e/gouiShellDetails).
 | SystemSettingsModuleGrid | texts of the tiles, "Saving..." mask | tests/moduleTiles, moduleLoadMasks |
 | ModuleSortWindow | a move saves sort_order 1, 2, … only for the changed modules, out-of-range moves ignored, a refused save reloads | tests/moduleSortWindow **new** (the arrow buttons and the drag in the window: not asserted) |
 | search Panel / SearchField | result keys, Escape, ArrowDown, server error in the panel, "No items found" | card 110824 (tests/searchFieldKeys, searchWhileTyping; e2e/globalSearchKeys) |
-| MainLayout | tab menu Close / Close others / Close all; the address follows | e2e/mainViewTabs ("module tab menu: Close …") **new**; the menu is opened with a `contextmenu` event: after a real right click it closed again (card `20261217-223422-neo-core-module-tab-menu-closes-right-af`) |
+| MainLayout | tab menu Close / Close others / Close all; the address follows | e2e/mainViewTabs ("module tab menu: Close …") **new**, opened with a real right click; "a scroll of the tab strip leaves it open" (the strip's late scroll event closed the menu right after the right click, card `20261217-223422-neo-core-module-tab-menu-closes-right-af`) |
 | MainLayout | Open in new window (popup), "… is open in a separate window.", Bring it back; Move to window 2 | e2e/mainViewTabs ("module tab menu: Open in new window …") **new** |
 | MainLayout | open modules kept (`saveState`) | tests/moduleTabs |
 | MainLayout | events → `callHook` / `onMainView` / extension hooks | tests/mainViewAvailable, moduleAddons |

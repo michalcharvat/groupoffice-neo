@@ -342,14 +342,17 @@ class CommentsPanel extends Card {
     }
 
     /**
-     * @summary Opens a comment in GO.comments.CommentDialog; the card reloads on its save (Comment is watched).
+     * @summary Opens a comment in GO.comments.CommentDialog; the card reloads on its save.
      * @param {Object} comment
      * @returns {Promise<void>}
      */
     async editComment(comment) {
+        let me = this;
         const {default: CommentDialog} = await import('../comments/CommentDialog.mjs');
 
-        this.isDestroyed || Neo.create(CommentDialog, {appName: this.appName, windowId: this.windowId, entityId: comment.id})
+        // also without a push (SSE down) the list shows the edited text
+        me.isDestroyed || Neo.create(CommentDialog, {appName: me.appName, windowId: me.windowId, entityId: comment.id,
+            listeners: {save: () => me.isDestroyed || me.reload()}})
     }
 
     /**

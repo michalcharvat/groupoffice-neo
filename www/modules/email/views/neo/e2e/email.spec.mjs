@@ -2,7 +2,7 @@ import {attachPageSharedAppWorker, cleanUp, component, expect, jmap, login, open
 
 // The e-mail components (PORTING.md): MessagesGrid in Main, the address book pickers of
 // UnknownRecipientsDialog, SelectAccount in the sync settings. Needs an e-mail account for the composer.
-test('email: MessagesGrid, the unknown recipients pickers and SelectAccount', async ({neuralLink, page}) => {
+test('email: MessagesGrid and the unknown recipients pickers', async ({neuralLink, page}) => {
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),
@@ -39,8 +39,22 @@ test('email: MessagesGrid, the unknown recipients pickers and SelectAccount', as
 	await asking;
 	await app.callMethod(dialogId, 'close');
 	await app.callMethod(composerId, 'close');
+});
 
-	// My account → Synchronization: the account picker queries email/account/store for the edited user
+test('email: SelectAccount in My account → Synchronization', async ({browser, neuralLink, page}) => {
+	await login(page);
+
+	const app = await neuralLink.connectToApp('go');
+
+	// My account → Synchronization (legacy sync). With the amd checkout mounted, amd/sync registers under the same name
+	// and takes the legacy module's place, so the panel is missing: board card 20261217-203549 (docs/neo-testing.md)
+	const worker   = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker'),
+		  syncPkg  = await worker.evaluate(async origin => (await import(origin + '/views/neo/src/ModuleRegistry.mjs')).default.get('sync')?.package,
+			  new URL(page.url()).origin).finally(() => worker.close());
+
+	test.skip(syncPkg === 'amd', 'amd/sync replaces the legacy sync module in the neo ModuleRegistry (card 20261217-203549): no SelectAccount in My account');
+
+	// the account picker queries email/account/store for the edited user
 	const accountId = await openMyAccount(app),
 		  selectId  = await component(app, {className: 'GO.email.form.SelectAccount'}, {rootId: accountId}),
 		  {entityId} = await app.getComponent(accountId, ['entityId']);

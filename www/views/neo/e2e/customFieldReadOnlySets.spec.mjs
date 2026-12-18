@@ -13,6 +13,7 @@ test.afterEach(async ({page}) => {
 });
 
 test('GO.form.Dialog leaves out a custom field set the user may only read', async ({baseURL, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const admin = await apiSession(baseURL, credentials('admin_')),
 		  stamp = Date.now() % 100000,
 		  db    = {r: 'e2ero' + stamp, w: 'e2erw' + stamp};

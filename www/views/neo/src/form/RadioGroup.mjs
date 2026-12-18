@@ -104,7 +104,7 @@ class RadioGroup extends FormContainer {
             }))
         }, {
             ntype    : 'component',
-            reference: 'error',
+            reference: 'radioError',
             cls      : ['go-radiogroup-error'],
             flex     : 'none'
         }]
@@ -174,7 +174,7 @@ class RadioGroup extends FormContainer {
      * @protected
      */
     showError(text) {
-        const error = this.getReference('error');
+        const error = this.getReference('radioError');
 
         // empty: hidden by the theme (:empty)
         error && (error.text = text || '');
@@ -235,7 +235,7 @@ class RadioGroup extends FormContainer {
             super.onChildChange(data)
         }
 
-        me.getReference('error')?.text && me.validate()
+        me.getReference('radioError')?.text && me.validate()
     }
 }
 

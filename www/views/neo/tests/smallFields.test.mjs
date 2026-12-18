@@ -267,10 +267,10 @@ describe('GO.form.RadioGroup', () => {
         const group = Neo.create(RadioGroup, {name: 'n', required: true, options: options.slice(1)});
 
         assert.equal(group.validate(false), false);
-        assert.equal(group.getReference('error').text, 'Required field');
+        assert.equal(group.getReference('radioError').text, 'Required field');
         group.value = 1;
         assert.equal(group.validate(), true);
-        assert.equal(group.getReference('error').text, '');
+        assert.equal(group.getReference('radioError').text, '');
         group.destroy()
     });
 

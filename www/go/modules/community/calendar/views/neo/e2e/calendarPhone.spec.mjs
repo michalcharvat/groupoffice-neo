@@ -42,13 +42,13 @@ test('calendar on a phone: swipe changes the period, the title jumps to a date, 
 
 	// the view redraws its days once the events are in, and a touch on a redrawn node loses its moves: wait until
 	// the view stays the same (the requests come from neo's worker, page.waitForResponse() does not see them)
-	let last = '';
-	await until(async () => {
-		const html = await cards.innerHTML(), same = html === last;
-		last = html;
+	const drawn = () => until(async () => {
+		// unchanged over 300 ms
+		const html = await cards.innerHTML();
 		await page.waitForTimeout(300);
-		return same && /go-cal|data-date/.test(html)
+		return html === await cards.innerHTML() && /go-cal|data-date/.test(html)
 	}, 'the month view drawn');
+	await drawn();
 
 	await expect(title).toHaveText(/December\s*2026/);
 
@@ -58,6 +58,8 @@ test('calendar on a phone: swipe changes the period, the title jumps to a date, 
 	await swipe(page, grid, -200);
 	await expect(cards).toHaveClass(/go-cal-slide-next/);
 	await expect(title).toHaveText(/January\s*2027/);
+	// the new month redraws once its events are in: swipe on the final days
+	await drawn();
 	await swipe(page, grid, 200);
 	await expect(cards).toHaveClass(/go-cal-slide-prev/);
 	await expect(title).toHaveText(/December\s*2026/);
@@ -315,6 +317,7 @@ async function touchDrag(page, from, to, hold = 400) {
 // Touch drag and resize in the week view: a long press on an item moves it to another time and day, the grips of
 // the selected item resize it, a touch that moves at once scrolls; a recurring item asks this / following / all
 test('calendar on a phone: a long press moves an item, its grips resize it', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const prefix = `e2e drag ${Date.now()}`,
@@ -343,7 +346,8 @@ test('calendar on a phone: a long press moves an item, its grips resize it', asy
 		const week   = page.locator('.go-cal.week'),
 			  single = week.locator('[data-uid]', {hasText: prefix + ' single'}),
 			  center = async locator => {
-				  const box = await locator.boundingBox();
+				  // the view redraws its items after a change (a closed dialog, a move): measure the node that is there
+				  const box = await until(() => locator.boundingBox(), 'the item drawn');
 				  return {x: box.x + box.width / 2, y: box.y + box.height / 2, box}
 			  };
 

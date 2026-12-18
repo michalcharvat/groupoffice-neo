@@ -123,3 +123,30 @@ describe('HtmlEditor default toolbar and source edit (GOUI HtmlField parity)', (
         assert.equal(height({textHeight: 480}), 480)
     });
 });
+
+describe('HtmlEditor submit value', () => {
+    it('is \'\' after a reset without a value (a new entity without that property), never null', () => {
+        const editor = Neo.create(HtmlEditor, {appName: 'test'});
+
+        editor.reset();
+        assert.equal(editor.value, null);
+        assert.equal(editor.getSubmitValue(), '');
+        assert.equal(editor.isDirty, false);
+
+        editor.reset('<p>x</p>');
+        assert.equal(editor.getSubmitValue(), '<p>x</p>');
+        editor.value = '';
+        assert.equal(editor.isDirty, true);
+        editor.destroy()
+    });
+
+    it('a {value: null} config is not dirty', () => {
+        const editor = Neo.create(HtmlEditor, {appName: 'test', value: null});
+
+        assert.equal(editor.getSubmitValue(), '');
+        assert.equal(editor.isDirty, false);
+        editor.value = '<p>y</p>';
+        assert.equal(editor.isDirty, true);
+        editor.destroy()
+    })
+});

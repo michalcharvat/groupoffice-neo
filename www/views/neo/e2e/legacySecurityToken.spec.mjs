@@ -1,5 +1,4 @@
-import {credentials, expect, login, test} from './neuralLink.mjs';
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
+import {attachPageSharedAppWorker, credentials, expect, login, test} from './neuralLink.mjs';
 
 // Legacy controllers (index.php?r=...) check security_token against the PHP session unless $config['debug'] is on.
 // The login in place gives the session a new token: neo must send the one of the JMAP session, not the one rendered

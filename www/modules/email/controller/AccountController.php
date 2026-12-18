@@ -562,6 +562,7 @@ class AccountController extends \GO\Base\Controller\AbstractModelController
 	protected function actionClientSettings(): array
 	{
 		$module = \GO::modules()->isInstalled('email');
+		$defaults = \GO\Email\Model\Account::model()->defaultAttributes();
 
 		return [
 			'success' => true,
@@ -569,6 +570,9 @@ class AccountController extends \GO\Base\Controller\AbstractModelController
 				'default_smtp_host' => (string) \GO::config()->smtp_server,
 				'disable_aliases' => !empty(\GO::config()->email_disable_aliases),
 				'enable_labels' => !empty(\GO::config()->email_enable_labels),
+				// a new account's ManageSieve server (config sieve_port / sieve_usetls)
+				'sieve_port' => (int) $defaults['sieve_port'],
+				'sieve_usetls' => (bool) $defaults['sieve_usetls'],
 				// only users with write permission on the module may add accounts and change servers
 				'module_write' => $module && $module->permissionLevel >= \GO\Base\Model\Acl::WRITE_PERMISSION
 			]

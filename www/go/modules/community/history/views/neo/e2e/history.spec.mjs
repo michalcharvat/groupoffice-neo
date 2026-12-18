@@ -34,3 +34,33 @@ test('history: the module and the History card of a detail show the log through 
 	// the note's own entry, not any create entry
 	await until(async () => (await records(app, cardGrid)).some(r => String(r.id) === String(entry.id)), 'the note\'s create entry in the History card');
 });
+
+test('history: the changes icon of an entry in the History card opens its changes, old and new value side by side', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	// a renamed note writes an "update" entry with [new, old] of the name
+	const [[, {ids: [bookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}, limit: 1}, 'q']]),
+		  [[, {created}]] = await jmap(page, [['Note/set', {create: {n: {name: `${name} old`, content: '', noteBookId: bookId}}}, 's']]),
+		  noteId = String(created.n.id);
+
+	await jmap(page, [['Note/set', {update: {[noteId]: {name: `${name} new`}}}, 'u']]);
+
+	const app      = await neuralLink.connectToApp('go'),
+		  detailId = await openDetail(app, 'notes/note/' + noteId),
+		  cardId   = await component(app, {className: 'GO.detail.HistoryPanel'}, {rootId: detailId}),
+		  gridId   = await component(app, {className: 'GO.detail.LogEntryGrid'}, {rootId: cardId}),
+		  update   = await until(async () => (await records(app, gridId)).find(r => r.action === 'update' && r.changes), 'the update entry');
+
+	const rows  = await records(app, gridId),
+		  index = rows.findIndex(r => r.id === update.id);
+
+	await page.locator(`#${gridId} [role=row][data-row-id="${index}"] .go-history-changes`).click();
+
+	const dialogId = await component(app, {className: 'GO.detail.HistoryDetailDialog'}),
+		  dialog   = page.locator('#' + dialogId);
+
+	await expect(dialog.locator('thead')).toContainText('Old');
+	await expect(dialog.locator('tbody tr').filter({hasText: 'name'})).toContainText(`${name} old`);
+	await expect(dialog.locator('tbody tr').filter({hasText: 'name'})).toContainText(`${name} new`);
+	expect((await app.getComponent(dialogId, ['title'])).title).toBe(update.description)
+});

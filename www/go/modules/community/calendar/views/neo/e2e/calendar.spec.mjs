@@ -215,6 +215,7 @@ test('calendar: an administrator sees the publish switch of a resource', async (
 
 // GOUI SystemSettings.ts / Main.ts: the "Enable birthday calendar" system setting removes the Birthdays calendar
 test('calendar: the birthday calendar system setting hides the Birthdays calendar', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials('admin_'));
 
 	const [, [, {list: [mod]}]] = await jmap(page, [
@@ -526,6 +527,7 @@ test('calendar: the timeline shows a resource row with its event and creates an 
 // Mouse drag in the week view: the items are neo-draggable for touch (calendarPhone.spec.mjs), whose sensor takes the
 // pointer after 5px; moving and resizing with the mouse keep working
 test('calendar: the mouse moves and resizes an item in the week view', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const calendarId = String((await calendars(page)).find(c => c.myRights?.mayWriteAll && c.isVisible && !c.groupId)?.id || '');

@@ -67,8 +67,8 @@ class CheckColumn extends Column {
     static selectionDefaults = {dataField: 'goCheckSelection', sortable: false, hideable: false, text: '', cellCls: 'go-check-selection-cell'}
 
     /**
-     * @summary Header defaults GO.grid.GridPanel.visibleColumns() puts under the config: the 60dp width, scaled by
-     * the density there like a configured one (the class config's width would stay px).
+     * @summary Header defaults GO.grid.GridPanel.visibleColumns() puts under the config: a 60px width. A check
+     * column's width stays px in every density (its box is a 20px icon), a configured one too.
      * @returns {Object}
      */
     static columnDefaults() {

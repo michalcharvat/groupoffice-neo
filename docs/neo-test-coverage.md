@@ -186,7 +186,8 @@ docs/neo-test-coverage-c07.md.
 ### After C03: core data layer (2026-12-17)
 
 Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
-left out: under `NEO_COVERAGE` it hung 20 min with idle browsers). The sources grew since the baseline (Entity/changes
+left out: under `NEO_COVERAGE` it hung 20 min with idle browsers; since the triage card 20261217-181529 it runs in
+~10 min: the App worker handles a test leaves open are closed by the fixture, docs/neo-testing.md). The sources grew since the baseline (Entity/changes
 follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverage-c03.md.
 
 | folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
@@ -344,7 +345,10 @@ One row per card, its scope next to the baseline above. "Run" says what the afte
 | card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
 |---|---|---|---|---|---|---|
 | C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+| M03 | community/tasks, 29 files (2,701 code lines) | 70.3 / 45.2 | 95.0 / 82.1 | 40.7 / 90.6 | 2026-12-17, go-cards :8030: unit (2,355 passing) + the tasks module e2e (20 tests in 9 spec files: 16 passed; 3 of the card's failed on test details, fixed and rerun alone afterwards, `taskCategoryMultiSelect` lost its CDP connection); not a second full pass | `community/tasks/views/neo/FEATURES.md` |
 | C06 | core view, component, dialog, tab, plugin, 33 files | 72.1 / 62.0 | 91.5 / 85.4 | 70.1 / 66.9 | 2026-12-17, go-cards :8038: unit (2,357 passing) + 20 scope spec files (42 tests, 38 passed; scope specs only) | `docs/neo-test-coverage-c06.md` |
+| C09 | core filter, list, tree, 20 files | 89.2 / 84.1 | 94.4 / 89.6 | 75.4 / 75.0 | 2026-12-18, go-cards :8036: unit (2,405 passing) + 17 scope spec files (53 tests, 49 passed; 4 failed: phoneListModules, addressbookContacts, addressbookTree, notesPhone, see the C09 doc) | `docs/neo-test-coverage-c09.md` |
+| C10 | core import, export, pdf, pdftemplate, emailtemplate, 14 files | 43.7 / 31.0 | 96.8 / 94.4 | 78.9 / 89.3 | 2026-12-18, go-cards :8033: unit (2,463 passing) + 6 scope spec files (17 tests, all passed; scope specs only) | `docs/neo-test-coverage-c10.md` |
 
 ### After C06: core view, component, dialog, tab, plugin (2026-12-17)
 
@@ -480,6 +484,23 @@ checklist). The scope grew since the baseline (27 files, 3885 code lines: the me
 Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
 (either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
 
+### After C08: core detail, links, comments, preview (2026-12-18)
+
+Run on the card instance :8035: unit (2,353 passing) + only the scope's e2e specs (coordinator, 2026-12-17: no full
+suite while the e2e queue is the bottleneck): `addLinkButtonPermission`, `linkBrowserPreview`, `linkCards`,
+`formGouiDetails`, `gouiShellDetails`, `splitButton`, `windowTools`, `detailLinks`, `detailReadMore`, and the
+comments, history, notes, addressbook, tasks, email and files specs (94 tests: 86 passed, 8 failed: `detailLinks`
+"⋮ Open" (Delete timing under coverage, since waited for), comments "add, edit and delete (user)", and known failing
+notes / tasks / email / files specs). Fewer specs than the baseline's full suite, so the e2e column is a lower bound.
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 37 | 3722 | 60.6 | 71.1 | 82.0 | 64.8 |
+| after (scope specs) | 37 | 3914 | 65.8 | 82.0 | 91.2 | 77.5 |
+
+Per folder after: detail 90.9 / 76.8, links 90.4 / 77.4 (was 72.3 / 54.5), comments 91.9 / 73.7, preview 95.2 / 82.7
+(either % of lines / functions). Checklist (behaviour → test) and the two fixes: `docs/neo-test-coverage-c08.md`.
+
 ## After: M01 notes (2026-12-17)
 
 Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
@@ -510,3 +531,45 @@ a timeout of `/api/jmap.php` in `apiSession()`, noted on this card for a follow-
 |---|---|---|---|---|---|---|---|
 | C11 core custom fields, permissions, groups, users | 34 | 4241 → 4284 | 34.6 → 46.0 % | 45.8 → 84.6 % | 56.7 → **92.7 %** | 40.6 → **88.2 %** | `docs/neo-test-coverage-c11.md` |
 
+
+### After C12: core chart, map, alerts, scheduler, board, util, model, tools (2026-12-18)
+
+Run on the card instance :8033: unit (2,508 passing) + only the scope's e2e specs (scope specs only):
+`notifications`, `scheduler`, `map` (new), `basicChart`, `systemSettingsCore`, `coreGroups`, `listToolbarUsers` and
+the amd `crew/planning`, `amdmaps`, `diary` specs (31 tests, all passed). Fewer specs than the baseline's full suite,
+so the e2e column is a lower bound. Measured before the review fixes (the "Dismiss all" spec no longer clicks
+"Yes"; its path stays covered by the unit test). util has 6 files now (activeItem and withMask were added on 2026-12-17, after the baseline).
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 25 | 2101 | 53.4 | 66.4 | 78.4 | 70.3 |
+| after (scope specs) | 27 | 2201 | 76.9 | 72.8 | 92.5 | 90.0 |
+
+Per folder after (either % of lines / functions): alerts 86.7 / 83.2 (was 60.3 / 47.9), board 94.7 / 81.1 (was
+45.2 / 10.8), chart 97.3 / 95.2, map 88.2 / 92.1, scheduler 97.2 / 97.2, util 98.0 / 95.2, model 100 / –, tools
+100 / 100. Checklist (behaviour → test): `docs/neo-test-coverage-c12.md`.
+
+## After: M04 calendar (2026-12-18)
+
+Measured on go-cards :8031 with the unit tests (2,388 passing) and the calendar specs only
+(`community/calendar/views/neo/e2e/`: 37 tests, 34 passed, 2 failed, 1 skipped; the failures were the copy / paste
+test, passing since with a reload of the period, and `calendarPhone.spec` "swipe changes the period", which also failed
+in the full module run before this card's changes). The baseline is the full suite, so other specs that open the
+calendar count in it and not in the after numbers.
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/calendar, baseline | 51 | 49 | 7885 | 21.3 | 65.8 | 67.3 | 54.0 |
+| community/calendar, after M04 | 51 | 49 | 7795 | 27.5 | 72.3 | 76.3 | 65.4 |
+
+Target reached for the code (>= 70 % lines, >= 60 % functions), not for the checklist:
+`community/calendar/views/neo/FEATURES.md` has 229 behaviours, 43 proven (✓), 65 partly (◐), 121 without a test (✗);
+the ✗ rows that are not logic are listed for a follow-up card. New: unit tests `calendarRecurrence.test.mjs`
+(recurrence rules, time zones, reminder texts) and `calendarItem.test.mjs` (rights, scheduling questions, series
+changes, paste); e2e `calendarEvents.spec` (new event, double click, Delete key, occurrence and series delete and edit,
+copy / paste, Download ICS, Info, exceptions) and `calendarSidebar.spec` (period navigation and view buttons, calendar,
+category and view dialogs, the check box menu).
+
+Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
+the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
+four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
