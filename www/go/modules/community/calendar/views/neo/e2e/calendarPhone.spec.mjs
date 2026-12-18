@@ -142,7 +142,8 @@ test('calendar on a phone: swipe changes the period, the title jumps to a date, 
 // The schedule view (list): an endless agenda grouped by day, opening at the asked day; rows tap to the detail,
 // swipe to Edit / Delete; months load while scrolling both ways; a change elsewhere shows without a reload
 test('calendar on a phone: the schedule list groups by day, scrolls endlessly, taps and swipes rows', async ({neuralLink, page}) => {
-	test.setTimeout(90_000);
+	// up to 30 s for the push below, and the cleanup after it
+	test.setTimeout(120_000);
 	await login(page);
 
 	const prefix = `e2e schedule ${Date.now()}`,
@@ -218,7 +219,9 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 		await expect(page.locator('.go-cal-period-title')).toHaveText(/December\s*2026/);
 		// Delete of the occurrence: "This event", Yes takes the row out at once, without waiting for the push of the
 		// own change
-		await moved.locator('.go-swipe-action', {hasText: 'Delete'}).tap();
+		// the touch at the action's place: under load Locator.tap() waited on the swiped row for good (test timeout)
+		const del = await moved.locator('.go-swipe-action', {hasText: 'Delete'}).boundingBox();
+		await page.touchscreen.tap(del.x + del.width / 2, del.y + del.height / 2);
 		await page.locator('.go-cal-choice-dialog').getByRole('button', {name: 'This event', exact: true}).tap();
 		await confirm(app);
 		await expect(moved).toHaveCount(0);

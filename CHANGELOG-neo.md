@@ -1,3 +1,4 @@
+- Calendar: in the new web client on a phone the schedule list opens at the selected day and scrolls up into earlier months again; on a busy server it could stay blank above the day and not load the months before it
 - Files: in the new web client Up is off while a folder loads; clicked at that moment it could go two levels up (to the parent of the folder shown before)
 - Files: in the new web client opening another folder or the Trash closes an open search bar; in the Trash it covered the Restore and Delete permanently buttons
 - Calendar: in the new web client the "Other" and "Categories" lists have a select-all check box, a calendar's description shows as a tooltip on its name (its links can be clicked), and a saved filter can match the event description, as in the classic client

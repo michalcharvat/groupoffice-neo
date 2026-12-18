@@ -281,9 +281,26 @@ class ListView extends DayList {
 
         me.scrollTop      = Math.min(Math.max(0, top), me.getMaxScrollTop());
         me.vdom.scrollTop = me.scrollTop;
-        me.pinned         = pin ? {top: me.scrollTop, until: Date.now() + PIN_MS} : null;
+        // the pin time starts once the place is sent: a render slower than it let a late scroll undo the jump
+        const pinned = me.pinned = pin ? {top: me.scrollTop, until: Infinity} : null;
         await me.createItems();
-        me.syncDomScrollTop()
+        me.syncDomScrollTop();
+
+        if (pinned && me.pinned === pinned) {
+            pinned.until = Date.now() + PIN_MS;
+            // under load the DOM at times missed the jump (stayed at 0, no scroll event, the list blank above the rows
+            // and no earlier month loading): no scroll reported in the pin time and the DOM still at 0, the place is
+            // sent once more (a user's scroll on its way is not at 0, it stays)
+            setTimeout(async () => {
+                if (me.pinned !== pinned || me.isDestroyed || !me.mounted) {
+                    return
+                }
+
+                const {scrollTop} = await Neo.main.DomAccess.getAttributes({attributes: ['scrollTop'], id: me.id, windowId: me.windowId});
+
+                me.pinned === pinned && !me.isDestroyed && pinned.top > 0 && !scrollTop && me.syncDomScrollTop()
+            }, PIN_MS)
+        }
     }
 
     /**
