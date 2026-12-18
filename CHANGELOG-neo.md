@@ -1,4 +1,5 @@
 - E-mail: in the new web client a new e-mail account can be saved again when the Sieve module is installed (its filter port started empty and was refused as a required field); it starts with the port and secure connection of the configuration (4190 with TLS by default), as in the classic client
+- Core: in the new web client the ⋮ menu of a list row always opens beside the ⋮ you clicked; after a search it could open in the wrong place
 - Core: in the new web client a setting stored as "None" or "Automatic" shows that choice instead of an empty field (encryption of the system e-mail and of SMTP accounts, default login domain, PDF font), as in the classic client
 - Core: in the new web client the SMTP account dialog opens again (adding or editing an SMTP account of a module, for example the mail queue, did nothing), as in the classic client
 - Address book: in the new web client "Remove from group" (in the contact menu, or Delete while a group is shown) takes the contacts out of the shown group's list at once, as in the classic client

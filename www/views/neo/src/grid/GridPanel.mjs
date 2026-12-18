@@ -3165,7 +3165,8 @@ class GridPanel extends GridContainer {
         return {
             // pinned to the row's end: in a row wider than the grid it stays in view
             dataField: 'rowMenu', text: '', width: 48, sortable: false, hideable: false, cellAlign: 'center', locked: 'end',
-            renderer : ({record, gridContainer}) => `<i class="go-icon go-row-menu" id="${gridContainer.id}__menu__${escapeHtml(record.id)}" title="${escapeHtml(t('More options'))}">more_vert</i>`
+            // no id: a hidden pooled row can still hold the same record's markup, and onRowMenuEvent() anchors to the cell's unique id
+            renderer : () => `<i class="go-icon go-row-menu" title="${escapeHtml(t('More options'))}">more_vert</i>`
         }
     }
 
