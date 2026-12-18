@@ -1228,12 +1228,16 @@ made from data older than the type's state with `stateMismatch`.
   state, which fires `stateChange` (the lists reload; a `JmapStore` with unsaved edits waits). When none of the
   set's records (`update` keys, `destroy` ids; a create has none) are among the changed ones and the changes are
   complete (`hasMoreChanges` false; an incomplete page's state is a cursor and is not taken), the sets of the type
-  from that request are sent once more, the first with exactly the state the changes were read to, the others
-  chained on it:
+  of that chain (a set that carried the state and the sets of the request chained on it; two chains of a type in one
+  request, e.g. a resend and a new set, are checked each from its own state) are sent again, the first with exactly
+  the state the changes were read to, the others chained on it, up to `MAX_RETRIES` (3) times: a busy type such as `Comment` (other users, the garbage collector
+  removing the comments of deleted items) can move again between the `/changes` read and the resend, and with one
+  resend only a comment delete or edit then failed with the conflict message (2026-12-18, the comments spec flaked
+  about 1 run in 3 without a push):
   a change of another record within the push latency (1-20 s) is no conflict (runtime diff C1, c10), and a create
   shows its real error (`notCreated`, c31). Not sent again: a set chained on one with the caller's own state, a
   call with extra headers, a set naming an id of its request (`#…`, a creation id would not resolve in a new one).
-  Otherwise, on a second refusal, a caller's own `ifInState`, or when
+  Otherwise, when refused after the last resend, a caller's own `ifInState`, or when
   `/changes` fails (then `checkState()`), the call rejects with "Someone else changed this data meanwhile, so your
   change was not saved..." (a form shows it and keeps the user's input). GOUI's `JmapDataSource` retries always,
   which overwrites a change of the same record.
